@@ -27,6 +27,8 @@ private final class BundleToken {}
     context.insert(PlanWeekRecord())
     context.insert(AssessmentRecord())
     context.insert(ThemeRecord())
+    context.insert(WorkTimeEntryRecord())
+    context.insert(WorkTimeSettingsRecord())
     try context.save()
     #expect(try context.fetchCount(FetchDescriptor<SchoolYearRecord>()) == 1)
     #expect(try context.fetchCount(FetchDescriptor<CoursePlanRecord>()) == 1)
@@ -41,6 +43,8 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<BoardPageRecord>()) == 1)
     #expect(try context.fetchCount(FetchDescriptor<PenNoteRecord>()) == 1)
     #expect(try context.fetchCount(FetchDescriptor<ThemeRecord>()) == 1)
+    #expect(try context.fetchCount(FetchDescriptor<WorkTimeEntryRecord>()) == 1)
+    #expect(try context.fetchCount(FetchDescriptor<WorkTimeSettingsRecord>()) == 1)
   }
 
   @Test("Zuordnung löschen löscht ihre Stiftnotizen mit (Area anzeige, Stiftnotizen)")

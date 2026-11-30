@@ -219,10 +219,51 @@ struct RecordFormatTests {
 
   @Test("Theme hängt hinten an, die zwölf bisherigen behalten ihre Reihenfolge")
   func themeAppendedLast() {
-    #expect(SyncModel.applyOrder.last == .theme)
-    #expect(SyncModel.applyOrder.count == 13)
+    #expect(SyncModel.applyOrder.last == .workTimeSettings)
+    #expect(SyncModel.applyOrder.count == 15)
+    #expect(SyncModel.applyOrder[12] == .theme)
+    #expect(SyncModel(rawValue: "WorkTimeEntry") == .workTimeEntry)
     #expect(SyncModel(rawValue: "Theme") == .theme)
     #expect(SyncModel.applyOrder[11] == .assessment)
+  }
+
+  @Test("FR-20: Arbeitszeit-Eintrag hin und zurück, laufend und beendet")
+  func workTimeEntryPayloadRoundTrips() throws {
+    for ended in [nil, Date(timeIntervalSince1970: 1_795_003_600.5)] as [Date?] {
+      let payload = WorkTimeEntryPayload(
+        createdAt: created, startedAt: created, endedAt: ended, activityRaw: "preparation",
+        schoolClassText: "8b", subjectText: "Englisch", note: "KA 1", originRaw: "manual", updatedAt: created)
+      let env = RecordEnvelope(
+        id: id(31), model: .workTimeEntry, updatedAt: Date(timeIntervalSince1970: 1_795_000_000.125),
+        deviceID: "device-A", deleted: false, payload: .workTimeEntry(payload))
+      #expect(try DataFolderCoding.decode(try DataFolderCoding.encode(env)) == env)
+      #expect(RecordPayload.workTimeEntry(payload).attachments.isEmpty)
+      #expect(RecordPayload.workTimeEntry(payload).parentID == nil)
+    }
+  }
+
+  @Test("FR-20: Arbeitszeit-Einstellungen hin und zurück")
+  func workTimeSettingsPayloadRoundTrips() throws {
+    let payload = WorkTimeSettingsPayload(
+      createdAt: created, weeklyTargetMinutes: 2460, daysOffPerYear: 40, countsTeaching: true, updatedAt: created)
+    let env = RecordEnvelope(
+      id: id(32), model: .workTimeSettings, updatedAt: Date(timeIntervalSince1970: 1_795_000_000.125),
+      deviceID: "device-A", deleted: false, payload: .workTimeSettings(payload))
+    #expect(try DataFolderCoding.decode(try DataFolderCoding.encode(env)) == env)
+    #expect(RecordPayload.workTimeSettings(payload).attachments.isEmpty)
+    #expect(RecordPayload.workTimeSettings(payload).parentID == nil)
+  }
+
+  @Test("FR-20: Datenordner einer älteren Version ohne optionale Schlüssel")
+  func workTimeEntryPayloadDecodesWithoutOptionals() throws {
+    let json = """
+      {"createdAt": 0, "startedAt": 0, "activityRaw": "preparation", "originRaw": "manual", "updatedAt": 0}
+      """
+    let payload = try JSONDecoder().decode(WorkTimeEntryPayload.self, from: Data(json.utf8))
+    #expect(payload.endedAt == nil)
+    #expect(payload.note == nil)
+    #expect(payload.schoolClassText == nil)
+    #expect(payload.subjectText == nil)
   }
 
   @Test("Eltern vor Kindern: Jahresplan vor Planwoche und Leistungsnachweis")

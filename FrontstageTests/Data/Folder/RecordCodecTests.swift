@@ -11,7 +11,7 @@ import Testing
 
   private func makeContext() throws -> ModelContext { try makeStore().modelContext }
 
-  /// Füllt einen Store mit je einem Datensatz aller dreizehn Modelle (alle Felder gesetzt).
+  /// Füllt einen Store mit je einem Datensatz aller fünfzehn Modelle (alle Felder gesetzt).
   @discardableResult
   private func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
     let timetable = TimetableRecord(
@@ -128,6 +128,26 @@ import Testing
     theme.updatedAt = later
     context.insert(theme)
 
+    let workTimeEntry = WorkTimeEntryRecord()
+    workTimeEntry.createdAt = date
+    workTimeEntry.startedAt = date
+    workTimeEntry.endedAt = later
+    workTimeEntry.activityRaw = "grading"
+    workTimeEntry.schoolClassText = "8b"
+    workTimeEntry.subjectText = "Englisch"
+    workTimeEntry.note = "KA 1"
+    workTimeEntry.originRaw = "timer"
+    workTimeEntry.updatedAt = later
+    context.insert(workTimeEntry)
+
+    let workTimeSettings = WorkTimeSettingsRecord()
+    workTimeSettings.createdAt = date
+    workTimeSettings.weeklyTargetMinutes = 2400
+    workTimeSettings.daysOffPerYear = 30
+    workTimeSettings.countsTeaching = false
+    workTimeSettings.updatedAt = later
+    context.insert(workTimeSettings)
+
     return (timetable, link)
   }
 
@@ -145,7 +165,7 @@ import Testing
     Dictionary(uniqueKeysWithValues: try records.map { ($0.id, try RecordCodec.state(of: $0).payloadHash) })
   }
 
-  @Test("FR-14/FR-15: Jedes der dreizehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
+  @Test("FR-14/FR-15: Jedes der fünfzehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
   func roundTripKeepsHashForEveryModel() throws {
     let source = try makeContext()
     populate(source)
@@ -289,6 +309,59 @@ import Testing
     #expect(try context.fetchCount(FetchDescriptor<PenNoteRecord>()) == 0)
   }
 
+  @Test("FR-20.1: Arbeitszeit-Eintrag und Einstellungen kommen mit allen Feldern zurück")
+  func workTimeRecordsRoundTrip() throws {
+    let source = try makeContext()
+    populate(source)
+    let target = try makeContext()
+    try copy(try RecordCodec.exportAll(from: source), into: target)
+    try target.save()
+
+    let entry = try #require(try target.fetch(FetchDescriptor<WorkTimeEntryRecord>()).first)
+    #expect(entry.createdAt == date)
+    #expect(entry.startedAt == date)
+    #expect(entry.endedAt == later)
+    #expect(entry.activityRaw == "grading")
+    #expect(entry.schoolClassText == "8b")
+    #expect(entry.subjectText == "Englisch")
+    #expect(entry.note == "KA 1")
+    #expect(entry.originRaw == "timer")
+    #expect(entry.updatedAt == later)
+    let settings = try #require(try target.fetch(FetchDescriptor<WorkTimeSettingsRecord>()).first)
+    #expect(settings.makeSettings() == WorkTimeSettings(weeklyTargetMinutes: 2400, daysOffPerYear: 30, countsTeaching: false))
+    #expect(settings.updatedAt == later)
+  }
+
+  @Test("Laufende Erfassung (ohne Ende) kommt ohne Ende zurück")
+  func runningWorkTimeEntryRoundTrips() throws {
+    let context = try makeContext()
+    let id = UUID()
+    let payload = WorkTimeEntryPayload(
+      createdAt: date, startedAt: date, endedAt: nil, activityRaw: "preparation", schoolClassText: nil,
+      subjectText: nil, note: nil, originRaw: "timer", updatedAt: date)
+    try RecordCodec.upsert(.workTimeEntry(payload), id: id, attachmentData: [:], into: context)
+    try context.save()
+    let exported = try RecordCodec.exportAll(from: context)
+    #expect(exported.map(\.id) == [id])
+    #expect(exported.first?.payload == .workTimeEntry(payload))
+  }
+
+  @Test("Löschen nach id entfernt Arbeitszeit-Eintrag und Einstellungen")
+  func deleteWorkTimeRecords() throws {
+    let context = try makeContext()
+    populate(context)
+    try context.save()
+    let entry = try #require(try context.fetch(FetchDescriptor<WorkTimeEntryRecord>()).first)
+    let settings = try #require(try context.fetch(FetchDescriptor<WorkTimeSettingsRecord>()).first)
+    try RecordCodec.delete(id: entry.id, model: .workTimeEntry, from: context)
+    try RecordCodec.delete(id: settings.id, model: .workTimeSettings, from: context)
+    try context.save()
+
+    #expect(try context.fetchCount(FetchDescriptor<WorkTimeEntryRecord>()) == 0)
+    #expect(try context.fetchCount(FetchDescriptor<WorkTimeSettingsRecord>()) == 0)
+    #expect(try context.fetchCount(FetchDescriptor<ThemeRecord>()) == 1)
+  }
+
   @Test("liveIDs liefert alle Kennungen")
   func liveIDsCoverAllModels() throws {
     let context = try makeContext()
@@ -296,7 +369,7 @@ import Testing
     try context.save()
     let exported = try RecordCodec.exportAll(from: context)
     #expect(try RecordCodec.liveIDs(in: context) == Set(exported.map(\.id)))
-    #expect(exported.count == 13)
+    #expect(exported.count == 15)
   }
 
   @Test("export(_:) liefert nur die genannten Datensätze")

@@ -713,6 +713,46 @@ schmalere Lösung prüfen).
 
 ---
 
+### UI-18 — Arbeitszeit: Uhr oben, Auswertung darunter, ein Zeitraum für alles
+
+- category: 1
+- Constrained by: UI-4, UI-5, UI-6, UI-11, UI-13, UI-15, FR-20
+
+**Entscheidung:** Der Bereich „Arbeitszeit“ ist eine einzige, scrollende Seite. Oben die **Uhr-Karte** (deckend getönt
+wie eine Kachel, UI-9/UI-10): ohne laufende Erfassung die Tätigkeiten als Kapselknöpfe „<Tätigkeit>“ mit
+Startsymbol (`play.fill`); mit laufender Erfassung Tätigkeit, Klasse, „seit 14:05“ und die Dauer groß in
+Monospace-Ziffern (`.monospacedDigit()`), daneben „Stoppen“ (`stop.fill`, gefüllte Kapsel) und darunter „Wechseln
+zu …“ als Menü. Darunter ein **Zeitraum-Umschalter** (Segment Woche · Monat · Schuljahr) mit Vor/Zurück und dem
+Zeitraum als Text („KW 48 · 23.–29.11.“); alle Abschnitte darunter folgen ihm. **Kennzahlen** als vier gleich breite
+Kacheln (am iPad quer in einer Reihe, schmal 2 × 2), Zahl groß, Bezeichnung klein (UI-6). Dann Abschnitte mit
+Überschrift: **Verlauf**, **Wofür**, **Wann**, **Für wen**, **Auffällig**. Leiste: „Nachtragen“ (`plus`), „Einträge“
+(`list.bullet`), „Teilen“ (`square.and.arrow.up`), Einstellungen (`gearshape`), Hilfe. Tätigkeiten tragen je eine
+feste Farbe aus einer kategorialen Palette (ermittelt nach `dataviz`), immer zusammen mit dem Wort; Unterricht aus
+dem Stundenplan trägt den Akzent. Leere Abschnitte sagen, warum sie leer sind (UI-13: „Diese Woche noch nichts
+erfasst“). Nach best practice entschieden, von Andreas delegiert (2026-11-30).
+
+**Kontext:** Neue Oberfläche, Modus Operate wie die Referenz (UI-2). Apples HIG zu Charts: wenige, klar betitelte
+Diagramme mit Achsenbeschriftung und Audio-Graph/VoiceOver-Beschreibung; Swift Charts liefert das. Die Uhr gehört
+nach oben, weil sie die häufigste Handlung ist (mehrmals täglich), die Auswertung die seltenere.
+
+**Verworfen, jeweils mit Vorzug:**
+- Zwei Seiten „Erfassen“ und „Auswertung“ (Segment oben) — jede Seite ruhiger; aber die Uhr verschwindet beim Lesen
+  der Auswertung, und die laufende Dauer ist genau das, was man dabei sehen will.
+- Liste und Detail wie die Tagesansicht (UI-3) — vertraut; aber eine Auswertung hat keine Einzelobjekte zum Auswählen.
+- Uhr als schwebende Leiste über allen Bereichen — immer sichtbar; aber neue Bedienform in jeder Ansicht und am
+  Zweitbildschirm-Kontext heikel (FR-6.2). Als Widget/Live-Aktivität [Later] (FR-20.7) besser aufgehoben.
+
+**Konsequenzen mit Kosten:**
+- Lange Seite; am Mac und iPad quer stehen Verlauf und Wofür nebeneinander, um die Höhe zu halbieren.
+- Zehn Tätigkeitsfarben sind an der Grenze dessen, was sich unterscheiden lässt; deshalb stets mit Wort und in fester
+  Reihenfolge, nie Farbe allein (Wiederkehrende Fallen).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Die Uhr wird vor allem aus anderen Bereichen heraus gebraucht (dann FR-20.7 vorziehen) oder die
+Seite wird am iPad hochkant unübersichtlich.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -733,7 +773,11 @@ schmalere Lösung prüfen).
 - ~~Q-41~~: Rot („Entfällt“) und Orange („Material nicht verfügbar“) erreichen als kleiner Text auf dem hellen warmen Grund nur 3,35:1 bzw. 2,07:1 (Ziel 4,5:1). Dunklere Signaltöne für hell (z. B. Rot `#C4271D`, Orange `#B25C00`), Signal nur im Symbol und Text in Textfarbe, oder Signal als getönte Fläche? Gehört zu Runde 8 (Zustände). Gefunden in Runde 6. → answered 2026-11-15: Signalfarbe nur im Symbol (≥ 3:1), Wort in Textfarbe (UI-11).
 - Q-46: Wie sieht die Startseite aus (FR-19)? Sie ist eine neue Oberfläche außerhalb der Referenz aus UI-2 (Web, Modus Persuade statt Operate). Bis zur Antwort: Die Gestaltung entsteht beim Bau (Teilplan 13) mit dem Skill `design-taste-frontend`, von Andreas delegiert; Darstellungen der App folgen UI-6 bis UI-12 (warmer Grundton, Petrol-Akzent, Rundschrift als Ersatz für SF Rounded). Das Ergebnis wird danach hier als Beschluss festgehalten oder in einer Design-Runde bestätigt.
 - Q-47: Wie verhält und zeigt sich die Verwaltungsseite (FR-18.1)? Neue Oberfläche außerhalb von UI-2 (Web, datendicht, nur für den Betreiber). Bis zur Antwort: Verhalten nach `design:enterprise-ux-patterns` (Liste mit Filtern, leere/Fehler-Zustände, Löschen mit Rückfrage), Aussehen schlicht nach Systemstandard des Browsers mit den Grundtönen aus UI-8; entschieden beim Bau (Teilplan 12), von Andreas delegiert.
-- Q-48: HIG-Befunde zur Lösungsspalte (UI-17, Gutachten `apple-design` am 2026-11-22), umzusetzen mit der nächsten App-Änderung, damit kein eigener CI-Lauf nötig ist: (1) Kopfzeilen-Knöpfe der Spalte ohne 44-pt-Trefferfläche; (2) „Ausblenden“ mit `xmark` liest sich als modales Schließen – anderes Symbol, Wortlaut bleibt; (3) `sidebar.right` passt nicht, wenn die Lösung unter dem Blatt steht; (4) „Seite x von y“ von Blatt und Lösung klingen in VoiceOver gleich; (5) „Seiten koppeln“ nur als Symbol, ohne `.help`; (6) „Lösung ersetzen/entfernen“ nur im Kontextmenü der Kachel, nicht in der Anzeige (Vorschlag: Menü am Leistenknopf „Lösung“).
+- ~~Q-48~~: HIG-Befunde zur Lösungsspalte (UI-17, Gutachten `apple-design` am 2026-11-22), umzusetzen mit der nächsten App-Änderung, damit kein eigener CI-Lauf nötig ist: (1) Kopfzeilen-Knöpfe der Spalte ohne 44-pt-Trefferfläche; (2) „Ausblenden“ mit `xmark` liest sich als modales Schließen – anderes Symbol, Wortlaut bleibt; (3) `sidebar.right` passt nicht, wenn die Lösung unter dem Blatt steht; (4) „Seite x von y“ von Blatt und Lösung klingen in VoiceOver gleich; (5) „Seiten koppeln“ nur als Symbol, ohne `.help`; (6) „Lösung ersetzen/entfernen“ nur im Kontextmenü der Kachel, nicht in der Anzeige (Vorschlag: Menü am Leistenknopf „Lösung“). → answered 2026-11-30: alle sechs Befunde umgesetzt – (1) Kopfzeilen-Knöpfe mit 44-pt-Trefferfläche, (2) „Ausblenden“ mit `eye.slash`, (3) Leistensymbol `sidebar.right` nebeneinander, `rectangle.split.1x2` übereinander, (4) VoiceOver „Lösung, Seite x von y“, (5) „Seiten koppeln“ mit `.help` und Beschriftung, (6) Leistenknopf „Lösung“ als Menü: Tippen blendet ein/aus, Einträge „Lösung ersetzen …“ und „Lösung entfernen“.
+- Q-49: Unterricht trägt in den Diagrammen der Arbeitszeit den Akzent (UI-18). Der Standard-Akzent Petrol ist im
+  Farbprüfer nach `dataviz` zu wenig gesättigt, und ein frei gewählter Akzent (FR-16.1) kann einer Tätigkeitsfarbe
+  gleichen. Bis zur Antwort: Akzent wie beschlossen, Tätigkeiten immer mit Wort und in fester Reihenfolge; Prüfung
+  am Gerät, ggf. eigene feste Farbe für Unterricht.
 
 ## Changes
 
@@ -760,3 +804,6 @@ schmalere Lösung prüfen).
 - 2026-11-20: UI-16 new — Runde 1 für den Stundenplan-Editor: Raster mit festem Bearbeitungsbereich statt Blatt (Andreas aus vier Varianten)
 - 2026-11-22: UI-17 new — Lösung als zweite Spalte der Anzeige, nur am Tablet (FR-6.3; nach best practice, von Andreas delegiert); Q-19 ergänzt
 - 2026-11-22: Q-48 new — HIG-Befunde zur Lösungsspalte (UI-17), umzusetzen mit der nächsten App-Änderung
+- 2026-11-30: UI-18 new — Bereich Arbeitszeit: Uhr oben, Auswertung darunter, ein Zeitraum für alles (FR-20; nach best practice, von Andreas delegiert)
+- 2026-11-30: Q-48 answered — alle sechs HIG-Befunde der Lösungsspalte umgesetzt (UI-17 unverändert im Beschluss)
+- 2026-11-30: Q-49 new — Farbe des Unterrichts in den Diagrammen der Arbeitszeit (UI-18)

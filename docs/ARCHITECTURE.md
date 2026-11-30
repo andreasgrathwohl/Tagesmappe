@@ -184,6 +184,8 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Planwoche | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Position unter „nicht zugeordnet“, Thema, Notizen, Änderungszeit | FR-15.2; eine leere Planwoche (kein Thema, keine Notiz) wird nicht gespeichert bzw. gelöscht |
 | Leistungsnachweis | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Tag (optional, in dieser Woche), Art (`test`, `classTest`), Titel, Änderungszeit | FR-15.2, FR-15.6 |
 | Erscheinungsbild | Grundton, Akzentfarbe (sRGB-Hex, leer = Standard), Hell/Dunkel, Änderungszeit | FR-16; ein Datensatz für alle Geräte, doppelte werden zusammengeführt |
+| Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017; höchstens einer ohne Ende |
+| Einstellungen der Arbeitszeit | Wochensoll (Minuten), freie Arbeitstage im Jahr, Unterricht aus dem Stundenplan zählen (ja/nein), Änderungszeit | FR-20.3, FR-20.4; ein Datensatz für alle Geräte, doppelte werden zusammengeführt wie das Erscheinungsbild |
 
 **Unterrichtsstunden werden nicht gespeichert, sondern berechnet:** aus Stundenplan, Wochenvariante des
 Datums, unterrichtsfreien Zeiträumen und Abweichungen. Gespeichert wird nur, was die Lehrkraft dazu
@@ -240,6 +242,38 @@ Gemäß ADR-0013 (Jahresplan je Fach, Jahrgang und Schuljahr). Alle Regeln sind 
   (Eltern vor Kindern). Dateien im Datenordner: `SchoolYear/`, `CoursePlan/`, `PlanWeek/`, `Assessment/`.
   Ein Gerät mit älterer App-Version kennt die Ordner nicht und lässt sie unberührt (RISK-10).
   Dazu kommt der Ordner `Theme/` (Erscheinungsbild, ein Datensatz): ein Gerät mit älterer Version lässt ihn unberührt.
+
+### Arbeitszeit
+
+Gemäß ADR-0017 (Arbeitszeit als abgeglichene Einträge, laufende Erfassung = Eintrag ohne Ende). Alle Regeln sind
+reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Einträge und Einstellungen.
+
+- **Starten, Stoppen, Wechseln** sind Schreibvorgänge an Einträgen: Starten beendet eine laufende Erfassung beim
+  Startzeitpunkt und legt einen Eintrag ohne Ende an; Stoppen setzt das Ende; Wechseln tut beides mit demselben
+  Zeitpunkt. Die laufende Dauer rechnet jedes Gerät aus Beginn und eigener Uhr (`TimelineView`).
+- **Laufende Erfassungen nach dem Abgleich** (`WorkTimeReconciler`): Laufen mehrere, läuft die mit dem spätesten
+  Beginn weiter (Gleichstand: spätere Anlage, dann Kennung), jede andere endet beim Beginn der nächstjüngeren. Läuft
+  im Zusammenführen nach jedem Abgleich (beide Datenorte), wie das Zusammenführen doppelter Datensätze.
+- **Unterrichtszeit** (`TeachingTimeCalculator`): je Tag bis heute die Unterrichtsstunden aus
+  `TimetableCalculator.lessons` ohne Ausfälle; Dauer aus dem Zeitraster, sonst 45 Minuten; Beginn aus dem Zeitraster,
+  ohne Zeit ohne Uhrzeit (zählt dann in Summe, Tätigkeit und Klasse, nicht im Raster nach Uhrzeit). Gespeichert wird
+  nichts (RISK-13).
+- **Zeit über Mitternacht** wird nach dem Kalender des Geräts auf die Tage aufgeteilt; die laufende Erfassung zählt
+  bis jetzt.
+- **Soll und Jahreskonto** (`WorkTimeBalance`): Bilanzjahr = erster Schultag des Schuljahrs (FR-15.1) bis zum Tag vor
+  demselben Datum ein Jahr später; Jahressoll = Wochensoll / 5 × (Werktage Mo–Fr im Bilanzjahr − freie Arbeitstage);
+  anteiliges Soll eines Zeitraums = Jahressoll × Werktage im Zeitraum / Werktage im Bilanzjahr (außerhalb eines
+  Schuljahrs: Wochensoll / 5 je Werktag); Jahreskonto = Ist minus anteiliges Soll bis heute; Ferienausgleich =
+  Jahressoll / Zahl der Unterrichtswochen (`TeachingWeekCalculator`, ADR-0013).
+- **Auswertung** (`WorkTimeReport`): aus Einträgen und Unterrichtszeit eines Zeitraums – Summe, Summe je Tätigkeit,
+  je Tag und je ISO-Woche (nach Tätigkeit), Raster Wochentag × Stunde, Anteil abends (ab 18 Uhr, Mo–Fr) und am
+  Wochenende, je Klasse, Vor- und Nachbereitung je Unterrichtsstunde, Auffälligkeiten. Die Oberfläche zeichnet mit
+  Swift Charts.
+- **CSV** (`WorkTimeCSV`): Semikolon, Dezimalkomma, UTF-8 mit BOM, Zeilenende CRLF; Felder mit Semikolon,
+  Anführungszeichen oder Zeilenumbruch in Anführungszeichen.
+- **Abgleich:** zwei neue Modelle in beiden Datenorten (gemäß ADR-0012): `SyncModel.workTimeEntry`
+  („WorkTimeEntry“) und `.workTimeSettings` („WorkTimeSettings“), angehängt nach `theme`; `RecordPayload`, `RecordCodec`.
+  Ein Gerät mit älterer App-Version lässt die Ordner unberührt.
 
 ### Datenort
 
@@ -315,10 +349,19 @@ Stand. Je Datenart:
 | Planwoche (zwei Geräte, dieselbe Woche) | doppelte Planwochen eines Plans mit gleichem Montag werden zusammengeführt; der Inhalt der zuletzt geänderten gilt | Thema oder Notiz des anderen Geräts verloren – hinnehmbar, sichtbar |
 | Leistungsnachweis | gleiche (Plan, Montag, Tag, Art, Titel) werden zusammengeführt | geht nicht verloren |
 | Erscheinungsbild (zwei Geräte) | doppelte werden zusammengeführt; der Inhalt des zuletzt geänderten gilt | Wahl des anderen Geräts verloren – sichtbar, sofort korrigierbar |
+| Laufende Erfassung (zwei Geräte starten offline) | die zuletzt begonnene läuft weiter, die ältere endet bei deren Beginn (ADR-0017) | geht nicht verloren; die ältere ist nur kürzer |
+| Arbeitszeit-Eintrag (zwei Geräte ändern bzw. stoppen denselben) | zuletzt abgeglichener Stand gilt | Ende oder Text des anderen Geräts verloren – selten, sichtbar, sofort korrigierbar |
+| Einstellungen der Arbeitszeit (zwei Geräte) | wie Erscheinungsbild | wie Erscheinungsbild |
 
 Zusammenführen heißt: Nach jedem Abgleich sucht die App Datensätze mit gleichem fachlichem Schlüssel
 und behält den ältesten. Werden dabei zwei Zuordnungen zu einer, werden die Stiftnotizen der
 aufgegebenen vorher an die behaltene gehängt.
+
+Mit iCloud kommt eine Fernänderung ohne lokales Speichern in den Kontext; `revision` stiege dann nicht, und eine
+am anderen Gerät gestartete oder gestoppte Uhr bliebe bis zur nächsten eigenen Änderung unsichtbar. Deshalb
+meldet `SyncMergeTrigger` nach dem entprellten Zusammenführen und beim Wechsel in den Vordergrund
+`noteRemoteChange()`; die Oberfläche liest daraufhin neu. Sichern eines Arbeitszeit-Eintrags ohne Ende öffnet
+nie einen inzwischen beendeten und legt keinen inzwischen gelöschten wieder an (ADR-0017).
 
 ### Betrieb
 
@@ -694,3 +737,5 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-11-16: dienst changed — Betrieb als git-verwalteter Dockhand-Stack (`server/deploy/docker-compose.yml`) hinter einem Cloudflare Tunnel (teach.grathwohl.dev, Q-43): Dienst nur im internen Netz, Tunnel-Container mit fester Adresse als einziger vertrauter Proxy, `NOINDEX`; Sitzungscookie `SameSite=Lax` statt Strict
 - 2026-11-16: dienst changed — Annahme: `clientDraftId` und Antwort 200 bei Wiederholung nachgetragen, damit der Vertrag in allen drei Quellen gleich ist
 - 2026-11-22: anzeige, daten changed — Lösung neben dem Blatt als zweiter Verweis an der Zuordnung, nie am Zweitbildschirm (FR-6.3)
+- 2026-11-30: daten changed — Arbeitszeit (FR-20, ADR-0017): Modelle Arbeitszeit-Eintrag und Einstellungen der Arbeitszeit, Abschnitt Arbeitszeit (Starten/Stoppen, laufende Erfassungen nach dem Abgleich, Unterrichtszeit, Soll und Jahreskonto, Auswertung, CSV, Abgleich), Nebenläufigkeit ergänzt
+- 2026-11-30: daten changed — iCloud: Oberfläche liest nach Fernänderung neu (`noteRemoteChange`); Sichern ohne Ende öffnet keinen beendeten und belebt keinen gelöschten Arbeitszeit-Eintrag (Final-Review I-1, I-2)

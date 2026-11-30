@@ -30,28 +30,43 @@ struct SolutionPane: View {
       Text("solution.title").font(.headline)
       Spacer(minLength: 8)
       if model.phase == .ready, model.pageCount > 1, visibility.isVisible(isMirrored: isMirrored) {
-        Button("solution.previousPage", systemImage: "chevron.left") { model.goToPage(model.pageIndex - 1) }
-          .labelStyle(.iconOnly)
+        iconButton("solution.previousPage", systemImage: "chevron.left") { model.goToPage(model.pageIndex - 1) }
           .disabled(model.pageIndex <= 0)
         Text("solution.pageOfPages \(model.pageIndex + 1) \(model.pageCount)")
           .monospacedDigit()
           .foregroundStyle(.secondary)
-        Button("solution.nextPage", systemImage: "chevron.right") { model.goToPage(model.pageIndex + 1) }
-          .labelStyle(.iconOnly)
+          // Für VoiceOver mit „Lösung“ vorn, damit es sich vom „Seite x von y“ des Blatts unterscheidet (Q-48).
+          .accessibilityLabel(Text("solution.pageOfPages.accessibility \(model.pageIndex + 1) \(model.pageCount)"))
+        iconButton("solution.nextPage", systemImage: "chevron.right") { model.goToPage(model.pageIndex + 1) }
           .disabled(model.pageIndex >= model.pageCount - 1)
         Toggle(
           isOn: Binding(get: { model.isCoupled }, set: { _ in model.toggleCoupling(sheetPage: sheetPage) })
         ) {
           Label("solution.couple", systemImage: "link")
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .toggleStyle(.button)
-        .labelStyle(.iconOnly)
+        .help("solution.couple")
+        .accessibilityLabel(Text("solution.couple"))
       }
-      Button("solution.hide", systemImage: "xmark") { visibility.isShownByUser = false }
-        .labelStyle(.iconOnly)
+      // `eye.slash` statt `xmark`: „Ausblenden“ ist kein modales Schließen, die Spalte lässt sich wieder einblenden.
+      iconButton("solution.hide", systemImage: "eye.slash") { visibility.isShownByUser = false }
     }
     .padding(.horizontal)
     .frame(minHeight: 44)
+  }
+
+  /// Symbolknopf mit 44-pt-Trefferfläche (HIG, Q-48). Rahmen und `contentShape` liegen im Label, sonst bliebe die
+  /// Trefferfläche so klein wie das Symbol.
+  private func iconButton(_ key: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Label(key, systemImage: systemImage)
+        .labelStyle(.iconOnly)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
   }
 
   // MARK: Inhalt

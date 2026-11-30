@@ -13,6 +13,8 @@ public enum SyncModel: String, Codable, Sendable, CaseIterable {
   case planWeek = "PlanWeek"
   case assessment = "Assessment"
   case theme = "Theme"
+  case workTimeEntry = "WorkTimeEntry"
+  case workTimeSettings = "WorkTimeSettings"
 
   /// Eltern vor Kindern (= Reihenfolge von `allCases`).
   public static var applyOrder: [SyncModel] { allCases }

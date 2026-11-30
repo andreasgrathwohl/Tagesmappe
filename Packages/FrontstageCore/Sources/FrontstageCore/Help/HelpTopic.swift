@@ -4,7 +4,7 @@ import Foundation
 /// Gleichstand in der Suche.
 public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
   case gettingStarted, dayView, openingMaterial, penNotes, secondScreen, classScreen, board,
-       preparation, coursePlan, timetable, bellSchedule, nonTeachingDays, schoolYears, schulmanager,
+       preparation, coursePlan, workTime, timetable, bellSchedule, nonTeachingDays, schoolYears, schulmanager,
        storage, dataLocation, pairing, appearance, purchase, privacy, feedback
 
   /// Gruppe, unter der das Thema im Hilfecenter steht.
@@ -13,7 +13,7 @@ public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
     case .gettingStarted: .start
     case .dayView, .openingMaterial, .penNotes: .teaching
     case .secondScreen, .classScreen, .board: .classroom
-    case .preparation, .coursePlan: .planning
+    case .preparation, .coursePlan, .workTime: .planning
     case .timetable, .bellSchedule, .nonTeachingDays, .schoolYears, .schulmanager,
          .storage, .dataLocation, .pairing, .appearance: .setup
     case .purchase, .privacy, .feedback: .about
@@ -47,6 +47,7 @@ public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
     case .board: [.secondScreen, .purchase]
     case .preparation: [.dayView, .coursePlan, .storage]
     case .coursePlan: [.schoolYears, .preparation]
+    case .workTime: [.timetable, .schoolYears]
     case .timetable: [.bellSchedule, .schulmanager, .nonTeachingDays]
     case .bellSchedule: [.timetable]
     case .nonTeachingDays: [.schoolYears, .timetable]

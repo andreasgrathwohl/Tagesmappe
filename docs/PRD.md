@@ -35,6 +35,7 @@ iPad in der Präsentation schreibt und zeichnet.
 | Lehrkraft im Unterricht | den heutigen Tag auf einen Blick, Material mit einem Tipp öffnen und zeigen, an die Tafel schreiben | FR-4, FR-5, FR-6, FR-11, FR-12 |
 | Lehrkraft beim Vorplanen des Schuljahrs | je Fach und Jahrgang festlegen, in welcher Woche welches Thema und welcher Leistungsnachweis dran ist; sehen, was frühere Jahre gemacht wurde | FR-15 |
 | Lehrkraft vor dem Laden | auf der Startseite sehen, wie die App einen Schultag erleichtert | FR-19 |
+| Lehrkraft, die ihre Arbeitszeit kennen will | mit einem Tipp erfassen, an iPad oder Mac, und sehen, wie viel, wofür und wann sie arbeitet | FR-20 |
 | Betreiber (Entwickler) | Rückmeldungen lesen, bearbeiten und fristgerecht löschen | FR-18, FR-18.1, FR-18.2 |
 
 Nicht Zielgruppe: Schülerinnen und Schüler, Eltern, Schulverwaltung.
@@ -105,6 +106,14 @@ Person (Q-13).
 | Bearbeitungsstand | wie weit eine Rückmeldung in der Verwaltung ist: neu, in Arbeit, erledigt oder verworfen | Art der Rückmeldung (Idee, Hinweis) | `FeedbackStatus` (`new`, `inProgress`, `done`, `rejected`) |
 | Startseite | die öffentliche Webseite des Produkts, die an einem Schultag zeigt, wie die App im Unterricht hilft, mit Impressum und Datenschutz | Tagesansicht (in der App) | `landing` |
 | Kurz-Tipp | kurzer Hinweis beim ersten Gebrauch eines Bildschirms, der nach dem Schließen nicht wiederkommt | Hilfeartikel | `HelpTips` (einzelne Tipps als TipKit-`Tip`, z. B. `DaySelectionTip`) |
+| Arbeitszeit | Bereich der App, in dem die Lehrkraft ihre Arbeitszeit erfasst und auswertet | Unterrichtszeit (nur der Unterricht) | `WorkTime` |
+| Arbeitszeit-Eintrag | eine Zeitspanne mit Tätigkeit, optional Klasse, Fach und Notiz; ohne Ende läuft er noch | Unterrichtsstunde | `WorkTimeEntry` |
+| Tätigkeit | wofür gearbeitet wurde, aus einer festen Liste (Vor- und Nachbereitung, Korrektur, Konferenzen …) | Arbeitsform (FR-11.3) | `WorkActivity` |
+| laufende Erfassung | der Arbeitszeit-Eintrag ohne Ende; es gibt höchstens einen, auf allen Geräten derselbe | Timer (FR-11.2) | `runningEntry` |
+| Unterrichtszeit | aus Stundenplan, Zeitraster, Ausfällen und Vertretungsstunden berechnete Zeit des gehaltenen Unterrichts; nie gespeichert | Arbeitszeit-Eintrag mit Tätigkeit Unterricht | `TeachingTime` |
+| Wochensoll | vereinbarte Wochenarbeitszeit der Lehrkraft (z. B. 41 h, bei Teilzeit weniger) | Deputat (Zahl der Unterrichtsstunden) | `weeklyTargetMinutes` |
+| Jahreskonto | Arbeitszeit im Schuljahr bis heute minus anteiliges Soll; zeigt, ob Schul- und Ferienwochen sich ausgleichen | Wochensoll | `WorkTimeBalance` |
+| Auswertung | Übersicht über die Arbeitszeit eines Zeitraums (Woche, Monat, Schuljahr) | Jahresplan | `WorkTimeReport` |
 
 ## Constraints
 
@@ -126,6 +135,8 @@ Herkunft: Andreas, 2026-11-13 — die Zielgruppe ist breiter als Lehrkräfte mit
 5. Änderungen am Material landen sofort in der Ablage
 6. Vorplanen (vor Schuljahresbeginn und nebenher): je Fach und Jahrgang das Schuljahr in Wochen planen;
    das Wochenthema und die Leistungsnachweise erscheinen in 2 und 3
+7. Nebenher: Arbeitszeit erfassen (Start/Stopp oder nachtragen); der Unterricht zählt aus dem Stundenplan mit,
+   die Auswertung zeigt Woche, Monat und Schuljahr
 
 ## Anforderungen
 
@@ -645,6 +656,60 @@ Die Startseite hat ein Impressum und eine Datenschutzerklärung, die den Rückme
 gesendet wird, wozu, wie lange es bleibt, wer es liest, wie man Löschung verlangt. Die App verlinkt diese Seite vor dem
 ersten Senden (FR-17.3). Die Texte sind bis zur Prüfung erkennbare Platzhalter (Q-44).
 
+### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
+
+Die Lehrkraft erfasst ihre Arbeitszeit in einem eigenen Bereich „Arbeitszeit“, am Tablet und am Mac, und sieht sie
+ausgewertet. Die Daten liegen nur im Datenort der Lehrkraft (NFR-2); die Schule sieht nichts, was die Lehrkraft nicht
+selbst ausführt (FR-20.6). Kostenlos (FR-13). Wunsch von Andreas, 2026-11-30: „Zeiterfassung für Lehrer … mit
+Start/Stop oder im Nachgang … Übersichtsseite mit Auswertungen, think out of the box“. Gestaltung und Einzelregeln
+delegiert, siehe `docs/superpowers/specs/2026-11-30-arbeitszeit-design.md`.
+
+### FR-20.1 — Start und Stopp an jedem Gerät [MVP]
+
+Ein Tipp auf eine Tätigkeit startet die Erfassung, „Stoppen“ beendet sie, „Wechseln zu …“ beendet sie und startet
+die nächste ohne Lücke. Klasse und Fach lassen sich vorher wählen. Die laufende Erfassung erscheint nach dem Abgleich
+auf dem anderen Gerät und lässt sich dort stoppen oder wechseln. Es gibt höchstens eine laufende Erfassung: Haben zwei
+Geräte ohne Verbindung je eine gestartet, läuft nach dem Abgleich die zuletzt begonnene, die ältere endet bei deren
+Beginn. Läuft eine Erfassung länger als 10 Stunden, fragt die App „vergessen?“ und bietet an, das Ende festzulegen –
+sie beendet nichts selbst.
+
+### FR-20.2 — Nachtragen und korrigieren [MVP]
+
+Einträge lassen sich nachträglich anlegen (Tätigkeit, Datum, Beginn und Ende oder Dauer, Klasse, Fach, Notiz), in
+einer Liste nach Tagen mit Tagessumme ansehen, ändern und löschen. Ein Ende vor dem Beginn wird nicht gespeichert;
+Überschneidungen mit anderen Einträgen sind erlaubt, das Blatt weist darauf hin.
+
+### FR-20.3 — Unterricht zählt aus dem Stundenplan [MVP]
+
+Die gehaltenen Unterrichtsstunden bis heute zählen ohne Zutun als Unterrichtszeit: aus dem Stundenplan (FR-1), mit
+Dauer aus dem Zeitraster (FR-1.2, sonst 45 Minuten), ohne Ausfälle (FR-8), mit Vertretungsstunden (FR-9), nicht an
+unterrichtsfreien Tagen (FR-7). Abschaltbar; eingeschaltet bietet die Erfassung die Tätigkeit Unterricht nicht an,
+damit nichts doppelt zählt.
+
+### FR-20.4 — Soll und Jahreskonto mit Ferienausgleich [MVP]
+
+Die Lehrkraft stellt ihr Wochensoll und ihre freien Arbeitstage im Jahr (Urlaub und Feiertage auf Mo–Fr) ein; beides
+gilt auf allen Geräten. Mit einem Schuljahr (FR-15.1) zeigt die App das Jahreskonto (Ist minus anteiliges Soll bis
+heute), das Wochensoll umgerechnet auf Unterrichtswochen („in Schulwochen entspricht dein Soll … je Woche“) und eine
+Hochrechnung aufs Schuljahr. Ohne Schuljahr gibt es Woche und Monat und einen Hinweis, wie das Jahreskonto entsteht.
+
+### FR-20.5 — Auswertung: wie viel, wofür, wann, für wen [MVP]
+
+Die Übersicht zeigt für Woche, Monat oder Schuljahr: Ist, Soll und Abweichung, Jahreskonto und Durchschnitt je
+Arbeitstag; den Verlauf nach Tätigkeit mit Soll-Linie; die Verteilung nach Tätigkeit; wann gearbeitet wurde
+(Wochentag × Uhrzeit, Anteil abends und am Wochenende); Zeit je Klasse und Vor- und Nachbereitung je
+Unterrichtsstunde; bis zu drei Auffälligkeiten (längster Tag, Tage über 10 Stunden, Arbeit in Ferienwochen,
+Korrekturspitze in Wochen mit Leistungsnachweisen, FR-15.2).
+
+### FR-20.6 — Als Tabelle ausführen [MVP]
+
+Die Einträge eines Zeitraums samt Unterrichtszeit lassen sich als CSV teilen, die ein deutsches Excel und Numbers
+ohne Umweg öffnen (Semikolon, Dezimalkomma). Nur auf Tipp der Lehrkraft.
+
+### FR-20.7 — Erfassen ohne die App zu öffnen [Later]
+
+Start, Stopp und Wechsel über ein Widget, eine Live-Aktivität auf dem Sperrbildschirm oder Kurzbefehle.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -675,8 +740,8 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.4, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1 (geprüfte Zahl: 63). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2.
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.6 (geprüfte Zahl: 70). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2, FR-20.7.
 
 ## Out of Scope
 
@@ -815,6 +880,13 @@ Entwurf; ein Container, keine weiteren Dienste; Begrenzung je Adresse und Größ
 Passwort, sicheren Cookies, CSRF-Schutz und begrenzten Anmeldeversuchen; Image regelmäßig neu bauen; tägliche Sicherung
 des Volumes; App Attest als spätere Stufe (ADR-0015). Domain `teach.grathwohl.dev`, eigener Server mit Cloudflare Tunnel (Q-43).
 
+### RISK-13 — Unterrichtszeit früherer Wochen folgt dem heutigen Stundenplan
+
+Unterrichtsstunden werden berechnet, nicht gespeichert (Architektur, Datenmodell). Ändert sich der Stundenplan im
+Schuljahr, rechnet die Auswertung auch frühere Wochen mit dem neuen. Umgang: hinnehmbar für einen persönlichen
+Überblick; die Auswertung nennt die Unterrichtszeit als berechnet; wer es genau braucht, schaltet das Zählen ab und
+trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre die spätere Abhilfe.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -922,6 +994,13 @@ des Volumes; App Attest als spätere Stufe (ADR-0015). Domain `teach.grathwohl.d
 - AK-65 (FR-19.1): Aufbau: Startseite und App mit hinterlegtem Rückmeldedienst. Handlung: Impressum und Datenschutz öffnen; in der App vor dem ersten Senden den Link „Datenschutz“ antippen. Ergebnis: Beide Seiten sind erreichbar; die Datenschutzseite nennt Zweck, Inhalt, die Frist von zwölf Monaten und den Weg zur Löschung; der Link aus der App führt dorthin.
 - AK-60 (FR-17.5): Aufbau: frische Installation. Handlung: Tagesansicht öffnen, den Kurz-Tipp schließen, App neu starten; im Hilfecenter „Kurz-Tipps erneut zeigen“, App neu starten; danach „Kurz-Tipps zeigen“ ausschalten und die Tagesansicht erneut öffnen. Ergebnis: Der Tipp erscheint beim ersten Öffnen, nach dem Schließen nicht wieder; nach dem Zurücksetzen und Neustart erscheint er erneut; ausgeschaltet erscheint kein Tipp.
 
+- AK-70 (FR-20, FR-20.1): Aufbau: iPad und Mac mit demselben Datenort, beide online. Handlung: am iPad mit Klasse 8b „Korrektur starten“; nach dem Abgleich am Mac die Arbeitszeit öffnen, „Wechseln zu Vor- und Nachbereitung“, später am iPad „Stoppen“. Ergebnis: Der Mac zeigt die laufende Korrektur 8b mit derselben Beginnzeit; nach dem Wechsel zeigen beide Geräte die Vorbereitung als laufend und die Korrektur mit Ende = Wechselzeit; nach dem Stopp läuft auf keinem Gerät etwas; es gibt genau zwei Einträge.
+- AK-71 (FR-20.1): Aufbau: beide Geräte offline. Handlung: am iPad um 15:00 „Korrektur starten“, am Mac um 15:10 „Konferenzen starten“; beide wieder online. Ergebnis: Auf beiden Geräten läuft nur die Konferenz; die Korrektur endet um 15:10. Läuft eine Erfassung seit über 10 Stunden, steht „vergessen?“ mit „Ende festlegen …“ da.
+- AK-72 (FR-20.2): Aufbau: keine Einträge. Handlung: „Nachtragen“: Korrektur, gestern, 20:00, Dauer 1 h 30 min, 9c, Notiz „KA 1“; danach den Eintrag öffnen, Ende auf 19:00 setzen. Ergebnis: Der Eintrag steht gestern 20:00–21:30 mit Tagessumme 1 h 30 min; das Ende 19:00 lässt sich nicht sichern; Löschen entfernt ihn auf beiden Geräten.
+- AK-73 (FR-20.3): Aufbau: Stundenplan Mo 1. und 2. Stunde 8b (8:00–8:45, 8:50–9:35), Mo 3. Stunde 9c ohne Zeit; am Montag fällt die 2. Stunde aus, dazu eine Vertretungsstunde 4. Stunde 6c ohne Zeit. Handlung: Auswertung dieser Woche öffnen. Ergebnis: Montag zeigt Unterrichtszeit 2 h 15 min (45 + 45 + 45 Minuten); die Tätigkeit Unterricht steht nicht zum Starten bereit; nach dem Abschalten zählt Montag 0 Minuten Unterricht und Unterricht lässt sich starten.
+- AK-74 (FR-20.4): Aufbau: Wochensoll 41 h, 40 freie Arbeitstage, Schuljahr 2026/27 ab Mo 14.9.2026 mit 39 Unterrichtswochen. Handlung: Auswertung „Schuljahr“ öffnen. Ergebnis: Jahressoll = 41/5 × (261 − 40) = 1.812,2 h; „in Schulwochen“ = 1.812,2 h ÷ 39 ≈ 46,5 h je Woche; das Jahreskonto ist Ist minus anteiliges Soll bis heute; ohne Schuljahr steht stattdessen der Hinweis mit dem Weg nach Einrichten.
+- AK-75 (FR-20.5): Aufbau: in einer Woche Einträge Mo 19:00–21:00 Korrektur 9c, Sa 10:00–12:00 Vorbereitung 8b, dazu 10 Unterrichtsstunden. Handlung: Auswertung „Woche“. Ergebnis: Verlauf mit Balken je Tag, gestapelt nach Tätigkeit, mit Soll-Linie; „Wann“ zeigt Mo 19–21 und Sa 10–12; Anteil abends und am Wochenende je 2 h im Verhältnis zur Summe; „Für wen“ nennt 9c und 8b mit Unterricht und Einträgen; Vor- und Nachbereitung je Unterrichtsstunde = 4 h ÷ 10 = 24 min.
+- AK-76 (FR-20.6): Aufbau: wie AK-75. Handlung: „Als CSV teilen“ und in Numbers öffnen. Ergebnis: Kopfzeile Datum;Beginn;Ende;Stunden;Tätigkeit;Klasse;Fach;Notiz;Herkunft und je Eintrag und Unterrichtsstunde eine Zeile; Stunden mit Komma („2,00“); Umlaute korrekt.
 ## Changes
 
 - 2026-11-13: PRD new — Entwurf aus dem Gespräch vom 2026-11-13
@@ -977,6 +1056,8 @@ des Volumes; App Attest als spätere Stufe (ADR-0015). Domain `teach.grathwohl.d
 - 2026-11-20: Verworfen (FR-1.3): Kopieren überschreibt belegte Felder (ein Tipp dürfte keine fremde Stunde still ersetzen); eigener Einrichtungsassistent als Blatt (doppelter Weg neben Einrichten; der vorhandene Sprung `showSetup` reicht)
 - 2026-11-22: FR-6.3 new — Lösung neben dem Blatt, nur am Tablet, nie am Zweitbildschirm (Wunsch von Andreas); Glossar um Lösung ergänzt; FR-13 changed (Lösung kostenlos); AK-69, Lieferstufen (63) und Abdeckung angepasst
 - 2026-11-22: Verworfen (FR-6.3): Lösung nur über den Dateinamen finden (ohne Treffer kein Weg), zwei Materialien derselben Stunde nebeneinander (Lösung stünde als Material in der Stunde und könnte aufs Smartboard), Split View des Systems mit einer zweiten App (die App im Vordergrund bestimmt den Zweitbildschirm) – siehe Design-Dokument
+- 2026-11-30: FR-20, FR-20.1 bis FR-20.6 new, FR-20.7 new [Later] — Arbeitszeit erfassen und auswerten (Wunsch von Andreas, Einzelregeln delegiert, ADR-0017); Glossar um Arbeitszeit, Arbeitszeit-Eintrag, Tätigkeit, laufende Erfassung, Unterrichtszeit, Wochensoll, Jahreskonto, Auswertung ergänzt; Nutzerschaft, Ablauf (Schritt 7), AK-70 bis AK-76, RISK-13, Lieferstufen (70) und Abdeckung angepasst; kostenlos (FR-13: Kern kostenlos)
+- 2026-11-30: Verworfen (FR-20.1): laufende Erfassung nur je Gerät (Stopp am anderen Gerät unmöglich), Live-Kanal zwischen den Geräten oder Server (beide Geräte müssten gleichzeitig erreichbar sein; NFR-2); Unterricht von Hand erfassen (doppelte Arbeit, der Stundenplan kennt ihn) – siehe ADR-0017 und Design-Dokument
 
 ## Anhang A — Abdeckung
 
@@ -991,6 +1072,7 @@ des Volumes; App Attest als spätere Stufe (ADR-0015). Domain `teach.grathwohl.d
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
+| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.7 |
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
@@ -1057,6 +1139,13 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-18.2 | AK-63 |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65 |
+| FR-20 | AK-70 |
+| FR-20.1 | AK-70, AK-71 |
+| FR-20.2 | AK-72 |
+| FR-20.3 | AK-73 |
+| FR-20.4 | AK-74 |
+| FR-20.5 | AK-75 |
+| FR-20.6 | AK-76 |
 | FR-7 | AK-14 |
 | FR-8 | AK-15 |
 | FR-9 | AK-16 |

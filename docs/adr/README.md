@@ -37,3 +37,7 @@ Q-43 (Domain und Hoster), Q-44 (Impressum und Datenschutz), Q-45 (Aufbewahrungsf
 Ergänzt 2026-11-20: ADR-0016 (Schulmanager-Anbindung abgeschaltet, Baustein bleibt im Code, `Amends: ADR-0004`) ist
 `two-way` und `accepted` (Wunsch von Andreas: ungeklärte Zulässigkeit, Recht und Datenschutz); die Freigabe oben gilt
 unverändert.
+
+Ergänzt 2026-11-30: ADR-0017 (Arbeitszeit als abgeglichene Einträge, laufende Erfassung als Eintrag ohne Ende) ist
+`one-way` und `accepted`; Entscheidung von Andreas delegiert (Vorgabe vom 2026-11-15), getroffen am 2026-11-30. Die
+Freigabe oben gilt damit fort: keine `one-way`-ADR ist `proposed`.

@@ -219,6 +219,8 @@ public enum RecordPayload: Hashable, Sendable {
   case planWeek(PlanWeekPayload)
   case assessment(AssessmentPayload)
   case theme(ThemePayload)
+  case workTimeEntry(WorkTimeEntryPayload)
+  case workTimeSettings(WorkTimeSettingsPayload)
 
   public var model: SyncModel {
     switch self {
@@ -235,6 +237,8 @@ public enum RecordPayload: Hashable, Sendable {
     case .planWeek: .planWeek
     case .assessment: .assessment
     case .theme: .theme
+    case .workTimeEntry: .workTimeEntry
+    case .workTimeSettings: .workTimeSettings
     }
   }
 
@@ -282,6 +286,8 @@ extension RecordPayload: Encodable {
     case .planWeek(let value): try value.encode(to: encoder)
     case .assessment(let value): try value.encode(to: encoder)
     case .theme(let value): try value.encode(to: encoder)
+    case .workTimeEntry(let value): try value.encode(to: encoder)
+    case .workTimeSettings(let value): try value.encode(to: encoder)
     }
   }
 
@@ -301,6 +307,8 @@ extension RecordPayload: Encodable {
     case .planWeek: self = .planWeek(try PlanWeekPayload(from: decoder))
     case .assessment: self = .assessment(try AssessmentPayload(from: decoder))
     case .theme: self = .theme(try ThemePayload(from: decoder))
+    case .workTimeEntry: self = .workTimeEntry(try WorkTimeEntryPayload(from: decoder))
+    case .workTimeSettings: self = .workTimeSettings(try WorkTimeSettingsPayload(from: decoder))
     }
   }
 }
