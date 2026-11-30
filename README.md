@@ -34,7 +34,9 @@ Stand.
 - **Arbeitszeit**: mit einem Tipp starten und stoppen – am iPad oder am Mac, das andere Gerät sieht und stoppt
   dieselbe Erfassung; nachtragen und korrigieren. Der Unterricht zählt automatisch aus dem Stundenplan mit. Die
   Übersicht zeigt Woche, Monat und Schuljahr: Jahreskonto mit Ferienausgleich, wofür, wann (Abende, Wochenende)
-  und für welche Klasse gearbeitet wurde; Ausfuhr als CSV. Die Daten bleiben im eigenen Datenort.
+  und für welche Klasse gearbeitet wurde; Ausfuhr als CSV. Auch ohne die App zu öffnen: Widget, Live-Aktivität
+  auf dem Sperrbildschirm und Siri bzw. Kurzbefehle; am Mac Menü mit Tastenkürzeln und eine Uhr in der Menüleiste;
+  Löschen mit Rückgängig. Die Daten bleiben im eigenen Datenort.
 - **Erscheinungsbild**: warmer Standard; Grundton, Akzentfarbe (frei, mit Kontrastschutz) und Hell/Dunkel
   einstellbar, außerhalb des Standards per Einmalkauf.
 - **Hilfe und Rückmeldung**: ein Fragezeichen an jedem Bildschirm öffnet die passende Erklärung, auch ohne Netz;

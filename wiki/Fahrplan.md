@@ -15,7 +15,7 @@
 | Tafel | mit dem Stift an die Tafel schreiben (FR-12), Seiten und Hintergründe (FR-12.1), Tafelbild bleibt an der Unterrichtsstunde (FR-12.2), letztes Tafelbild der Klasse (FR-12.3), als PDF sichern (FR-12.4), Dokumentenkamera (FR-12.5), Vorlage aus Ablage oder Material (FR-12.6), Abdecken und Aufdecken (FR-12.7) |
 | Jahresplanung | Jahresplan je Fach, Jahrgang und Schuljahr (FR-15), Schuljahr und Halbjahre (FR-15.1), Wochen mit Thema, Tests, Klassenarbeiten und Notizen (FR-15.2), frühere Jahre im Blick (FR-15.3), Vorjahresplan übernehmen (FR-15.4), Wochenthema als Vorschlag beim Vorbereiten (FR-15.5), Leistungsnachweise in Tagesansicht und Vorbereiten (FR-15.6) |
 | Erscheinungsbild | Grundton, Akzentfarbe und Hell/Dunkel einstellbar (FR-16), freie Akzentfarbe mit Kontrastschutz (FR-16.1), Hell/Dunkel unabhängig vom iPad (FR-16.2) |
-| Arbeitszeit | erfassen und auswerten (FR-20), Start und Stopp an jedem Gerät (FR-20.1), nachtragen und korrigieren (FR-20.2), Unterricht zählt aus dem Stundenplan (FR-20.3), Soll und Jahreskonto mit Ferienausgleich (FR-20.4), Auswertung wie viel, wofür, wann, für wen (FR-20.5), als CSV ausführen (FR-20.6); kostenlos |
+| Arbeitszeit | erfassen und auswerten (FR-20), Start und Stopp an jedem Gerät (FR-20.1), nachtragen und korrigieren (FR-20.2), Unterricht zählt aus dem Stundenplan (FR-20.3), Soll und Jahreskonto mit Ferienausgleich (FR-20.4), Auswertung wie viel, wofür, wann, für wen (FR-20.5), als CSV ausführen (FR-20.6), erfassen ohne die App zu öffnen mit Widget, Live-Aktivität und Siri (FR-20.7), Mac-Menü, Tastenkürzel und Uhr in der Menüleiste (FR-20.8), Löschen mit Rückgängig (FR-20.9); kostenlos |
 | Hilfe und Rückmeldung | Hilfeknöpfe an jedem Bildschirm (FR-17.1), Hilfecenter mit Suche, ohne Netz, am Mac im Menü „Hilfe“ (FR-17.2), Idee oder Hinweis per E-Mail (FR-17.3), Bildschirmfotos mit Zeichnung und Schwärzen (FR-17.4), Kurz-Tipps beim ersten Gebrauch (FR-17.5); immer kostenlos (FR-17) |
 | Rückmeldedienst | Rückmeldungen beim Betreiber annehmen und aufbewahren (FR-18), Verwaltungsseite (FR-18.1), Löschen nach zwölf Monaten und auf Anfrage (FR-18.2) |
 | Startseite | ein Schultag mit der App (FR-19), Impressum und Datenschutz (FR-19.1) |
@@ -29,7 +29,6 @@
 - Ferien aus einem Ferienkalender (FR-7.1)
 - Unterrichtsstunden als Kalender-Abo (FR-10)
 - Schulversion für den Sammelkauf über Apple School Manager (FR-13.2)
-- Arbeitszeit erfassen ohne die App zu öffnen: Widget, Live-Aktivität, Kurzbefehle (FR-20.7)
 
 ## Nicht geplant
 
