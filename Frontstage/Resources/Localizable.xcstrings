@@ -5384,6 +5384,50 @@
         }
       }
     },
+    "help.workTime.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit"
+          }
+        }
+      }
+    },
+    "help.workTime.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Arbeitszeit erfasst per Start und Stopp, was du außerhalb und im Unterricht arbeitest, und rechnet es gegen dein Soll."
+          }
+        }
+      }
+    },
+    "help.workTime.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit, Stoppuhr, Soll, Jahreskonto, Überstunden, CSV, Zeiterfassung"
+          }
+        }
+      }
+    },
+    "help.workTime.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Tippe auf eine Tätigkeit, zum Beispiel **Korrektur starten**. Die Uhr läuft ab jetzt.\n2. Mit **Wechseln zu …** beginnst du nahtlos die nächste Tätigkeit.\n3. **Stoppen** beendet die Erfassung.\n\n## Anderes Gerät\nDie laufende Erfassung erscheint nach dem Abgleich auch auf dem anderen Gerät. Du kannst sie dort stoppen. Läuft sie länger als zehn Stunden, fragt die Karte, ob du das Ende vergessen hast.\n\n## Nachtragen\nMit dem Plus trägst du Zeiten nachträglich ein, mit Beginn und Ende oder mit der Dauer. Unter **Einträge** änderst oder löschst du sie.\n\n## Unterricht zählt automatisch\nDeine Stunden aus dem Stundenplan werden berechnet und zählen mit. Eine Stunde ohne Zeit im Zeitraster zählt 45 Minuten. Diese Zählung kannst du in den Einstellungen abschalten.\n\n## Soll und Jahreskonto\nIn den Einstellungen legst du dein **Wochensoll** und deine freien Arbeitstage fest. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht. Es braucht ein eingerichtetes Schuljahr.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus. Sie öffnet sich direkt in Excel oder Numbers.\n\n> Überschneiden sich zwei Einträge, zählt die Auswertung beide."
+          }
+        }
+      }
+    },
     "help.timetable.title" : {
       "extractionState" : "manual",
       "localizations" : {
