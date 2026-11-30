@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Schmaler Hinweis unten nach dem Löschen (UI-19): „Eintrag gelöscht“ mit „Rückgängig“; verschwindet nach 6 s.
 ///
-/// Bedienungshilfen: VoiceOver sagt „Eintrag gelöscht“ beim Erscheinen an. Läuft VoiceOver, bleibt der Hinweis
+/// Bedienungshilfen: VoiceOver sagt „Eintrag gelöscht. Mit „Rückgängig“ wiederherstellen.“ beim Erscheinen an. Läuft VoiceOver, bleibt der Hinweis
 /// stehen, bis er ersetzt oder die Liste geschlossen wird – 6 s reichen nicht, um ihn anzusteuern (WCAG 2.2.1).
 struct WorkTimeUndoBanner: View {
   /// Der gelöschte Eintrag; ein neuer Eintrag startet die 6 s neu.
@@ -36,7 +36,7 @@ struct WorkTimeUndoBanner: View {
     .task(id: entry.id) {
       // Swift-Hinweis: `AccessibilityNotification.Announcement` (iOS 17, macOS 14) lässt die Bedienungshilfe einen
       // Text sprechen, ohne den Fokus zu verschieben; ohne laufende Bedienungshilfe geschieht nichts.
-      AccessibilityNotification.Announcement(String(localized: "workTime.undo.deleted")).post()
+      AccessibilityNotification.Announcement(String(localized: "workTime.undo.deletedAnnouncement")).post()
       guard !voiceOverEnabled else { return }
       do { try await Task.sleep(for: .seconds(Self.visibleSeconds)) } catch { return }
       dismiss()

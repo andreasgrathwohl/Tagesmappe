@@ -40,6 +40,9 @@
           Image(systemName: "clock")
         }
         .labelStyle(.titleAndIcon)
+        // VoiceOver liest sonst nur die Zählzeit; so hört man Zustand, Tätigkeit und Beginn.
+        .accessibilityLabel(
+          Text("workTime.menuBar.runningAccessibility \(running.activity.titleText) \(WorkTimeFormat.time(running.start))"))
       } else {
         Image(systemName: "clock")
           .accessibilityLabel(Text("app.section.workTime"))
@@ -47,7 +50,7 @@
     }
   }
 
-  /// Inhalt des Menüs: Tätigkeit und Beginn, Stoppen, Wechseln zu …, Starten …, Arbeitszeit öffnen.
+  /// Inhalt des Menüs: Tätigkeit und Beginn, Stoppen, Wechseln zu, Starten, Arbeitszeit zeigen.
   private struct WorkTimeMenuBarContent: View {
     let center: WorkTimeCommandCenter
     // Swift-Hinweis: `openWindow` öffnet eine Szene nach ihrer Kennung; auch aus einem `MenuBarExtra` heraus.
@@ -68,7 +71,8 @@
         .disabled(center.startableActivities.isEmpty)
       }
       Divider()
-      Button("workTime.menuBar.open") {
+      // Gleicher Wortlaut wie im Menü „Arbeitszeit“ („zeigen“, nicht „öffnen“).
+      Button("workTime.menu.show") {
         // Swift-Hinweis: `NSApp` ist die laufende `NSApplication`; `activate()` (macOS 14) holt die App nach vorn,
         // sonst bliebe das Fenster hinter der gerade aktiven App.
         NSApp.activate()

@@ -16,6 +16,14 @@ extension WorkActivity {
   /// Titel als Text (für Diagramme, CSV, Bedienungshilfen).
   var titleText: String { String(localized: String.LocalizationValue(titleKey)) }
 
+  /// Kurzname (`workTime.activity.short.<raw>`, ein Wort wie „Konferenz“) für enge Flächen und Sprache: Widget-Knöpfe,
+  /// Siri. Der volle Titel bleibt für Listen, Diagramme und Bedienungshilfen.
+  var shortTitleKey: String { "workTime.activity.short.\(rawValue)" }
+
+  var shortTitle: LocalizedStringKey { LocalizedStringKey(shortTitleKey) }
+
+  var shortTitleText: String { String(localized: String.LocalizationValue(shortTitleKey)) }
+
   var systemImage: String {
     switch self {
     case .teaching: "person.3"

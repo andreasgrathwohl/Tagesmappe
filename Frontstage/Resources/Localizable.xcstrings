@@ -5422,7 +5422,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arbeitszeit, Stoppuhr, Soll, Jahreskonto, Überstunden, CSV, Zeiterfassung, Widget, Sperrbildschirm, Live-Aktivität, Siri, Kurzbefehle, Menüleiste, Tastenkürzel, Rückgängig"
+            "value" : "Arbeitszeit, Zeiterfassung, Stoppuhr, Jahreskonto, Überstunden, Widget, Siri, Menüleiste"
           }
         }
       }
@@ -5433,7 +5433,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Tippe auf eine Tätigkeit, zum Beispiel **Korrektur starten**. Die Uhr läuft ab jetzt.\n2. Mit **Wechseln zu …** beginnst du nahtlos die nächste Tätigkeit.\n3. **Stoppen** beendet die Erfassung.\n\n## Anderes Gerät\nDie laufende Erfassung erscheint nach dem Abgleich auch auf dem anderen Gerät. Du kannst sie dort stoppen. Läuft sie länger als zehn Stunden, fragt die Karte, ob du das Ende vergessen hast.\n\n## Nachtragen\nMit dem Plus trägst du Zeiten nachträglich ein, mit Beginn und Ende oder mit der Dauer. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Tippe im Hinweis auf **Rückgängig** (am Mac auch ⌘Z, innerhalb von sechs Sekunden), dann ist der Eintrag zurück. Am Mac löscht die Entf-Taste den ausgewählten Eintrag.\n\n## Ohne die App zu öffnen\n- Lege das **Widget Arbeitszeit** auf den Home-Bildschirm (iPad) oder in die Mitteilungszentrale (Mac). Es zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac öffnet ein Knopf die App kurz.\n- Am iPad erscheint die laufende Erfassung als **Live-Aktivität** auf dem Sperrbildschirm. Den Schalter findest du in den Einstellungen.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“, „Arbeitszeit stoppen in Frontstage“ oder „Arbeitszeit heute in Frontstage“. Die Kurzbefehle findest du auch in der App Kurzbefehle.\n\n## Am Mac\n- Das Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A).\n- Die **Uhr in der Menüleiste** zeigt die laufende Dauer und bietet Stoppen, Wechseln und Starten. Du schaltest sie in den Einstellungen ab.\n\n## Unterricht zählt automatisch\nDeine Stunden aus dem Stundenplan werden berechnet und zählen mit. Eine Stunde ohne Zeit im Zeitraster zählt 45 Minuten. Diese Zählung kannst du in den Einstellungen abschalten.\n\n## Soll und Jahreskonto\nIn den Einstellungen legst du dein **Wochensoll** und deine freien Arbeitstage fest. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht. Es braucht ein eingerichtetes Schuljahr.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus. Sie öffnet sich direkt in Excel oder Numbers.\n\n> Überschneiden sich zwei Einträge, zählt die Auswertung beide."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Tippe auf eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Tippe im Hinweis auf **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- Am iPad erscheint die laufende Erfassung als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -7861,7 +7861,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wechseln zu …"
+            "value" : "Wechseln zu"
           }
         }
       }
@@ -8271,7 +8271,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Läuft: %@"
+            "value" : "Arbeitszeit gestartet: %@."
           }
         }
       }
@@ -8462,6 +8462,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wechseln"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.teaching" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.preparation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorbereitung"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.grading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrektur"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.meetings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konferenz"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.conversations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespräche"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.supervision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufsicht"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.training" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortbildung"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.administration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisation"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.events" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fahrten"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonstiges"
+          }
+        }
+      }
+    },
+    "workTime.entries.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge zeigen"
+          }
+        }
+      }
+    },
+    "workTime.menuBar.runningAccessibility %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit läuft: %1$@, seit %2$@"
+          }
+        }
+      }
+    },
+    "workTime.undo.deletedAnnouncement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag gelöscht. Mit „Rückgängig“ wiederherstellen."
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.dialogDuration %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit gestoppt nach %@."
           }
         }
       }

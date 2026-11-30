@@ -2,7 +2,8 @@ import FrontstageCore
 import SwiftUI
 
 /// Menü „Arbeitszeit“ der Menüleiste (macOS) und Tastaturkürzel am iPad mit Tastatur (FR-20.8): Starten,
-/// Stoppen ⌥⌘., Nachtragen ⌥⌘N, Einträge ⌥⌘E, Arbeitszeit zeigen ⌥⌘A.
+/// Stoppen ⌥⌘., Nachtragen … ⌥⌘N, Einträge zeigen ⌥⌘E, Arbeitszeit zeigen ⌥⌘A. Wortlaut: Verb zuerst (UI-15),
+/// Auslassungspunkte nur, wo noch eine Eingabe folgt (HIG Menüs).
 ///
 /// Swift-Hinweis: `CommandMenu` legt ein eigenes Menü neben den Systemmenüs an. Sein Inhalt ist eine gewöhnliche
 /// Ansicht (`WorkTimeMenuItems`); deren `body` beobachtet die Befehlszentrale zuverlässig, sodass „Stoppen“ sich
@@ -39,7 +40,7 @@ private struct WorkTimeMenuItems: View {
     Divider()
     Button("workTime.menu.add") { center.request(.addEntry) }
       .keyboardShortcut("n", modifiers: [.command, .option])
-    Button("workTime.entries") { center.request(.showEntries) }
+    Button("workTime.entries.show") { center.request(.showEntries) }
       .keyboardShortcut("e", modifiers: [.command, .option])
     Button("workTime.menu.show") { center.request(.showSection) }
       .keyboardShortcut("a", modifiers: [.command, .option])

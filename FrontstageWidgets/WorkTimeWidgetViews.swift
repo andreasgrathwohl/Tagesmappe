@@ -18,7 +18,7 @@ enum WorkTimeWidgetFormat {
 }
 
 /// Ansicht des Widgets „Arbeitszeit“ je Größe (UI-19). Tippen außerhalb der Knöpfe öffnet die App im Bereich
-/// Arbeitszeit.
+/// Arbeitszeit; am Mac ist das kleine Widget eine einzige Tippfläche (siehe `tapAction`).
 struct WorkTimeWidgetView: View {
   @Environment(\.widgetFamily) private var family
   let entry: WorkTimeWidgetEntry
@@ -30,7 +30,17 @@ struct WorkTimeWidgetView: View {
       .containerBackground(for: .widget) {
         Rectangle().fill(.background)
       }
-      .widgetURL(WorkTimeURL.url(for: .show))
+      // Genau ein `widgetURL` je Ansicht (mehrere: Verhalten laut Apple undefiniert).
+      .widgetURL(WorkTimeURL.url(for: tapAction))
+  }
+
+  /// Ziel beim Tippen außerhalb der Knöpfe. Am Mac hat das kleine Widget keine Knöpfe (Links statt Intents, ADR-0018):
+  /// Läuft eine Erfassung, ist das ganze Widget „Stoppen“ – die eine Hauptaktion –, sonst öffnet es den Bereich.
+  private var tapAction: WorkTimeURL.Action {
+    #if os(macOS)
+      if family == .systemSmall, entry.snapshot?.running != nil { return .stop }
+    #endif
+    return .show
   }
 
   @ViewBuilder
@@ -76,6 +86,7 @@ struct WorkTimeNoSnapshotView: View {
 }
 
 /// Klein: läuft → Tätigkeit, Dauer, Klasse bzw. Beginn, „Stoppen“; sonst „Heute“ und die meistgenutzte Tätigkeit.
+/// Am Mac ohne Knöpfe: läuft → „Stoppen“ als Beschriftung der ganzen Fläche, sonst nur „Heute“.
 struct WorkTimeSmallView: View {
   let snapshot: WorkTimeSnapshot
   let date: Date
@@ -83,22 +94,30 @@ struct WorkTimeSmallView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       if let running = snapshot.running {
-        WorkTimeRunningSummary(running: running, detail: .classOrSince)
-        Spacer(minLength: 4)
-        WorkTimeStopControl()
+        // `.title2` statt `.title`: so passen Zusammenfassung und Knopf in die 104 pt Inhaltshöhe am iPad.
+        WorkTimeRunningSummary(running: running, detail: .classOrSince, timerFont: .title2.weight(.semibold))
+        Spacer(minLength: 0)
+        #if os(macOS)
+          WorkTimeStopLabel()
+        #else
+          WorkTimeStopControl(activity: WorkActivity(raw: running.activityRaw))
+        #endif
       } else {
         WorkTimeIdleSummary(minutes: snapshot.minutesToday(at: date))
-        Spacer(minLength: 4)
-        if let first = snapshot.quickWorkActivities.first {
-          WorkTimeStartControl(activity: first)
-        }
+        Spacer(minLength: 0)
+        #if os(iOS)
+          if let first = snapshot.quickWorkActivities.first {
+            WorkTimeStartControl(activity: first)
+          }
+        #endif
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
 }
 
-/// Mittel: zusätzlich die Woche und bis zu vier Schnellstart-Knöpfe („Wechseln“ bei laufender Erfassung).
+/// Mittel: links laufende Erfassung mit „Stoppen“ bzw. „Heute“ und Woche, rechts bis zu vier Schnellstart-Knöpfe in
+/// zwei Reihen („Wechseln“ bei laufender Erfassung). Zwei Reihen à 36 pt passen in die 104 pt Inhaltshöhe am iPad.
 struct WorkTimeMediumView: View {
   let snapshot: WorkTimeSnapshot
   let date: Date
@@ -108,25 +127,31 @@ struct WorkTimeMediumView: View {
     return Array(snapshot.quickWorkActivities.filter { $0 != running }.prefix(4))
   }
 
+  /// Schnellstarts paarweise für die Reihen der Anordnung.
+  private var quickRows: [[WorkActivity]] {
+    stride(from: 0, to: quick.count, by: 2).map { Array(quick[$0..<min($0 + 2, quick.count)]) }
+  }
+
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
       VStack(alignment: .leading, spacing: 4) {
         if let running = snapshot.running {
-          WorkTimeRunningSummary(running: running, detail: .classAndSince)
+          WorkTimeRunningSummary(running: running, detail: .classAndSince, timerFont: .title2.weight(.semibold))
+          Spacer(minLength: 0)
+          // Die Woche entfällt, solange etwas läuft: weniger Zeilen übereinander.
+          WorkTimeStopControl(activity: WorkActivity(raw: running.activityRaw))
         } else {
           WorkTimeIdleSummary(minutes: snapshot.minutesToday(at: date))
-        }
-        Spacer(minLength: 4)
-        if snapshot.coversWeek(of: date) {
-          Text(
-            "workTime.widget.week \(WorkTimeWidgetFormat.duration(minutes: snapshot.weekMinutes)) \(WorkTimeWidgetFormat.duration(minutes: snapshot.weekTargetMinutes))"
-          )
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .lineLimit(2)
-        }
-        if snapshot.running != nil {
-          WorkTimeStopControl()
+          Spacer(minLength: 0)
+          if snapshot.coversWeek(of: date) {
+            Text(
+              "workTime.widget.week \(WorkTimeWidgetFormat.duration(minutes: snapshot.weekMinutes)) \(WorkTimeWidgetFormat.duration(minutes: snapshot.weekTargetMinutes))"
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+          }
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -136,8 +161,16 @@ struct WorkTimeMediumView: View {
           Text(snapshot.running == nil ? "workTime.widget.start" : "workTime.widget.switch")
             .font(.caption)
             .foregroundStyle(.secondary)
-          ForEach(quick, id: \.self) { activity in
-            WorkTimeStartControl(activity: activity)
+          // Swift-Hinweis: `Grid` (iOS 16, macOS 13) richtet Zellen in Reihen und Spalten aus; eine Reihe mit nur
+          // einem Knopf lässt die zweite Zelle leer.
+          Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+            ForEach(quickRows, id: \.self) { row in
+              GridRow {
+                ForEach(row, id: \.self) { activity in
+                  WorkTimeStartControl(activity: activity)
+                }
+              }
+            }
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -185,6 +218,8 @@ struct WorkTimeRunningSummary: View {
 
   let running: WorkTimeSnapshot.Running
   let detail: Detail
+  /// Schrift der Dauer; Widgets nehmen eine Stufe kleiner als die Live-Aktivität, damit alles in die Fläche passt.
+  var timerFont: Font = .title.weight(.semibold)
 
   private var schoolClass: String? {
     guard let text = running.schoolClassText?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
@@ -199,7 +234,7 @@ struct WorkTimeRunningSummary: View {
         .font(.subheadline.weight(.semibold))
         .lineLimit(1)
       WorkTimeRunningTimer(start: running.start)
-        .font(.title.weight(.semibold).monospacedDigit())
+        .font(timerFont.monospacedDigit())
         .lineLimit(1)
         .minimumScaleFactor(0.6)
       detailText
@@ -253,29 +288,43 @@ struct WorkTimeIdleSummary: View {
   }
 }
 
-/// Knopf „Stoppen“: gefüllte Kapsel im Akzent (UI-19).
+/// Knopf „Stoppen“: gefüllte Kapsel im Akzent (UI-19). Bedienungshilfen hören „Stoppen: Korrektur“.
 ///
 /// Swift-Hinweis: Am iPad ein `Button(intent:)`; der Intent übernimmt dort `LiveActivityIntent` und läuft deshalb im
 /// Prozess der App (ADR-0018). Am Mac gibt es `LiveActivityIntent` unter macOS 26 nicht – ein Intent liefe im Prozess
 /// der Erweiterung, die nicht schreibt. Dort ist der Knopf ein `Link` auf `frontstage://worktime/stop`, den die App
-/// ausführt.
+/// ausführt (nur im mittleren Widget; das kleine hat am Mac keine Knöpfe).
 struct WorkTimeStopControl: View {
+  /// Laufende Tätigkeit für die Bedienungshilfen; `nil`: nur „Stoppen“.
+  var activity: WorkActivity?
+
   var body: some View {
     #if os(iOS)
-      Button(intent: StopWorkTimeIntent()) { label }
+      Button(intent: StopWorkTimeIntent()) { WorkTimeStopLabel() }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityText)
     #else
-      Link(destination: WorkTimeURL.url(for: .stop)) { label }
+      Link(destination: WorkTimeURL.url(for: .stop)) { WorkTimeStopLabel() }
+        .accessibilityLabel(accessibilityText)
     #endif
   }
 
-  private var label: some View {
+  private var accessibilityText: Text {
+    if let activity { return Text("workTime.stop.named \(activity.titleText)") }
+    return Text("workTime.widget.stop")
+  }
+}
+
+/// Aussehen von „Stoppen“ ohne eigene Aktion; am Mac im kleinen Widget, dessen ganze Fläche stoppt.
+struct WorkTimeStopLabel: View {
+  var body: some View {
     Label("workTime.widget.stop", systemImage: "stop.fill")
       .modifier(WorkTimeCapsule(prominent: true))
   }
 }
 
-/// Schnellstart-Knopf mit Symbol und kurzem Namen; startet bzw. wechselt zu `activity`.
+/// Schnellstart-Knopf mit Symbol und Kurznamen; startet bzw. wechselt zu `activity`. Bedienungshilfen hören
+/// „Korrektur starten“ (Verb, UI-15).
 struct WorkTimeStartControl: View {
   let activity: WorkActivity
 
@@ -283,34 +332,49 @@ struct WorkTimeStartControl: View {
     #if os(iOS)
       Button(intent: StartWorkTimeIntent(activity: WorkActivityAppEnum(activity))) { label }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
     #else
       Link(destination: WorkTimeURL.url(for: .start(activity))) { label }
+        .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
     #endif
   }
 
   private var label: some View {
-    Label(activity.title, systemImage: activity.systemImage)
+    Label(activity.shortTitle, systemImage: activity.systemImage)
       .modifier(WorkTimeCapsule(prominent: false))
   }
 }
 
 /// Kapsel der Widget-Knöpfe: gefüllt im Akzent (Stoppen) oder getönt (Schnellstart). Gemeinsam für `Button` und
-/// `Link`, damit iPad und Mac gleich aussehen.
+/// `Link`, damit iPad und Mac gleich aussehen. Etwa 36 pt hoch (Schrift `.caption` plus 2 × 10 pt).
+///
+/// Swift-Hinweis: Im getönten und klaren Stil (`widgetRenderingMode` nicht `.fullColor`) färbt das System alles, was
+/// `widgetAccentable()` trägt, in einer Volltonfarbe ein – eine gefüllte Kapsel mit weißer Schrift würde zu einer
+/// Fläche ohne lesbare Schrift. Dort ist die Fläche deshalb durchscheinend und nur sie im Akzent, die Schrift bleibt
+/// in der Primärgruppe.
 struct WorkTimeCapsule: ViewModifier {
   let prominent: Bool
 
+  @Environment(\.widgetRenderingMode) private var renderingMode
+
   func body(content: Content) -> some View {
-    content
+    let fullColor = renderingMode == .fullColor
+    let filled = prominent && fullColor
+    let textStyle: AnyShapeStyle =
+      filled ? AnyShapeStyle(.white) : fullColor ? AnyShapeStyle(.tint) : AnyShapeStyle(HierarchicalShapeStyle.primary)
+    return content
       .font(.caption.weight(.semibold))
       .lineLimit(1)
-      .padding(.horizontal, 10)
-      .padding(.vertical, 6)
+      .minimumScaleFactor(0.75)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 10)
       .frame(maxWidth: .infinity)
-      .foregroundStyle(prominent ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+      .foregroundStyle(textStyle)
       .background {
-        Capsule().fill(prominent ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(0.15)))
+        Capsule()
+          .fill(filled ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(prominent ? 0.3 : 0.15)))
+          .widgetAccentable()
       }
-      .widgetAccentable()
       .contentShape(Capsule())
   }
 }

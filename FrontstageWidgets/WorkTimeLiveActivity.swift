@@ -30,7 +30,7 @@
               .frame(maxWidth: 96, alignment: .trailing)
           }
           DynamicIslandExpandedRegion(.bottom) {
-            WorkTimeStopControl()
+            WorkTimeStopControl(activity: activity)
           }
         } compactLeading: {
           Image(systemName: activity.systemImage)
@@ -58,7 +58,7 @@
       HStack(alignment: .center, spacing: 16) {
         WorkTimeRunningSummary(running: running, detail: .classAndSince)
           .frame(maxWidth: .infinity, alignment: .leading)
-        WorkTimeStopControl()
+        WorkTimeStopControl(activity: WorkActivity(raw: state.activityRaw))
           .frame(maxWidth: 140)
       }
     }
