@@ -35,6 +35,9 @@ struct ViewerView: View {
   /// Verweis des Blatts (für „Lösung hinzufügen“).
   @State private var sheetReference: MaterialReference?
   @State private var solutionTarget: SolutionTarget?
+  @State private var solutionRemoveFailed = false
+  /// Blatt und Lösung stehen nebeneinander (sonst übereinander); bestimmt das Symbol des Leistenknopfs.
+  @State private var isSideBySide = true
   /// Das System nimmt das Tablet-Bild auf bzw. spiegelt es; `nil` = noch unbekannt. Auf dem Mac gibt es keine
   /// Erkennung, dort gilt „nicht gespiegelt“.
   #if os(iOS)
@@ -78,6 +81,9 @@ struct ViewerView: View {
     }
     .onDisappear { visibility.viewerClosed() }
     .solutionPicking(target: $solutionTarget) { reloadSolution() }
+    .alert("solution.saveFailed", isPresented: $solutionRemoveFailed) {
+      Button("dayView.ok", role: .cancel) {}
+    }
     #if os(iOS)
       .background { ScreenCaptureReader(isCaptured: $isCaptured) }
     #endif
@@ -139,6 +145,8 @@ struct ViewerView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
+      // Swift-Hinweis: `initial: true` ruft die Closure auch beim ersten Aufbau auf, nicht nur bei Änderungen.
+      .onChange(of: sideBySide, initial: true) { _, new in isSideBySide = new }
     }
   }
 
@@ -229,15 +237,34 @@ struct ViewerView: View {
     ToolbarItem(placement: .primaryAction) { HelpButton(topic: .penNotes) }
   }
 
-  /// „Lösung“ blendet die Spalte ein und aus; ohne Lösung „Lösung hinzufügen“ (nur PDF und Bild).
+  /// „Lösung“ blendet die Spalte ein und aus (Hauptaktion); das Menü daneben ersetzt oder entfernt sie (Q-48).
+  /// Ohne Lösung „Lösung hinzufügen“ (nur PDF und Bild).
   @ViewBuilder private var solutionButton: some View {
     if solution != nil {
-      Toggle(isOn: Binding(get: { visibility.isShownByUser }, set: { visibility.isShownByUser = $0 })) {
-        Label("viewer.solution", systemImage: "sidebar.right")
+      // Swift-Hinweis: `Menu(content:label:primaryAction:)` – Tippen löst die Hauptaktion aus, Gedrückthalten
+      // (iPad) bzw. der Pfeil (Mac) öffnet das Menü.
+      Menu {
+        Button("solution.replace", systemImage: "arrow.triangle.2.circlepath") { beginSolutionPick() }
+        Button("solution.remove", systemImage: "trash", role: .destructive) { removeSolution() }
+      } label: {
+        // Übereinander steht die Lösung unter dem Blatt, daher ein anderes Symbol als die Seitenleiste.
+        Label("viewer.solution", systemImage: isSideBySide ? "sidebar.right" : "rectangle.split.1x2")
+      } primaryAction: {
+        visibility.isShownByUser.toggle()
       }
-      .toggleStyle(.button)
+      .accessibilityAddTraits(visibility.isShownByUser ? .isSelected : [])
     } else if let sheetReference, sheetReference.fileKind.opensInViewer {
       Button("viewer.addSolution", systemImage: "doc.badge.plus") { beginSolutionPick() }
+    }
+  }
+
+  /// Wie im Kontextmenü der Kachel: Lösung von der Zuordnung lösen (`setSolution(nil, …)`).
+  private func removeSolution() {
+    do {
+      try environment.store.setSolution(nil, forLinkID: linkID)
+      loadSolution(nil)
+    } catch {
+      solutionRemoveFailed = true
     }
   }
 

@@ -201,6 +201,16 @@
         }
       }
     },
+    "solution.pageOfPages.accessibility %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lösung, Seite %1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "classScreen.upcoming" : {
       "localizations" : {
         "de" : {
