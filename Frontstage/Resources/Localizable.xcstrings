@@ -8135,6 +8135,106 @@
           }
         }
       }
+    },
+    "workTime.menu.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit"
+          }
+        }
+      }
+    },
+    "workTime.menu.start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        }
+      }
+    },
+    "workTime.menu.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtragen …"
+          }
+        }
+      }
+    },
+    "workTime.menu.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit zeigen"
+          }
+        }
+      }
+    },
+    "workTime.menuBar.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit öffnen"
+          }
+        }
+      }
+    },
+    "workTime.undo.deleted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag gelöscht"
+          }
+        }
+      }
+    },
+    "workTime.undo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        }
+      }
+    },
+    "workTime.settings.menuBar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste zeigen"
+          }
+        }
+      }
+    },
+    "workTime.settings.liveActivity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Sperrbildschirm zeigen"
+          }
+        }
+      }
+    },
+    "workTime.settings.thisDevice.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt nur für dieses Gerät."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

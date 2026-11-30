@@ -121,6 +121,24 @@ struct WorkTimeView: View {
       Text("workTime.error.title"), isPresented: errorShown,
       actions: { Button("workTime.ok") { model.clearError() } },
       message: { Text(LocalizedStringKey(model.errorMessageKey ?? "workTime.error.save")) })
+    // Menü „Arbeitszeit“ (⌥⌘N, ⌥⌘E): Blatt öffnen. Den Wechsel in diesen Bereich übernimmt `RootView`. `initial:
+    // true`, weil der Bereich beim ersten Aufruf erst durch den Wechsel entsteht.
+    .onChange(of: WorkTimeCommandCenter.shared.pendingAction, initial: true) { _, action in
+      handle(action)
+    }
+  }
+
+  /// Erledigt einen Wunsch aus dem Menü, der ein Blatt dieses Bereichs braucht.
+  private func handle(_ action: WorkTimeCommandCenter.PendingAction?) {
+    switch action {
+    case .addEntry:
+      sheet = .add
+    case .showEntries:
+      sheet = .entries
+    case .showSection, nil:
+      return
+    }
+    WorkTimeCommandCenter.shared.pendingAction = nil
   }
 
   private var errorShown: Binding<Bool> {

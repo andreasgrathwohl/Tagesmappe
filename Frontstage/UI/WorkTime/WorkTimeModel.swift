@@ -53,6 +53,8 @@ enum WorkTimeExportError: Error, Equatable {
   private(set) var subjectSuggestions: [Subject] = []
   /// Schlüssel in `Localizable.xcstrings`; `nil` ohne Fehler.
   private(set) var errorMessageKey: String?
+  /// Zuletzt gelöschter Eintrag, solange der Hinweis „Eintrag gelöscht“ ihn anbietet (UI-19); `nil` ohne Hinweis.
+  private(set) var lastDeleted: WorkTimeEntry?
 
   private var kind: WorkTimePeriodKind = .week
   private var years: [SchoolYear] = []
@@ -70,7 +72,12 @@ enum WorkTimeExportError: Error, Equatable {
 
   /// Tätigkeiten der Uhr-Karte: ohne Unterricht, solange er aus dem Stundenplan gezählt wird (AK-73).
   var startableActivities: [WorkActivity] {
-    settings.countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
+    Self.startableActivities(countsTeaching: settings.countsTeaching)
+  }
+
+  /// Gemeinsame Regel für Uhr-Karte, Menü und Menüleiste (AK-73).
+  nonisolated static func startableActivities(countsTeaching: Bool) -> [WorkActivity] {
+    countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
   }
 
   /// Heute in der Zeitzone des Kalenders.
@@ -94,6 +101,10 @@ enum WorkTimeExportError: Error, Equatable {
     classSuggestions = (try? store.timetableClasses()) ?? []
     subjectSuggestions = (try? store.timetableSubjects()) ?? []
     entriesByDay = Self.group(entries, now: current, calendar: calendar)
+    // Vorläufig (Teilplan 16, Task 2): Menü und Menüleisten-Uhr lesen den Stand über die Befehlszentrale. Task 3
+    // verlegt das nach `WorkTimeSurfaces`, das auch ohne geöffneten Bereich aktualisiert.
+    WorkTimeCommandCenter.shared.store = store
+    WorkTimeCommandCenter.shared.update(running: running, startable: startableActivities)
 
     // Zeitraum: beim ersten Mal oder nach einem Wechsel der Art der, der heute enthält; ein Schuljahr, das es
     // nicht mehr gibt, fällt ebenfalls darauf zurück.
@@ -202,9 +213,28 @@ enum WorkTimeExportError: Error, Equatable {
     perform { try store.saveWorkTimeEntry(entry) }
   }
 
+  /// Löscht sofort, ohne Rückfrage, und merkt sich den Eintrag für „Rückgängig“ (UI-19).
   func remove(id: UUID) {
+    let entry = entries.first { $0.id == id }
     perform { try store.removeWorkTimeEntry(id: id) }
+    if errorMessageKey == nil { lastDeleted = entry }
   }
+
+  /// „Rückgängig“ im Hinweis: stellt den zuletzt gelöschten Eintrag wieder her; ohne Hinweis nichts.
+  func undoDelete() {
+    guard let entry = lastDeleted else { return }
+    restore(entry)
+  }
+
+  /// Stellt `entry` mit derselben id wieder her (auch über ⌘Z, nachdem der Hinweis verschwunden ist). Läuft
+  /// inzwischen eine andere Erfassung, gilt die Regel des Abgleichs (`WorkTimeReconciler`).
+  func restore(_ entry: WorkTimeEntry) {
+    if lastDeleted?.id == entry.id { lastDeleted = nil }
+    perform { try store.restoreWorkTimeEntry(entry) }
+  }
+
+  /// Hinweis schließen (nach 6 s oder von Hand); der Eintrag bleibt gelöscht.
+  func dismissUndo() { lastDeleted = nil }
 
   func updateSettings(_ settings: WorkTimeSettings) {
     perform { try store.setWorkTimeSettings(settings) }

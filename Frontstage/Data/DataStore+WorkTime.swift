@@ -107,6 +107,24 @@ extension DataStore {
     try saveAndBump()
   }
 
+  /// Rückgängig nach dem Löschen (UI-19): gleiche id, gleiche Felder, gleiches `createdAt`. Läuft inzwischen eine
+  /// andere Erfassung, entscheidet dieselbe Regel wie nach dem Abgleich, welche weiterläuft – die ältere endet beim
+  /// Beginn der jüngeren. Ein einziges Speichern.
+  func restoreWorkTimeEntry(_ entry: WorkTimeEntry) throws {
+    if let end = entry.end, end < entry.start { throw WorkTimeError.endBeforeStart }
+    let records = try workTimeEntryRecords()
+    guard !records.contains(where: { $0.id == entry.id }) else { return }
+    let record = WorkTimeEntryRecord()
+    record.id = entry.id
+    record.createdAt = entry.createdAt
+    record.apply(entry)
+    record.updatedAt = .now
+    modelContext.insert(record)
+    let all = records + [record]
+    applyWorkTimeEndings(Self.workTimeEndings(for: all), to: all, now: .now)
+    try saveAndBump()
+  }
+
   // MARK: - Einstellungen
 
   /// Kein Datensatz → `.standard`; mehrere (vor dem Zusammenführen) → der mit dem neuesten `updatedAt`.
@@ -139,6 +157,36 @@ extension DataStore {
     // Swift-Hinweis: `flatMap` auf einem Optional entpackt und wendet einen Optional-liefernden Init an;
     // `compactMap` lässt die `nil`-Ergebnisse (kein oder unlesbarer Montag) weg.
     return Set(records.compactMap { record in record.mondayText.flatMap { CalendarDay(storageText: $0) } })
+  }
+
+  // MARK: - Höchstens eine laufende Erfassung
+
+  /// id → neues Ende für jede ältere laufende Erfassung (ADR-0017, `WorkTimeReconciler`); leer bei höchstens einer.
+  /// Gemeinsam für das Zusammenführen und das Wiederherstellen.
+  static func workTimeEndings(for records: [WorkTimeEntryRecord]) -> [UUID: Date] {
+    WorkTimeReconciler.endings(
+      for: records.filter { $0.endedAt == nil }.map {
+        RunningEntryCandidate(id: $0.id, start: $0.startedAt, createdAt: $0.createdAt)
+      })
+  }
+
+  /// Wendet `endings` an, ohne zu speichern. Endet eine Erfassung bei ihrem eigenen Beginn (gleicher Beginn wie die
+  /// nächstjüngere), wird sie gelöscht statt als Eintrag ohne Dauer gespeichert.
+  func applyWorkTimeEndings(_ endings: [UUID: Date], to records: [WorkTimeEntryRecord], now: Date) {
+    guard !endings.isEmpty else { return }
+    // Doppelte ids dürfte es nicht geben; falls doch, gewinnt der erste Treffer, statt abzustürzen.
+    let byID = Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    // Swift-Hinweis: Ein Wörterbuch liefert beim Durchlaufen Paare (Schlüssel, Wert); die Reihenfolge ist
+    // beliebig, hier aber gleichgültig.
+    for (id, end) in endings {
+      guard let record = byID[id] else { continue }
+      if end <= record.startedAt {
+        modelContext.delete(record)
+      } else {
+        record.endedAt = end
+        record.updatedAt = now
+      }
+    }
   }
 
   // MARK: - Hilfen

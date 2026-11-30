@@ -29,10 +29,7 @@ extension DataStore {
         ThemeMergeEntry(id: $0.id, createdAt: $0.createdAt, updatedAt: $0.updatedAt)
       })
     // Höchstens eine laufende Erfassung (ADR-0017): jede ältere endet beim Beginn der nächstjüngeren.
-    let workTimeEndings = WorkTimeReconciler.endings(
-      for: loaded.workTimeEntries.filter { $0.endedAt == nil }.map {
-        RunningEntryCandidate(id: $0.id, start: $0.startedAt, createdAt: $0.createdAt)
-      })
+    let workTimeEndings = Self.workTimeEndings(for: loaded.workTimeEntries)
     // Früher Ausgang nur, wenn alle Pläne leer sind: Doppelte Jahrespläne, ein doppeltes
     // Erscheinungsbild, doppelte Arbeitszeit-Einstellungen oder zwei laufende Erfassungen allein müssen laufen.
     if plan.isEmpty && coursePlan.isEmpty && themePlan.isEmpty && workTimeSettingsPlan.isEmpty
@@ -173,22 +170,9 @@ extension DataStore {
       if let record = themes[id] { modelContext.delete(record) }
     }
 
-    // 8. Arbeitszeit: ältere laufende Erfassungen beenden; endet eine bei ihrem eigenen Beginn (gleicher
-    //    Beginn wie die nächstjüngere), wird sie gelöscht statt als Eintrag ohne Dauer gespeichert.
-    //    Einstellungen wie Schritt 7.
-    let workTimeEntriesByID = Self.byID(loaded.workTimeEntries, id: \.id)
-    let now = Date.now
-    // Swift-Hinweis: Ein Wörterbuch liefert beim Durchlaufen Paare (Schlüssel, Wert); die Reihenfolge ist
-    // beliebig, hier aber gleichgültig.
-    for (id, end) in workTimeEndings {
-      guard let record = workTimeEntriesByID[id] else { continue }
-      if end <= record.startedAt {
-        modelContext.delete(record)
-      } else {
-        record.endedAt = end
-        record.updatedAt = now
-      }
-    }
+    // 8. Arbeitszeit: ältere laufende Erfassungen beenden (gemeinsame Hilfe mit dem Wiederherstellen, siehe
+    //    `applyWorkTimeEndings`). Einstellungen wie Schritt 7.
+    applyWorkTimeEndings(workTimeEndings, to: loaded.workTimeEntries, now: .now)
     let workTimeSettingsByID = Self.byID(loaded.workTimeSettings, id: \.id)
     if let keeperID = workTimeSettingsPlan.keeperID, let sourceID = workTimeSettingsPlan.contentSourceID,
       keeperID != sourceID, let keeper = workTimeSettingsByID[keeperID], let source = workTimeSettingsByID[sourceID]

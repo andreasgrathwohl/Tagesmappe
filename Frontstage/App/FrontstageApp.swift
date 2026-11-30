@@ -17,6 +17,12 @@ struct FrontstageApp: App {
   @State private var sourceCoordinators = SourceCoordinatorHolder()
   // Swift-Hinweis: `@Environment(\.scenePhase)` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
+  #if os(macOS)
+    // Uhr in der Menüleiste (FR-20.9): je Gerät, nicht abgeglichen, Vorgabe an.
+    // Swift-Hinweis: `@AppStorage` liest und schreibt `UserDefaults.standard`; `$menuBarEnabled` ist die Bindung,
+    // die das System auch selbst auf `false` setzt, wenn die Uhr mit ⌘-Ziehen aus der Menüleiste genommen wird.
+    @AppStorage(WorkTimeDeviceSettings.menuBarEnabledKey) private var menuBarEnabled = true
+  #endif
   #if os(iOS)
     // Swift-Hinweis: verbindet einen UIKit-App-Delegate mit dem SwiftUI-Lebenszyklus (Szene des Zweitbildschirms).
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -98,8 +104,12 @@ struct FrontstageApp: App {
       default: break
       }
     }
-    // Menü „Hilfe“ (Mac) und Tastaturkürzel ⌘? (iPad mit Tastatur).
-    .commands { HelpCommands(support: .shared) }
+    // Menü „Hilfe“ (Mac) und Tastaturkürzel ⌘? (iPad mit Tastatur); Menü „Arbeitszeit“ (FR-20.8).
+    // Swift-Hinweis: Der Block ist ein `CommandsBuilder`; mehrere Befehlsgruppen stehen einfach untereinander.
+    .commands {
+      HelpCommands(support: .shared)
+      WorkTimeCommands()
+    }
     #if os(iOS)
       // Swift-Hinweis: SwiftUI ruft den Block auf, wenn das System die Aufgabe startet; die nächste Aufgabe muss
       // man selbst wieder anmelden. Die Closure läuft nicht auf dem Haupt-Actor – der Zugriff auf Halter und
@@ -107,6 +117,10 @@ struct FrontstageApp: App {
       .backgroundTask(.appRefresh(MorningRefresh.taskIdentifier)) {
         await runMorningRefresh()
       }
+    #endif
+    #if os(macOS)
+      // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät.
+      WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled)
     #endif
   }
 
