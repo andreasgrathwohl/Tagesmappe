@@ -713,6 +713,46 @@ schmalere Lösung prüfen).
 
 ---
 
+### UI-18 — Arbeitszeit: Uhr oben, Auswertung darunter, ein Zeitraum für alles
+
+- category: 1
+- Constrained by: UI-4, UI-5, UI-6, UI-11, UI-13, UI-15, FR-20
+
+**Entscheidung:** Der Bereich „Arbeitszeit“ ist eine einzige, scrollende Seite. Oben die **Uhr-Karte** (deckend getönt
+wie eine Kachel, UI-9/UI-10): ohne laufende Erfassung die Tätigkeiten als Kapselknöpfe „<Tätigkeit>“ mit
+Startsymbol (`play.fill`); mit laufender Erfassung Tätigkeit, Klasse, „seit 14:05“ und die Dauer groß in
+Monospace-Ziffern (`.monospacedDigit()`), daneben „Stoppen“ (`stop.fill`, gefüllte Kapsel) und darunter „Wechseln
+zu …“ als Menü. Darunter ein **Zeitraum-Umschalter** (Segment Woche · Monat · Schuljahr) mit Vor/Zurück und dem
+Zeitraum als Text („KW 48 · 23.–29.11.“); alle Abschnitte darunter folgen ihm. **Kennzahlen** als vier gleich breite
+Kacheln (am iPad quer in einer Reihe, schmal 2 × 2), Zahl groß, Bezeichnung klein (UI-6). Dann Abschnitte mit
+Überschrift: **Verlauf**, **Wofür**, **Wann**, **Für wen**, **Auffällig**. Leiste: „Nachtragen“ (`plus`), „Einträge“
+(`list.bullet`), „Teilen“ (`square.and.arrow.up`), Einstellungen (`gearshape`), Hilfe. Tätigkeiten tragen je eine
+feste Farbe aus einer kategorialen Palette (ermittelt nach `dataviz`), immer zusammen mit dem Wort; Unterricht aus
+dem Stundenplan trägt den Akzent. Leere Abschnitte sagen, warum sie leer sind (UI-13: „Diese Woche noch nichts
+erfasst“). Nach best practice entschieden, von Andreas delegiert (2026-11-30).
+
+**Kontext:** Neue Oberfläche, Modus Operate wie die Referenz (UI-2). Apples HIG zu Charts: wenige, klar betitelte
+Diagramme mit Achsenbeschriftung und Audio-Graph/VoiceOver-Beschreibung; Swift Charts liefert das. Die Uhr gehört
+nach oben, weil sie die häufigste Handlung ist (mehrmals täglich), die Auswertung die seltenere.
+
+**Verworfen, jeweils mit Vorzug:**
+- Zwei Seiten „Erfassen“ und „Auswertung“ (Segment oben) — jede Seite ruhiger; aber die Uhr verschwindet beim Lesen
+  der Auswertung, und die laufende Dauer ist genau das, was man dabei sehen will.
+- Liste und Detail wie die Tagesansicht (UI-3) — vertraut; aber eine Auswertung hat keine Einzelobjekte zum Auswählen.
+- Uhr als schwebende Leiste über allen Bereichen — immer sichtbar; aber neue Bedienform in jeder Ansicht und am
+  Zweitbildschirm-Kontext heikel (FR-6.2). Als Widget/Live-Aktivität [Later] (FR-20.7) besser aufgehoben.
+
+**Konsequenzen mit Kosten:**
+- Lange Seite; am Mac und iPad quer stehen Verlauf und Wofür nebeneinander, um die Höhe zu halbieren.
+- Zehn Tätigkeitsfarben sind an der Grenze dessen, was sich unterscheiden lässt; deshalb stets mit Wort und in fester
+  Reihenfolge, nie Farbe allein (Wiederkehrende Fallen).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Die Uhr wird vor allem aus anderen Bereichen heraus gebraucht (dann FR-20.7 vorziehen) oder die
+Seite wird am iPad hochkant unübersichtlich.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -760,3 +800,4 @@ schmalere Lösung prüfen).
 - 2026-11-20: UI-16 new — Runde 1 für den Stundenplan-Editor: Raster mit festem Bearbeitungsbereich statt Blatt (Andreas aus vier Varianten)
 - 2026-11-22: UI-17 new — Lösung als zweite Spalte der Anzeige, nur am Tablet (FR-6.3; nach best practice, von Andreas delegiert); Q-19 ergänzt
 - 2026-11-22: Q-48 new — HIG-Befunde zur Lösungsspalte (UI-17), umzusetzen mit der nächsten App-Änderung
+- 2026-11-30: UI-18 new — Bereich Arbeitszeit: Uhr oben, Auswertung darunter, ein Zeitraum für alles (FR-20; nach best practice, von Andreas delegiert)
