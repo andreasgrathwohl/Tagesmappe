@@ -6875,6 +6875,1156 @@
           }
         }
       }
+    },
+    "app.section.workTime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit"
+          }
+        }
+      }
+    },
+    "workTime.activity.teaching" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht"
+          }
+        }
+      }
+    },
+    "workTime.activity.preparation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor- und Nachbereitung"
+          }
+        }
+      }
+    },
+    "workTime.activity.grading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrektur"
+          }
+        }
+      }
+    },
+    "workTime.activity.meetings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konferenzen und Besprechungen"
+          }
+        }
+      }
+    },
+    "workTime.activity.conversations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespräche mit Eltern und Schülern"
+          }
+        }
+      }
+    },
+    "workTime.activity.supervision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufsicht und Vertretung"
+          }
+        }
+      }
+    },
+    "workTime.activity.training" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortbildung"
+          }
+        }
+      }
+    },
+    "workTime.activity.administration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisation und Verwaltung"
+          }
+        }
+      }
+    },
+    "workTime.activity.events" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fahrten und Veranstaltungen"
+          }
+        }
+      }
+    },
+    "workTime.activity.other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonstiges"
+          }
+        }
+      }
+    },
+    "workTime.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtragen"
+          }
+        }
+      }
+    },
+    "workTime.entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge"
+          }
+        }
+      }
+    },
+    "workTime.share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als CSV teilen"
+          }
+        }
+      }
+    },
+    "workTime.settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "workTime.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "workTime.save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern"
+          }
+        }
+      }
+    },
+    "workTime.done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "workTime.delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "workTime.ok" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "workTime.error.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesichert"
+          }
+        }
+      }
+    },
+    "workTime.error.save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern ging nicht. Der letzte Stand bleibt erhalten; versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "workTime.error.endBeforeStart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Ende liegt vor dem Beginn. Wähle ein späteres Ende."
+          }
+        }
+      }
+    },
+    "workTime.period" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraum"
+          }
+        }
+      }
+    },
+    "workTime.period.week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche"
+          }
+        }
+      }
+    },
+    "workTime.period.month" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monat"
+          }
+        }
+      }
+    },
+    "workTime.period.schoolYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr"
+          }
+        }
+      }
+    },
+    "workTime.period.previous" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voriger Zeitraum"
+          }
+        }
+      }
+    },
+    "workTime.period.next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Zeitraum"
+          }
+        }
+      }
+    },
+    "workTime.period.weekTitle %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KW %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "workTime.period.weekFile %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KW %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "workTime.period.schoolYearTitle %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr %@"
+          }
+        }
+      }
+    },
+    "workTime.export.fileName %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit %@"
+          }
+        }
+      }
+    },
+    "workTime.csv.timer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uhr"
+          }
+        }
+      }
+    },
+    "workTime.csv.manual" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachgetragen"
+          }
+        }
+      }
+    },
+    "workTime.csv.timetable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stundenplan"
+          }
+        }
+      }
+    },
+    "workTime.noSchoolYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege das Schuljahr an, dann rechnet die App dein Jahreskonto"
+          }
+        }
+      }
+    },
+    "workTime.setupSchoolYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr anlegen"
+          }
+        }
+      }
+    },
+    "workTime.yearHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege das Schuljahr an, dann rechnet die App dein Jahreskonto."
+          }
+        }
+      }
+    },
+    "workTime.hoursValue %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ h"
+          }
+        }
+      }
+    },
+    "workTime.figure.actual" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist im Zeitraum"
+          }
+        }
+      }
+    },
+    "workTime.figure.target %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soll bis heute · Abweichung %@ h"
+          }
+        }
+      }
+    },
+    "workTime.figure.yearBalance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahreskonto"
+          }
+        }
+      }
+    },
+    "workTime.figure.average" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ø je Arbeitstag"
+          }
+        }
+      }
+    },
+    "workTime.teachingWeekTarget %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Schulwochen entspricht dein Soll %@ h je Woche."
+          }
+        }
+      }
+    },
+    "workTime.projection %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei diesem Tempo: %@ h im Schuljahr."
+          }
+        }
+      }
+    },
+    "workTime.section.history" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf"
+          }
+        }
+      }
+    },
+    "workTime.section.activities" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wofür"
+          }
+        }
+      }
+    },
+    "workTime.section.when" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wann"
+          }
+        }
+      }
+    },
+    "workTime.section.classes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für wen"
+          }
+        }
+      }
+    },
+    "workTime.section.findings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auffällig"
+          }
+        }
+      }
+    },
+    "workTime.empty.week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche noch nichts erfasst"
+          }
+        }
+      }
+    },
+    "workTime.empty.month" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Monat noch nichts erfasst"
+          }
+        }
+      }
+    },
+    "workTime.empty.schoolYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Schuljahr noch nichts erfasst"
+          }
+        }
+      }
+    },
+    "workTime.chart.day" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        }
+      }
+    },
+    "workTime.chart.week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche"
+          }
+        }
+      }
+    },
+    "workTime.chart.hours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stunden"
+          }
+        }
+      }
+    },
+    "workTime.chart.hoursAxis" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stunden"
+          }
+        }
+      }
+    },
+    "workTime.chart.activity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tätigkeit"
+          }
+        }
+      }
+    },
+    "workTime.chart.target" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soll"
+          }
+        }
+      }
+    },
+    "workTime.chart.dayTarget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagessoll"
+          }
+        }
+      }
+    },
+    "workTime.chart.weekTarget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochensoll"
+          }
+        }
+      }
+    },
+    "workTime.chart.holidayWeek" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferienwoche"
+          }
+        }
+      }
+    },
+    "workTime.chart.weekLabel %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KW %lld"
+          }
+        }
+      }
+    },
+    "workTime.chart.hoursShare %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ h · %2$@"
+          }
+        }
+      }
+    },
+    "workTime.chart.weekday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochentag"
+          }
+        }
+      }
+    },
+    "workTime.chart.hour" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uhrzeit"
+          }
+        }
+      }
+    },
+    "workTime.chart.hourAxis" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uhr"
+          }
+        }
+      }
+    },
+    "workTime.chart.cellLabel %@ %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld Uhr"
+          }
+        }
+      }
+    },
+    "workTime.chart.heatLegend" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je kräftiger die Fläche, desto mehr Minuten in dieser Stunde."
+          }
+        }
+      }
+    },
+    "workTime.evening %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteil abends (ab 18 Uhr, Mo–Fr): %@"
+          }
+        }
+      }
+    },
+    "workTime.weekend %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteil am Wochenende: %@"
+          }
+        }
+      }
+    },
+    "workTime.classes.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Zeit mit Klasse in diesem Zeitraum"
+          }
+        }
+      }
+    },
+    "workTime.classes.split %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht %1$@ h · weitere %2$@ h"
+          }
+        }
+      }
+    },
+    "workTime.prepPerLesson %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor- und Nachbereitung je Unterrichtsstunde: %@"
+          }
+        }
+      }
+    },
+    "workTime.findings.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts Auffälliges in diesem Zeitraum"
+          }
+        }
+      }
+    },
+    "workTime.finding.longDays %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tage über 10 Stunden: %lld"
+          }
+        }
+      }
+    },
+    "workTime.finding.holidayWork %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferienwochen mit Arbeit: %1$lld, zusammen %2$@"
+          }
+        }
+      }
+    },
+    "workTime.finding.gradingPeak %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrekturspitze in KW %1$lld: %2$@ – eine Woche mit Leistungsnachweis"
+          }
+        }
+      }
+    },
+    "workTime.finding.longestDay %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längster Tag: %1$@ mit %2$@"
+          }
+        }
+      }
+    },
+    "workTime.clock.forClass" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Klasse …"
+          }
+        }
+      }
+    },
+    "workTime.clock.forClassChosen %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@"
+          }
+        }
+      }
+    },
+    "workTime.clock.noClass" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Klasse"
+          }
+        }
+      }
+    },
+    "workTime.clock.subject" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fach …"
+          }
+        }
+      }
+    },
+    "workTime.clock.noSubject" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Fach"
+          }
+        }
+      }
+    },
+    "workTime.clock.start %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ starten"
+          }
+        }
+      }
+    },
+    "workTime.clock.since %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %@"
+          }
+        }
+      }
+    },
+    "workTime.clock.durationLabel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufende Dauer"
+          }
+        }
+      }
+    },
+    "workTime.clock.forgotten %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft seit %@ – vergessen?"
+          }
+        }
+      }
+    },
+    "workTime.clock.setEnd" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende festlegen …"
+          }
+        }
+      }
+    },
+    "workTime.clock.switchTo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechseln zu …"
+          }
+        }
+      }
+    },
+    "workTime.stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen"
+          }
+        }
+      }
+    },
+    "workTime.entry.activity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tätigkeit"
+          }
+        }
+      }
+    },
+    "workTime.entry.start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginn"
+          }
+        }
+      }
+    },
+    "workTime.entry.end" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende"
+          }
+        }
+      }
+    },
+    "workTime.entry.mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende oder Dauer"
+          }
+        }
+      }
+    },
+    "workTime.entry.mode.end" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende"
+          }
+        }
+      }
+    },
+    "workTime.entry.mode.duration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer"
+          }
+        }
+      }
+    },
+    "workTime.entry.durationValue %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer: %@"
+          }
+        }
+      }
+    },
+    "workTime.entry.runningNote" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft noch – das Ende setzt „Stoppen“."
+          }
+        }
+      }
+    },
+    "workTime.entry.startInFuture" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beginn liegt in der Zukunft. Wähle einen früheren Beginn."
+          }
+        }
+      }
+    },
+    "workTime.entry.overlap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überschneidet sich mit einem anderen Eintrag. Beide zählen."
+          }
+        }
+      }
+    },
+    "workTime.entry.class" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse"
+          }
+        }
+      }
+    },
+    "workTime.entry.subject" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fach"
+          }
+        }
+      }
+    },
+    "workTime.entry.note" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz"
+          }
+        }
+      }
+    },
+    "workTime.entry.suggestions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Stundenplan wählen"
+          }
+        }
+      }
+    },
+    "workTime.entry.editTitle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag ändern"
+          }
+        }
+      }
+    },
+    "workTime.entries.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Einträge"
+          }
+        }
+      }
+    },
+    "workTime.entries.emptyHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte die Uhr oder trage Arbeit nach."
+          }
+        }
+      }
+    },
+    "workTime.entries.running" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "läuft"
+          }
+        }
+      }
+    },
+    "workTime.settings.weeklyTarget %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochensoll: %@ h"
+          }
+        }
+      }
+    },
+    "workTime.settings.daysOff %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freie Arbeitstage im Jahr: %lld"
+          }
+        }
+      }
+    },
+    "workTime.settings.daysOff.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urlaub und Feiertage, die auf Montag bis Freitag fallen. Gilt für alle deine Geräte."
+          }
+        }
+      }
+    },
+    "workTime.settings.countsTeaching" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht aus dem Stundenplan zählen"
+          }
+        }
+      }
+    },
+    "workTime.settings.countsTeaching.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezählt werden alle Stunden ohne Ausfall bis heute, ohne Uhrzeit 45 Minuten. Es gilt der heutige Stundenplan, auch für frühere Wochen."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

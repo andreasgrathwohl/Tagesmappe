@@ -12,6 +12,12 @@ func initialSection() {
 
 @Test("Jahresplan liegt zwischen Vorbereiten und Einrichten")
 func coursePlanSectionOrder() {
-  #expect(AppSection.allCases == [.dayView, .preparation, .coursePlan, .setup])
+  #expect(AppSection.allCases == [.dayView, .preparation, .coursePlan, .workTime, .setup])
   #expect(AppSection.initial(isMac: true, hasTimetable: true) == .preparation)  // Startbereich unverändert
+}
+
+@Test("Arbeitszeit liegt zwischen Jahresplan und Einrichten, Symbol Uhr")
+func workTimeSection() {
+  #expect(AppSection.workTime.systemImage == "clock")
+  #expect(AppSection.allCases.firstIndex(of: .workTime) == AppSection.allCases.firstIndex(of: .coursePlan).map { $0 + 1 })
 }

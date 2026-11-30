@@ -1,0 +1,288 @@
+import Foundation
+import FrontstageCore
+import Observation
+
+/// Fehler beim Teilen der Auswertung.
+enum WorkTimeExportError: Error, Equatable {
+  /// Ohne Zeitraum (Schuljahr gewählt, aber keines angelegt) gibt es nichts zu teilen.
+  case noPeriod
+}
+
+/// Logik des Bereichs „Arbeitszeit“ (FR-20, UI-18): Uhr, Zeitraum, Auswertung, Einträge und Einstellungen.
+/// Liest alles über `WorkTimeStore`; die Rechnungen stecken im Kern (`WorkTimeReport`, `WorkTimeBalance`).
+@MainActor @Observable final class WorkTimeModel {
+  private let store: any WorkTimeStore
+  private let now: @MainActor () -> Date
+  private let calendar: Calendar
+
+  /// Gewählte Art des Zeitraums. Ein Wechsel springt auf den Zeitraum, der heute enthält.
+  ///
+  /// Swift-Hinweis: Eine berechnete Eigenschaft mit `set` lässt sich wie eine gespeicherte binden
+  /// (`$model.periodKind` im Segment); beobachtet wird die gespeicherte `kind` dahinter.
+  var periodKind: WorkTimePeriodKind {
+    get { kind }
+    set {
+      guard newValue != kind else { return }
+      kind = newValue
+      period = nil
+      reload()
+    }
+  }
+
+  /// Der gezeigte Zeitraum; Schuljahr ohne angelegtes Schuljahr → `nil`.
+  private(set) var period: WorkTimePeriod?
+  /// Auswertung des Zeitraums; `nil` ohne Zeitraum.
+  private(set) var report: WorkTimeReport?
+  /// Die laufende Erfassung; `nil`, wenn keine läuft.
+  private(set) var running: WorkTimeEntry?
+  private(set) var settings: WorkTimeSettings = .standard
+  /// Soll im Zeitraum bis heute (anteilig); künftige Tage zählen nicht.
+  private(set) var periodTargetMinutes: Int = 0
+  /// Jahreskonto (Ist minus anteiliges Soll im laufenden Bilanzjahr); `nil` ohne Schuljahr.
+  private(set) var yearBalanceMinutes: Int?
+  /// Soll einer Unterrichtswoche (Ferienausgleich); `nil` ohne Schuljahr.
+  private(set) var teachingWeekTargetMinutes: Int?
+  /// Hochrechnung auf das Bilanzjahr; `nil` ohne Schuljahr oder vor dem ersten Werktag.
+  private(set) var projectionMinutes: Int?
+  /// Alle Einträge nach Tagen (des Beginns), der jüngste Tag zuerst; Minuten = Summe der Dauern.
+  private(set) var entriesByDay: [(day: CalendarDay, entries: [WorkTimeEntry], minutes: Int)] = []
+  /// Alle Einträge, nach Beginn absteigend (für den Überschneidungs-Hinweis im Blatt).
+  private(set) var entries: [WorkTimeEntry] = []
+  /// Vorschläge aus dem Stundenplan.
+  private(set) var classSuggestions: [SchoolClass] = []
+  private(set) var subjectSuggestions: [Subject] = []
+  /// Schlüssel in `Localizable.xcstrings`; `nil` ohne Fehler.
+  private(set) var errorMessageKey: String?
+
+  private var kind: WorkTimePeriodKind = .week
+  private var years: [SchoolYear] = []
+  private var teachingSessions: [TeachingSession] = []
+
+  init(
+    store: any WorkTimeStore, now: @escaping @MainActor () -> Date = { Date() },
+    calendar: Calendar = .current
+  ) {
+    self.store = store
+    self.now = now
+    self.calendar = calendar
+    reload()
+  }
+
+  /// Tätigkeiten der Uhr-Karte: ohne Unterricht, solange er aus dem Stundenplan gezählt wird (AK-73).
+  var startableActivities: [WorkActivity] {
+    settings.countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
+  }
+
+  /// Heute in der Zeitzone des Kalenders.
+  var today: CalendarDay { CalendarDay(now(), calendar: calendar) }
+
+  /// Ob es in Richtung `steps` einen weiteren Zeitraum gibt (Schuljahr: nur vorhandene).
+  func canShift(by steps: Int) -> Bool {
+    period?.shifted(by: steps, schoolYears: years) != nil
+  }
+
+  // MARK: - Lesen
+
+  func reload() {
+    let current = now()
+    let today = CalendarDay(current, calendar: calendar)
+    settings = (try? store.workTimeSettings()) ?? .standard
+    years = (try? store.schoolYears()) ?? []
+    // Swift-Hinweis: `try?` auf eine Funktion mit optionalem Ergebnis liefert ein einfaches Optional (Swift 5+).
+    running = try? store.runningWorkTimeEntry()
+    entries = (try? store.workTimeEntries()) ?? []
+    classSuggestions = (try? store.timetableClasses()) ?? []
+    subjectSuggestions = (try? store.timetableSubjects()) ?? []
+    entriesByDay = Self.group(entries, now: current, calendar: calendar)
+
+    // Zeitraum: beim ersten Mal oder nach einem Wechsel der Art der, der heute enthält; ein Schuljahr, das es
+    // nicht mehr gibt, fällt ebenfalls darauf zurück.
+    if let existing = period, existing.kind == kind,
+      existing.kind != .schoolYear
+        || years.contains(where: { WorkTimeBalance.accountingYear(for: $0) == existing.range })
+    {
+      period = existing
+    } else {
+      period = WorkTimePeriod.containing(today, kind: kind, schoolYears: years)
+    }
+
+    let timetable = settings.countsTeaching ? (try? store.timetable()) : nil
+    let nonTeaching = (try? store.nonTeachingPeriods()) ?? []
+    let changes = (try? store.scheduleChanges()) ?? []
+    let mondays = (try? store.assessmentMondays()) ?? []
+    let nowPair = (day: today, time: TimeOfDay(current, calendar: calendar))
+
+    func sessions(_ range: ClosedRange<CalendarDay>) -> [TeachingSession] {
+      guard let timetable else { return [] }
+      return TeachingTimeCalculator.sessions(
+        from: range.lowerBound, through: range.upperBound, now: nowPair, timetable: timetable,
+        nonTeachingPeriods: nonTeaching, changes: changes)
+    }
+    func makeReport(_ range: ClosedRange<CalendarDay>, teaching: [TeachingSession]) -> WorkTimeReport {
+      WorkTimeReport.make(
+        WorkTimeReportInput(
+          entries: entries, teaching: teaching, range: range, now: current, calendar: calendar,
+          nonTeachingPeriods: nonTeaching, assessmentMondays: mondays))
+    }
+
+    if let period {
+      teachingSessions = sessions(period.range)
+      report = makeReport(period.range, teaching: teachingSessions)
+      let yearTarget = schoolYear(containing: period.range.lowerBound).map {
+        WorkTimeBalance.yearTarget(for: $0, settings: settings)
+      }
+      periodTargetMinutes = WorkTimeBalance.targetMinutes(
+        from: period.range.lowerBound, through: min(period.range.upperBound, today), year: yearTarget,
+        settings: settings)
+    } else {
+      teachingSessions = []
+      report = nil
+      periodTargetMinutes = 0
+    }
+
+    // Jahreskonto, Ferienausgleich und Hochrechnung: immer das Bilanzjahr, das heute enthält.
+    if let year = schoolYear(containing: today) {
+      let target = WorkTimeBalance.yearTarget(for: year, settings: settings)
+      let range = target.firstDay...target.lastDay
+      let actual: Int
+      if let period, period.range == range, let report {
+        actual = report.totalMinutes
+      } else {
+        actual = makeReport(range, teaching: sessions(range)).totalMinutes
+      }
+      let proportional = WorkTimeBalance.targetMinutes(
+        from: target.firstDay, through: min(today, target.lastDay), year: target, settings: settings)
+      yearBalanceMinutes = actual - proportional
+      let teachingWeeks = TeachingWeekCalculator.weeks(of: year, nonTeachingPeriods: nonTeaching).count
+      teachingWeekTargetMinutes = WorkTimeBalance.teachingWeekTargetMinutes(
+        year: target, teachingWeekCount: teachingWeeks)
+      projectionMinutes = WorkTimeBalance.projectionMinutes(
+        actualMinutes: actual,
+        elapsedWorkdays: WorkTimeBalance.workdays(from: target.firstDay, through: min(today, target.lastDay)),
+        year: target)
+    } else {
+      yearBalanceMinutes = nil
+      teachingWeekTargetMinutes = nil
+      projectionMinutes = nil
+    }
+  }
+
+  /// Einen Zeitraum vor (`+1`) oder zurück (`-1`); ohne weiteren Zeitraum bleibt der jetzige.
+  func shift(by steps: Int) {
+    guard let next = period?.shifted(by: steps, schoolYears: years) else { return }
+    period = next
+    reload()
+  }
+
+  // MARK: - Uhr
+
+  func start(_ activity: WorkActivity, schoolClassText: String?, subjectText: String?) {
+    perform {
+      _ = try store.startWork(
+        activity, schoolClassText: Self.cleaned(schoolClassText), subjectText: Self.cleaned(subjectText),
+        at: now())
+    }
+  }
+
+  func stop() { stop(at: now()) }
+
+  /// Ohne laufende Erfassung im Speicher (das andere Gerät hat schon gestoppt) tut der Store nichts.
+  func stop(at end: Date) {
+    perform { try store.stopWork(at: end) }
+  }
+
+  // MARK: - Einträge und Einstellungen
+
+  func save(_ entry: WorkTimeEntry) {
+    perform { try store.saveWorkTimeEntry(entry) }
+  }
+
+  func remove(id: UUID) {
+    perform { try store.removeWorkTimeEntry(id: id) }
+  }
+
+  func updateSettings(_ settings: WorkTimeSettings) {
+    perform { try store.setWorkTimeSettings(settings) }
+  }
+
+  func clearError() { errorMessageKey = nil }
+
+  // MARK: - Teilen
+
+  /// Schreibt die CSV des Zeitraums (`Arbeitszeit <Zeitraum>.csv`) in einen frischen Unterordner des temporären
+  /// Ordners, damit der Dateiname erhalten bleibt.
+  func exportCSV() throws -> URL {
+    guard let period else { throw WorkTimeExportError.noPeriod }
+    var titles: [WorkActivity: String] = [:]
+    for activity in WorkActivity.allCases { titles[activity] = activity.titleText }
+    let labels = WorkTimeCSVLabels(
+      activity: titles, timer: String(localized: "workTime.csv.timer"),
+      manual: String(localized: "workTime.csv.manual"), timetable: String(localized: "workTime.csv.timetable"))
+    let data = WorkTimeCSV.make(
+      entries: entries, teaching: teachingSessions, range: period.range, calendar: calendar, labels: labels)
+    let folder = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let name = String(localized: "workTime.export.fileName \(Self.fileTitle(period))")
+    let safe = String(name.map { "/:\\".contains($0) ? "-" : $0 })
+    let url = folder.appendingPathComponent(safe + ".csv")
+    try data.write(to: url, options: .atomic)
+    return url
+  }
+
+  /// Zeitraum für den Dateinamen: „KW 48 2026“, „November 2026“, „Schuljahr 2026-27“.
+  static func fileTitle(_ period: WorkTimePeriod) -> String {
+    let first = period.range.lowerBound
+    switch period.kind {
+    case .week:
+      let week = first.isoWeek
+      return String(localized: "workTime.period.weekFile \(week.week) \(String(week.year))")
+    case .month:
+      return WorkTimeFormat.date(first).formatted(.dateTime.month(.wide).year())
+    case .schoolYear:
+      let text = String(format: "%d-%02d", first.year, (first.year + 1) % 100)
+      return String(localized: "workTime.period.schoolYearTitle \(text)")
+    }
+  }
+
+  // MARK: - Hilfen
+
+  /// Führt eine Schreiboperation aus, liest danach neu und merkt sich einen Fehler als Text.
+  private func perform(_ action: () throws -> Void) {
+    do {
+      try action()
+      errorMessageKey = nil
+    } catch WorkTimeError.endBeforeStart {
+      errorMessageKey = "workTime.error.endBeforeStart"
+    } catch {
+      errorMessageKey = "workTime.error.save"
+    }
+    reload()
+  }
+
+  /// Schuljahr, dessen Bilanzjahr `day` enthält; wie `WorkTimePeriod.containing` zuerst das Schuljahr selbst.
+  private func schoolYear(containing day: CalendarDay) -> SchoolYear? {
+    let sorted = years.sorted { $0.firstDay < $1.firstDay }
+    return sorted.first { $0.contains(day) }
+      ?? sorted.first { WorkTimeBalance.accountingYear(for: $0).contains(day) }
+  }
+
+  /// Leerer Text oder reiner Leerraum → `nil`.
+  private static func cleaned(_ text: String?) -> String? {
+    guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+      return nil
+    }
+    return trimmed
+  }
+
+  private static func group(_ entries: [WorkTimeEntry], now: Date, calendar: Calendar)
+    -> [(day: CalendarDay, entries: [WorkTimeEntry], minutes: Int)]
+  {
+    let byDay = Dictionary(grouping: entries) { CalendarDay($0.start, calendar: calendar) }
+    return byDay.keys.sorted(by: >).map { day in
+      let items = (byDay[day] ?? []).sorted { $0.start > $1.start }
+      let seconds = items.reduce(0.0) { $0 + $1.duration(now: now) }
+      return (day: day, entries: items, minutes: Int((seconds / 60).rounded()))
+    }
+  }
+}

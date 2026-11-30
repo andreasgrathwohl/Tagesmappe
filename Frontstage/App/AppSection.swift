@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Die vier Bereiche der App (Tab- bzw. Seitenleiste).
+/// Die fünf Bereiche der App (Tab- bzw. Seitenleiste).
 enum AppSection: String, CaseIterable, Hashable {
   case dayView
   case preparation
   case coursePlan
+  case workTime
   case setup
 
   /// Startbereich: ohne Stundenplan gibt es nichts anzuzeigen – dann Einrichten; sonst am iPad die
@@ -20,6 +21,7 @@ enum AppSection: String, CaseIterable, Hashable {
     case .dayView: "app.section.dayView"
     case .preparation: "app.section.preparation"
     case .coursePlan: "app.section.coursePlan"
+    case .workTime: "app.section.workTime"
     case .setup: "app.section.setup"
     }
   }
@@ -30,6 +32,7 @@ enum AppSection: String, CaseIterable, Hashable {
     case .dayView: "calendar.day.timeline.left"
     case .preparation: "tray.full"
     case .coursePlan: "calendar"
+    case .workTime: "clock"
     case .setup: "gearshape"
     }
   }
