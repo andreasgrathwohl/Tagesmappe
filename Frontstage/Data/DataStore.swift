@@ -46,6 +46,13 @@ enum DataStoreError: Error, Equatable {
     revision += 1
   }
 
+  /// Meldet eine Fernänderung (iCloud-Import), die ohne lokales Speichern im Kontext angekommen ist: erhöht
+  /// `revision`, damit die Oberfläche neu liest – etwa eine am anderen Gerät gestartete oder gestoppte Uhr.
+  /// Speichert nichts.
+  func noteRemoteChange() {
+    revision += 1
+  }
+
   // MARK: - Änderungen von außen (Datenordner-Abgleich)
 
   /// Änderungen von außen im Kontext ausführen, speichern, `revision` erhöhen. Kein Zusammenführen.

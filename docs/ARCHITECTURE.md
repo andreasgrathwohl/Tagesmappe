@@ -357,6 +357,12 @@ Zusammenführen heißt: Nach jedem Abgleich sucht die App Datensätze mit gleich
 und behält den ältesten. Werden dabei zwei Zuordnungen zu einer, werden die Stiftnotizen der
 aufgegebenen vorher an die behaltene gehängt.
 
+Mit iCloud kommt eine Fernänderung ohne lokales Speichern in den Kontext; `revision` stiege dann nicht, und eine
+am anderen Gerät gestartete oder gestoppte Uhr bliebe bis zur nächsten eigenen Änderung unsichtbar. Deshalb
+meldet `SyncMergeTrigger` nach dem entprellten Zusammenführen und beim Wechsel in den Vordergrund
+`noteRemoteChange()`; die Oberfläche liest daraufhin neu. Sichern eines Arbeitszeit-Eintrags ohne Ende öffnet
+nie einen inzwischen beendeten und legt keinen inzwischen gelöschten wieder an (ADR-0017).
+
 ### Betrieb
 
 Sicherung und Wiederherstellung übernimmt der Datenort (gemäß ADR-0012): iCloud im Konto der Lehrkraft
@@ -732,3 +738,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-11-16: dienst changed — Annahme: `clientDraftId` und Antwort 200 bei Wiederholung nachgetragen, damit der Vertrag in allen drei Quellen gleich ist
 - 2026-11-22: anzeige, daten changed — Lösung neben dem Blatt als zweiter Verweis an der Zuordnung, nie am Zweitbildschirm (FR-6.3)
 - 2026-11-30: daten changed — Arbeitszeit (FR-20, ADR-0017): Modelle Arbeitszeit-Eintrag und Einstellungen der Arbeitszeit, Abschnitt Arbeitszeit (Starten/Stoppen, laufende Erfassungen nach dem Abgleich, Unterrichtszeit, Soll und Jahreskonto, Auswertung, CSV, Abgleich), Nebenläufigkeit ergänzt
+- 2026-11-30: daten changed — iCloud: Oberfläche liest nach Fernänderung neu (`noteRemoteChange`); Sichern ohne Ende öffnet keinen beendeten und belebt keinen gelöschten Arbeitszeit-Eintrag (Final-Review I-1, I-2)

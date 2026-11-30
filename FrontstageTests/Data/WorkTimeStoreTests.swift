@@ -111,6 +111,56 @@ import Testing
     #expect(store.revision == revision)
   }
 
+  /// Final-Review I-2: Das Blatt hielt die Erfassung noch für laufend, das andere Gerät hatte sie gestoppt.
+  @Test("Sichern öffnet keinen beendeten Eintrag")
+  func saveDoesNotReopenStoppedEntry() throws {
+    let store = try makeStore()
+    let id = try store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: t1500)
+    let snapshot = try #require(try store.runningWorkTimeEntry())
+    try store.stopWork(at: t1520)  // anderes Gerät stoppt
+
+    var edited = snapshot
+    edited.note = "KA 1"
+    try store.saveWorkTimeEntry(edited)
+
+    let saved = try #require(try store.workTimeEntries().first { $0.id == id })
+    #expect(saved.end == t1520)
+    #expect(saved.note == "KA 1")
+    #expect(try store.runningWorkTimeEntry() == nil)
+  }
+
+  @Test("Sichern belebt keinen gelöschten laufenden Eintrag")
+  func saveDoesNotResurrectDeletedRunningEntry() throws {
+    let store = try makeStore()
+    let id = try store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: t1500)
+    let snapshot = try #require(try store.runningWorkTimeEntry())
+    try store.removeWorkTimeEntry(id: id)  // anderes Gerät löscht
+
+    try store.saveWorkTimeEntry(snapshot)
+
+    #expect(try store.workTimeEntries().isEmpty)
+    #expect(try store.runningWorkTimeEntry() == nil)
+  }
+
+  /// Final-Review M-2: „Ende festlegen …“ gilt nur der vergessenen Erfassung, nicht einer neueren.
+  @Test("Stopp nach id beendet nur diese Erfassung")
+  func stopByIDLeavesNewerRunning() throws {
+    let store = try makeStore()
+    let forgotten = try insertEntry(start: t1500, end: nil, activity: .grading, createdAt: t1500, in: store)
+    // Per Abgleich gekommen, noch nicht zusammengeführt: eine neuere laufende Erfassung des anderen Geräts.
+    let newer = try insertEntry(start: t1520, end: nil, activity: .preparation, createdAt: t1520, in: store)
+
+    try store.stopWork(id: forgotten.id, at: t1510)
+    #expect(try store.workTimeEntries().first { $0.id == forgotten.id }?.end == t1510)
+    #expect(try store.runningWorkTimeEntry()?.id == newer.id)
+
+    // Nicht mehr laufend: nichts.
+    let revision = store.revision
+    try store.stopWork(id: forgotten.id, at: t1540)
+    #expect(store.revision == revision)
+    #expect(try store.workTimeEntries().first { $0.id == forgotten.id }?.end == t1510)
+  }
+
   @Test("AK-71: Nach dem Zusammenführen endet die ältere laufende Erfassung beim Beginn der jüngeren")
   func mergeEndsOlderRunningEntries() throws {
     let store = try makeStore()

@@ -32,6 +32,25 @@ import Testing
     #expect(try store.scheduleChanges().count == 1)
   }
 
+  /// Final-Review I-1: Ein iCloud-Import (Start oder Stopp am anderen Gerät) ergibt keinen Plan zum
+  /// Zusammenführen; die Oberfläche muss trotzdem neu lesen.
+  @Test("Fernänderung ohne Doppelte erhöht revision nach der Entprellzeit")
+  func remoteChangeBumpsRevisionWithoutDuplicates() async throws {
+    let revision = store.revision
+    let trigger = SyncMergeTrigger(store: store, debounce: .milliseconds(50))
+    trigger.remoteChangeReceived()
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(store.revision > revision)
+  }
+
+  @Test("Vordergrund erhöht revision auch ohne Doppelte")
+  func becomingActiveBumpsRevision() {
+    let revision = store.revision
+    let trigger = SyncMergeTrigger(store: store, debounce: .seconds(30))
+    trigger.sceneDidBecomeActive()
+    #expect(store.revision > revision)
+  }
+
   @Test("Fernänderung führt nicht vor Ablauf der Entprellzeit zusammen")
   func remoteChangeWaitsForDebounce() async throws {
     try insertDuplicateCancellations()

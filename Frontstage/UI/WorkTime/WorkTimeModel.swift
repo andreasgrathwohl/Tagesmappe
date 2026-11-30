@@ -191,6 +191,11 @@ enum WorkTimeExportError: Error, Equatable {
     perform { try store.stopWork(at: end) }
   }
 
+  /// Beendet nur die Erfassung `id` („Ende festlegen …“); eine neuere, per Abgleich gekommene bleibt laufen.
+  func stop(id: UUID, at end: Date) {
+    perform { try store.stopWork(id: id, at: end) }
+  }
+
   // MARK: - Einträge und Einstellungen
 
   func save(_ entry: WorkTimeEntry) {

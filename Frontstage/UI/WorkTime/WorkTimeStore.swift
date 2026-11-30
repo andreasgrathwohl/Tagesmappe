@@ -28,7 +28,10 @@ enum WorkTimeError: Error, Equatable {
     -> UUID
   /// Ohne laufende Erfassung: nichts (das andere Gerät hat schon gestoppt). Ende = max(at, Beginn).
   func stopWork(at: Date) throws
-  /// Nach `id` einfügen oder ersetzen; Ende vor Beginn ergibt `endBeforeStart`.
+  /// Beendet nur die laufende Erfassung `id` (Ende = max(at, Beginn)); läuft sie nicht mehr: nichts.
+  func stopWork(id: UUID, at: Date) throws
+  /// Nach `id` einfügen oder ersetzen; Ende vor Beginn ergibt `endBeforeStart`. Ohne Ende: ein inzwischen
+  /// beendeter Eintrag behält sein gespeichertes Ende, ein inzwischen gelöschter wird nicht neu angelegt.
   func saveWorkTimeEntry(_ entry: WorkTimeEntry) throws
   /// Unbekannte id: nichts.
   func removeWorkTimeEntry(id: UUID) throws

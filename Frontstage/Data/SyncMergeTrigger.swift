@@ -32,9 +32,11 @@ import OSLog
     }
   }
 
-  /// Beim Wechsel in den Vordergrund sofort zusammenführen.
+  /// Beim Wechsel in den Vordergrund sofort zusammenführen und die Oberfläche neu lesen lassen: Was iCloud im
+  /// Hintergrund importiert hat, erhöht `revision` sonst nicht (`mergeDuplicates()` speichert nur mit Plan).
   func sceneDidBecomeActive() {
     merge()
+    store.noteRemoteChange()
   }
 
   /// Eine laufende Wartezeit wird abgebrochen; nach `debounce` wird zusammengeführt.
@@ -55,6 +57,8 @@ import OSLog
       guard let self else { return }  // Auslöser verworfen: sein Speicher ist womöglich schon geschlossen
       Self.logger.info("Zusammenführen nach Fernänderung")
       self.merge()
+      // Auch ohne Doppelte neu lesen lassen: ein Start oder Stopp am anderen Gerät ist keine Dublette.
+      self.store.noteRemoteChange()
     }
   }
 

@@ -38,10 +38,24 @@ import Testing
     revision += 1
   }
 
+  func stopWork(id: UUID, at: Date) throws {
+    guard let index = entries.firstIndex(where: { $0.id == id && $0.isRunning }) else { return }
+    entries[index].end = max(at, entries[index].start)
+    revision += 1
+  }
+
+  /// Wie `DataStore`: ohne Ende kein Wiederöffnen eines beendeten und kein Wiederbeleben eines gelöschten Eintrags.
   func saveWorkTimeEntry(_ entry: WorkTimeEntry) throws {
     if let end = entry.end, end < entry.start { throw WorkTimeError.endBeforeStart }
+    let existing = entries.first { $0.id == entry.id }
+    if entry.end == nil, existing == nil { return }
+    var saved = entry
+    if entry.end == nil, let storedEnd = existing?.end {
+      if storedEnd < entry.start { throw WorkTimeError.endBeforeStart }
+      saved.end = storedEnd
+    }
     entries.removeAll { $0.id == entry.id }
-    entries.append(entry)
+    entries.append(saved)
     revision += 1
   }
 

@@ -60,10 +60,33 @@ extension DataStore {
     try saveAndBump()
   }
 
+  /// Beendet nur die Erfassung `id` – etwa „Ende festlegen …“ für genau die vergessene. Läuft sie nicht mehr
+  /// oder gibt es sie nicht (anderes Gerät hat gestoppt oder gelöscht): nichts. Eine inzwischen per Abgleich
+  /// gekommene neuere Erfassung bleibt unberührt.
+  func stopWork(id: UUID, at: Date) throws {
+    let running = try workTimeEntryRecords().filter { $0.id == id && $0.endedAt == nil }
+    guard !running.isEmpty else { return }
+    let now = Date.now
+    for record in running {
+      record.endedAt = max(at, record.startedAt)
+      record.updatedAt = now
+    }
+    try saveAndBump()
+  }
+
+  /// Sichern öffnet nie einen beendeten Eintrag und belebt keinen gelöschten laufenden: Das Blatt hält einen
+  /// Schnappschuss, der Speicher den frischen Stand. Kommt `entry` ohne Ende, gilt deshalb:
+  /// - der gespeicherte Eintrag ist inzwischen beendet → sein Ende bleibt (nur die übrigen Felder ändern sich);
+  /// - es gibt ihn nicht mehr (anderes Gerät hat gelöscht) → nichts speichern.
+  /// Die Oberfläche legt nie einen neuen Eintrag ohne Ende an, es geht also kein gültiger Weg verloren.
   func saveWorkTimeEntry(_ entry: WorkTimeEntry) throws {
     if let end = entry.end, end < entry.start { throw WorkTimeError.endBeforeStart }
+    let existing = try workTimeEntryRecords().first(where: { $0.id == entry.id })
+    if entry.end == nil, existing == nil { return }
+    let storedEnd = entry.end == nil ? existing?.endedAt : nil
+    if let storedEnd, storedEnd < entry.start { throw WorkTimeError.endBeforeStart }
     let record: WorkTimeEntryRecord
-    if let existing = try workTimeEntryRecords().first(where: { $0.id == entry.id }) {
+    if let existing {
       record = existing
     } else {
       record = WorkTimeEntryRecord()
@@ -72,6 +95,7 @@ extension DataStore {
       modelContext.insert(record)
     }
     record.apply(entry)
+    if let storedEnd { record.endedAt = storedEnd }
     record.updatedAt = .now
     try saveAndBump()
   }
