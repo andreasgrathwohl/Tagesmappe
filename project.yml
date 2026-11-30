@@ -30,7 +30,7 @@ targets:
     platform: iOS
     # `Shared/`: Intents, Schnappschuss-Zugriff und Live-Aktivitäts-Attribute, auch in den Widget-Erweiterungen.
     sources: [{ path: Frontstage, excludes: [Resources/Frontstage.storekit] }, { path: Shared }]
-    dependencies: [{ package: FrontstageCore }, { package: MSAL }]
+    dependencies: [{ package: FrontstageCore }, { package: MSAL }, { target: FrontstageWidgets-iOS }]  # Widget-Erweiterung, eingebettet (FR-20.7)
     settings:
       base:
         CLOUDKIT_CONTAINER_ID: iCloud.com.example.frontstage  # Platzhalter; echte Kennung per CI-Secret
@@ -74,7 +74,7 @@ targets:
     platform: macOS
     # `Shared/`: Intents, Schnappschuss-Zugriff und Live-Aktivitäts-Attribute, auch in den Widget-Erweiterungen.
     sources: [{ path: Frontstage, excludes: [Resources/Frontstage.storekit] }, { path: Shared }]
-    dependencies: [{ package: FrontstageCore }, { package: MSAL }]
+    dependencies: [{ package: FrontstageCore }, { package: MSAL }, { target: FrontstageWidgets-macOS }]  # Widget-Erweiterung, eingebettet (FR-20.7)
     settings:
       base:
         CLOUDKIT_CONTAINER_ID: iCloud.com.example.frontstage  # Platzhalter; echte Kennung per CI-Secret
@@ -112,6 +112,70 @@ targets:
           - CFBundleURLSchemes: [msauth.$(PRODUCT_BUNDLE_IDENTIFIER)]
           - CFBundleURLSchemes: [frontstage]  # frontstage://worktime… aus dem Widget (FR-20.7)
     scheme: {}
+  FrontstageWidgets-iOS:
+    type: app-extension
+    platform: iOS
+    # Widget „Arbeitszeit“ und Live-Aktivität (FR-20.7, UI-19). Liest nur den Schnappschuss aus der App-Gruppe;
+    # geschrieben wird im App-Prozess (ADR-0018). Ohne FRONTSTAGE_APP: `perform()` der Intents ist hier ein Platzhalter.
+    # Localizable.xcstrings als Ressource: Titel der Tätigkeiten und `workTime.widget.*` im Bündel der Erweiterung.
+    sources:
+      - { path: FrontstageWidgets }
+      - { path: Shared }
+      - { path: Frontstage/Resources/Localizable.xcstrings, buildPhase: resources }
+    dependencies: [{ package: FrontstageCore }]
+    settings:
+      base:
+        # Die Projektebene setzt Frontstage; die Erweiterung braucht eigenen Namen und eine Kennung unter der App.
+        PRODUCT_NAME: FrontstageWidgets
+        PRODUCT_MODULE_NAME: FrontstageWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.frontstage.widgets
+        TARGETED_DEVICE_FAMILY: "2"
+    entitlements:
+      path: Config/FrontstageWidgets-iOS.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]  # Schnappschuss der Arbeitszeit (ADR-0018)
+    info:
+      path: Config/FrontstageWidgets-iOS-Info.plist
+      properties:
+        # Wie bei den Apps: Versionsschlüssel aus den Build-Einstellungen (muss zur App passen).
+        CFBundleDisplayName: Frontstage
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FrontstageAppGroup: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  FrontstageWidgets-macOS:
+    type: app-extension
+    platform: macOS
+    # Widget „Arbeitszeit“ (FR-20.7, UI-19). Liest nur den Schnappschuss aus der App-Gruppe;
+    # geschrieben wird im App-Prozess (ADR-0018). Ohne FRONTSTAGE_APP: `perform()` der Intents ist hier ein Platzhalter.
+    # Localizable.xcstrings als Ressource: Titel der Tätigkeiten und `workTime.widget.*` im Bündel der Erweiterung.
+    sources:
+      - { path: FrontstageWidgets }
+      - { path: Shared }
+      - { path: Frontstage/Resources/Localizable.xcstrings, buildPhase: resources }
+    dependencies: [{ package: FrontstageCore }]
+    settings:
+      base:
+        # Die Projektebene setzt Frontstage; die Erweiterung braucht eigenen Namen und eine Kennung unter der App.
+        PRODUCT_NAME: FrontstageWidgets
+        PRODUCT_MODULE_NAME: FrontstageWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.frontstage.widgets
+    entitlements:
+      path: Config/FrontstageWidgets-macOS.entitlements
+      properties:
+        com.apple.security.app-sandbox: true  # Widgets am Mac laufen nur in der Sandbox
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]  # Schnappschuss der Arbeitszeit (ADR-0018)
+    info:
+      path: Config/FrontstageWidgets-macOS-Info.plist
+      properties:
+        # Wie bei den Apps: Versionsschlüssel aus den Build-Einstellungen (muss zur App passen).
+        CFBundleDisplayName: Frontstage
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FrontstageAppGroup: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   FrontstageTests:
     type: bundle.unit-test
     platform: iOS

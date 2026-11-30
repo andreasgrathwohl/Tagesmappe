@@ -7,7 +7,8 @@ import SwiftUI
   import AppKit
 #endif
 
-/// Darstellung einer Tätigkeit (UI-18): Titel, Symbol und feste Farbe.
+/// Darstellung einer Tätigkeit (UI-18): feste Farbe. Titel und Symbol stehen in `Shared/WorkTime/WorkActivityLabels.swift`,
+/// weil die Widget-Erweiterung sie mitbenutzt.
 ///
 /// Farben nach dem `dataviz`-Vorgehen: Die acht Tätigkeiten zwischen Unterricht und Sonstiges tragen die acht
 /// kategorialen Plätze der geprüften Standardpalette in fester Reihenfolge (hell und dunkel je eigene Stufe,
@@ -20,30 +21,6 @@ import SwiftUI
 /// `#FBF8F2`, `#F7F9FC` und `#F6F9F9` mindestens 3:1 erreicht. Die dunklen Stufen erfüllen das bereits
 /// (≥ 5:1 gegen alle dunklen Grundtöne) und bleiben.
 extension WorkActivity {
-  /// Schlüssel `workTime.activity.<raw>` in `Localizable.xcstrings`.
-  var titleKey: String { "workTime.activity.\(rawValue)" }
-
-  /// Titel für `Text`.
-  var title: LocalizedStringKey { LocalizedStringKey(titleKey) }
-
-  /// Titel als Text (für Diagramme, CSV, Bedienungshilfen).
-  var titleText: String { String(localized: String.LocalizationValue(titleKey)) }
-
-  var systemImage: String {
-    switch self {
-    case .teaching: "person.3"
-    case .preparation: "book"
-    case .grading: "checkmark.circle"
-    case .meetings: "person.2"
-    case .conversations: "bubble.left.and.bubble.right"
-    case .supervision: "eye"
-    case .training: "graduationcap"
-    case .administration: "folder"
-    case .events: "bus"
-    case .other: "ellipsis.circle"
-    }
-  }
-
   /// Feste Farbe der Tätigkeit; Unterricht folgt dem Akzent des Erscheinungsbilds.
   func color(_ style: ThemeStyle) -> Color {
     switch self {
