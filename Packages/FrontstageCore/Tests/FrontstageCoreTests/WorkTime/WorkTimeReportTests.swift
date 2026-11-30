@@ -157,4 +157,86 @@ struct WorkTimeReportTests {
     #expect(report.days.count == 7)
     #expect(report.weeks.count == 1)
   }
+
+  @Test("Abends ab 18:00 Mo–Fr; Samstagabend ist Wochenende, nicht abends")
+  func eveningBoundaryAndWeekend() {
+    let entries = [
+      entry(.preparation, from: date(2026, 11, 30, 17), to: date(2026, 11, 30, 17, 59)),  // 0
+      entry(.preparation, from: date(2026, 12, 1, 18), to: date(2026, 12, 1, 18, 30)),  // 30
+      entry(.preparation, from: date(2026, 12, 5, 18), to: date(2026, 12, 5, 19)),  // Sa
+    ]
+    let report = WorkTimeReport.make(input(entries: entries))
+    #expect(report.eveningMinutes == 30)
+    #expect(report.weekendMinutes == 60)
+    // Ein Eintrag über die Grenze zählt nur mit dem Teil ab 18:00.
+    let across = entry(.preparation, from: date(2026, 12, 2, 17, 30), to: date(2026, 12, 2, 18, 30))
+    #expect(WorkTimeReport.make(input(entries: [across])).eveningMinutes == 30)
+  }
+
+  @Test("Unterricht mit Zeit steht im Raster und in abends/Wochenende")
+  func timedTeachingInHeatmapAndSums() {
+    let sessions = [session(day(2026, 11, 30), 18), session(day(2026, 12, 5), 10)]
+    let report = WorkTimeReport.make(input(teaching: sessions))
+    #expect(report.heatmap.contains(WorkTimeHeatCell(weekday: .monday, hour: 18, minutes: 45)))
+    #expect(report.heatmap.contains(WorkTimeHeatCell(weekday: .saturday, hour: 10, minutes: 45)))
+    #expect(report.eveningMinutes == 45)
+    #expect(report.weekendMinutes == 45)
+  }
+
+  private func gradingWeeks(thirdWeekMinutes: Int, assessments: Set<CalendarDay>)
+    -> [WorkTimeFinding]
+  {
+    let entries = [
+      entry(.grading, from: date(2026, 12, 1, 15), to: date(2026, 12, 1, 16)),
+      entry(.grading, from: date(2026, 12, 8, 15), to: date(2026, 12, 8, 16)),
+      entry(
+        .grading, from: date(2026, 12, 15, 15),
+        to: date(2026, 12, 15, 15).addingTimeInterval(Double(thirdWeekMinutes) * 60)),
+    ]
+    let report = WorkTimeReport.make(
+      input(entries: entries, range: day(2026, 11, 30)...day(2026, 12, 20), assessments: assessments)
+    )
+    return report.findings.filter {
+      if case .gradingPeak = $0 { return true } else { return false }
+    }
+  }
+
+  @Test("Korrekturspitze: Schwelle 1,5 × Durchschnitt")
+  func gradingPeakThreshold() {
+    let third = day(2026, 12, 14)
+    // 60, 60, 120: Durchschnitt 80, Schwelle 120 → genau an der Schwelle zählt.
+    #expect(gradingWeeks(thirdWeekMinutes: 120, assessments: [third]) == [
+      .gradingPeak(monday: third, minutes: 120)
+    ])
+    // 60, 60, 119: Durchschnitt 79,67, Schwelle 119,5 → knapp darunter.
+    #expect(gradingWeeks(thirdWeekMinutes: 119, assessments: [third]).isEmpty)
+  }
+
+  @Test("Korrekturspitze nur in Wochen mit Klassenarbeit")
+  func gradingPeakNeedsAssessmentWeek() {
+    #expect(gradingWeeks(thirdWeekMinutes: 240, assessments: []).isEmpty)
+    // Klassenarbeit in einer anderen Woche: die Spitzenwoche zählt nicht.
+    #expect(gradingWeeks(thirdWeekMinutes: 240, assessments: [day(2026, 12, 7)]).isEmpty)
+  }
+
+  @Test("Teilweise unterrichtsfreie Woche ist keine Ferienwoche")
+  func partialHolidayWeekIsNoHolidayWeek() {
+    let range = day(2026, 12, 14)...day(2026, 12, 20)
+    let work = [entry(.preparation, from: date(2026, 12, 14, 9), to: date(2026, 12, 14, 11))]
+    let partial = NonTeachingPeriod(from: day(2026, 12, 14), to: day(2026, 12, 17), title: "Frei")
+    let r1 = WorkTimeReport.make(input(entries: work, range: range, periods: [partial]))
+    #expect(r1.weeks[0].isHolidayWeek == false)
+    #expect(r1.findings.isEmpty)
+    let full = NonTeachingPeriod(from: day(2026, 12, 14), to: day(2026, 12, 18), title: "Ferien")
+    let r2 = WorkTimeReport.make(input(entries: work, range: range, periods: [full]))
+    #expect(r2.weeks[0].isHolidayWeek)
+    #expect(r2.findings == [.holidayWork(weeks: 1, minutes: 120)])
+  }
+
+  @Test("Überlappende Einträge zählen beide")
+  func overlappingEntriesBothCounted() {
+    let a = entry(.preparation, from: date(2026, 12, 1, 9), to: date(2026, 12, 1, 10))
+    let b = entry(.grading, from: date(2026, 12, 1, 9), to: date(2026, 12, 1, 10))
+    #expect(WorkTimeReport.make(input(entries: [a, b])).totalMinutes == 120)
+  }
 }

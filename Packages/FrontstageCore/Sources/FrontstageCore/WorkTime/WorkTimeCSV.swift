@@ -87,7 +87,9 @@ public enum WorkTimeCSV {
   }
 
   private static func quote(_ field: String) -> String {
-    guard field.contains(where: { $0 == ";" || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else {
+    // Swift-Hinweis: "\r\n" ist ein einzelnes Character und gleicht weder "\n" noch "\r";
+    // deshalb über die Unicode-Skalare prüfen.
+    guard field.unicodeScalars.contains(where: { $0 == ";" || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else {
       return field
     }
     return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""

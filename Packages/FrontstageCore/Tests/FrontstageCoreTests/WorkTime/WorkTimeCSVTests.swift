@@ -64,4 +64,41 @@ struct WorkTimeCSVTests {
     let text = String(decoding: data.dropFirst(3), as: UTF8.self)
     #expect(text == WorkTimeCSV.header + "\r\n")
   }
+
+  @Test("Notiz mit CRLF oder LF wird in Anführungszeichen gesetzt")
+  func quotesLineBreaks() {
+    func csv(_ note: String) -> String {
+      let e = WorkTimeEntry(
+        start: date(3, 8), end: date(3, 9), activity: .preparation, note: note,
+        createdAt: date(3, 8))
+      let data = WorkTimeCSV.make(
+        entries: [e], teaching: [], range: range, calendar: cal, labels: labels)
+      return String(decoding: data.dropFirst(3), as: UTF8.self)
+    }
+    #expect(csv("a\r\nb").contains(";\"a\r\nb\";"))
+    #expect(csv("a\nb").contains(";\"a\nb\";"))
+    #expect(csv("a\rb").contains(";\"a\rb\";"))
+  }
+
+  @Test("Zeilen nach Beginn sortiert, auch über Tage und Quellen")
+  func sortedByStartAcrossDays() {
+    func e(_ d: Int, _ h: Int) -> WorkTimeEntry {
+      WorkTimeEntry(
+        start: date(d, h), end: date(d, h + 1), activity: .preparation, createdAt: date(d, h))
+    }
+    let lesson = TeachingSession(
+      day: CalendarDay(year: 2026, month: 12, day: 2),
+      time: TimeOfDay(hour: 8, minute: 0)...TimeOfDay(hour: 8, minute: 45), minutes: 45,
+      schoolClass: SchoolClass("8b"), subject: Subject("Mathe"))
+    let data = WorkTimeCSV.make(
+      entries: [e(3, 9), e(1, 15), e(2, 10), e(1, 8)], teaching: [lesson], range: range,
+      calendar: cal, labels: labels)
+    let lines = String(decoding: data.dropFirst(3), as: UTF8.self)
+      .components(separatedBy: "\r\n").dropFirst().dropLast()
+    #expect(
+      lines.map { String($0.prefix(16)) } == [
+        "01.12.2026;08:00", "01.12.2026;15:00", "02.12.2026;08:00", "02.12.2026;10:00",
+        "03.12.2026;09:00",
+      ])
+  }
 }
