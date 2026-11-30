@@ -274,6 +274,15 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
 - **Abgleich:** zwei neue Modelle in beiden Datenorten (gemäß ADR-0012): `SyncModel.workTimeEntry`
   („WorkTimeEntry“) und `.workTimeSettings` („WorkTimeSettings“), angehängt nach `theme`; `RecordPayload`, `RecordCodec`.
   Ein Gerät mit älterer App-Version lässt die Ordner unberührt.
+- **Außerhalb der App** (gemäß ADR-0018, FR-20.7): Widget (iPad, Mac) und Live-Aktivität (iPad) leben in der
+  Erweiterung `FrontstageWidgets` und lesen nur den Schnappschuss (`WorkTimeSnapshot`, JSON in den `UserDefaults` der
+  App-Gruppe `FrontstageAppGroup`). Jeder Knopf dort und jeder Kurzbefehl ist ein App Intent mit `LiveActivityIntent`;
+  das System führt ihn im App-Prozess aus, wo er über `WorkTimeIntentBridge` den `DataStore` des aktuellen Datenorts
+  nutzt – wie ein Tipp in der App. Nach jeder Änderung (auch nach einer Fernänderung im Hintergrund) schreibt
+  `WorkTimeSurfaces` den Schnappschuss neu, lädt die Widgets neu und startet, aktualisiert oder beendet die
+  Live-Aktivität. Speicherdatei und Abgleich bleiben unberührt.
+- **Mac:** Menü „Arbeitszeit“ (`CommandMenu`, auch Tastaturkürzel am iPad) und `MenuBarExtra` im App-Prozess.
+- **Löschen** wirkt sofort; Rückgängig stellt den Eintrag mit derselben Kennung wieder her (`restoreWorkTimeEntry`).
 
 ### Datenort
 
@@ -739,3 +748,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-11-22: anzeige, daten changed — Lösung neben dem Blatt als zweiter Verweis an der Zuordnung, nie am Zweitbildschirm (FR-6.3)
 - 2026-11-30: daten changed — Arbeitszeit (FR-20, ADR-0017): Modelle Arbeitszeit-Eintrag und Einstellungen der Arbeitszeit, Abschnitt Arbeitszeit (Starten/Stoppen, laufende Erfassungen nach dem Abgleich, Unterrichtszeit, Soll und Jahreskonto, Auswertung, CSV, Abgleich), Nebenläufigkeit ergänzt
 - 2026-11-30: daten changed — iCloud: Oberfläche liest nach Fernänderung neu (`noteRemoteChange`); Sichern ohne Ende öffnet keinen beendeten und belebt keinen gelöschten Arbeitszeit-Eintrag (Final-Review I-1, I-2)
+- 2026-11-30: daten changed — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Kurzbefehle über App Intents im App-Prozess und Schnappschuss in der App-Gruppe (ADR-0018); Mac-Menü und Menüleiste; Löschen mit Rückgängig

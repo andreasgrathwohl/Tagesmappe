@@ -114,6 +114,7 @@ Person (Q-13).
 | Wochensoll | vereinbarte Wochenarbeitszeit der Lehrkraft (z. B. 41 h, bei Teilzeit weniger) | Deputat (Zahl der Unterrichtsstunden) | `weeklyTargetMinutes` |
 | Jahreskonto | Arbeitszeit im Schuljahr bis heute minus anteiliges Soll; zeigt, ob Schul- und Ferienwochen sich ausgleichen | Wochensoll | `WorkTimeBalance` |
 | Auswertung | Übersicht über die Arbeitszeit eines Zeitraums (Woche, Monat, Schuljahr) | Jahresplan | `WorkTimeReport` |
+| Schnappschuss der Arbeitszeit | kleiner Auszug (laufende Erfassung, heute, diese Woche, Schnellstart-Tätigkeiten), den die App für Widget und Live-Aktivität ablegt; nie Quelle von Änderungen | Arbeitszeit-Eintrag | `WorkTimeSnapshot` |
 
 ## Constraints
 
@@ -676,7 +677,8 @@ sie beendet nichts selbst.
 ### FR-20.2 — Nachtragen und korrigieren [MVP]
 
 Einträge lassen sich nachträglich anlegen (Tätigkeit, Datum, Beginn und Ende oder Dauer, Klasse, Fach, Notiz), in
-einer Liste nach Tagen mit Tagessumme ansehen, ändern und löschen. Ein Ende vor dem Beginn wird nicht gespeichert;
+einer Liste nach Tagen mit Tagessumme ansehen, ändern und löschen. Löschen wirkt sofort und lässt sich rückgängig
+machen (FR-20.9). Ein Ende vor dem Beginn wird nicht gespeichert;
 Überschneidungen mit anderen Einträgen sind erlaubt, das Blatt weist darauf hin.
 
 ### FR-20.3 — Unterricht zählt aus dem Stundenplan [MVP]
@@ -706,9 +708,24 @@ Korrekturspitze in Wochen mit Leistungsnachweisen, FR-15.2).
 Die Einträge eines Zeitraums samt Unterrichtszeit lassen sich als CSV teilen, die ein deutsches Excel und Numbers
 ohne Umweg öffnen (Semikolon, Dezimalkomma). Nur auf Tipp der Lehrkraft.
 
-### FR-20.7 — Erfassen ohne die App zu öffnen [Later]
+### FR-20.7 — Erfassen ohne die App zu öffnen [MVP]
 
-Start, Stopp und Wechsel über ein Widget, eine Live-Aktivität auf dem Sperrbildschirm oder Kurzbefehle.
+Start, Stopp und Wechsel über ein Widget (iPad und Mac, mit laufender Dauer und Schnellstart), eine Live-Aktivität auf
+dem Sperrbildschirm des iPads und Kurzbefehle bzw. Siri („Starte Korrektur in Frontstage“, „Arbeitszeit stoppen“,
+„Arbeitszeit heute“). Jede Änderung landet wie ein Tipp in der App im Datenort und erreicht das andere Gerät über den
+Abgleich. Wunsch von Andreas, 2026-11-30 („bauen“); Einzelregeln delegiert, siehe
+`docs/superpowers/specs/2026-11-30-arbeitszeit-ausbau-design.md`.
+
+### FR-20.8 — Mac: Menü, Tastenkürzel und Uhr in der Menüleiste [MVP]
+
+Ein Menü „Arbeitszeit“ bietet Starten, Stoppen, Nachtragen, Einträge und Arbeitszeit zeigen mit Tastenkürzeln (am Mac
+und am iPad mit Tastatur). Am Mac zeigt eine Uhr in der Menüleiste die laufende Erfassung und bietet Stoppen,
+Wechseln und Starten; abschaltbar.
+
+### FR-20.9 — Löschen mit Rückgängig [MVP]
+
+Ein gelöschter Eintrag lässt sich zurückholen: über einen Hinweis mit „Rückgängig“ und über ⌘Z. Am Mac löscht die
+Entf-Taste den ausgewählten Eintrag. Eine Rückfrage vor dem Löschen gibt es nicht.
 
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
@@ -740,8 +757,8 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.4, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.6 (geprüfte Zahl: 70). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2, FR-20.7.
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9 (geprüfte Zahl: 73). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2.
 
 ## Out of Scope
 
@@ -1000,6 +1017,9 @@ trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre di
 - AK-73 (FR-20.3): Aufbau: Stundenplan Mo 1. und 2. Stunde 8b (8:00–8:45, 8:50–9:35), Mo 3. Stunde 9c ohne Zeit; am Montag fällt die 2. Stunde aus, dazu eine Vertretungsstunde 4. Stunde 6c ohne Zeit. Handlung: Auswertung dieser Woche öffnen. Ergebnis: Montag zeigt Unterrichtszeit 2 h 15 min (45 + 45 + 45 Minuten); die Tätigkeit Unterricht steht nicht zum Starten bereit; nach dem Abschalten zählt Montag 0 Minuten Unterricht und Unterricht lässt sich starten.
 - AK-74 (FR-20.4): Aufbau: Wochensoll 41 h, 40 freie Arbeitstage, Schuljahr 2026/27 ab Mo 14.9.2026 mit 39 Unterrichtswochen. Handlung: Auswertung „Schuljahr“ öffnen. Ergebnis: Jahressoll = 41/5 × (261 − 40) = 1.812,2 h; „in Schulwochen“ = 1.812,2 h ÷ 39 ≈ 46,5 h je Woche; das Jahreskonto ist Ist minus anteiliges Soll bis heute; ohne Schuljahr steht stattdessen der Hinweis mit dem Weg nach Einrichten.
 - AK-75 (FR-20.5): Aufbau: in einer Woche Einträge Mo 19:00–21:00 Korrektur 9c, Sa 10:00–12:00 Vorbereitung 8b, dazu 10 Unterrichtsstunden. Handlung: Auswertung „Woche“. Ergebnis: Verlauf mit Balken je Tag, gestapelt nach Tätigkeit, mit Soll-Linie; „Wann“ zeigt Mo 19–21 und Sa 10–12; Anteil abends und am Wochenende je 2 h im Verhältnis zur Summe; „Für wen“ nennt 9c und 8b mit Unterricht und Einträgen; Vor- und Nachbereitung je Unterrichtsstunde = 4 h ÷ 10 = 24 min.
+- AK-77 (FR-20.7): Aufbau: iPad und Mac mit demselben Datenort, Widget „Arbeitszeit“ (mittel) auf beiden, Live-Aktivität erlaubt. Handlung: am iPad-Widget „Korrektur“ antippen; App nicht öffnen; nach dem Abgleich am Mac-Widget „Stoppen“; danach per Siri am iPad „Arbeitszeit heute“. Ergebnis: Das iPad-Widget zeigt die laufende Korrektur mit zählender Dauer, auf dem Sperrbildschirm steht die Live-Aktivität; das Mac-Widget zeigt sie nach dem Abgleich; nach dem Stopp läuft auf keinem Gerät etwas, die Live-Aktivität endet spätestens mit dem nächsten Abgleich am iPad; Siri nennt die Minuten von heute; die App wurde nie in den Vordergrund geholt.
+- AK-78 (FR-20.8): Aufbau: Mac, nichts läuft. Handlung: Menü Arbeitszeit › Starten › Korrektur; ⌥⌘. drücken; ⌥⌘N drücken; die Uhr in der Menüleiste öffnen und „Konferenzen und Besprechungen“ starten. Ergebnis: Die Menüleiste zeigt die laufende Dauer; ⌥⌘. stoppt; ⌥⌘N öffnet das Blatt Nachtragen im Bereich Arbeitszeit; „Stoppen“ ist ohne laufende Erfassung ausgegraut.
+- AK-79 (FR-20.9): Aufbau: drei Einträge am Mac. Handlung: einen auswählen, Entf drücken, ⌘Z; am iPad einen per Wischen löschen und im Hinweis „Rückgängig“ tippen. Ergebnis: Der Eintrag verschwindet ohne Rückfrage und ist nach ⌘Z bzw. „Rückgängig“ mit gleichen Angaben wieder da, auch auf dem anderen Gerät.
 - AK-76 (FR-20.6): Aufbau: wie AK-75. Handlung: „Als CSV teilen“ und in Numbers öffnen. Ergebnis: Kopfzeile Datum;Beginn;Ende;Stunden;Tätigkeit;Klasse;Fach;Notiz;Herkunft und je Eintrag und Unterrichtsstunde eine Zeile; Stunden mit Komma („2,00“); Umlaute korrekt.
 ## Changes
 
@@ -1058,6 +1078,8 @@ trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre di
 - 2026-11-22: Verworfen (FR-6.3): Lösung nur über den Dateinamen finden (ohne Treffer kein Weg), zwei Materialien derselben Stunde nebeneinander (Lösung stünde als Material in der Stunde und könnte aufs Smartboard), Split View des Systems mit einer zweiten App (die App im Vordergrund bestimmt den Zweitbildschirm) – siehe Design-Dokument
 - 2026-11-30: FR-20, FR-20.1 bis FR-20.6 new, FR-20.7 new [Later] — Arbeitszeit erfassen und auswerten (Wunsch von Andreas, Einzelregeln delegiert, ADR-0017); Glossar um Arbeitszeit, Arbeitszeit-Eintrag, Tätigkeit, laufende Erfassung, Unterrichtszeit, Wochensoll, Jahreskonto, Auswertung ergänzt; Nutzerschaft, Ablauf (Schritt 7), AK-70 bis AK-76, RISK-13, Lieferstufen (70) und Abdeckung angepasst; kostenlos (FR-13: Kern kostenlos)
 - 2026-11-30: Verworfen (FR-20.1): laufende Erfassung nur je Gerät (Stopp am anderen Gerät unmöglich), Live-Kanal zwischen den Geräten oder Server (beide Geräte müssten gleichzeitig erreichbar sein; NFR-2); Unterricht von Hand erfassen (doppelte Arbeit, der Stundenplan kennt ihn) – siehe ADR-0017 und Design-Dokument
+- 2026-11-30: FR-20.7 changed [Later] → [MVP] — Widget, Live-Aktivität, Kurzbefehle (Wunsch von Andreas: „bauen“, ADR-0018); FR-20.8, FR-20.9 new — Mac-Menü, Tastenkürzel und Menüleisten-Uhr, Löschen mit Rückgängig; FR-20.2 changed (Löschen ohne Rückfrage, rückgängig); Glossar um Schnappschuss der Arbeitszeit; AK-77 bis AK-79, Lieferstufen (73) und Abdeckung angepasst
+- 2026-11-30: Verworfen (FR-20.7): Speicherdatei in eine App-Gruppe verlegen und aus dem Widget schreiben (zwei Schreiber an der gespiegelten Datei), Befehls-Eingang in der App-Gruppe (das andere Gerät erführe den Stopp erst beim nächsten App-Start), Steuerelement im Kontrollzentrum (vorerst, unzuverlässige Ausführung berichtet) – siehe ADR-0018
 
 ## Anhang A — Abdeckung
 
@@ -1072,7 +1094,7 @@ trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre di
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
-| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.7 |
+| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.9 |
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
@@ -1146,6 +1168,9 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-20.4 | AK-74 |
 | FR-20.5 | AK-75 |
 | FR-20.6 | AK-76 |
+| FR-20.7 | AK-77 |
+| FR-20.8 | AK-78 |
+| FR-20.9 | AK-79 |
 | FR-7 | AK-14 |
 | FR-8 | AK-15 |
 | FR-9 | AK-16 |

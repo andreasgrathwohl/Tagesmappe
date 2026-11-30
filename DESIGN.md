@@ -753,6 +753,37 @@ Seite wird am iPad hochkant unübersichtlich.
 
 ---
 
+### UI-19 — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Menüleiste
+
+- category: 1
+- Constrained by: UI-6, UI-11, UI-15, UI-18, FR-20.7, FR-20.8, FR-20.9
+
+**Entscheidung:** Widget und Live-Aktivität folgen dem Systemaussehen von WidgetKit (Hintergrund `containerBackground`
+in der Grundfläche, Akzent für Knöpfe), nicht der Kachel aus UI-9. Die laufende Dauer steht groß in Monospace-Ziffern,
+darüber die Tätigkeit mit ihrem Symbol, darunter „seit 14:05“ bzw. die Klasse; der Knopf „Stoppen“ (`stop.fill`) ist eine
+gefüllte Kapsel im Akzent. Ohne laufende Erfassung zeigt das Widget „Heute“ mit Dauer und Schnellstart-Knöpfe mit Symbol
+und kurzem Namen. Die Menüleisten-Uhr am Mac zeigt `clock` und bei laufender Erfassung die Dauer daneben, ihr Menü ist
+ein Systemmenü. Löschen zeigt unten einen schmalen Hinweis „Eintrag gelöscht“ mit „Rückgängig“ (6 s), wie im System
+üblich. Nach best practice entschieden, von Andreas delegiert (2026-11-30).
+
+**Kontext:** HIG zu Widgets: auf einen Blick erfassbar, wenige Knöpfe, keine Mini-App; Live-Aktivitäten: nur das, was
+sich gerade ändert. Systemaussehen, weil Widgets neben fremden Widgets stehen und eingefärbt (getönt, klar) dargestellt
+werden können.
+
+**Verworfen, jeweils mit Vorzug:**
+- Kachel-Aussehen aus der App (warmer Grund, getönte Fläche) — wiedererkennbar; aber bricht im getönten und klaren
+  Darstellungsstil des Systems.
+- Diagramme im Widget — viel Information; aber auf einen Blick nicht lesbar.
+- Rückfrage vor dem Löschen (Teilplan 15) — sicher; aber HIG bevorzugt Rückgängig für umkehrbare Aktionen.
+
+**Konsequenzen mit Kosten:**
+- Widget sieht nicht wie die App aus; Wiedererkennung über Symbol und Akzent.
+- Am Gerät bestätigen (Widget-Größen, Sperrbildschirm des iPads).
+
+**Revisit if:** Die Schnellstart-Knöpfe sind auf dem kleinen Widget zu eng.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -807,3 +838,4 @@ Seite wird am iPad hochkant unübersichtlich.
 - 2026-11-30: UI-18 new — Bereich Arbeitszeit: Uhr oben, Auswertung darunter, ein Zeitraum für alles (FR-20; nach best practice, von Andreas delegiert)
 - 2026-11-30: Q-48 answered — alle sechs HIG-Befunde der Lösungsspalte umgesetzt (UI-17 unverändert im Beschluss)
 - 2026-11-30: Q-49 new — Farbe des Unterrichts in den Diagrammen der Arbeitszeit (UI-18)
+- 2026-11-30: UI-19 new — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Menüleiste, Rückgängig-Hinweis (FR-20.7 bis FR-20.9; delegiert)
