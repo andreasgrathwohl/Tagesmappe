@@ -2,13 +2,16 @@ import FrontstageCore
 import SwiftUI
 
 /// „Einträge“ (FR-20.2): alle Einträge rückwärts nach Tagen mit Tagessumme. Tippen öffnet das Blatt zum Ändern,
-/// Wischen bzw. Kontextmenü löscht.
+/// Wischen bzw. Kontextmenü löscht nach Rückfrage – Löschen nimmt erfasste Zeit auf allen Geräten weg und lässt
+/// sich nicht rückgängig machen (HIG-Gutachten I-5; Muster wie „Tafelbild löschen“).
 struct WorkTimeEntriesView: View {
   let model: WorkTimeModel
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.themeStyle) private var style
   @State private var editing: WorkTimeEntry?
+  /// Eintrag, dessen Löschen gerade bestätigt werden soll.
+  @State private var deleting: WorkTimeEntry?
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
   init(model: WorkTimeModel) {
@@ -27,16 +30,19 @@ struct WorkTimeEntriesView: View {
                 row(entry)
               }
               .buttonStyle(.plain)
+              // Swift-Hinweis: Ohne `role: .destructive` an der Wischaktion – die Rolle ließe die Zeile sofort
+              // verschwinden, bevor die Rückfrage beantwortet ist; die rote Fläche kommt über `.tint`.
               .swipeActions {
-                Button(role: .destructive) {
-                  model.remove(id: entry.id)
+                Button {
+                  deleting = entry
                 } label: {
                   Label("workTime.delete", systemImage: "trash")
                 }
+                .tint(.red)
               }
               .contextMenu {
                 Button(role: .destructive) {
-                  model.remove(id: entry.id)
+                  deleting = entry
                 } label: {
                   Label("workTime.delete", systemImage: "trash")
                 }
@@ -74,10 +80,23 @@ struct WorkTimeEntriesView: View {
       .sheet(item: $editing) { entry in
         WorkTimeEntrySheet(model: model, entry: entry)
       }
+      .confirmationDialog(
+        Text("workTime.delete.confirm"), isPresented: deleteDialogShown, titleVisibility: .visible,
+        presenting: deleting
+      ) { entry in
+        Button("workTime.delete.entry", role: .destructive) { model.remove(id: entry.id) }
+        Button("workTime.cancel", role: .cancel) {}
+      } message: { _ in
+        Text("workTime.delete.message")
+      }
     }
     #if os(macOS)
       .frame(minWidth: 460, minHeight: 480)
     #endif
+  }
+
+  private var deleteDialogShown: Binding<Bool> {
+    Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
   }
 
   private func row(_ entry: WorkTimeEntry) -> some View {

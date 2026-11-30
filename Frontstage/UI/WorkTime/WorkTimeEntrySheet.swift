@@ -19,8 +19,16 @@ struct WorkTimeEntrySheet: View {
   @State private var subjectText: String
   @State private var note: String
 
+  /// Frischer Stand des Eintrags aus dem Modell (nach einem Abgleich), sonst der Schnappschuss beim Öffnen.
+  /// Hat das andere Gerät die Erfassung inzwischen gestoppt, schreibt das Blatt kein leeres Ende zurück
+  /// (Final-Review I-2); die Regel steht zusätzlich im Speicher (`saveWorkTimeEntry`).
+  private var liveEntry: WorkTimeEntry? {
+    guard let entry else { return nil }
+    return model.entries.first { $0.id == entry.id } ?? entry
+  }
+
   /// Die laufende Erfassung wird ohne Ende bearbeitet.
-  private var isRunning: Bool { entry?.isRunning ?? false }
+  private var isRunning: Bool { liveEntry?.isRunning ?? false }
 
   init(model: WorkTimeModel, entry: WorkTimeEntry?) {
     self.model = model
@@ -32,8 +40,9 @@ struct WorkTimeEntrySheet: View {
     _activity = State(initialValue: entry?.activity ?? model.startableActivities.first ?? .other)
     _start = State(initialValue: defaultStart)
     _end = State(initialValue: defaultEnd)
+    // Im Bereich des Steppers (5 … 1440) beginnen, auch bei Einträgen über 24 Stunden.
     _durationMinutes = State(
-      initialValue: max(5, Int((defaultEnd.timeIntervalSince(defaultStart) / 60).rounded())))
+      initialValue: min(24 * 60, max(5, Int((defaultEnd.timeIntervalSince(defaultStart) / 60).rounded()))))
     _schoolClassText = State(initialValue: entry?.schoolClassText ?? "")
     _subjectText = State(initialValue: entry?.subjectText ?? "")
     _note = State(initialValue: entry?.note ?? "")
@@ -69,6 +78,12 @@ struct WorkTimeEntrySheet: View {
 
   private var invalidKey: LocalizedStringKey {
     isRunning ? "workTime.entry.startInFuture" : "workTime.error.endBeforeStart"
+  }
+
+  /// Derselbe Hinweis als Text für die VoiceOver-Ansage.
+  private var invalidMessage: String {
+    isRunning
+      ? String(localized: "workTime.entry.startInFuture") : String(localized: "workTime.error.endBeforeStart")
   }
 
   private var titleKey: LocalizedStringKey { entry == nil ? "workTime.add" : "workTime.entry.editTitle" }
@@ -127,6 +142,8 @@ struct WorkTimeEntrySheet: View {
           TextField("workTime.entry.note", text: $note, axis: .vertical)
         }
       }
+      // Swift-Hinweis: Am Mac zeigt ein `Form` ohne Stil ein zweispaltiges Raster; `.grouped` entspricht dem iPad.
+      .formStyle(.grouped)
       .navigationTitle(Text(titleKey))
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -142,6 +159,15 @@ struct WorkTimeEntrySheet: View {
           }
           .disabled(!isValid)
         }
+      }
+      // Wird die Eingabe ungültig, sagt VoiceOver den Grund an; sonst bliebe nur ein grauer „Sichern“-Knopf
+      // und ein Hinweis weiter unten im Formular (HIG-Gutachten M-12).
+      .onChange(of: isValid) { _, valid in
+        if !valid { AccessibilityNotification.Announcement(invalidMessage).post() }
+      }
+      // Am anderen Gerät gestoppt, während das Blatt offen ist: das gespeicherte Ende übernehmen.
+      .onChange(of: liveEntry?.end) { _, storedEnd in
+        if let storedEnd { end = storedEnd }
       }
     }
     #if os(macOS)

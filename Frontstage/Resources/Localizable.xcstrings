@@ -7006,12 +7006,32 @@
         }
       }
     },
+    "workTime.add.help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeit nachtragen"
+          }
+        }
+      }
+    },
     "workTime.entries" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einträge"
+          }
+        }
+      }
+    },
+    "workTime.entries.help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Einträge zeigen"
           }
         }
       }
@@ -7032,6 +7052,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "workTime.settings.help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochensoll und freie Tage einstellen"
           }
         }
       }
@@ -7072,6 +7102,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "workTime.delete.confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Eintrag löschen?"
+          }
+        }
+      }
+    },
+    "workTime.delete.entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag löschen"
+          }
+        }
+      }
+    },
+    "workTime.delete.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die erfasste Zeit verschwindet auf allen deinen Geräten."
           }
         }
       }
@@ -7276,16 +7336,6 @@
         }
       }
     },
-    "workTime.hoursValue %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ h"
-          }
-        }
-      }
-    },
     "workTime.figure.actual" : {
       "localizations" : {
         "de" : {
@@ -7301,7 +7351,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soll bis heute · Abweichung %@ h"
+            "value" : "Soll bis heute · Abweichung %@"
           }
         }
       }
@@ -7331,7 +7381,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Schulwochen entspricht dein Soll %@ h je Woche."
+            "value" : "In Schulwochen entspricht dein Soll %@ je Woche."
           }
         }
       }
@@ -7341,7 +7391,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bei diesem Tempo: %@ h im Schuljahr."
+            "value" : "Bei diesem Tempo: %@ im Schuljahr."
           }
         }
       }
@@ -7476,6 +7526,16 @@
         }
       }
     },
+    "workTime.chart.activityShare %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "workTime.chart.target" : {
       "localizations" : {
         "de" : {
@@ -7516,6 +7576,16 @@
         }
       }
     },
+    "workTime.chart.holidayWeekLabel %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Ferienwoche"
+          }
+        }
+      }
+    },
     "workTime.chart.weekLabel %lld" : {
       "localizations" : {
         "de" : {
@@ -7531,7 +7601,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ h · %2$@"
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -7586,6 +7656,16 @@
         }
       }
     },
+    "workTime.chart.heatPeak %@ %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am meisten: %1$@, %2$lld Uhr – %3$@"
+          }
+        }
+      }
+    },
     "workTime.evening %@" : {
       "localizations" : {
         "de" : {
@@ -7621,7 +7701,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unterricht %1$@ h · weitere %2$@ h"
+            "value" : "Unterricht %1$@ · weitere %2$@"
           }
         }
       }
@@ -7766,6 +7846,16 @@
         }
       }
     },
+    "workTime.clock.runningLabel %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft: %1$@, seit %2$@"
+          }
+        }
+      }
+    },
     "workTime.clock.forgotten %@" : {
       "localizations" : {
         "de" : {
@@ -7802,6 +7892,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stoppen"
+          }
+        }
+      }
+    },
+    "workTime.stop.named %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen: %@"
           }
         }
       }
@@ -7991,7 +8091,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wochensoll: %@ h"
+            "value" : "Wochensoll: %@"
           }
         }
       }

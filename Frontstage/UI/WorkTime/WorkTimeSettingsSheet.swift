@@ -23,7 +23,7 @@ struct WorkTimeSettingsSheet: View {
       Form {
         Section {
           Stepper(value: $weeklyTargetMinutes, in: 30...(80 * 60), step: 30) {
-            Text("workTime.settings.weeklyTarget \(WorkTimeFormat.hoursNumber(weeklyTargetMinutes))")
+            Text("workTime.settings.weeklyTarget \(WorkTimeFormat.duration(minutes: weeklyTargetMinutes))")
               .monospacedDigit()
           }
           Stepper(value: $daysOffPerYear, in: 0...200) {

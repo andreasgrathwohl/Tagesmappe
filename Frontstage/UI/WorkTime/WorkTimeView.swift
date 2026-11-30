@@ -10,19 +10,18 @@ enum WorkTimeFormat {
     Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day)) ?? .now
   }
 
-  /// Stunden als Zahl mit höchstens einer Nachkommastelle („38,5“).
-  static func hoursNumber(_ minutes: Int) -> String {
-    (Double(minutes) / 60).formatted(.number.precision(.fractionLength(0...1)))
-  }
-
-  /// Stunden mit Vorzeichen („+2,5“, „−1“).
-  static func signedHoursNumber(_ minutes: Int) -> String {
-    (Double(minutes) / 60).formatted(.number.precision(.fractionLength(0...1)).sign(strategy: .always()))
-  }
-
-  /// „7 Std., 30 Min.“ – Systemformat der Dauer.
+  /// „7 Std., 30 Min.“ – Systemformat der Dauer. Die einzige Schreibweise für Dauern auf der ganzen Seite
+  /// (Kennzahlen, Diagramm-Beschriftungen, Listen, Einstellungen), damit nicht „38,5 h“ neben „7 Std., 30 Min.“
+  /// steht (HIG-Gutachten M-8, UI-15 Systemformate). Nur die Achsen der Diagramme zählen Stunden als Zahl.
   static func duration(minutes: Int) -> String {
     Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+  }
+
+  /// Dauer mit Vorzeichen („+2 Std., 30 Min.“, „−1 Std.“); null ohne Vorzeichen. Das Systemformat der Dauer
+  /// kennt kein „+“, deshalb wird das Zeichen vorangestellt.
+  static func signedDuration(minutes: Int) -> String {
+    let sign = minutes > 0 ? "+" : (minutes < 0 ? "\u{2212}" : "")
+    return sign + duration(minutes: abs(minutes))
   }
 
   /// Laufende Dauer sekundengenau („1:05:09“).
@@ -129,11 +128,15 @@ struct WorkTimeView: View {
   }
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+    // Swift-Hinweis: `.help` zeigt am Mac beim Verweilen einen Hilfetext (Tooltip); die Symbolknöpfe der Leiste
+    // tragen dort sonst kein Wort.
     ToolbarItem {
       Button("workTime.add", systemImage: "plus") { sheet = .add }
+        .help("workTime.add.help")
     }
     ToolbarItem {
       Button("workTime.entries", systemImage: "list.bullet") { sheet = .entries }
+        .help("workTime.entries.help")
     }
     ToolbarItem {
       ShareLink(
@@ -143,9 +146,11 @@ struct WorkTimeView: View {
         Label("workTime.share", systemImage: "square.and.arrow.up")
       }
       .disabled(model.period == nil)
+      .help("workTime.share")
     }
     ToolbarItem {
       Button("workTime.settings", systemImage: "gearshape") { sheet = .settings }
+        .help("workTime.settings.help")
     }
     ToolbarItem { HelpButton(topic: .workTime) }
   }
@@ -219,26 +224,28 @@ private struct WorkTimeKeyFigures: View {
         alignment: .leading, spacing: DayViewLayout.tileSpacing
       ) {
         WorkTimeFigureTile(
-          value: Text("workTime.hoursValue \(WorkTimeFormat.hoursNumber(report.totalMinutes))"),
+          value: Text(verbatim: WorkTimeFormat.duration(minutes: report.totalMinutes)),
           label: Text("workTime.figure.actual"))
         WorkTimeFigureTile(
-          value: Text("workTime.hoursValue \(WorkTimeFormat.hoursNumber(model.periodTargetMinutes))"),
+          value: Text(verbatim: WorkTimeFormat.duration(minutes: model.periodTargetMinutes)),
           label: Text(
-            "workTime.figure.target \(WorkTimeFormat.signedHoursNumber(report.totalMinutes - model.periodTargetMinutes))"
+            "workTime.figure.target \(WorkTimeFormat.signedDuration(minutes: report.totalMinutes - model.periodTargetMinutes))"
           ))
         if let balance = model.yearBalanceMinutes {
           WorkTimeFigureTile(
-            value: Text("workTime.hoursValue \(WorkTimeFormat.signedHoursNumber(balance))"),
+            value: Text(verbatim: WorkTimeFormat.signedDuration(minutes: balance)),
             label: Text("workTime.figure.yearBalance"))
         } else {
           WorkTimeFigureTile(value: Text(verbatim: "–"), label: Text("workTime.figure.yearBalance")) {
             Button("workTime.setupSchoolYear") { showSetup() }
               .scaledFont(.detailMeta)
+              .frame(minHeight: 44)
+              .contentShape(Rectangle())
           }
         }
         WorkTimeFigureTile(
           value: report.averagePerWorkedDayMinutes.map {
-            Text("workTime.hoursValue \(WorkTimeFormat.hoursNumber($0))")
+            Text(verbatim: WorkTimeFormat.duration(minutes: $0))
           } ?? Text(verbatim: "–"),
           label: Text("workTime.figure.average"))
       }
@@ -247,11 +254,11 @@ private struct WorkTimeKeyFigures: View {
           .scaledFont(.detailMeta)
       }
       if let weekTarget = model.teachingWeekTargetMinutes {
-        Text("workTime.teachingWeekTarget \(WorkTimeFormat.hoursNumber(weekTarget))")
+        Text("workTime.teachingWeekTarget \(WorkTimeFormat.duration(minutes: weekTarget))")
           .scaledFont(.detailMeta)
       }
       if let projection = model.projectionMinutes {
-        Text("workTime.projection \(WorkTimeFormat.hoursNumber(projection))")
+        Text("workTime.projection \(WorkTimeFormat.duration(minutes: projection))")
           .scaledFont(.detailMeta)
       }
     }
@@ -263,13 +270,21 @@ private struct WorkTimeKeyFigures: View {
 private struct WorkTimeFigureTile<Accessory: View>: View {
   let value: Text
   let label: Text
+  /// Mit Zubehör (Knopf) bleibt die Kachel für VoiceOver ein Behälter, damit der Knopf einzeln erreichbar ist;
+  /// ohne Zubehör wird sie zu einem Element zusammengefasst.
+  let hasAccessory: Bool
   @ViewBuilder var accessory: () -> Accessory
 
   @Environment(\.themeStyle) private var style
 
   init(value: Text, label: Text, @ViewBuilder accessory: @escaping () -> Accessory) {
+    self.init(value: value, label: label, hasAccessory: true, accessory: accessory)
+  }
+
+  init(value: Text, label: Text, hasAccessory: Bool, @ViewBuilder accessory: @escaping () -> Accessory) {
     self.value = value
     self.label = label
+    self.hasAccessory = hasAccessory
     self.accessory = accessory
   }
 
@@ -278,8 +293,8 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
       value
         .scaledFont(.detailTitle)
         .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
       label
         .scaledFont(.detailMeta)
       accessory()
@@ -289,12 +304,12 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
     .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
     .background(
       RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(style.selection))
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: hasAccessory ? .contain : .combine)
   }
 }
 
 extension WorkTimeFigureTile where Accessory == EmptyView {
   init(value: Text, label: Text) {
-    self.init(value: value, label: label) { EmptyView() }
+    self.init(value: value, label: label, hasAccessory: false) { EmptyView() }
   }
 }
