@@ -22,9 +22,24 @@ extension DataStore {
     let coursePlan = CoursePlanMerger.plan(for: loaded.coursePlanSnapshot())
     let themePlan = ThemeMerger.plan(
       for: loaded.themes.map { ThemeMergeEntry(id: $0.id, createdAt: $0.createdAt, updatedAt: $0.updatedAt) })
-    // Früher Ausgang nur, wenn alle drei Pläne leer sind: Doppelte Jahrespläne oder ein doppeltes
-    // Erscheinungsbild allein müssen laufen.
-    if plan.isEmpty && coursePlan.isEmpty && themePlan.isEmpty { return plan }
+    // Arbeitszeit-Einstellungen: dieselbe Regel wie beim Erscheinungsbild (ältester bleibt, Inhalt des
+    // zuletzt geänderten), deshalb wird `ThemeMerger` wiederverwendet.
+    let workTimeSettingsPlan = ThemeMerger.plan(
+      for: loaded.workTimeSettings.map {
+        ThemeMergeEntry(id: $0.id, createdAt: $0.createdAt, updatedAt: $0.updatedAt)
+      })
+    // Höchstens eine laufende Erfassung (ADR-0017): jede ältere endet beim Beginn der nächstjüngeren.
+    let workTimeEndings = WorkTimeReconciler.endings(
+      for: loaded.workTimeEntries.filter { $0.endedAt == nil }.map {
+        RunningEntryCandidate(id: $0.id, start: $0.startedAt, createdAt: $0.createdAt)
+      })
+    // Früher Ausgang nur, wenn alle Pläne leer sind: Doppelte Jahrespläne, ein doppeltes
+    // Erscheinungsbild, doppelte Arbeitszeit-Einstellungen oder zwei laufende Erfassungen allein müssen laufen.
+    if plan.isEmpty && coursePlan.isEmpty && themePlan.isEmpty && workTimeSettingsPlan.isEmpty
+      && workTimeEndings.isEmpty
+    {
+      return plan
+    }
 
     // Wörterbuch je Modell (id → Datensatz). Doppelte ids dürfte es nicht geben; falls doch, gewinnt
     // der erste Treffer, statt abzustürzen.
@@ -158,7 +173,36 @@ extension DataStore {
       if let record = themes[id] { modelContext.delete(record) }
     }
 
-    // 8. Speichern (erhöht auch `revision`, damit die Oberfläche neu lädt).
+    // 8. Arbeitszeit: ältere laufende Erfassungen beenden; endet eine bei ihrem eigenen Beginn (gleicher
+    //    Beginn wie die nächstjüngere), wird sie gelöscht statt als Eintrag ohne Dauer gespeichert.
+    //    Einstellungen wie Schritt 7.
+    let workTimeEntriesByID = Self.byID(loaded.workTimeEntries, id: \.id)
+    let now = Date.now
+    // Swift-Hinweis: Ein Wörterbuch liefert beim Durchlaufen Paare (Schlüssel, Wert); die Reihenfolge ist
+    // beliebig, hier aber gleichgültig.
+    for (id, end) in workTimeEndings {
+      guard let record = workTimeEntriesByID[id] else { continue }
+      if end <= record.startedAt {
+        modelContext.delete(record)
+      } else {
+        record.endedAt = end
+        record.updatedAt = now
+      }
+    }
+    let workTimeSettingsByID = Self.byID(loaded.workTimeSettings, id: \.id)
+    if let keeperID = workTimeSettingsPlan.keeperID, let sourceID = workTimeSettingsPlan.contentSourceID,
+      keeperID != sourceID, let keeper = workTimeSettingsByID[keeperID], let source = workTimeSettingsByID[sourceID]
+    {
+      keeper.weeklyTargetMinutes = source.weeklyTargetMinutes
+      keeper.daysOffPerYear = source.daysOffPerYear
+      keeper.countsTeaching = source.countsTeaching
+      keeper.updatedAt = source.updatedAt
+    }
+    for id in workTimeSettingsPlan.deletions {
+      if let record = workTimeSettingsByID[id] { modelContext.delete(record) }
+    }
+
+    // 9. Speichern (erhöht auch `revision`, damit die Oberfläche neu lädt).
     try saveAndBump()
     return plan
   }
@@ -198,6 +242,8 @@ extension DataStore {
   let planWeeks: [PlanWeekRecord]
   let assessments: [AssessmentRecord]
   let themes: [ThemeRecord]
+  let workTimeEntries: [WorkTimeEntryRecord]
+  let workTimeSettings: [WorkTimeSettingsRecord]
 
   init(_ context: ModelContext) throws {
     schoolYears = try context.fetch(FetchDescriptor<SchoolYearRecord>())
@@ -205,6 +251,8 @@ extension DataStore {
     planWeeks = try context.fetch(FetchDescriptor<PlanWeekRecord>())
     assessments = try context.fetch(FetchDescriptor<AssessmentRecord>())
     themes = try context.fetch(FetchDescriptor<ThemeRecord>())
+    workTimeEntries = try context.fetch(FetchDescriptor<WorkTimeEntryRecord>())
+    workTimeSettings = try context.fetch(FetchDescriptor<WorkTimeSettingsRecord>())
     timetables = try context.fetch(FetchDescriptor<TimetableRecord>())
     entries = try context.fetch(FetchDescriptor<TimetableEntryRecord>())
     links = try context.fetch(FetchDescriptor<MaterialLinkRecord>())

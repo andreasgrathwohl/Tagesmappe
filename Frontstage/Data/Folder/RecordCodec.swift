@@ -40,6 +40,8 @@ enum RecordCodecError: Error, Equatable {
     try result += context.fetch(FetchDescriptor<PlanWeekRecord>()).map { export($0) }
     try result += context.fetch(FetchDescriptor<AssessmentRecord>()).map { export($0) }
     try result += context.fetch(FetchDescriptor<ThemeRecord>()).map { export($0) }
+    try result += context.fetch(FetchDescriptor<WorkTimeEntryRecord>()).map { export($0) }
+    try result += context.fetch(FetchDescriptor<WorkTimeSettingsRecord>()).map { export($0) }
     return result
   }
 
@@ -64,6 +66,8 @@ enum RecordCodecError: Error, Equatable {
       case let record as PlanWeekRecord: result.append(export(record))
       case let record as AssessmentRecord: result.append(export(record))
       case let record as ThemeRecord: result.append(export(record))
+      case let record as WorkTimeEntryRecord: result.append(export(record))
+      case let record as WorkTimeSettingsRecord: result.append(export(record))
       default: continue
       }
     }
@@ -86,6 +90,8 @@ enum RecordCodecError: Error, Equatable {
     ids.formUnion(try fetchIDs(PlanWeekRecord.self, \.id, in: context))
     ids.formUnion(try fetchIDs(AssessmentRecord.self, \.id, in: context))
     ids.formUnion(try fetchIDs(ThemeRecord.self, \.id, in: context))
+    ids.formUnion(try fetchIDs(WorkTimeEntryRecord.self, \.id, in: context))
+    ids.formUnion(try fetchIDs(WorkTimeSettingsRecord.self, \.id, in: context))
     return ids
   }
 
@@ -225,6 +231,23 @@ enum RecordCodecError: Error, Equatable {
       createdAt: record.createdAt, baseToneRaw: record.baseToneRaw, accentHex: record.accentHex,
       appearanceModeRaw: record.appearanceModeRaw, updatedAt: record.updatedAt)
     return ExportedRecord(id: record.id, payload: .theme(payload), attachmentData: [:])
+  }
+
+  private static func export(_ record: WorkTimeEntryRecord) -> ExportedRecord {
+    let payload = WorkTimeEntryPayload(
+      createdAt: record.createdAt, startedAt: record.startedAt, endedAt: record.endedAt,
+      activityRaw: record.activityRaw, schoolClassText: record.schoolClassText,
+      subjectText: record.subjectText, note: record.note, originRaw: record.originRaw,
+      updatedAt: record.updatedAt)
+    return ExportedRecord(id: record.id, payload: .workTimeEntry(payload), attachmentData: [:])
+  }
+
+  private static func export(_ record: WorkTimeSettingsRecord) -> ExportedRecord {
+    let payload = WorkTimeSettingsPayload(
+      createdAt: record.createdAt, weeklyTargetMinutes: record.weeklyTargetMinutes,
+      daysOffPerYear: record.daysOffPerYear, countsTeaching: record.countsTeaching,
+      updatedAt: record.updatedAt)
+    return ExportedRecord(id: record.id, payload: .workTimeSettings(payload), attachmentData: [:])
   }
 
   // MARK: - Inhalt → Datensatz
@@ -397,6 +420,28 @@ enum RecordCodecError: Error, Equatable {
       record.accentHex = value.accentHex
       record.appearanceModeRaw = value.appearanceModeRaw
       record.updatedAt = value.updatedAt
+
+    case .workTimeEntry(let value):
+      let record = try existing(WorkTimeEntryRecord.self, #Predicate<WorkTimeEntryRecord> { $0.id == id }, in: context)
+        ?? insert(WorkTimeEntryRecord(), id: id, in: context)
+      record.createdAt = value.createdAt
+      record.startedAt = value.startedAt
+      record.endedAt = value.endedAt
+      record.activityRaw = value.activityRaw
+      record.schoolClassText = value.schoolClassText
+      record.subjectText = value.subjectText
+      record.note = value.note
+      record.originRaw = value.originRaw
+      record.updatedAt = value.updatedAt
+
+    case .workTimeSettings(let value):
+      let record = try existing(WorkTimeSettingsRecord.self, #Predicate<WorkTimeSettingsRecord> { $0.id == id }, in: context)
+        ?? insert(WorkTimeSettingsRecord(), id: id, in: context)
+      record.createdAt = value.createdAt
+      record.weeklyTargetMinutes = value.weeklyTargetMinutes
+      record.daysOffPerYear = value.daysOffPerYear
+      record.countsTeaching = value.countsTeaching
+      record.updatedAt = value.updatedAt
     }
   }
 
@@ -430,6 +475,10 @@ enum RecordCodecError: Error, Equatable {
       if let record = try existing(AssessmentRecord.self, #Predicate<AssessmentRecord> { $0.id == id }, in: context) { context.delete(record) }
     case .theme:
       if let record = try existing(ThemeRecord.self, #Predicate<ThemeRecord> { $0.id == id }, in: context) { context.delete(record) }
+    case .workTimeEntry:
+      if let record = try existing(WorkTimeEntryRecord.self, #Predicate<WorkTimeEntryRecord> { $0.id == id }, in: context) { context.delete(record) }
+    case .workTimeSettings:
+      if let record = try existing(WorkTimeSettingsRecord.self, #Predicate<WorkTimeSettingsRecord> { $0.id == id }, in: context) { context.delete(record) }
     }
   }
 
@@ -480,7 +529,7 @@ enum RecordCodecError: Error, Equatable {
   }
 }
 
-/// Gemeinsamer Zugriff auf die Kennung der dreizehn Datensatz-Klassen (für `insert`).
+/// Gemeinsamer Zugriff auf die Kennung der fünfzehn Datensatz-Klassen (für `insert`).
 /// Swift-Hinweis: Ein Protokoll mit `var id` ist nötig, weil `@Model`-Klassen sonst keinen
 /// gemeinsamen Typ für die schreibbare Eigenschaft haben.
 private protocol HasRecordID: AnyObject {
@@ -500,3 +549,5 @@ extension CoursePlanRecord: HasRecordID {}
 extension PlanWeekRecord: HasRecordID {}
 extension AssessmentRecord: HasRecordID {}
 extension ThemeRecord: HasRecordID {}
+extension WorkTimeEntryRecord: HasRecordID {}
+extension WorkTimeSettingsRecord: HasRecordID {}

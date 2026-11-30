@@ -1,0 +1,196 @@
+import Foundation
+import FrontstageCore
+import SwiftData
+import Testing
+
+@testable import Frontstage
+
+@MainActor @Suite struct WorkTimeStoreTests {
+  /// Feste Zeitpunkte im Abstand von zehn Minuten; im Text „15:00“, „15:10“ usw.
+  private let t1500 = Date(timeIntervalSince1970: 1_800_000_000)
+  private var t1510: Date { t1500.addingTimeInterval(10 * 60) }
+  private var t1520: Date { t1500.addingTimeInterval(20 * 60) }
+  private var t1540: Date { t1500.addingTimeInterval(40 * 60) }
+
+  /// Legt eine Erfassung direkt an (wie sie ein zweites Gerät nach dem Abgleich hinterlässt).
+  @discardableResult
+  private func insertEntry(
+    start: Date, end: Date?, activity: WorkActivity, createdAt: Date, in store: DataStore
+  ) throws -> WorkTimeEntryRecord {
+    let record = WorkTimeEntryRecord()
+    record.apply(WorkTimeEntry(start: start, end: end, activity: activity, origin: .timer, createdAt: createdAt))
+    record.createdAt = createdAt
+    record.updatedAt = createdAt
+    store.modelContext.insert(record)
+    try store.modelContext.save()
+    return record
+  }
+
+  @discardableResult
+  private func insertSettings(
+    _ settings: WorkTimeSettings, createdAt: Date, updatedAt: Date, in store: DataStore
+  ) throws -> WorkTimeSettingsRecord {
+    let record = WorkTimeSettingsRecord()
+    record.apply(settings)
+    record.createdAt = createdAt
+    record.updatedAt = updatedAt
+    store.modelContext.insert(record)
+    try store.modelContext.save()
+    return record
+  }
+
+  @Test("AK-70: Start, Wechsel und Stopp ergeben zwei Einträge ohne Lücke")
+  func startStopSwitch() throws {
+    let store = try makeStore()
+    let grading = try store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: t1500)
+    let preparation = try store.startWork(.preparation, schoolClassText: nil, subjectText: nil, at: t1520)
+
+    let entries = try store.workTimeEntries()
+    #expect(entries.count == 2)
+    #expect(entries.map(\.id) == [preparation, grading])  // nach Beginn absteigend
+    let first = try #require(entries.first { $0.id == grading })
+    #expect(first.activity == .grading)
+    #expect(first.schoolClassText == "8b")
+    #expect(first.origin == .timer)
+    #expect(first.end == t1520)
+    #expect(try store.runningWorkTimeEntry()?.id == preparation)
+    #expect(try store.runningWorkTimeEntry()?.activity == .preparation)
+
+    try store.stopWork(at: t1540)
+    #expect(try store.runningWorkTimeEntry() == nil)
+    #expect(try store.workTimeEntries().first { $0.id == preparation }?.end == t1540)
+  }
+
+  @Test("Stopp ohne laufende Erfassung tut nichts und wirft nicht")
+  func stopWithoutRunningIsNoOp() throws {
+    let store = try makeStore()
+    let revision = store.revision
+    try store.stopWork(at: t1500)
+    #expect(store.revision == revision)
+    #expect(try store.workTimeEntries().isEmpty)
+  }
+
+  @Test("Stopp vor dem Beginn setzt Ende = Beginn")
+  func stopBeforeStartClampsToStart() throws {
+    let store = try makeStore()
+    let id = try store.startWork(.meetings, schoolClassText: nil, subjectText: nil, at: t1520)
+    try store.stopWork(at: t1500)
+    let entry = try #require(try store.workTimeEntries().first { $0.id == id })
+    #expect(entry.end == t1520)
+    #expect(try store.runningWorkTimeEntry() == nil)
+  }
+
+  @Test("Ende vor Beginn wird nicht gespeichert")
+  func saveRejectsEndBeforeStart() throws {
+    let store = try makeStore()
+    let entry = WorkTimeEntry(start: t1520, end: t1500, activity: .other, createdAt: t1500)
+    #expect(throws: WorkTimeError.endBeforeStart) {
+      try store.saveWorkTimeEntry(entry)
+    }
+    #expect(try store.workTimeEntries().isEmpty)
+  }
+
+  @Test("Speichern fügt nach id ein oder ersetzt; Entfernen löscht, unbekannte id ist kein Fehler")
+  func saveReplacesByIDAndRemoves() throws {
+    let store = try makeStore()
+    var entry = WorkTimeEntry(
+      start: t1500, end: t1520, activity: .conversations, schoolClassText: "9c", note: "Elterngespräch",
+      createdAt: t1500)
+    try store.saveWorkTimeEntry(entry)
+    entry.end = t1540
+    entry.note = nil
+    try store.saveWorkTimeEntry(entry)
+
+    let entries = try store.workTimeEntries()
+    #expect(entries == [entry])
+
+    try store.removeWorkTimeEntry(id: entry.id)
+    #expect(try store.workTimeEntries().isEmpty)
+    let revision = store.revision
+    try store.removeWorkTimeEntry(id: entry.id)
+    #expect(store.revision == revision)
+  }
+
+  @Test("AK-71: Nach dem Zusammenführen endet die ältere laufende Erfassung beim Beginn der jüngeren")
+  func mergeEndsOlderRunningEntries() throws {
+    let store = try makeStore()
+    let older = try insertEntry(start: t1500, end: nil, activity: .grading, createdAt: t1500, in: store)
+    let younger = try insertEntry(start: t1510, end: nil, activity: .preparation, createdAt: t1510, in: store)
+
+    try store.mergeDuplicates()
+
+    let entries = try store.workTimeEntries()
+    #expect(entries.count == 2)
+    #expect(entries.first { $0.id == older.id }?.end == t1510)
+    #expect(entries.first { $0.id == younger.id }?.end == nil)
+    #expect(try store.runningWorkTimeEntry()?.id == younger.id)
+  }
+
+  @Test("Zwei laufende Erfassungen mit gleichem Beginn: eine bleibt, kein Eintrag ohne Dauer")
+  func mergeDeletesRunningEntryWithSameStart() throws {
+    let store = try makeStore()
+    try insertEntry(start: t1500, end: nil, activity: .grading, createdAt: t1500, in: store)
+    try insertEntry(start: t1500, end: nil, activity: .preparation, createdAt: t1510, in: store)
+
+    try store.mergeDuplicates()
+
+    let entries = try store.workTimeEntries()
+    #expect(entries.count == 1)
+    #expect(entries.first?.isRunning == true)
+    // Die zuletzt angelegte läuft weiter (gleiche Ordnung wie `WorkTimeReconciler`).
+    #expect(entries.first?.activity == .preparation)
+  }
+
+  @Test("Einstellungen: ohne Datensatz Standard; zwei Datensätze werden zu einem mit neuestem Inhalt")
+  func settingsDefaultAndDuplicateMerge() throws {
+    let store = try makeStore()
+    #expect(try store.workTimeSettings() == .standard)
+
+    let custom = WorkTimeSettings(weeklyTargetMinutes: 2000, daysOffPerYear: 35, countsTeaching: false)
+    let oldest = try insertSettings(.standard, createdAt: t1500, updatedAt: t1500, in: store)
+    try insertSettings(custom, createdAt: t1510, updatedAt: t1520, in: store)
+    #expect(try store.workTimeSettings() == custom)
+
+    try store.mergeDuplicates()
+    let remaining = try store.modelContext.fetch(FetchDescriptor<WorkTimeSettingsRecord>())
+    #expect(remaining.count == 1)
+    #expect(remaining.first?.id == oldest.id)
+    #expect(try store.workTimeSettings() == custom)
+  }
+
+  @Test("Einstellungen speichern: ein Datensatz; gleicher Inhalt schreibt nichts")
+  func setSettingsRoundTripsAndSkipsUnchanged() throws {
+    let store = try makeStore()
+    let custom = WorkTimeSettings(weeklyTargetMinutes: 2000, daysOffPerYear: 35, countsTeaching: false)
+    try store.setWorkTimeSettings(custom)
+    let revision = store.revision
+    try store.setWorkTimeSettings(custom)
+    #expect(store.revision == revision)
+    #expect(try store.workTimeSettings() == custom)
+    #expect(try store.modelContext.fetchCount(FetchDescriptor<WorkTimeSettingsRecord>()) == 1)
+  }
+
+  @Test("Montage der Leistungsnachweise: nur mit Woche, ohne Doppelte")
+  func assessmentMondaysCollectsWeeks() throws {
+    let store = try makeStore()
+    for mondayText in ["2026-11-16", "2026-11-16", "2026-11-23", nil] {
+      let record = AssessmentRecord()
+      record.mondayText = mondayText
+      store.modelContext.insert(record)
+    }
+    try store.modelContext.save()
+    #expect(
+      try store.assessmentMondays()
+        == [CalendarDay(year: 2026, month: 11, day: 16), CalendarDay(year: 2026, month: 11, day: 23)])
+  }
+
+  @Test("Unbekannte Rohwerte ergeben Sonstiges und manuell")
+  func unknownRawValuesFallBack() {
+    let record = WorkTimeEntryRecord()
+    record.activityRaw = "zaubern"
+    record.originRaw = "funk"
+    let entry = record.makeEntry()
+    #expect(entry.activity == .other)
+    #expect(entry.origin == .manual)
+  }
+}
