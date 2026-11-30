@@ -31,7 +31,7 @@ private struct WorkTimeMenuItems: View {
         .disabled(center.running?.activity == activity)
       }
     }
-    // Ohne gebundenen Datenort (Bereich noch nie geöffnet, Task 3 ändert das) gibt es nichts zu starten.
+    // Ohne Datenspeicher (Fehler beim Öffnen) bindet `WorkTimeSurfaces` keinen Store; dann gibt es nichts zu starten.
     .disabled(center.startableActivities.isEmpty)
     Button("workTime.stop") { center.stop() }
       .keyboardShortcut(".", modifiers: [.command, .option])

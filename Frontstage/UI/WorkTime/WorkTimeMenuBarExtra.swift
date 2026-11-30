@@ -50,6 +50,8 @@
   /// Inhalt des Menüs: Tätigkeit und Beginn, Stoppen, Wechseln zu …, Starten …, Arbeitszeit öffnen.
   private struct WorkTimeMenuBarContent: View {
     let center: WorkTimeCommandCenter
+    // Swift-Hinweis: `openWindow` öffnet eine Szene nach ihrer Kennung; auch aus einem `MenuBarExtra` heraus.
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
       if let running = center.running {
@@ -70,8 +72,17 @@
         // Swift-Hinweis: `NSApp` ist die laufende `NSApplication`; `activate()` (macOS 14) holt die App nach vorn,
         // sonst bliebe das Fenster hinter der gerade aktiven App.
         NSApp.activate()
+        // Hauptfenster geschlossen (die App läuft für die Uhr weiter): neu öffnen. Ein `WindowGroup` öffnet bei
+        // jedem Aufruf ein weiteres Fenster, deshalb nur, wenn keines sichtbar ist. Das neue Fenster erledigt den
+        // Wunsch beim Erscheinen (`RootView`, `initial: true`).
+        if !Self.hasVisibleMainWindow { openWindow(id: FrontstageApp.mainWindowID) }
         center.request(.showSection)
       }
+    }
+
+    /// Ein sichtbares Fenster, das Hauptfenster werden kann (das Menü der Uhr selbst kann es nicht).
+    @MainActor private static var hasVisibleMainWindow: Bool {
+      NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
     }
 
     @ViewBuilder private func activityButtons(excluding current: WorkActivity?) -> some View {

@@ -59,6 +59,8 @@ struct WorkTimeSettingsSheet: View {
             Toggle("workTime.settings.menuBar", isOn: $showsOutsideApp)
           #else
             Toggle("workTime.settings.liveActivity", isOn: $showsOutsideApp)
+              // Sofort wirksam: aus → Live-Aktivität endet, an → sie erscheint für die laufende Erfassung.
+              .onChange(of: showsOutsideApp) { WorkTimeSurfaces.shared.refresh() }
           #endif
         } footer: {
           Text("workTime.settings.thisDevice.footer")

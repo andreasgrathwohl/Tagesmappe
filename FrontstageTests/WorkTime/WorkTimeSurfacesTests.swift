@@ -1,0 +1,139 @@
+import Foundation
+import FrontstageCore
+import Testing
+
+@testable import Frontstage
+
+/// Zeichnet auf, womit die Live-Aktivität abgeglichen wurde (statt ActivityKit).
+@MainActor final class FakeLiveActivities: LiveActivityPresenting {
+  private(set) var calls: [WorkTimeSnapshot.Running?] = []
+
+  func sync(running: WorkTimeSnapshot.Running?) {
+    calls.append(running)
+  }
+
+  /// Letzter Abgleich ohne laufende Erfassung (alle Live-Aktivitäten beenden).
+  var lastEndedAll: Bool {
+    if case .some(.none) = calls.last { return true }
+    return false
+  }
+}
+
+/// Hilfen für die Tests der Arbeitszeit außerhalb des Bereichs (Teilplan 16, Task 3).
+@MainActor enum WorkTimeSurfaceFixtures {
+  static let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+  /// Eigene Gruppen-`UserDefaults` je Test, damit sich Tests nicht über den Schnappschuss beeinflussen.
+  static func makeGroup() -> WorkTimeAppGroup {
+    let defaults = UserDefaults(suiteName: "test.worktime.\(UUID().uuidString)")
+    return WorkTimeAppGroup(defaults: defaults)
+  }
+
+  static func makeSurfaces(
+    group: WorkTimeAppGroup, liveActivities: FakeLiveActivities, center: WorkTimeCommandCenter,
+    onReload: @escaping () -> Void = {}
+  ) -> WorkTimeSurfaces {
+    WorkTimeSurfaces(
+      appGroup: group, liveActivities: liveActivities, reloadWidgets: onReload, now: { t0 },
+      calendar: .current, commandCenter: center)
+  }
+
+  /// Wartet, bis `condition` gilt (höchstens 200 Durchläufe). Die Beobachtung von `revision` aktualisiert in
+  /// einer eigenen Aufgabe auf dem Haupt-Actor; `Task.yield()` lässt sie laufen.
+  static func waitUntil(_ condition: () -> Bool) async {
+    var attempts = 0
+    while !condition() && attempts < 200 {
+      await Task.yield()
+      attempts += 1
+    }
+  }
+}
+
+@MainActor @Suite struct WorkTimeSurfacesTests {
+  @Test("Stopp am anderen Gerät beendet die Live-Aktivität und leert die laufende Erfassung im Schnappschuss")
+  func surfacesEndRunningAfterRemoteStop() async throws {
+    let store = try makeStore()
+    let group = WorkTimeSurfaceFixtures.makeGroup()
+    let live = FakeLiveActivities()
+    let center = WorkTimeCommandCenter()
+    let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(group: group, liveActivities: live, center: center)
+
+    try store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: WorkTimeSurfaceFixtures.t0)
+    surfaces.bind(store: store)
+    let running = try #require(group.readSnapshot()?.running)
+    #expect(running.activityRaw == "grading")
+    #expect(live.calls.last == .some(running))
+    #expect(center.running?.activity == .grading)
+
+    // Der Stopp kommt nicht über diese Oberflächen, sondern direkt im Store an (wie nach dem Abgleich):
+    // `revision` steigt, die Beobachtung aktualisiert.
+    try store.stopWork(at: WorkTimeSurfaceFixtures.t0.addingTimeInterval(600))
+    await WorkTimeSurfaceFixtures.waitUntil { live.lastEndedAll }
+
+    #expect(live.lastEndedAll)
+    let snapshot = try #require(group.readSnapshot())
+    #expect(snapshot.running == nil)
+    #expect(center.running == nil)
+  }
+
+  @Test("Das Widget lädt nur neu, wenn sich der Inhalt des Schnappschusses ändert")
+  func surfacesReloadWidgetsOnlyOnChange() async throws {
+    let store = try makeStore()
+    let group = WorkTimeSurfaceFixtures.makeGroup()
+    var reloads = 0
+    let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(
+      group: group, liveActivities: FakeLiveActivities(), center: WorkTimeCommandCenter(),
+      onReload: { reloads += 1 })
+
+    surfaces.bind(store: store)
+    #expect(reloads == 1)  // frische Gruppe: erster Schnappschuss
+    surfaces.refresh()
+    #expect(reloads == 1)  // gleicher Inhalt
+
+    try store.startWork(.preparation, schoolClassText: nil, subjectText: nil, at: WorkTimeSurfaceFixtures.t0)
+    await WorkTimeSurfaceFixtures.waitUntil { reloads == 2 }
+    #expect(reloads == 2)
+    surfaces.refresh()
+    #expect(reloads == 2)
+
+    // Neue Instanz über derselben Gruppe (App neu gestartet): der gespeicherte Stand gilt als schon geladen.
+    var reloadsAfterRestart = 0
+    let restarted = WorkTimeSurfaceFixtures.makeSurfaces(
+      group: group, liveActivities: FakeLiveActivities(), center: WorkTimeCommandCenter(),
+      onReload: { reloadsAfterRestart += 1 })
+    restarted.bind(store: store)
+    #expect(reloadsAfterRestart == 0)
+  }
+
+  @Test("Ohne App-Gruppe wird nichts geschrieben und nichts geworfen")
+  func surfacesWithoutGroup() throws {
+    let store = try makeStore()
+    let group = WorkTimeAppGroup(defaults: nil)
+    let live = FakeLiveActivities()
+    let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(
+      group: group, liveActivities: live, center: WorkTimeCommandCenter())
+    try store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: WorkTimeSurfaceFixtures.t0)
+
+    surfaces.bind(store: store)
+    #expect(group.readSnapshot() == nil)
+    // Die Live-Aktivität hängt nicht an der Gruppe.
+    #expect(live.calls.last??.activityRaw == "grading")
+  }
+
+  @Test("Nicht aufgelöste oder leere Gruppenkennung zählt als keine")
+  func groupIdentifier() {
+    #expect(WorkTimeAppGroup.groupIdentifier(nil) == nil)
+    #expect(WorkTimeAppGroup.groupIdentifier("  ") == nil)
+    #expect(WorkTimeAppGroup.groupIdentifier("$(APP_GROUP_ID)") == nil)
+    #expect(WorkTimeAppGroup.groupIdentifier("group.com.example.frontstage") == "group.com.example.frontstage")
+  }
+
+  @Test("Die Tätigkeit der Kurzbefehle spiegelt WorkActivity Fall für Fall")
+  func appEnumMirrorsWorkActivity() {
+    #expect(WorkActivityAppEnum.allCases.map(\.rawValue) == WorkActivity.allCases.map(\.rawValue))
+    for activity in WorkActivity.allCases {
+      #expect(WorkActivityAppEnum(activity).workActivity == activity)
+    }
+    #expect(WorkActivityAppEnum.caseDisplayRepresentations.count == WorkActivity.allCases.count)
+  }
+}

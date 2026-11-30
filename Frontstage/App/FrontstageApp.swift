@@ -76,10 +76,19 @@ struct FrontstageApp: App {
     _dataLocation = State(initialValue: controller)
     network.start()
     controller.start()
+
+    // Arbeitszeit außerhalb des Bereichs (FR-20.7 bis FR-20.9, ADR-0018): Intents schreiben über die Brücke in den
+    // Store des aktuellen Datenorts; Schnappschuss, Widget, Live-Aktivität, Menü und Menüleisten-Uhr folgen ihm.
+    // Bewusst hier und nicht in einer Ansicht: Startet das System die App nur für einen Intent (Widget-Knopf,
+    // Siri), entsteht kein Fenster, `init` läuft aber trotzdem.
+    WorkTimeIntentBridge.shared.storeProvider = { [weak controller] in controller?.store }
+    WorkTimeSurfaces.shared.bind(to: controller)
   }
 
   var body: some Scene {
-    WindowGroup {
+    // Swift-Hinweis: Mit der Kennung kann `openWindow(id:)` das Hauptfenster wieder öffnen, etwa aus der
+    // Menüleisten-Uhr, nachdem es am Mac geschlossen wurde.
+    WindowGroup(id: Self.mainWindowID) {
       if let dataLocation {
         RootView(
           dataLocation: dataLocation, account: account, network: network,
@@ -90,8 +99,15 @@ struct FrontstageApp: App {
         #if os(iOS)
           .registersSecondScreenAccessory()
         #endif
-        // Ohne die Rückkehr-Adresse kehrt die MSAL-Anmeldung am iPad nicht in die App zurück.
-        .onOpenURL { _ = MicrosoftAccount.handleRedirect($0) }
+        // `frontstage://worktime…` (Widget, FR-20.7) führt die Arbeitszeit aus; alles andere ist die Rückkehr der
+        // MSAL-Anmeldung, ohne die sie am iPad nicht in die App zurückkehrt.
+        .onOpenURL { url in
+          if let action = WorkTimeURL.action(for: url) {
+            Self.perform(action)
+          } else {
+            _ = MicrosoftAccount.handleRedirect(url)
+          }
+        }
       } else {
         // Wortlaut ist ein Platzhalter (Gestaltungskategorie „Wortlaut“ offen).
         ContentUnavailableView("app.dataUnavailable", systemImage: "exclamationmark.triangle")
@@ -99,7 +115,10 @@ struct FrontstageApp: App {
     }
     .onChange(of: scenePhase) { _, newPhase in
       switch newPhase {
-      case .active: dataLocation?.sceneDidBecomeActive()
+      case .active:
+        dataLocation?.sceneDidBecomeActive()
+        // Neuer Tag oder Unterricht seitdem: „heute“ und „diese Woche“ im Widget neu rechnen.
+        WorkTimeSurfaces.shared.refresh()
       case .background: dataLocation?.sceneDidEnterBackground()
       default: break
       }
@@ -122,6 +141,19 @@ struct FrontstageApp: App {
       // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät.
       WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled)
     #endif
+  }
+
+  /// Kennung des Hauptfensters (`openWindow(id:)`).
+  static let mainWindowID = "main"
+
+  /// Adresse `frontstage://worktime…` ausführen. Starten und Stoppen laufen über die Befehlszentrale wie im Menü.
+  @MainActor private static func perform(_ action: WorkTimeURL.Action) {
+    let center = WorkTimeCommandCenter.shared
+    switch action {
+    case .show: center.request(.showSection)
+    case .start(let activity): center.start(activity)
+    case .stop: center.stop()
+    }
   }
 
   #if os(iOS)

@@ -106,10 +106,7 @@ enum WorkTimeExportError: Error, Equatable {
     entriesByDay = Self.group(entries, now: current, calendar: calendar)
     // Schon wieder da (⌘Z oder anderes Gerät): Der Hinweis hat nichts mehr anzubieten.
     if let deleted = lastDeleted, entries.contains(where: { $0.id == deleted.id }) { lastDeleted = nil }
-    // Vorläufig (Teilplan 16, Task 2): Menü und Menüleisten-Uhr lesen den Stand über die Befehlszentrale. Task 3
-    // verlegt das nach `WorkTimeSurfaces`, das auch ohne geöffneten Bereich aktualisiert.
-    WorkTimeCommandCenter.shared.store = store
-    WorkTimeCommandCenter.shared.update(running: running, startable: startableActivities)
+    // Menü und Menüleisten-Uhr bekommen ihren Stand von `WorkTimeSurfaces` (gebunden beim App-Start), nicht von hier.
 
     // Zeitraum: beim ersten Mal oder nach einem Wechsel der Art der, der heute enthält; ein Schuljahr, das es
     // nicht mehr gibt, fällt ebenfalls darauf zurück.
@@ -129,10 +126,8 @@ enum WorkTimeExportError: Error, Equatable {
     let nowPair = (day: today, time: TimeOfDay(current, calendar: calendar))
 
     func sessions(_ range: ClosedRange<CalendarDay>) -> [TeachingSession] {
-      guard let timetable else { return [] }
-      return TeachingTimeCalculator.sessions(
-        from: range.lowerBound, through: range.upperBound, now: nowPair, timetable: timetable,
-        nonTeachingPeriods: nonTeaching, changes: changes)
+      Self.teachingSessions(
+        range, timetable: timetable, nonTeaching: nonTeaching, changes: changes, now: nowPair)
     }
     func makeReport(_ range: ClosedRange<CalendarDay>, teaching: [TeachingSession]) -> WorkTimeReport {
       WorkTimeReport.make(
@@ -302,9 +297,26 @@ enum WorkTimeExportError: Error, Equatable {
 
   /// Schuljahr, dessen Bilanzjahr `day` enthält; wie `WorkTimePeriod.containing` zuerst das Schuljahr selbst.
   private func schoolYear(containing day: CalendarDay) -> SchoolYear? {
+    Self.schoolYear(containing: day, in: years)
+  }
+
+  /// Gemeinsam mit `WorkTimeSurfaces` (Schnappschuss): Schuljahr, dessen Bilanzjahr `day` enthält.
+  nonisolated static func schoolYear(containing day: CalendarDay, in years: [SchoolYear]) -> SchoolYear? {
     let sorted = years.sorted { $0.firstDay < $1.firstDay }
     return sorted.first { $0.contains(day) }
       ?? sorted.first { WorkTimeBalance.accountingYear(for: $0).contains(day) }
+  }
+
+  /// Gemeinsam mit `WorkTimeSurfaces` (Schnappschuss): Unterrichtsstunden in `range` bis `now`; ohne Stundenplan
+  /// (Unterricht wird nicht gezählt) keine.
+  nonisolated static func teachingSessions(
+    _ range: ClosedRange<CalendarDay>, timetable: Timetable?, nonTeaching: [NonTeachingPeriod],
+    changes: [ScheduleChange], now: (day: CalendarDay, time: TimeOfDay)
+  ) -> [TeachingSession] {
+    guard let timetable else { return [] }
+    return TeachingTimeCalculator.sessions(
+      from: range.lowerBound, through: range.upperBound, now: now, timetable: timetable,
+      nonTeachingPeriods: nonTeaching, changes: changes)
   }
 
   /// Leerer Text oder reiner Leerraum → `nil`.

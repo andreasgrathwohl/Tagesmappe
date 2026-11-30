@@ -8215,6 +8215,156 @@
           }
         }
       }
+    },
+    "workTime.intent.activity.type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tätigkeit"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit starten"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet die Arbeitszeit mit einer Tätigkeit. Läuft schon eine, wechselt sie zur neuen."
+          }
+        }
+      }
+    },
+    "workTime.intent.start.activity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tätigkeit"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.schoolClass" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.dialog %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft: %@"
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit stoppen"
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppt die laufende Arbeitszeit."
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.dialog" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit gestoppt."
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.nothingRunning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es läuft gerade keine Arbeitszeit."
+          }
+        }
+      }
+    },
+    "workTime.intent.today.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit heute"
+          }
+        }
+      }
+    },
+    "workTime.intent.today.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagt, wie viel du heute und diese Woche gearbeitet hast und ob gerade etwas läuft."
+          }
+        }
+      }
+    },
+    "workTime.intent.today.running %@ %@ %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute %1$@, diese Woche %2$@ von %3$@. Gerade läuft %4$@, seit %5$@."
+          }
+        }
+      }
+    },
+    "workTime.intent.today.idle %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute %1$@, diese Woche %2$@ von %3$@. Gerade läuft keine Arbeitszeit."
+          }
+        }
+      }
+    },
+    "workTime.intent.error.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage kann die Arbeitszeit gerade nicht lesen. Öffne die App einmal."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
