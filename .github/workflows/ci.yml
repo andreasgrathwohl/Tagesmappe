@@ -7,7 +7,7 @@ concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build-and-test:
     runs-on: macos-26
-    timeout-minutes: 19
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
@@ -41,9 +41,36 @@ jobs:
       - name: App tests (iPad simulator)
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
         # Das Limit umfasst den Build für den Simulator (2026-11-20: 7–7,5 min) plus die Tests (~1 min); 8 min
-        # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab.
-        timeout-minutes: 12
-        run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO MSAL_CLIENT_ID="${{ secrets.MSAL_CLIENT_ID }}" FEEDBACK_EMAIL="${{ secrets.FEEDBACK_EMAIL }}" FEEDBACK_URL="${{ secrets.FEEDBACK_URL }}" FEEDBACK_APP_KEY="${{ secrets.FEEDBACK_APP_KEY }}"
+        # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab. 2026-11-30: 14 min wegen der
+        # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
+        timeout-minutes: 14
+        run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO MSAL_CLIENT_ID="${{ secrets.MSAL_CLIENT_ID }}" FEEDBACK_EMAIL="${{ secrets.FEEDBACK_EMAIL }}" FEEDBACK_URL="${{ secrets.FEEDBACK_URL }}" FEEDBACK_APP_KEY="${{ secrets.FEEDBACK_APP_KEY }}"
+      - name: Screenshots (iPad simulator)
+        # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          mkdir -p Screenshots
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
+          for MODE in light dark; do
+            xcrun simctl ui "$UDID" appearance "$MODE"
+            xcrun simctl launch "$UDID" com.example.frontstage
+            sleep 6
+            xcrun simctl openurl "$UDID" frontstage://worktime
+            sleep 4
+            xcrun simctl io "$UDID" screenshot "Screenshots/worktime-$MODE.png"
+            xcrun simctl terminate "$UDID" com.example.frontstage || true
+          done
+      - name: Upload screenshots
+        if: always() && hashFiles('Screenshots/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots
+          path: Screenshots
+          if-no-files-found: ignore
       - name: Collect crash diagnostics
         if: failure() && steps.sim.outputs.udid != ''
         run: |
