@@ -10,23 +10,26 @@ enum WorkActivityAppEnum: String, AppEnum, CaseIterable {
   case teaching, preparation, grading, meetings, conversations, supervision, training
   case administration, events, other
 
-  // Swift-Hinweis: `static let` statt Apples `static var … = …` aus der Doku: eine veränderliche statische Variable
-  // wäre unter Swift 6 (strikte Nebenläufigkeit) ein Fehler; ein konstanter Ausdruck bleibt für die Metadaten lesbar.
-  static let typeDisplayRepresentation: TypeDisplayRepresentation = TypeDisplayRepresentation(
-    name: "workTime.intent.activity.type")
+  // Swift-Hinweis: Berechnete Eigenschaften mit wörtlichem Wert wie in Apples Landmarks-Beispiel. Eine gespeicherte
+  // `static var … = …` wäre unter Swift 6 veränderlicher globaler Zustand, `static let` verlangte `Sendable`.
+  static var typeDisplayRepresentation: TypeDisplayRepresentation {
+    TypeDisplayRepresentation(name: "workTime.intent.activity.type")
+  }
 
-  static let caseDisplayRepresentations: [WorkActivityAppEnum: DisplayRepresentation] = [
-    .teaching: DisplayRepresentation(title: "workTime.activity.teaching"),
-    .preparation: DisplayRepresentation(title: "workTime.activity.preparation"),
-    .grading: DisplayRepresentation(title: "workTime.activity.grading"),
-    .meetings: DisplayRepresentation(title: "workTime.activity.meetings"),
-    .conversations: DisplayRepresentation(title: "workTime.activity.conversations"),
-    .supervision: DisplayRepresentation(title: "workTime.activity.supervision"),
-    .training: DisplayRepresentation(title: "workTime.activity.training"),
-    .administration: DisplayRepresentation(title: "workTime.activity.administration"),
-    .events: DisplayRepresentation(title: "workTime.activity.events"),
-    .other: DisplayRepresentation(title: "workTime.activity.other"),
-  ]
+  static var caseDisplayRepresentations: [WorkActivityAppEnum: DisplayRepresentation] {
+    [
+      .teaching: DisplayRepresentation(title: "workTime.activity.teaching"),
+      .preparation: DisplayRepresentation(title: "workTime.activity.preparation"),
+      .grading: DisplayRepresentation(title: "workTime.activity.grading"),
+      .meetings: DisplayRepresentation(title: "workTime.activity.meetings"),
+      .conversations: DisplayRepresentation(title: "workTime.activity.conversations"),
+      .supervision: DisplayRepresentation(title: "workTime.activity.supervision"),
+      .training: DisplayRepresentation(title: "workTime.activity.training"),
+      .administration: DisplayRepresentation(title: "workTime.activity.administration"),
+      .events: DisplayRepresentation(title: "workTime.activity.events"),
+      .other: DisplayRepresentation(title: "workTime.activity.other"),
+    ]
+  }
 
   init(_ activity: WorkActivity) {
     // Gleiche Rohwerte (Test `appEnumMirrorsWorkActivity`); der Rückfall greift nie.
