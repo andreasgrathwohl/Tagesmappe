@@ -774,6 +774,10 @@ Seite wird am iPad hochkant unübersichtlich.
 - Q-46: Wie sieht die Startseite aus (FR-19)? Sie ist eine neue Oberfläche außerhalb der Referenz aus UI-2 (Web, Modus Persuade statt Operate). Bis zur Antwort: Die Gestaltung entsteht beim Bau (Teilplan 13) mit dem Skill `design-taste-frontend`, von Andreas delegiert; Darstellungen der App folgen UI-6 bis UI-12 (warmer Grundton, Petrol-Akzent, Rundschrift als Ersatz für SF Rounded). Das Ergebnis wird danach hier als Beschluss festgehalten oder in einer Design-Runde bestätigt.
 - Q-47: Wie verhält und zeigt sich die Verwaltungsseite (FR-18.1)? Neue Oberfläche außerhalb von UI-2 (Web, datendicht, nur für den Betreiber). Bis zur Antwort: Verhalten nach `design:enterprise-ux-patterns` (Liste mit Filtern, leere/Fehler-Zustände, Löschen mit Rückfrage), Aussehen schlicht nach Systemstandard des Browsers mit den Grundtönen aus UI-8; entschieden beim Bau (Teilplan 12), von Andreas delegiert.
 - ~~Q-48~~: HIG-Befunde zur Lösungsspalte (UI-17, Gutachten `apple-design` am 2026-11-22), umzusetzen mit der nächsten App-Änderung, damit kein eigener CI-Lauf nötig ist: (1) Kopfzeilen-Knöpfe der Spalte ohne 44-pt-Trefferfläche; (2) „Ausblenden“ mit `xmark` liest sich als modales Schließen – anderes Symbol, Wortlaut bleibt; (3) `sidebar.right` passt nicht, wenn die Lösung unter dem Blatt steht; (4) „Seite x von y“ von Blatt und Lösung klingen in VoiceOver gleich; (5) „Seiten koppeln“ nur als Symbol, ohne `.help`; (6) „Lösung ersetzen/entfernen“ nur im Kontextmenü der Kachel, nicht in der Anzeige (Vorschlag: Menü am Leistenknopf „Lösung“). → answered 2026-11-30: alle sechs Befunde umgesetzt – (1) Kopfzeilen-Knöpfe mit 44-pt-Trefferfläche, (2) „Ausblenden“ mit `eye.slash`, (3) Leistensymbol `sidebar.right` nebeneinander, `rectangle.split.1x2` übereinander, (4) VoiceOver „Lösung, Seite x von y“, (5) „Seiten koppeln“ mit `.help` und Beschriftung, (6) Leistenknopf „Lösung“ als Menü: Tippen blendet ein/aus, Einträge „Lösung ersetzen …“ und „Lösung entfernen“.
+- Q-49: Unterricht trägt in den Diagrammen der Arbeitszeit den Akzent (UI-18). Der Standard-Akzent Petrol ist im
+  Farbprüfer nach `dataviz` zu wenig gesättigt, und ein frei gewählter Akzent (FR-16.1) kann einer Tätigkeitsfarbe
+  gleichen. Bis zur Antwort: Akzent wie beschlossen, Tätigkeiten immer mit Wort und in fester Reihenfolge; Prüfung
+  am Gerät, ggf. eigene feste Farbe für Unterricht.
 
 ## Changes
 
@@ -802,3 +806,4 @@ Seite wird am iPad hochkant unübersichtlich.
 - 2026-11-22: Q-48 new — HIG-Befunde zur Lösungsspalte (UI-17), umzusetzen mit der nächsten App-Änderung
 - 2026-11-30: UI-18 new — Bereich Arbeitszeit: Uhr oben, Auswertung darunter, ein Zeitraum für alles (FR-20; nach best practice, von Andreas delegiert)
 - 2026-11-30: Q-48 answered — alle sechs HIG-Befunde der Lösungsspalte umgesetzt (UI-17 unverändert im Beschluss)
+- 2026-11-30: Q-49 new — Farbe des Unterrichts in den Diagrammen der Arbeitszeit (UI-18)

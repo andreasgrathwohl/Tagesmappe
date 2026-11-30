@@ -31,6 +31,10 @@ Stand.
 - **Jahresplanung**: je Fach und Jahrgang das Schuljahr in Unterrichtswochen vorplanen – Themen, Tests und
   Klassenarbeiten, Notizen; frühere Jahre nebeneinander ansehen und den Vorjahresplan übernehmen. Das
   Wochenthema erscheint in Vorbereiten als Vorschlag, Leistungsnachweise an den Unterrichtsstunden.
+- **Arbeitszeit**: mit einem Tipp starten und stoppen – am iPad oder am Mac, das andere Gerät sieht und stoppt
+  dieselbe Erfassung; nachtragen und korrigieren. Der Unterricht zählt automatisch aus dem Stundenplan mit. Die
+  Übersicht zeigt Woche, Monat und Schuljahr: Jahreskonto mit Ferienausgleich, wofür, wann (Abende, Wochenende)
+  und für welche Klasse gearbeitet wurde; Ausfuhr als CSV. Die Daten bleiben im eigenen Datenort.
 - **Erscheinungsbild**: warmer Standard; Grundton, Akzentfarbe (frei, mit Kontrastschutz) und Hell/Dunkel
   einstellbar, außerhalb des Standards per Einmalkauf.
 - **Hilfe und Rückmeldung**: ein Fragezeichen an jedem Bildschirm öffnet die passende Erklärung, auch ohne Netz;

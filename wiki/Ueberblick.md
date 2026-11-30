@@ -46,6 +46,15 @@ Ein Jahresplan gilt für ein Fach, einen Jahrgang und ein Schuljahr (z. B. Engli
 alle Klassen des Jahrgangs folgen ihm. Je Unterrichtswoche stehen darin Thema, Tests und Klassenarbeiten
 und Notizen. Frühere Jahre lassen sich nebeneinander ansehen und als Vorlage übernehmen.
 
+## Arbeitszeit
+
+Die Lehrkraft startet und stoppt ihre Arbeitszeit mit einem Tipp – Korrektur, Vorbereitung, Konferenz … –,
+am iPad oder am Mac; das andere Gerät sieht dieselbe laufende Erfassung und kann sie stoppen. Vergessenes
+lässt sich nachtragen. Den Unterricht rechnet die App aus dem Stundenplan selbst. Die Übersicht zeigt, wie
+viel, wofür, wann und für welche Klasse gearbeitet wurde, und mit dem Jahreskonto, ob Schul- und Ferienwochen
+sich übers Schuljahr ausgleichen. Die Daten bleiben im eigenen Datenort; die Schule sieht nur, was die
+Lehrkraft selbst als CSV weitergibt.
+
 ## Am Smartboard
 
 Das Smartboard ist ein Zweitbildschirm: Es zeigt nie die Tagesansicht, sondern genau eines von vier
