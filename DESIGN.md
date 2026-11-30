@@ -779,6 +779,17 @@ werden können.
 **Konsequenzen mit Kosten:**
 - Widget sieht nicht wie die App aus; Wiedererkennung über Symbol und Akzent.
 - Am Gerät bestätigen (Widget-Größen, Sperrbildschirm des iPads).
+- Akzent der Widgets ist der Systemakzent: Die Erweiterung hat keinen Asset-Katalog und keine Akzentfarbe, Petrol
+  erscheint dort nicht. Bewusst, nicht Drift.
+- Im getönten und klaren Stil ist die Stoppen-Kapsel eine durchscheinende Akzentfläche mit Schrift in der
+  Primärfarbe; nur im vollen Farbstil gefüllt mit weißer Schrift (sonst ginge die Beschriftung in der Fläche unter).
+- Kapseln etwa 36 pt hoch; im mittleren Widget bis zu vier Schnellstarts in zwei Reihen, die Woche nur ohne laufende
+  Erfassung; Dauer im Widget in `.title2`. Knöpfe zeigen Kurznamen der Tätigkeiten („Konferenz“, „Gespräche“), die
+  Bedienungshilfen sagen das Verb („Korrektur starten“, „Stoppen: Korrektur“).
+- Am Mac hat das kleine Widget keine Knöpfe: Läuft eine Erfassung, stoppt ein Tipp auf die ganze Fläche, sonst öffnet
+  er den Bereich (ADR-0018). Kosten: ein versehentlicher Tipp stoppt; Rückgängig gibt es dafür nicht.
+- Hat die Lehrkraft die Live-Aktivität weggewischt, kommt sie für diese Erfassung nicht wieder; erst die nächste
+  Erfassung zeigt wieder eine.
 
 **Revisit if:** Die Schnellstart-Knöpfe sind auf dem kleinen Widget zu eng.
 
@@ -839,3 +850,4 @@ werden können.
 - 2026-11-30: Q-48 answered — alle sechs HIG-Befunde der Lösungsspalte umgesetzt (UI-17 unverändert im Beschluss)
 - 2026-11-30: Q-49 new — Farbe des Unterrichts in den Diagrammen der Arbeitszeit (UI-18)
 - 2026-11-30: UI-19 new — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Menüleiste, Rückgängig-Hinweis (FR-20.7 bis FR-20.9; delegiert)
+- 2026-11-30: UI-19 changed — Konsequenzen ergänzt nach Abschluss- und HIG-Prüfung: Systemakzent in den Widgets, getönter Stil, Kapselhöhe und Anordnung, Kurznamen, kleines Mac-Widget ohne Knöpfe, weggewischte Live-Aktivität bleibt weg

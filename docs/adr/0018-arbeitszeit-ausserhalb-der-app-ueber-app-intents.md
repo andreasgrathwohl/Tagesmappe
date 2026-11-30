@@ -45,6 +45,14 @@ und Siri laufen ohnehin im App-Prozess. Die Erweiterung liest nur einen kleinen 
   Kennung im Entwicklerkonto (Platzhalter `group.com.example.frontstage`, Build-Einstellung `APP_GROUP_ID`).
 - Bad, because der Schnappschuss kann veralten, wenn das andere Gerät stoppt und dieses Gerät den Abgleich nicht im
   Hintergrund erhält; die laufende Dauer zählt dann weiter, bis die App aktiv wird. Sichtbar, nicht datenverändernd.
+- Bad, because am Mac (macOS 26 ohne `LiveActivityIntent`) ein Intent im Prozess der Erweiterung liefe, die nicht
+  schreibt. Die Widget-Knöpfe sind dort deshalb Links (`frontstage://worktime/start/<tätigkeit>`, `…/stop`), die die
+  App ausführt – sie holen Frontstage nach vorn. Das kleine Mac-Widget hat keine Knöpfe: Läuft eine Erfassung, stoppt
+  ein Tipp auf die ganze Fläche (`widgetURL`), sonst öffnet er den Bereich. Die Kopien der Intents in der Erweiterung
+  sind für Kurzbefehle, Siri und Spotlight unsichtbar (`isDiscoverable = false`), damit dort keine wirkungslose zweite
+  Aktion erscheint.
+- Good, because ein Intent aus Widget oder Live-Aktivität wartet, bis ActivityKit das Beenden bzw. Aktualisieren
+  angenommen hat, bevor `perform()` zurückkehrt; hält das System die App danach an, bleibt keine Live-Aktivität stehen.
 
 ### Confirmation
 
