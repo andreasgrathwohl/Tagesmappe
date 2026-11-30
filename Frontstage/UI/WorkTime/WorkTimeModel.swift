@@ -70,6 +70,9 @@ enum WorkTimeExportError: Error, Equatable {
     reload()
   }
 
+  /// Kennung des Datenorts, in dem dieses Modell schreibt (für ⌘Z über `WorkTimeCommandCenter.restore`).
+  var storeID: ObjectIdentifier { ObjectIdentifier(store) }
+
   /// Tätigkeiten der Uhr-Karte: ohne Unterricht, solange er aus dem Stundenplan gezählt wird (AK-73).
   var startableActivities: [WorkActivity] {
     Self.startableActivities(countsTeaching: settings.countsTeaching)
@@ -101,6 +104,8 @@ enum WorkTimeExportError: Error, Equatable {
     classSuggestions = (try? store.timetableClasses()) ?? []
     subjectSuggestions = (try? store.timetableSubjects()) ?? []
     entriesByDay = Self.group(entries, now: current, calendar: calendar)
+    // Schon wieder da (⌘Z oder anderes Gerät): Der Hinweis hat nichts mehr anzubieten.
+    if let deleted = lastDeleted, entries.contains(where: { $0.id == deleted.id }) { lastDeleted = nil }
     // Vorläufig (Teilplan 16, Task 2): Menü und Menüleisten-Uhr lesen den Stand über die Befehlszentrale. Task 3
     // verlegt das nach `WorkTimeSurfaces`, das auch ohne geöffneten Bereich aktualisiert.
     WorkTimeCommandCenter.shared.store = store

@@ -76,6 +76,8 @@ import Testing
     for index in entries.indices {
       if let end = endings[entries[index].id] { entries[index].end = end }
     }
+    // Wie `applyWorkTimeEndings`: endet eine bei ihrem eigenen Beginn, fällt sie weg.
+    entries.removeAll { entry in endings[entry.id].map { $0 <= entry.start } ?? false }
     revision += 1
   }
 

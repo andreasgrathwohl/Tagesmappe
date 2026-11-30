@@ -121,9 +121,16 @@ struct WorkTimeEntriesView: View {
     if selection == entry.id { selection = nil }
     model.remove(id: entry.id)
     guard model.lastDeleted?.id == entry.id else { return }  // Löschen gescheitert: nichts anzumelden.
-    // Swift-Hinweis: Der Manager hält das Ziel (`model`) nur schwach; die Closure bekommt es als Parameter
-    // und läuft auf dem Hauptakteur. Der Eintrag selbst ist ein Wert und wird mitgenommen.
-    undoManager?.registerUndo(withTarget: model) { model in model.restore(entry) }
+    // Ziel ist die langlebige `WorkTimeCommandCenter.shared`, nicht `model`: Der Manager hält sein Ziel nicht fest
+    // (unowned), das Modell aber verschwindet mit dem Bereich – ⌘Z danach liefe sonst ins Leere oder stürzte ab.
+    // Mitgenommen werden nur Werte: der Eintrag und die Kennung des Datenorts.
+    // Swift-Hinweis: Seit den 2024er-SDKs lautet die Signatur `registerUndo(withTarget:handler: @escaping @MainActor
+    // (TargetType) -> Void)` (Apple-Doku `UndoManager`); `@MainActor` vor dem Parameter macht diese Isolation hier
+    // sichtbar. Damit darf die Closure die Methode der Zentrale (Hauptakteur) direkt aufrufen.
+    let storeID = model.storeID
+    undoManager?.registerUndo(withTarget: WorkTimeCommandCenter.shared) { @MainActor center in
+      center.restore(entry, storeID: storeID)
+    }
     undoManager?.setActionName(String(localized: "workTime.delete.entry"))
     // Stellt „Rückgängig“ im Hinweis den Eintrag schon wieder her, bleibt der Schritt im Manager stehen; ⌘Z tut
     // dann nichts (gleiche id existiert). Bewusst nicht `removeAllActions(withTarget:)`: das nähme auch das
@@ -155,6 +162,10 @@ struct WorkTimeEntriesView: View {
     }
     .frame(minHeight: 44)
     .contentShape(Rectangle())
+    // VoiceOver: eine Zeile, ein Element („Korrektur, 14:05–15:30 · 8b, 1 Std.“); Doppeltippen löst die Hauptaktion
+    // (Blatt öffnen) aus, deshalb als Knopf ausgewiesen. Löschen bieten die Wischaktionen als VoiceOver-Aktion an.
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
   }
 
   /// „14:05–15:30 · 8b · Deutsch · KA 1“.

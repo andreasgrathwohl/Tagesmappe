@@ -18,7 +18,12 @@ import Observation
     case showSection, addEntry, showEntries
   }
 
+  /// Der zuletzt gewünschte Schritt. Ansichten reagieren auf `requestID`, nicht auf diesen Wert: So löst derselbe
+  /// Wunsch zweimal hintereinander auch dann aus, wenn der erste nie erledigt wurde (Bereich zeigte etwa eine
+  /// Fehleransicht).
   var pendingAction: PendingAction?
+  /// Steigt mit jedem `request(_:)`.
+  private(set) var requestID = 0
   /// Die laufende Erfassung; `nil`, wenn keine läuft.
   private(set) var running: WorkTimeEntry?
   /// Tätigkeiten für „Starten“ (ohne Unterricht, solange er aus dem Stundenplan gezählt wird, AK-73).
@@ -32,7 +37,12 @@ import Observation
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "WorkTime")
 
-  init() {}
+  private let now: @MainActor () -> Date
+
+  /// `now` nur für Tests austauschen.
+  init(now: @escaping @MainActor () -> Date = { Date() }) {
+    self.now = now
+  }
 
   func update(running: WorkTimeEntry?, startable: [WorkActivity]) {
     // Nur bei Änderung setzen: jede Zuweisung meldet sich bei der Beobachtung, auch mit gleichem Wert.
@@ -57,7 +67,7 @@ import Observation
   func start(_ activity: WorkActivity) {
     guard let store else { return }
     do {
-      _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: .now)
+      _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: now())
     } catch {
       Self.logger.error("Starten fehlgeschlagen: \(String(describing: error), privacy: .public)")
     }
@@ -68,7 +78,7 @@ import Observation
   func stop() {
     guard let store else { return }
     do {
-      try store.stopWork(at: .now)
+      try store.stopWork(at: now())
     } catch {
       Self.logger.error("Stoppen fehlgeschlagen: \(String(describing: error), privacy: .public)")
     }
@@ -77,5 +87,22 @@ import Observation
 
   func request(_ action: PendingAction) {
     pendingAction = action
+    requestID += 1
+  }
+
+  /// ⌘Z nach dem Löschen (UI-19). Ziel des Rückgängig-Managers ist diese langlebige Zentrale, nicht das Modell des
+  /// Bereichs: Der Manager hält sein Ziel nicht fest, und das Modell verschwindet mit dem Bereich. Wiederhergestellt
+  /// wird nur in den Datenort, in dem gelöscht wurde (`storeID`); hat er inzwischen gewechselt, geschieht nichts.
+  func restore(_ entry: WorkTimeEntry, storeID: ObjectIdentifier) {
+    guard let store, ObjectIdentifier(store) == storeID else {
+      Self.logger.notice("Rückgängig verworfen: Datenort gewechselt")
+      return
+    }
+    do {
+      try store.restoreWorkTimeEntry(entry)
+    } catch {
+      Self.logger.error("Wiederherstellen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+    }
+    refresh()
   }
 }

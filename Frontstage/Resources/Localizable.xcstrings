@@ -7106,32 +7106,12 @@
         }
       }
     },
-    "workTime.delete.confirm" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diesen Eintrag löschen?"
-          }
-        }
-      }
-    },
     "workTime.delete.entry" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eintrag löschen"
-          }
-        }
-      }
-    },
-    "workTime.delete.message" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die erfasste Zeit verschwindet auf allen deinen Geräten."
           }
         }
       }

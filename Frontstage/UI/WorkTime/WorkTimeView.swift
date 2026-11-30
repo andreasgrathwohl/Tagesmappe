@@ -123,8 +123,9 @@ struct WorkTimeView: View {
       message: { Text(LocalizedStringKey(model.errorMessageKey ?? "workTime.error.save")) })
     // Menü „Arbeitszeit“ (⌥⌘N, ⌥⌘E): Blatt öffnen. Den Wechsel in diesen Bereich übernimmt `RootView`. `initial:
     // true`, weil der Bereich beim ersten Aufruf erst durch den Wechsel entsteht.
-    .onChange(of: WorkTimeCommandCenter.shared.pendingAction, initial: true) { _, action in
-      handle(action)
+    // Auf `requestID` statt `pendingAction`: derselbe Wunsch zweimal löst zweimal aus.
+    .onChange(of: WorkTimeCommandCenter.shared.requestID, initial: true) { _, _ in
+      handle(WorkTimeCommandCenter.shared.pendingAction)
     }
   }
 

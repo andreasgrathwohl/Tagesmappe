@@ -122,8 +122,10 @@ struct RootView: View {
     }
     // Menü „Arbeitszeit“ und Menüleisten-Uhr (FR-20.8, FR-20.9): jeder Wunsch führt in den Bereich; Blätter öffnet
     // `WorkTimeView` und setzt den Wunsch dann zurück, „Arbeitszeit zeigen“ ist mit dem Wechsel erledigt.
-    .onChange(of: WorkTimeCommandCenter.shared.pendingAction) { _, action in
-      guard let action else { return }
+    // Auf `requestID` statt `pendingAction`: derselbe Wunsch zweimal löst zweimal aus, auch wenn der erste nie
+    // erledigt wurde.
+    .onChange(of: WorkTimeCommandCenter.shared.requestID) { _, _ in
+      guard let action = WorkTimeCommandCenter.shared.pendingAction else { return }
       selection = .workTime
       if action == .showSection { WorkTimeCommandCenter.shared.pendingAction = nil }
     }
