@@ -29,10 +29,10 @@ import Testing
   }
 
   @Test("Starten über die Brücke schreibt sofort Schnappschuss, Live-Aktivität und Menüstand")
-  func bridgeStartWritesSnapshot() throws {
+  func bridgeStartWritesSnapshot() async throws {
     let setup = try makeSetup()
 
-    try setup.bridge.start(.grading, schoolClassText: "  8b ")
+    try await setup.bridge.start(.grading, schoolClassText: "  8b ")
 
     let running = try #require(setup.group.readSnapshot()?.running)
     #expect(running.activityRaw == "grading")
@@ -44,37 +44,40 @@ import Testing
   }
 
   @Test("Starten mit leerer Klasse speichert keine Klasse")
-  func bridgeStartWithBlankClass() throws {
+  func bridgeStartWithBlankClass() async throws {
     let setup = try makeSetup()
-    try setup.bridge.start(.preparation, schoolClassText: "   ")
+    try await setup.bridge.start(.preparation, schoolClassText: "   ")
     #expect(try setup.store.runningWorkTimeEntry()?.schoolClassText == nil)
   }
 
-  @Test("Stoppen ohne laufende Erfassung meldet false und schreibt nichts")
-  func bridgeStopWithoutRunningReturnsFalse() throws {
+  @Test("Stoppen ohne laufende Erfassung meldet nil und schreibt nichts; sonst die Dauer in Minuten")
+  func bridgeStopWithoutRunningReturnsNil() async throws {
     let setup = try makeSetup()
 
-    #expect(try setup.bridge.stop() == false)
+    let nothing = try await setup.bridge.stop()
+    #expect(nothing == nil)
     #expect(setup.store.revision == 0)
 
-    try setup.bridge.start(.meetings, schoolClassText: nil)
-    #expect(try setup.bridge.stop() == true)
+    try await setup.bridge.start(.meetings, schoolClassText: nil)
+    // Start und Stopp zur selben festen Uhrzeit: null Minuten.
+    let minutes = try await setup.bridge.stop()
+    #expect(minutes == 0)
     #expect(try setup.store.runningWorkTimeEntry() == nil)
     #expect(setup.group.readSnapshot()?.running == nil)
     #expect(setup.live.lastEndedAll)
   }
 
   @Test("Ohne Datenspeicher wirft die Brücke „nicht verfügbar“")
-  func bridgeWithoutStoreThrows() {
+  func bridgeWithoutStoreThrows() async {
     let bridge = WorkTimeIntentBridge(
       surfaces: WorkTimeSurfaceFixtures.makeSurfaces(
         group: WorkTimeSurfaceFixtures.makeGroup(), liveActivities: FakeLiveActivities(),
         center: WorkTimeCommandCenter()))
-    #expect(throws: WorkTimeIntentBridge.BridgeError.unavailable) {
-      try bridge.start(.grading, schoolClassText: nil)
+    await #expect(throws: WorkTimeIntentBridge.BridgeError.unavailable) {
+      try await bridge.start(.grading, schoolClassText: nil)
     }
-    #expect(throws: WorkTimeIntentBridge.BridgeError.unavailable) {
-      _ = try bridge.stop()
+    await #expect(throws: WorkTimeIntentBridge.BridgeError.unavailable) {
+      _ = try await bridge.stop()
     }
   }
 

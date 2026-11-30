@@ -8,7 +8,7 @@ import Testing
 @MainActor final class FakeLiveActivities: LiveActivityPresenting {
   private(set) var calls: [WorkTimeSnapshot.Running?] = []
 
-  func sync(running: WorkTimeSnapshot.Running?) {
+  func sync(running: WorkTimeSnapshot.Running?) async {
     calls.append(running)
   }
 
@@ -62,6 +62,8 @@ import Testing
     surfaces.bind(store: store)
     let running = try #require(group.readSnapshot()?.running)
     #expect(running.activityRaw == "grading")
+    // Die Live-Aktivität gleicht `bind` in einer eigenen Aufgabe ab.
+    await WorkTimeSurfaceFixtures.waitUntil { live.calls.last == .some(running) }
     #expect(live.calls.last == .some(running))
     #expect(center.running?.activity == .grading)
 
@@ -106,7 +108,7 @@ import Testing
   }
 
   @Test("Ohne App-Gruppe wird nichts geschrieben und nichts geworfen")
-  func surfacesWithoutGroup() throws {
+  func surfacesWithoutGroup() async throws {
     let store = try makeStore()
     let group = WorkTimeAppGroup(defaults: nil)
     let live = FakeLiveActivities()
@@ -117,6 +119,7 @@ import Testing
     surfaces.bind(store: store)
     #expect(group.readSnapshot() == nil)
     // Die Live-Aktivität hängt nicht an der Gruppe.
+    await WorkTimeSurfaceFixtures.waitUntil { !live.calls.isEmpty }
     #expect(live.calls.last??.activityRaw == "grading")
   }
 
@@ -126,6 +129,25 @@ import Testing
     #expect(WorkTimeAppGroup.groupIdentifier("  ") == nil)
     #expect(WorkTimeAppGroup.groupIdentifier("$(APP_GROUP_ID)") == nil)
     #expect(WorkTimeAppGroup.groupIdentifier("group.com.example.frontstage") == "group.com.example.frontstage")
+  }
+
+  @Test("Intents und Schnappschuss wurden im App-Ziel übersetzt (FRONTSTAGE_APP aktiv)")
+  func appTargetCompilesWithFrontstageApp() {
+    // Fehlte die Bedingung, wären `perform()` der Intents still Platzhalter, die nichts schreiben.
+    #expect(WorkTimeBuildFlags.isAppTarget)
+  }
+
+  @Test("Wartet ein Intent, ist die Live-Aktivität beim Zurückkehren schon abgeglichen")
+  func refreshAndWaitSyncsLiveActivity() async throws {
+    let store = try makeStore()
+    let live = FakeLiveActivities()
+    let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(
+      group: WorkTimeSurfaceFixtures.makeGroup(), liveActivities: live, center: WorkTimeCommandCenter())
+    try store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: WorkTimeSurfaceFixtures.t0)
+
+    await surfaces.bindAndRefresh(store: store)
+    // Ohne Warten auf eine weitere Aufgabe: der Abgleich ist Teil des Aufrufs.
+    #expect(live.calls.contains { $0?.activityRaw == "grading" })
   }
 
   @Test("Die Tätigkeit der Kurzbefehle spiegelt WorkActivity Fall für Fall")

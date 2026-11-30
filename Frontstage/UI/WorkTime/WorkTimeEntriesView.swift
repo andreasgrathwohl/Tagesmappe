@@ -13,6 +13,8 @@ struct WorkTimeEntriesView: View {
   // Swift-Hinweis: Der Rückgängig-Manager des Fensters bzw. der Szene; `nil`, wenn es keinen gibt (dann bleibt nur
   // der Hinweis). Am Mac hängen „Bearbeiten › Widerrufen“ und ⌘Z daran.
   @Environment(\.undoManager) private var undoManager
+  /// „Bewegung reduzieren“: der Hinweis blendet nur ein, statt von unten hereinzufahren.
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var editing: WorkTimeEntry?
   /// Ausgewählter Eintrag (Mac: Entf-Taste löscht ihn).
   @State private var selection: UUID?
@@ -86,7 +88,8 @@ struct WorkTimeEntriesView: View {
       .safeAreaInset(edge: .bottom) {
         if let deleted = model.lastDeleted {
           WorkTimeUndoBanner(entry: deleted, undo: { model.undoDelete() }, dismiss: { model.dismissUndo() })
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(
+              reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
         }
       }
       .animation(.default, value: model.lastDeleted?.id)
@@ -124,12 +127,15 @@ struct WorkTimeEntriesView: View {
     // Ziel ist die langlebige `WorkTimeCommandCenter.shared`, nicht `model`: Der Manager hält sein Ziel nicht fest
     // (unowned), das Modell aber verschwindet mit dem Bereich – ⌘Z danach liefe sonst ins Leere oder stürzte ab.
     // Mitgenommen werden nur Werte: der Eintrag und die Kennung des Datenorts.
-    // Swift-Hinweis: Seit den 2024er-SDKs lautet die Signatur `registerUndo(withTarget:handler: @escaping @MainActor
-    // (TargetType) -> Void)` (Apple-Doku `UndoManager`); `@MainActor` vor dem Parameter macht diese Isolation hier
-    // sichtbar. Damit darf die Closure die Methode der Zentrale (Hauptakteur) direkt aufrufen.
+    // Swift-Hinweis: Je nach SDK erklärt `registerUndo(withTarget:handler:)` die Closure als `@MainActor` oder als
+    // `@Sendable`. Ohne eigene Angabe passt die Closure zu beiden; `MainActor.assumeIsolated` sagt dem Compiler, dass
+    // Rückgängig auf dem Hauptthread läuft (das tut es immer), und prüft das zur Laufzeit. Mitgenommen werden nur
+    // `Sendable`-Werte (Eintrag, Kennung des Datenorts).
     let storeID = model.storeID
-    undoManager?.registerUndo(withTarget: WorkTimeCommandCenter.shared) { @MainActor center in
-      center.restore(entry, storeID: storeID)
+    undoManager?.registerUndo(withTarget: WorkTimeCommandCenter.shared) { center in
+      MainActor.assumeIsolated {
+        center.restore(entry, storeID: storeID)
+      }
     }
     undoManager?.setActionName(String(localized: "workTime.delete.entry"))
     // Stellt „Rückgängig“ im Hinweis den Eintrag schon wieder her, bleibt der Schritt im Manager stehen; ⌘Z tut

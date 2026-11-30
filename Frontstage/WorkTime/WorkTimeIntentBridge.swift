@@ -6,7 +6,8 @@ import FrontstageCore
 ///
 /// `storeProvider` setzt `FrontstageApp.init` – das läuft auch, wenn das System die App nur für einen Intent im
 /// Hintergrund startet. Nach jedem Start und Stopp aktualisiert die Brücke Schnappschuss und Live-Aktivität sofort,
-/// nicht erst über die Beobachtung: Im Hintergrund kann das System die App direkt nach dem Intent anhalten.
+/// nicht erst über die Beobachtung, und wartet, bis ActivityKit das angenommen hat: Im Hintergrund kann das System
+/// die App direkt nach dem Intent anhalten.
 @MainActor final class WorkTimeIntentBridge {
   static let shared = WorkTimeIntentBridge()
 
@@ -35,20 +36,22 @@ import FrontstageCore
   }
 
   /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Leere Klasse zählt als keine.
-  func start(_ activity: WorkActivity, schoolClassText: String?) throws {
+  func start(_ activity: WorkActivity, schoolClassText: String?) async throws {
     let store = try currentStore()
     _ = try store.startWork(
       activity, schoolClassText: WorkTimeModel.cleaned(schoolClassText), subjectText: nil, at: now())
-    updateSurfaces(store)
+    await surfaces.bindAndRefresh(store: store)
   }
 
-  /// Stoppt jetzt. `false`: es lief nichts, nichts wurde geschrieben.
-  func stop() throws -> Bool {
+  /// Stoppt jetzt und liefert die Dauer der gestoppten Erfassung in Minuten. `nil`: es lief nichts, nichts wurde
+  /// geschrieben.
+  func stop() async throws -> Int? {
     let store = try currentStore()
-    guard try store.runningWorkTimeEntry() != nil else { return false }
-    try store.stopWork(at: now())
-    updateSurfaces(store)
-    return true
+    guard let running = try store.runningWorkTimeEntry() else { return nil }
+    let end = now()
+    try store.stopWork(at: end)
+    await surfaces.bindAndRefresh(store: store)
+    return max(0, Int((end.timeIntervalSince(running.start) / 60).rounded(.down)))
   }
 
   /// Stand jetzt, für „Arbeitszeit heute“.
@@ -63,14 +66,5 @@ import FrontstageCore
   private func currentStore() throws -> DataStore {
     guard let store = storeProvider?() else { throw BridgeError.unavailable }
     return store
-  }
-
-  /// Aktualisiert sofort; ein noch nicht gebundener Store wird gebunden (`bind` aktualisiert dabei selbst).
-  private func updateSurfaces(_ store: DataStore) {
-    if surfaces.store === store {
-      surfaces.refresh()
-    } else {
-      surfaces.bind(store: store)
-    }
   }
 }

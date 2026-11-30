@@ -28,14 +28,26 @@ struct StartWorkTimeIntent: AppIntent {
     self.activity = activity
   }
 
+  // Swift-Hinweis: Die Zusammenfassung zeigt die Kurzbefehle-App als Satz mit antippbarem Parameter; der Block nennt
+  // die weiteren Parameter darunter. Wörtlich deutsch wie die Sätze in `FrontstageShortcuts` (Entwicklungssprache).
+  static var parameterSummary: some ParameterSummary {
+    Summary("Starte \(\.$activity)") {
+      \.$schoolClass
+    }
+  }
+
   #if FRONTSTAGE_APP
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
       let started = activity.workActivity
-      try WorkTimeIntentBridge.shared.start(started, schoolClassText: schoolClass)
-      return .result(dialog: "workTime.intent.start.dialog \(started.titleText)")
+      try await WorkTimeIntentBridge.shared.start(started, schoolClassText: schoolClass)
+      return .result(dialog: "workTime.intent.start.dialog \(started.shortTitleText)")
     }
   #else
+    // Swift-Hinweis: Die Kopie in der Erweiterung schreibt nicht; damit Kurzbefehle, Siri und Spotlight sie nicht
+    // als zweite, wirkungslose Aktion anbieten, ist sie dort unsichtbar. Widget-Knöpfe dürfen sie weiter auslösen.
+    static var isDiscoverable: Bool { false }
+
     func perform() async throws -> some IntentResult {
       .result()
     }
@@ -52,15 +64,27 @@ struct StopWorkTimeIntent: AppIntent {
   #if FRONTSTAGE_APP
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-      if try WorkTimeIntentBridge.shared.stop() {
-        return .result(dialog: "workTime.intent.stop.dialog")
+      if let minutes = try await WorkTimeIntentBridge.shared.stop() {
+        return .result(dialog: "workTime.intent.stop.dialogDuration \(WorkTimeFormat.duration(minutes: minutes))")
       }
       return .result(dialog: "workTime.intent.stop.nothingRunning")
     }
   #else
+    static var isDiscoverable: Bool { false }
+
     func perform() async throws -> some IntentResult {
       .result()
     }
+  #endif
+}
+
+/// Ob dieser Code im App-Ziel übersetzt wurde (`FRONTSTAGE_APP`). Ein App-Test prüft das: Fehlte die Bedingung, wären
+/// die Intents still Platzhalter und schrieben nichts.
+enum WorkTimeBuildFlags {
+  #if FRONTSTAGE_APP
+    static let isAppTarget = true
+  #else
+    static let isAppTarget = false
   #endif
 }
 

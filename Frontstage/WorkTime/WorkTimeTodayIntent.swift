@@ -19,7 +19,7 @@ struct WorkTimeTodayIntent: AppIntent {
     let week = WorkTimeFormat.duration(minutes: minutes.week)
     let target = WorkTimeFormat.duration(minutes: snapshot.weekTargetMinutes)
     if let running = snapshot.running {
-      let activity = WorkActivity(raw: running.activityRaw).titleText
+      let activity = WorkActivity(raw: running.activityRaw).shortTitleText
       let since = WorkTimeFormat.time(running.start)
       return .result(
         dialog: "workTime.intent.today.running \(today) \(week) \(target) \(activity) \(since)")

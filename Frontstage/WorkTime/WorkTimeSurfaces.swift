@@ -6,9 +6,13 @@ import WidgetKit
 
 /// Zeigt eine laufende Erfassung als Live-Aktivität bzw. beendet sie (FR-20.7). Hinter einem Protokoll, damit Tests
 /// ohne ActivityKit aufzeichnen können, was abgeglichen wurde.
+///
+/// Swift-Hinweis: `async`, damit ein Intent warten kann, bis ActivityKit das Beenden bzw. Aktualisieren angenommen hat.
+/// Läuft der Intent im Hintergrund (Knopf in Widget oder Live-Aktivität), darf das System die App direkt nach
+/// `perform()` anhalten – eine nur angestoßene Aufgabe käme dann womöglich nie an.
 protocol LiveActivityPresenting: AnyObject {
   /// `running == nil`: alle Live-Aktivitäten der Arbeitszeit beenden.
-  @MainActor func sync(running: WorkTimeSnapshot.Running?)
+  @MainActor func sync(running: WorkTimeSnapshot.Running?) async
 }
 
 /// Alles, was die Arbeitszeit außerhalb des Bereichs zeigt (FR-20.7 bis FR-20.9, ADR-0018): Schnappschuss in der
@@ -82,11 +86,24 @@ protocol LiveActivityPresenting: AnyObject {
 
   /// Bindet `store`: Befehlszentrale, sofortiges Aktualisieren und Beobachten von `revision`. Gleicher Store: nichts.
   func bind(store: DataStore) {
-    guard store !== self.store else { return }
+    guard attach(store) else { return }
+    refresh()
+  }
+
+  /// Für Intents: bindet `store`, falls nötig, und aktualisiert alles – wartet dabei, bis die Live-Aktivität
+  /// abgeglichen ist (I-1 der Abschlussprüfung, ADR-0018).
+  func bindAndRefresh(store: DataStore) async {
+    _ = attach(store)
+    await refreshAndWait()
+  }
+
+  /// Merkt sich `store` und beobachtet ihn; `false`, wenn er schon gebunden war.
+  private func attach(_ store: DataStore) -> Bool {
+    guard store !== self.store else { return false }
     self.store = store
     commandCenter.store = store
-    refresh()
     observe(store)
+    return true
   }
 
   private func observe(_ observed: DataStore) {
@@ -104,10 +121,25 @@ protocol LiveActivityPresenting: AnyObject {
 
   // MARK: - Aktualisieren
 
-  /// Schnappschuss bauen und schreiben, Widget bei Änderung neu laden, Live-Aktivität abgleichen, Befehlszentrale
-  /// auf den Stand bringen. Ohne gebundenen Store nichts.
+  /// Schnappschuss bauen und schreiben, Widget bei Änderung neu laden, Befehlszentrale auf den Stand bringen – sofort;
+  /// die Live-Aktivität gleicht eine eigene Aufgabe ab. Für Beobachtung und Vordergrund; Intents nehmen
+  /// `refreshAndWait()`. Ohne gebundenen Store nichts.
   func refresh() {
-    guard let store else { return }
+    guard let snapshot = updateSnapshot() else { return }
+    // Swift-Hinweis: Die Aufgabe erbt den Haupt-Actor der Klasse; mitgenommen werden nur `self` (Haupt-Actor, damit
+    // `Sendable`) und der `Sendable`-Schnappschuss.
+    Task { await self.liveActivities?.sync(running: snapshot.running) }
+  }
+
+  /// Wie `refresh()`, wartet aber, bis die Live-Aktivität abgeglichen ist.
+  func refreshAndWait() async {
+    guard let snapshot = updateSnapshot() else { return }
+    await liveActivities?.sync(running: snapshot.running)
+  }
+
+  /// Schreibt Schnappschuss (Widget bei Änderung neu laden) und Menüstand; `nil` ohne gebundenen Store.
+  private func updateSnapshot() -> WorkTimeSnapshot? {
+    guard let store else { return nil }
     let snapshot = makeSnapshot(store: store)
     let content = Self.withoutTimestamp(snapshot)
     if content != lastWritten {
@@ -115,8 +147,8 @@ protocol LiveActivityPresenting: AnyObject {
       lastWritten = content
       reloadWidgets()
     }
-    liveActivities?.sync(running: snapshot.running)
     commandCenter.refresh()
+    return snapshot
   }
 
   /// Stand jetzt: Einträge, Unterricht der Woche (nur wenn er zählt), Einstellungen, Bilanzjahr.
