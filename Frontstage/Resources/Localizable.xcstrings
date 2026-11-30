@@ -5422,7 +5422,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arbeitszeit, Stoppuhr, Soll, Jahreskonto, Überstunden, CSV, Zeiterfassung"
+            "value" : "Arbeitszeit, Zeiterfassung, Stoppuhr, Jahreskonto, Überstunden, Widget, Siri, Menüleiste"
           }
         }
       }
@@ -5433,7 +5433,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Tippe auf eine Tätigkeit, zum Beispiel **Korrektur starten**. Die Uhr läuft ab jetzt.\n2. Mit **Wechseln zu …** beginnst du nahtlos die nächste Tätigkeit.\n3. **Stoppen** beendet die Erfassung.\n\n## Anderes Gerät\nDie laufende Erfassung erscheint nach dem Abgleich auch auf dem anderen Gerät. Du kannst sie dort stoppen. Läuft sie länger als zehn Stunden, fragt die Karte, ob du das Ende vergessen hast.\n\n## Nachtragen\nMit dem Plus trägst du Zeiten nachträglich ein, mit Beginn und Ende oder mit der Dauer. Unter **Einträge** änderst oder löschst du sie.\n\n## Unterricht zählt automatisch\nDeine Stunden aus dem Stundenplan werden berechnet und zählen mit. Eine Stunde ohne Zeit im Zeitraster zählt 45 Minuten. Diese Zählung kannst du in den Einstellungen abschalten.\n\n## Soll und Jahreskonto\nIn den Einstellungen legst du dein **Wochensoll** und deine freien Arbeitstage fest. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht. Es braucht ein eingerichtetes Schuljahr.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus. Sie öffnet sich direkt in Excel oder Numbers.\n\n> Überschneiden sich zwei Einträge, zählt die Auswertung beide."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Tippe auf eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Tippe im Hinweis auf **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- Am iPad erscheint die laufende Erfassung als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -7106,32 +7106,12 @@
         }
       }
     },
-    "workTime.delete.confirm" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diesen Eintrag löschen?"
-          }
-        }
-      }
-    },
     "workTime.delete.entry" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eintrag löschen"
-          }
-        }
-      }
-    },
-    "workTime.delete.message" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die erfasste Zeit verschwindet auf allen deinen Geräten."
           }
         }
       }
@@ -7881,7 +7861,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wechseln zu …"
+            "value" : "Wechseln zu"
           }
         }
       }
@@ -8132,6 +8112,496 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gezählt werden alle Stunden ohne Ausfall bis heute, ohne Uhrzeit 45 Minuten. Es gilt der heutige Stundenplan, auch für frühere Wochen."
+          }
+        }
+      }
+    },
+    "workTime.menu.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit"
+          }
+        }
+      }
+    },
+    "workTime.menu.start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        }
+      }
+    },
+    "workTime.menu.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtragen …"
+          }
+        }
+      }
+    },
+    "workTime.menu.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit zeigen"
+          }
+        }
+      }
+    },
+    "workTime.menuBar.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit öffnen"
+          }
+        }
+      }
+    },
+    "workTime.undo.deleted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag gelöscht"
+          }
+        }
+      }
+    },
+    "workTime.undo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        }
+      }
+    },
+    "workTime.settings.menuBar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste zeigen"
+          }
+        }
+      }
+    },
+    "workTime.settings.liveActivity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Sperrbildschirm zeigen"
+          }
+        }
+      }
+    },
+    "workTime.settings.thisDevice.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt nur für dieses Gerät."
+          }
+        }
+      }
+    },
+    "workTime.intent.activity.type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tätigkeit"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit starten"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet die Arbeitszeit mit einer Tätigkeit. Läuft schon eine, wechselt sie zur neuen."
+          }
+        }
+      }
+    },
+    "workTime.intent.start.activity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tätigkeit"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.schoolClass" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasse"
+          }
+        }
+      }
+    },
+    "workTime.intent.start.dialog %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit gestartet: %@."
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit stoppen"
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppt die laufende Arbeitszeit."
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.dialog" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit gestoppt."
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.nothingRunning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es läuft gerade keine Arbeitszeit."
+          }
+        }
+      }
+    },
+    "workTime.intent.today.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit heute"
+          }
+        }
+      }
+    },
+    "workTime.intent.today.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagt, wie viel du heute und diese Woche gearbeitet hast und ob gerade etwas läuft."
+          }
+        }
+      }
+    },
+    "workTime.intent.today.running %@ %@ %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute %1$@, diese Woche %2$@ von %3$@. Gerade läuft %4$@, seit %5$@."
+          }
+        }
+      }
+    },
+    "workTime.intent.today.idle %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute %1$@, diese Woche %2$@ von %3$@. Gerade läuft keine Arbeitszeit."
+          }
+        }
+      }
+    },
+    "workTime.intent.error.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage kann die Arbeitszeit gerade nicht lesen. Öffne die App einmal."
+          }
+        }
+      }
+    },
+    "workTime.widget.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit"
+          }
+        }
+      }
+    },
+    "workTime.widget.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte und stoppe deine Arbeitszeit und sieh, wie lange sie läuft."
+          }
+        }
+      }
+    },
+    "workTime.widget.openOnce" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Frontstage einmal"
+          }
+        }
+      }
+    },
+    "workTime.widget.today %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute %@"
+          }
+        }
+      }
+    },
+    "workTime.widget.week %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche: %1$@ von %2$@"
+          }
+        }
+      }
+    },
+    "workTime.widget.since %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %@"
+          }
+        }
+      }
+    },
+    "workTime.widget.classSince %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · seit %2$@"
+          }
+        }
+      }
+    },
+    "workTime.widget.stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen"
+          }
+        }
+      }
+    },
+    "workTime.widget.start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        }
+      }
+    },
+    "workTime.widget.switch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechseln"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.teaching" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.preparation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorbereitung"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.grading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrektur"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.meetings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konferenz"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.conversations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespräche"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.supervision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufsicht"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.training" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortbildung"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.administration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisation"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.events" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fahrten"
+          }
+        }
+      }
+    },
+    "workTime.activity.short.other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonstiges"
+          }
+        }
+      }
+    },
+    "workTime.entries.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge zeigen"
+          }
+        }
+      }
+    },
+    "workTime.menuBar.runningAccessibility %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit läuft: %1$@, seit %2$@"
+          }
+        }
+      }
+    },
+    "workTime.undo.deletedAnnouncement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag gelöscht. Mit „Rückgängig“ wiederherstellen."
+          }
+        }
+      }
+    },
+    "workTime.intent.stop.dialogDuration %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit gestoppt nach %@."
           }
         }
       }

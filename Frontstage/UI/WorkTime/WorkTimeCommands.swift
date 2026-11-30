@@ -1,0 +1,48 @@
+import FrontstageCore
+import SwiftUI
+
+/// Menü „Arbeitszeit“ der Menüleiste (macOS) und Tastaturkürzel am iPad mit Tastatur (FR-20.8): Starten,
+/// Stoppen ⌥⌘., Nachtragen … ⌥⌘N, Einträge zeigen ⌥⌘E, Arbeitszeit zeigen ⌥⌘A. Wortlaut: Verb zuerst (UI-15),
+/// Auslassungspunkte nur, wo noch eine Eingabe folgt (HIG Menüs).
+///
+/// Swift-Hinweis: `CommandMenu` legt ein eigenes Menü neben den Systemmenüs an. Sein Inhalt ist eine gewöhnliche
+/// Ansicht (`WorkTimeMenuItems`); deren `body` beobachtet die Befehlszentrale zuverlässig, sodass „Stoppen“ sich
+/// ein- und ausgraut, sobald eine Erfassung startet oder endet.
+struct WorkTimeCommands: Commands {
+  var body: some Commands {
+    CommandMenu("workTime.menu.title") {
+      WorkTimeMenuItems(center: .shared)
+    }
+  }
+}
+
+/// Einträge des Menüs „Arbeitszeit“.
+private struct WorkTimeMenuItems: View {
+  let center: WorkTimeCommandCenter
+
+  var body: some View {
+    Menu("workTime.menu.start") {
+      ForEach(center.startableActivities, id: \.self) { activity in
+        Button {
+          center.start(activity)
+        } label: {
+          Label(activity.title, systemImage: activity.systemImage)
+        }
+        // Die laufende Tätigkeit noch einmal zu starten, wäre ein Wechsel auf sich selbst.
+        .disabled(center.running?.activity == activity)
+      }
+    }
+    // Ohne Datenspeicher (Fehler beim Öffnen) bindet `WorkTimeSurfaces` keinen Store; dann gibt es nichts zu starten.
+    .disabled(center.startableActivities.isEmpty)
+    Button("workTime.stop") { center.stop() }
+      .keyboardShortcut(".", modifiers: [.command, .option])
+      .disabled(center.running == nil)
+    Divider()
+    Button("workTime.menu.add") { center.request(.addEntry) }
+      .keyboardShortcut("n", modifiers: [.command, .option])
+    Button("workTime.entries.show") { center.request(.showEntries) }
+      .keyboardShortcut("e", modifiers: [.command, .option])
+    Button("workTime.menu.show") { center.request(.showSection) }
+      .keyboardShortcut("a", modifiers: [.command, .option])
+  }
+}

@@ -4,8 +4,9 @@ import Testing
 
 @testable import Frontstage
 
-/// Fake-Speicher der Arbeitszeit: hält alles in Arrays, mit derselben Bedeutung wie `DataStore`.
-@MainActor private final class FakeWorkTimeStore: WorkTimeStore {
+/// Fake-Speicher der Arbeitszeit: hält alles in Arrays, mit derselben Bedeutung wie `DataStore`. Auch von
+/// `WorkTimeCommandCenterTests` genutzt.
+@MainActor final class FakeWorkTimeStore: WorkTimeStore {
   var revision = 0
   var entries: [WorkTimeEntry] = []
   var settings: WorkTimeSettings = .standard
@@ -61,6 +62,22 @@ import Testing
 
   func removeWorkTimeEntry(id: UUID) throws {
     entries.removeAll { $0.id == id }
+    revision += 1
+  }
+
+  /// Wie `DataStore`: gleiche id, vorhandene id → nichts, danach die Regel des Abgleichs.
+  func restoreWorkTimeEntry(_ entry: WorkTimeEntry) throws {
+    guard !entries.contains(where: { $0.id == entry.id }) else { return }
+    entries.append(entry)
+    let endings = WorkTimeReconciler.endings(
+      for: entries.filter(\.isRunning).map {
+        RunningEntryCandidate(id: $0.id, start: $0.start, createdAt: $0.createdAt)
+      })
+    for index in entries.indices {
+      if let end = endings[entries[index].id] { entries[index].end = end }
+    }
+    // Wie `applyWorkTimeEndings`: endet eine bei ihrem eigenen Beginn, fällt sie weg.
+    entries.removeAll { entry in endings[entry.id].map { $0 <= entry.start } ?? false }
     revision += 1
   }
 
@@ -237,5 +254,35 @@ import Testing
     #expect(model.period?.range.lowerBound == start.adding(days: -7))
     model.shift(by: 1)
     #expect(model.period?.range.lowerBound == start)
+  }
+
+  @Test("Löschen und Rückgängig: der Eintrag ist mit derselben id zurück, der Hinweis weg")
+  func removeThenUndoRestores() {
+    let store = FakeWorkTimeStore()
+    let entry = WorkTimeEntry(start: monday(9), end: monday(10), activity: .grading, createdAt: monday(9))
+    store.entries = [entry]
+    let model = makeModel(store, now: monday(12))
+
+    model.remove(id: entry.id)
+    #expect(model.entries.isEmpty)
+    #expect(model.lastDeleted == entry)
+
+    model.undoDelete()
+    #expect(model.entries == [entry])
+    #expect(model.lastDeleted == nil)
+  }
+
+  @Test("Nach dem Schließen des Hinweises tut „Rückgängig“ nichts")
+  func undoAfterDismissDoesNothing() {
+    let store = FakeWorkTimeStore()
+    let entry = WorkTimeEntry(start: monday(9), end: monday(10), activity: .grading, createdAt: monday(9))
+    store.entries = [entry]
+    let model = makeModel(store, now: monday(12))
+
+    model.remove(id: entry.id)
+    model.dismissUndo()
+    #expect(model.lastDeleted == nil)
+    model.undoDelete()
+    #expect(model.entries.isEmpty)
   }
 }

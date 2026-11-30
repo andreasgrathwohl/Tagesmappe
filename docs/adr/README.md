@@ -41,3 +41,6 @@ unverändert.
 Ergänzt 2026-11-30: ADR-0017 (Arbeitszeit als abgeglichene Einträge, laufende Erfassung als Eintrag ohne Ende) ist
 `one-way` und `accepted`; Entscheidung von Andreas delegiert (Vorgabe vom 2026-11-15), getroffen am 2026-11-30. Die
 Freigabe oben gilt damit fort: keine `one-way`-ADR ist `proposed`.
+
+Ergänzt 2026-11-30: ADR-0018 (Widget, Live-Aktivität und Kurzbefehle schreiben nur über App Intents im App-Prozess,
+lesen einen Schnappschuss aus der App-Gruppe) ist `two-way` und `accepted`; Entscheidung delegiert.

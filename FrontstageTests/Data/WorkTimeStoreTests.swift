@@ -191,6 +191,64 @@ import Testing
     #expect(entries.first?.activity == .preparation)
   }
 
+  @Test("Rückgängig: Wiederherstellen nach dem Löschen behält id und alle Felder")
+  func restoreAfterRemoveKeepsIDAndFields() throws {
+    let store = try makeStore()
+    let entry = WorkTimeEntry(
+      start: t1500, end: t1520, activity: .grading, schoolClassText: "8b", subjectText: "Deutsch", note: "KA 1",
+      origin: .manual, createdAt: t1500)
+    try store.saveWorkTimeEntry(entry)
+    try store.removeWorkTimeEntry(id: entry.id)
+    #expect(try store.workTimeEntries().isEmpty)
+
+    try store.restoreWorkTimeEntry(entry)
+    #expect(try store.workTimeEntries() == [entry])
+  }
+
+  @Test("Rückgängig für einen vorhandenen Eintrag tut nichts")
+  func restoreExistingIsNoOp() throws {
+    let store = try makeStore()
+    let entry = WorkTimeEntry(start: t1500, end: t1520, activity: .grading, createdAt: t1500)
+    try store.saveWorkTimeEntry(entry)
+    let revision = store.revision
+
+    var changed = entry
+    changed.end = t1540
+    try store.restoreWorkTimeEntry(changed)
+    #expect(store.revision == revision)
+    #expect(try store.workTimeEntries() == [entry])
+  }
+
+  @Test("Rückgängig einer laufenden Erfassung, während inzwischen eine andere läuft: keine zwei Läufer")
+  func restoreRunningWhileAnotherRunsEndsOlder() throws {
+    let store = try makeStore()
+    let deletedID = try store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: t1500)
+    let deleted = try #require(try store.runningWorkTimeEntry())
+    #expect(deleted.id == deletedID)
+    try store.removeWorkTimeEntry(id: deletedID)
+    let newer = try store.startWork(.preparation, schoolClassText: nil, subjectText: nil, at: t1520)
+
+    try store.restoreWorkTimeEntry(deleted)
+
+    let entries = try store.workTimeEntries()
+    #expect(entries.count == 2)
+    #expect(entries.filter(\.isRunning).map(\.id) == [newer])
+    let restored = try #require(entries.first { $0.id == deletedID })
+    #expect(restored.end == t1520)
+    #expect(restored.schoolClassText == "8b")
+  }
+
+  @Test("Rückgängig einer laufenden Erfassung ohne andere Läufer: sie läuft weiter")
+  func restoreRunningAlone() throws {
+    let store = try makeStore()
+    let id = try store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: t1500)
+    let deleted = try #require(try store.runningWorkTimeEntry())
+    try store.removeWorkTimeEntry(id: id)
+
+    try store.restoreWorkTimeEntry(deleted)
+    #expect(try store.runningWorkTimeEntry() == deleted)
+  }
+
   @Test("Einstellungen: ohne Datensatz Standard; zwei Datensätze werden zu einem mit neuestem Inhalt")
   func settingsDefaultAndDuplicateMerge() throws {
     let store = try makeStore()

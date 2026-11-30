@@ -35,6 +35,9 @@ enum WorkTimeError: Error, Equatable {
   func saveWorkTimeEntry(_ entry: WorkTimeEntry) throws
   /// Unbekannte id: nichts.
   func removeWorkTimeEntry(id: UUID) throws
+  /// „Rückgängig“ nach dem Löschen: legt `entry` mit derselben id wieder an; gibt es die id schon: nichts.
+  /// Danach höchstens eine laufende Erfassung (Regel des Abgleichs, `WorkTimeReconciler`).
+  func restoreWorkTimeEntry(_ entry: WorkTimeEntry) throws
   /// Ohne Datensatz `.standard`.
   func workTimeSettings() throws -> WorkTimeSettings
   /// Gleicher Inhalt wie gespeichert: nichts schreiben.

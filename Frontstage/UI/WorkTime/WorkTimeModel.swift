@@ -53,6 +53,8 @@ enum WorkTimeExportError: Error, Equatable {
   private(set) var subjectSuggestions: [Subject] = []
   /// Schlüssel in `Localizable.xcstrings`; `nil` ohne Fehler.
   private(set) var errorMessageKey: String?
+  /// Zuletzt gelöschter Eintrag, solange der Hinweis „Eintrag gelöscht“ ihn anbietet (UI-19); `nil` ohne Hinweis.
+  private(set) var lastDeleted: WorkTimeEntry?
 
   private var kind: WorkTimePeriodKind = .week
   private var years: [SchoolYear] = []
@@ -68,9 +70,17 @@ enum WorkTimeExportError: Error, Equatable {
     reload()
   }
 
+  /// Kennung des Datenorts, in dem dieses Modell schreibt (für ⌘Z über `WorkTimeCommandCenter.restore`).
+  var storeID: ObjectIdentifier { ObjectIdentifier(store) }
+
   /// Tätigkeiten der Uhr-Karte: ohne Unterricht, solange er aus dem Stundenplan gezählt wird (AK-73).
   var startableActivities: [WorkActivity] {
-    settings.countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
+    Self.startableActivities(countsTeaching: settings.countsTeaching)
+  }
+
+  /// Gemeinsame Regel für Uhr-Karte, Menü und Menüleiste (AK-73).
+  nonisolated static func startableActivities(countsTeaching: Bool) -> [WorkActivity] {
+    countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
   }
 
   /// Heute in der Zeitzone des Kalenders.
@@ -94,6 +104,9 @@ enum WorkTimeExportError: Error, Equatable {
     classSuggestions = (try? store.timetableClasses()) ?? []
     subjectSuggestions = (try? store.timetableSubjects()) ?? []
     entriesByDay = Self.group(entries, now: current, calendar: calendar)
+    // Schon wieder da (⌘Z oder anderes Gerät): Der Hinweis hat nichts mehr anzubieten.
+    if let deleted = lastDeleted, entries.contains(where: { $0.id == deleted.id }) { lastDeleted = nil }
+    // Menü und Menüleisten-Uhr bekommen ihren Stand von `WorkTimeSurfaces` (gebunden beim App-Start), nicht von hier.
 
     // Zeitraum: beim ersten Mal oder nach einem Wechsel der Art der, der heute enthält; ein Schuljahr, das es
     // nicht mehr gibt, fällt ebenfalls darauf zurück.
@@ -113,10 +126,8 @@ enum WorkTimeExportError: Error, Equatable {
     let nowPair = (day: today, time: TimeOfDay(current, calendar: calendar))
 
     func sessions(_ range: ClosedRange<CalendarDay>) -> [TeachingSession] {
-      guard let timetable else { return [] }
-      return TeachingTimeCalculator.sessions(
-        from: range.lowerBound, through: range.upperBound, now: nowPair, timetable: timetable,
-        nonTeachingPeriods: nonTeaching, changes: changes)
+      Self.teachingSessions(
+        range, timetable: timetable, nonTeaching: nonTeaching, changes: changes, now: nowPair)
     }
     func makeReport(_ range: ClosedRange<CalendarDay>, teaching: [TeachingSession]) -> WorkTimeReport {
       WorkTimeReport.make(
@@ -202,9 +213,28 @@ enum WorkTimeExportError: Error, Equatable {
     perform { try store.saveWorkTimeEntry(entry) }
   }
 
+  /// Löscht sofort, ohne Rückfrage, und merkt sich den Eintrag für „Rückgängig“ (UI-19).
   func remove(id: UUID) {
+    let entry = entries.first { $0.id == id }
     perform { try store.removeWorkTimeEntry(id: id) }
+    if errorMessageKey == nil { lastDeleted = entry }
   }
+
+  /// „Rückgängig“ im Hinweis: stellt den zuletzt gelöschten Eintrag wieder her; ohne Hinweis nichts.
+  func undoDelete() {
+    guard let entry = lastDeleted else { return }
+    restore(entry)
+  }
+
+  /// Stellt `entry` mit derselben id wieder her (auch über ⌘Z, nachdem der Hinweis verschwunden ist). Läuft
+  /// inzwischen eine andere Erfassung, gilt die Regel des Abgleichs (`WorkTimeReconciler`).
+  func restore(_ entry: WorkTimeEntry) {
+    if lastDeleted?.id == entry.id { lastDeleted = nil }
+    perform { try store.restoreWorkTimeEntry(entry) }
+  }
+
+  /// Hinweis schließen (nach 6 s oder von Hand); der Eintrag bleibt gelöscht.
+  func dismissUndo() { lastDeleted = nil }
 
   func updateSettings(_ settings: WorkTimeSettings) {
     perform { try store.setWorkTimeSettings(settings) }
@@ -267,13 +297,30 @@ enum WorkTimeExportError: Error, Equatable {
 
   /// Schuljahr, dessen Bilanzjahr `day` enthält; wie `WorkTimePeriod.containing` zuerst das Schuljahr selbst.
   private func schoolYear(containing day: CalendarDay) -> SchoolYear? {
+    Self.schoolYear(containing: day, in: years)
+  }
+
+  /// Gemeinsam mit `WorkTimeSurfaces` (Schnappschuss): Schuljahr, dessen Bilanzjahr `day` enthält.
+  nonisolated static func schoolYear(containing day: CalendarDay, in years: [SchoolYear]) -> SchoolYear? {
     let sorted = years.sorted { $0.firstDay < $1.firstDay }
     return sorted.first { $0.contains(day) }
       ?? sorted.first { WorkTimeBalance.accountingYear(for: $0).contains(day) }
   }
 
-  /// Leerer Text oder reiner Leerraum → `nil`.
-  private static func cleaned(_ text: String?) -> String? {
+  /// Gemeinsam mit `WorkTimeSurfaces` (Schnappschuss): Unterrichtsstunden in `range` bis `now`; ohne Stundenplan
+  /// (Unterricht wird nicht gezählt) keine.
+  nonisolated static func teachingSessions(
+    _ range: ClosedRange<CalendarDay>, timetable: Timetable?, nonTeaching: [NonTeachingPeriod],
+    changes: [ScheduleChange], now: (day: CalendarDay, time: TimeOfDay)
+  ) -> [TeachingSession] {
+    guard let timetable else { return [] }
+    return TeachingTimeCalculator.sessions(
+      from: range.lowerBound, through: range.upperBound, now: now, timetable: timetable,
+      nonTeachingPeriods: nonTeaching, changes: changes)
+  }
+
+  /// Leerer Text oder reiner Leerraum → `nil`. Auch für `WorkTimeIntentBridge`.
+  nonisolated static func cleaned(_ text: String?) -> String? {
     guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
       return nil
     }

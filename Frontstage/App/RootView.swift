@@ -120,6 +120,16 @@ struct RootView: View {
     .onChange(of: dataLocation.generation, initial: true) { _, _ in
       ClassroomServices.shared.bind(store: dataLocation.store)
     }
+    // Menü „Arbeitszeit“ und Menüleisten-Uhr (FR-20.8, FR-20.9): jeder Wunsch führt in den Bereich; Blätter öffnet
+    // `WorkTimeView` und setzt den Wunsch dann zurück, „Arbeitszeit zeigen“ ist mit dem Wechsel erledigt.
+    // Auf `requestID` statt `pendingAction`: derselbe Wunsch zweimal löst zweimal aus, auch wenn der erste nie
+    // erledigt wurde. `initial: true`: Ein Fenster, das für den Wunsch erst geöffnet wird (Mac, „Arbeitszeit
+    // öffnen“ bei geschlossenem Fenster), erledigt einen noch offenen Wunsch beim Erscheinen.
+    .onChange(of: WorkTimeCommandCenter.shared.requestID, initial: true) { _, _ in
+      guard let action = WorkTimeCommandCenter.shared.pendingAction else { return }
+      selection = .workTime
+      if action == .showSection { WorkTimeCommandCenter.shared.pendingAction = nil }
+    }
     // Das Szenen-Zubehör für den Zweitbildschirm hängt in `FrontstageApp` an dieser Ansicht (Teilplan 06).
   }
 

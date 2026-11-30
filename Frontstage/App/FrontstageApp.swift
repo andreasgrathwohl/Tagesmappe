@@ -17,6 +17,12 @@ struct FrontstageApp: App {
   @State private var sourceCoordinators = SourceCoordinatorHolder()
   // Swift-Hinweis: `@Environment(\.scenePhase)` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
+  #if os(macOS)
+    // Uhr in der Menüleiste (FR-20.9): je Gerät, nicht abgeglichen, Vorgabe an.
+    // Swift-Hinweis: `@AppStorage` liest und schreibt `UserDefaults.standard`; `$menuBarEnabled` ist die Bindung,
+    // die das System auch selbst auf `false` setzt, wenn die Uhr mit ⌘-Ziehen aus der Menüleiste genommen wird.
+    @AppStorage(WorkTimeDeviceSettings.menuBarEnabledKey) private var menuBarEnabled = true
+  #endif
   #if os(iOS)
     // Swift-Hinweis: verbindet einen UIKit-App-Delegate mit dem SwiftUI-Lebenszyklus (Szene des Zweitbildschirms).
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -70,10 +76,19 @@ struct FrontstageApp: App {
     _dataLocation = State(initialValue: controller)
     network.start()
     controller.start()
+
+    // Arbeitszeit außerhalb des Bereichs (FR-20.7 bis FR-20.9, ADR-0018): Intents schreiben über die Brücke in den
+    // Store des aktuellen Datenorts; Schnappschuss, Widget, Live-Aktivität, Menü und Menüleisten-Uhr folgen ihm.
+    // Bewusst hier und nicht in einer Ansicht: Startet das System die App nur für einen Intent (Widget-Knopf,
+    // Siri), entsteht kein Fenster, `init` läuft aber trotzdem.
+    WorkTimeIntentBridge.shared.storeProvider = { [weak controller] in controller?.store }
+    WorkTimeSurfaces.shared.bind(to: controller)
   }
 
   var body: some Scene {
-    WindowGroup {
+    // Swift-Hinweis: Mit der Kennung kann `openWindow(id:)` das Hauptfenster wieder öffnen, etwa aus der
+    // Menüleisten-Uhr, nachdem es am Mac geschlossen wurde.
+    WindowGroup(id: Self.mainWindowID) {
       if let dataLocation {
         RootView(
           dataLocation: dataLocation, account: account, network: network,
@@ -84,22 +99,43 @@ struct FrontstageApp: App {
         #if os(iOS)
           .registersSecondScreenAccessory()
         #endif
-        // Ohne die Rückkehr-Adresse kehrt die MSAL-Anmeldung am iPad nicht in die App zurück.
-        .onOpenURL { _ = MicrosoftAccount.handleRedirect($0) }
+        // Ein offenes Fenster nimmt jede Adresse selbst an, statt dass am Mac für jeden Widget-Link (FR-20.7) oder
+        // die Rückkehr der Anmeldung ein weiteres Fenster aufgeht.
+        // Swift-Hinweis: Der Ansichts-Modifikator gilt für schon offene Szenen, der Szenen-Modifikator unten an
+        // `WindowGroup` entscheidet, welche Szene neu geöffnet wird, wenn keine offen ist.
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        // `frontstage://worktime…` (Widget, FR-20.7) führt die Arbeitszeit aus; alles andere ist die Rückkehr der
+        // MSAL-Anmeldung, ohne die sie am iPad nicht in die App zurückkehrt.
+        .onOpenURL { url in
+          if let action = WorkTimeURL.action(for: url) {
+            Self.perform(action)
+          } else {
+            _ = MicrosoftAccount.handleRedirect(url)
+          }
+        }
       } else {
         // Wortlaut ist ein Platzhalter (Gestaltungskategorie „Wortlaut“ offen).
         ContentUnavailableView("app.dataUnavailable", systemImage: "exclamationmark.triangle")
       }
     }
+    // Ist kein Fenster offen, öffnet eine eingehende Adresse genau dieses Hauptfenster.
+    .handlesExternalEvents(matching: ["*"])
     .onChange(of: scenePhase) { _, newPhase in
       switch newPhase {
-      case .active: dataLocation?.sceneDidBecomeActive()
+      case .active:
+        dataLocation?.sceneDidBecomeActive()
+        // Neuer Tag oder Unterricht seitdem: „heute“ und „diese Woche“ im Widget neu rechnen.
+        WorkTimeSurfaces.shared.refresh()
       case .background: dataLocation?.sceneDidEnterBackground()
       default: break
       }
     }
-    // Menü „Hilfe“ (Mac) und Tastaturkürzel ⌘? (iPad mit Tastatur).
-    .commands { HelpCommands(support: .shared) }
+    // Menü „Hilfe“ (Mac) und Tastaturkürzel ⌘? (iPad mit Tastatur); Menü „Arbeitszeit“ (FR-20.8).
+    // Swift-Hinweis: Der Block ist ein `CommandsBuilder`; mehrere Befehlsgruppen stehen einfach untereinander.
+    .commands {
+      HelpCommands(support: .shared)
+      WorkTimeCommands()
+    }
     #if os(iOS)
       // Swift-Hinweis: SwiftUI ruft den Block auf, wenn das System die Aufgabe startet; die nächste Aufgabe muss
       // man selbst wieder anmelden. Die Closure läuft nicht auf dem Haupt-Actor – der Zugriff auf Halter und
@@ -108,6 +144,23 @@ struct FrontstageApp: App {
         await runMorningRefresh()
       }
     #endif
+    #if os(macOS)
+      // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät.
+      WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled)
+    #endif
+  }
+
+  /// Kennung des Hauptfensters (`openWindow(id:)`).
+  static let mainWindowID = "main"
+
+  /// Adresse `frontstage://worktime…` ausführen. Starten und Stoppen laufen über die Befehlszentrale wie im Menü.
+  @MainActor private static func perform(_ action: WorkTimeURL.Action) {
+    let center = WorkTimeCommandCenter.shared
+    switch action {
+    case .show: center.request(.showSection)
+    case .start(let activity): center.start(activity)
+    case .stop: center.stop()
+    }
   }
 
   #if os(iOS)
