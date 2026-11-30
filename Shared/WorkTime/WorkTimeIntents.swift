@@ -13,7 +13,7 @@ import Foundation
 /// iPadOS 17+); dort sind die Widget-Knöpfe Links (`WorkTimeURL`), Kurzbefehle und Siri laufen ohnehin in der App.
 struct StartWorkTimeIntent: AppIntent {
   static let title: LocalizedStringResource = "workTime.intent.start.title"
-  static var description: IntentDescription? { IntentDescription("workTime.intent.start.description") }
+  static let description: IntentDescription? = IntentDescription("workTime.intent.start.description")
 
   @Parameter(title: "workTime.intent.start.activity")
   var activity: WorkActivityAppEnum
@@ -45,7 +45,7 @@ struct StartWorkTimeIntent: AppIntent {
 /// Arbeitszeit stoppen (FR-20.7). Läuft nichts, sagt Siri das und es passiert nichts.
 struct StopWorkTimeIntent: AppIntent {
   static let title: LocalizedStringResource = "workTime.intent.stop.title"
-  static var description: IntentDescription? { IntentDescription("workTime.intent.stop.description") }
+  static let description: IntentDescription? = IntentDescription("workTime.intent.stop.description")
 
   init() {}
 

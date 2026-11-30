@@ -41,8 +41,8 @@
         if !matched, activity.attributes.entryID == running.id {
           matched = true
           if activity.content.state != state {
-            let content = ActivityContent(state: state, staleDate: nil)
-            Task { await activity.update(content) }
+            let id = activity.id
+            Task { await Self.update(id: id, to: state) }
           }
         } else {
           end(activity)
@@ -60,8 +60,26 @@
     }
 
     private func end(_ activity: Activity<WorkTimeActivityAttributes>) {
-      // Ohne letzten Inhalt: die Aktivität verschwindet sofort, es bleibt nichts Veraltetes stehen.
-      Task { await activity.end(nil, dismissalPolicy: .immediate) }
+      let id = activity.id
+      Task { await Self.end(id: id) }
+    }
+
+    // Swift-Hinweis: Die Aufgaben bekommen nur die Kennung (`String`) und den eigenen `Sendable`-Zustand mit und
+    // suchen die Aktivität darin selbst – so wandert kein `Activity`-Objekt über eine Aufgabengrenze, was unter
+    // Swift 6 nur ginge, wenn das SDK `Activity` als `Sendable` erklärt.
+    private nonisolated static func update(id: String, to state: WorkTimeActivityAttributes.ContentState) async {
+      guard let activity = Activity<WorkTimeActivityAttributes>.activities.first(where: { $0.id == id }) else {
+        return
+      }
+      await activity.update(ActivityContent(state: state, staleDate: nil))
+    }
+
+    /// Ohne letzten Inhalt: die Aktivität verschwindet sofort, es bleibt nichts Veraltetes stehen.
+    private nonisolated static func end(id: String) async {
+      guard let activity = Activity<WorkTimeActivityAttributes>.activities.first(where: { $0.id == id }) else {
+        return
+      }
+      await activity.end(nil, dismissalPolicy: .immediate)
     }
   }
 #endif

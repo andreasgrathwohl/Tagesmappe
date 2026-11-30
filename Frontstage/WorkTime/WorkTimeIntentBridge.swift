@@ -38,7 +38,7 @@ import FrontstageCore
   func start(_ activity: WorkActivity, schoolClassText: String?) throws {
     let store = try currentStore()
     _ = try store.startWork(
-      activity, schoolClassText: Self.cleaned(schoolClassText), subjectText: nil, at: now())
+      activity, schoolClassText: WorkTimeModel.cleaned(schoolClassText), subjectText: nil, at: now())
     updateSurfaces(store)
   }
 
@@ -65,17 +65,12 @@ import FrontstageCore
     return store
   }
 
-  /// Bindet bei Bedarf (gleicher Store: nichts) und aktualisiert sofort.
+  /// Aktualisiert sofort; ein noch nicht gebundener Store wird gebunden (`bind` aktualisiert dabei selbst).
   private func updateSurfaces(_ store: DataStore) {
-    surfaces.bind(store: store)
-    surfaces.refresh()
-  }
-
-  /// Leerer Text oder reiner Leerraum → `nil`.
-  private static func cleaned(_ text: String?) -> String? {
-    guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
-      return nil
+    if surfaces.store === store {
+      surfaces.refresh()
+    } else {
+      surfaces.bind(store: store)
     }
-    return trimmed
   }
 }

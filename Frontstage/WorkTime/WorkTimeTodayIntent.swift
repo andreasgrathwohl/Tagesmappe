@@ -6,7 +6,7 @@ import FrontstageCore
 /// öffnen. Nur im App-Ziel (liest den Store), deshalb nicht in `Shared/`.
 struct WorkTimeTodayIntent: AppIntent {
   static let title: LocalizedStringResource = "workTime.intent.today.title"
-  static var description: IntentDescription? { IntentDescription("workTime.intent.today.description") }
+  static let description: IntentDescription? = IntentDescription("workTime.intent.today.description")
 
   init() {}
 

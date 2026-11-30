@@ -319,8 +319,8 @@ enum WorkTimeExportError: Error, Equatable {
       nonTeachingPeriods: nonTeaching, changes: changes)
   }
 
-  /// Leerer Text oder reiner Leerraum → `nil`.
-  private static func cleaned(_ text: String?) -> String? {
+  /// Leerer Text oder reiner Leerraum → `nil`. Auch für `WorkTimeIntentBridge`.
+  nonisolated static func cleaned(_ text: String?) -> String? {
     guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
       return nil
     }

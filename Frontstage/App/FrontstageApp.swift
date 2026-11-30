@@ -99,6 +99,11 @@ struct FrontstageApp: App {
         #if os(iOS)
           .registersSecondScreenAccessory()
         #endif
+        // Ein offenes Fenster nimmt jede Adresse selbst an, statt dass am Mac für jeden Widget-Link (FR-20.7) oder
+        // die Rückkehr der Anmeldung ein weiteres Fenster aufgeht.
+        // Swift-Hinweis: Der Ansichts-Modifikator gilt für schon offene Szenen, der Szenen-Modifikator unten an
+        // `WindowGroup` entscheidet, welche Szene neu geöffnet wird, wenn keine offen ist.
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         // `frontstage://worktime…` (Widget, FR-20.7) führt die Arbeitszeit aus; alles andere ist die Rückkehr der
         // MSAL-Anmeldung, ohne die sie am iPad nicht in die App zurückkehrt.
         .onOpenURL { url in
@@ -113,6 +118,8 @@ struct FrontstageApp: App {
         ContentUnavailableView("app.dataUnavailable", systemImage: "exclamationmark.triangle")
       }
     }
+    // Ist kein Fenster offen, öffnet eine eingehende Adresse genau dieses Hauptfenster.
+    .handlesExternalEvents(matching: ["*"])
     .onChange(of: scenePhase) { _, newPhase in
       switch newPhase {
       case .active:
