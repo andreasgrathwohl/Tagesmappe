@@ -65,6 +65,49 @@ struct WorkTimeSnapshotTests {
     #expect(off == [.teaching, .preparation, .grading, .meetings])
   }
 
+  @Test func teachingNotCountedWhenSwitchedOff() {
+    let now = date(2026, 11, 30, 10, 30)
+    let entries = [entry(.grading, from: date(2026, 11, 30, 8), to: date(2026, 11, 30, 9))]
+    let off = WorkTimeSettings(weeklyTargetMinutes: 2460, daysOffPerYear: 40, countsTeaching: false)
+    let snapshot = WorkTimeSnapshot.make(
+      entries: entries, teaching: [lesson], settings: off, year: nil, now: now, calendar: cal)
+    // Nur die Korrektur; die Unterrichtsstunde (45 Min.) bleibt draußen.
+    #expect(snapshot.todayMinutes == 60)
+    #expect(snapshot.weekMinutes == 60)
+  }
+
+  @Test func quickActivitiesInSnapshotExcludeTeachingOnlyWhenCounted() {
+    let now = date(2026, 11, 30, 10)
+    // Unterricht als eingetragene Arbeit ist die meistgenutzte Tätigkeit.
+    let entries = [
+      entry(.teaching, from: date(2026, 11, 25, 8), to: date(2026, 11, 25, 13)),
+      entry(.grading, from: date(2026, 11, 26, 10), to: date(2026, 11, 26, 11)),
+    ]
+    let counted = WorkTimeSnapshot.make(
+      entries: entries, teaching: [], settings: .standard, year: nil, now: now, calendar: cal)
+    #expect(!counted.quickActivities.contains("teaching"))
+    #expect(counted.quickActivities.first == "grading")
+
+    let off = WorkTimeSettings(weeklyTargetMinutes: 2460, daysOffPerYear: 40, countsTeaching: false)
+    let manual = WorkTimeSnapshot.make(
+      entries: entries, teaching: [], settings: off, year: nil, now: now, calendar: cal)
+    #expect(manual.quickActivities.first == "teaching")
+  }
+
+  @Test func severalRunningShowsLatestStarted() {
+    let now = date(2026, 11, 30, 11)
+    let entries = [
+      entry(.grading, from: date(2026, 11, 30, 9), to: nil),
+      entry(.meetings, from: date(2026, 11, 30, 10), to: nil),
+      entry(.preparation, from: date(2026, 11, 30, 8), to: nil),
+    ]
+    let snapshot = WorkTimeSnapshot.make(
+      entries: entries, teaching: [], settings: .standard, year: nil, now: now, calendar: cal)
+    #expect(snapshot.running?.activityRaw == "meetings")
+    #expect(snapshot.running?.start == date(2026, 11, 30, 10))
+    #expect(snapshot.todayMinutes == 0)  // laufende zählen nicht mit
+  }
+
   @Test func decodesNilAndGarbageAsNil() {
     #expect(WorkTimeSnapshot.decoded(from: nil) == nil)
     #expect(WorkTimeSnapshot.decoded(from: Data("kaputt".utf8)) == nil)
