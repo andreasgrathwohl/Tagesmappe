@@ -169,10 +169,12 @@ public enum PresentationInkWriter {
     let taken = Set(package.partNames.map { $0.lowercased() })
     let inkPart = freePartName(prefix: "ppt/ink/ink", suffix: ".xml", taken: taken)
     let imagePart = freePartName(prefix: "ppt/media/inkfallback", suffix: ".png", taken: taken)
-    let nextRelationship = (numbers(matching: #"Id="rId(\d+)""#, in: rels).max() ?? 0) + 1
+    // Attribute dürfen in XML in einfachen oder doppelten Anführungszeichen stehen (Final Review Minor 5).
+    let nextRelationship = (numbers(matching: #"\bId\s*=\s*["']rId(\d+)["']"#, in: rels).max() ?? 0) + 1
     let inkRelationshipID = "rId\(nextRelationship)"
     let imageRelationshipID = "rId\(nextRelationship + 1)"
-    let shapeID = (numbers(matching: #"<(?:[A-Za-z_][\w.-]*:)?cNvPr\b[^>]*?\sid="(\d+)""#, in: slide).max() ?? 1) + 1
+    let shapeID =
+      (numbers(matching: #"<(?:[A-Za-z_][\w.-]*:)?cNvPr\b[^>]*?\sid\s*=\s*["'](\d+)["']"#, in: slide).max() ?? 1) + 1
     let name = "Ink \(shapeID - 1)"
     let box = boundingBoxEMU(drawn)
     let transform =
@@ -202,7 +204,7 @@ public enum PresentationInkWriter {
 
     var typeAdditions = "<Override PartName=\"/\(inkPart)\" ContentType=\"\(inkContentType)\"/>"
     // Erweiterungen vergleicht OPC ohne Rücksicht auf Groß-/Kleinschreibung.
-    if !types.lowercased().contains("extension=\"png\"") {
+    if !matches(#"\bExtension\s*=\s*["']png["']"#, in: types, caseInsensitive: true) {
       typeAdditions += "<Default Extension=\"png\" ContentType=\"image/png\"/>"
     }
     types = types.replacingOccurrences(of: typesClose, with: typeAdditions + typesClose)
@@ -319,6 +321,13 @@ public enum PresentationInkWriter {
 
   static func occurrences(of needle: String, in haystack: String) -> Int {
     haystack.components(separatedBy: needle).count - 1
+  }
+
+  /// Kommt das Muster im Text vor?
+  static func matches(_ pattern: String, in text: String, caseInsensitive: Bool = false) -> Bool {
+    let options: NSRegularExpression.Options = caseInsensitive ? [.caseInsensitive] : []
+    guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else { return false }
+    return regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
   }
 
   /// Erste Gruppe jedes Treffers als Zahl.

@@ -177,6 +177,36 @@ import Testing
     _ = try PresentationStructure.read(OPCPackage(data: package.serialized()))
   }
 
+  @Test("Beziehungen und Inhaltstypen in einfachen Anführungszeichen: keine doppelte rId, kein zweites png")
+  func singleQuotedAttributesAreRecognized() throws {
+    var package = try OPCPackage(data: OPCPackageTests.fixtureData())
+    let relsPart = "ppt/slides/_rels/slide1.xml.rels"
+    let rels = try Self.text(package, relsPart)
+    #expect(rels.contains("Id=\"rId1\""))
+    package.set(Data(rels.replacingOccurrences(of: "\"", with: "'").utf8), for: relsPart)
+    let types = try Self.text(package, "[Content_Types].xml")
+    #expect(!types.lowercased().contains("extension=\"png\""))
+    package.set(
+      Data(
+        types.replacingOccurrences(
+          of: "</Types>", with: "<Default Extension='PNG' ContentType='image/png'/></Types>"
+        ).utf8),
+      for: "[Content_Types].xml")
+
+    try PresentationInkWriter.add(Self.blackPattern, toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
+
+    let written = try Self.text(package, relsPart)
+    #expect(Self.isWellFormed(Data(written.utf8)))
+    #expect(written.contains("Id='rId1'"))
+    #expect(written.contains("<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml\""))
+    #expect(written.contains("<Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\""))
+    let writtenTypes = try Self.text(package, "[Content_Types].xml")
+    #expect(PresentationInkWriter.occurrences(of: "Extension='PNG'", in: writtenTypes) == 1)
+    #expect(!writtenTypes.lowercased().contains("extension=\"png\""))
+    #expect(Self.isWellFormed(Data(writtenTypes.utf8)))
+    _ = try PresentationStructure.read(OPCPackage(data: package.serialized()))
+  }
+
   @Test("Neue Teilnamen weichen auch Namen aus, die sich nur in Groß-/Kleinschreibung unterscheiden")
   func newPartNamesAvoidCaseOnlyCollisions() throws {
     var package = try OPCPackage(data: OPCPackageTests.fixtureData())
