@@ -7,6 +7,6 @@ let package = Package(
   products: [.library(name: "FrontstageCore", targets: ["FrontstageCore"])],
   targets: [
     .target(name: "FrontstageCore"),
-    .testTarget(name: "FrontstageCoreTests", dependencies: ["FrontstageCore"]),
+    .testTarget(name: "FrontstageCoreTests", dependencies: ["FrontstageCore"], exclude: ["Resources"]),
   ]
 )

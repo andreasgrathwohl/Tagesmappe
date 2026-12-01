@@ -9,13 +9,18 @@ public struct PenNotePage: Codable, Hashable, Sendable {
   /// `PKDrawing.dataRepresentation()`; im JSON Base64.
   public var drawing: Data
   public var updatedAt: Date
+  /// Kennung der Folie (`p:sldId`), an der die Seite hängt; `nil` ohne Folienbezug und in alten Dateien.
+  public var slideID: Int?
 
-  public init(index: Int, width: Double, height: Double, drawing: Data, updatedAt: Date) {
+  public init(
+    index: Int, width: Double, height: Double, drawing: Data, updatedAt: Date, slideID: Int? = nil
+  ) {
     self.index = index
     self.width = width
     self.height = height
     self.drawing = drawing
     self.updatedAt = updatedAt
+    self.slideID = slideID
   }
 }
 
@@ -65,7 +70,8 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
       size = PageSize(width: old.width, height: old.height)
     }
     let page = PenNotePage(
-      index: pageIndex, width: size.width, height: size.height, drawing: drawing, updatedAt: now)
+      index: pageIndex, width: size.width, height: size.height, drawing: drawing, updatedAt: now,
+      slideID: pages.first(where: { $0.index == pageIndex })?.slideID)
     result.pages = Self.normalized(pages.filter { $0.index != pageIndex } + [page])
     result.updatedAt = now
     result.device = device
