@@ -51,10 +51,6 @@ import Testing
     return parser.parse()
   }
 
-  static func occurrences(of needle: String, in haystack: String) -> Int {
-    haystack.components(separatedBy: needle).count - 1
-  }
-
   @Test("Begrenzungsbox entspricht dem geprüften Muster")
   func boundingBoxMatchesVerifiedPattern() {
     let box = PresentationInkWriter.boundingBoxEMU(Self.blackPattern)
@@ -84,11 +80,11 @@ import Testing
     #expect(xml.contains("<inkml:brushProperty name=\"color\" value=\"#E8112D\"/>"))
     #expect(xml.contains("<inkml:brushProperty name=\"width\" value=\"0.1\" units=\"cm\"/>"))
     #expect(xml.contains("<inkml:brushProperty name=\"transparency\" value=\"128\"/>"))
-    #expect(Self.occurrences(of: "<inkml:brushProperty name=\"transparency\"", in: xml) == 1)
+    #expect(PresentationInkWriter.occurrences(of: "<inkml:brushProperty name=\"transparency\"", in: xml) == 1)
     #expect(xml.contains("<inkml:trace contextRef=\"#ctx0\" brushRef=\"#br0\">16000 6000 32767, 16500 6250 16384</inkml:trace>"))
     // Werte gerundet auf ganze 0,01 mm.
     #expect(xml.contains("<inkml:trace contextRef=\"#ctx0\" brushRef=\"#br1\">1235 2000 0</inkml:trace>"))
-    #expect(Self.occurrences(of: "<inkml:trace ", in: xml) == 2)
+    #expect(PresentationInkWriter.occurrences(of: "<inkml:trace ", in: xml) == 2)
     #expect(xml.hasSuffix("</inkml:ink>\n"))
   }
 
@@ -173,9 +169,9 @@ import Testing
     let slide = try Self.text(package, "ppt/slides/slide1.xml")
     #expect(slide.contains("<p14:cNvPr id=\"5\" name=\"Ink 4\"/>"))
     #expect(slide.contains("<p:nvPicPr><p:cNvPr id=\"5\" name=\"Ink 4\"/>"))
-    #expect(Self.occurrences(of: "<mc:AlternateContent", in: slide) == 2)
+    #expect(PresentationInkWriter.occurrences(of: "<mc:AlternateContent", in: slide) == 2)
     let types = try Self.text(package, "[Content_Types].xml")
-    #expect(Self.occurrences(of: "Extension=\"png\"", in: types) == 1)
+    #expect(PresentationInkWriter.occurrences(of: "Extension=\"png\"", in: types) == 1)
     #expect(types.contains("<Override PartName=\"/ppt/ink/ink2.xml\" ContentType=\"application/inkml+xml\"/>"))
     #expect(Self.isWellFormed(Data(slide.utf8)))
     _ = try PresentationStructure.read(OPCPackage(data: package.serialized()))
@@ -263,10 +259,103 @@ import Testing
     #expect(try package.serialized() == before)
   }
 
-  /// Gegenprobe außerhalb von Swift: schreibt das Prüfmuster (Folie 1 schwarz, Folie 3 rot) in eine Datei im
-  /// temporären Verzeichnis, die anschließend mit Python (`zipfile`, `python-pptx`) und PowerPoint geöffnet wird.
-  @Test("Prüfdatei mit Freihand auf Folie 1 und 3 im temporären Verzeichnis")
-  func writesCrossCheckFileToTemporaryDirectory() throws {
+  static func stroke(
+    x: Double = 5, y: Double = 5, pressure: Double = 0.5, color: String = "#000000", width: Double = 0.05
+  ) -> InkStroke {
+    InkStroke(
+      points: [InkPoint(x: 3, y: 4, pressure: 0.5), InkPoint(x: x, y: y, pressure: pressure)], colorHex: color,
+      widthCM: width, isHighlighter: false)
+  }
+
+  @Test(
+    "Nicht endliche Werte, negative Breite oder falsche Farbe werfen invalidStroke, Paket unverändert",
+    arguments: [
+      PresentationInkWriterTests.stroke(x: .nan),
+      PresentationInkWriterTests.stroke(y: .infinity),
+      PresentationInkWriterTests.stroke(x: -.infinity),
+      PresentationInkWriterTests.stroke(pressure: .nan),
+      PresentationInkWriterTests.stroke(pressure: .infinity),
+      PresentationInkWriterTests.stroke(width: .nan),
+      PresentationInkWriterTests.stroke(width: .infinity),
+      PresentationInkWriterTests.stroke(width: -0.1),
+      PresentationInkWriterTests.stroke(x: 1e300),
+      PresentationInkWriterTests.stroke(color: "E8112D"),
+      PresentationInkWriterTests.stroke(color: "#E8112"),
+      PresentationInkWriterTests.stroke(color: "#GG112D"),
+      PresentationInkWriterTests.stroke(color: "rot"),
+      PresentationInkWriterTests.stroke(color: "#E8112D\" x=\""),
+    ])
+  func invalidStrokeThrowsAndLeavesPackageUnchanged(_ bad: InkStroke) throws {
+    var package = try OPCPackage(data: OPCPackageTests.fixtureData())
+    let before = try package.serialized()
+    #expect(throws: PresentationInkError.invalidStroke) {
+      try PresentationInkWriter.add(
+        [Self.stroke(), bad], toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
+    }
+    #expect(try package.serialized() == before)
+  }
+
+  @Test("inkML und Begrenzungsbox brechen bei nicht endlichen oder riesigen Werten nicht ab")
+  func inkMLDoesNotTrapOnNonFiniteInput() {
+    let strokes = [
+      InkStroke(
+        points: [InkPoint(x: .nan, y: .infinity, pressure: .nan), InkPoint(x: 1e300, y: -1e300, pressure: -.infinity)],
+        colorHex: "kaputt", widthCM: .nan, isHighlighter: false)
+    ]
+    let xml = String(decoding: PresentationInkWriter.inkML(strokes), as: UTF8.self)
+    #expect(xml.contains("brushRef=\"#br0\">0 0 0, 10000000 -10000000 0</inkml:trace>"))
+    #expect(xml.contains("<inkml:brushProperty name=\"color\" value=\"#000000\"/>"))
+    #expect(xml.contains("<inkml:brushProperty name=\"width\" value=\"0.01\" units=\"cm\"/>"))
+    _ = PresentationInkWriter.boundingBoxEMU(strokes)
+  }
+
+  @Test("Breite 0 wird auf 0,01 cm angehoben, Farbe in Großbuchstaben geschrieben")
+  func zeroWidthClampedAndColorNormalized() throws {
+    var package = try OPCPackage(data: OPCPackageTests.fixtureData())
+    try PresentationInkWriter.add(
+      [Self.stroke(color: "#e8112d", width: 0)], toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
+    let ink = try Self.text(package, "ppt/ink/ink1.xml")
+    #expect(ink.contains("<inkml:brushProperty name=\"width\" value=\"0.01\" units=\"cm\"/>"))
+    #expect(ink.contains("<inkml:brushProperty name=\"color\" value=\"#E8112D\"/>"))
+  }
+
+  @Test("Endet p:spTree mit p:extLst, kommt der Block davor")
+  func blockGoesBeforeTrailingExtLstOfSpTree() throws {
+    let extLst =
+      "<p:extLst><p:ext uri=\"{00000000-0000-0000-0000-000000000001}\"><p:extLst><p:ext uri=\"{x}\"/></p:extLst></p:ext></p:extLst>"
+    for trailing in [extLst, "<p:extLst/>", extLst + "\n  "] {
+      var package = try OPCPackage(data: OPCPackageTests.fixtureData())
+      var slide = try Self.text(package, "ppt/slides/slide1.xml")
+      // Eine Form davor trägt ebenfalls ein p:extLst (darf nicht mit dem des spTree verwechselt werden).
+      slide = slide.replacingOccurrences(of: "<p:nvPr/></p:nvSpPr>", with: "<p:nvPr><p:extLst/></p:nvPr></p:nvSpPr>")
+      slide = slide.replacingOccurrences(of: "</p:spTree>", with: trailing + "</p:spTree>")
+      package.set(Data(slide.utf8), for: "ppt/slides/slide1.xml")
+      try PresentationInkWriter.add(Self.blackPattern, toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
+      let written = try Self.text(package, "ppt/slides/slide1.xml")
+      #expect(written.contains("</mc:AlternateContent>" + trailing + "</p:spTree>"), "Ende: \(trailing)")
+      #expect(Self.isWellFormed(Data(written.utf8)))
+      #expect(written.replacingOccurrences(of: #"<mc:AlternateContent.*</mc:AlternateContent>"#, with: "", options: .regularExpression) == slide)
+    }
+  }
+
+  @Test("Nicht geschlossenes p:extLst am Ende von p:spTree wirft")
+  func unbalancedTrailingExtLstThrows() throws {
+    var package = try OPCPackage(data: OPCPackageTests.fixtureData())
+    var slide = try Self.text(package, "ppt/slides/slide1.xml")
+    slide = slide.replacingOccurrences(of: "</p:spTree>", with: "</p:extLst></p:spTree>")
+    package.set(Data(slide.utf8), for: "ppt/slides/slide1.xml")
+    let before = try package.serialized()
+    #expect(throws: PresentationInkError.self) {
+      try PresentationInkWriter.add(Self.blackPattern, toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
+    }
+    #expect(try package.serialized() == before)
+  }
+
+  /// Kein Verhaltenstest, sondern Werkzeug für die Gegenprobe außerhalb von Swift: schreibt bei jedem Lauf das
+  /// Prüfmuster (Folie 1 schwarz, Folie 3 rot) nach `<temp>/FrontstageInkCrossCheck/Freihand-Test K aus dem Kern.pptx`,
+  /// die dann von Hand mit Python (`zipfile`, `python-pptx`) und PowerPoint geöffnet wird. Nur im temporären Verzeichnis.
+  @Test("Gegenprobe: Prüfdatei mit Freihand auf Folie 1 und 3 ins temporäre Verzeichnis schreiben")
+  func crossCheckWritesFileToTemporaryDirectory() throws {
     var package = try OPCPackage(data: OPCPackageTests.fixtureData())
     try PresentationInkWriter.add(Self.blackPattern, toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
     try PresentationInkWriter.add(Self.redPattern, toSlideID: 258, fallbackPNG: Self.fallbackPNG, in: &package)

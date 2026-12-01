@@ -8,6 +8,9 @@ public enum PresentationInkError: Error, Equatable, Sendable {
   case noStrokes
   /// Folie, Beziehungs- oder Inhaltstyp-Teil hat nicht die erwartete Form; der Text nennt Teil und Grund.
   case malformedSlide(String)
+  /// Ein Strich ist unbrauchbar: nicht endlicher Wert (NaN/±∞) in x, y, Druck oder Breite, negative Breite
+  /// oder Farbe nicht `#RRGGBB`.
+  case invalidStroke
 }
 
 /// Schreibt Striche als native PowerPoint-Freihand (InkML-Teil, `p:contentPart` mit Ersatzbild) in eine Folie (FR-6.6).
@@ -40,7 +43,9 @@ public enum PresentationInkWriter {
     var brushes: [BrushKey] = []
     var traces: [String] = []
     for stroke in strokes {
-      let key = BrushKey(color: stroke.colorHex, widthUnits: units(stroke.widthCM), isHighlighter: stroke.isHighlighter)
+      let key = BrushKey(
+        color: normalizedColor(stroke.colorHex) ?? "#000000", widthUnits: widthUnits(stroke.widthCM),
+        isHighlighter: stroke.isHighlighter)
       let index: Int
       if let existing = brushes.firstIndex(of: key) {
         index = existing
@@ -120,6 +125,7 @@ public enum PresentationInkWriter {
   {
     guard strokes.contains(where: { !$0.points.isEmpty }) else { throw PresentationInkError.noStrokes }
     let drawn = strokes.filter { !$0.points.isEmpty }
+    try validate(drawn)
 
     let structure = try PresentationStructure.read(package)
     guard let slidePart = structure.slides.first(where: { $0.slideID == slideID })?.partName else {
@@ -183,7 +189,9 @@ public enum PresentationInkWriter {
       + "<p:blipFill><a:blip r:embed=\"\(imageRelationshipID)\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>"
       + "<p:spPr><a:xfrm>\(transform)</a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr></p:pic></mc:Fallback>"
       + "</mc:AlternateContent>"
-    let newSlide = slide.replacingOccurrences(of: spTreeEnd, with: block + spTreeEnd)
+    // Swift-Hinweis: `insertionIndex` ist ein `String.Index`; `insert(contentsOf:at:)` fügt dort Text ein.
+    var newSlide = slide
+    newSlide.insert(contentsOf: block, at: try insertionIndex(in: slide, part: slidePart))
 
     rels = rels.replacingOccurrences(
       of: relsClose,
@@ -215,14 +223,84 @@ public enum PresentationInkWriter {
     var isHighlighter: Bool
   }
 
-  /// cm → ganze InkML-Einheiten (0,01 mm).
-  static func units(_ centimeters: Double) -> Int {
-    Int((centimeters * Double(unitsPerCM)).rounded())
+  /// Größter zulässiger Betrag einer Koordinate oder Breite in cm (100 m). Größere Werte sind kein Folieninhalt;
+  /// die Grenze hält außerdem jede Umrechnung in `Int` und EMU weit im darstellbaren Bereich.
+  static let maxMagnitudeCM = 10_000.0
+  /// Kleinste geschriebene Strichbreite: 0,01 cm (10 Einheiten). Breite 0 wird darauf angehoben.
+  static let minWidthUnits = 10
+
+  /// Prüft alle Striche vor dem Schreiben: endliche Werte im Bereich ±`maxMagnitudeCM`, Breite nicht negativ,
+  /// Farbe `#RRGGBB`. Breite 0 ist erlaubt und wird beim Schreiben auf `minWidthUnits` angehoben.
+  static func validate(_ strokes: [InkStroke]) throws {
+    func usable(_ value: Double) -> Bool { value.isFinite && abs(value) <= maxMagnitudeCM }
+    for stroke in strokes {
+      guard usable(stroke.widthCM), stroke.widthCM >= 0, normalizedColor(stroke.colorHex) != nil,
+        stroke.points.allSatisfy({ usable($0.x) && usable($0.y) && $0.pressure.isFinite })
+      else { throw PresentationInkError.invalidStroke }
+    }
   }
 
-  /// Druck 0…1 → 0…32767, begrenzt.
+  /// Farbe als `#RRGGBB` in Großbuchstaben; `nil`, wenn die Form nicht passt (Groß-/Kleinschreibung egal).
+  static func normalizedColor(_ value: String) -> String? {
+    let hex = value.dropFirst()
+    guard value.hasPrefix("#"), hex.count == 6, hex.allSatisfy(\.isHexDigit) else { return nil }
+    return "#" + hex.uppercased()
+  }
+
+  /// cm → ganze InkML-Einheiten (0,01 mm). Fängt nie ab: nicht endliche Werte werden 0, zu große begrenzt
+  /// (`add` lehnt beides vorher mit `invalidStroke` ab; das hier schützt nur den direkten Aufruf von `inkML`).
+  static func units(_ centimeters: Double) -> Int {
+    // Swift-Hinweis: `Int(_: Double)` bricht das Programm bei NaN, ±∞ oder Überlauf ab – daher vorher begrenzen.
+    guard centimeters.isFinite else { return 0 }
+    let bounded = min(max(centimeters, -maxMagnitudeCM), maxMagnitudeCM)
+    return Int((bounded * Double(unitsPerCM)).rounded())
+  }
+
+  /// Strichbreite in Einheiten, mindestens `minWidthUnits` (auch bei 0, negativ oder nicht endlich).
+  static func widthUnits(_ centimeters: Double) -> Int {
+    max(units(centimeters), minWidthUnits)
+  }
+
+  /// Druck 0…1 → 0…32767, begrenzt; nicht endlich → 0.
   static func pressure(_ value: Double) -> Int {
-    Int((min(max(value, 0), 1) * Double(maxPressure)).rounded())
+    guard value.isFinite else { return 0 }
+    return Int((min(max(value, 0), 1) * Double(maxPressure)).rounded())
+  }
+
+  /// Stelle, an der der Freihand-Block in die Folie kommt: direkt vor dem einzigen `</p:spTree>` – oder, wenn
+  /// `p:spTree` mit einem `p:extLst` endet, davor (Schema CT_GroupShape: Formen…, dann `extLst?`).
+  static func insertionIndex(in slide: String, part: String) throws -> String.Index {
+    guard let end = slide.range(of: "</p:spTree>")?.lowerBound else {
+      throw PresentationInkError.malformedSlide("\(part): </p:spTree> fehlt")
+    }
+    // Leerraum vor dem Ende überspringen.
+    var tail = end
+    while tail > slide.startIndex, slide[slide.index(before: tail)].isWhitespace { tail = slide.index(before: tail) }
+    let head = slide[..<tail]
+    if head.hasSuffix("<p:extLst/>") {
+      return slide.index(tail, offsetBy: -"<p:extLst/>".count)
+    }
+    guard head.hasSuffix("</p:extLst>") else { return end }
+    // Passendes öffnendes `<p:extLst>` rückwärts suchen (verschachtelte zählen mit).
+    var depth = 0
+    var cursor = tail
+    while let open = slide.range(of: "<p:extLst", options: .backwards, range: slide.startIndex..<cursor) {
+      let close = slide.range(of: "</p:extLst>", options: .backwards, range: slide.startIndex..<cursor)
+      // Swift-Hinweis: `if let close, …` entpackt das Optional unter gleichem Namen (Swift 5.7).
+      if let close, close.lowerBound > open.lowerBound {
+        depth += 1
+        cursor = close.lowerBound
+      } else {
+        // `<p:extLst` muss ein Element öffnen, nicht `<p:extLstX` sein.
+        let next = slide[open.upperBound...].first
+        cursor = open.lowerBound
+        guard next == ">" || next == " " || next == "/" else { continue }
+        if next == "/" { continue }  // selbstschließend innerhalb: ändert die Tiefe nicht
+        depth -= 1
+        if depth == 0 { return open.lowerBound }
+      }
+    }
+    throw PresentationInkError.malformedSlide("\(part): p:extLst in p:spTree nicht geschlossen")
   }
 
   /// Ganze 0,01 mm als Dezimalzahl in cm ohne nachgestellte Nullen (5 → „0.005“, 100 → „0.1“, 1000 → „1“).
