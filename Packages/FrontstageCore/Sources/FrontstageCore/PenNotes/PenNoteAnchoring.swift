@@ -74,12 +74,13 @@ public enum PenNoteAnchoring {
   ///
   /// In eine Notizseite mit `slideID` wird nur geschrieben, wenn die Karte sicher ist und die Folie der Seite genau
   /// diese Kennung hat. Sonst bekommt der Strich eine Notizseite ohne Kennung unter dem Index `page` (damit er auch
-  /// ohne Karte auf seiner Seite erscheint). Belegt dort eine Notiz mit `slideID`, zieht sie auf einen freien Index um
-  /// (`relocate`): Ihr Index ist nur Rückfall, gefunden wird sie über die Kennung. Ihre Zeichnung bleibt unverändert.
-  /// Belegt dort eine Notiz ohne Kennung (deren Index ihre Bedeutung ist), weicht der Strich auf einen freien Index aus.
+  /// ohne Karte auf seiner Seite erscheint). Belegt dort eine Notiz mit `slideID`, muss sie umziehen (`relocate` =
+  /// ihr bisheriger Index): Ihr Index ist nur Rückfall, gefunden wird sie über die Kennung. Den Zielindex bestimmt erst
+  /// `PenNoteFile.merged(…moves:)` gegen den Plattenstand. Belegt dort eine Notiz ohne Kennung (deren Index ihre
+  /// Bedeutung ist), weicht der Strich auf einen freien Index aus.
   public static func placement(
     forPage page: Int, assigned: [Int: Int], pages: [PenNotePage], map: PresentationPageMap?
-  ) -> (index: Int, slideID: Int?, relocate: (from: Int, to: Int)?) {
+  ) -> (index: Int, slideID: Int?, relocate: Int?) {
     let sureSlideID = map.flatMap { $0.isReliable ? $0.slide(forPage: page)?.slideID : nil }
     if let index = assigned[page] {
       let note = pages.first { $0.index == index }
@@ -91,7 +92,7 @@ public enum PenNoteAnchoring {
     let free = (used.max() ?? page) + 1
     guard let occupant = pages.first(where: { $0.index == page }) else { return (page, sureSlideID, nil) }
     if occupant.slideID != nil, occupant.slideID != sureSlideID {
-      return (page, sureSlideID, (page, free))
+      return (page, sureSlideID, page)
     }
     return (free, sureSlideID, nil)
   }

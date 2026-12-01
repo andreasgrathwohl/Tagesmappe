@@ -79,13 +79,12 @@ import Testing
     let result = PenNoteAnchoring.resolve([anchored, legacy], map: nil)
     #expect(result.byPage == [0: legacy])
     #expect(result.unplaced == [UnplacedPenNote(page: anchored, reason: .structureUnavailable)])
-    // Ein neuer Strich auf Seite 2 bekommt Index 2 ohne Kennung; die zurückgehaltene Notiz zieht auf Index 3 um.
+    // Ein neuer Strich auf Seite 2 bekommt Index 2 ohne Kennung; die zurückgehaltene Notiz muss umziehen.
     let assigned = result.byPage.mapValues(\.index)
     let placed = PenNoteAnchoring.placement(forPage: 2, assigned: assigned, pages: [legacy, anchored], map: nil)
     #expect(placed.index == 2)
     #expect(placed.slideID == nil)
-    #expect(placed.relocate?.from == 2)
-    #expect(placed.relocate?.to == 3)
+    #expect(placed.relocate == 2)
   }
 
   @Test("Struktur übersteht JSON-Rundreise (Zwischenspeicher der App)")
@@ -128,10 +127,10 @@ import Testing
     #expect(own.index == 2 && own.slideID == 258 && own.relocate == nil)
     let free = PenNoteAnchoring.placement(forPage: 0, assigned: assigned, pages: pages, map: map)
     #expect(free.index == 0 && free.slideID == 300 && free.relocate == nil)
-    // Seite 2 (Folie 257): Index 2 gehört Folie 258 → zieht auf den nächsten freien Index hinter dem höchsten um.
+    // Seite 2 (Folie 257): Index 2 gehört Folie 258 → sie muss umziehen, der Strich bekommt Index 2.
     let taken = PenNoteAnchoring.placement(forPage: 2, assigned: assigned, pages: pages, map: map)
     #expect(taken.index == 2 && taken.slideID == 257)
-    #expect(taken.relocate?.from == 2 && taken.relocate?.to == 8)
+    #expect(taken.relocate == 2)
   }
 
   @Test("Unsichere Karte: nie in eine Notizseite mit Kennung schreiben; Notiz ohne Kennung am Index weiter")
@@ -143,23 +142,73 @@ import Testing
     // Auch wenn eine Zuordnung die Notiz mit Kennung nennt (Abwehr), wird sie nicht beschrieben.
     let placed = PenNoteAnchoring.placement(forPage: 1, assigned: [1: 1], pages: [legacy, anchored], map: unsure)
     #expect(placed.index == 1 && placed.slideID == nil)
-    #expect(placed.relocate?.from == 1 && placed.relocate?.to == 2)
+    #expect(placed.relocate == 1)
     let own = PenNoteAnchoring.placement(forPage: 0, assigned: [0: 0], pages: [legacy, anchored], map: unsure)
     #expect(own.index == 0 && own.slideID == nil && own.relocate == nil)
   }
 
-  @Test("Notizseite umziehen: Index neu, Zeichnung und Kennung bleiben")
-  func movingPageKeepsContent() {
-    let file = PenNoteFile(
+  static func file(_ pages: [PenNotePage]) -> PenNoteFile {
+    PenNoteFile(
       lessonKey: LessonKey(
         date: CalendarDay(year: 2026, month: 12, day: 1), schoolClass: SchoolClass("8b"), subject: Subject("Englisch"),
         ordinal: 1),
-      document: "Unit 2.pptx", device: "test", updatedAt: Date(timeIntervalSince1970: 0),
-      pages: [Self.note(2, slideID: 258), Self.note(0, slideID: nil)])
-    let moved = file.movingPage(from: 2, to: 5)
-    #expect(moved.pages.map(\.index) == [0, 5])
-    #expect(moved.pages.last?.slideID == 258)
-    #expect(moved.pages.last?.drawing == Self.note(2, slideID: 258).drawing)
+      document: "Unit 2.pptx", device: "test", updatedAt: Date(timeIntervalSince1970: 0), pages: pages)
+  }
+
+  /// Seite mit eigener Zeichnung (`mark`), um Stände zu unterscheiden.
+  static func note(_ index: Int, slideID: Int?, mark: UInt8) -> PenNotePage {
+    var page = note(index, slideID: slideID)
+    page.drawing = Data([mark])
+    return page
+  }
+
+  @Test("Umzug beim Schreiben: Stand der Platte zieht um (Änderung eines anderen Geräts bleibt), neue Seite an from")
+  func moveTakesDiskVersion() {
+    let ourCopy = Self.note(1, slideID: 257, mark: 10)
+    let disk = Self.file([Self.note(0, slideID: nil, mark: 1), Self.note(1, slideID: 257, mark: 77)])
+    let local = Self.file([Self.note(0, slideID: nil, mark: 1), Self.note(1, slideID: nil, mark: 20)])
+    let merged = PenNoteFile.merged(
+      local: local, changedPages: [1], onDisk: disk, moves: [PenNotePageMove(from: 1, page: ourCopy)])
+    #expect(merged.pages.map(\.index) == [0, 1, 2])
+    #expect(merged.pages[1].drawing == Data([20]))
+    #expect(merged.pages[1].slideID == nil)
+    #expect(merged.pages[2].slideID == 257)
+    #expect(merged.pages[2].drawing == Data([77]))
+    #expect(PenNotePageMove(from: 1, page: ourCopy).destination(in: merged) == 2)
+  }
+
+  @Test("Umzug: Ziel liegt hinter allen Indizes der Platte, eine dort neu angelegte Seite bleibt")
+  func moveTargetBeyondDiskPages() {
+    let ourCopy = Self.note(1, slideID: 257, mark: 10)
+    // Anderes Gerät hat inzwischen Index 2 und 5 angelegt; lokal wäre 2 der nächste freie gewesen.
+    let disk = Self.file([
+      Self.note(1, slideID: 257, mark: 10), Self.note(2, slideID: 300, mark: 2), Self.note(5, slideID: 301, mark: 5),
+    ])
+    let local = Self.file([Self.note(1, slideID: nil, mark: 20)])
+    let merged = PenNoteFile.merged(
+      local: local, changedPages: [1], onDisk: disk, moves: [PenNotePageMove(from: 1, page: ourCopy)])
+    #expect(merged.pages.map(\.index) == [1, 2, 5, 6])
+    #expect(merged.pages.first { $0.index == 2 }?.drawing == Data([2]))
+    #expect(merged.pages.first { $0.index == 6 }?.slideID == 257)
+  }
+
+  @Test("Umzug: schon von einem anderen Gerät umgezogen → kein Doppel; im Speicher geändert → unser Stand")
+  func moveAlreadyDoneElsewhereOrEdited() {
+    let ourCopy = Self.note(1, slideID: 257, mark: 10)
+    let disk = Self.file([Self.note(1, slideID: nil, mark: 30), Self.note(4, slideID: 257, mark: 10)])
+    let local = Self.file([Self.note(1, slideID: nil, mark: 20)])
+    let merged = PenNoteFile.merged(
+      local: local, changedPages: [1], onDisk: disk, moves: [PenNotePageMove(from: 1, page: ourCopy)])
+    #expect(merged.pages.map(\.index) == [1, 4])
+    #expect(PenNotePageMove(from: 1, page: ourCopy).destination(in: merged) == 4)
+
+    var edited = PenNotePageMove(from: 1, page: Self.note(1, slideID: 258, mark: 99), isEdited: true)
+    edited.isEdited = true
+    let diskWithOld = Self.file([Self.note(1, slideID: 258, mark: 40)])
+    let mergedEdited = PenNoteFile.merged(
+      local: Self.file([Self.note(1, slideID: nil, mark: 20)]), changedPages: [1], onDisk: diskWithOld,
+      moves: [edited])
+    #expect(mergedEdited.pages.first { $0.slideID == 258 }?.drawing == Data([99]))
   }
 
   @Test("Seite mit Folienkennung schreiben; ohne Kennung bleibt die vorhandene")

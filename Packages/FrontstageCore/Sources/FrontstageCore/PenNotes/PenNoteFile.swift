@@ -79,27 +79,40 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
     return result
   }
 
-  /// Notizseite unter neuem Index (Zeichnung, Größe und Kennung unverändert); ohne Seite `from` unverändert.
-  public func movingPage(from: Int, to: Int) -> PenNoteFile {
+  /// Ohne die Seite `index` (z. B. bevor ihr Index an eine neue Notizseite geht, während sie umzieht).
+  public func removingPage(at index: Int) -> PenNoteFile {
     var result = self
-    result.pages = Self.normalized(
-      pages.map { page in
-        var moved = page
-        if page.index == from { moved.index = to }
-        return moved
-      })
+    result.pages = pages.filter { $0.index != index }
     return result
   }
 
   /// Vor dem Schreiben: Seiten aus `changedPages` kommen aus `local`, alle anderen von der Platte –
   /// was ein anderes Gerät geschrieben hat, bleibt erhalten (Entscheidung 3). Seiten nur in `local`
   /// (weder geändert noch auf der Platte) bleiben. Kopf (`updatedAt`, `device`) von `local`.
-  public static func merged(local: PenNoteFile, changedPages: Set<Int>, onDisk: PenNoteFile?) -> PenNoteFile {
-    guard let onDisk else { return local }
+  ///
+  /// `moves` (FR-6.5): Umzüge von Notizseiten mit Folienkennung, deren Index eine neue Notizseite bekommt. Erst hier,
+  /// gegen den gerade gelesenen Plattenstand: Steht die Seite noch auf der Platte, zieht **deren** Stand um (eine
+  /// Änderung eines anderen Geräts bleibt), sonst der aus dem Speicher; im Speicher geänderte (`isEdited`) ziehen mit
+  /// ihrem Stand um. Ziel ist der nächste Index hinter allen Indizes von Platte und Speicher. Hat ein anderes Gerät die
+  /// Seite schon umziehen lassen (auf der Platte unter anderem Index), bleibt sie dort.
+  public static func merged(
+    local: PenNoteFile, changedPages: Set<Int>, onDisk: PenNoteFile?, moves: [PenNotePageMove] = []
+  ) -> PenNoteFile {
+    let disk = onDisk?.pages ?? []
     var byIndex: [Int: PenNotePage] = [:]
-    for page in onDisk.pages { byIndex[page.index] = page }
+    for page in disk { byIndex[page.index] = page }
     for page in local.pages where changedPages.contains(page.index) || byIndex[page.index] == nil {
       byIndex[page.index] = page
+    }
+    for move in moves {
+      let atFrom = disk.first { $0.index == move.from }
+      let stillThere = atFrom != nil && atFrom?.slideID == move.page.slideID
+      let movedElsewhere = disk.contains { $0.slideID == move.page.slideID && $0.index != move.from }
+      if !stillThere, !move.isEdited, movedElsewhere { continue }
+      var source = move.page
+      if stillThere, !move.isEdited, let atFrom { source = atFrom }
+      source.index = (byIndex.keys.max() ?? move.from) + 1
+      byIndex[source.index] = source
     }
     var result = local
     result.pages = byIndex.values.sorted { $0.index < $1.index }
