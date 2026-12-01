@@ -1,5 +1,11 @@
 import Foundation
 
+// Swift-Hinweis: Auf Linux und Windows liegt `XMLParser` in einem eigenen Modul; auf Apple-Plattformen
+// steckt er in Foundation.
+#if canImport(FoundationXML)
+  import FoundationXML
+#endif
+
 /// Foliengröße in EMU (English Metric Units, 914400 je Zoll).
 public struct SlideSize: Hashable, Sendable {
   public let width: Int
