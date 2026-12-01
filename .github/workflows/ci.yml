@@ -57,10 +57,9 @@ jobs:
           xcrun simctl install "$UDID" DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
           for MODE in light dark; do
             xcrun simctl ui "$UDID" appearance "$MODE"
-            xcrun simctl launch "$UDID" com.example.frontstage
-            sleep 6
-            xcrun simctl openurl "$UDID" frontstage://worktime
-            sleep 4
+            # Startargument öffnet direkt die Arbeitszeit (nur Debug-Bau, RootView); openurl fragte im Simulator nach.
+            xcrun simctl launch "$UDID" com.example.frontstage -FrontstageInitialSection workTime
+            sleep 8
             xcrun simctl io "$UDID" screenshot "Screenshots/worktime-$MODE.png"
             xcrun simctl terminate "$UDID" com.example.frontstage || true
           done
