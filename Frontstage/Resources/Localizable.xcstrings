@@ -121,6 +121,116 @@
         }
       }
     },
+    "viewer.inkCommit.renditionPending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die übernommenen Striche stehen in der Präsentation. Die neue Fassung lädt beim nächsten Öffnen."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.reason.noStrokesOnSlide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Striche auf dieser Folie"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.reason.noStrokes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Striche zum Übernehmen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.reason.slidesUnclear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folien und Seiten passen nicht sicher zusammen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.reason.notesNotWritable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen gerade nicht änderbar"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.reason.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diese Präsentation nicht möglich"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.done.dismissHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließt die Meldung."
+          }
+        }
+      }
+    },
+    "viewer.speakerNotes.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Folie hat keine Sprechernotizen"
+          }
+        }
+      }
+    },
+    "viewer.speakerNotes.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Sprechernotizen auf dieser Folie"
+          }
+        }
+      }
+    },
+    "viewer.speakerNotes.hide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechernotizen ausblenden"
+          }
+        }
+      }
+    },
+    "viewer.notesMenu.hint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche in die Präsentation übernehmen, Sprechernotizen zeigen"
+          }
+        }
+      }
+    },
     "viewer.addSolution" : {
       "localizations" : {
         "de" : {
@@ -156,7 +266,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ausblenden"
+            "value" : "Lösung ausblenden"
           }
         }
       }
@@ -3853,7 +3963,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Folien übernehmen"
+            "value" : "Alle Folien übernehmen …"
           }
         }
       }
@@ -3933,7 +4043,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Folien übernehmen?"
+            "value" : "Striche aller Folien in die Präsentation übernehmen?"
           }
         }
       }
@@ -3953,7 +4063,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Folie übernehmen?"
+            "value" : "Striche dieser Folie in die Präsentation übernehmen?"
           }
         }
       }
@@ -4073,7 +4183,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Folie in die Präsentation übernehmen"
+            "value" : "Diese Folie in die Präsentation übernehmen …"
           }
         }
       }

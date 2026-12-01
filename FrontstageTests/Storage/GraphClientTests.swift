@@ -130,6 +130,60 @@ import Testing
     #expect(put.value(forHTTPHeaderField: "Content-Range") == "bytes 0-999/1000")
   }
 
+  /// Sitzungsantwort der Upload-Attrappe.
+  private static let uploadSessionJSON =
+    #"{"uploadUrl":"https://example.com/up/session-2","expirationDateTime":"2026-12-01T10:00:00Z"}"#
+
+  @Test("Hochladen über 10 MiB: mehrere PUTs mit fortlaufendem Content-Range, Zwischenteile 202, letzter 201")
+  func replaceContentUploadsSeveralChunks() async throws {
+    let chunk = GraphClient.uploadChunkSize
+    let total = 2 * chunk + 1000
+    let server = StubURLProtocol.Server { request in
+      if request.httpMethod == "POST" { return (200, Self.uploadSessionJSON) }
+      let isLast = request.value(forHTTPHeaderField: "Content-Range")?.hasPrefix("bytes \(2 * chunk)-") == true
+      return isLast ? (201, #"{"id":"01ABC"}"#) : (202, #"{"nextExpectedRanges":[]}"#)
+    }
+    let client = GraphClient(tokens: FakeTokens(), session: server.session)
+
+    try await client.replaceContent(Data(repeating: 7, count: total), driveID: "b!x", itemID: "01ABC", ifMatch: "e")
+
+    let puts = server.requests.filter { $0.httpMethod == "PUT" }
+    #expect(
+      puts.map { $0.value(forHTTPHeaderField: "Content-Range") } == [
+        "bytes 0-\(chunk - 1)/\(total)",
+        "bytes \(chunk)-\(2 * chunk - 1)/\(total)",
+        "bytes \(2 * chunk)-\(total - 1)/\(total)",
+      ])
+    #expect(puts.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == nil })
+    #expect(!server.requests.contains { $0.httpMethod == "DELETE" })
+  }
+
+  @Test("Hochladen: Fehler mitten im Hochladen → Sitzung per DELETE verworfen, Fehler geworfen")
+  func replaceContentCancelsSessionOnFailure() async throws {
+    let chunk = GraphClient.uploadChunkSize
+    let total = 2 * chunk + 1000
+    let server = StubURLProtocol.Server { request in
+      switch request.httpMethod {
+      case "POST": return (200, Self.uploadSessionJSON)
+      case "DELETE": return (204, "")
+      default:
+        let isFirst = request.value(forHTTPHeaderField: "Content-Range")?.hasPrefix("bytes 0-") == true
+        return isFirst ? (202, #"{"nextExpectedRanges":[]}"#) : (500, #"{"error":{"code":"generalException"}}"#)
+      }
+    }
+    let client = GraphClient(tokens: FakeTokens(), session: server.session)
+
+    await #expect(throws: GraphError.httpStatus(500)) {
+      try await client.replaceContent(Data(repeating: 7, count: total), driveID: "b!x", itemID: "01ABC", ifMatch: "e")
+    }
+
+    let requests = server.requests
+    #expect(requests.map(\.httpMethod) == ["POST", "PUT", "PUT", "DELETE"])
+    let delete = try #require(requests.last)
+    #expect(delete.url?.absoluteString == "https://example.com/up/session-2")
+    #expect(delete.value(forHTTPHeaderField: "Authorization") == nil)
+  }
+
   @Test("Hochladen: 412 bei der Sitzung wird geworfen, nichts hochgeladen")
   func replaceContentThrowsPreconditionFailed() async throws {
     let server = StubURLProtocol.Server { _ in (412, #"{"error":{"code":"resourceModified"}}"#) }

@@ -57,12 +57,15 @@ enum InkCommitScope: Equatable, Sendable {
   /// Zählt, wie oft die Notizen von außen ersetzt wurden (Übernehmen, neue Fassung): Die Zeichenflächen laden dann
   /// ihre Zeichnung neu.
   private(set) var drawingsRevision = 0
+  /// Übernommen, aber die neue Fassung ließ sich nicht laden (Final Review I-2): Die übernommenen Striche sind in die
+  /// gezeigte Fassung eingezeichnet; die Anzeige sagt das in einer ruhigen Zeile (UI-13).
+  private(set) var committedInkAwaitsRendition = false
 
   /// Die Anzeige zeigt eine Präsentation über ihre Folien-Fassung.
   var isPresentation: Bool { presentationSource != nil }
   /// Folie der aktuellen Seite; `nil` ohne Präsentation oder bei unsicherer Zuordnung.
   var currentSlide: PresentationSlide? { presentation?.map.slide(forPage: pageIndex) }
-  /// Sprechernotiz der aktuellen Folie (FR-6.7); `nil`, wenn sie keine hat (dann gibt es keinen Knopf).
+  /// Sprechernotiz der aktuellen Folie (FR-6.7); `nil`, wenn sie keine hat (Knopf gesperrt, Spalte mit Leerzustand).
   var currentSpeakerNote: String? {
     guard let note = currentSlide?.speakerNote?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty
     else { return nil }
@@ -106,6 +109,12 @@ enum InkCommitScope: Equatable, Sendable {
   @ObservationIgnored private var isClosed = false
   /// Das laufende Laden; `close()` bricht es kooperativ ab.
   @ObservationIgnored private var loadTask: Task<Void, Never>?
+  /// Übernommene Striche je Seite, solange die neue Fassung lädt (Final Review I-2): Sie haben die Stunde schon
+  /// verlassen, Zeichenflächen und Zweitbildschirm zeigen sie bis zum Wechsel weiter. Zeichnen ist so lange gesperrt
+  /// (`isCommittingInk`), damit sie nicht zurück in die Notiz-Datei geraten.
+  @ObservationIgnored private var committedOverlay: [Int: PKDrawing] = [:]
+  /// Die gezeigte Fassung ohne eingezeichnete übernommene Striche – Grundlage des Notiz-PDFs; `nil` = `document`.
+  @ObservationIgnored private var documentWithoutCommittedInk: PDFDocument?
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "ViewerModel")
 
@@ -292,7 +301,7 @@ enum InkCommitScope: Equatable, Sendable {
 
   /// Die Zeichnung einer Seite in Seitenkoordinaten, auch noch nicht geschriebene; `nil` ohne Notiz.
   func drawing(forPage pageIndex: Int) -> PKDrawing? {
-    notes.currentNotes()[pageIndex]?.drawing
+    notes.currentNotes()[pageIndex]?.drawing ?? committedOverlay[pageIndex]
   }
 
   /// Eine Zeichnung (Seitenkoordinaten) hat sich geändert.
@@ -324,12 +333,11 @@ enum InkCommitScope: Equatable, Sendable {
     // Nie aus einem unsicheren Stand übernehmen: welche Striche zu welcher Folie gehören, wäre geraten.
     guard presentation.map.isReliable else { return .slidesUnclear }
     guard notes.displayLocation == .besideDocument else { return .notesNotWritable }
-    let current = notes.currentNotes()
     let pages = scope == .currentSlide ? [pageIndex] : Array(0..<document.pageCount)
-    let hasStrokes = pages.contains { page in
-      presentation.map.slide(forPage: page) != nil && current[page]?.drawing.strokes.isEmpty == false
-    }
-    return hasStrokes ? nil : .noStrokes
+    // Nur Striche, die beim Übernehmen mitgingen: Notizseiten mit Folienkennung (T5-2). Ältere Notizen ohne Kennung
+    // hängen an der Seitenzahl und bleiben in der Stunde.
+    let shown = pages.filter { presentation.map.slide(forPage: $0) != nil }
+    return notes.hasCommittableStrokes(onPages: shown) ? nil : .noStrokes
   }
 
   /// Schreibt die Striche der Stunde als PowerPoint-Freihand in die Präsentation (FR-6.6): zuerst alles Ausstehende
@@ -362,25 +370,33 @@ enum InkCommitScope: Equatable, Sendable {
     guard result == .committed else { return result }
     let committedIDs = Set(inks.map(\.slideID))
     let committedPages = pages.filter { page in page.slideID.map { committedIDs.contains($0) } == true }
+    let before = notes.currentNotes()
     var outcome = InkCommitResult.committed
     do {
       try await notes.removeCommitted(committedPages)
+      // Eine Seite blieb, weil ein anderes Gerät sie inzwischen geändert hat: melden statt still doppelt lassen.
+      if !notes.pagesAnchored(to: committedIDs).isEmpty { outcome = .committedNotesKept }
     } catch {
       // Die Striche stehen jetzt in der Präsentation und weiter in der Stunde: melden statt still doppelt lassen.
       Self.logger.error("Übernommene Striche konnten nicht aus der Notiz-Datei entfernt werden")
       outcome = .committedNotesKept
     }
     guard !isClosed else { return outcome }
-    // Zeichenflächen und Zweitbildschirm sofort auf den neuen Stand, dann die neue Fassung (mit der Freihand) holen.
-    let current = notes.currentNotes()
-    for page in 0..<document.pageCount {
-      guard let slide = presentation.map.slide(forPage: page), committedIDs.contains(slide.slideID) else { continue }
-      secondScreen.updateDrawing(current[page]?.drawing ?? PKDrawing(), pageIndex: page)
+    // Bis die neue Fassung (mit der Freihand) da ist, bleiben die übernommenen Striche zu sehen – auf den
+    // Zeichenflächen über `drawing(forPage:)`, am Zweitbildschirm unverändert. Gewechselt wird in einem Schritt.
+    let after = notes.currentNotes()
+    var overlay: [Int: PKDrawing] = [:]
+    for page in 0..<document.pageCount where after[page] == nil {
+      guard let slide = presentation.map.slide(forPage: page), committedIDs.contains(slide.slideID),
+        let drawing = before[page]?.drawing
+      else { continue }
+      overlay[page] = drawing
     }
-    fitByPage = Self.fits(current, in: document)
+    committedOverlay = overlay
     notesRevision += 1
-    drawingsRevision += 1
-    await refreshPresentation()
+    if await refreshPresentation() { return outcome }
+    guard !isClosed else { return outcome }
+    showCommittedInkInRendition()
     return outcome
   }
 
@@ -418,14 +434,18 @@ enum InkCommitScope: Equatable, Sendable {
   }
 
   /// Nach dem Übernehmen: die neue Fassung holen (sie enthält jetzt die Freihand) und die Notizen dazu neu laden.
-  /// Gelingt das nicht, bleibt die bisherige Fassung stehen – kein Rückfall auf PowerPoint mitten im Unterricht.
-  private func refreshPresentation() async {
+  /// Zeichenflächen und Zweitbildschirm wechseln in einem Schritt. `false`, wenn das nicht gelang – dann bleibt die
+  /// bisherige Fassung stehen, kein Rückfall auf PowerPoint mitten im Unterricht.
+  private func refreshPresentation() async -> Bool {
     guard let presentationSource, !isClosed,
       let shown = await loadPresentation(from: presentationSource, reportsUnavailable: false), !isClosed
-    else { return }
+    else { return false }
     notes.anchorToSlides(shown.slides?.map)
     let stored = await notes.loadAll()
-    guard !isClosed else { return }
+    guard !isClosed else { return false }
+    committedOverlay = [:]
+    documentWithoutCommittedInk = nil
+    committedInkAwaitsRendition = false
     document = shown.document
     documentData = shown.data
     presentation = shown.slides
@@ -437,6 +457,42 @@ enum InkCommitScope: Equatable, Sendable {
         MaterialPresentation(
           linkID: linkID, documentData: shown.data, kind: .pdf, pageIndex: pageIndex, visibleRect: nil,
           drawings: stored.mapValues(\.drawing)))
+    }
+    notesRevision += 1
+    drawingsRevision += 1
+    return true
+  }
+
+  /// Die neue Fassung ließ sich nicht laden (Final Review I-2): Die übernommenen Striche werden in die gezeigte Fassung
+  /// eingezeichnet (als PDF-Anmerkungen wie im Notiz-PDF), an Tablet und Zweitbildschirm. So bleiben sie sichtbar,
+  /// gehören aber nicht mehr zur Zeichenfläche – sonst schriebe der nächste Strich auf der Seite sie zurück in die
+  /// Notiz-Datei, und ein zweites Übernehmen verdoppelte sie. Gelingt das Einzeichnen nicht, verschwinden sie aus der
+  /// Anzeige; die ruhige Zeile sagt in beiden Fällen, dass sie in der Präsentation stehen.
+  private func showCommittedInkInRendition() {
+    let overlay = committedOverlay
+    committedOverlay = [:]
+    committedInkAwaitsRendition = true
+    let current = notes.currentNotes()
+    let inkNotes = overlay.mapValues { StoredPenNote(drawing: $0, savedSize: nil, updatedAt: .now) }
+    if let document, !inkNotes.isEmpty,
+      let data = PenNotePDFWriter.makePDF(document: document, notes: inkNotes),
+      let withInk = PDFDocument(data: data), withInk.pageCount == document.pageCount
+    {
+      documentWithoutCommittedInk = documentWithoutCommittedInk ?? document
+      self.document = withInk
+      documentData = data
+      fitByPage = Self.fits(current, in: withInk)
+      if presentsOnSecondScreen {
+        secondScreen.replaceMaterial(
+          MaterialPresentation(
+            linkID: linkID, documentData: data, kind: .pdf, pageIndex: pageIndex, visibleRect: nil,
+            drawings: current.mapValues(\.drawing)))
+      }
+    } else {
+      for page in overlay.keys {
+        secondScreen.updateDrawing(current[page]?.drawing ?? PKDrawing(), pageIndex: page)
+      }
+      if let document { fitByPage = Self.fits(current, in: document) }
     }
     notesRevision += 1
     drawingsRevision += 1
@@ -463,7 +519,9 @@ enum InkCommitScope: Equatable, Sendable {
   /// vorhandener Striche fehlt (ADR-0011, Entscheidung 5). Ohne Striche wird es entfernt. Fehler werden nur
   /// protokolliert: Maßgeblich ist die Notiz-Datei.
   private func writeNotesPDFIfNeeded() async {
-    guard notes.location == .besideDocument, let document, let key = LessonKey(storageText: lessonKeyText)
+    // Grundlage ist die Fassung ohne eingezeichnete übernommene Striche: Die gehören nicht mehr zur Stunde.
+    guard notes.location == .besideDocument, let document = documentWithoutCommittedInk ?? self.document,
+      let key = LessonKey(storageText: lessonKeyText)
     else { return }
     let current = notes.currentNotes()
     let hasStrokes = current.values.contains { !$0.drawing.strokes.isEmpty }

@@ -13,13 +13,18 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
   private(set) var fileFailing = false
   private(set) var renditionCalls = 0
   private(set) var fileCalls = 0
+  private(set) var eTagCalls = 0
+  /// Je Laden der Präsentation der nächste eTag (Speichern am Mac während des Ladens); leer = unverändert.
+  private var eTagsAfterFile: [String] = []
 
+  func setETagsAfterFile(_ values: [String]) { eTagsAfterFile = values }
   func setETag(_ value: String?) { eTag = value }
   func setPDF(_ value: Data) { pdf = value }
   func setFailing(_ value: Bool) { failing = value }
   func setFileFailing(_ value: Bool) { fileFailing = value }
 
   func itemETag(driveID: String, itemID: String) async throws -> String? {
+    eTagCalls += 1
     if failing { throw URLError(.notConnectedToInternet) }
     return eTag
   }
@@ -33,6 +38,7 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
   func presentationFile(driveID: String, itemID: String) async throws -> Data {
     fileCalls += 1
     if failing || fileFailing { throw GraphError.httpStatus(503) }
+    if !eTagsAfterFile.isEmpty { eTag = eTagsAfterFile.removeFirst() }
     return Data("PK".utf8)
   }
 }
@@ -176,6 +182,66 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
     #expect(await service.rendition(for: Self.presentation()) == .fresh(url, structure: Self.structure))
     #expect(await graph.renditionCalls == 1)
     #expect(store.entry(for: OneDriveIdentifiers(driveID: "b!drive", itemID: "01ITEM"))?.structure == Self.structure)
+  }
+
+  @Test("Datei ändert sich während des Ladens: einmal neu geholt, dann mit Struktur des neuen Stands")
+  func changeDuringLoadRefetchesOnce() async throws {
+    let graph = FakeRenditionGraph()
+    await graph.setETagsAfterFile(["\"{A1},2\""])
+    let (service, store) = try make(graph, RenditionConditions())
+
+    let result = await service.rendition(for: Self.presentation())
+
+    guard case .fresh(_, let structure) = result else {
+      Issue.record("erwartet .fresh, bekam \(result)")
+      return
+    }
+    #expect(structure == Self.structure)
+    #expect(await graph.renditionCalls == 2)
+    #expect(await graph.fileCalls == 2)
+    let entry = store.entry(for: OneDriveIdentifiers(driveID: "b!drive", itemID: "01ITEM"))
+    #expect(entry?.eTag == "\"{A1},2\"")
+    #expect(entry?.structure == Self.structure)
+  }
+
+  @Test("Datei ändert sich auch beim zweiten Versuch: Fassung ohne Struktur, keine Struktur unter falschem eTag")
+  func repeatedChangeKeepsRenditionWithoutStructure() async throws {
+    let graph = FakeRenditionGraph()
+    await graph.setETagsAfterFile(["\"{A1},2\"", "\"{A1},3\""])
+    let (service, store) = try make(graph, RenditionConditions())
+
+    let result = await service.rendition(for: Self.presentation())
+
+    guard case .fresh(_, nil) = result else {
+      Issue.record("erwartet .fresh ohne Struktur, bekam \(result)")
+      return
+    }
+    #expect(await graph.renditionCalls == 2)
+    let entry = store.entry(for: OneDriveIdentifiers(driveID: "b!drive", itemID: "01ITEM"))
+    #expect(entry?.eTag == "\"{A1},2\"")
+    #expect(entry?.structure == nil)
+  }
+
+  @Test("Struktur nachholen, Datei ändert sich dabei: alte Fassung verworfen, neuer Stand geholt")
+  func backfillWithChangeFetchesNewState() async throws {
+    let graph = FakeRenditionGraph()
+    await graph.setFileFailing(true)
+    let (service, store) = try make(graph, RenditionConditions())
+    _ = await service.rendition(for: Self.presentation())
+    await graph.setFileFailing(false)
+    await graph.setETagsAfterFile(["\"{A1},2\""])
+
+    let result = await service.rendition(for: Self.presentation())
+
+    guard case .fresh(_, let structure) = result else {
+      Issue.record("erwartet .fresh, bekam \(result)")
+      return
+    }
+    #expect(structure == Self.structure)
+    #expect(await graph.renditionCalls == 2)
+    let entry = store.entry(for: OneDriveIdentifiers(driveID: "b!drive", itemID: "01ITEM"))
+    #expect(entry?.eTag == "\"{A1},2\"")
+    #expect(entry?.structure == Self.structure)
   }
 
   @Test("Antwort ohne PDF-Kopf wird nie gespeichert")

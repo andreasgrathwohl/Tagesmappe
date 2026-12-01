@@ -146,11 +146,16 @@ struct MaterialTile: View {
   private var accessibilityValue: String {
     var parts: [String] = []
     if isShown { parts.append(String(localized: "dayView.onSmartboard.accessibility")) }
-    if row.item.solution != nil { parts.append(String(localized: "solution.withSolution")) }
-    if isLoading {
-      parts.append(String(localized: "dayView.loading"))
-    } else if row.availability.isUnavailable {
-      parts.append(String(localized: "dayView.statement.materialUnavailable"))
+    if isLoading || row.availability.isUnavailable {
+      if row.item.solution != nil { parts.append(String(localized: "solution.withSolution")) }
+      if isLoading {
+        parts.append(String(localized: "dayView.loading"))
+      } else {
+        parts.append(String(localized: "dayView.statement.materialUnavailable"))
+      }
+    } else {
+      // Der Fuß der Kachel, wie er sichtbar ist (Dateityp, „mit Lösung“, „Präsentation · in der App“; HIG-Review M-8).
+      parts.append(footerLabel)
     }
     return parts.joined(separator: ", ")
   }

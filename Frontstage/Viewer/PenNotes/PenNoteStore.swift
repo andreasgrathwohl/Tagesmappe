@@ -333,6 +333,20 @@ struct StoredPenNote {
     }
   }
 
+  /// Hat eine dieser angezeigten Seiten Striche, die beim Übernehmen mitgingen (T5-2)? Das sind Notizseiten mit
+  /// Folienkennung und noch nicht geschriebene Seiten – die bekommen bei sicherer Karte beim Schreiben die Kennung
+  /// ihrer Folie (`PenNoteAnchoring.placement`). Ältere Notizseiten ohne Kennung zählen nicht: Übernehmen ließe sie
+  /// liegen.
+  func hasCommittableStrokes(onPages shownPages: [Int]) -> Bool {
+    guard anchorsToSlides, let pageMap, pageMap.isReliable, location == .besideDocument else { return false }
+    return shownPages.contains { page in
+      guard current[page]?.drawing.strokes.isEmpty == false else { return false }
+      if pending[page] != nil { return true }
+      guard let fileIndex = fileIndexByPage[page] else { return false }
+      return lastFile?.pages.first { $0.index == fileIndex }?.slideID != nil
+    }
+  }
+
   /// Nach dem Übernehmen: entfernt genau diese Seiten aus der Notiz-Datei – gegen den beim Schreiben gelesenen
   /// Plattenstand, andere Seiten und Änderungen anderer Geräte bleiben (`PenNoteFile.removingCommitted`) – und aus
   /// dem Speicher. Wirft `PenNoteWriteError`.

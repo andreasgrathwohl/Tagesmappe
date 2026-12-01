@@ -31,7 +31,8 @@ import Testing
 
   /// Anzeige einer erfundenen Präsentation „Unit 2.pptx“ mit Notizseiten (Index, Folienkennung).
   static func make(
-    rendition: RenditionResult, notes: [(index: Int, slideID: Int?)] = [], inkCommits: (any InkCommitting)? = nil
+    rendition: RenditionResult, notes: [(index: Int, slideID: Int?)] = [], inkCommits: (any InkCommitting)? = nil,
+    renditions: (any PresentationRenditionProviding)? = nil
   ) async throws -> (ViewerModel, InMemoryPenNoteFiles, SecondScreenState, MaterialLinkRecord) {
     let store = try makeStore()
     let link = try store.assign(TestFiles.reference("Unit 2.pptx"), to: TestKeys.tue8bEnglish)
@@ -53,7 +54,7 @@ import Testing
       link: link, notes: penNotes, fileReader: StubReader(data: Data(), error: StubError.unresolvable), files: files,
       secondScreen: screen,
       presentation: PresentationViewerSource(
-        renditions: FixedRenditions(rendition), inkCommits: inkCommits))
+        renditions: renditions ?? FixedRenditions(rendition), inkCommits: inkCommits))
     return (model, files, screen, link)
   }
 

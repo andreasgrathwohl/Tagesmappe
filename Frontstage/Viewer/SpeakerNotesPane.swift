@@ -6,8 +6,8 @@ import SwiftUI
 /// Zweitbildschirm (der bekommt nur die Folien) und zeigt bei erkannter Spiegelung statt des Texts eine ruhige Aussage
 /// mit „Trotzdem zeigen“ – dieselbe Regel und derselbe Schalter wie bei der Lösung (`SolutionVisibility`).
 struct SpeakerNotesPane: View {
-  /// Text der Sprechernotiz, nicht leer.
-  let note: String
+  /// Text der Sprechernotiz; `nil` = die Folie hat keine (die Spalte bleibt stehen und sagt das, HIG-Review I-1).
+  let note: String?
   /// `nil` = Aufnahmezustand noch unbekannt.
   let isMirrored: Bool?
   let hide: () -> Void
@@ -34,12 +34,14 @@ struct SpeakerNotesPane: View {
       Text("viewer.speakerNotes").font(.headline)
       Spacer(minLength: 8)
       // Symbolknopf mit 44-pt-Trefferfläche wie in der Lösungsspalte (Q-48).
+      // Eigener Name, damit VoiceOver ihn vom „Lösung ausblenden“ daneben unterscheidet (HIG-Review I-5).
       Button(action: hide) {
-        Label("solution.hide", systemImage: "eye.slash")
+        Label("viewer.speakerNotes.hide", systemImage: "eye.slash")
           .labelStyle(.iconOnly)
           .frame(minWidth: 44, minHeight: 44)
           .contentShape(Rectangle())
       }
+      .help("viewer.speakerNotes.hide")
     }
     .padding(.horizontal)
     .frame(minHeight: 44)
@@ -48,6 +50,9 @@ struct SpeakerNotesPane: View {
   @ViewBuilder private var content: some View {
     if isMirrored == nil {
       ProgressView()
+    } else if note == nil {
+      // Leer ist eine Aussage, keine Abwesenheit (DESIGN.md „Wiederkehrende Fallen“); nichts zu verbergen.
+      ContentUnavailableView("viewer.speakerNotes.empty", systemImage: "note.text")
     } else if !isVisible {
       ContentUnavailableView {
         Label("solution.mirrored.title", systemImage: "rectangle.on.rectangle.slash")
@@ -56,7 +61,7 @@ struct SpeakerNotesPane: View {
       } actions: {
         Button("solution.mirrored.showAnyway") { visibility.overrideMirroring = true }
       }
-    } else {
+    } else if let note {
       ScrollView {
         // Swift-Hinweis: `Text(verbatim:)` zeigt den Text der Folie unverändert; `Text("…")` würde ihn als
         // Übersetzungsschlüssel und Markdown deuten.

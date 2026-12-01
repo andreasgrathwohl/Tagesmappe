@@ -143,35 +143,99 @@ extension GraphClient: PresentationRenditionFetching {}
       Self.logger.error("eTag der Präsentation nicht abrufbar")
       return Self.fallback(cached, otherwise: .failed)
     }
+    var renditionETag = eTag
     if let cached, cached.eTag == eTag {
       // Fehlte die Struktur beim letzten Holen, jetzt nachholen (derselbe Stand, gleicher eTag).
       guard cached.structure == nil, let structure = await loadStructure(ids) else {
         return .fresh(cached.url, structure: cached.structure)
       }
-      let updated = (try? store.saveStructure(structure, to: cached, for: ids)) ?? cached
-      return .fresh(cached.url, structure: updated.structure ?? structure)
+      // Struktur nur übernehmen, wenn die Datei während des Ladens unverändert blieb (Final Review I-1).
+      switch await recheck(ids, against: eTag) {
+      case .same:
+        let updated = (try? store.saveStructure(structure, to: cached, for: ids)) ?? cached
+        return .fresh(cached.url, structure: updated.structure ?? structure)
+      case .unknown:
+        return .fresh(cached.url, structure: nil)
+      case .changed(let newer):
+        // Die gespeicherte Fassung ist überholt: Fassung und Struktur des neuen Stands holen.
+        renditionETag = newer
+      }
     }
+    return await fetchRendition(ids, eTag: renditionETag, cached: cached)
+  }
 
-    do {
-      let data = try await source.pdfRendition(driveID: ids.driveID, itemID: ids.itemID)
+  /// Holt PDF und Struktur. Ändert sich die Datei währenddessen (anderer eTag danach), passen beide womöglich nicht
+  /// zusammen: dann genau ein zweiter Versuch; ändert sie sich wieder, gilt die Fassung **ohne** Struktur – Notizen
+  /// mit Folienkennung warten (`structureUnavailable`), Übernehmen ist gesperrt, nichts hängt an der falschen Folie
+  /// (Final Review I-1). Eine Struktur wird nie unter einem eTag gespeichert, der nicht zu ihr passt.
+  private func fetchRendition(
+    _ ids: OneDriveIdentifiers, eTag initialETag: String, cached: PresentationRenditionStore.Entry?
+  ) async -> RenditionResult {
+    var eTag = initialETag
+    for attempt in 0..<2 {
+      let data: Data
+      do {
+        data = try await source.pdfRendition(driveID: ids.driveID, itemID: ids.itemID)
+      } catch {
+        Self.logger.error("Fassung der Präsentation nicht abrufbar")
+        return Self.fallback(cached, otherwise: .failed)
+      }
       // Ein Rumpf ohne PDF-Kopf (z. B. eine Fehlerseite) wird nie als Fassung gespeichert.
       guard data.starts(with: Data("%PDF".utf8)) else {
         Self.logger.error("Fassung ist kein PDF")
         return Self.fallback(cached, otherwise: .failed)
       }
       // Struktur aus demselben Stand; scheitert sie, gilt die Fassung trotzdem (Notizen mit Kennung warten dann).
-      let structure = await loadStructure(ids)
-      let cache = store
-      let fetchedAt = now()
+      var structure = await loadStructure(ids)
+      if structure != nil {
+        switch await recheck(ids, against: eTag) {
+        case .same:
+          break
+        case .changed(let newer) where attempt == 0:
+          Self.logger.notice("Präsentation während des Ladens geändert, zweiter Versuch")
+          eTag = newer
+          continue
+        case .changed, .unknown:
+          Self.logger.notice("Präsentation während des Ladens geändert, Fassung ohne Struktur")
+          structure = nil
+        }
+      }
+      return await save(data, eTag: eTag, structure: structure, ids: ids, cached: cached)
+    }
+    // Swift-Hinweis: Die Schleife endet immer über `return` oder `continue` im ersten Durchgang; der Compiler
+    // verlangt trotzdem einen Abschluss danach.
+    return Self.fallback(cached, otherwise: .failed)
+  }
+
+  private func save(
+    _ data: Data, eTag: String, structure: PresentationStructure?, ids: OneDriveIdentifiers,
+    cached: PresentationRenditionStore.Entry?
+  ) async -> RenditionResult {
+    let cache = store
+    let fetchedAt = now()
+    do {
       // Swift-Hinweis: `Task.detached` schreibt die (mehrere MB große) Datei abseits des Hauptthreads.
       let entry = try await Task.detached {
         try cache.save(data, eTag: eTag, fetchedAt: fetchedAt, structure: structure, for: ids)
       }.value
       return .fresh(entry.url, structure: entry.structure)
     } catch {
-      Self.logger.error("Fassung der Präsentation nicht abrufbar")
+      Self.logger.error("Fassung der Präsentation nicht speicherbar")
       return Self.fallback(cached, otherwise: .failed)
     }
+  }
+
+  /// Ergebnis der zweiten eTag-Abfrage nach dem Laden der Struktur.
+  private enum Recheck {
+    case same
+    case changed(String)
+    /// Nicht abfragbar (Fehler, nicht gefunden): ob die Struktur passt, ist offen.
+    case unknown
+  }
+
+  private func recheck(_ ids: OneDriveIdentifiers, against eTag: String) async -> Recheck {
+    guard let current = try? await source.itemETag(driveID: ids.driveID, itemID: ids.itemID) else { return .unknown }
+    return current == eTag ? .same : .changed(current)
   }
 
   /// Lädt die Präsentation über Graph und liest ihre Struktur abseits des Hauptthreads; `nil` bei jedem Fehler.

@@ -1,3 +1,4 @@
+import Accessibility
 import FrontstageCore
 import OSLog
 import PDFKit
@@ -213,22 +214,32 @@ struct ViewerView: View {
     GeometryReader { proxy in
       let sideBySide = proxy.size.width >= Self.sideBySideMinWidth
       let layout = sideBySide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+      // Lösung und Sprechernotizen zugleich (HIG-Review I-2): Sie teilen sich die zweite Hälfte, quer zur Hauptrichtung
+      // gestapelt – nie drei schmale Spalten. So bleibt die Folie so groß wie mit einer Spalte daneben.
+      let sideLayout = sideBySide ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+      let showsSolution = solution != nil && visibility.isShownByUser
       layout {
         document(model)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-        if let solution, visibility.isShownByUser {
+        if showsSolution || showsSpeakerNotes {
           Divider()
-          SolutionPane(
-            model: solution, sheetPage: model.pageIndex, isMirrored: isMirrored,
-            pickOther: { beginSolutionPick() }
-          )
+          sideLayout {
+            if let solution, visibility.isShownByUser {
+              SolutionPane(
+                model: solution, sheetPage: model.pageIndex, isMirrored: isMirrored,
+                pickOther: { beginSolutionPick() }
+              )
+              .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            if showsSolution && showsSpeakerNotes { Divider() }
+            // Sprechernotizen wie die Lösungsspalte neben der Folie (UI-20). Die Spalte bleibt beim Blättern stehen;
+            // eine Folie ohne Notiz zeigt dort einen ruhigen Leerzustand (HIG-Review I-1).
+            if showsSpeakerNotes {
+              SpeakerNotesPane(note: model.currentSpeakerNote, isMirrored: isMirrored) { showsSpeakerNotes = false }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+          }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        // Sprechernotizen wie die Lösungsspalte neben der Folie (UI-20); nur, wenn die Folie welche hat.
-        if showsSpeakerNotes, let note = model.currentSpeakerNote {
-          Divider()
-          SpeakerNotesPane(note: note, isMirrored: isMirrored) { showsSpeakerNotes = false }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
       // Swift-Hinweis: `initial: true` ruft die Closure auch beim ersten Aufbau auf, nicht nur bei Änderungen.
@@ -264,6 +275,16 @@ struct ViewerView: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
+    // Übernommen, aber die neue Fassung kam nicht (Final Review I-2): ebenso ruhig, die Striche sind eingezeichnet.
+    if model.committedInkAwaitsRendition {
+      Text("viewer.inkCommit.renditionPending")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal)
         .padding(.top, 6)
     }
     VStack(spacing: 8) {
@@ -346,8 +367,9 @@ struct ViewerView: View {
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .confirmationAction) {
+      // Während des Übernehmens gesperrt (HIG-Review M-5): erst das Ergebnis, dann schließen.
       Button("viewer.done") { closeAndDismiss() }
-        .disabled(isClosing)
+        .disabled(isClosing || model?.isCommittingInk == true)
     }
     if let model, model.phase == .ready, let count = model.document?.pageCount {
       ToolbarItemGroup(placement: .primaryAction) {
@@ -364,14 +386,15 @@ struct ViewerView: View {
     }
     if let model, model.phase == .ready, model.isPresentation {
       ToolbarItem(placement: .primaryAction) { notesMenu(model) }
-      if model.currentSpeakerNote != nil {
-        ToolbarItem(placement: .primaryAction) {
-          Toggle(isOn: $showsSpeakerNotes) {
-            Label("viewer.speakerNotes", systemImage: "note.text")
-          }
-          .toggleStyle(.button)
-          .help("viewer.speakerNotes")
+      // Immer da, damit die Leiste beim Blättern nicht springt (HIG-Review I-1); ohne Notiz gesperrt, außer die Spalte
+      // ist offen – dann schließt der Knopf sie.
+      ToolbarItem(placement: .primaryAction) {
+        Toggle(isOn: $showsSpeakerNotes) {
+          Label("viewer.speakerNotes", systemImage: "note.text")
         }
+        .toggleStyle(.button)
+        .help("viewer.speakerNotes")
+        .disabled(model.currentSpeakerNote == nil && !showsSpeakerNotes)
       }
     }
     ToolbarItem(placement: .primaryAction) { HelpButton(topic: .penNotes) }
@@ -399,31 +422,39 @@ struct ViewerView: View {
   }
 
   /// Menü „Notizen“ einer Präsentation (UI-20): Striche dieser Folie oder aller Folien in die Präsentation übernehmen
-  /// (FR-6.6), Sprechernotizen zeigen (FR-6.7). Geht Übernehmen nicht, sind die Einträge gesperrt und eine Zeile sagt,
-  /// warum.
+  /// (FR-6.6), Sprechernotizen zeigen (FR-6.7). Geht etwas nicht, ist der Eintrag gesperrt, und die Überschrift seines
+  /// Abschnitts sagt kurz, warum (HIG-Review I-3: eine Überschrift liest sich nicht als weiterer Eintrag).
   private func notesMenu(_ model: ViewerModel) -> some View {
     let slideBlocker = model.inkCommitBlocker(.currentSlide)
     let allBlocker = model.inkCommitBlocker(.allSlides)
+    let hasSpeakerNote = model.currentSpeakerNote != nil
     return Menu {
       Section {
         Button("viewer.inkCommit.slide", systemImage: "square.and.arrow.down") { pendingCommit = .currentSlide }
           .disabled(slideBlocker != nil || model.isCommittingInk)
         Button("viewer.inkCommit.all", systemImage: "square.stack.3d.down.right") { pendingCommit = .allSlides }
           .disabled(allBlocker != nil || model.isCommittingInk)
-        // Swift-Hinweis: Ein `Text` im Menü erscheint als nicht tippbare Zeile – hier der Grund der Sperre.
-        if let reason = allBlocker ?? slideBlocker {
-          Text(Self.blockerKey(reason, onlySlide: allBlocker == nil))
+      } header: {
+        if model.isCommittingInk {
+          Text("viewer.inkCommit.running")
+        } else if let reason = allBlocker ?? slideBlocker {
+          Text(Self.blockerReasonKey(reason, onlySlide: allBlocker == nil))
         }
       }
       Section {
         Toggle(isOn: $showsSpeakerNotes) {
           Label("viewer.speakerNotes.show", systemImage: "note.text")
         }
-        .disabled(model.currentSpeakerNote == nil)
+        .disabled(!hasSpeakerNote && !showsSpeakerNotes)
+      } header: {
+        if !hasSpeakerNote { Text("viewer.speakerNotes.none") }
       }
     } label: {
       Label("viewer.notesMenu", systemImage: "pencil.and.scribble")
     }
+    // Das Symbol allein sagt nicht, was das Menü enthält (HIG-Review M-6).
+    .accessibilityHint(Text("viewer.notesMenu.hint"))
+    .help(Text("viewer.notesMenu.hint"))
   }
 
   /// Ruhige Zeile oben während des Übernehmens und kurz danach („Übernommen“, UI-20, UI-13); ohne Warnfarbe.
@@ -438,27 +469,48 @@ struct ViewerView: View {
       .padding(.vertical, 8)
       .background(.thinMaterial, in: Capsule())
       .padding(.top, 8)
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.updatesFrequently)
     } else if commitResult == .committed {
       Label("viewer.inkCommit.done", systemImage: "checkmark")
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(.thinMaterial, in: Capsule())
         .padding(.top, 8)
+        // Antippen schließt die Meldung sofort (HIG-Review I-4); für VoiceOver dieselbe Aktion.
+        .contentShape(Capsule())
+        .onTapGesture { commitResult = nil }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("viewer.inkCommit.done.dismissHint"))
+        .accessibilityAction { commitResult = nil }
         .task {
-          // Nach drei Sekunden verschwindet die Meldung von selbst; `.task` bricht beim Verschwinden ab.
-          try? await Task.sleep(for: .seconds(3))
+          // Nach fünf Sekunden verschwindet die Meldung von selbst; `.task` bricht beim Verschwinden ab.
+          try? await Task.sleep(for: .seconds(5))
           if commitResult == .committed { commitResult = nil }
         }
     }
   }
 
-  /// Übernehmen nach der Bestätigung; das Ergebnis erscheint als Meldung.
+  /// Übernehmen nach der Bestätigung; das Ergebnis erscheint als Meldung. Beginn und Erfolg werden für VoiceOver
+  /// angesagt (HIG-Review I-4); Fehler erscheinen als Meldung, die VoiceOver ohnehin vorliest.
   private func commit(_ scope: InkCommitScope) {
     guard let model else { return }
     let target = authAnchor
     Task {
-      commitResult = await model.commitInk(scope, anchor: target)
+      Self.announce(String(localized: "viewer.inkCommit.running"))
+      let result = await model.commitInk(scope, anchor: target)
+      if result == .committed { Self.announce(String(localized: "viewer.inkCommit.done")) }
+      commitResult = result
     }
+  }
+
+  /// Ansage für VoiceOver.
+  ///
+  /// Swift-Hinweis: `AccessibilityNotification.Announcement` (Framework Accessibility, iOS 17 / macOS 14) ersetzt
+  /// `UIAccessibility.post(notification:argument:)` und läuft auf beiden Plattformen.
+  private static func announce(_ text: String) {
+    AccessibilityNotification.Announcement(text).post()
   }
 
   private static func confirmTitleKey(_ scope: InkCommitScope?) -> LocalizedStringKey {
@@ -469,14 +521,15 @@ struct ViewerView: View {
     result == .committedNotesKept ? "viewer.inkCommit.done" : "viewer.inkCommit.failed"
   }
 
-  /// Satz zur Sperre im Menü „Notizen“ (UI-15: Ursache, nächster Schritt).
-  private static func blockerKey(_ reason: InkCommitFailure, onlySlide: Bool) -> LocalizedStringKey {
+  /// Kurzer Grund der Sperre als Abschnittsüberschrift im Menü „Notizen“ (HIG-Review I-3); die längeren Sätze
+  /// (`viewer.inkCommit.blocked.*`) bleiben den Meldungen nach dem Tippen.
+  private static func blockerReasonKey(_ reason: InkCommitFailure, onlySlide: Bool) -> LocalizedStringKey {
     switch reason {
-    case .noStrokes where onlySlide: "viewer.inkCommit.blocked.noStrokesOnSlide"
-    case .noStrokes: "viewer.inkCommit.blocked.noStrokes"
-    case .slidesUnclear: "viewer.inkCommit.blocked.slidesUnclear"
-    case .notesNotWritable: "viewer.inkCommit.blocked.notesNotWritable"
-    default: "viewer.inkCommit.blocked.unavailable"
+    case .noStrokes where onlySlide: "viewer.inkCommit.reason.noStrokesOnSlide"
+    case .noStrokes: "viewer.inkCommit.reason.noStrokes"
+    case .slidesUnclear: "viewer.inkCommit.reason.slidesUnclear"
+    case .notesNotWritable: "viewer.inkCommit.reason.notesNotWritable"
+    default: "viewer.inkCommit.reason.unavailable"
     }
   }
 

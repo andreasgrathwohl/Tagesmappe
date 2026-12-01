@@ -152,13 +152,33 @@ extension GraphClient: PresentationFileWriting {}
   }
 
   /// Fügt die Freihand aller Folien in die Präsentation ein und packt sie neu (`OPCPackage`: unveränderte Einträge
-  /// byte-genau).
+  /// byte-genau). Vor der Rückgabe liest sie das Ergebnis selbst noch einmal (`selfCheck`); scheitert das, wird nichts
+  /// hochgeladen.
   nonisolated static func applying(_ data: Data, _ inks: [SlideInk]) throws -> Data {
     var package = try OPCPackage(data: data)
+    let originalParts = Set(package.partNames)
     for ink in inks {
       try PresentationInkWriter.add(ink.strokes, toSlideID: ink.slideID, fallbackPNG: ink.fallbackPNG, in: &package)
     }
-    return try package.serialized()
+    let result = try package.serialized()
+    try selfCheck(result, originalParts: originalParts, slideIDs: Set(inks.map(\.slideID)))
+    return result
+  }
+
+  /// Selbstprüfung vor dem Hochladen (Final Review Minor 11): Das Ergebnis muss sich als Paket und als Präsentation
+  /// lesen lassen, alle bisherigen Teile behalten, die neuen Teile entpacken lassen und jede beschriebene Folie haben.
+  /// Wirft `OPCError` – das ergibt „Die Präsentation ließ sich nicht ergänzen“, die Datei bleibt unverändert.
+  nonisolated static func selfCheck(_ data: Data, originalParts: Set<String>, slideIDs: Set<Int>) throws {
+    let reread = try OPCPackage(data: data)
+    let parts = Set(reread.partNames)
+    guard parts.isSuperset(of: originalParts) else { throw OPCError.corrupt("Selbstprüfung: Teil fehlt") }
+    for part in parts.subtracting(originalParts) {
+      guard try reread.data(of: part) != nil else { throw OPCError.partMissing(part) }
+    }
+    let structure = try PresentationStructure.read(reread)
+    guard slideIDs.isSubset(of: Set(structure.slides.map(\.slideID))) else {
+      throw OPCError.corrupt("Selbstprüfung: Folie fehlt")
+    }
   }
 
   /// Fehler → Grund für den Hinweis.

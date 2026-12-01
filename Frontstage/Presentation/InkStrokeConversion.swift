@@ -15,13 +15,19 @@ import PencilKit
 /// Die Zeichnung liegt in Seitenkoordinaten der Fassung (PDF-Punkte, Ursprung oben links, `DrawingGeometry`); die Folie
 /// misst `slideSize` EMU (360 000 EMU = 1 cm). Eine Seite der Fassung bildet genau eine Folie ab, also gilt je Achse
 /// cm = Punkt × (Folienbreite in cm ÷ Seitenbreite in Punkten).
-enum InkStrokeConversion {
+///
+/// Swift-Hinweis: `@MainActor`, weil die Farb- und Bildwege (`UITraitCollection.performAsCurrent`,
+/// `NSAppearance.performAsCurrentDrawingAppearance`) Oberflächen-APIs sind; alle Aufrufer laufen ohnehin auf dem
+/// Hauptakteur. So kann keine SDK-Kennzeichnung unter strenger Nebenläufigkeitsprüfung den Bau brechen (Final Review
+/// Minor 1).
+@MainActor enum InkStrokeConversion {
   /// EMU je cm.
-  static let emuPerCM = 360_000.0
+  nonisolated static let emuPerCM = 360_000.0
   /// Abstand der Punkte entlang des Strichs in Seitenpunkten (≈ 0,5 mm auf einer 960-pt-Folie).
   static let sampleDistance: CGFloat = 1.5
   /// Ersatzbild, wenn sich keines rendern lässt: 1 × 1 Pixel, ganz durchsichtig (68 Bytes).
-  static let transparentPixelPNG = Data(
+  // Swift-Hinweis: `nonisolated` – eine unveränderliche, `Sendable` Konstante darf jeder Akteur lesen (Testhilfen).
+  nonisolated static let transparentPixelPNG = Data(
     base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=")
     ?? Data()
 

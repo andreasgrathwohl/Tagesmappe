@@ -158,4 +158,40 @@ enum PresentationFixture {
         == .failed(.slideMissing))
     #expect(await missing.uploads.isEmpty)
   }
+
+  @Test("Selbstprüfung vor dem Hochladen: gültiges Ergebnis besteht, verstümmeltes oder ohne Folie wird abgelehnt")
+  func selfCheckRejectsBrokenOutput() throws {
+    let data = try PresentationFixture.data()
+    let slideID = try #require(try PresentationFixture.structure().slides.first?.slideID)
+    let original = Set(try OPCPackage(data: data).partNames)
+    let written = try InkCommitService.applying(data, [PresentationFixture.ink(slideID: slideID)])
+
+    try InkCommitService.selfCheck(written, originalParts: original, slideIDs: [slideID])
+    #expect(throws: OPCError.self) {
+      try InkCommitService.selfCheck(written.prefix(written.count / 2), originalParts: original, slideIDs: [slideID])
+    }
+    #expect(throws: OPCError.self) {
+      try InkCommitService.selfCheck(written, originalParts: original, slideIDs: [99_999])
+    }
+    #expect(throws: OPCError.self) {
+      try InkCommitService.selfCheck(written, originalParts: original.union(["ppt/gone.xml"]), slideIDs: [slideID])
+    }
+  }
+
+  @Test("Selbstprüfung scheitert → nichts hochgeladen, Fehler „nicht ergänzbar“")
+  func failedSelfCheckUploadsNothing() async throws {
+    let slideID = try #require(try PresentationFixture.structure().slides.first?.slideID)
+    let files = FakePresentationFiles(eTags: ["e"], files: [try PresentationFixture.data()])
+    let service = InkCommitService(
+      files: files, authorize: { _ in }, isOnline: { true }, identify: { _ in nil },
+      apply: { data, _ in
+        try InkCommitService.selfCheck(data.prefix(64), originalParts: [], slideIDs: [])
+        return data
+      })
+
+    let result = await service.commit([PresentationFixture.ink(slideID: slideID)], to: Self.reference, anchor: nil)
+
+    #expect(result == .failed(.unreadablePresentation))
+    #expect(await files.uploads.isEmpty)
+  }
 }
