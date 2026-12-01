@@ -104,12 +104,13 @@ struct PenNoteFileStore: Sendable {
 
   // MARK: Schreiben
 
-  /// Liest die Platte neu, behält fremde Seiten (Entscheidung 3) und schreibt die Datei.
+  /// Liest die Platte neu, behält fremde Seiten (Entscheidung 3) und schreibt die Datei. `moves`: Umzüge von
+  /// Notizseiten mit Folienkennung, gegen den eben gelesenen Stand (FR-6.5, `PenNoteFile.merged`).
   /// Liefert den geschriebenen Stand.
   @discardableResult
-  func write(_ file: PenNoteFile, changedPages: Set<Int>, documentURL: URL, key: LessonKey) throws(PenNoteWriteError)
-    -> PenNoteFile
-  {
+  func write(
+    _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove] = [], documentURL: URL, key: LessonKey
+  ) throws(PenNoteWriteError) -> PenNoteFile {
     let fileName = documentURL.lastPathComponent
     let onDisk: PenNoteFile?
     let path: String
@@ -124,7 +125,7 @@ struct PenNoteFileStore: Sendable {
       path = writeTargetPath(documentURL: documentURL, key: key)
     }
     guard PenNoteFileLayout.isNotesPath(path, documentFileName: fileName) else { throw .failed }
-    let merged = PenNoteFile.merged(local: file, changedPages: changedPages, onDisk: onDisk)
+    let merged = PenNoteFile.merged(local: file, changedPages: changedPages, onDisk: onDisk, moves: moves)
     let data: Data
     do { data = try PenNoteFileCoding.encode(merged) } catch { throw .failed }
     try ensureNotesFolder(documentURL: documentURL)

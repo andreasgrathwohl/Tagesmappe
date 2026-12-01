@@ -96,9 +96,11 @@ struct StoredPenNote {
   // MARK: - Laden
 
   /// Vor `loadAll`: Die Notizen gehören zu einer Präsentation und hängen an der Folie (FR-6.5). `map`: Zuordnung der
-  /// gezeigten Seiten zu den Folien. Unsicher → Seitenzahl. `nil` (Struktur zur Fassung fehlt) → Notizen mit
-  /// Folienkennung werden zurückgehalten (`.structureUnavailable`), nie beschrieben; neue Striche landen in einer
-  /// eigenen Notizseite. In beiden Fällen bekommen neue Notizen keine Folienkennung.
+  /// gezeigten Seiten zu den Folien. Ohne sichere Karte – `nil` (Struktur zur Fassung fehlt) oder unsicher – hängen
+  /// nur Notizen ohne Folienkennung an der Seitenzahl; Notizen mit Kennung werden zurückgehalten
+  /// (`.structureUnavailable` bzw. `.slidesMismatch`) und nie beschrieben. Ein neuer Strich auf ihrer Seite bekommt eine
+  /// eigene Notizseite ohne Kennung unter der Seitenzahl; die Notiz mit Kennung zieht beim Schreiben gegen den
+  /// Plattenstand um (`PenNoteFile.merged(…moves:)`).
   func anchorToSlides(_ map: PresentationPageMap?) {
     anchorsToSlides = true
     pageMap = map
@@ -161,15 +163,16 @@ struct StoredPenNote {
     guard !plan.pagesToWrite.isEmpty else { return (shown, []) }
 
     var file = lastFile ?? emptyFile(for: key)
-    var changed: Set<Int> = []
+    var batch = WriteBatch()
     let indexSnapshot = fileIndexByPage
     for index in plan.pagesToWrite.sorted() {
       guard let note = fallbackNotes[index] else { continue }
       shown[index] = note
-      update(&file, page: index, note: note, now: note.updatedAt, changed: &changed)
+      update(&file, page: index, note: note, now: note.updatedAt, batch: &batch)
     }
     do {
-      let written = try await files.write(file, changedPages: changed, reference: reference, key: key)
+      let written = try await files.write(
+        file, changedPages: batch.changed, moves: batch.moves, reference: reference, key: key)
       lastFile = written
       shown = displayed(written.pages)
       removeFallbackPages(plan.pagesToWrite)
@@ -233,14 +236,19 @@ struct StoredPenNote {
 
     if location == .besideDocument, let key {
       var file = lastFile ?? emptyFile(for: key)
-      var changed: Set<Int> = []
+      var batch = WriteBatch()
       // Nichts geschrieben → Zuordnung wie vorher, sonst zeigte sie auf Umzüge, die es auf der Platte nicht gibt.
       let indexSnapshot = fileIndexByPage
       for (index, note) in pages.sorted(by: { $0.key < $1.key }) {
-        update(&file, page: index, note: note, now: .now, changed: &changed)
+        update(&file, page: index, note: note, now: .now, batch: &batch)
       }
       do {
-        let written = try await files.write(file, changedPages: changed, reference: reference, key: key)
+        let written = try await files.write(
+          file, changedPages: batch.changed, moves: batch.moves, reference: reference, key: key)
+        // Umgezogene Notizen, die eine Seite zeigt: ihren Index erst jetzt, aus dem geschriebenen Stand.
+        for (shownPage, move) in batch.movingNoteOfPage {
+          fileIndexByPage[shownPage] = batch.moves[move].destination(in: written)
+        }
         lastFile = written
         clearPending(snapshot)
         // Seiten, die bisher nur im Datenort lagen, stehen jetzt neuer in der Datei: Ersatz löschen (Nachtrag 06).
@@ -321,30 +329,49 @@ struct StoredPenNote {
     return Self.decode(Array(resolved.byPage.values), at: fileIndexByPage)
   }
 
-  /// Schreibt die Zeichnung der angezeigten Seite in `file` und sammelt die geänderten Indizes der Datei.
+  /// Was ein Schreibvorgang mitnimmt: geänderte Indizes der Datei, Umzüge von Notizseiten mit Folienkennung und die
+  /// angezeigten Seiten, deren Notiz gerade umzieht (Seite → Position in `moves`).
+  private struct WriteBatch {
+    var changed: Set<Int> = []
+    var moves: [PenNotePageMove] = []
+    var movingNoteOfPage: [Int: Int] = [:]
+  }
+
+  /// Schreibt die Zeichnung der angezeigten Seite in `file` und sammelt, was der Schreibvorgang braucht.
   ///
   /// Bei Präsentationen entscheidet `PenNoteAnchoring.placement`: In eine Notizseite mit Folienkennung wird nur
   /// geschrieben, wenn die Karte sicher ist und die Folie der Seite diese Kennung hat; sonst entsteht eine eigene
-  /// Notizseite ohne Kennung unter der Seitenzahl, und eine dort liegende Notiz mit Kennung zieht unverändert auf einen
-  /// freien Index um (beide Indizes gelten als geändert, damit das Zusammenführen den Umzug übernimmt).
-  private func update(_ file: inout PenNoteFile, page: Int, note: StoredPenNote, now: Date, changed: inout Set<Int>) {
+  /// Notizseite ohne Kennung unter der Seitenzahl. Eine dort liegende Notiz mit Kennung wird nicht hier verschoben,
+  /// sondern als Umzug mitgegeben: `PenNoteFile.merged` nimmt sie aus dem beim Schreiben gelesenen Plattenstand und
+  /// bestimmt ihren Zielindex dort – so geht die Änderung eines anderen Geräts nicht verloren.
+  private func update(
+    _ file: inout PenNoteFile, page: Int, note: StoredPenNote, now: Date, batch: inout WriteBatch
+  ) {
     var index = page
     var slideID: Int?
     if anchorsToSlides {
+      // Die Notiz dieser Seite zieht in diesem Vorgang um: Ihr neuer Stand zieht mit (im Speicher geändert).
+      if let move = batch.movingNoteOfPage[page] {
+        batch.moves[move].page.drawing = note.drawing.dataRepresentation()
+        batch.moves[move].page.updatedAt = now
+        batch.moves[move].isEdited = true
+        return
+      }
       let placed = PenNoteAnchoring.placement(
         forPage: page, assigned: fileIndexByPage, pages: file.pages, map: pageMap)
-      if let move = placed.relocate {
-        file = file.movingPage(from: move.from, to: move.to)
-        for (shownPage, fileIndex) in fileIndexByPage where fileIndex == move.from {
-          fileIndexByPage[shownPage] = move.to
+      if let from = placed.relocate, let occupant = file.pages.first(where: { $0.index == from }) {
+        batch.moves.append(PenNotePageMove(from: from, page: occupant, isEdited: batch.changed.contains(from)))
+        file = file.removingPage(at: from)
+        for (shownPage, fileIndex) in fileIndexByPage where fileIndex == from && shownPage != page {
+          fileIndexByPage[shownPage] = nil
+          batch.movingNoteOfPage[shownPage] = batch.moves.count - 1
         }
-        changed.formUnion([move.from, move.to])
       }
       index = placed.index
       slideID = placed.slideID
       fileIndexByPage[page] = index
     }
-    changed.insert(index)
+    batch.changed.insert(index)
     // `slideID: nil` behält eine vorhandene Kennung – deshalb darf `index` hier nie eine fremde
     // Notizseite mit Kennung sein; das stellt `placement` sicher.
     file = file.updating(

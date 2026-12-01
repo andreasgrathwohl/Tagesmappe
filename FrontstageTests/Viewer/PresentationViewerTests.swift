@@ -206,6 +206,45 @@ import Testing
     #expect(added.drawing == TestDrawings.twoWords.dataRepresentation())
   }
 
+  @Test("Umzug gegen den Plattenstand: Änderung eines anderen Geräts bleibt, dessen neue Seite wird nicht überschrieben")
+  func relocationUsesDiskVersion() async throws {
+    let structure = PresentationStructure(slides: [Self.slide(256), Self.slide(257)], slideSize: Self.slideSize)
+    let (model, files, _, link) = try await Self.make(
+      rendition: .fresh(try Self.renditionFile(pages: 5), structure: structure), notes: [(index: 1, slideID: 257)])
+    await model.load()
+
+    // Nach dem Öffnen schreibt ein anderes Gerät: Notiz von Folie 257 geändert, neue Notizseite unter Index 2.
+    let stamp = Date(timeIntervalSince1970: 1_800_000_100)
+    let otherDevice = PenNoteFile(
+      lessonKey: TestKeys.tue8bEnglish, document: link.displayName, device: "mac", updatedAt: stamp,
+      pages: [
+        PenNotePage(
+          index: 1, width: Self.pageSize.width, height: Self.pageSize.height,
+          drawing: TestDrawings.twoWords.dataRepresentation(), updatedAt: stamp, slideID: 257),
+        PenNotePage(
+          index: 2, width: Self.pageSize.width, height: Self.pageSize.height,
+          drawing: TestDrawings.word.dataRepresentation(), updatedAt: stamp, slideID: 256),
+      ])
+    try await files.put(otherDevice, for: link.reference)
+
+    let ours = TestDrawings.line(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 300, y: 200))
+    model.drawingChanged(ours, pageIndex: 1)
+    await model.flushNow()
+
+    guard case .notes(let file, _) = await files.read(link.reference, key: TestKeys.tue8bEnglish) else {
+      Issue.record("Notiz-Datei fehlt")
+      return
+    }
+    #expect(file.pages.map(\.index) == [1, 2, 3])
+    let moved = try #require(file.pages.first { $0.slideID == 257 })
+    #expect(moved.index == 3)
+    #expect(moved.drawing == TestDrawings.twoWords.dataRepresentation())
+    #expect(file.pages.first { $0.index == 2 }?.slideID == 256)
+    let added = try #require(file.pages.first { $0.index == 1 })
+    #expect(added.slideID == nil)
+    #expect(added.drawing == ours.dataRepresentation())
+  }
+
   @Test("Review Focus 5: keine Fassung → Rückfall gemeldet, Zweitbildschirm unberührt")
   func unavailableRenditionReportsFallback() async throws {
     let (model, files, screen, _) = try await Self.make(
