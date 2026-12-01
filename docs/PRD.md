@@ -70,6 +70,10 @@ Person (Q-13).
 | Notiz-Datei | der Ordner `<Name>.frontstage-notizen` neben einem Dokument; enthält je Unterrichtsstunde die Stiftnotizen in einer Form, die Frontstage weiter bearbeiten kann | Material | `PenNoteFile` |
 | Notiz-PDF | lesbare Fassung eines Dokuments mit den Stiftnotizen einer Unterrichtsstunde, neben dem Dokument | Material (das Original bleibt unverändert) | `PenNotePDF` |
 | Lösung | eine zweite Datei aus der Ablage (PDF oder Bild), die an einer Zuordnung hängt und die nur die Lehrkraft in der Anzeige neben dem Material sieht – nie der Zweitbildschirm | Material (das sieht die Klasse) | `solution` (Verweis an `MaterialLink`), Spalte `SolutionPane` |
+| Folie | eine Folie einer Präsentation (PowerPoint), erkannt an ihrer festen Kennung in der Datei, nicht an der Position | Seite (eines PDFs) | `Slide` (Kennung `slideID`) |
+| Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
+| Sprechernotiz | der Notiztext einer Folie aus der Präsentation; nur die Lehrkraft sieht ihn neben der Folie | Stiftnotiz | `SpeakerNote` |
+| In die Präsentation übernehmen | Stiftnotizen einer Stunde als PowerPoint-Freihand dauerhaft in die Präsentation schreiben | Notiz-PDF (lässt das Original unverändert) | `InkCommit` |
 | Stand | Zeitpunkt, zu dem der Stundenplan zuletzt aus der Stundenplan-Quelle geholt wurde; die Tagesansicht zeigt ihn | Datum einer Unterrichtsstunde | `sourceFetchedAt` |
 | Arbeitsform | wie die Klasse gerade arbeitet: Einzelarbeit, Partnerarbeit oder Gruppenarbeit | Fach | `WorkMode` (`individual`, `pairs`, `groups`) |
 | Vorlage | Seite oder Ausschnitt aus Material oder Ablage als Hintergrund einer Tafelseite | Material (bleibt unverändert in der Ablage) | `BoardBackground.image`, erzeugt von `TemplateRenderer` |
@@ -228,6 +232,10 @@ Präzisiert 2026-11-14: Das lesbare Notiz-PDF neben dem Dokument (FR-6.1, ADR-00
 gesicherte Tafelbild (FR-12.4) sind abgeleitete Dateien, keine Kopien des Materials; Zuordnungen
 verweisen immer auf das Original.
 
+Präzisiert 2026-12-01: Die Folien-Fassung einer Präsentation (FR-6.4) liegt nur im Zwischenspeicher der App,
+nie in der Ablage. „In die Präsentation übernehmen“ (FR-6.6) ändert das Original selbst – nur auf ausdrücklichen
+Tipp, nur durch Hinzufügen von Freihand (ADR-0019); es entsteht keine Kopie.
+
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
 Auf dem Tablet zeigt das Produkt die Unterrichtsstunden eines Tages mit ihrem Material, mit
@@ -285,6 +293,39 @@ Weiterreichen (FR-3.3, FR-8) und „Für <Klasse> übernehmen“ (FR-3.2) nehmen
 Anzeige (FR-13). Für Material in einer anderen App (FR-5) gibt es keine Lösung. Vom Nutzer: „die schüler sollen
 ein dokument sehen, es gibt aber auch noch ein lösungs dokument, welches der lehrer gleichzeitig offen hat, so
 eine art splitscreen.“
+
+### FR-6.4 — Präsentationen in der Anzeige zeigen [MVP]
+
+Eine PowerPoint-Präsentation aus OneDrive öffnet per Tipp in der Anzeige (FR-6) statt in PowerPoint – mit Stift,
+Zweitbildschirm (FR-6.2), Tafel und Klassenbildschirm wie ein PDF. Gezeigt wird immer der aktuelle Stand der Datei:
+Hat sie sich geändert, holt die App eine neue Folien-Fassung; offline zeigt sie die zuletzt geholte mit ihrem Stand.
+Ohne Microsoft-Konto, außerhalb von OneDrive, ohne Fassung und ohne Netz oder wenn die Umwandlung scheitert, öffnet
+die Präsentation wie bisher in PowerPoint (FR-5, FR-5.1). Animationen, Übergänge und Videos gibt es in der Anzeige
+nicht. Wunsch von Andreas (2026-11-30/12-01): „die pptx app ist müll“, Präsentationen werden „laufend weiter
+verfeinert“, ein Export „nicht zielführend“. Siehe `docs/superpowers/specs/2026-12-01-praesentation-in-der-app-design.md`.
+
+### FR-6.5 — Stiftnotizen bleiben bei ihrer Folie [MVP]
+
+Stiftnotizen auf einer Präsentation gehören wie bei PDFs zur Unterrichtsstunde (FR-6.1) und hängen an der Folie,
+nicht an der Seitenzahl: Fügt die Lehrkraft Folien ein oder sortiert um, bleiben sie bei ihrer Folie. Gibt es die Folie
+nicht mehr, gehen sie nicht verloren; die Anzeige nennt ihre Zahl.
+
+### FR-6.6 — Striche in die Präsentation übernehmen [MVP]
+
+Auf Wunsch schreibt die App die Striche einer Folie oder aller Folien als PowerPoint-Freihand dauerhaft in die
+Präsentation; danach sieht jede Klasse sie, in PowerPoint lassen sie sich verschieben oder löschen. Die App fügt nur
+Freihand hinzu, ändert sonst nichts an der Datei und überschreibt keine Änderung, die inzwischen anderswo gemacht
+wurde. Übernommene Striche verlassen die Stundennotiz. Wunsch von Andreas: „beides“ (je Stunde und dauerhaft).
+
+### FR-6.7 — Sprechernotizen nur für die Lehrkraft [MVP]
+
+Hat eine Folie Sprechernotizen, kann die Lehrkraft sie in der Anzeige neben der Folie einblenden – nie am
+Zweitbildschirm und nie bei erkannter Bildschirmspiegelung (wie die Lösung, FR-6.3).
+
+### FR-6.8 — Schrittweise aufdecken statt Animationen [Later]
+
+Abdecken und schrittweises Aufdecken (FR-12.7) auch in der Anzeige von Präsentationen, als Ersatz für
+Klick-Animationen.
 
 ### FR-7 — Unterrichtsfreie Tage [MVP]
 
@@ -757,8 +798,8 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.4, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9 (geprüfte Zahl: 73). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2.
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7 (geprüfte Zahl: 77). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2, FR-6.8.
 
 ## Out of Scope
 
@@ -904,6 +945,14 @@ Schuljahr, rechnet die Auswertung auch frühere Wochen mit dem neuen. Umgang: hi
 Überblick; die Auswertung nennt die Unterrichtszeit als berechnet; wer es genau braucht, schaltet das Zählen ab und
 trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre die spätere Abhilfe.
 
+### RISK-14 — Umwandlung und Zurückschreiben hängen an Microsoft
+
+Die Folien-Fassung (FR-6.4) entsteht bei Microsoft; die Dokumentation nennt eine Grenze von 2 MB, Berichte zeigen
+größere Dateien, aber auch Abbrüche nach etwa 30–45 s und ab etwa 100 Folien. Das Zurückschreiben (FR-6.6) ändert die
+Datei der Lehrkraft. Umgang: Scheitert die Umwandlung, öffnet PowerPoint wie bisher; Fassungen werden morgens
+bereitgehalten; Zurückschreiben nur auf Tipp, nur Hinzufügen, mit Prüfung auf zwischenzeitliche Änderung (eTag) und
+Ersatzbild wie PowerPoint selbst; geprüft in PowerPoint für das Web am 2026-12-01, am Mac und iPad noch zu bestätigen.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1021,6 +1070,11 @@ trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre di
 - AK-78 (FR-20.8): Aufbau: Mac, nichts läuft. Handlung: Menü Arbeitszeit › Starten › Korrektur; ⌥⌘. drücken; ⌥⌘N drücken; die Uhr in der Menüleiste öffnen und „Konferenzen und Besprechungen“ starten. Ergebnis: Die Menüleiste zeigt die laufende Dauer; ⌥⌘. stoppt; ⌥⌘N öffnet das Blatt Nachtragen im Bereich Arbeitszeit; „Stoppen“ ist ohne laufende Erfassung ausgegraut.
 - AK-79 (FR-20.9): Aufbau: drei Einträge am Mac. Handlung: einen auswählen, Entf drücken, ⌘Z; am iPad einen per Wischen löschen und im Hinweis „Rückgängig“ tippen. Ergebnis: Der Eintrag verschwindet ohne Rückfrage und ist nach ⌘Z bzw. „Rückgängig“ mit gleichen Angaben wieder da, auch auf dem anderen Gerät.
 - AK-76 (FR-20.6): Aufbau: wie AK-75. Handlung: „Als CSV teilen“ und in Numbers öffnen. Ergebnis: Kopfzeile Datum;Beginn;Ende;Stunden;Tätigkeit;Klasse;Fach;Notiz;Herkunft und je Eintrag und Unterrichtsstunde eine Zeile; Stunden mit Komma („2,00“); Umlaute korrekt.
+- AK-80 (FR-6.4): Aufbau: Präsentation „Unit 2.pptx“ (12 Folien, Folie 5 ausgeblendet) in einem freigegebenen OneDrive-Ordner, der Stunde Di 8b Englisch zugeordnet; Microsoft-Konto angemeldet; Zweitbildschirm verbunden. Handlung: Kachel antippen; am Mac in PowerPoint Folie 3 ändern und sichern; am Tablet die Anzeige schließen und wieder öffnen; Flugmodus an, erneut öffnen. Ergebnis: Die Präsentation erscheint in der Anzeige mit 11 Folien, der Zweitbildschirm zeigt die aktuelle Folie; nach der Änderung zeigt Folie 3 den neuen Stand; im Flugmodus erscheint die letzte Fassung mit „Stand von …“; ohne Microsoft-Konto öffnet sie in PowerPoint.
+- AK-81 (FR-6.5): Aufbau: wie AK-80, auf Folie 4 und 7 mit dem Stift geschrieben. Handlung: am Mac vor Folie 4 eine neue Folie einfügen und Folie 7 löschen; am Tablet erneut öffnen. Ergebnis: Die Notiz von Folie 4 steht auf derselben Folie (jetzt Position 5); die Anzeige sagt „1 Notiz gehört zu einer Folie, die es nicht mehr gibt“; nichts ist verloren.
+- AK-82 (FR-6.6): Aufbau: wie AK-80, auf Folie 2 rot geschrieben. Handlung: „Diese Folie in die Präsentation übernehmen“, bestätigen; die Datei in PowerPoint am Mac öffnen; danach die Stunde der 8a öffnen. Ergebnis: Die Striche sind in PowerPoint an derselben Stelle als Freihand, rot, auswählbar; die Datei öffnet ohne Reparaturdialog; in der Stunde der 8b sind die Striche nicht doppelt; die 8a sieht sie als Teil der Folie. War die Datei zwischendurch am Mac geändert, bleibt diese Änderung erhalten.
+- AK-83 (FR-6.7): Aufbau: Folie 2 mit Sprechernotiz „Frage nach dem Wochenende“; Zweitbildschirm verbunden. Handlung: „Notizen“ einblenden; Bildschirm trennen und spiegeln. Ergebnis: Die Notiz steht am Tablet neben der Folie, nie am Zweitbildschirm; beim Spiegeln ist sie ausgeblendet mit Warnung.
+
 ## Changes
 
 - 2026-11-13: PRD new — Entwurf aus dem Gespräch vom 2026-11-13
@@ -1081,6 +1135,8 @@ trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre di
 - 2026-11-30: FR-20.7 changed [Later] → [MVP] — Widget, Live-Aktivität, Kurzbefehle (Wunsch von Andreas: „bauen“, ADR-0018); FR-20.8, FR-20.9 new — Mac-Menü, Tastenkürzel und Menüleisten-Uhr, Löschen mit Rückgängig; FR-20.2 changed (Löschen ohne Rückfrage, rückgängig); Glossar um Schnappschuss der Arbeitszeit; AK-77 bis AK-79, Lieferstufen (73) und Abdeckung angepasst
 - 2026-11-30: AK-77 changed — am Mac holt „Stoppen“ im Widget Frontstage nach vorn (Widget-Knöpfe sind dort Links, macOS 26 kennt `LiveActivityIntent` nicht; im kleinen Mac-Widget stoppt ein Tipp auf die ganze Fläche); bisher „die App wurde nie in den Vordergrund geholt“ für beide Geräte, gilt jetzt nur am iPad. FR-20.1 changed — Wortlaut „Wechseln zu“ ohne Auslassungspunkte (öffnet ein Menü, HIG)
 - 2026-11-30: Verworfen (FR-20.7): Speicherdatei in eine App-Gruppe verlegen und aus dem Widget schreiben (zwei Schreiber an der gespiegelten Datei), Befehls-Eingang in der App-Gruppe (das andere Gerät erführe den Stopp erst beim nächsten App-Start), Steuerelement im Kontrollzentrum (vorerst, unzuverlässige Ausführung berichtet) – siehe ADR-0018
+- 2026-12-01: FR-6.4 bis FR-6.7 new, FR-6.8 new [Later] — Präsentationen in der Anzeige mit Stift, Notizen an der Folie, Übernehmen in die Präsentation, Sprechernotizen (Wunsch von Andreas, ADR-0019); FR-3.4 präzisiert (Folien-Fassung nur im Zwischenspeicher, Übernehmen ändert das Original auf Tipp); Glossar um Folie, Folien-Fassung, Sprechernotiz, In die Präsentation übernehmen; AK-80 bis AK-83, RISK-14, Lieferstufen (77) und Abdeckung angepasst
+- 2026-12-01: Verworfen (FR-6.4): eigener PowerPoint-Darsteller/-Editor (Format zu groß, Teil-Editor verändert Folien still; kein Swift-Baustein ohne Server), PowerPoint für das Web eingebettet (nur online, Anmeldung bei Schulkonten unsicher; bleibt Option für Bearbeiten), Export durch die Lehrkraft (passt nicht zum laufenden Verfeinern), Striche immer direkt in die Datei (jede Klasse sähe sie) – siehe ADR-0019
 
 ## Anhang A — Abdeckung
 
@@ -1090,7 +1146,7 @@ trägt Unterricht von Hand ein (FR-20.3). Ein gespeicherter Wochenstand wäre di
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.4, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-2.2 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -1121,6 +1177,10 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-6.1 | AK-22 |
 | FR-6.2 | AK-23 |
 | FR-6.3 | AK-69 |
+| FR-6.4 | AK-80 |
+| FR-6.5 | AK-81 |
+| FR-6.6 | AK-82 |
+| FR-6.7 | AK-83 |
 | FR-11 | AK-24 |
 | FR-11.1 | AK-25 |
 | FR-11.2 | AK-26 |

@@ -44,3 +44,7 @@ Freigabe oben gilt damit fort: keine `one-way`-ADR ist `proposed`.
 
 Ergänzt 2026-11-30: ADR-0018 (Widget, Live-Aktivität und Kurzbefehle schreiben nur über App Intents im App-Prozess,
 lesen einen Schnappschuss aus der App-Gruppe) ist `two-way` und `accepted`; Entscheidung delegiert.
+
+Ergänzt 2026-12-01: ADR-0019 (Präsentationen über die Folien-Fassung von OneDrive anzeigen, Striche als PowerPoint-Freihand
+zurückschreiben, `Amends: ADR-0003, ADR-0011`) ist `one-way` und `accepted`; Entscheidung von Andreas („beides“) und
+delegiert. Die Freigabe oben gilt fort.
