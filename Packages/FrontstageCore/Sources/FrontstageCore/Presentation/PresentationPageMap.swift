@@ -15,9 +15,12 @@ public struct PresentationPageMap: Hashable, Sendable {
   public let pageCount: Int
   /// Folien in Seitenreihenfolge; bei `.pageIndex` leer.
   private let pageSlides: [PresentationSlide]
+  /// Kennungen aller Folien der Struktur, auch ausgeblendeter.
+  private let knownSlideIDs: Set<Int>
 
   public init(pageCount: Int, structure: PresentationStructure) {
     self.pageCount = pageCount
+    knownSlideIDs = Set(structure.slides.map(\.slideID))
     let visible = structure.slides.filter { !$0.isHidden }
     // Ohne ausgeblendete Folien sind beide Lesarten gleich; „alle“ gewinnt.
     if pageCount == structure.slides.count {
@@ -38,6 +41,9 @@ public struct PresentationPageMap: Hashable, Sendable {
   public func slide(forPage page: Int) -> PresentationSlide? {
     pageSlides.indices.contains(page) ? pageSlides[page] : nil
   }
+
+  /// Gibt es die Folie in der Präsentation (auch ausgeblendet)?
+  public func containsSlide(withID id: Int) -> Bool { knownSlideIDs.contains(id) }
 
   /// Seite der Folie; `nil` bei unsicherer Zuordnung, unbekannter oder (bei „nur sichtbare“) ausgeblendeter Folie.
   public func page(forSlideID id: Int) -> Int? {

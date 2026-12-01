@@ -29,8 +29,36 @@ import Testing
     let result = PenNoteAnchoring.resolve([legacy, gone, onSlide3], map: map)
     #expect(result.byPage[3] == onSlide3)
     #expect(result.byPage[0] == legacy)
-    #expect(result.orphans == [gone])
+    #expect(result.unplaced == [UnplacedPenNote(page: gone, reason: .slideRemoved)])
     #expect(result.byPage.count == 2)
+  }
+
+  @Test("Ausgeblendete Folie bei „nur sichtbare“: slideHidden")
+  func hiddenSlideIsUnplaced() {
+    let structure = PresentationStructure(
+      slides: [Self.slide(256), Self.slide(257, hidden: true), Self.slide(258)], slideSize: Self.size)
+    let map = PresentationPageMap(pageCount: 2, structure: structure)
+    #expect(map.basis == .visibleSlides)
+    let hidden = Self.note(1, slideID: 257)
+    let result = PenNoteAnchoring.resolve([hidden], map: map)
+    #expect(result.byPage.isEmpty)
+    #expect(result.unplaced == [UnplacedPenNote(page: hidden, reason: .slideHidden)])
+  }
+
+  @Test("Seite schon belegt: pageTaken, auch für Notiz ohne slideID gegen eine Notiz mit slideID")
+  func takenPageIsUnplaced() {
+    let structure = PresentationStructure(slides: [Self.slide(256), Self.slide(257)], slideSize: Self.size)
+    let map = PresentationPageMap(pageCount: 2, structure: structure)
+    let anchored = Self.note(5, slideID: 257)  // gehört auf Seite 1
+    let legacy = Self.note(1, slideID: nil)  // index 1 ist schon belegt
+    let result = PenNoteAnchoring.resolve([legacy, anchored], map: map)
+    #expect(result.byPage[1] == anchored)
+    #expect(result.unplaced == [UnplacedPenNote(page: legacy, reason: .pageTaken)])
+
+    // Zwei Notizen mit derselben Folie: die zweite ist pageTaken.
+    let twin = Self.note(6, slideID: 257)
+    let second = PenNoteAnchoring.resolve([anchored, twin], map: map)
+    #expect(second.unplaced == [UnplacedPenNote(page: twin, reason: .pageTaken)])
   }
 
   @Test("Unsichere oder fehlende Karte: alles über die Seitenzahl")
