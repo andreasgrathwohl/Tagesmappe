@@ -103,6 +103,54 @@ import Testing
     #expect(followed.url == request.url)
   }
 
+  @Test("Hochladen: Sitzung mit If-Match und Bearer, Teile per PUT ohne Authorization mit Content-Range (FR-6.6)")
+  func replaceContentUsesUploadSession() async throws {
+    let server = StubURLProtocol.Server { request in
+      if request.httpMethod == "POST" {
+        return (200, #"{"uploadUrl":"https://example.com/up/session-1","expirationDateTime":"2026-12-01T10:00:00Z"}"#)
+      }
+      return (201, #"{"id":"01ABC"}"#)
+    }
+    let client = GraphClient(tokens: FakeTokens(), session: server.session)
+
+    try await client.replaceContent(Data(repeating: 7, count: 1000), driveID: "b!x", itemID: "01ABC", ifMatch: "\"{A},1\"")
+
+    let requests = server.requests
+    #expect(requests.count == 2)
+    let session = try #require(requests.first)
+    #expect(
+      session.url?.absoluteString == "https://graph.microsoft.com/v1.0/drives/b%21x/items/01ABC/createUploadSession")
+    #expect(session.httpMethod == "POST")
+    #expect(session.value(forHTTPHeaderField: "If-Match") == "\"{A},1\"")
+    #expect(session.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+    let put = try #require(requests.last)
+    #expect(put.httpMethod == "PUT")
+    #expect(put.url?.absoluteString == "https://example.com/up/session-1")
+    #expect(put.value(forHTTPHeaderField: "Authorization") == nil)
+    #expect(put.value(forHTTPHeaderField: "Content-Range") == "bytes 0-999/1000")
+  }
+
+  @Test("Hochladen: 412 bei der Sitzung wird geworfen, nichts hochgeladen")
+  func replaceContentThrowsPreconditionFailed() async throws {
+    let server = StubURLProtocol.Server { _ in (412, #"{"error":{"code":"resourceModified"}}"#) }
+    let client = GraphClient(tokens: FakeTokens(), session: server.session)
+    await #expect(throws: GraphError.httpStatus(412)) {
+      try await client.replaceContent(Data([1]), driveID: "b!x", itemID: "01ABC", ifMatch: "e")
+    }
+    #expect(server.requests.count == 1)
+  }
+
+  @Test("Teile: Vielfache von 320 KiB, letzter Rest, nichts bei leerer Datei")
+  func uploadRangesAreChunked() {
+    #expect(GraphClient.uploadChunkSize == 10 * 1024 * 1024)
+    #expect(GraphClient.uploadChunkSize % 327_680 == 0)
+    let ranges = GraphClient.uploadRanges(total: 25 * 1024 * 1024, chunkSize: GraphClient.uploadChunkSize)
+    #expect(ranges.count == 3)
+    #expect(ranges.first == 0..<GraphClient.uploadChunkSize)
+    #expect(ranges.last?.upperBound == 25 * 1024 * 1024)
+    #expect(GraphClient.uploadRanges(total: 0, chunkSize: 10).isEmpty)
+  }
+
   @Test("Kindernamen werden aus der Seite gelesen")
   func childNamesAreDecoded() async throws {
     let server = StubURLProtocol.Server { _ in (200, #"{"value":[{"name":"a.pdf"},{"name":"b.pptx"}]}"#) }

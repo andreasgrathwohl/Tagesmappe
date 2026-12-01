@@ -65,6 +65,8 @@ enum OpenOutcome {
   /// Folien-Fassungen (FR-6.4); `nil` = Präsentationen öffnen wie bisher. Gesetzt von `ScopedServicesHolder`, weil der
   /// Dienst seinerseits `oneDriveIdentifiers(for:)` dieses Objekts nutzt.
   @ObservationIgnored var presentationRenditions: PresentationRenditionService?
+  /// Übernehmen der Striche in die Präsentation (FR-6.6); gesetzt in `ScopedServicesHolder`.
+  @ObservationIgnored var inkCommits: InkCommitService?
 
   convenience init(
     grants: FolderGrantStore, references: any MaterialReferenceStore, resolver: MaterialResolver,

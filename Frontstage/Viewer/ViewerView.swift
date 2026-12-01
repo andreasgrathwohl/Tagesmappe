@@ -41,6 +41,14 @@ struct ViewerView: View {
   @State private var powerPointFailed = false
   /// Ort für das „Öffnen in …“-Menü beim Rückfall (am iPad).
   @State private var anchor = HandOffAnchor()
+  /// Fenster für die Nachfrage nach der Berechtigung `Files.ReadWrite` beim ersten Übernehmen (FR-6.6).
+  @State private var authAnchor: AuthPresentationAnchor?
+  /// Spalte mit den Sprechernotizen ist eingeblendet (FR-6.7, UI-20).
+  @State private var showsSpeakerNotes = false
+  /// Übernehmen wartet auf die Bestätigung (UI-20).
+  @State private var pendingCommit: InkCommitScope?
+  /// Ergebnis des Übernehmens, das als Meldung erscheint; `.committed` als ruhiges „Übernommen“.
+  @State private var commitResult: InkCommitResult?
   /// Blatt und Lösung stehen nebeneinander (sonst übereinander); bestimmt das Symbol des Leistenknopfs.
   @State private var isSideBySide = true
   /// Das System nimmt das Tablet-Bild auf bzw. spiegelt es; `nil` = noch unbekannt. Auf dem Mac gibt es keine
@@ -92,7 +100,34 @@ struct ViewerView: View {
     #if os(iOS)
       .background { ScreenCaptureReader(isCaptured: $isCaptured) }
     #endif
-    .background(HandOffAnchorReader { resolved, _ in anchor = resolved })
+    .background(
+      HandOffAnchorReader { resolved, auth in
+        anchor = resolved
+        authAnchor = auth
+      }
+    )
+    // Übernehmen ist dauerhaft und für jede Klasse sichtbar: einmal mit einem Satz bestätigen (UI-20).
+    .alert(
+      Text(Self.confirmTitleKey(pendingCommit)),
+      isPresented: Self.isPresent($pendingCommit), presenting: pendingCommit
+    ) { scope in
+      Button("viewer.inkCommit.confirm") { commit(scope) }
+      Button("viewer.inkCommit.cancel", role: .cancel) {}
+    } message: { _ in
+      Text("viewer.inkCommit.confirm.message")
+    }
+    .alert(
+      Text(Self.resultTitleKey(commitResult)),
+      isPresented: Binding(
+        get: { commitResult != nil && commitResult != .committed },
+        set: { if !$0 { commitResult = nil } }),
+      presenting: commitResult
+    ) { _ in
+      Button("dayView.ok", role: .cancel) {}
+    } message: { result in
+      Text(Self.commitMessageKey(result))
+    }
+    .overlay(alignment: .top) { commitStatus }
     // Ohne Folien-Fassung öffnet die Präsentation wie bisher (FR-6.4), ohne dass jemand tippen muss.
     .onChange(of: model?.phase) { _, phase in
       if case .renditionUnavailable? = phase { openInPowerPoint(dismissing: false) }
@@ -189,6 +224,12 @@ struct ViewerView: View {
           )
           .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        // Sprechernotizen wie die Lösungsspalte neben der Folie (UI-20); nur, wenn die Folie welche hat.
+        if showsSpeakerNotes, let note = model.currentSpeakerNote {
+          Divider()
+          SpeakerNotesPane(note: note, isMirrored: isMirrored) { showsSpeakerNotes = false }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
       }
       // Swift-Hinweis: `initial: true` ruft die Closure auch beim ersten Aufbau auf, nicht nur bei Änderungen.
       .onChange(of: sideBySide, initial: true) { _, new in isSideBySide = new }
@@ -202,6 +243,8 @@ struct ViewerView: View {
     #if os(iOS)
       PDFCanvasView(model: model)
     #else
+      // Beobachten: nach dem Übernehmen (FR-6.6) die Zeichnung der Seite neu lesen.
+      let _ = model.drawingsRevision
       if let data = model.documentData {
         PDFDisplayView(
           documentData: data, pageIndex: model.pageIndex, drawing: model.drawing(forPage: model.pageIndex),
@@ -319,6 +362,18 @@ struct ViewerView: View {
     if let model, model.phase == .ready {
       ToolbarItem(placement: .primaryAction) { solutionButton }
     }
+    if let model, model.phase == .ready, model.isPresentation {
+      ToolbarItem(placement: .primaryAction) { notesMenu(model) }
+      if model.currentSpeakerNote != nil {
+        ToolbarItem(placement: .primaryAction) {
+          Toggle(isOn: $showsSpeakerNotes) {
+            Label("viewer.speakerNotes", systemImage: "note.text")
+          }
+          .toggleStyle(.button)
+          .help("viewer.speakerNotes")
+        }
+      }
+    }
     ToolbarItem(placement: .primaryAction) { HelpButton(topic: .penNotes) }
   }
 
@@ -341,6 +396,112 @@ struct ViewerView: View {
     } else if let sheetReference, sheetReference.fileKind.opensInViewer {
       Button("viewer.addSolution", systemImage: "doc.badge.plus") { beginSolutionPick() }
     }
+  }
+
+  /// Menü „Notizen“ einer Präsentation (UI-20): Striche dieser Folie oder aller Folien in die Präsentation übernehmen
+  /// (FR-6.6), Sprechernotizen zeigen (FR-6.7). Geht Übernehmen nicht, sind die Einträge gesperrt und eine Zeile sagt,
+  /// warum.
+  private func notesMenu(_ model: ViewerModel) -> some View {
+    let slideBlocker = model.inkCommitBlocker(.currentSlide)
+    let allBlocker = model.inkCommitBlocker(.allSlides)
+    return Menu {
+      Section {
+        Button("viewer.inkCommit.slide", systemImage: "square.and.arrow.down") { pendingCommit = .currentSlide }
+          .disabled(slideBlocker != nil || model.isCommittingInk)
+        Button("viewer.inkCommit.all", systemImage: "square.stack.3d.down.right") { pendingCommit = .allSlides }
+          .disabled(allBlocker != nil || model.isCommittingInk)
+        // Swift-Hinweis: Ein `Text` im Menü erscheint als nicht tippbare Zeile – hier der Grund der Sperre.
+        if let reason = allBlocker ?? slideBlocker {
+          Text(Self.blockerKey(reason, onlySlide: allBlocker == nil))
+        }
+      }
+      Section {
+        Toggle(isOn: $showsSpeakerNotes) {
+          Label("viewer.speakerNotes.show", systemImage: "note.text")
+        }
+        .disabled(model.currentSpeakerNote == nil)
+      }
+    } label: {
+      Label("viewer.notesMenu", systemImage: "pencil.and.scribble")
+    }
+  }
+
+  /// Ruhige Zeile oben während des Übernehmens und kurz danach („Übernommen“, UI-20, UI-13); ohne Warnfarbe.
+  @ViewBuilder private var commitStatus: some View {
+    if model?.isCommittingInk == true {
+      Label {
+        Text("viewer.inkCommit.running")
+      } icon: {
+        ProgressView()
+      }
+      .padding(.horizontal, 14)
+      .padding(.vertical, 8)
+      .background(.thinMaterial, in: Capsule())
+      .padding(.top, 8)
+    } else if commitResult == .committed {
+      Label("viewer.inkCommit.done", systemImage: "checkmark")
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.thinMaterial, in: Capsule())
+        .padding(.top, 8)
+        .task {
+          // Nach drei Sekunden verschwindet die Meldung von selbst; `.task` bricht beim Verschwinden ab.
+          try? await Task.sleep(for: .seconds(3))
+          if commitResult == .committed { commitResult = nil }
+        }
+    }
+  }
+
+  /// Übernehmen nach der Bestätigung; das Ergebnis erscheint als Meldung.
+  private func commit(_ scope: InkCommitScope) {
+    guard let model else { return }
+    let target = authAnchor
+    Task {
+      commitResult = await model.commitInk(scope, anchor: target)
+    }
+  }
+
+  private static func confirmTitleKey(_ scope: InkCommitScope?) -> LocalizedStringKey {
+    scope == .allSlides ? "viewer.inkCommit.confirm.allTitle" : "viewer.inkCommit.confirm.slideTitle"
+  }
+
+  private static func resultTitleKey(_ result: InkCommitResult?) -> LocalizedStringKey {
+    result == .committedNotesKept ? "viewer.inkCommit.done" : "viewer.inkCommit.failed"
+  }
+
+  /// Satz zur Sperre im Menü „Notizen“ (UI-15: Ursache, nächster Schritt).
+  private static func blockerKey(_ reason: InkCommitFailure, onlySlide: Bool) -> LocalizedStringKey {
+    switch reason {
+    case .noStrokes where onlySlide: "viewer.inkCommit.blocked.noStrokesOnSlide"
+    case .noStrokes: "viewer.inkCommit.blocked.noStrokes"
+    case .slidesUnclear: "viewer.inkCommit.blocked.slidesUnclear"
+    case .notesNotWritable: "viewer.inkCommit.blocked.notesNotWritable"
+    default: "viewer.inkCommit.blocked.unavailable"
+    }
+  }
+
+  /// Meldung nach dem Übernehmen, wenn es nicht glatt ging (UI-15: Ursache, Folge, nächster Schritt).
+  private static func commitMessageKey(_ result: InkCommitResult) -> LocalizedStringKey {
+    switch result {
+    case .committed: "viewer.inkCommit.done"
+    case .committedNotesKept: "viewer.inkCommit.notesKept"
+    case .failed(.offline): "viewer.inkCommit.failed.offline"
+    case .failed(.notAuthorized): "viewer.inkCommit.failed.notAuthorized"
+    case .failed(.conflict): "viewer.inkCommit.failed.conflict"
+    case .failed(.locked): "viewer.inkCommit.failed.locked"
+    case .failed(.slideMissing): "viewer.inkCommit.failed.slideMissing"
+    case .failed(.unreadablePresentation): "viewer.inkCommit.failed.unreadable"
+    case .failed(.slidesUnclear): "viewer.inkCommit.blocked.slidesUnclear"
+    case .failed(.notesNotWritable): "viewer.inkCommit.blocked.notesNotWritable"
+    case .failed(.noStrokes): "viewer.inkCommit.blocked.noStrokes"
+    case .failed(.failed): "viewer.inkCommit.failed.other"
+    }
+  }
+
+  private static func isPresent<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
+    Binding(
+      get: { value.wrappedValue != nil },
+      set: { if !$0 { value.wrappedValue = nil } })
   }
 
   /// Wie im Kontextmenü der Kachel: Lösung von der Zuordnung lösen (`setSolution(nil, …)`).
@@ -400,7 +561,7 @@ struct ViewerView: View {
     // Präsentation (FR-6.4): Dokument und Struktur aus der Folien-Fassung (derselbe Stand in OneDrive).
     var presentation: PresentationViewerSource?
     if link.reference.fileKind == .presentation, let renditions = storage.presentationRenditions {
-      presentation = PresentationViewerSource(renditions: renditions)
+      presentation = PresentationViewerSource(renditions: renditions, inkCommits: storage.inkCommits)
     }
     let created = ViewerModel(
       link: link, notes: notes, fileReader: ScopedFileReader(storage: storage), files: files,

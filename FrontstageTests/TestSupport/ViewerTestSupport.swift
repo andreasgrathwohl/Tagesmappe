@@ -328,6 +328,15 @@ actor InMemoryPenNoteFiles: PenNoteFileAccessing {
     return written
   }
 
+  func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) throws -> PenNoteFile? {
+    if unreachable { throw PenNoteWriteError.failed }
+    if let blocked { throw PenNoteWriteError.blocked(blocked) }
+    if notWritable { throw PenNoteWriteError.notWritable }
+    let written = try PenNoteFileStore().removeCommitted(pages, documentURL: documentURL(for: reference), key: key)
+    writeCount += 1
+    return written
+  }
+
   func writePDF(_ data: Data, reference: MaterialReference, key: LessonKey) throws {
     if unreachable { throw PenNoteWriteError.failed }
     if notWritable { throw PenNoteWriteError.notWritable }

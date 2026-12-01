@@ -75,4 +75,23 @@ struct PenNoteFileTests {
     #expect(f.belongs(toDocument: "arbeitsblatt vokabeln.PDF"))
     #expect(!f.belongs(toDocument: "Arbeitsblatt Vokabeln.png"))
   }
+
+  @Test("Übernommene Seiten verlassen die Datei, fremde und weiter beschriebene bleiben (FR-6.6)")
+  func removingCommittedKeepsOthers() {
+    func anchored(_ i: Int, _ byte: UInt8, slide: Int?) -> PenNotePage {
+      PenNotePage(index: i, width: 960, height: 540, drawing: Data([byte]), updatedAt: t(0), slideID: slide)
+    }
+    let committed = [anchored(0, 1, slide: 256), anchored(1, 2, slide: 257), anchored(4, 9, slide: nil)]
+    // 256 ist inzwischen umgezogen (Index 3), 257 hat ein anderes Gerät weiter beschrieben, 258 nicht übernommen,
+    // Index 4 ohne Kennung wird nie entfernt.
+    let onDisk = file([
+      anchored(3, 1, slide: 256), anchored(1, 3, slide: 257), anchored(2, 5, slide: 258), anchored(4, 9, slide: nil),
+    ])
+    let result = onDisk.removingCommitted(committed, now: t(7), device: "ipad")
+    #expect(result.pages.map(\.index) == [1, 2, 4])
+    #expect(result.updatedAt == t(7))
+    #expect(result.device == "ipad")
+    // Nichts zu entfernen: Datei unverändert, auch der Kopf.
+    #expect(result.removingCommitted(committed, now: t(9), device: "mac") == result)
+  }
 }

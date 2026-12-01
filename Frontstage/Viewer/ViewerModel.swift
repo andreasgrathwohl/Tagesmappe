@@ -5,9 +5,22 @@ import OSLog
 import PDFKit
 import PencilKit
 
-/// Was die Anzeige für eine Präsentation braucht (FR-6.4): ihre Folien-Fassung samt Struktur desselben Stands.
+/// Was die Anzeige für eine Präsentation braucht (FR-6.4): ihre Folien-Fassung samt Struktur desselben Stands und das
+/// Übernehmen der Striche (FR-6.6; `nil` = nicht möglich).
+///
+/// Swift-Hinweis: `var … = nil` statt `let`, damit der erzeugte Initialisierer den Parameter mit Vorgabe anbietet;
+/// eine `let`-Eigenschaft mit Wert fehlt im erzeugten Initialisierer ganz.
 struct PresentationViewerSource {
   let renditions: any PresentationRenditionProviding
+  var inkCommits: (any InkCommitting)? = nil
+}
+
+/// Was „Übernehmen“ in die Präsentation schreibt (FR-6.6, UI-20).
+enum InkCommitScope: Equatable, Sendable {
+  /// Die Striche der gezeigten Folie.
+  case currentSlide
+  /// Die Striche aller gezeigten Folien.
+  case allSlides
 }
 
 /// Zustand einer geöffneten Anzeige: lädt das Material, hält Seite und Notizen, führt den Zweitbildschirm nach
@@ -36,11 +49,25 @@ struct PresentationViewerSource {
   private(set) var presentation: (structure: PresentationStructure, map: PresentationPageMap)?
   /// Gezeigt wird die zuletzt geholte Fassung, eine neuere ließ sich nicht laden: ihr Zeitpunkt (UI-20); sonst `nil`.
   private(set) var renditionFetchedAt: Date?
+  /// Übernehmen läuft (FR-6.6): Zeichnen ist so lange gesperrt, damit kein Strich zwischen Hochladen und Entfernen
+  /// aus der Stunde gerät.
+  private(set) var isCommittingInk = false
+  /// Zählt jede Änderung der Notizen (Zeichnen, Übernehmen); die Leiste liest ihn, um „Übernehmen“ freizugeben.
+  private(set) var notesRevision = 0
+  /// Zählt, wie oft die Notizen von außen ersetzt wurden (Übernehmen, neue Fassung): Die Zeichenflächen laden dann
+  /// ihre Zeichnung neu.
+  private(set) var drawingsRevision = 0
 
   /// Die Anzeige zeigt eine Präsentation über ihre Folien-Fassung.
   var isPresentation: Bool { presentationSource != nil }
   /// Folie der aktuellen Seite; `nil` ohne Präsentation oder bei unsicherer Zuordnung.
   var currentSlide: PresentationSlide? { presentation?.map.slide(forPage: pageIndex) }
+  /// Sprechernotiz der aktuellen Folie (FR-6.7); `nil`, wenn sie keine hat (dann gibt es keinen Knopf).
+  var currentSpeakerNote: String? {
+    guard let note = currentSlide?.speakerNote?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty
+    else { return nil }
+    return note
+  }
   /// Folien und Seiten passen nicht zusammen: Notizen hängen an der Seitenzahl (FR-6.5).
   var slidesMismatchPages: Bool { presentation.map { !$0.map.isReliable } ?? false }
   /// Notizen einer Präsentation ohne Platz in der Fassung, je Grund (FR-6.5); sie bleiben in der Notiz-Datei.
@@ -57,7 +84,7 @@ struct PresentationViewerSource {
   /// Zeichnen ist nur auf dem iPad möglich und nur, wenn die Notiz-Datei beschrieben werden darf.
   var canDraw: Bool {
     #if os(iOS)
-      notes.isEditable
+      notes.isEditable && !isCommittingInk
     #else
       false
     #endif
@@ -162,16 +189,9 @@ struct PresentationViewerSource {
     let stored = await notes.loadAll()
     guard !loadIsStale else { return }
 
-    var fits: [Int: PenNoteFit] = [:]
-    for (index, note) in stored {
-      let current = loaded.page(at: index).map(DrawingGeometry.pageSize(of:))
-      fits[index] = PenNoteFit.evaluate(
-        savedSize: note.savedSize, pageIndex: index, pageCount: loaded.pageCount, currentSize: current)
-    }
-
     document = loaded
     documentData = data
-    fitByPage = fits
+    fitByPage = Self.fits(stored, in: loaded)
     pageIndex = 0
     presentation = slides
     renditionFetchedAt = fetchedAt
@@ -186,6 +206,17 @@ struct PresentationViewerSource {
     phase = .ready
   }
 
+  /// Passung je Seite mit Notiz.
+  private static func fits(_ stored: [Int: StoredPenNote], in document: PDFDocument) -> [Int: PenNoteFit] {
+    var fits: [Int: PenNoteFit] = [:]
+    for (index, note) in stored {
+      let current = document.page(at: index).map(DrawingGeometry.pageSize(of:))
+      fits[index] = PenNoteFit.evaluate(
+        savedSize: note.savedSize, pageIndex: index, pageCount: document.pageCount, currentSize: current)
+    }
+    return fits
+  }
+
   /// Ergebnis von `loadPresentation`.
   private struct LoadedPresentation {
     let data: Data
@@ -195,8 +226,11 @@ struct PresentationViewerSource {
   }
 
   /// Holt die Folien-Fassung und die Struktur. Ohne Fassung (oder unlesbar) wird die Phase
-  /// `.renditionUnavailable` und das Ergebnis `nil`; ebenso `nil`, wenn das Laden inzwischen veraltet ist.
-  private func loadPresentation(from source: PresentationViewerSource) async -> LoadedPresentation? {
+  /// `.renditionUnavailable` (nur mit `reportsUnavailable`) und das Ergebnis `nil`; ebenso `nil`, wenn das Laden
+  /// inzwischen veraltet ist.
+  private func loadPresentation(
+    from source: PresentationViewerSource, reportsUnavailable: Bool = true
+  ) async -> LoadedPresentation? {
     let url: URL
     var fetchedAt: Date?
     let renditionStructure: PresentationStructure?
@@ -210,7 +244,7 @@ struct PresentationViewerSource {
       renditionStructure = staleStructure
     case .unavailable(let reason):
       guard !loadIsStale else { return nil }
-      phase = .renditionUnavailable(reason)
+      if reportsUnavailable { phase = .renditionUnavailable(reason) }
       return nil
     }
     guard !loadIsStale else { return nil }
@@ -224,7 +258,7 @@ struct PresentationViewerSource {
     } catch {
       guard !loadIsStale else { return nil }
       Self.logger.error("Folien-Fassung konnte nicht gelesen werden")
-      phase = .renditionUnavailable(.failed)
+      if reportsUnavailable { phase = .renditionUnavailable(.failed) }
       return nil
     }
     guard let structure = renditionStructure else {
@@ -266,6 +300,7 @@ struct PresentationViewerSource {
     guard canDraw, let page = document?.page(at: pageIndex) else { return }
     notes.scheduleSave(drawingInPageSpace, pageIndex: pageIndex, pageSize: DrawingGeometry.pageSize(of: page))
     secondScreen.updateDrawing(drawingInPageSpace, pageIndex: pageIndex)
+    notesRevision += 1
   }
 
   /// Seitenwechsel oder neuer Ausschnitt; die Notizen der verlassenen Seite werden zuerst geschrieben.
@@ -278,6 +313,133 @@ struct PresentationViewerSource {
   /// Schreibt ausstehende Notizen sofort (App geht in den Hintergrund).
   func flushNow() async {
     await notes.flush()
+  }
+
+  // MARK: - In die Präsentation übernehmen (FR-6.6)
+
+  /// Warum „Übernehmen“ gerade nicht geht; `nil` = möglich. Das Menü nennt den Grund an der gesperrten Zeile (UI-20).
+  func inkCommitBlocker(_ scope: InkCommitScope) -> InkCommitFailure? {
+    _ = notesRevision  // Beobachten: nach jedem Strich neu bewerten.
+    guard presentationSource?.inkCommits != nil, let presentation, let document else { return .failed }
+    // Nie aus einem unsicheren Stand übernehmen: welche Striche zu welcher Folie gehören, wäre geraten.
+    guard presentation.map.isReliable else { return .slidesUnclear }
+    guard notes.displayLocation == .besideDocument else { return .notesNotWritable }
+    let current = notes.currentNotes()
+    let pages = scope == .currentSlide ? [pageIndex] : Array(0..<document.pageCount)
+    let hasStrokes = pages.contains { page in
+      presentation.map.slide(forPage: page) != nil && current[page]?.drawing.strokes.isEmpty == false
+    }
+    return hasStrokes ? nil : .noStrokes
+  }
+
+  /// Schreibt die Striche der Stunde als PowerPoint-Freihand in die Präsentation (FR-6.6): zuerst alles Ausstehende
+  /// schreiben, dann die Notizseiten der Folien (nur bei sicherer Karte, an der Folienkennung) umrechnen und über
+  /// `InkCommitting` hochladen. Danach sind genau diese Seiten aus der Notiz-Datei der Stunde entfernt, und die
+  /// Fassung wird neu geholt (eTag geändert). Bei jedem Fehler bleibt alles, wie es war.
+  func commitInk(_ scope: InkCommitScope, anchor: AuthPresentationAnchor?) async -> InkCommitResult {
+    guard let committer = presentationSource?.inkCommits, !isCommittingInk, !isClosed else { return .failed(.failed) }
+    isCommittingInk = true
+    defer { isCommittingInk = false }
+    await notes.flush()
+    guard let presentation, let document else { return .failed(.failed) }
+    guard presentation.map.isReliable else { return .failed(.slidesUnclear) }
+    guard notes.displayLocation == .besideDocument, !notes.hasPendingChanges else {
+      return .failed(.notesNotWritable)
+    }
+    let slideIDs: [Int]
+    switch scope {
+    case .currentSlide:
+      slideIDs = presentation.map.slide(forPage: pageIndex).map { [$0.slideID] } ?? []
+    case .allSlides:
+      slideIDs = (0..<document.pageCount).compactMap { presentation.map.slide(forPage: $0)?.slideID }
+    }
+    let pages = notes.pagesAnchored(to: Set(slideIDs))
+    let inks = Self.slideInks(
+      pages, map: presentation.map, slideSize: presentation.structure.slideSize, document: document)
+    guard !inks.isEmpty else { return .failed(.noStrokes) }
+
+    let result = await committer.commit(inks, to: reference, anchor: anchor)
+    guard result == .committed else { return result }
+    let committedIDs = Set(inks.map(\.slideID))
+    let committedPages = pages.filter { page in page.slideID.map { committedIDs.contains($0) } == true }
+    var outcome = InkCommitResult.committed
+    do {
+      try await notes.removeCommitted(committedPages)
+    } catch {
+      // Die Striche stehen jetzt in der Präsentation und weiter in der Stunde: melden statt still doppelt lassen.
+      Self.logger.error("Übernommene Striche konnten nicht aus der Notiz-Datei entfernt werden")
+      outcome = .committedNotesKept
+    }
+    guard !isClosed else { return outcome }
+    // Zeichenflächen und Zweitbildschirm sofort auf den neuen Stand, dann die neue Fassung (mit der Freihand) holen.
+    let current = notes.currentNotes()
+    for page in 0..<document.pageCount {
+      guard let slide = presentation.map.slide(forPage: page), committedIDs.contains(slide.slideID) else { continue }
+      secondScreen.updateDrawing(current[page]?.drawing ?? PKDrawing(), pageIndex: page)
+    }
+    fitByPage = Self.fits(current, in: document)
+    notesRevision += 1
+    drawingsRevision += 1
+    await refreshPresentation()
+    return outcome
+  }
+
+  /// Notizseiten → Freihand je Folie. Die Zeichnung einer Seite liegt in den Punkten der Seitengröße beim ersten
+  /// Zeichnen (`PenNotePage.width/height`), ersatzweise der Seite der Fassung; eine Seite zeigt die ganze Folie.
+  static func slideInks(
+    _ pages: [PenNotePage], map: PresentationPageMap, slideSize: SlideSize, document: PDFDocument
+  ) -> [SlideInk] {
+    var bySlide: [Int: [PenNotePage]] = [:]
+    for page in pages {
+      guard let slideID = page.slideID else { continue }
+      bySlide[slideID, default: []].append(page)
+    }
+    var result: [SlideInk] = []
+    for (slideID, group) in bySlide.sorted(by: { $0.key < $1.key }) {
+      guard let shownPage = map.page(forSlideID: slideID), let pdfPage = document.page(at: shownPage) else {
+        continue
+      }
+      let shownSize = DrawingGeometry.pageSize(of: pdfPage)
+      var strokes: [InkStroke] = []
+      var pencilStrokes: [PKStroke] = []
+      for page in group.sorted(by: { $0.index < $1.index }) {
+        guard let drawing = try? PKDrawing(data: page.drawing), !drawing.strokes.isEmpty else { continue }
+        let size = page.width > 0 && page.height > 0 ? PageSize(width: page.width, height: page.height) : shownSize
+        strokes += InkStrokeConversion.strokes(from: drawing, pageSize: size, slideSize: slideSize)
+        pencilStrokes += drawing.strokes
+      }
+      guard !strokes.isEmpty else { continue }
+      result.append(
+        SlideInk(
+          slideID: slideID, strokes: strokes,
+          fallbackPNG: InkStrokeConversion.fallbackPNG(PKDrawing(strokes: pencilStrokes))))
+    }
+    return result
+  }
+
+  /// Nach dem Übernehmen: die neue Fassung holen (sie enthält jetzt die Freihand) und die Notizen dazu neu laden.
+  /// Gelingt das nicht, bleibt die bisherige Fassung stehen – kein Rückfall auf PowerPoint mitten im Unterricht.
+  private func refreshPresentation() async {
+    guard let presentationSource, !isClosed,
+      let shown = await loadPresentation(from: presentationSource, reportsUnavailable: false), !isClosed
+    else { return }
+    notes.anchorToSlides(shown.slides?.map)
+    let stored = await notes.loadAll()
+    guard !isClosed else { return }
+    document = shown.document
+    documentData = shown.data
+    presentation = shown.slides
+    renditionFetchedAt = shown.fetchedAt
+    pageIndex = min(pageIndex, max(shown.document.pageCount - 1, 0))
+    fitByPage = Self.fits(stored, in: shown.document)
+    if presentsOnSecondScreen {
+      secondScreen.replaceMaterial(
+        MaterialPresentation(
+          linkID: linkID, documentData: shown.data, kind: .pdf, pageIndex: pageIndex, visibleRect: nil,
+          drawings: stored.mapValues(\.drawing)))
+    }
+    notesRevision += 1
+    drawingsRevision += 1
   }
 
   // MARK: - Schließen

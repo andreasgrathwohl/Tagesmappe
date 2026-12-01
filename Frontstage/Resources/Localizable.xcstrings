@@ -91,6 +91,36 @@
         }
       }
     },
+    "viewer.speakerNotes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechernotizen"
+          }
+        }
+      }
+    },
+    "viewer.speakerNotes.mirrored.body" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Klasse würde die Sprechernotizen sehen."
+          }
+        }
+      }
+    },
+    "viewer.speakerNotes.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprechernotizen zeigen"
+          }
+        }
+      }
+    },
     "viewer.addSolution" : {
       "localizations" : {
         "de" : {
@@ -3818,6 +3848,236 @@
         }
       }
     },
+    "viewer.inkCommit.all" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Folien übernehmen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.blocked.noStrokes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Striche dieser Stunde zum Übernehmen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.blocked.noStrokesOnSlide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dieser Folie gibt es keine Striche dieser Stunde"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.blocked.notesNotWritable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Notizen dieser Stunde lassen sich gerade nicht ändern"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.blocked.slidesUnclear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folien und Seiten passen nicht sicher zusammen – Übernehmen ist gesperrt"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.blocked.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen ist für diese Präsentation nicht möglich"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.confirm.allTitle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Folien übernehmen?"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.confirm.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Striche werden Teil der Präsentation – jede Klasse sieht sie. In PowerPoint kannst du sie später verschieben oder löschen."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.confirm.slideTitle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Folie übernehmen?"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernommen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht übernommen"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed.conflict" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Präsentation wurde gerade an einem anderen Gerät geändert. Die Striche bleiben in der Stunde. Versuche es gleich noch einmal."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed.locked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Präsentation ist gerade gesperrt, zum Beispiel weil sie in PowerPoint geöffnet ist. Die Striche bleiben in der Stunde. Schließe sie dort und versuche es erneut."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed.notAuthorized" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage darf die Präsentation nicht ändern. Die Striche bleiben in der Stunde. Erlaube den Zugriff beim nächsten Versuch."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung. Die Striche bleiben in der Stunde. Versuche es mit Netz erneut."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed.other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Übernehmen hat nicht geklappt. Die Striche bleiben in der Stunde. Versuche es später erneut."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed.slideMissing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Folie gibt es in der Präsentation nicht mehr. Die Striche bleiben in der Stunde."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.failed.unreadable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Präsentation ließ sich nicht ergänzen. Die Striche bleiben in der Stunde."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.notesKept" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Striche stehen jetzt in der Präsentation, aber auch noch in der Stunde. Lösche sie dort, damit sie nicht doppelt erscheinen."
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.running" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird übernommen …"
+          }
+        }
+      }
+    },
+    "viewer.inkCommit.slide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Folie in die Präsentation übernehmen"
+          }
+        }
+      }
+    },
     "viewer.previousPage" : {
       "localizations" : {
         "de" : {
@@ -3844,6 +4104,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Ordner dieses Materials ist nicht beschreibbar. Die Notizen dieser Stunde liegen deshalb in Frontstage statt neben dem Dokument."
+          }
+        }
+      }
+    },
+    "viewer.notesMenu" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen"
           }
         }
       }
@@ -5344,7 +5614,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnen, PowerPoint, AutoSpeichern, OneDrive, Datei"
+            "value" : "Öffnen, PowerPoint, Präsentation, AutoSpeichern, OneDrive, Datei"
           }
         }
       }
@@ -5355,7 +5625,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe in **Heute** auf ein Material. Frontstage öffnet es in der App, die für diesen Dateityp zuständig ist, zum Beispiel PowerPoint für „Unit 3 Präsentation“.\n\n## AutoSpeichern bei OneDrive\nLiegt die Datei in OneDrive und du hast Microsoft 365, speichert PowerPoint deine Änderungen automatisch. Das nennt sich AutoSpeichern. Möchtest du das nicht, wähle **Ohne AutoSpeichern öffnen**.\n\n## Wenn Material nicht verfügbar ist\n- Die Datei kann in der Cloud liegen und noch nicht auf dem Gerät sein. Stelle sie in der Dateien-App bereit, am besten schon vor dem Unterricht.\n- Wurde die Datei verschoben oder umbenannt, wähle **Neu verknüpfen** und suche sie neu aus.\n- Liegt sie in keinem freigegebenen Ordner, hilft **Ordner freigeben**.\n\n> Notizen zu einer Stunde gehen beim Neu verknüpfen nicht verloren. Frontstage fragt, ob sie mitkommen sollen."
+            "value" : "Tippe in **Heute** auf ein Material. Frontstage öffnet es in der App, die für diesen Dateityp zuständig ist, zum Beispiel Word für ein Dokument.\n\n## Präsentationen\nPräsentationen aus OneDrive zeigt Frontstage selbst, so wie PowerPoint sie darstellt. Dafür brauchst du ein Microsoft-Konto; die Folien lädt Frontstage beim Bereithalten vorab. Möchtest du die Präsentation bearbeiten, halte die Kachel gedrückt und wähle **In PowerPoint öffnen**. Ohne Netz und ohne geladene Folien öffnet sie wie gewohnt in PowerPoint.\n\n## AutoSpeichern bei OneDrive\nLiegt die Datei in OneDrive und du hast Microsoft 365, speichert PowerPoint deine Änderungen automatisch. Das nennt sich AutoSpeichern. Möchtest du das nicht, wähle **Ohne AutoSpeichern öffnen**.\n\n## Wenn Material nicht verfügbar ist\n- Die Datei kann in der Cloud liegen und noch nicht auf dem Gerät sein. Stelle sie in der Dateien-App bereit, am besten schon vor dem Unterricht.\n- Wurde die Datei verschoben oder umbenannt, wähle **Neu verknüpfen** und suche sie neu aus.\n- Liegt sie in keinem freigegebenen Ordner, hilft **Ordner freigeben**.\n\n> Notizen zu einer Stunde gehen beim Neu verknüpfen nicht verloren. Frontstage fragt, ob sie mitkommen sollen."
           }
         }
       }
@@ -5388,7 +5658,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stift, Notiz, PDF, Apple Pencil, Bild, Anmerkung, Lösung, Lösungsblatt"
+            "value" : "Stift, Notiz, PDF, Apple Pencil, Bild, Präsentation, Lösung, Lösungsblatt"
           }
         }
       }
@@ -5399,7 +5669,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PDF-Dateien und Bilder öffnet Frontstage in der eigenen Ansicht. Dort schreibst und zeichnest du mit dem Apple Pencil.\n\n## Wie Notizen gelten\nDeine Stiftnotizen gelten je Stunde. Dasselbe Arbeitsblatt kann in 8a andere Notizen tragen als in 8b.\n\n## Wo die Notizen liegen\n- Sie liegen neben dem Dokument, im Ordner **.frontstage-notizen**.\n- Dort steht je Stunde eine eigene Notiz-PDF.\n- Das Original bleibt unverändert.\n\n## Gut zu wissen\n- Wird die Datei in der Ablage später geändert, bleiben deine Notizen erhalten. Frontstage weist dann darauf hin, dass sie zu einer früheren Fassung gehören.\n- Ist der Ordner des Materials nicht beschreibbar, legt Frontstage die Notizen auf dem Gerät ab.\n\n## Lösung neben dem Blatt\n- Halte an der Kachel eines Arbeitsblatts gedrückt und wähle **Lösung hinzufügen**. Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, schlägt Frontstage sie vor.\n- Beim Öffnen siehst du links das Blatt und rechts die Lösung. Die Lösung blättert mit, bis du sie selbst blätterst.\n- Das Smartboard zeigt nur das Blatt, nie die Lösung. Wird dein iPad-Bild nur gespiegelt, blendet Frontstage die Lösung aus.\n\n> Mit **Fertig** schließt du die Ansicht und kehrst zur Stunde zurück."
+            "value" : "PDF-Dateien und Bilder öffnet Frontstage in der eigenen Ansicht. Dort schreibst und zeichnest du mit dem Apple Pencil.\n\n## Wie Notizen gelten\nDeine Stiftnotizen gelten je Stunde. Dasselbe Arbeitsblatt kann in 8a andere Notizen tragen als in 8b.\n\n## Wo die Notizen liegen\n- Sie liegen neben dem Dokument, im Ordner **.frontstage-notizen**.\n- Dort steht je Stunde eine eigene Notiz-PDF.\n- Das Original bleibt unverändert.\n\n## Gut zu wissen\n- Wird die Datei in der Ablage später geändert, bleiben deine Notizen erhalten. Frontstage weist dann darauf hin, dass sie zu einer früheren Fassung gehören.\n- Ist der Ordner des Materials nicht beschreibbar, legt Frontstage die Notizen auf dem Gerät ab.\n\n## Lösung neben dem Blatt\n- Halte an der Kachel eines Arbeitsblatts gedrückt und wähle **Lösung hinzufügen**. Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, schlägt Frontstage sie vor.\n- Beim Öffnen siehst du links das Blatt und rechts die Lösung. Die Lösung blättert mit, bis du sie selbst blätterst.\n- Das Smartboard zeigt nur das Blatt, nie die Lösung. Wird dein iPad-Bild nur gespiegelt, blendet Frontstage die Lösung aus.\n\n## Präsentationen\n- Striche auf Folien hängen an der Folie, auch wenn du am Mac Folien einfügst.\n- Unter **Notizen** übernimmst du sie dauerhaft in die Präsentation; dann sieht sie jede Klasse.\n- **Sprechernotizen** stehen neben der Folie, nie auf dem Smartboard.\n\n> Mit **Fertig** schließt du die Ansicht und kehrst zur Stunde zurück."
           }
         }
       }

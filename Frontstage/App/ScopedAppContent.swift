@@ -59,6 +59,15 @@ import SwiftUI
     storage.presentationRenditions = PresentationRenditionService(
       source: graph, isSignedIn: { [account] in account.isSignedIn }, isOnline: { [network] in network.isOnline },
       identify: { [weak storage] reference in await storage?.oneDriveIdentifiers(for: reference) })
+    // Übernehmen (FR-6.6) schreibt in die Präsentation: eigener Graph-Zugang mit `Files.ReadWrite`, beim ersten Mal
+    // über `requestScopes` nachgefragt.
+    storage.inkCommits = InkCommitService(
+      files: GraphClient(tokens: DataLocationTokenProvider(account: account)),
+      authorize: { [account] anchor in
+        try await InkCommitService.requestWriteAccess(account: account, anchor: anchor)
+      },
+      isOnline: { [network] in network.isOnline },
+      identify: { [weak storage] reference in await storage?.oneDriveIdentifiers(for: reference) })
     let location = dataLocation
     let environment = AppEnvironment(
       store: store, storage: storage,

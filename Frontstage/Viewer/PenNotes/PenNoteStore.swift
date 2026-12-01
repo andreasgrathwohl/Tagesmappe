@@ -317,6 +317,37 @@ struct StoredPenNote {
     for (index, stamp) in written where pending[index] == stamp { pending[index] = nil }
   }
 
+  // MARK: - Übernehmen (FR-6.6)
+
+  /// Notizseiten der Datei an diesen Folien, so wie sie gerade angezeigt werden: nur bei sicherer Karte, nur Seiten mit
+  /// Folienkennung, die einer gezeigten Seite zugeordnet sind. Maßgeblich ist der zuletzt geschriebene Stand – vorher
+  /// `flush()` aufrufen, sonst fehlen nicht geschriebene Striche.
+  func pagesAnchored(to slideIDs: Set<Int>) -> [PenNotePage] {
+    guard anchorsToSlides, let pageMap, pageMap.isReliable, location == .besideDocument, let lastFile else {
+      return []
+    }
+    let shownIndices = Set(fileIndexByPage.values)
+    return lastFile.pages.filter { page in
+      guard let slideID = page.slideID else { return false }
+      return slideIDs.contains(slideID) && shownIndices.contains(page.index)
+    }
+  }
+
+  /// Nach dem Übernehmen: entfernt genau diese Seiten aus der Notiz-Datei – gegen den beim Schreiben gelesenen
+  /// Plattenstand, andere Seiten und Änderungen anderer Geräte bleiben (`PenNoteFile.removingCommitted`) – und aus
+  /// dem Speicher. Wirft `PenNoteWriteError`.
+  func removeCommitted(_ pages: [PenNotePage]) async throws {
+    guard let key, location == .besideDocument else { throw PenNoteWriteError.failed }
+    guard let written = try await files.removeCommitted(pages, reference: reference, key: key) else { return }
+    lastFile = written
+    var shown = displayed(written.pages)
+    // Noch nicht geschriebene Zeichnungen gehen nicht verloren.
+    for (index, note) in current where pending[index] != nil { shown[index] = note }
+    current = shown
+    // Das Notiz-PDF beim Schließen nachziehen.
+    hasChangesThisSession = true
+  }
+
   // MARK: - Folienanker (FR-6.5)
 
   /// Notizseiten der Datei → Seiten der Anzeige. Bei Präsentationen über `PenNoteAnchoring` (Folienkennung, sonst

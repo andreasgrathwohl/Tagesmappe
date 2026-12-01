@@ -14,6 +14,11 @@ protocol PenNoteFileAccessing: Sendable {
     _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove], reference: MaterialReference,
     key: LessonKey
   ) async throws -> PenNoteFile
+  /// Entfernt die in die Präsentation übernommenen Seiten (FR-6.6) aus dem gerade gelesenen Plattenstand
+  /// (`PenNoteFile.removingCommitted`) und schreibt ihn; andere Seiten und Änderungen anderer Geräte bleiben. Liefert
+  /// den geschriebenen Stand, `nil` ohne Datei.
+  func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) async throws
+    -> PenNoteFile?
   func writePDF(_ data: Data, reference: MaterialReference, key: LessonKey) async throws
   func removePDF(reference: MaterialReference, key: LessonKey) async throws
   /// `nil` = Ort löst auf diesem Gerät nicht auf.
@@ -57,6 +62,18 @@ protocol PenNoteFileAccessing: Sendable {
     do {
       return try await storage.withDocumentLocation(for: reference) { url in
         try PenNoteFileStore().write(file, changedPages: changedPages, moves: moves, documentURL: url, key: key)
+      }
+    } catch {
+      throw Self.writeError(error)
+    }
+  }
+
+  func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) async throws
+    -> PenNoteFile?
+  {
+    do {
+      return try await storage.withDocumentLocation(for: reference) { url in
+        try PenNoteFileStore().removeCommitted(pages, documentURL: url, key: key)
       }
     } catch {
       throw Self.writeError(error)

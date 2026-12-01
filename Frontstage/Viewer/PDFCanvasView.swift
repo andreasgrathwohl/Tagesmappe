@@ -30,7 +30,8 @@
     }
 
     func updateUIView(_ view: PDFView, context: Context) {
-      context.coordinator.update(view, canDraw: model.canDraw, requestedPage: model.pageIndex)
+      context.coordinator.update(
+        view, canDraw: model.canDraw, requestedPage: model.pageIndex, drawingsRevision: model.drawingsRevision)
     }
 
     static func dismantleUIView(_ view: PDFView, coordinator: Coordinator) {
@@ -46,6 +47,8 @@
       /// Zuletzt gesehener Wunsch des Modells (Knöpfe vor/zurück). Nur eine Änderung des Modells blättert die
       /// Ansicht – sonst würde ein Wischen vom noch alten Modellstand zurückgesetzt.
       private var lastRequestedPage = 0
+      /// Zuletzt geladener Stand der Notizen (`ViewerModel.drawingsRevision`).
+      private var lastDrawingsRevision = 0
       private var observers: [NSObjectProtocol] = []
 
       init(model: ViewerModel) {
@@ -68,8 +71,21 @@
         observers = []
       }
 
-      func update(_ view: PDFView, canDraw: Bool, requestedPage: Int) {
-        if view.document !== model.document { view.document = model.document }
+      func update(_ view: PDFView, canDraw: Bool, requestedPage: Int, drawingsRevision: Int) {
+        if view.document !== model.document {
+          // Neue Fassung (Präsentation nach dem Übernehmen, FR-6.6): Die Überlagerungen entstehen neu; auf der Seite
+          // des Modells bleiben, statt auf Seite 1 zu springen.
+          canvases = [:]
+          view.document = model.document
+          lastRequestedPage = requestedPage
+          lastDrawingsRevision = drawingsRevision
+          if let page = model.document?.page(at: requestedPage) { view.go(to: page) }
+        }
+        if drawingsRevision != lastDrawingsRevision {
+          // Notizen wurden von außen ersetzt (übernommene Striche entfernt): jede Zeichenfläche neu laden.
+          lastDrawingsRevision = drawingsRevision
+          for (index, canvas) in canvases { canvas.setPageDrawing(model.drawing(forPage: index) ?? PKDrawing()) }
+        }
         self.canDraw = canDraw
         for canvas in canvases.values { canvas.isUserInteractionEnabled = canDraw }
         if requestedPage != lastRequestedPage {

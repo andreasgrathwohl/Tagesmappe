@@ -86,6 +86,23 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
     return result
   }
 
+  /// Ohne die in die Präsentation übernommenen Notizseiten (FR-6.6). Entfernt wird eine Seite nur, wenn sie eine
+  /// Folienkennung trägt und Kennung **und** Zeichnung einer übernommenen Seite gleichen – der Index zählt nicht, die
+  /// Seite kann inzwischen umgezogen sein. Hat ein anderes Gerät die Seite seit dem Übernehmen weiter beschrieben,
+  /// bleibt sie stehen: lieber doppelte Striche als verlorene. Kopf (`updatedAt`, `device`) nur bei einer Änderung.
+  public func removingCommitted(_ committed: [PenNotePage], now: Date, device: String) -> PenNoteFile {
+    let removable = committed.filter { $0.slideID != nil }
+    let kept = pages.filter { page in
+      !removable.contains { $0.slideID == page.slideID && $0.drawing == page.drawing }
+    }
+    guard kept.count != pages.count else { return self }
+    var result = self
+    result.pages = kept
+    result.updatedAt = now
+    result.device = device
+    return result
+  }
+
   /// Vor dem Schreiben: Seiten aus `changedPages` kommen aus `local`, alle anderen von der Platte –
   /// was ein anderes Gerät geschrieben hat, bleibt erhalten (Entscheidung 3). Seiten nur in `local`
   /// (weder geändert noch auf der Platte) bleiben. Kopf (`updatedAt`, `device`) von `local`.
