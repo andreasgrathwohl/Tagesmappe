@@ -61,12 +61,15 @@ import Testing
     #expect(second.unplaced == [UnplacedPenNote(page: twin, reason: .pageTaken)])
   }
 
-  @Test("Unsichere Karte: alles über die Seitenzahl")
+  @Test("Unsichere Karte: ohne Kennung über die Seitenzahl, mit Kennung zurückgehalten (slidesMismatch)")
   func unreliableMapFallsBackToIndex() {
     let structure = PresentationStructure(slides: [Self.slide(256)], slideSize: Self.size)
     let unsure = PresentationPageMap(pageCount: 4, structure: structure)
-    let note = Self.note(2, slideID: 256)
-    #expect(PenNoteAnchoring.resolve([note], map: unsure).byPage[2] == note)
+    let anchored = Self.note(2, slideID: 256)
+    let legacy = Self.note(1, slideID: nil)
+    let result = PenNoteAnchoring.resolve([anchored, legacy], map: unsure)
+    #expect(result.byPage == [1: legacy])
+    #expect(result.unplaced == [UnplacedPenNote(page: anchored, reason: .slidesMismatch)])
   }
 
   @Test("Ohne Struktur: Notizen mit slideID nicht am Index, sondern structureUnavailable; ohne slideID am Index")
@@ -76,9 +79,13 @@ import Testing
     let result = PenNoteAnchoring.resolve([anchored, legacy], map: nil)
     #expect(result.byPage == [0: legacy])
     #expect(result.unplaced == [UnplacedPenNote(page: anchored, reason: .structureUnavailable)])
-    // Ein neuer Strich auf Seite 2 bekommt einen eigenen Index: Index 2 gehört der zurückgehaltenen Notiz.
+    // Ein neuer Strich auf Seite 2 bekommt Index 2 ohne Kennung; die zurückgehaltene Notiz zieht auf Index 3 um.
     let assigned = result.byPage.mapValues(\.index)
-    #expect(PenNoteAnchoring.fileIndex(forPage: 2, assigned: assigned, usedIndices: [0, 2]) == 3)
+    let placed = PenNoteAnchoring.placement(forPage: 2, assigned: assigned, pages: [legacy, anchored], map: nil)
+    #expect(placed.index == 2)
+    #expect(placed.slideID == nil)
+    #expect(placed.relocate?.from == 2)
+    #expect(placed.relocate?.to == 3)
   }
 
   @Test("Struktur übersteht JSON-Rundreise (Zwischenspeicher der App)")
@@ -107,15 +114,52 @@ import Testing
     #expect(again.slideID == 258)
   }
 
-  @Test("Dateiindex: zugeordnet bleibt, freie Seitenzahl gilt, belegte weicht hinter den höchsten aus")
-  func fileIndexNeverOverwritesOtherNotes() {
-    // Notiz der Datei mit Index 2 steht nach dem Einfügen auf Seite 3.
+  @Test("Platzierung bei sicherer Karte: eigene Notiz weiter, freie Seite direkt, Belegung durch Kennung zieht um")
+  func placementWithReliableMap() {
+    let after = PresentationStructure(
+      slides: [Self.slide(300), Self.slide(256), Self.slide(257), Self.slide(258)], slideSize: Self.size)
+    let map = PresentationPageMap(pageCount: 4, structure: after)
+    // Notiz von Folie 258 liegt unter Index 2 und steht nach dem Einfügen auf Seite 3; verwaiste Notiz unter Index 7.
+    let moved = Self.note(2, slideID: 258)
+    let orphan = Self.note(7, slideID: 999)
+    let pages = [moved, orphan]
     let assigned = [3: 2]
-    #expect(PenNoteAnchoring.fileIndex(forPage: 3, assigned: assigned, usedIndices: [2]) == 2)
-    // Seite 0 ist in der Datei frei.
-    #expect(PenNoteAnchoring.fileIndex(forPage: 0, assigned: assigned, usedIndices: [2]) == 0)
-    // Seite 2 ist von der verschobenen Notiz belegt: neuer Index hinter dem höchsten (auch verwaiste zählen).
-    #expect(PenNoteAnchoring.fileIndex(forPage: 2, assigned: assigned, usedIndices: [2, 7]) == 8)
+    let own = PenNoteAnchoring.placement(forPage: 3, assigned: assigned, pages: pages, map: map)
+    #expect(own.index == 2 && own.slideID == 258 && own.relocate == nil)
+    let free = PenNoteAnchoring.placement(forPage: 0, assigned: assigned, pages: pages, map: map)
+    #expect(free.index == 0 && free.slideID == 300 && free.relocate == nil)
+    // Seite 2 (Folie 257): Index 2 gehört Folie 258 → zieht auf den nächsten freien Index hinter dem höchsten um.
+    let taken = PenNoteAnchoring.placement(forPage: 2, assigned: assigned, pages: pages, map: map)
+    #expect(taken.index == 2 && taken.slideID == 257)
+    #expect(taken.relocate?.from == 2 && taken.relocate?.to == 8)
+  }
+
+  @Test("Unsichere Karte: nie in eine Notizseite mit Kennung schreiben; Notiz ohne Kennung am Index weiter")
+  func placementWithUnreliableMapNeverWritesIntoAnchoredNote() {
+    let structure = PresentationStructure(slides: [Self.slide(256), Self.slide(257)], slideSize: Self.size)
+    let unsure = PresentationPageMap(pageCount: 5, structure: structure)
+    let anchored = Self.note(1, slideID: 257)
+    let legacy = Self.note(0, slideID: nil)
+    // Auch wenn eine Zuordnung die Notiz mit Kennung nennt (Abwehr), wird sie nicht beschrieben.
+    let placed = PenNoteAnchoring.placement(forPage: 1, assigned: [1: 1], pages: [legacy, anchored], map: unsure)
+    #expect(placed.index == 1 && placed.slideID == nil)
+    #expect(placed.relocate?.from == 1 && placed.relocate?.to == 2)
+    let own = PenNoteAnchoring.placement(forPage: 0, assigned: [0: 0], pages: [legacy, anchored], map: unsure)
+    #expect(own.index == 0 && own.slideID == nil && own.relocate == nil)
+  }
+
+  @Test("Notizseite umziehen: Index neu, Zeichnung und Kennung bleiben")
+  func movingPageKeepsContent() {
+    let file = PenNoteFile(
+      lessonKey: LessonKey(
+        date: CalendarDay(year: 2026, month: 12, day: 1), schoolClass: SchoolClass("8b"), subject: Subject("Englisch"),
+        ordinal: 1),
+      document: "Unit 2.pptx", device: "test", updatedAt: Date(timeIntervalSince1970: 0),
+      pages: [Self.note(2, slideID: 258), Self.note(0, slideID: nil)])
+    let moved = file.movingPage(from: 2, to: 5)
+    #expect(moved.pages.map(\.index) == [0, 5])
+    #expect(moved.pages.last?.slideID == 258)
+    #expect(moved.pages.last?.drawing == Self.note(2, slideID: 258).drawing)
   }
 
   @Test("Seite mit Folienkennung schreiben; ohne Kennung bleibt die vorhandene")

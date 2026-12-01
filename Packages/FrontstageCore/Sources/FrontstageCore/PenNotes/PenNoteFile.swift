@@ -79,6 +79,18 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
     return result
   }
 
+  /// Notizseite unter neuem Index (Zeichnung, Größe und Kennung unverändert); ohne Seite `from` unverändert.
+  public func movingPage(from: Int, to: Int) -> PenNoteFile {
+    var result = self
+    result.pages = Self.normalized(
+      pages.map { page in
+        var moved = page
+        if page.index == from { moved.index = to }
+        return moved
+      })
+    return result
+  }
+
   /// Vor dem Schreiben: Seiten aus `changedPages` kommen aus `local`, alle anderen von der Platte –
   /// was ein anderes Gerät geschrieben hat, bleibt erhalten (Entscheidung 3). Seiten nur in `local`
   /// (weder geändert noch auf der Platte) bleiben. Kopf (`updatedAt`, `device`) von `local`.
