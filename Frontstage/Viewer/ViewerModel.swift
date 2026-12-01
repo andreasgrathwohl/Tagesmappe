@@ -115,6 +115,8 @@ enum InkCommitScope: Equatable, Sendable {
   @ObservationIgnored private var committedOverlay: [Int: PKDrawing] = [:]
   /// Die gezeigte Fassung ohne eingezeichnete übernommene Striche – Grundlage des Notiz-PDFs; `nil` = `document`.
   @ObservationIgnored private var documentWithoutCommittedInk: PDFDocument?
+  /// Bytes der gezeigten Fassung, wie geholt: Nach dem Übernehmen zählt nur eine andere Fassung als neu.
+  @ObservationIgnored private var renditionFileData: Data?
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "ViewerModel")
 
@@ -179,6 +181,7 @@ enum InkCommitScope: Equatable, Sendable {
       loaded = shown.document
       fetchedAt = shown.fetchedAt
       slides = shown.slides
+      renditionFileData = shown.fileData
       // Notizen hängen an der Folie (FR-6.5). Ohne Struktur oder bei unsicherer Karte hängen nur Notizen ohne
       // Folienkennung an der Seitenzahl; Notizen mit Kennung warten (structureUnavailable, slidesMismatch).
       notes.anchorToSlides(slides?.map)
@@ -232,6 +235,8 @@ enum InkCommitScope: Equatable, Sendable {
     let document: PDFDocument
     let fetchedAt: Date?
     let slides: (structure: PresentationStructure, map: PresentationPageMap)?
+    /// Die Fassung, wie sie in der Datei steht (vor dem Entfernen ausgeblendeter Folien).
+    let fileData: Data
   }
 
   /// Holt die Folien-Fassung und die Struktur. Ohne Fassung (oder unlesbar) wird die Phase
@@ -271,11 +276,12 @@ enum InkCommitScope: Equatable, Sendable {
       return nil
     }
     guard let structure = renditionStructure else {
-      return LoadedPresentation(data: data, document: document, fetchedAt: fetchedAt, slides: nil)
+      return LoadedPresentation(data: data, document: document, fetchedAt: fetchedAt, slides: nil, fileData: data)
     }
     let shown = Self.showingVisibleSlides(document, data: data, structure: structure)
     return LoadedPresentation(
-      data: shown.data, document: shown.document, fetchedAt: fetchedAt, slides: (structure, shown.map))
+      data: shown.data, document: shown.document, fetchedAt: fetchedAt, slides: (structure, shown.map),
+      fileData: data)
   }
 
   /// Ausgeblendete Folien erscheinen nicht, wie beim Präsentieren in PowerPoint (FR-6.4): Enthält die Fassung alle
@@ -440,12 +446,19 @@ enum InkCommitScope: Equatable, Sendable {
     guard let presentationSource, !isClosed,
       let shown = await loadPresentation(from: presentationSource, reportsUnavailable: false), !isClosed
     else { return false }
+    // Nur eine wirklich neue Fassung enthält die Freihand (Re-Review): `.stale` ist die alte aus dem Zwischenspeicher
+    // (nach dem Übernehmen gibt es immer eine), und `.fresh` mit unverändertem eTag liefert die gespeicherte Datei
+    // derselben Bytes. Beides gilt als gescheitert – dann werden die Striche in die gezeigte Fassung eingezeichnet.
+    // Das Modell kennt keinen eTag; gleiche Bytes der Datei sind hier dasselbe Kriterium: Der Dienst gibt die
+    // gespeicherte Datei nur bei gleichem eTag zurück, bei neuem eTag eine neu umgewandelte.
+    guard shown.fetchedAt == nil, shown.fileData != renditionFileData else { return false }
     notes.anchorToSlides(shown.slides?.map)
     let stored = await notes.loadAll()
     guard !isClosed else { return false }
     committedOverlay = [:]
     documentWithoutCommittedInk = nil
     committedInkAwaitsRendition = false
+    renditionFileData = shown.fileData
     document = shown.document
     documentData = shown.data
     presentation = shown.slides

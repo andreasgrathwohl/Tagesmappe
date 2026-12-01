@@ -108,6 +108,16 @@ import Testing
     .fresh(try PresentationViewerTests.renditionFile(pages: 3), structure: try PresentationFixture.structure())
   }
 
+  /// Eine neue Fassung nach dem Übernehmen: andere Bytes als `freshRendition` (doppelte Seitengröße, gleiches Format).
+  static func newerRendition() throws -> RenditionResult {
+    let folder = try TestFolders.make(with: [
+      "Unit 2 neu.pdf": TestDocuments.pdfData(pages: 3, size: PageSize(width: 1920, height: 1080))
+    ])
+    return .fresh(
+      folder.appending(path: "Unit 2 neu.pdf", directoryHint: .notDirectory),
+      structure: try PresentationFixture.structure())
+  }
+
   /// Wartet (höchstens etwa 10 s), bis die Bedingung gilt.
   static func waitUntil(_ condition: @MainActor () -> Bool) async throws {
     for _ in 0..<2000 {
@@ -131,7 +141,7 @@ import Testing
     #expect(model.drawing(forPage: 0) != nil)
     #expect(screen.material?.drawings[0]?.strokes.isEmpty == false)
 
-    gate.release(try Self.freshRendition())
+    gate.release(try Self.newerRendition())
     #expect(await task.value == .committed)
     // Erst jetzt in einem Schritt gewechselt: die Freihand steckt in der neuen Fassung, nicht mehr in der Stunde.
     #expect(model.drawing(forPage: 0) == nil)
@@ -141,11 +151,30 @@ import Testing
     #expect(model.committedInkAwaitsRendition == false)
   }
 
-  @Test("Final Review I-2: neue Fassung nicht ladbar → Striche in die gezeigte Fassung eingezeichnet, ruhiger Hinweis")
-  func failedRefreshDrawsCommittedInkIntoRendition() async throws {
-    let renditions = FixedRenditions(try Self.freshRendition())
+  /// Was das Neuladen nach dem Übernehmen liefert, ohne dass eine neue Fassung kommt.
+  enum NoNewRendition: String, CaseIterable, Sendable {
+    /// Keine Fassung.
+    case unavailable
+    /// Die alte aus dem Zwischenspeicher („Stand von …“; nach dem Übernehmen gibt es immer eine).
+    case stale
+    /// `.fresh`, aber mit dem alten eTag: dieselbe gespeicherte Datei.
+    case freshWithOldETag
+  }
+
+  @Test(
+    "Final Review I-2, Re-Review: keine neue Fassung → Striche in die gezeigte Fassung eingezeichnet, ruhiger Hinweis",
+    arguments: NoNewRendition.allCases)
+  func failedRefreshDrawsCommittedInkIntoRendition(_ outcome: NoNewRendition) async throws {
+    let first = try Self.freshRendition()
+    let renditions = FixedRenditions(first)
     let (model, _, screen, _, _, _) = try await Self.makeWithScreen(renditions: renditions)
-    renditions.result = .unavailable(.offline)
+    guard case .fresh(let oldURL, let structure) = first else { return }
+    switch outcome {
+    case .unavailable: renditions.result = .unavailable(.offline)
+    case .stale:
+      renditions.result = .stale(oldURL, fetchedAt: Date(timeIntervalSince1970: 1_800_000_000), structure: structure)
+    case .freshWithOldETag: renditions.result = first
+    }
 
     let result = await model.commitInk(.currentSlide, anchor: nil)
 
