@@ -953,6 +953,13 @@ Datei der Lehrkraft. Umgang: Scheitert die Umwandlung, öffnet PowerPoint wie bi
 bereitgehalten; Zurückschreiben nur auf Tipp, nur Hinzufügen, mit Prüfung auf zwischenzeitliche Änderung (eTag) und
 Ersatzbild wie PowerPoint selbst; geprüft in PowerPoint für das Web am 2026-12-01, am Mac und iPad noch zu bestätigen.
 
+Bekannte, bewusst getragene Kosten des Übernehmens (Abschlussprüfung 2026-12-02): Hat ein anderes Gerät dieselbe
+Unterrichtsstunde geöffnet, kann es übernommene Striche beim nächsten Schreiben seiner Notizen wieder in die Stunde
+tragen – sie erscheinen dann doppelt (in der Präsentation und als Notiz), gehen aber nicht verloren. Geht die Antwort
+auf den letzten Teil des Hochladens verloren, meldet die App einen Fehler, obwohl die Datei schon geschrieben ist; ein
+erneutes Übernehmen fügt die Freihand dann ein zweites Mal ein. Beides lässt sich in PowerPoint löschen; die
+Versionsgeschichte von OneDrive bleibt das Sicherheitsnetz.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1137,6 +1144,7 @@ Ersatzbild wie PowerPoint selbst; geprüft in PowerPoint für das Web am 2026-12
 - 2026-11-30: Verworfen (FR-20.7): Speicherdatei in eine App-Gruppe verlegen und aus dem Widget schreiben (zwei Schreiber an der gespiegelten Datei), Befehls-Eingang in der App-Gruppe (das andere Gerät erführe den Stopp erst beim nächsten App-Start), Steuerelement im Kontrollzentrum (vorerst, unzuverlässige Ausführung berichtet) – siehe ADR-0018
 - 2026-12-01: FR-6.4 bis FR-6.7 new, FR-6.8 new [Later] — Präsentationen in der Anzeige mit Stift, Notizen an der Folie, Übernehmen in die Präsentation, Sprechernotizen (Wunsch von Andreas, ADR-0019); FR-3.4 präzisiert (Folien-Fassung nur im Zwischenspeicher, Übernehmen ändert das Original auf Tipp); Glossar um Folie, Folien-Fassung, Sprechernotiz, In die Präsentation übernehmen; AK-80 bis AK-83, RISK-14, Lieferstufen (77) und Abdeckung angepasst
 - 2026-12-01: Verworfen (FR-6.4): eigener PowerPoint-Darsteller/-Editor (Format zu groß, Teil-Editor verändert Folien still; kein Swift-Baustein ohne Server), PowerPoint für das Web eingebettet (nur online, Anmeldung bei Schulkonten unsicher; bleibt Option für Bearbeiten), Export durch die Lehrkraft (passt nicht zum laufenden Verfeinern), Striche immer direkt in die Datei (jede Klasse sähe sie) – siehe ADR-0019
+- 2026-12-02: RISK-14 changed — zwei bekannte Kosten des Übernehmens ergänzt (anderes Gerät mit derselben Stunde kann übernommene Striche zurück in die Stunde schreiben; verlorene Antwort auf den letzten Hochlade-Teil führt beim Wiederholen zu doppelter Freihand), aus der Abschlussprüfung von Teilplan 17
 
 ## Anhang A — Abdeckung
 
