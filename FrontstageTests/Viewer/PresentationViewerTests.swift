@@ -89,7 +89,8 @@ import Testing
       rendition: .fresh(try Self.renditionFile(pages: 4), structure: after), notes: [(index: 2, slideID: 258)])
     await model.load()
 
-    // Seite 1 (Folie 300) ist in der Datei frei; Seite 3 (Folie 257) belegt die verschobene Notiz von Folie 258.
+    // Seite 1 (Folie 300) ist in der Datei frei; Index 2 der Seite 3 (Folie 257) belegt die verschobene Notiz von
+    // Folie 258 – sie zieht unverändert auf einen freien Index um, der neue Strich bekommt Index 2.
     model.drawingChanged(TestDrawings.twoWords, pageIndex: 0)
     model.drawingChanged(TestDrawings.twoWords, pageIndex: 2)
     await model.flushNow()
@@ -101,9 +102,9 @@ import Testing
     let bySlide = Dictionary(uniqueKeysWithValues: file.pages.compactMap { page in page.slideID.map { ($0, page) } })
     #expect(file.pages.count == 3)
     #expect(bySlide[300]?.index == 0)
-    #expect(bySlide[258]?.index == 2)
+    #expect(bySlide[258]?.index == 3)
     #expect(bySlide[258]?.drawing == TestDrawings.word.dataRepresentation())
-    #expect(bySlide[257]?.index == 3)
+    #expect(bySlide[257]?.index == 2)
   }
 
   @Test("Ausgeblendete Folie in der Fassung: Seite entfällt, Zuordnung „nur sichtbare“")
@@ -123,17 +124,43 @@ import Testing
     #expect(PDFDocument(data: shown)?.pageCount == 2)
   }
 
-  @Test("Seitenzahl passt zu nichts: Hinweis, Notizen an der Seitenzahl")
+  @Test("Seitenzahl passt zu nichts: Hinweis; ohne Kennung an der Seitenzahl, mit Kennung wartet")
   func mismatchFallsBackToPageIndex() async throws {
     let structure = PresentationStructure(slides: [Self.slide(256), Self.slide(257)], slideSize: Self.slideSize)
     let (model, _, _, _) = try await Self.make(
-      rendition: .fresh(try Self.renditionFile(pages: 5), structure: structure), notes: [(index: 4, slideID: 999)])
+      rendition: .fresh(try Self.renditionFile(pages: 5), structure: structure),
+      notes: [(index: 4, slideID: nil), (index: 1, slideID: 257)])
 
     await model.load()
 
     #expect(model.slidesMismatchPages)
     #expect(model.drawing(forPage: 4) != nil)
+    #expect(model.drawing(forPage: 1) == nil)
+    #expect(model.unplacedNoteCounts == [.slidesMismatch: 1])
     #expect(model.currentSlide == nil)
+  }
+
+  @Test("Unsichere Karte: Strich auf der Seite einer Notiz mit Kennung landet in einer neuen Notizseite ohne Kennung")
+  func unreliableMapNeverWritesIntoAnchoredNote() async throws {
+    let structure = PresentationStructure(slides: [Self.slide(256), Self.slide(257)], slideSize: Self.slideSize)
+    let (model, files, _, link) = try await Self.make(
+      rendition: .fresh(try Self.renditionFile(pages: 5), structure: structure), notes: [(index: 1, slideID: 257)])
+    await model.load()
+
+    model.drawingChanged(TestDrawings.twoWords, pageIndex: 1)
+    await model.flushNow()
+
+    guard case .notes(let file, _) = await files.read(link.reference, key: TestKeys.tue8bEnglish) else {
+      Issue.record("Notiz-Datei fehlt")
+      return
+    }
+    #expect(file.pages.count == 2)
+    let anchored = try #require(file.pages.first { $0.slideID == 257 })
+    #expect(anchored.index == 2)
+    #expect(anchored.drawing == TestDrawings.word.dataRepresentation())
+    let added = try #require(file.pages.first { $0.slideID == nil })
+    #expect(added.index == 1)
+    #expect(added.drawing == TestDrawings.twoWords.dataRepresentation())
   }
 
   @Test("Ältere Fassung: Stand wird gezeigt; ohne Struktur hängen Notizen an der Seitenzahl")
@@ -169,12 +196,14 @@ import Testing
       Issue.record("Notiz-Datei fehlt")
       return
     }
-    let anchored = try #require(file.pages.first { $0.index == 2 })
-    #expect(anchored.slideID == 258)
+    // Die Notiz von Folie 258 zieht unverändert auf Index 3 um; der Strich bekommt Index 2 ohne Kennung und
+    // erscheint so auch ohne Struktur auf seiner Seite.
+    let anchored = try #require(file.pages.first { $0.slideID == 258 })
+    #expect(anchored.index == 3)
     #expect(anchored.drawing == TestDrawings.word.dataRepresentation())
-    let added = try #require(file.pages.first { $0.index != 2 })
-    #expect(added.index == 3)
-    #expect(added.slideID == nil)
+    let added = try #require(file.pages.first { $0.slideID == nil })
+    #expect(added.index == 2)
+    #expect(added.drawing == TestDrawings.twoWords.dataRepresentation())
   }
 
   @Test("Review Focus 5: keine Fassung → Rückfall gemeldet, Zweitbildschirm unberührt")

@@ -161,14 +161,15 @@ struct StoredPenNote {
     guard !plan.pagesToWrite.isEmpty else { return (shown, []) }
 
     var file = lastFile ?? emptyFile(for: key)
+    var changed: Set<Int> = []
+    let indexSnapshot = fileIndexByPage
     for index in plan.pagesToWrite.sorted() {
       guard let note = fallbackNotes[index] else { continue }
       shown[index] = note
-      file = updated(file, page: index, note: note, now: note.updatedAt)
+      update(&file, page: index, note: note, now: note.updatedAt, changed: &changed)
     }
     do {
-      let written = try await files.write(
-        file, changedPages: fileIndices(of: plan.pagesToWrite), reference: reference, key: key)
+      let written = try await files.write(file, changedPages: changed, reference: reference, key: key)
       lastFile = written
       shown = displayed(written.pages)
       removeFallbackPages(plan.pagesToWrite)
@@ -176,10 +177,13 @@ struct StoredPenNote {
       hasChangesThisSession = true
       return (shown, [])
     } catch PenNoteWriteError.notWritable {
+      fileIndexByPage = indexSnapshot
       location = .appDataFallback
     } catch PenNoteWriteError.blocked(let reason) {
+      fileIndexByPage = indexSnapshot
       location = .blocked(reason)
     } catch {
+      fileIndexByPage = indexSnapshot
       // Vorübergehend gescheitert: Ersatz-Seiten bleiben sichtbar und im Datenort, bis ein `flush` sie schreibt.
       Self.logger.error("Ersatz-Notizen konnten nicht in die Notiz-Datei übernommen werden")
       fallbackOnlyPages = plan.pagesToWrite
@@ -229,12 +233,14 @@ struct StoredPenNote {
 
     if location == .besideDocument, let key {
       var file = lastFile ?? emptyFile(for: key)
+      var changed: Set<Int> = []
+      // Nichts geschrieben → Zuordnung wie vorher, sonst zeigte sie auf Umzüge, die es auf der Platte nicht gibt.
+      let indexSnapshot = fileIndexByPage
       for (index, note) in pages.sorted(by: { $0.key < $1.key }) {
-        file = updated(file, page: index, note: note, now: .now)
+        update(&file, page: index, note: note, now: .now, changed: &changed)
       }
       do {
-        let written = try await files.write(
-          file, changedPages: fileIndices(of: Set(pages.keys)), reference: reference, key: key)
+        let written = try await files.write(file, changedPages: changed, reference: reference, key: key)
         lastFile = written
         clearPending(snapshot)
         // Seiten, die bisher nur im Datenort lagen, stehen jetzt neuer in der Datei: Ersatz löschen (Nachtrag 06).
@@ -245,13 +251,16 @@ struct StoredPenNote {
         }
         return
       } catch PenNoteWriteError.notWritable {
+        fileIndexByPage = indexSnapshot
         location = .appDataFallback
       } catch PenNoteWriteError.blocked(let reason) {
+        fileIndexByPage = indexSnapshot
         // Die Zeichnung bleibt im Speicher und wird nicht verworfen.
         location = .blocked(reason)
         Self.logger.error("Notiz-Datei gesperrt, Änderungen bleiben nur im Speicher")
         return
       } catch {
+        fileIndexByPage = indexSnapshot
         // Zeichnung bleibt ausstehend, der nächste `flush` versucht es erneut.
         Self.logger.error("Notiz-Datei konnte nicht geschrieben werden")
         return
@@ -312,26 +321,35 @@ struct StoredPenNote {
     return Self.decode(Array(resolved.byPage.values), at: fileIndexByPage)
   }
 
-  /// Die Datei mit der Zeichnung der angezeigten Seite: bei Präsentationen unter dem Index der Notizseite
-  /// (nie über eine verschobene oder verwaiste) und mit der Kennung der Folie, wenn die Zuordnung sicher ist.
-  private func updated(_ file: PenNoteFile, page: Int, note: StoredPenNote, now: Date) -> PenNoteFile {
+  /// Schreibt die Zeichnung der angezeigten Seite in `file` und sammelt die geänderten Indizes der Datei.
+  ///
+  /// Bei Präsentationen entscheidet `PenNoteAnchoring.placement`: In eine Notizseite mit Folienkennung wird nur
+  /// geschrieben, wenn die Karte sicher ist und die Folie der Seite diese Kennung hat; sonst entsteht eine eigene
+  /// Notizseite ohne Kennung unter der Seitenzahl, und eine dort liegende Notiz mit Kennung zieht unverändert auf einen
+  /// freien Index um (beide Indizes gelten als geändert, damit das Zusammenführen den Umzug übernimmt).
+  private func update(_ file: inout PenNoteFile, page: Int, note: StoredPenNote, now: Date, changed: inout Set<Int>) {
     var index = page
     var slideID: Int?
     if anchorsToSlides {
-      index = PenNoteAnchoring.fileIndex(
-        forPage: page, assigned: fileIndexByPage, usedIndices: Set(file.pages.map(\.index)))
+      let placed = PenNoteAnchoring.placement(
+        forPage: page, assigned: fileIndexByPage, pages: file.pages, map: pageMap)
+      if let move = placed.relocate {
+        file = file.movingPage(from: move.from, to: move.to)
+        for (shownPage, fileIndex) in fileIndexByPage where fileIndex == move.from {
+          fileIndexByPage[shownPage] = move.to
+        }
+        changed.formUnion([move.from, move.to])
+      }
+      index = placed.index
+      slideID = placed.slideID
       fileIndexByPage[page] = index
-      if let pageMap, pageMap.isReliable { slideID = pageMap.slide(forPage: page)?.slideID }
     }
-    return file.updating(
+    changed.insert(index)
+    // `slideID: nil` behält eine vorhandene Kennung – deshalb darf `index` hier nie eine fremde
+    // Notizseite mit Kennung sein; das stellt `placement` sicher.
+    file = file.updating(
       pageIndex: index, drawing: note.drawing.dataRepresentation(),
       currentSize: note.savedSize ?? PageSize(width: 0, height: 0), now: now, device: device, slideID: slideID)
-  }
-
-  /// Indizes der Notizseiten in der Datei zu diesen Seiten der Anzeige (nach `updated`).
-  private func fileIndices(of pages: Set<Int>) -> Set<Int> {
-    guard anchorsToSlides else { return pages }
-    return Set(pages.map { fileIndexByPage[$0] ?? $0 })
   }
 
   // MARK: - Hilfen

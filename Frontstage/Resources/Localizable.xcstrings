@@ -3706,6 +3706,28 @@
         }
       }
     },
+    "viewer.presentation.unplaced.slidesMismatch %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notiz gehört zu einer Folie und erscheint, sobald Folien und Seiten wieder zusammenpassen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notizen gehören zu Folien und erscheinen, sobald Folien und Seiten wieder zusammenpassen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "viewer.pageOfPages %lld %lld" : {
       "localizations" : {
         "de" : {

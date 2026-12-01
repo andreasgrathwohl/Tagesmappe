@@ -268,6 +268,9 @@ struct ViewerView: View {
     if let waiting = counts[.structureUnavailable] {
       Banner { Text("viewer.presentation.unplaced.structureUnavailable \(waiting)") }
     }
+    if let mismatched = counts[.slidesMismatch] {
+      Banner { Text("viewer.presentation.unplaced.slidesMismatch \(mismatched)") }
+    }
     if model.slidesMismatchPages {
       Banner { Text("viewer.presentation.slidesMismatch") }
     }

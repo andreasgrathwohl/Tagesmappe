@@ -143,7 +143,8 @@ struct PresentationViewerSource {
       loaded = shown.document
       fetchedAt = shown.fetchedAt
       slides = shown.slides
-      // Notizen hängen an der Folie; ohne Struktur an der Seitenzahl (FR-6.5).
+      // Notizen hängen an der Folie (FR-6.5). Ohne Struktur oder bei unsicherer Karte hängen nur Notizen ohne
+      // Folienkennung an der Seitenzahl; Notizen mit Kennung warten (structureUnavailable, slidesMismatch).
       notes.anchorToSlides(slides?.map)
     } else {
       do {
