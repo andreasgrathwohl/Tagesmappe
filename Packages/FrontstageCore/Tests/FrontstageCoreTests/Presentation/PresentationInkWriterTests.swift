@@ -375,9 +375,14 @@ import Testing
     slide = slide.replacingOccurrences(of: "</p:spTree>", with: "</p:extLst></p:spTree>")
     package.set(Data(slide.utf8), for: "ppt/slides/slide1.xml")
     let before = try package.serialized()
-    #expect(throws: PresentationInkError.self) {
+    // Welcher Fehler kommt, hängt vom XML-Leser der Plattform ab: Unter Windows (FoundationXML) liest die Struktur die
+    // kaputte Folie noch, und der Schreiber wirft `PresentationInkError`; unter macOS lehnt schon das Einlesen der
+    // Struktur ab (`OPCError.corrupt`). Die App behandelt beide gleich (`InkCommitService`); entscheidend ist hier nur:
+    // Es wird geworfen, und das Paket bleibt unverändert.
+    let error = #expect(throws: (any Error).self) {
       try PresentationInkWriter.add(Self.blackPattern, toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
     }
+    #expect(error is PresentationInkError || error is OPCError)
     #expect(try package.serialized() == before)
   }
 
