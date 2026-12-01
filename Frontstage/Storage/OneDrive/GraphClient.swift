@@ -50,8 +50,19 @@ struct GraphClient: Sendable {
   /// (`RedirectWithoutAuthorization`), das Token bleibt bei `graph.microsoft.com` (NFR-2). Zeitlimit 60 s.
   /// Jeder Status außer 2xx wirft `GraphError.httpStatus`, auch 404.
   func pdfRendition(driveID: String, itemID: String) async throws -> Data {
-    let address =
-      "\(Self.base)/drives/\(OfficeAddress.encodeSegment(driveID))/items/\(OfficeAddress.encodeSegment(itemID))/content?format=pdf"
+    try await download(
+      "\(Self.base)/drives/\(OfficeAddress.encodeSegment(driveID))/items/\(OfficeAddress.encodeSegment(itemID))/content?format=pdf")
+  }
+
+  /// Die Präsentation selbst (`GET …/content`), aus demselben Stand wie die Fassung: Daraus liest die App die
+  /// Folienstruktur (FR-6.5). Umleitung, Zeitlimit und Fehler wie bei `pdfRendition`.
+  func presentationFile(driveID: String, itemID: String) async throws -> Data {
+    try await download(
+      "\(Self.base)/drives/\(OfficeAddress.encodeSegment(driveID))/items/\(OfficeAddress.encodeSegment(itemID))/content")
+  }
+
+  /// Lädt einen Inhalt; folgt der 302-Umleitung ohne `Authorization`. 2xx → Rumpf, sonst `GraphError.httpStatus`.
+  private func download(_ address: String) async throws -> Data {
     guard let url = URL(string: address) else { throw GraphError.invalidResponse }
     var request = URLRequest(url: url, timeoutInterval: Self.renditionTimeout)
     request.setValue("Bearer \(try await tokens.accessToken())", forHTTPHeaderField: "Authorization")

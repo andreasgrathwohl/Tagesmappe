@@ -15,13 +15,6 @@ import Testing
   func rendition(for reference: MaterialReference) async -> RenditionResult { result }
 }
 
-/// Struktur mit festem Ergebnis.
-struct FixedStructure: PresentationStructureLoading {
-  let value: PresentationStructure?
-
-  func structure(for reference: MaterialReference) async -> PresentationStructure? { value }
-}
-
 @MainActor struct PresentationViewerTests {
   static let slideSize = SlideSize(width: 12_192_000, height: 6_858_000)
   static let pageSize = PageSize(width: 960, height: 540)
@@ -38,7 +31,7 @@ struct FixedStructure: PresentationStructureLoading {
 
   /// Anzeige einer erfundenen Präsentation „Unit 2.pptx“ mit Notizseiten (Index, Folienkennung).
   static func make(
-    rendition: RenditionResult, structure: PresentationStructure?, notes: [(index: Int, slideID: Int?)] = []
+    rendition: RenditionResult, notes: [(index: Int, slideID: Int?)] = []
   ) async throws -> (ViewerModel, InMemoryPenNoteFiles, SecondScreenState, MaterialLinkRecord) {
     let store = try makeStore()
     let link = try store.assign(TestFiles.reference("Unit 2.pptx"), to: TestKeys.tue8bEnglish)
@@ -60,7 +53,7 @@ struct FixedStructure: PresentationStructureLoading {
       link: link, notes: penNotes, fileReader: StubReader(data: Data(), error: StubError.unresolvable), files: files,
       secondScreen: screen,
       presentation: PresentationViewerSource(
-        renditions: FixedRenditions(rendition), structure: FixedStructure(value: structure)))
+        renditions: FixedRenditions(rendition)))
     return (model, files, screen, link)
   }
 
@@ -71,7 +64,7 @@ struct FixedStructure: PresentationStructureLoading {
     let after = PresentationStructure(
       slides: [Self.slide(300), Self.slide(256), Self.slide(257), Self.slide(258)], slideSize: Self.slideSize)
     let (model, _, screen, _) = try await Self.make(
-      rendition: .fresh(try Self.renditionFile(pages: 4)), structure: after,
+      rendition: .fresh(try Self.renditionFile(pages: 4), structure: after),
       notes: [(index: 2, slideID: 258), (index: 1, slideID: 999)])
 
     await model.load()
@@ -93,7 +86,7 @@ struct FixedStructure: PresentationStructureLoading {
     let after = PresentationStructure(
       slides: [Self.slide(300), Self.slide(256), Self.slide(257), Self.slide(258)], slideSize: Self.slideSize)
     let (model, files, _, link) = try await Self.make(
-      rendition: .fresh(try Self.renditionFile(pages: 4)), structure: after, notes: [(index: 2, slideID: 258)])
+      rendition: .fresh(try Self.renditionFile(pages: 4), structure: after), notes: [(index: 2, slideID: 258)])
     await model.load()
 
     // Seite 1 (Folie 300) ist in der Datei frei; Seite 3 (Folie 257) belegt die verschobene Notiz von Folie 258.
@@ -118,7 +111,7 @@ struct FixedStructure: PresentationStructureLoading {
     let structure = PresentationStructure(
       slides: [Self.slide(256), Self.slide(257, hidden: true), Self.slide(258)], slideSize: Self.slideSize)
     let (model, _, screen, _) = try await Self.make(
-      rendition: .fresh(try Self.renditionFile(pages: 3)), structure: structure, notes: [(index: 0, slideID: 257)])
+      rendition: .fresh(try Self.renditionFile(pages: 3), structure: structure), notes: [(index: 0, slideID: 257)])
 
     await model.load()
 
@@ -134,7 +127,7 @@ struct FixedStructure: PresentationStructureLoading {
   func mismatchFallsBackToPageIndex() async throws {
     let structure = PresentationStructure(slides: [Self.slide(256), Self.slide(257)], slideSize: Self.slideSize)
     let (model, _, _, _) = try await Self.make(
-      rendition: .fresh(try Self.renditionFile(pages: 5)), structure: structure, notes: [(index: 4, slideID: 999)])
+      rendition: .fresh(try Self.renditionFile(pages: 5), structure: structure), notes: [(index: 4, slideID: 999)])
 
     await model.load()
 
@@ -147,21 +140,47 @@ struct FixedStructure: PresentationStructureLoading {
   func staleRenditionShowsFetchDate() async throws {
     let fetchedAt = Date(timeIntervalSince1970: 1_800_000_000)
     let (model, _, _, _) = try await Self.make(
-      rendition: .stale(try Self.renditionFile(pages: 2), fetchedAt: fetchedAt), structure: nil,
+      rendition: .stale(try Self.renditionFile(pages: 2), fetchedAt: fetchedAt, structure: nil),
       notes: [(index: 1, slideID: nil)])
 
     await model.load()
 
     #expect(model.phase == .ready)
     #expect(model.renditionFetchedAt == fetchedAt)
-    #expect(model.presentation == nil)
+    #expect(model.presentation?.map == nil)
     #expect(model.drawing(forPage: 1) != nil)
+  }
+
+  @Test("Struktur fehlt: Notiz mit Folienkennung wartet; neuer Strich auf ihrer Seite bekommt eigene Notizseite ohne Kennung")
+  func missingStructureNeverWritesIntoAnchoredNote() async throws {
+    // Notiz von Folie 258 liegt unter Index 2; zur gezeigten Fassung fehlt die Struktur.
+    let (model, files, _, link) = try await Self.make(
+      rendition: .fresh(try Self.renditionFile(pages: 4), structure: nil), notes: [(index: 2, slideID: 258)])
+    await model.load()
+
+    #expect(model.phase == .ready)
+    #expect(model.drawing(forPage: 2) == nil)
+    #expect(model.unplacedNoteCounts == [.structureUnavailable: 1])
+
+    model.drawingChanged(TestDrawings.twoWords, pageIndex: 2)
+    await model.flushNow()
+
+    guard case .notes(let file, _) = await files.read(link.reference, key: TestKeys.tue8bEnglish) else {
+      Issue.record("Notiz-Datei fehlt")
+      return
+    }
+    let anchored = try #require(file.pages.first { $0.index == 2 })
+    #expect(anchored.slideID == 258)
+    #expect(anchored.drawing == TestDrawings.word.dataRepresentation())
+    let added = try #require(file.pages.first { $0.index != 2 })
+    #expect(added.index == 3)
+    #expect(added.slideID == nil)
   }
 
   @Test("Review Focus 5: keine Fassung → Rückfall gemeldet, Zweitbildschirm unberührt")
   func unavailableRenditionReportsFallback() async throws {
     let (model, files, screen, _) = try await Self.make(
-      rendition: .unavailable(.offline), structure: nil, notes: [(index: 0, slideID: 256)])
+      rendition: .unavailable(.offline), notes: [(index: 0, slideID: 256)])
 
     await model.load()
 

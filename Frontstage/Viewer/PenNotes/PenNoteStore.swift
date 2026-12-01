@@ -96,8 +96,9 @@ struct StoredPenNote {
   // MARK: - Laden
 
   /// Vor `loadAll`: Die Notizen gehören zu einer Präsentation und hängen an der Folie (FR-6.5). `map`: Zuordnung der
-  /// gezeigten Seiten zu den Folien; `nil` (Struktur unbekannt) oder unsicher → Seitenzahl, und neue Notizen
-  /// bekommen keine Folienkennung.
+  /// gezeigten Seiten zu den Folien. Unsicher → Seitenzahl. `nil` (Struktur zur Fassung fehlt) → Notizen mit
+  /// Folienkennung werden zurückgehalten (`.structureUnavailable`), nie beschrieben; neue Striche landen in einer
+  /// eigenen Notizseite. In beiden Fällen bekommen neue Notizen keine Folienkennung.
   func anchorToSlides(_ map: PresentationPageMap?) {
     anchorsToSlides = true
     pageMap = map

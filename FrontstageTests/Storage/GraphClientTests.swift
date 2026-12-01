@@ -82,6 +82,16 @@ import Testing
     }
   }
 
+  @Test("Präsentation selbst: Adresse ohne format, Bearer-Token (Struktur desselben Stands, FR-6.5)")
+  func presentationFileRequest() async throws {
+    let server = StubURLProtocol.Server { _ in (200, "PK") }
+    let client = GraphClient(tokens: FakeTokens(), session: server.session)
+    #expect(try await client.presentationFile(driveID: "b!x", itemID: "01ABC") == Data("PK".utf8))
+    let request = try #require(server.requests.first)
+    #expect(request.url?.absoluteString == "https://graph.microsoft.com/v1.0/drives/b%21x/items/01ABC/content")
+    #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+  }
+
   @Test("Umleitung zur Fassung geht ohne Authorization weiter, andere Köpfe bleiben (NFR-2)")
   func redirectDropsAuthorization() throws {
     var request = URLRequest(url: try #require(URL(string: "https://example.com/transform/pdf?token=abc")))

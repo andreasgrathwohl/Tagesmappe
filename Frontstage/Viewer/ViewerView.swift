@@ -265,6 +265,9 @@ struct ViewerView: View {
     if let taken = counts[.pageTaken] {
       Banner { Text("viewer.presentation.unplaced.pageTaken \(taken)") }
     }
+    if let waiting = counts[.structureUnavailable] {
+      Banner { Text("viewer.presentation.unplaced.structureUnavailable \(waiting)") }
+    }
     if model.slidesMismatchPages {
       Banner { Text("viewer.presentation.slidesMismatch") }
     }
@@ -391,11 +394,10 @@ struct ViewerView: View {
     let files = StoragePenNoteFiles(storage: storage)
     let notes = PenNoteStore(link: link, files: files, fallback: dataStore)
     let environment = environment
-    // Präsentation (FR-6.4): Dokument aus der Folien-Fassung, Struktur aus der lokalen Datei.
+    // Präsentation (FR-6.4): Dokument und Struktur aus der Folien-Fassung (derselbe Stand in OneDrive).
     var presentation: PresentationViewerSource?
     if link.reference.fileKind == .presentation, let renditions = storage.presentationRenditions {
-      presentation = PresentationViewerSource(
-        renditions: renditions, structure: PresentationStructureLoader(storage: storage))
+      presentation = PresentationViewerSource(renditions: renditions)
     }
     let created = ViewerModel(
       link: link, notes: notes, fileReader: ScopedFileReader(storage: storage), files: files,

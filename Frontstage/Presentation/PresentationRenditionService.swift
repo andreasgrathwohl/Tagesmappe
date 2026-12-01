@@ -16,12 +16,14 @@ enum RenditionUnavailableReason: Equatable, Sendable {
   case failed
 }
 
-/// Ergebnis der Abfrage einer Folien-Fassung (FR-6.4).
+/// Ergebnis der Abfrage einer Folien-Fassung (FR-6.4). `structure` ist die Folienstruktur aus **demselben** Stand der
+/// Präsentation wie das PDF (FR-6.5); `nil`, wenn sie sich nicht laden ließ – dann hängen Notizen mit Folienkennung
+/// nicht an der Seitenzahl, sondern warten (`UnplacedPenNote.Reason.structureUnavailable`).
 enum RenditionResult: Equatable, Sendable {
   /// Fassung passt zum aktuellen Stand der Datei (eTag gleich oder eben geholt).
-  case fresh(URL)
+  case fresh(URL, structure: PresentationStructure?)
   /// Die zuletzt geholte Fassung; eine neuere ließ sich nicht prüfen oder holen („Stand von …“, UI-20).
-  case stale(URL, fetchedAt: Date)
+  case stale(URL, fetchedAt: Date, structure: PresentationStructure?)
   case unavailable(RenditionUnavailableReason)
 }
 
@@ -31,6 +33,8 @@ protocol PresentationRenditionFetching: Sendable {
   func itemETag(driveID: String, itemID: String) async throws -> String?
   /// Die Fassung als PDF.
   func pdfRendition(driveID: String, itemID: String) async throws -> Data
+  /// Die Präsentation selbst (für ihre Folienstruktur).
+  func presentationFile(driveID: String, itemID: String) async throws -> Data
 }
 
 extension GraphClient: PresentationRenditionFetching {}
@@ -53,6 +57,8 @@ extension GraphClient: PresentationRenditionFetching {}
   private let isOnline: @MainActor () -> Bool
   private let identify: Identify
   private let now: @MainActor () -> Date
+  /// Liest die Struktur aus den Bytes der Präsentation (Tests setzen einen Ersatz ein).
+  private let parseStructure: @Sendable (Data) throws -> PresentationStructure
   /// Laufende Abfragen je Ort: Öffnen und Bereithalten zugleich holen die Fassung nur einmal.
   private var running: [String: Task<RenditionResult, Never>] = [:]
   private static let logger = Logger(
@@ -61,7 +67,10 @@ extension GraphClient: PresentationRenditionFetching {}
   init(
     source: any PresentationRenditionFetching, store: PresentationRenditionStore = PresentationRenditionStore(),
     isSignedIn: @escaping @MainActor () -> Bool, isOnline: @escaping @MainActor () -> Bool,
-    identify: @escaping Identify, now: @escaping @MainActor () -> Date = { Date() }
+    identify: @escaping Identify, now: @escaping @MainActor () -> Date = { Date() },
+    parseStructure: @escaping @Sendable (Data) throws -> PresentationStructure = {
+      try PresentationStructure.read(OPCPackage(data: $0))
+    }
   ) {
     self.source = source
     self.store = store
@@ -69,6 +78,7 @@ extension GraphClient: PresentationRenditionFetching {}
     self.isOnline = isOnline
     self.identify = identify
     self.now = now
+    self.parseStructure = parseStructure
   }
 
   /// Liefert die Fassung zum Verweis: unverändert → Zwischenspeicher, geändert oder fehlend → neu geholt,
@@ -133,7 +143,14 @@ extension GraphClient: PresentationRenditionFetching {}
       Self.logger.error("eTag der Präsentation nicht abrufbar")
       return Self.fallback(cached, otherwise: .failed)
     }
-    if let cached, cached.eTag == eTag { return .fresh(cached.url) }
+    if let cached, cached.eTag == eTag {
+      // Fehlte die Struktur beim letzten Holen, jetzt nachholen (derselbe Stand, gleicher eTag).
+      guard cached.structure == nil, let structure = await loadStructure(ids) else {
+        return .fresh(cached.url, structure: cached.structure)
+      }
+      let updated = (try? store.saveStructure(structure, to: cached, for: ids)) ?? cached
+      return .fresh(cached.url, structure: updated.structure ?? structure)
+    }
 
     do {
       let data = try await source.pdfRendition(driveID: ids.driveID, itemID: ids.itemID)
@@ -142,16 +159,31 @@ extension GraphClient: PresentationRenditionFetching {}
         Self.logger.error("Fassung ist kein PDF")
         return Self.fallback(cached, otherwise: .failed)
       }
+      // Struktur aus demselben Stand; scheitert sie, gilt die Fassung trotzdem (Notizen mit Kennung warten dann).
+      let structure = await loadStructure(ids)
       let cache = store
       let fetchedAt = now()
       // Swift-Hinweis: `Task.detached` schreibt die (mehrere MB große) Datei abseits des Hauptthreads.
       let entry = try await Task.detached {
-        try cache.save(data, eTag: eTag, fetchedAt: fetchedAt, for: ids)
+        try cache.save(data, eTag: eTag, fetchedAt: fetchedAt, structure: structure, for: ids)
       }.value
-      return .fresh(entry.url)
+      return .fresh(entry.url, structure: entry.structure)
     } catch {
       Self.logger.error("Fassung der Präsentation nicht abrufbar")
       return Self.fallback(cached, otherwise: .failed)
+    }
+  }
+
+  /// Lädt die Präsentation über Graph und liest ihre Struktur abseits des Hauptthreads; `nil` bei jedem Fehler.
+  /// Nicht die lokale Kopie: Sie kann fehlen oder älter sein als die Fassung (Review Task 4, Important 1/2).
+  private func loadStructure(_ ids: OneDriveIdentifiers) async -> PresentationStructure? {
+    do {
+      let data = try await source.presentationFile(driveID: ids.driveID, itemID: ids.itemID)
+      let parse = parseStructure
+      return try await Task.detached { try parse(data) }.value
+    } catch {
+      Self.logger.error("Struktur der Präsentation nicht ladbar")
+      return nil
     }
   }
 
@@ -159,6 +191,6 @@ extension GraphClient: PresentationRenditionFetching {}
     _ cached: PresentationRenditionStore.Entry?, otherwise reason: RenditionUnavailableReason
   ) -> RenditionResult {
     guard let cached else { return .unavailable(reason) }
-    return .stale(cached.url, fetchedAt: cached.fetchedAt)
+    return .stale(cached.url, fetchedAt: cached.fetchedAt, structure: cached.structure)
   }
 }

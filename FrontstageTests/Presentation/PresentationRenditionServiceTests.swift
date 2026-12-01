@@ -9,11 +9,15 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
   private(set) var eTag: String? = "\"{A1},1\""
   private(set) var pdf = TestDocuments.pdfData(pages: 3, size: PageSize(width: 960, height: 540))
   private(set) var failing = false
+  /// Nur das Laden der Präsentation (für die Struktur) scheitert.
+  private(set) var fileFailing = false
   private(set) var renditionCalls = 0
+  private(set) var fileCalls = 0
 
   func setETag(_ value: String?) { eTag = value }
   func setPDF(_ value: Data) { pdf = value }
   func setFailing(_ value: Bool) { failing = value }
+  func setFileFailing(_ value: Bool) { fileFailing = value }
 
   func itemETag(driveID: String, itemID: String) async throws -> String? {
     if failing { throw URLError(.notConnectedToInternet) }
@@ -24,6 +28,12 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
     renditionCalls += 1
     if failing { throw GraphError.httpStatus(406) }
     return pdf
+  }
+
+  func presentationFile(driveID: String, itemID: String) async throws -> Data {
+    fileCalls += 1
+    if failing || fileFailing { throw GraphError.httpStatus(503) }
+    return Data("PK".utf8)
   }
 }
 
@@ -42,6 +52,10 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
 
 @MainActor struct PresentationRenditionServiceTests {
   private static let fetchedAt = Date(timeIntervalSince1970: 1_800_000_000)
+  /// Struktur, die der Ersatz-Leser aus jeder „Präsentation“ liest.
+  static let structure = PresentationStructure(
+    slides: [PresentationSlide(slideID: 256, partName: "ppt/slides/slide1.xml", isHidden: false, speakerNote: nil)],
+    slideSize: SlideSize(width: 12_192_000, height: 6_858_000))
 
   /// Präsentation mit gespeicherten OneDrive-Kennungen (erfundener Name).
   static func presentation(_ name: String = "Unit 2.pptx", withIDs: Bool = true) -> MaterialReference {
@@ -59,7 +73,8 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
     let store = PresentationRenditionStore(directory: try TestFolders.make())
     let service = PresentationRenditionService(
       source: graph, store: store, isSignedIn: { conditions.isSignedIn }, isOnline: { conditions.isOnline },
-      identify: { conditions.identify($0) }, now: { Self.fetchedAt })
+      identify: { conditions.identify($0) }, now: { Self.fetchedAt },
+      parseStructure: { _ in Self.structure })
     return (service, store)
   }
 
@@ -69,11 +84,13 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
     let (service, _) = try make(graph, RenditionConditions())
     let first = await service.rendition(for: Self.presentation())
     let second = await service.rendition(for: Self.presentation())
-    guard case .fresh(let url) = first else {
+    guard case .fresh(let url, let structure) = first else {
       Issue.record("erwartet .fresh, bekam \(first)")
       return
     }
-    #expect(second == .fresh(url))
+    #expect(structure == Self.structure)
+    #expect(second == .fresh(url, structure: Self.structure))
+    #expect(await graph.fileCalls == 1)
     #expect(await graph.renditionCalls == 1)
     let pdf = await graph.pdf
     #expect(try Data(contentsOf: url) == pdf)
@@ -91,7 +108,7 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
 
     let result = await service.rendition(for: Self.presentation())
 
-    guard case .fresh(let url) = result else {
+    guard case .fresh(let url, _) = result else {
       Issue.record("erwartet .fresh, bekam \(result)")
       return
     }
@@ -105,13 +122,16 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
     let graph = FakeRenditionGraph()
     let conditions = RenditionConditions()
     let (service, _) = try make(graph, conditions)
-    guard case .fresh(let url) = await service.rendition(for: Self.presentation()) else {
+    guard case .fresh(let url, _) = await service.rendition(for: Self.presentation()) else {
       Issue.record("erste Abfrage ohne Fassung")
       return
     }
     conditions.isOnline = false
 
-    #expect(await service.rendition(for: Self.presentation()) == .stale(url, fetchedAt: Self.fetchedAt))
+    // Offline: Fassung und Struktur desselben Stands aus dem Zwischenspeicher.
+    #expect(
+      await service.rendition(for: Self.presentation())
+        == .stale(url, fetchedAt: Self.fetchedAt, structure: Self.structure))
     #expect(await graph.renditionCalls == 1)
   }
 
@@ -132,13 +152,30 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
     #expect(await service.rendition(for: Self.presentation()) == .unavailable(.failed))
 
     await graph.setFailing(false)
-    guard case .fresh(let url) = await service.rendition(for: Self.presentation()) else {
+    guard case .fresh(let url, _) = await service.rendition(for: Self.presentation()) else {
       Issue.record("Abfrage ohne Fassung")
       return
     }
     await graph.setETag("\"{A1},9\"")
     await graph.setFailing(true)
-    #expect(await service.rendition(for: Self.presentation()) == .stale(url, fetchedAt: Self.fetchedAt))
+    #expect(
+      await service.rendition(for: Self.presentation())
+        == .stale(url, fetchedAt: Self.fetchedAt, structure: Self.structure))
+  }
+
+  @Test("Struktur nicht ladbar: Fassung ohne Struktur; beim nächsten Abruf (gleicher eTag) nachgeholt")
+  func missingStructureIsRetriedForSameETag() async throws {
+    let graph = FakeRenditionGraph()
+    await graph.setFileFailing(true)
+    let (service, store) = try make(graph, RenditionConditions())
+    guard case .fresh(let url, nil) = await service.rendition(for: Self.presentation()) else {
+      Issue.record("erwartet .fresh ohne Struktur")
+      return
+    }
+    await graph.setFileFailing(false)
+    #expect(await service.rendition(for: Self.presentation()) == .fresh(url, structure: Self.structure))
+    #expect(await graph.renditionCalls == 1)
+    #expect(store.entry(for: OneDriveIdentifiers(driveID: "b!drive", itemID: "01ITEM"))?.structure == Self.structure)
   }
 
   @Test("Antwort ohne PDF-Kopf wird nie gespeichert")

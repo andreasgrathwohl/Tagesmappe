@@ -21,7 +21,8 @@ struct OneDriveIdentifiers: Hashable, Sendable {
 }
 
 /// Zwischenspeicher der Folien-Fassungen (FR-6.4, FR-3.4: nie eine Datei in der Ablage) unter
-/// `Caches/Presentations/`: je Präsentation `<driveID>_<itemID>.pdf` und daneben `.json` mit eTag und Zeitpunkt.
+/// `Caches/Presentations/`: je Präsentation `<driveID>_<itemID>.pdf` und daneben `.json` mit eTag, Zeitpunkt und der
+/// Folienstruktur **desselben** Stands (FR-6.5; `nil`, wenn sie sich nicht laden ließ).
 ///
 /// `Caches` darf das System bei Platzmangel leeren; dann holt die App die Fassung beim nächsten Öffnen neu.
 /// Arbeitet synchron mit Dateien und ist `Sendable` – große Schreibvorgänge laufen beim Aufrufer abseits des
@@ -31,11 +32,15 @@ struct PresentationRenditionStore: Sendable {
     let url: URL
     let eTag: String
     let fetchedAt: Date
+    let structure: PresentationStructure?
   }
 
+  /// Swift-Hinweis: Ein optionales Feld wird beim Decodieren mit `decodeIfPresent` gelesen; ältere Dateien ohne
+  /// `structure` bleiben lesbar.
   private struct Metadata: Codable {
     let eTag: String
     let fetchedAt: Date
+    let structure: PresentationStructure?
   }
 
   let directory: URL
@@ -55,19 +60,31 @@ struct PresentationRenditionStore: Sendable {
       let data = try? Data(contentsOf: json),
       let metadata = try? JSONDecoder().decode(Metadata.self, from: data)
     else { return nil }
-    return Entry(url: pdf, eTag: metadata.eTag, fetchedAt: metadata.fetchedAt)
+    return Entry(url: pdf, eTag: metadata.eTag, fetchedAt: metadata.fetchedAt, structure: metadata.structure)
   }
 
   /// Ersetzt die Fassung. Erst das PDF, dann die Angaben: Bricht es dazwischen ab, passt der alte eTag nicht
   /// zum neuen PDF, und die nächste Abfrage holt die Fassung erneut – nie umgekehrt.
   @discardableResult
-  func save(_ pdfData: Data, eTag: String, fetchedAt: Date, for ids: OneDriveIdentifiers) throws -> Entry {
+  func save(
+    _ pdfData: Data, eTag: String, fetchedAt: Date, structure: PresentationStructure?, for ids: OneDriveIdentifiers
+  ) throws -> Entry {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let (pdf, json) = urls(for: ids)
     try? FileManager.default.removeItem(at: json)
     try pdfData.write(to: pdf, options: .atomic)
-    try JSONEncoder().encode(Metadata(eTag: eTag, fetchedAt: fetchedAt)).write(to: json, options: .atomic)
-    return Entry(url: pdf, eTag: eTag, fetchedAt: fetchedAt)
+    try JSONEncoder().encode(Metadata(eTag: eTag, fetchedAt: fetchedAt, structure: structure))
+      .write(to: json, options: .atomic)
+    return Entry(url: pdf, eTag: eTag, fetchedAt: fetchedAt, structure: structure)
+  }
+
+  /// Ergänzt die Struktur zu einer vorhandenen Fassung (gleicher eTag), deren Struktur beim Holen fehlte.
+  @discardableResult
+  func saveStructure(_ structure: PresentationStructure, to entry: Entry, for ids: OneDriveIdentifiers) throws -> Entry {
+    let (_, json) = urls(for: ids)
+    try JSONEncoder().encode(Metadata(eTag: entry.eTag, fetchedAt: entry.fetchedAt, structure: structure))
+      .write(to: json, options: .atomic)
+    return Entry(url: entry.url, eTag: entry.eTag, fetchedAt: entry.fetchedAt, structure: structure)
   }
 
   /// Dateiname ohne Endung: Kennungen mit Zeichen außerhalb von Buchstaben, Ziffern und `-!.` ersetzt durch `_`.

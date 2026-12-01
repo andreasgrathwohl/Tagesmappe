@@ -5,10 +5,9 @@ import OSLog
 import PDFKit
 import PencilKit
 
-/// Was die Anzeige für eine Präsentation braucht (FR-6.4): ihre Folien-Fassung und ihre Struktur.
+/// Was die Anzeige für eine Präsentation braucht (FR-6.4): ihre Folien-Fassung samt Struktur desselben Stands.
 struct PresentationViewerSource {
   let renditions: any PresentationRenditionProviding
-  let structure: any PresentationStructureLoading
 }
 
 /// Zustand einer geöffneten Anzeige: lädt das Material, hält Seite und Notizen, führt den Zweitbildschirm nach
@@ -32,7 +31,8 @@ struct PresentationViewerSource {
   /// Passung je Seite mit Notiz (andere Seiten fehlen).
   private(set) var fitByPage: [Int: PenNoteFit] = [:]
   /// Präsentation (FR-6.4, FR-6.5): Struktur der Datei und Zuordnung der gezeigten Seiten zu den Folien; `nil` bei
-  /// PDF und Bild oder wenn die Struktur nicht lesbar ist (Notizen hängen dann an der Seitenzahl).
+  /// PDF und Bild oder wenn die Struktur zur Fassung fehlt (Notizen mit Folienkennung warten dann, ohne Kennung
+  /// hängen sie an der Seitenzahl).
   private(set) var presentation: (structure: PresentationStructure, map: PresentationPageMap)?
   /// Gezeigt wird die zuletzt geholte Fassung, eine neuere ließ sich nicht laden: ihr Zeitpunkt (UI-20); sonst `nil`.
   private(set) var renditionFetchedAt: Date?
@@ -198,12 +198,15 @@ struct PresentationViewerSource {
   private func loadPresentation(from source: PresentationViewerSource) async -> LoadedPresentation? {
     let url: URL
     var fetchedAt: Date?
+    let renditionStructure: PresentationStructure?
     switch await source.renditions.rendition(for: reference) {
-    case .fresh(let fresh):
+    case .fresh(let fresh, let freshStructure):
       url = fresh
-    case .stale(let stale, let at):
+      renditionStructure = freshStructure
+    case .stale(let stale, let at, let staleStructure):
       url = stale
       fetchedAt = at
+      renditionStructure = staleStructure
     case .unavailable(let reason):
       guard !loadIsStale else { return nil }
       phase = .renditionUnavailable(reason)
@@ -223,7 +226,7 @@ struct PresentationViewerSource {
       phase = .renditionUnavailable(.failed)
       return nil
     }
-    guard let structure = await source.structure.structure(for: reference) else {
+    guard let structure = renditionStructure else {
       return LoadedPresentation(data: data, document: document, fetchedAt: fetchedAt, slides: nil)
     }
     let shown = Self.showingVisibleSlides(document, data: data, structure: structure)

@@ -3684,6 +3684,28 @@
         }
       }
     },
+    "viewer.presentation.unplaced.structureUnavailable %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notiz erscheint, sobald die Präsentation vollständig geladen ist"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notizen erscheinen, sobald die Präsentation vollständig geladen ist"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "viewer.pageOfPages %lld %lld" : {
       "localizations" : {
         "de" : {

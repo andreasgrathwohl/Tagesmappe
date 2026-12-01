@@ -199,12 +199,6 @@ enum OpenOutcome {
     return network.isOnline || renditions.hasCachedRendition(for: reference)
   }
 
-  /// Liegt die Datei gerade auf dem Gerät (Zustand neu gelesen)?
-  func isOnDevice(_ reference: MaterialReference) -> Bool {
-    if case .onDevice = updateAvailability(of: reference) { return true }
-    return false
-  }
-
   /// Laufwerks- und Elementkennung zum Verweis: gespeichert oder über Graph gesucht (Frist wie beim Öffnen); neu
   /// gefundene Kennungen werden an alle Zuordnungen des Ortes geschrieben. `nil` = nicht in OneDrive oder nicht
   /// gefunden.
@@ -326,9 +320,10 @@ enum OpenOutcome {
     {
       if let item = await fetchItem(for: reference) { identified[index] = storeIdentifiers(of: item, in: reference) }
     }
-    // Folien-Fassungen der Präsentationen gleich mit bereithalten (FR-6.4), mit den eben gefundenen Kennungen.
+    // Folien-Fassungen der Präsentationen gleich mit bereithalten (FR-6.4), nur mit Kennungen: Ohne sie suchte der
+    // Dienst erneut (zweite Frist für denselben Fehlschlag).
     await prefetcher.prefetchRenditions(
-      identified.filter { presentationOpensInApp($0) }, using: presentationRenditions)
+      identified.filter { OneDriveIdentifiers($0) != nil && presentationOpensInApp($0) }, using: presentationRenditions)
   }
 
   /// Beim Zuordnen sofort bereithalten.
