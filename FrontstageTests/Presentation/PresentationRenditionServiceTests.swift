@@ -59,7 +59,10 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
 @MainActor struct PresentationRenditionServiceTests {
   private static let fetchedAt = Date(timeIntervalSince1970: 1_800_000_000)
   /// Struktur, die der Ersatz-Leser aus jeder „Präsentation“ liest.
-  static let structure = PresentationStructure(
+  /// Swift-Hinweis: `nonisolated`, weil der Ersatz-Leser eine `@Sendable`-Closure ist, die keinem Akteur gehört; ohne
+  /// das Schlüsselwort wäre die Eigenschaft in diesem `@MainActor`-Typ an den Hauptakteur gebunden (Swift-6-Fehler).
+  /// Erlaubt, weil `PresentationStructure` `Sendable` und die Konstante unveränderlich ist.
+  nonisolated static let structure = PresentationStructure(
     slides: [PresentationSlide(slideID: 256, partName: "ppt/slides/slide1.xml", isHidden: false, speakerNote: nil)],
     slideSize: SlideSize(width: 12_192_000, height: 6_858_000))
 
