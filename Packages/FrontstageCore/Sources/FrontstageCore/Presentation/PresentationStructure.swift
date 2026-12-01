@@ -7,7 +7,7 @@ import Foundation
 #endif
 
 /// Foliengröße in EMU (English Metric Units, 914400 je Zoll).
-public struct SlideSize: Hashable, Sendable {
+public struct SlideSize: Hashable, Codable, Sendable {
   public let width: Int
   public let height: Int
 
@@ -18,7 +18,7 @@ public struct SlideSize: Hashable, Sendable {
 }
 
 /// Eine Folie einer Präsentation (Glossar „Slide“).
-public struct PresentationSlide: Hashable, Sendable {
+public struct PresentationSlide: Hashable, Codable, Sendable {
   /// `p:sldId/@id` – bleibt beim Umsortieren, Einfügen und Löschen anderer Folien gleich.
   public let slideID: Int
   /// Teilname im Paket, z. B. `ppt/slides/slide2.xml`.
@@ -35,8 +35,9 @@ public struct PresentationSlide: Hashable, Sendable {
   }
 }
 
-/// Folienfolge und -größe einer Präsentation, gelesen aus dem OPC-Paket (FR-6.5).
-public struct PresentationStructure: Hashable, Sendable {
+/// Folienfolge und -größe einer Präsentation, gelesen aus dem OPC-Paket (FR-6.5). `Codable`, damit die App sie
+/// zusammen mit der Folien-Fassung desselben Stands zwischenspeichern kann.
+public struct PresentationStructure: Hashable, Codable, Sendable {
   public let slides: [PresentationSlide]
   public let slideSize: SlideSize
 

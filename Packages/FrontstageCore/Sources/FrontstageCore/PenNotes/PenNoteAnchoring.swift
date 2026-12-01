@@ -9,6 +9,9 @@ public struct UnplacedPenNote: Hashable, Sendable {
     case slideHidden
     /// Die Seite ist schon von einer anderen Notiz belegt.
     case pageTaken
+    /// Zur gezeigten Fassung fehlt die Struktur der Präsentation: Die Notiz trägt eine Folienkennung, ihre Seite ist
+    /// unbekannt. Sie erscheint, sobald die Präsentation vollständig geladen ist.
+    case structureUnavailable
   }
 
   public let page: PenNotePage
@@ -23,8 +26,10 @@ public struct UnplacedPenNote: Hashable, Sendable {
 /// Verankert Notizseiten an Seiten der Fassung: bevorzugt über die Folienkennung, sonst über die Seitenzahl.
 public enum PenNoteAnchoring {
   /// Seite → Notizseite. Notizen mit `slideID` gehen über die Karte, Notizen ohne `slideID` oder bei
-  /// unsicherer Karte (oder ohne Karte) über `index`. `unplaced`: Notizen, die keine Seite finden,
-  /// mit Grund (Folie entfernt, Folie ausgeblendet, Seite schon belegt). Sie werden nie gelöscht.
+  /// unsicherer Karte über `index`. Ohne Karte (`nil` = Struktur zur Fassung fehlt) werden Notizen mit `slideID`
+  /// nicht an ihrem Index gezeigt – der Index ist nach Umsortieren eine andere Folie –, sondern als
+  /// `.structureUnavailable` gemeldet. `unplaced`: Notizen, die keine Seite finden, mit Grund (Folie entfernt,
+  /// Folie ausgeblendet, Seite schon belegt, Struktur fehlt). Sie werden nie gelöscht.
   public static func resolve(_ pages: [PenNotePage], map: PresentationPageMap?)
     -> (byPage: [Int: PenNotePage], unplaced: [UnplacedPenNote])
   {
@@ -45,6 +50,8 @@ public enum PenNoteAnchoring {
           let reason: UnplacedPenNote.Reason = map.containsSlide(withID: slideID) ? .slideHidden : .slideRemoved
           unplaced.append(UnplacedPenNote(page: note, reason: reason))
         }
+      } else if map == nil, note.slideID != nil {
+        unplaced.append(UnplacedPenNote(page: note, reason: .structureUnavailable))
       } else {
         byIndex.append(note)
       }

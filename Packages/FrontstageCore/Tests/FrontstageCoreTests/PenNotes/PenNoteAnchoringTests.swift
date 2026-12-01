@@ -61,13 +61,35 @@ import Testing
     #expect(second.unplaced == [UnplacedPenNote(page: twin, reason: .pageTaken)])
   }
 
-  @Test("Unsichere oder fehlende Karte: alles über die Seitenzahl")
+  @Test("Unsichere Karte: alles über die Seitenzahl")
   func unreliableMapFallsBackToIndex() {
     let structure = PresentationStructure(slides: [Self.slide(256)], slideSize: Self.size)
     let unsure = PresentationPageMap(pageCount: 4, structure: structure)
     let note = Self.note(2, slideID: 256)
     #expect(PenNoteAnchoring.resolve([note], map: unsure).byPage[2] == note)
-    #expect(PenNoteAnchoring.resolve([note], map: nil).byPage[2] == note)
+  }
+
+  @Test("Ohne Struktur: Notizen mit slideID nicht am Index, sondern structureUnavailable; ohne slideID am Index")
+  func missingStructureHoldsBackAnchoredNotes() {
+    let anchored = Self.note(2, slideID: 258)
+    let legacy = Self.note(0, slideID: nil)
+    let result = PenNoteAnchoring.resolve([anchored, legacy], map: nil)
+    #expect(result.byPage == [0: legacy])
+    #expect(result.unplaced == [UnplacedPenNote(page: anchored, reason: .structureUnavailable)])
+    // Ein neuer Strich auf Seite 2 bekommt einen eigenen Index: Index 2 gehört der zurückgehaltenen Notiz.
+    let assigned = result.byPage.mapValues(\.index)
+    #expect(PenNoteAnchoring.fileIndex(forPage: 2, assigned: assigned, usedIndices: [0, 2]) == 3)
+  }
+
+  @Test("Struktur übersteht JSON-Rundreise (Zwischenspeicher der App)")
+  func structureRoundTripsThroughJSON() throws {
+    let structure = PresentationStructure(
+      slides: [
+        PresentationSlide(slideID: 256, partName: "ppt/slides/slide1.xml", isHidden: false, speakerNote: "Folie 1"),
+        Self.slide(257, hidden: true),
+      ], slideSize: Self.size)
+    let again = try JSONDecoder().decode(PresentationStructure.self, from: JSONEncoder().encode(structure))
+    #expect(again == structure)
   }
 
   @Test("Alte JSON-Notiz ohne slideID lesbar, Rundreise mit slideID")
