@@ -1,0 +1,164 @@
+import Foundation
+import FrontstageCore
+import OSLog
+
+/// Warum es keine Folien-Fassung gibt; die Anzeige öffnet die Präsentation dann wie bisher (FR-5, FR-5.1).
+enum RenditionUnavailableReason: Equatable, Sendable {
+  /// Keine `.pptx`/`.ppsx`.
+  case notSupported
+  /// Kein Microsoft-Konto angemeldet.
+  case notSignedIn
+  /// Die Datei liegt nicht in OneDrive (oder ist dort nicht zu finden).
+  case notInOneDrive
+  /// Offline und keine Fassung im Zwischenspeicher.
+  case offline
+  /// Abfrage oder Umwandlung gescheitert (zu groß, Zeitüberschreitung, Fehler) und keine Fassung im Zwischenspeicher.
+  case failed
+}
+
+/// Ergebnis der Abfrage einer Folien-Fassung (FR-6.4).
+enum RenditionResult: Equatable, Sendable {
+  /// Fassung passt zum aktuellen Stand der Datei (eTag gleich oder eben geholt).
+  case fresh(URL)
+  /// Die zuletzt geholte Fassung; eine neuere ließ sich nicht prüfen oder holen („Stand von …“, UI-20).
+  case stale(URL, fetchedAt: Date)
+  case unavailable(RenditionUnavailableReason)
+}
+
+/// Was der Dienst von Graph braucht; Tests setzen einen Ersatz ein.
+protocol PresentationRenditionFetching: Sendable {
+  /// eTag der Datei; `nil` = nicht gefunden (404).
+  func itemETag(driveID: String, itemID: String) async throws -> String?
+  /// Die Fassung als PDF.
+  func pdfRendition(driveID: String, itemID: String) async throws -> Data
+}
+
+extension GraphClient: PresentationRenditionFetching {}
+
+/// Sicht der Anzeige auf die Fassungen (Naht für Tests des `ViewerModel`).
+@MainActor protocol PresentationRenditionProviding: AnyObject {
+  func rendition(for reference: MaterialReference) async -> RenditionResult
+}
+
+/// Holt Folien-Fassungen über Graph, hält sie im Zwischenspeicher und prüft per eTag, ob sie noch aktuell sind
+/// (FR-6.4). Scheitert etwas, liefert er die gespeicherte Fassung als „Stand von …“ oder `.unavailable` – die Anzeige
+/// fällt dann auf das bisherige Öffnen zurück; nichts davon hält das Öffnen auf.
+@MainActor final class PresentationRenditionService: PresentationRenditionProviding {
+  /// Findet die Kennungen eines Verweises ohne gespeicherte Kennungen (z. B. über den OneDrive-Pfad der Freigabe).
+  typealias Identify = @MainActor (MaterialReference) async -> OneDriveIdentifiers?
+
+  private let source: any PresentationRenditionFetching
+  private let store: PresentationRenditionStore
+  private let isSignedIn: @MainActor () -> Bool
+  private let isOnline: @MainActor () -> Bool
+  private let identify: Identify
+  private let now: @MainActor () -> Date
+  /// Laufende Abfragen je Ort: Öffnen und Bereithalten zugleich holen die Fassung nur einmal.
+  private var running: [String: Task<RenditionResult, Never>] = [:]
+  private static let logger = Logger(
+    subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "PresentationRendition")
+
+  init(
+    source: any PresentationRenditionFetching, store: PresentationRenditionStore = PresentationRenditionStore(),
+    isSignedIn: @escaping @MainActor () -> Bool, isOnline: @escaping @MainActor () -> Bool,
+    identify: @escaping Identify, now: @escaping @MainActor () -> Date = { Date() }
+  ) {
+    self.source = source
+    self.store = store
+    self.isSignedIn = isSignedIn
+    self.isOnline = isOnline
+    self.identify = identify
+    self.now = now
+  }
+
+  /// Liefert die Fassung zum Verweis: unverändert → Zwischenspeicher, geändert oder fehlend → neu geholt,
+  /// offline oder bei Fehler → gespeicherte als `.stale`, sonst `.unavailable`.
+  func rendition(for reference: MaterialReference) async -> RenditionResult {
+    let key = reference.locationKey
+    if let task = running[key] { return await task.value }
+    // Swift-Hinweis: Ein `Task {}` in einer `@MainActor`-Klasse läuft ebenfalls auf dem Hauptakteur; gewartet
+    // wird an den `await`s (Netz, Datei), dort ist der Hauptthread frei.
+    let task = Task { await self.load(reference) }
+    running[key] = task
+    let result = await task.value
+    running[key] = nil
+    return result
+  }
+
+  /// Gibt es eine Fassung im Zwischenspeicher? Nur für Verweise mit gespeicherten Kennungen.
+  func hasCachedRendition(for reference: MaterialReference) -> Bool {
+    guard PresentationRendition.isSupported(fileExtension: reference.fileExtension),
+      let ids = OneDriveIdentifiers(reference)
+    else { return false }
+    return store.entry(for: ids) != nil
+  }
+
+  /// Bereithalten (FR-5, NFR-1): holt die Fassungen der Präsentationen dieser Verweise, falls nötig. Ergebnisse
+  /// werden verworfen; ein Fehler hält die übrigen nicht auf.
+  func prefetch(_ references: [MaterialReference]) async {
+    guard isSignedIn(), isOnline() else { return }
+    for reference in references where PresentationRendition.isSupported(fileExtension: reference.fileExtension) {
+      _ = await rendition(for: reference)
+    }
+  }
+
+  // MARK: Ablauf
+
+  private func load(_ reference: MaterialReference) async -> RenditionResult {
+    guard PresentationRendition.isSupported(fileExtension: reference.fileExtension) else {
+      return .unavailable(.notSupported)
+    }
+    guard isSignedIn() else { return .unavailable(.notSignedIn) }
+
+    let ids: OneDriveIdentifiers
+    if let known = OneDriveIdentifiers(reference) {
+      ids = known
+    } else if isOnline() {
+      guard let found = await identify(reference) else { return .unavailable(.notInOneDrive) }
+      ids = found
+    } else {
+      return .unavailable(.offline)
+    }
+
+    let cached = store.entry(for: ids)
+    guard isOnline() else { return Self.fallback(cached, otherwise: .offline) }
+
+    let eTag: String
+    do {
+      guard let current = try await source.itemETag(driveID: ids.driveID, itemID: ids.itemID) else {
+        return Self.fallback(cached, otherwise: .notInOneDrive)
+      }
+      eTag = current
+    } catch {
+      Self.logger.error("eTag der Präsentation nicht abrufbar")
+      return Self.fallback(cached, otherwise: .failed)
+    }
+    if let cached, cached.eTag == eTag { return .fresh(cached.url) }
+
+    do {
+      let data = try await source.pdfRendition(driveID: ids.driveID, itemID: ids.itemID)
+      // Ein Rumpf ohne PDF-Kopf (z. B. eine Fehlerseite) wird nie als Fassung gespeichert.
+      guard data.starts(with: Data("%PDF".utf8)) else {
+        Self.logger.error("Fassung ist kein PDF")
+        return Self.fallback(cached, otherwise: .failed)
+      }
+      let cache = store
+      let fetchedAt = now()
+      // Swift-Hinweis: `Task.detached` schreibt die (mehrere MB große) Datei abseits des Hauptthreads.
+      let entry = try await Task.detached {
+        try cache.save(data, eTag: eTag, fetchedAt: fetchedAt, for: ids)
+      }.value
+      return .fresh(entry.url)
+    } catch {
+      Self.logger.error("Fassung der Präsentation nicht abrufbar")
+      return Self.fallback(cached, otherwise: .failed)
+    }
+  }
+
+  private static func fallback(
+    _ cached: PresentationRenditionStore.Entry?, otherwise reason: RenditionUnavailableReason
+  ) -> RenditionResult {
+    guard let cached else { return .unavailable(reason) }
+    return .stale(cached.url, fetchedAt: cached.fetchedAt)
+  }
+}

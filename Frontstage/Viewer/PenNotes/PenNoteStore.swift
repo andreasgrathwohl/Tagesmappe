@@ -40,6 +40,8 @@ struct StoredPenNote {
   }
   /// Seiten, die gerade nur im Datenort liegen, obwohl die Notiz-Datei gilt (Übernahme vorübergehend gescheitert).
   private(set) var fallbackOnlyPages: Set<Int> = []
+  /// Notizseiten einer Präsentation, die keine Seite der Fassung finden (FR-6.5); sie bleiben in der Datei.
+  private(set) var unplaced: [UnplacedPenNote] = []
   /// Ort für den Hinweis in der Anzeige: Solange Seiten nur im Datenort liegen, gilt der Ersatz-Hinweis.
   var displayLocation: PenNoteLocation {
     if location == .besideDocument, !fallbackOnlyPages.isEmpty { return .appDataFallback }
@@ -68,6 +70,12 @@ struct StoredPenNote {
   @ObservationIgnored private var version = 0
   @ObservationIgnored private var saveTask: Task<Void, Never>?
   @ObservationIgnored private var flushTask: Task<Void, Never>?
+  /// Präsentation (FR-6.5): Seiten der Anzeige und Notizseiten der Datei hängen über die Folienkennung zusammen,
+  /// nicht über die Seitenzahl. Bei PDFs und Bildern `false`: Seite = Index in der Datei.
+  @ObservationIgnored private var anchorsToSlides = false
+  @ObservationIgnored private var pageMap: PresentationPageMap?
+  /// Seite der Anzeige → Index der Notizseite in der Datei (nur bei Präsentationen).
+  @ObservationIgnored private var fileIndexByPage: [Int: Int] = [:]
 
   init(
     link: MaterialLinkRecord, files: any PenNoteFileAccessing, fallback: DataStore,
@@ -87,6 +95,14 @@ struct StoredPenNote {
 
   // MARK: - Laden
 
+  /// Vor `loadAll`: Die Notizen gehören zu einer Präsentation und hängen an der Folie (FR-6.5). `map`: Zuordnung der
+  /// gezeigten Seiten zu den Folien; `nil` (Struktur unbekannt) oder unsicher → Seitenzahl, und neue Notizen
+  /// bekommen keine Folienkennung.
+  func anchorToSlides(_ map: PresentationPageMap?) {
+    anchorsToSlides = true
+    pageMap = map
+  }
+
   /// Lädt alle Notizen der Anzeige (Seitenindex → Notiz). Führt Ersatz-Notizen in die Datei über, sobald sie
   /// beschreibbar ist.
   func loadAll() async -> [Int: StoredPenNote] {
@@ -96,7 +112,7 @@ struct StoredPenNote {
       case .notes(let file, _):
         location = .besideDocument
         lastFile = file
-        fromFile = Self.decode(file.pages)
+        fromFile = displayed(file.pages)
       case .none:
         location = .besideDocument
         lastFile = emptyFile(for: key)
@@ -147,14 +163,13 @@ struct StoredPenNote {
     for index in plan.pagesToWrite.sorted() {
       guard let note = fallbackNotes[index] else { continue }
       shown[index] = note
-      file = file.updating(
-        pageIndex: index, drawing: note.drawing.dataRepresentation(),
-        currentSize: note.savedSize ?? PageSize(width: 0, height: 0), now: note.updatedAt, device: device)
+      file = updated(file, page: index, note: note, now: note.updatedAt)
     }
     do {
-      let written = try await files.write(file, changedPages: plan.pagesToWrite, reference: reference, key: key)
+      let written = try await files.write(
+        file, changedPages: fileIndices(of: plan.pagesToWrite), reference: reference, key: key)
       lastFile = written
-      shown = Self.decode(written.pages)
+      shown = displayed(written.pages)
       removeFallbackPages(plan.pagesToWrite)
       // Die Datei hat sich geändert: das Notiz-PDF beim Schließen nachziehen.
       hasChangesThisSession = true
@@ -214,12 +229,11 @@ struct StoredPenNote {
     if location == .besideDocument, let key {
       var file = lastFile ?? emptyFile(for: key)
       for (index, note) in pages.sorted(by: { $0.key < $1.key }) {
-        file = file.updating(
-          pageIndex: index, drawing: note.drawing.dataRepresentation(),
-          currentSize: note.savedSize ?? PageSize(width: 0, height: 0), now: .now, device: device)
+        file = updated(file, page: index, note: note, now: .now)
       }
       do {
-        let written = try await files.write(file, changedPages: Set(pages.keys), reference: reference, key: key)
+        let written = try await files.write(
+          file, changedPages: fileIndices(of: Set(pages.keys)), reference: reference, key: key)
         lastFile = written
         clearPending(snapshot)
         // Seiten, die bisher nur im Datenort lagen, stehen jetzt neuer in der Datei: Ersatz löschen (Nachtrag 06).
@@ -285,6 +299,40 @@ struct StoredPenNote {
     for (index, stamp) in written where pending[index] == stamp { pending[index] = nil }
   }
 
+  // MARK: - Folienanker (FR-6.5)
+
+  /// Notizseiten der Datei → Seiten der Anzeige. Bei Präsentationen über `PenNoteAnchoring` (Folienkennung, sonst
+  /// Seitenzahl); merkt sich die Zuordnung und die Notizen ohne Platz.
+  private func displayed(_ pages: [PenNotePage]) -> [Int: StoredPenNote] {
+    guard anchorsToSlides else { return Self.decode(pages) }
+    let resolved = PenNoteAnchoring.resolve(pages, map: pageMap)
+    fileIndexByPage = resolved.byPage.mapValues(\.index)
+    unplaced = resolved.unplaced
+    return Self.decode(Array(resolved.byPage.values), at: fileIndexByPage)
+  }
+
+  /// Die Datei mit der Zeichnung der angezeigten Seite: bei Präsentationen unter dem Index der Notizseite
+  /// (nie über eine verschobene oder verwaiste) und mit der Kennung der Folie, wenn die Zuordnung sicher ist.
+  private func updated(_ file: PenNoteFile, page: Int, note: StoredPenNote, now: Date) -> PenNoteFile {
+    var index = page
+    var slideID: Int?
+    if anchorsToSlides {
+      index = PenNoteAnchoring.fileIndex(
+        forPage: page, assigned: fileIndexByPage, usedIndices: Set(file.pages.map(\.index)))
+      fileIndexByPage[page] = index
+      if let pageMap, pageMap.isReliable { slideID = pageMap.slide(forPage: page)?.slideID }
+    }
+    return file.updating(
+      pageIndex: index, drawing: note.drawing.dataRepresentation(),
+      currentSize: note.savedSize ?? PageSize(width: 0, height: 0), now: now, device: device, slideID: slideID)
+  }
+
+  /// Indizes der Notizseiten in der Datei zu diesen Seiten der Anzeige (nach `updated`).
+  private func fileIndices(of pages: Set<Int>) -> Set<Int> {
+    guard anchorsToSlides else { return pages }
+    return Set(pages.map { fileIndexByPage[$0] ?? $0 })
+  }
+
   // MARK: - Hilfen
 
   private func emptyFile(for key: LessonKey) -> PenNoteFile {
@@ -330,6 +378,17 @@ struct StoredPenNote {
       } catch {
         logger.error("Zeichnungsdaten einer Seite unlesbar, Seite übersprungen")
       }
+    }
+    return result
+  }
+
+  /// Wie `decode(_:)`, aber unter der angezeigten Seite statt dem Index der Datei (`displayIndex`: Seite → Index).
+  private static func decode(_ pages: [PenNotePage], at displayIndex: [Int: Int]) -> [Int: StoredPenNote] {
+    var pageByIndex: [Int: Int] = [:]
+    for (page, index) in displayIndex { pageByIndex[index] = page }
+    var result: [Int: StoredPenNote] = [:]
+    for (index, note) in decode(pages) {
+      if let page = pageByIndex[index] { result[page] = note }
     }
     return result
   }

@@ -133,6 +133,51 @@ private struct NoopDownloader: FileDownloading {
     #expect(spy.officeURIs.isEmpty)
   }
 
+  /// Fassungen ohne Netzabruf: Kennungen fehlen im Verweis, `identify` liefert feste.
+  private func attachRenditions(to service: StorageService, online: Bool = true) throws {
+    service.presentationRenditions = PresentationRenditionService(
+      source: FakeRenditionGraph(), store: PresentationRenditionStore(directory: try TestFolders.make()),
+      isSignedIn: { true }, isOnline: { online },
+      identify: { _ in OneDriveIdentifiers(driveID: "b!x", itemID: "01ABC") })
+  }
+
+  @Test("OneDrive-Präsentation mit Konto: Anzeige über die Fassung; „In PowerPoint öffnen“ wie bisher (FR-6.4)")
+  func presentationOpensInViewerViaRendition() async throws {
+    try markGrantAsOneDriveFolder()
+    let service = makeService(username: "max@example.com") { _ in (200, Self.itemJSON) }
+    try attachRenditions(to: service)
+
+    #expect(service.presentationOpensInApp(presentation))
+    guard case .showPresentation = await service.open(presentation, anchor: HandOffAnchor()) else {
+      Issue.record("erwartet .showPresentation")
+      return
+    }
+    #expect(spy.officeURIs.isEmpty)
+    #expect(spy.handOffCount == 0)
+
+    guard case .openedAsCloudDocument = await service.openInPowerPoint(presentation, anchor: HandOffAnchor()) else {
+      Issue.record("erwartet .openedAsCloudDocument")
+      return
+    }
+    #expect(spy.officeURIs.count == 1)
+  }
+
+  @Test("Ohne Konto, ohne Fassungsdienst, als .ppt oder offline ohne Fassung: nicht in der App (Review Focus 5)")
+  func presentationInAppNeedsAllFacts() async throws {
+    try markGrantAsOneDriveFolder()
+    let signedOut = makeService(username: nil)
+    try attachRenditions(to: signedOut)
+    #expect(!signedOut.presentationOpensInApp(presentation))
+
+    let withoutService = makeService(username: "max@example.com")
+    #expect(!withoutService.presentationOpensInApp(presentation))
+
+    let offline = makeService(username: "max@example.com", isOnline: false)
+    try attachRenditions(to: offline, online: false)
+    #expect(!offline.presentationOpensInApp(presentation))
+    #expect(!offline.presentationOpensInApp(reference("Alt.ppt", kind: .presentation)))
+  }
+
   @Test("Cloud-Übergabe abgelehnt: Rückfall auf Übergabe der Datei (FR-5.1)")
   func rejectedCloudFallsBackToHandOff() async throws {
     try markGrantAsOneDriveFolder()

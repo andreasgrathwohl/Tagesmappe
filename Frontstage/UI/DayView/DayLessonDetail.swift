@@ -17,6 +17,8 @@ struct DayRowActions {
   var editSolution: (MaterialRow) -> Void
   /// Lösung entfernen (FR-6.3).
   var removeSolution: (MaterialRow) -> Void
+  /// Präsentation wie bisher in PowerPoint öffnen statt in der Anzeige (FR-6.4, Kontextmenü).
+  var openInPowerPoint: (MaterialRow, HandOffAnchor) -> Void
 }
 
 /// Detail der gewählten Unterrichtsstunde (UI-3, UI-4, UI-5): Titel, Stunde und Uhrzeit, alle Aussagen,

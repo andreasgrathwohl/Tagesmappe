@@ -84,4 +84,33 @@ import Testing
     #expect(again == page)
     #expect(again.slideID == 258)
   }
+
+  @Test("Dateiindex: zugeordnet bleibt, freie Seitenzahl gilt, belegte weicht hinter den höchsten aus")
+  func fileIndexNeverOverwritesOtherNotes() {
+    // Notiz der Datei mit Index 2 steht nach dem Einfügen auf Seite 3.
+    let assigned = [3: 2]
+    #expect(PenNoteAnchoring.fileIndex(forPage: 3, assigned: assigned, usedIndices: [2]) == 2)
+    // Seite 0 ist in der Datei frei.
+    #expect(PenNoteAnchoring.fileIndex(forPage: 0, assigned: assigned, usedIndices: [2]) == 0)
+    // Seite 2 ist von der verschobenen Notiz belegt: neuer Index hinter dem höchsten (auch verwaiste zählen).
+    #expect(PenNoteAnchoring.fileIndex(forPage: 2, assigned: assigned, usedIndices: [2, 7]) == 8)
+  }
+
+  @Test("Seite mit Folienkennung schreiben; ohne Kennung bleibt die vorhandene")
+  func updatingSetsOrKeepsSlideID() {
+    let file = PenNoteFile(
+      lessonKey: LessonKey(
+        date: CalendarDay(year: 2026, month: 12, day: 1), schoolClass: SchoolClass("8b"), subject: Subject("Englisch"),
+        ordinal: 1),
+      document: "Unit 2.pptx", device: "test", updatedAt: Date(timeIntervalSince1970: 0), pages: [])
+    let first = file.updating(
+      pageIndex: 1, drawing: Data([1]), currentSize: PageSize(width: 960, height: 540),
+      now: Date(timeIntervalSince1970: 1), device: "test", slideID: 257)
+    #expect(first.pages.first?.slideID == 257)
+    let second = first.updating(
+      pageIndex: 1, drawing: Data([2]), currentSize: PageSize(width: 960, height: 540),
+      now: Date(timeIntervalSince1970: 2), device: "test")
+    #expect(second.pages.first?.slideID == 257)
+    #expect(second.pages.first?.drawing == Data([2]))
+  }
 }

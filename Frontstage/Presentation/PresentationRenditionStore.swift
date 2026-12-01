@@ -1,0 +1,93 @@
+import Foundation
+import FrontstageCore
+
+/// Laufwerks- und Elementkennung einer Datei in OneDrive (aus `MaterialReference` oder über Graph gefunden).
+struct OneDriveIdentifiers: Hashable, Sendable {
+  let driveID: String
+  let itemID: String
+
+  /// Die im Verweis gespeicherten Kennungen; `nil`, wenn eine fehlt oder leer ist.
+  init?(_ reference: MaterialReference) {
+    guard let driveID = reference.oneDriveDriveID, !driveID.isEmpty,
+      let itemID = reference.oneDriveItemID, !itemID.isEmpty
+    else { return nil }
+    self.init(driveID: driveID, itemID: itemID)
+  }
+
+  init(driveID: String, itemID: String) {
+    self.driveID = driveID
+    self.itemID = itemID
+  }
+}
+
+/// Zwischenspeicher der Folien-Fassungen (FR-6.4, FR-3.4: nie eine Datei in der Ablage) unter
+/// `Caches/Presentations/`: je Präsentation `<driveID>_<itemID>.pdf` und daneben `.json` mit eTag und Zeitpunkt.
+///
+/// `Caches` darf das System bei Platzmangel leeren; dann holt die App die Fassung beim nächsten Öffnen neu.
+/// Arbeitet synchron mit Dateien und ist `Sendable` – große Schreibvorgänge laufen beim Aufrufer abseits des
+/// Hauptthreads.
+struct PresentationRenditionStore: Sendable {
+  struct Entry: Equatable, Sendable {
+    let url: URL
+    let eTag: String
+    let fetchedAt: Date
+  }
+
+  private struct Metadata: Codable {
+    let eTag: String
+    let fetchedAt: Date
+  }
+
+  let directory: URL
+
+  static var defaultDirectory: URL {
+    URL.cachesDirectory.appending(path: "Presentations", directoryHint: .isDirectory)
+  }
+
+  init(directory: URL = PresentationRenditionStore.defaultDirectory) {
+    self.directory = directory
+  }
+
+  /// Die gespeicherte Fassung; `nil`, wenn PDF oder Angaben fehlen oder unlesbar sind.
+  func entry(for ids: OneDriveIdentifiers) -> Entry? {
+    let (pdf, json) = urls(for: ids)
+    guard FileManager.default.fileExists(atPath: pdf.path(percentEncoded: false)),
+      let data = try? Data(contentsOf: json),
+      let metadata = try? JSONDecoder().decode(Metadata.self, from: data)
+    else { return nil }
+    return Entry(url: pdf, eTag: metadata.eTag, fetchedAt: metadata.fetchedAt)
+  }
+
+  /// Ersetzt die Fassung. Erst das PDF, dann die Angaben: Bricht es dazwischen ab, passt der alte eTag nicht
+  /// zum neuen PDF, und die nächste Abfrage holt die Fassung erneut – nie umgekehrt.
+  @discardableResult
+  func save(_ pdfData: Data, eTag: String, fetchedAt: Date, for ids: OneDriveIdentifiers) throws -> Entry {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let (pdf, json) = urls(for: ids)
+    try? FileManager.default.removeItem(at: json)
+    try pdfData.write(to: pdf, options: .atomic)
+    try JSONEncoder().encode(Metadata(eTag: eTag, fetchedAt: fetchedAt)).write(to: json, options: .atomic)
+    return Entry(url: pdf, eTag: eTag, fetchedAt: fetchedAt)
+  }
+
+  /// Dateiname ohne Endung: Kennungen mit Zeichen außerhalb von Buchstaben, Ziffern und `-!.` ersetzt durch `_`.
+  static func baseName(for ids: OneDriveIdentifiers) -> String {
+    "\(safe(ids.driveID))_\(safe(ids.itemID))"
+  }
+
+  private static func safe(_ text: String) -> String {
+    String(
+      text.unicodeScalars.map { scalar -> Character in
+        let allowed = (scalar.isASCII && CharacterSet.alphanumerics.contains(scalar)) || "-!.".unicodeScalars.contains(scalar)
+        return allowed ? Character(scalar) : "_"
+      })
+  }
+
+  private func urls(for ids: OneDriveIdentifiers) -> (pdf: URL, json: URL) {
+    let base = Self.baseName(for: ids)
+    return (
+      directory.appending(path: base + ".pdf", directoryHint: .notDirectory),
+      directory.appending(path: base + ".json", directoryHint: .notDirectory)
+    )
+  }
+}

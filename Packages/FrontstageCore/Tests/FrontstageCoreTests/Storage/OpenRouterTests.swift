@@ -92,6 +92,33 @@ struct OpenRouterTests {
     #expect(OpenRouter.route(c) == .handOff)
   }
 
+  @Test("Präsentation in der App: eigene Anzeige vor dem Cloud-Dokument, auch wenn die lokale Kopie fehlt (FR-6.4)")
+  func presentationInAppRoutesBeforeCloud() {
+    var c = context(
+      kind: .presentation, ext: "pptx", availability: .unavailable(.notDownloadedOffline), signedIn: true,
+      url: sampleURL)
+    c.presentationInApp = true
+    #expect(OpenRouter.route(c) == .presentationViewer)
+    c.presentationInApp = false
+    #expect(OpenRouter.route(c) == .officeCloud(documentURL: sampleURL))
+  }
+
+  @Test("Ohne Präsentation-in-der-App bleibt alles wie bisher; andere Dateiarten nie in der Präsentationsanzeige")
+  func presentationInAppOnlyForPresentations() {
+    var pdf = context(kind: .pdf, ext: "pdf")
+    pdf.presentationInApp = true
+    #expect(OpenRouter.route(pdf) == .viewer)
+    #expect(OpenRouter.route(context(kind: .presentation, ext: "pptx")) == .handOff)
+  }
+
+  @Test("Fassung nur für .pptx und .ppsx, Endung ohne Groß-/Kleinschreibung")
+  func renditionSupportedExtensions() {
+    #expect(PresentationRendition.isSupported(fileExtension: "pptx"))
+    #expect(PresentationRendition.isSupported(fileExtension: "PPSX"))
+    #expect(!PresentationRendition.isSupported(fileExtension: "ppt"))
+    #expect(!PresentationRendition.isSupported(fileExtension: "key"))
+  }
+
   @Test("Verweis löst nicht auf: nicht verfügbar mit Grund")
   func unresolvedIsUnavailable() {
     let c = context(kind: .pdf, ext: "pdf", availability: .unavailable(.fileMissing))

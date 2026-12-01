@@ -36,6 +36,11 @@ struct ViewerView: View {
   @State private var sheetReference: MaterialReference?
   @State private var solutionTarget: SolutionTarget?
   @State private var solutionRemoveFailed = false
+  /// Präsentation (FR-6.4): Rückfall auf PowerPoint läuft schon bzw. ist gescheitert.
+  @State private var isOpeningInPowerPoint = false
+  @State private var powerPointFailed = false
+  /// Ort für das „Öffnen in …“-Menü beim Rückfall (am iPad).
+  @State private var anchor = HandOffAnchor()
   /// Blatt und Lösung stehen nebeneinander (sonst übereinander); bestimmt das Symbol des Leistenknopfs.
   @State private var isSideBySide = true
   /// Das System nimmt das Tablet-Bild auf bzw. spiegelt es; `nil` = noch unbekannt. Auf dem Mac gibt es keine
@@ -87,6 +92,11 @@ struct ViewerView: View {
     #if os(iOS)
       .background { ScreenCaptureReader(isCaptured: $isCaptured) }
     #endif
+    .background(HandOffAnchorReader { resolved, _ in anchor = resolved })
+    // Ohne Folien-Fassung öffnet die Präsentation wie bisher (FR-6.4), ohne dass jemand tippen muss.
+    .onChange(of: model?.phase) { _, phase in
+      if case .renditionUnavailable? = phase { openInPowerPoint(dismissing: false) }
+    }
   }
 
   // MARK: Inhalt
@@ -97,9 +107,11 @@ struct ViewerView: View {
     } else if let model {
       switch model.phase {
       case .loading:
-        ProgressView()
+        if model.isPresentation { presentationLoading } else { ProgressView() }
       case .unavailable:
         unavailable
+      case .renditionUnavailable(let reason):
+        renditionUnavailable(reason)
       case .ready:
         ready(model)
       }
@@ -110,6 +122,39 @@ struct ViewerView: View {
 
   private var unavailable: some View {
     ContentUnavailableView("viewer.unavailable", systemImage: "doc.questionmark")
+  }
+
+  /// Lädt die Folien-Fassung: Fortschritt mit „In PowerPoint öffnen“ als Ausweg (UI-20).
+  private var presentationLoading: some View {
+    VStack(spacing: 16) {
+      ProgressView("viewer.presentation.loading")
+      Button("viewer.presentation.openInPowerPoint", systemImage: "arrow.up.forward.app") {
+        openInPowerPoint(dismissing: true)
+      }
+      .disabled(isOpeningInPowerPoint)
+    }
+  }
+
+  /// Keine Folien-Fassung: ein Satz, warum, und der Weg zu PowerPoint (der Rückfall läuft schon von selbst).
+  private func renditionUnavailable(_ reason: RenditionUnavailableReason) -> some View {
+    ContentUnavailableView {
+      Label("viewer.presentation.unavailable", systemImage: "rectangle.on.rectangle.slash")
+    } description: {
+      Text(powerPointFailed ? "dayView.openFailed" : Self.reasonKey(reason))
+    } actions: {
+      Button("viewer.presentation.openInPowerPoint") { openInPowerPoint(dismissing: false) }
+        .disabled(isOpeningInPowerPoint)
+    }
+  }
+
+  private static func reasonKey(_ reason: RenditionUnavailableReason) -> LocalizedStringKey {
+    switch reason {
+    case .notSupported: "viewer.presentation.reason.notSupported"
+    case .notSignedIn: "viewer.presentation.reason.notSignedIn"
+    case .notInOneDrive: "viewer.presentation.reason.notInOneDrive"
+    case .offline: "viewer.presentation.reason.offline"
+    case .failed: "viewer.presentation.reason.failed"
+    }
   }
 
   private func ready(_ model: ViewerModel) -> some View {
@@ -170,7 +215,16 @@ struct ViewerView: View {
   @ViewBuilder private func banners(for model: ViewerModel) -> some View {
     let outdated = model.outdatedPages
     let missing = model.missingPages
+    // Ruhige Zeile ohne Warnfarbe (UI-20, UI-13): gezeigt wird die zuletzt geholte Fassung.
+    if let fetchedAt = model.renditionFetchedAt {
+      Text("viewer.presentation.stale \(Self.standText(fetchedAt))")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
     VStack(spacing: 8) {
+      presentationNotices(for: model)
       if !outdated.isEmpty, !hideOutdatedNotice {
         Banner {
           VStack(alignment: .leading, spacing: 4) {
@@ -196,6 +250,31 @@ struct ViewerView: View {
     }
     .padding(.horizontal)
     .padding(.top, 8)
+  }
+
+  /// Hinweise einer Präsentation (FR-6.5): Notizen ohne Platz in der Fassung, je Grund gezählt; Folien und Seiten,
+  /// die nicht zusammenpassen.
+  @ViewBuilder private func presentationNotices(for model: ViewerModel) -> some View {
+    let counts = model.unplacedNoteCounts
+    if let removed = counts[.slideRemoved] {
+      Banner { Text("viewer.presentation.unplaced.slideRemoved \(removed)") }
+    }
+    if let hidden = counts[.slideHidden] {
+      Banner { Text("viewer.presentation.unplaced.slideHidden \(hidden)") }
+    }
+    if let taken = counts[.pageTaken] {
+      Banner { Text("viewer.presentation.unplaced.pageTaken \(taken)") }
+    }
+    if model.slidesMismatchPages {
+      Banner { Text("viewer.presentation.slidesMismatch") }
+    }
+  }
+
+  /// „14:05“ für heute, sonst mit Datum; Systemformate (UI-15).
+  private static func standText(_ date: Date) -> String {
+    Calendar.current.isDateInToday(date)
+      ? date.formatted(date: .omitted, time: .shortened)
+      : date.formatted(date: .abbreviated, time: .shortened)
   }
 
   /// Hinweis zum Ort der Notizen (ADR-0011); `nil`, wenn alles neben dem Dokument liegt.
@@ -312,9 +391,15 @@ struct ViewerView: View {
     let files = StoragePenNoteFiles(storage: storage)
     let notes = PenNoteStore(link: link, files: files, fallback: dataStore)
     let environment = environment
+    // Präsentation (FR-6.4): Dokument aus der Folien-Fassung, Struktur aus der lokalen Datei.
+    var presentation: PresentationViewerSource?
+    if link.reference.fileKind == .presentation, let renditions = storage.presentationRenditions {
+      presentation = PresentationViewerSource(
+        renditions: renditions, structure: PresentationStructureLoader(storage: storage))
+    }
     let created = ViewerModel(
       link: link, notes: notes, fileReader: ScopedFileReader(storage: storage), files: files,
-      secondScreen: .shared, beforeLoad: { await environment.penNotes.retryPending() })
+      secondScreen: .shared, beforeLoad: { await environment.penNotes.retryPending() }, presentation: presentation)
     model = created
     await created.load()
   }
@@ -330,6 +415,34 @@ struct ViewerView: View {
     Task {
       await model.close()
       dismiss()
+    }
+  }
+
+  /// Präsentation wie bisher öffnen (FR-6.4): Cloud-Dokument oder Übergabe, nie wieder die Anzeige.
+  /// - Parameter dismissing: Anzeige danach schließen (Ausweg beim Laden); beim Rückfall bleibt der Satz, warum.
+  private func openInPowerPoint(dismissing: Bool) {
+    guard let sheetReference, !isOpeningInPowerPoint else { return }
+    isOpeningInPowerPoint = true
+    powerPointFailed = false
+    let target = anchor
+    Task {
+      if dismissing, let model, !didClose {
+        // Zuerst schließen: bricht das Laden ab, damit es den Zweitbildschirm nicht mehr öffnet.
+        didClose = true
+        await model.close()
+      }
+      let outcome = await storage.openInPowerPoint(sheetReference, anchor: target)
+      isOpeningInPowerPoint = false
+      switch outcome {
+      case .handedOff, .openedAsCloudDocument, .waitingForDownload:
+        if dismissing { dismiss() }
+      case .showInViewer(let file):
+        // Kommt bei Präsentationen nicht vor; der Zugriff wird trotzdem freigegeben.
+        file.close()
+      case .showPresentation, .unavailable, .failed:
+        powerPointFailed = true
+        if dismissing { dismiss() }
+      }
     }
   }
 

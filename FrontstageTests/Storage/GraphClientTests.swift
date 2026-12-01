@@ -51,6 +51,48 @@ import Testing
         == "https://graph.microsoft.com/v1.0/drives/b%21x/items/01ABC?$select=id,name,webUrl,parentReference")
   }
 
+  @Test("eTag über Laufwerks- und Elementkennung; 404 ergibt nil (FR-6.4)")
+  func itemETagIsDecoded() async throws {
+    let server = StubURLProtocol.Server { _ in (200, #"{"id":"01ABC","eTag":"\"{A1},4\"","cTag":"c","size":10}"#) }
+    let client = GraphClient(tokens: FakeTokens(), session: server.session)
+    #expect(try await client.itemETag(driveID: "b!x", itemID: "01ABC") == "\"{A1},4\"")
+    #expect(
+      server.requests.first?.url?.absoluteString
+        == "https://graph.microsoft.com/v1.0/drives/b%21x/items/01ABC?$select=id,eTag,cTag,size")
+
+    let missing = StubURLProtocol.Server { _ in (404, "{}") }
+    #expect(try await GraphClient(tokens: FakeTokens(), session: missing.session).itemETag(driveID: "b!x", itemID: "x") == nil)
+  }
+
+  @Test("Fassung: Adresse mit format=pdf, Bearer-Token, 60 s Zeitlimit; Fehlerstatus wirft (FR-6.4)")
+  func pdfRenditionRequest() async throws {
+    let server = StubURLProtocol.Server { _ in (200, "%PDF-1.7") }
+    let client = GraphClient(tokens: FakeTokens(), session: server.session)
+    let data = try await client.pdfRendition(driveID: "b!x", itemID: "01ABC")
+    #expect(data == Data("%PDF-1.7".utf8))
+    let request = try #require(server.requests.first)
+    #expect(
+      request.url?.absoluteString == "https://graph.microsoft.com/v1.0/drives/b%21x/items/01ABC/content?format=pdf")
+    #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+    #expect(request.timeoutInterval == 60)
+
+    let failing = StubURLProtocol.Server { _ in (406, "{}") }
+    await #expect(throws: GraphError.httpStatus(406)) {
+      _ = try await GraphClient(tokens: FakeTokens(), session: failing.session).pdfRendition(driveID: "b!x", itemID: "x")
+    }
+  }
+
+  @Test("Umleitung zur Fassung geht ohne Authorization weiter, andere Köpfe bleiben (NFR-2)")
+  func redirectDropsAuthorization() throws {
+    var request = URLRequest(url: try #require(URL(string: "https://example.com/transform/pdf?token=abc")))
+    request.setValue("Bearer test-token", forHTTPHeaderField: "Authorization")
+    request.setValue("application/pdf", forHTTPHeaderField: "Accept")
+    let followed = RedirectWithoutAuthorization.withoutAuthorization(request)
+    #expect(followed.value(forHTTPHeaderField: "Authorization") == nil)
+    #expect(followed.value(forHTTPHeaderField: "Accept") == "application/pdf")
+    #expect(followed.url == request.url)
+  }
+
   @Test("Kindernamen werden aus der Seite gelesen")
   func childNamesAreDecoded() async throws {
     let server = StubURLProtocol.Server { _ in (200, #"{"value":[{"name":"a.pdf"},{"name":"b.pptx"}]}"#) }

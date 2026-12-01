@@ -37,6 +37,35 @@ struct GraphClient: Sendable {
     return try await get(address, as: OneDriveItem.self)
   }
 
+  /// eTag der Datei (`GET /drives/{driveID}/items/{itemID}?$select=id,eTag,cTag,size`); 404 ergibt `nil`.
+  /// Ändert sich die Datei, ändert sich der eTag – daran erkennt die App eine veraltete Folien-Fassung (FR-6.4).
+  func itemETag(driveID: String, itemID: String) async throws -> String? {
+    let address =
+      "\(Self.base)/drives/\(OfficeAddress.encodeSegment(driveID))/items/\(OfficeAddress.encodeSegment(itemID))?$select=id,eTag,cTag,size"
+    return try await get(address, as: ETagOnly.self)?.eTag
+  }
+
+  /// Folien-Fassung als PDF (`GET …/content?format=pdf`, FR-6.4). Graph antwortet mit 302 auf eine
+  /// vorab berechtigte Adresse beim Umwandlungsdienst; dorthin geht die Anfrage **ohne** `Authorization`
+  /// (`RedirectWithoutAuthorization`), das Token bleibt bei `graph.microsoft.com` (NFR-2). Zeitlimit 60 s.
+  /// Jeder Status außer 2xx wirft `GraphError.httpStatus`, auch 404.
+  func pdfRendition(driveID: String, itemID: String) async throws -> Data {
+    let address =
+      "\(Self.base)/drives/\(OfficeAddress.encodeSegment(driveID))/items/\(OfficeAddress.encodeSegment(itemID))/content?format=pdf"
+    guard let url = URL(string: address) else { throw GraphError.invalidResponse }
+    var request = URLRequest(url: url, timeoutInterval: Self.renditionTimeout)
+    request.setValue("Bearer \(try await tokens.accessToken())", forHTTPHeaderField: "Authorization")
+    // Swift-Hinweis: `data(for:delegate:)` hängt den Delegate nur an diese eine Aufgabe; die geteilte Sitzung
+    // bleibt unverändert. Er bekommt die Umleitung zu sehen, bevor ihr gefolgt wird.
+    let (data, response) = try await session.data(for: request, delegate: RedirectWithoutAuthorization())
+    guard let http = response as? HTTPURLResponse else { throw GraphError.invalidResponse }
+    guard (200..<300).contains(http.statusCode) else { throw GraphError.httpStatus(http.statusCode) }
+    return data
+  }
+
+  /// Zeitlimit der Umwandlung; danach öffnet die App die Präsentation wie bisher.
+  static let renditionTimeout: TimeInterval = 60
+
   /// Namen der Kinder eines Ordners (nur die erste Seite genügt für den Vergleich); 404 ergibt `nil`.
   func childNames(atRootPath path: String) async throws -> [String]? {
     let address = "\(Self.base)/me/drive/root:/\(Self.encode(path)):/children?$select=name"
@@ -44,6 +73,10 @@ struct GraphClient: Sendable {
   }
 
   // MARK: Intern
+
+  private struct ETagOnly: Decodable {
+    let eTag: String?
+  }
 
   private struct ChildrenPage: Decodable {
     struct Child: Decodable { let name: String }
@@ -69,5 +102,29 @@ struct GraphClient: Sendable {
     case 404: return nil
     default: throw GraphError.httpStatus(http.statusCode)
     }
+  }
+}
+
+/// Folgt Umleitungen, entfernt aber den Kopf `Authorization`: Die vorab berechtigte Adresse der Fassung liegt nicht
+/// bei Graph, und das Graph-Token darf nur an `graph.microsoft.com` gehen (NFR-2).
+///
+/// `@unchecked Sendable` wie `ProgressDelegate`: `NSObject` ist nicht als `Sendable` gekennzeichnet; die Klasse hat
+/// keine Eigenschaften.
+///
+/// Swift-Hinweis: Die `async`-Form der Delegate-Methode ist die von Swift erzeugte Fassung der Objective-C-Methode
+/// mit `completionHandler`; der zurückgegebene Request wird ausgeführt, `nil` hieße „nicht folgen“.
+final class RedirectWithoutAuthorization: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest
+  ) async -> URLRequest? {
+    Self.withoutAuthorization(request)
+  }
+
+  /// Dieselbe Anfrage ohne `Authorization`.
+  static func withoutAuthorization(_ request: URLRequest) -> URLRequest {
+    var copy = request
+    copy.setValue(nil, forHTTPHeaderField: "Authorization")
+    return copy
   }
 }

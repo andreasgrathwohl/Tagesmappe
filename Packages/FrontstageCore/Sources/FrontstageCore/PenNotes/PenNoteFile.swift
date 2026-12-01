@@ -61,9 +61,10 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
   }
 
   /// Seite setzen. Eine vorhandene Größe (> 0) bleibt: sie ist die beim ersten Zeichnen (Entscheidung 4).
-  public func updating(pageIndex: Int, drawing: Data, currentSize: PageSize, now: Date, device: String)
-    -> PenNoteFile
-  {
+  /// `slideID`: Folie der Seite (FR-6.5); `nil` behält die vorhandene Kennung der Seite.
+  public func updating(
+    pageIndex: Int, drawing: Data, currentSize: PageSize, now: Date, device: String, slideID: Int? = nil
+  ) -> PenNoteFile {
     var result = self
     var size = currentSize
     if let old = pages.first(where: { $0.index == pageIndex }), old.width > 0, old.height > 0 {
@@ -71,7 +72,7 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
     }
     let page = PenNotePage(
       index: pageIndex, width: size.width, height: size.height, drawing: drawing, updatedAt: now,
-      slideID: pages.first(where: { $0.index == pageIndex })?.slideID)
+      slideID: slideID ?? pages.first(where: { $0.index == pageIndex })?.slideID)
     result.pages = Self.normalized(pages.filter { $0.index != pageIndex } + [page])
     result.updatedAt = now
     result.device = device

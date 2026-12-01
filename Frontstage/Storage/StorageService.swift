@@ -26,6 +26,9 @@ enum OpenOutcome {
   case openedAsCloudDocument
   /// Teilplan 06 zeigt die Datei an und ruft danach `close()`.
   case showInViewer(ScopedFile)
+  /// Präsentation in der Anzeige über ihre Folien-Fassung (FR-6.4); die Anzeige holt die Fassung selbst und fällt
+  /// bei einem Fehler auf `openInPowerPoint` zurück.
+  case showPresentation
   /// Für diese Datei wartet schon ein anderer Aufruf auf das Herunterladen; er öffnet sie von selbst.
   case waitingForDownload
   /// Die Oberfläche bietet „Neu verknüpfen“ an.
@@ -59,6 +62,9 @@ enum OpenOutcome {
   @ObservationIgnored private let clock = ContinuousClock()
   /// Orte, für die schon ein Aufruf auf das Herunterladen wartet.
   @ObservationIgnored private var waiting: Set<String> = []
+  /// Folien-Fassungen (FR-6.4); `nil` = Präsentationen öffnen wie bisher. Gesetzt von `ScopedServicesHolder`, weil der
+  /// Dienst seinerseits `oneDriveIdentifiers(for:)` dieses Objekts nutzt.
+  @ObservationIgnored var presentationRenditions: PresentationRenditionService?
 
   convenience init(
     grants: FolderGrantStore, references: any MaterialReferenceStore, resolver: MaterialResolver,
@@ -170,12 +176,44 @@ enum OpenOutcome {
   // MARK: Öffnen
 
   func open(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome {
-    await perform(reference, anchor: anchor, allowCloud: true)
+    await perform(reference, anchor: anchor, allowCloud: true, allowPresentation: true)
   }
 
   /// Übergabe der Datei erzwingen, auch wenn ein Cloud-Dokument möglich wäre.
   func openWithoutAutoSave(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome {
-    await perform(reference, anchor: anchor, allowCloud: false)
+    await perform(reference, anchor: anchor, allowCloud: false, allowPresentation: false)
+  }
+
+  /// Wie bisher öffnen, ohne die Anzeige der Folien-Fassung: Cloud-Dokument oder Übergabe (Kontextmenü „In PowerPoint
+  /// öffnen“, Ausweg beim Laden und Rückfall der Anzeige, FR-6.4).
+  func openInPowerPoint(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome {
+    await perform(reference, anchor: anchor, allowCloud: true, allowPresentation: false)
+  }
+
+  /// Öffnet ein Tipp diese Präsentation in der Anzeige (Kachel-Fuß, Kontextmenü)? Dieselben Fakten wie beim Öffnen.
+  func presentationOpensInApp(_ reference: MaterialReference) -> Bool {
+    guard let renditions = presentationRenditions, reference.fileKind == .presentation,
+      PresentationRendition.isSupported(fileExtension: reference.fileExtension),
+      account.isSignedIn, hasOneDriveLocation(reference)
+    else { return false }
+    return network.isOnline || renditions.hasCachedRendition(for: reference)
+  }
+
+  /// Liegt die Datei gerade auf dem Gerät (Zustand neu gelesen)?
+  func isOnDevice(_ reference: MaterialReference) -> Bool {
+    if case .onDevice = updateAvailability(of: reference) { return true }
+    return false
+  }
+
+  /// Laufwerks- und Elementkennung zum Verweis: gespeichert oder über Graph gesucht (Frist wie beim Öffnen); neu
+  /// gefundene Kennungen werden an alle Zuordnungen des Ortes geschrieben. `nil` = nicht in OneDrive oder nicht
+  /// gefunden.
+  func oneDriveIdentifiers(for reference: MaterialReference) async -> OneDriveIdentifiers? {
+    if let known = OneDriveIdentifiers(reference) { return known }
+    guard account.isSignedIn, network.isOnline, hasOneDriveLocation(reference),
+      let item = await fetchItem(for: reference)
+    else { return nil }
+    return OneDriveIdentifiers(storeIdentifiers(of: item, in: reference))
   }
 
   /// Nach der Rückkehr in die App: der Verweis der letzten Cloud-Übergabe, wenn sie höchstens
@@ -281,12 +319,16 @@ enum OpenOutcome {
     refreshAvailability(for: planned)
 
     guard account.isSignedIn, network.isOnline else { return }
-    for reference in planned
+    var identified = planned
+    for (index, reference) in planned.enumerated()
     where OfficeApp(fileExtension: reference.fileExtension) != nil && (reference.oneDriveItemID ?? "").isEmpty
       && hasOneDriveLocation(reference)
     {
-      if let item = await fetchItem(for: reference) { _ = storeIdentifiers(of: item, in: reference) }
+      if let item = await fetchItem(for: reference) { identified[index] = storeIdentifiers(of: item, in: reference) }
     }
+    // Folien-Fassungen der Präsentationen gleich mit bereithalten (FR-6.4), mit den eben gefundenen Kennungen.
+    await prefetcher.prefetchRenditions(
+      identified.filter { presentationOpensInApp($0) }, using: presentationRenditions)
   }
 
   /// Beim Zuordnen sofort bereithalten.
@@ -297,7 +339,9 @@ enum OpenOutcome {
 
   // MARK: Öffnen – Ablauf
 
-  private func perform(_ original: MaterialReference, anchor: HandOffAnchor, allowCloud: Bool) async -> OpenOutcome {
+  private func perform(
+    _ original: MaterialReference, anchor: HandOffAnchor, allowCloud: Bool, allowPresentation: Bool
+  ) async -> OpenOutcome {
     var reference = original
     let officeApp = allowCloud ? OfficeApp(fileExtension: reference.fileExtension) : nil
     var context = OpenContext(
@@ -308,8 +352,13 @@ enum OpenOutcome {
       isOnline: network.isOnline,
       isMicrosoftSignedIn: account.isSignedIn,
       isOfficeAppInstalled: officeApp.map { handOff.isInstalled($0) } ?? false,
-      oneDriveDocumentURL: nil)
+      oneDriveDocumentURL: nil,
+      presentationInApp: allowPresentation && presentationOpensInApp(reference))
 
+    // Die Präsentation erscheint in der Anzeige; die Cloud-Adresse wird dafür nicht gebraucht.
+    if context.presentationInApp {
+      return await execute(OpenRouter.route(context), reference: reference, context: context, anchor: anchor)
+    }
     // Die Adresse wird nur gesucht, wenn der Router sie auch verwenden könnte.
     if officeApp != nil, context.isMicrosoftSignedIn, context.isOnline, context.isOfficeAppInstalled,
       hasOneDriveLocation(reference), let item = await fetchItem(for: reference)
@@ -327,6 +376,8 @@ enum OpenOutcome {
     case .viewer:
       guard let file = resolver.open(reference) else { return .failed }
       return .showInViewer(file)
+    case .presentationViewer:
+      return .showPresentation
     case .handOff:
       return await handOffFile(reference, anchor: anchor)
     case .officeCloud(let documentURL):

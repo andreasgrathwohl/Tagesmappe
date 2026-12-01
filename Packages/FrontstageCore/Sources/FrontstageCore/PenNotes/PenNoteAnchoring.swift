@@ -58,4 +58,14 @@ public enum PenNoteAnchoring {
     }
     return (byPage, unplaced)
   }
+
+  /// Index der Notizseite in der Datei für eine angezeigte Seite: der schon zugeordnete (`assigned`: Seite →
+  /// Index), sonst die Seitenzahl, wenn kein Eintrag der Datei sie belegt, sonst der nächste Index nach dem
+  /// höchsten belegten. So überschreibt eine neue Notiz nie eine verschobene oder verwaiste Notizseite.
+  public static func fileIndex(forPage page: Int, assigned: [Int: Int], usedIndices: Set<Int>) -> Int {
+    if let index = assigned[page] { return index }
+    let used = usedIndices.union(assigned.values)
+    guard used.contains(page) else { return page }
+    return (used.max() ?? page) + 1
+  }
 }

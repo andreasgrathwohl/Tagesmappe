@@ -1668,6 +1668,26 @@
         }
       }
     },
+    "dayView.openInPowerPoint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In PowerPoint öffnen"
+          }
+        }
+      }
+    },
+    "dayView.fileType.presentationInApp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Präsentation · in der App"
+          }
+        }
+      }
+    },
     "dayView.relinkSaveFailed" : {
       "localizations" : {
         "de" : {
@@ -3494,6 +3514,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Material nicht verfügbar"
+          }
+        }
+      }
+    },
+    "viewer.presentation.loading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folien werden geladen …"
+          }
+        }
+      }
+    },
+    "viewer.presentation.openInPowerPoint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In PowerPoint öffnen"
+          }
+        }
+      }
+    },
+    "viewer.presentation.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folien nicht in der App"
+          }
+        }
+      }
+    },
+    "viewer.presentation.reason.notSupported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Präsentation lässt sich nur in PowerPoint zeigen. Sie öffnet dort."
+          }
+        }
+      }
+    },
+    "viewer.presentation.reason.notSignedIn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Microsoft-Konto angemeldet. Die Präsentation öffnet in PowerPoint – melde dich unter Einrichten an, um sie hier zu zeigen."
+          }
+        }
+      }
+    },
+    "viewer.presentation.reason.notInOneDrive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Präsentation liegt nicht in OneDrive. Sie öffnet in PowerPoint."
+          }
+        }
+      }
+    },
+    "viewer.presentation.reason.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung und noch keine Folien geladen. Die Präsentation öffnet in PowerPoint."
+          }
+        }
+      }
+    },
+    "viewer.presentation.reason.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive konnte die Folien nicht umwandeln. Die Präsentation öffnet in PowerPoint."
+          }
+        }
+      }
+    },
+    "viewer.presentation.stale %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand von %@ – neuere Fassung nicht geladen"
+          }
+        }
+      }
+    },
+    "viewer.presentation.slidesMismatch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folien und Seiten passen nicht zusammen – Notizen hängen an der Seitenzahl"
+          }
+        }
+      }
+    },
+    "viewer.presentation.unplaced.slideRemoved %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notiz gehört zu einer Folie, die es nicht mehr gibt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notizen gehören zu Folien, die es nicht mehr gibt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "viewer.presentation.unplaced.slideHidden %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notiz liegt auf einer ausgeblendeten Folie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notizen liegen auf ausgeblendeten Folien"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "viewer.presentation.unplaced.pageTaken %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notiz ließ sich keiner Folie zuordnen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notizen ließen sich keiner Folie zuordnen"
+                }
+              }
+            }
           }
         }
       }

@@ -5,6 +5,12 @@ import OSLog
 import PDFKit
 import PencilKit
 
+/// Was die Anzeige für eine Präsentation braucht (FR-6.4): ihre Folien-Fassung und ihre Struktur.
+struct PresentationViewerSource {
+  let renditions: any PresentationRenditionProviding
+  let structure: any PresentationStructureLoading
+}
+
 /// Zustand einer geöffneten Anzeige: lädt das Material, hält Seite und Notizen, führt den Zweitbildschirm nach
 /// und schreibt beim Schließen das Notiz-PDF (ADR-0011).
 ///
@@ -12,7 +18,11 @@ import PencilKit
 /// Änderung neu. Das geschieht nur auf dem Hauptthread; die Dateiarbeit liegt in `PenNoteStore` und
 /// `PenNoteFileAccessing` außerhalb davon.
 @MainActor @Observable final class ViewerModel {
-  enum Phase: Equatable { case loading, ready, unavailable }
+  enum Phase: Equatable {
+    case loading, ready, unavailable
+    /// Präsentation ohne Folien-Fassung: die Anzeige öffnet sie wie bisher (FR-6.4).
+    case renditionUnavailable(RenditionUnavailableReason)
+  }
 
   private(set) var phase: Phase = .loading
   private(set) var document: PDFDocument?
@@ -21,6 +31,22 @@ import PencilKit
   private(set) var pageIndex = 0
   /// Passung je Seite mit Notiz (andere Seiten fehlen).
   private(set) var fitByPage: [Int: PenNoteFit] = [:]
+  /// Präsentation (FR-6.4, FR-6.5): Struktur der Datei und Zuordnung der gezeigten Seiten zu den Folien; `nil` bei
+  /// PDF und Bild oder wenn die Struktur nicht lesbar ist (Notizen hängen dann an der Seitenzahl).
+  private(set) var presentation: (structure: PresentationStructure, map: PresentationPageMap)?
+  /// Gezeigt wird die zuletzt geholte Fassung, eine neuere ließ sich nicht laden: ihr Zeitpunkt (UI-20); sonst `nil`.
+  private(set) var renditionFetchedAt: Date?
+
+  /// Die Anzeige zeigt eine Präsentation über ihre Folien-Fassung.
+  var isPresentation: Bool { presentationSource != nil }
+  /// Folie der aktuellen Seite; `nil` ohne Präsentation oder bei unsicherer Zuordnung.
+  var currentSlide: PresentationSlide? { presentation?.map.slide(forPage: pageIndex) }
+  /// Folien und Seiten passen nicht zusammen: Notizen hängen an der Seitenzahl (FR-6.5).
+  var slidesMismatchPages: Bool { presentation.map { !$0.map.isReliable } ?? false }
+  /// Notizen einer Präsentation ohne Platz in der Fassung, je Grund (FR-6.5); sie bleiben in der Notiz-Datei.
+  var unplacedNoteCounts: [UnplacedPenNote.Reason: Int] {
+    Dictionary(grouping: notes.unplaced, by: \.reason).mapValues(\.count)
+  }
 
   /// Seiten, deren Größe sich seit dem Zeichnen geändert hat, aufsteigend.
   var outdatedPages: [Int] { pages(with: .sizeChanged) }
@@ -45,6 +71,8 @@ import PencilKit
   private let files: any PenNoteFileAccessing
   private let secondScreen: SecondScreenState
   private let beforeLoad: @MainActor () async -> Void
+  /// Gesetzt bei Präsentationen (FR-6.4): Dokument aus der Folien-Fassung statt aus der Datei.
+  private let presentationSource: PresentationViewerSource?
   /// Dieses Modell hat Material und Tafel auf den Zweitbildschirm gebracht; nur dann gibt `close()` sie frei.
   @ObservationIgnored private var presentsOnSecondScreen = false
   /// Gesetzt von `close()`: Ein noch laufendes Laden schreibt danach keinen Zustand mehr (Nachtrag 06).
@@ -54,11 +82,14 @@ import PencilKit
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "ViewerModel")
 
-  /// - Parameter beforeLoad: Wird vor dem Laden erwartet (Warteliste der Umbenennungen nachholen, Task 9).
+  /// - Parameters:
+  ///   - beforeLoad: Wird vor dem Laden erwartet (Warteliste der Umbenennungen nachholen, Task 9).
+  ///   - presentation: Bei Präsentationen die Quelle der Folien-Fassung (FR-6.4); `nil` = Datei selbst lesen.
   init(
     link: MaterialLinkRecord, notes: PenNoteStore, fileReader: any MaterialFileReading,
     files: any PenNoteFileAccessing, secondScreen: SecondScreenState,
-    beforeLoad: @escaping @MainActor () async -> Void = {}
+    beforeLoad: @escaping @MainActor () async -> Void = {},
+    presentation: PresentationViewerSource? = nil
   ) {
     self.linkID = link.id
     self.reference = link.reference
@@ -68,6 +99,7 @@ import PencilKit
     self.files = files
     self.secondScreen = secondScreen
     self.beforeLoad = beforeLoad
+    self.presentationSource = presentation
   }
 
   // MARK: - Laden
@@ -103,15 +135,27 @@ import PencilKit
     guard !loadIsStale else { return }
     let data: Data
     let loaded: PDFDocument
-    do {
-      data = try await fileReader.readData(for: reference)
-      try Task.checkCancellation()
-      loaded = try MaterialDocumentLoader.makeDocument(from: data, kind: reference.fileKind)
-    } catch {
-      guard !loadIsStale else { return }
-      Self.logger.error("Material konnte nicht geladen werden")
-      phase = .unavailable
-      return
+    var fetchedAt: Date?
+    var slides: (structure: PresentationStructure, map: PresentationPageMap)?
+    if let presentationSource {
+      guard let shown = await loadPresentation(from: presentationSource) else { return }
+      data = shown.data
+      loaded = shown.document
+      fetchedAt = shown.fetchedAt
+      slides = shown.slides
+      // Notizen hängen an der Folie; ohne Struktur an der Seitenzahl (FR-6.5).
+      notes.anchorToSlides(slides?.map)
+    } else {
+      do {
+        data = try await fileReader.readData(for: reference)
+        try Task.checkCancellation()
+        loaded = try MaterialDocumentLoader.makeDocument(from: data, kind: reference.fileKind)
+      } catch {
+        guard !loadIsStale else { return }
+        Self.logger.error("Material konnte nicht geladen werden")
+        phase = .unavailable
+        return
+      }
     }
     guard !loadIsStale else { return }
     let stored = await notes.loadAll()
@@ -128,14 +172,82 @@ import PencilKit
     documentData = data
     fitByPage = fits
     pageIndex = 0
+    presentation = slides
+    renditionFetchedAt = fetchedAt
+    // Die Fassung ist ein PDF: Der Zweitbildschirm zeigt sie wie jedes PDF.
     secondScreen.openMaterial(
       MaterialPresentation(
-        linkID: linkID, documentData: data, kind: reference.fileKind, pageIndex: 0, visibleRect: nil,
-        drawings: stored.mapValues(\.drawing)))
+        linkID: linkID, documentData: data, kind: isPresentation ? .pdf : reference.fileKind, pageIndex: 0,
+        visibleRect: nil, drawings: stored.mapValues(\.drawing)))
     // AK-29: Die Tafel der Unterrichtsstunde ist wählbar (nil bei „Material ohne Stunde“).
     secondScreen.setBoardLesson(LessonKey(storageText: lessonKeyText))
     presentsOnSecondScreen = true
     phase = .ready
+  }
+
+  /// Ergebnis von `loadPresentation`.
+  private struct LoadedPresentation {
+    let data: Data
+    let document: PDFDocument
+    let fetchedAt: Date?
+    let slides: (structure: PresentationStructure, map: PresentationPageMap)?
+  }
+
+  /// Holt die Folien-Fassung und die Struktur. Ohne Fassung (oder unlesbar) wird die Phase
+  /// `.renditionUnavailable` und das Ergebnis `nil`; ebenso `nil`, wenn das Laden inzwischen veraltet ist.
+  private func loadPresentation(from source: PresentationViewerSource) async -> LoadedPresentation? {
+    let url: URL
+    var fetchedAt: Date?
+    switch await source.renditions.rendition(for: reference) {
+    case .fresh(let fresh):
+      url = fresh
+    case .stale(let stale, let at):
+      url = stale
+      fetchedAt = at
+    case .unavailable(let reason):
+      guard !loadIsStale else { return nil }
+      phase = .renditionUnavailable(reason)
+      return nil
+    }
+    guard !loadIsStale else { return nil }
+    let data: Data
+    let document: PDFDocument
+    do {
+      // Swift-Hinweis: `Task.detached` liest die Datei abseits des Hauptthreads.
+      data = try await Task.detached { try Data(contentsOf: url) }.value
+      try Task.checkCancellation()
+      document = try MaterialDocumentLoader.makeDocument(from: data, kind: .pdf)
+    } catch {
+      guard !loadIsStale else { return nil }
+      Self.logger.error("Folien-Fassung konnte nicht gelesen werden")
+      phase = .renditionUnavailable(.failed)
+      return nil
+    }
+    guard let structure = await source.structure.structure(for: reference) else {
+      return LoadedPresentation(data: data, document: document, fetchedAt: fetchedAt, slides: nil)
+    }
+    let shown = Self.showingVisibleSlides(document, data: data, structure: structure)
+    return LoadedPresentation(
+      data: shown.data, document: shown.document, fetchedAt: fetchedAt, slides: (structure, shown.map))
+  }
+
+  /// Ausgeblendete Folien erscheinen nicht, wie beim Präsentieren in PowerPoint (FR-6.4): Enthält die Fassung alle
+  /// Folien, entfallen die Seiten ausgeblendeter Folien; die Zuordnung gilt danach für die gezeigten Seiten.
+  /// Gelingt das nicht, bleibt die Fassung unverändert.
+  static func showingVisibleSlides(
+    _ document: PDFDocument, data: Data, structure: PresentationStructure
+  ) -> (document: PDFDocument, data: Data, map: PresentationPageMap) {
+    let full = PresentationPageMap(pageCount: document.pageCount, structure: structure)
+    let hiddenPages = (0..<document.pageCount).filter { full.slide(forPage: $0)?.isHidden == true }
+    guard full.basis == .allSlides, !hiddenPages.isEmpty, hiddenPages.count < document.pageCount,
+      let trimmed = PDFDocument(data: data)
+    else { return (document, data, full) }
+    for page in hiddenPages.reversed() { trimmed.removePage(at: page) }
+    // Zweitbildschirm und Notiz-PDF brauchen dieselben Seiten wie die Anzeige.
+    guard let trimmedData = trimmed.dataRepresentation(), let shown = PDFDocument(data: trimmedData) else {
+      return (document, data, full)
+    }
+    return (shown, trimmedData, PresentationPageMap(pageCount: shown.pageCount, structure: structure))
   }
 
   // MARK: - Zeichnen und Blättern

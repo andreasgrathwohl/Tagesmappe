@@ -402,6 +402,11 @@ struct DayView: View {
       removeSolution: { row in
         if (try? environment.store.setSolution(nil, forLinkID: row.id)) == nil { notice = .solutionSaveFailed }
         model.reload()
+      },
+      openInPowerPoint: { row, anchor in
+        lastAnchor = anchor
+        let reference = row.item.reference
+        Task { handle(await environment.storage.openInPowerPoint(reference, anchor: anchor), reference) }
       })
   }
 
@@ -444,6 +449,13 @@ struct DayView: View {
       notice = .openFailed
     case .unavailable(let reason):
       offer(for: reason, row: currentRow(for: reference))
+    case .showPresentation:
+      // Präsentation über die Folien-Fassung (FR-6.4): Die Anzeige holt sie selbst und fällt bei Bedarf zurück.
+      if environment.viewerAvailable, let row = currentRow(for: reference) {
+        viewerTarget = ViewerTarget(id: row.id)
+      } else {
+        Task { handle(await environment.storage.openInPowerPoint(reference, anchor: lastAnchor), reference) }
+      }
     case .showInViewer(let file):
       // Der Betrachter liest die Datei selbst: Zugriff freigeben, dann anzeigen.
       file.close()

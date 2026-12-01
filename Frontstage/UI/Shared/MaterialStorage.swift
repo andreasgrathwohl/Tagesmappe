@@ -17,6 +17,10 @@ import FrontstageCore
   func refreshAvailability(for references: [MaterialReference])
   func open(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome
   func openWithoutAutoSave(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome
+  /// Wie bisher öffnen, ohne Anzeige der Folien-Fassung (FR-6.4, „In PowerPoint öffnen“).
+  func openInPowerPoint(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome
+  /// Öffnet ein Tipp diese Präsentation in der Anzeige (FR-6.4)?
+  func presentationOpensInApp(_ reference: MaterialReference) -> Bool
   func offerOpenWithoutAutoSave(now: ContinuousClock.Instant) -> MaterialReference?
   func didAssign(_ references: [MaterialReference]) async
   func prepareForTeaching(

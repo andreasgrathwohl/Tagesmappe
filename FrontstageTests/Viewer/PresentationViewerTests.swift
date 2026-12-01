@@ -1,0 +1,172 @@
+import Foundation
+import FrontstageCore
+import PDFKit
+import PencilKit
+import Testing
+
+@testable import Frontstage
+
+/// Fassung mit festem Ergebnis.
+@MainActor final class FixedRenditions: PresentationRenditionProviding {
+  var result: RenditionResult
+
+  init(_ result: RenditionResult) { self.result = result }
+
+  func rendition(for reference: MaterialReference) async -> RenditionResult { result }
+}
+
+/// Struktur mit festem Ergebnis.
+struct FixedStructure: PresentationStructureLoading {
+  let value: PresentationStructure?
+
+  func structure(for reference: MaterialReference) async -> PresentationStructure? { value }
+}
+
+@MainActor struct PresentationViewerTests {
+  static let slideSize = SlideSize(width: 12_192_000, height: 6_858_000)
+  static let pageSize = PageSize(width: 960, height: 540)
+
+  static func slide(_ id: Int, hidden: Bool = false) -> PresentationSlide {
+    PresentationSlide(slideID: id, partName: "ppt/slides/slide\(id).xml", isHidden: hidden, speakerNote: nil)
+  }
+
+  /// Fassung mit `pages` Seiten als Datei (wie aus dem Zwischenspeicher).
+  static func renditionFile(pages: Int) throws -> URL {
+    let folder = try TestFolders.make(with: ["Unit 2.pdf": TestDocuments.pdfData(pages: pages, size: pageSize)])
+    return folder.appending(path: "Unit 2.pdf", directoryHint: .notDirectory)
+  }
+
+  /// Anzeige einer erfundenen Präsentation „Unit 2.pptx“ mit Notizseiten (Index, Folienkennung).
+  static func make(
+    rendition: RenditionResult, structure: PresentationStructure?, notes: [(index: Int, slideID: Int?)] = []
+  ) async throws -> (ViewerModel, InMemoryPenNoteFiles, SecondScreenState, MaterialLinkRecord) {
+    let store = try makeStore()
+    let link = try store.assign(TestFiles.reference("Unit 2.pptx"), to: TestKeys.tue8bEnglish)
+    let files = InMemoryPenNoteFiles()
+    if !notes.isEmpty {
+      let stamp = Date(timeIntervalSince1970: 1_800_000_000)
+      let file = PenNoteFile(
+        lessonKey: TestKeys.tue8bEnglish, document: link.displayName, device: "test", updatedAt: stamp,
+        pages: notes.map {
+          PenNotePage(
+            index: $0.index, width: pageSize.width, height: pageSize.height,
+            drawing: TestDrawings.word.dataRepresentation(), updatedAt: stamp, slideID: $0.slideID)
+        })
+      try await files.put(file, for: link.reference)
+    }
+    let screen = SecondScreenState()
+    let penNotes = PenNoteStore(link: link, files: files, fallback: store, saveDelay: .milliseconds(10))
+    let model = ViewerModel(
+      link: link, notes: penNotes, fileReader: StubReader(data: Data(), error: StubError.unresolvable), files: files,
+      secondScreen: screen,
+      presentation: PresentationViewerSource(
+        renditions: FixedRenditions(rendition), structure: FixedStructure(value: structure)))
+    return (model, files, screen, link)
+  }
+
+  @Test("Review Focus 2: Notiz auf Folie 3 bleibt nach Einfügen davor auf Folie 3, verwaiste wird gezählt (FR-6.5)")
+  func noteFollowsSlideAfterInsertion() async throws {
+    // Vorher 256, 257, 258; am Mac vorn Folie 300 eingefügt. Notiz auf Folie 258 (vorher Seite 3) und eine auf
+    // einer inzwischen gelöschten Folie 999.
+    let after = PresentationStructure(
+      slides: [Self.slide(300), Self.slide(256), Self.slide(257), Self.slide(258)], slideSize: Self.slideSize)
+    let (model, _, screen, _) = try await Self.make(
+      rendition: .fresh(try Self.renditionFile(pages: 4)), structure: after,
+      notes: [(index: 2, slideID: 258), (index: 1, slideID: 999)])
+
+    await model.load()
+
+    #expect(model.phase == .ready)
+    #expect(model.drawing(forPage: 3) != nil)
+    #expect(model.drawing(forPage: 2) == nil)
+    #expect(model.unplacedNoteCounts == [.slideRemoved: 1])
+    #expect(model.currentSlide?.slideID == 300)
+    #expect(model.slidesMismatchPages == false)
+    #expect(model.renditionFetchedAt == nil)
+    // Der Zweitbildschirm zeigt die Fassung wie ein PDF, mit der Notiz auf der Seite der Folie.
+    #expect(screen.material?.kind == .pdf)
+    #expect(screen.material?.drawings[3] != nil)
+  }
+
+  @Test("Neue Notizen tragen die Folienkennung und überschreiben keine verschobene Notizseite")
+  func savingSetsSlideIDWithoutOverwriting() async throws {
+    let after = PresentationStructure(
+      slides: [Self.slide(300), Self.slide(256), Self.slide(257), Self.slide(258)], slideSize: Self.slideSize)
+    let (model, files, _, link) = try await Self.make(
+      rendition: .fresh(try Self.renditionFile(pages: 4)), structure: after, notes: [(index: 2, slideID: 258)])
+    await model.load()
+
+    // Seite 1 (Folie 300) ist in der Datei frei; Seite 3 (Folie 257) belegt die verschobene Notiz von Folie 258.
+    model.drawingChanged(TestDrawings.twoWords, pageIndex: 0)
+    model.drawingChanged(TestDrawings.twoWords, pageIndex: 2)
+    await model.flushNow()
+
+    guard case .notes(let file, _) = await files.read(link.reference, key: TestKeys.tue8bEnglish) else {
+      Issue.record("Notiz-Datei fehlt")
+      return
+    }
+    let bySlide = Dictionary(uniqueKeysWithValues: file.pages.compactMap { page in page.slideID.map { ($0, page) } })
+    #expect(file.pages.count == 3)
+    #expect(bySlide[300]?.index == 0)
+    #expect(bySlide[258]?.index == 2)
+    #expect(bySlide[258]?.drawing == TestDrawings.word.dataRepresentation())
+    #expect(bySlide[257]?.index == 3)
+  }
+
+  @Test("Ausgeblendete Folie in der Fassung: Seite entfällt, Zuordnung „nur sichtbare“")
+  func hiddenSlidePagesAreRemoved() async throws {
+    let structure = PresentationStructure(
+      slides: [Self.slide(256), Self.slide(257, hidden: true), Self.slide(258)], slideSize: Self.slideSize)
+    let (model, _, screen, _) = try await Self.make(
+      rendition: .fresh(try Self.renditionFile(pages: 3)), structure: structure, notes: [(index: 0, slideID: 257)])
+
+    await model.load()
+
+    #expect(model.document?.pageCount == 2)
+    #expect(model.presentation?.map.basis == .visibleSlides)
+    #expect(model.presentation?.map.slide(forPage: 1)?.slideID == 258)
+    #expect(model.unplacedNoteCounts == [.slideHidden: 1])
+    let shown = try #require(screen.material?.documentData)
+    #expect(PDFDocument(data: shown)?.pageCount == 2)
+  }
+
+  @Test("Seitenzahl passt zu nichts: Hinweis, Notizen an der Seitenzahl")
+  func mismatchFallsBackToPageIndex() async throws {
+    let structure = PresentationStructure(slides: [Self.slide(256), Self.slide(257)], slideSize: Self.slideSize)
+    let (model, _, _, _) = try await Self.make(
+      rendition: .fresh(try Self.renditionFile(pages: 5)), structure: structure, notes: [(index: 4, slideID: 999)])
+
+    await model.load()
+
+    #expect(model.slidesMismatchPages)
+    #expect(model.drawing(forPage: 4) != nil)
+    #expect(model.currentSlide == nil)
+  }
+
+  @Test("Ältere Fassung: Stand wird gezeigt; ohne Struktur hängen Notizen an der Seitenzahl")
+  func staleRenditionShowsFetchDate() async throws {
+    let fetchedAt = Date(timeIntervalSince1970: 1_800_000_000)
+    let (model, _, _, _) = try await Self.make(
+      rendition: .stale(try Self.renditionFile(pages: 2), fetchedAt: fetchedAt), structure: nil,
+      notes: [(index: 1, slideID: nil)])
+
+    await model.load()
+
+    #expect(model.phase == .ready)
+    #expect(model.renditionFetchedAt == fetchedAt)
+    #expect(model.presentation == nil)
+    #expect(model.drawing(forPage: 1) != nil)
+  }
+
+  @Test("Review Focus 5: keine Fassung → Rückfall gemeldet, Zweitbildschirm unberührt")
+  func unavailableRenditionReportsFallback() async throws {
+    let (model, files, screen, _) = try await Self.make(
+      rendition: .unavailable(.offline), structure: nil, notes: [(index: 0, slideID: 256)])
+
+    await model.load()
+
+    #expect(model.phase == .renditionUnavailable(.offline))
+    #expect(screen.material == nil)
+    #expect(await files.writeCount == 0)
+  }
+}
