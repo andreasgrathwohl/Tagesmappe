@@ -1,0 +1,173 @@
+# Bauen, signieren und Hochladen zu App Store Connect / TestFlight (iPad und Mac, je mit Widget-Erweiterung).
+# Auslöser: Tag `vX.Y.Z` oder von Hand. Einrichtung und Herkunft der Werte: docs/release/README.md.
+# Kostet macOS-Minuten wie ci.yml – nur für echte Ausgaben anstoßen (CLAUDE.md, Sparregeln).
+#
+# Variablen (vars.*, nicht geheim): FRONTSTAGE_BUNDLE_ID, FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID, APP_GROUP_ID.
+# Secrets (secrets.*): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (Pflicht); MSAL_CLIENT_ID, FEEDBACK_EMAIL,
+# FEEDBACK_URL, FEEDBACK_APP_KEY (ohne sie fehlen OneDrive bzw. der Rückmeldedienst – Warnung, kein Abbruch).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer X.Y.Z (ohne v); leer = aus dem Tag bzw. 0.0.0"
+        required: false
+        default: ""
+concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      FRONTSTAGE_BUNDLE_ID: ${{ vars.FRONTSTAGE_BUNDLE_ID }}
+      FRONTSTAGE_TEAM_ID: ${{ vars.FRONTSTAGE_TEAM_ID }}
+      CLOUDKIT_CONTAINER_ID: ${{ vars.CLOUDKIT_CONTAINER_ID }}
+      APP_GROUP_ID: ${{ vars.APP_GROUP_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      MSAL_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
+      FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
+      FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
+      FEEDBACK_APP_KEY: ${{ secrets.FEEDBACK_APP_KEY }}
+    steps:
+      - name: Werte prüfen
+        # Vor dem Checkout: Fehlt etwas, endet der Lauf nach Sekunden statt nach dem Bau.
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          missing=0
+          for name in FRONTSTAGE_BUNDLE_ID FRONTSTAGE_TEAM_ID CLOUDKIT_CONTAINER_ID APP_GROUP_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository-Variable $name fehlt (Settings → Secrets and variables → Actions → Variables). Einrichten mit scripts/release-einrichten.ps1, siehe docs/release/README.md."
+              missing=1
+            fi
+          done
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name fehlt (App-Store-Connect-API-Schlüssel). Einrichten mit scripts/release-einrichten.ps1, siehe docs/release/README.md."
+              missing=1
+            fi
+          done
+          for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::Secret $name fehlt – der Bau nutzt den Platzhalter aus project.yml (OneDrive bzw. Rückmeldung eingeschränkt)."
+            fi
+          done
+          if ! [[ "$FRONTSTAGE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::FRONTSTAGE_TEAM_ID muss aus 10 Zeichen A–Z/0–9 bestehen (Membership details im Apple-Developer-Konto)."
+            missing=1
+          fi
+          case "$FRONTSTAGE_BUNDLE_ID" in com.example.*) echo "::error::FRONTSTAGE_BUNDLE_ID ist noch der Platzhalter com.example.…"; missing=1;; esac
+          case "$CLOUDKIT_CONTAINER_ID" in iCloud.*) ;; *) echo "::error::CLOUDKIT_CONTAINER_ID muss mit iCloud. beginnen."; missing=1;; esac
+          case "$APP_GROUP_ID" in group.*) ;; *) echo "::error::APP_GROUP_ID muss mit group. beginnen."; missing=1;; esac
+
+          # Version: aus dem Tag vX.Y.Z (ohne v) oder aus der Eingabe beim Handstart.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then VERSION="${GITHUB_REF_NAME#v}"; else VERSION="${INPUT_VERSION:-0.0.0}"; fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::Version „$VERSION“ ist keine Versionsnummer X.Y.Z (Tag vX.Y.Z bzw. Eingabe beim Handstart)."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+          echo "MARKETING_VERSION=$VERSION" >> "$GITHUB_ENV"
+          # Build-Nummer steigt mit jedem Lauf dieses Workflows; App Store Connect verlangt sie je Version eindeutig.
+          echo "CURRENT_PROJECT_VERSION=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "Version $VERSION, Build ${GITHUB_RUN_NUMBER}"
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && swift --version
+      - run: brew install xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+      - run: xcodegen generate
+      - name: Core tests
+        run: swift test --package-path Packages/FrontstageCore
+      - name: API-Schlüssel und Exportoptionen
+        run: |
+          KEY_DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$KEY_DIR"
+          KEY_PATH="$KEY_DIR/AuthKey_${ASC_KEY_ID}.p8"
+          # Der Inhalt landet nur in dieser Datei im Temp-Ordner des Runners; der letzte Schritt löscht sie.
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          if ! grep -q "BEGIN PRIVATE KEY" "$KEY_PATH"; then
+            echo "::error::ASC_KEY_P8_BASE64 ergibt keinen privaten Schlüssel (.p8). Mit scripts/release-einrichten.ps1 neu setzen."
+            exit 1
+          fi
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+          cp Config/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -replace teamID -string "$FRONTSTAGE_TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -lint "$RUNNER_TEMP/ExportOptions.plist"
+      - name: Archive iPad
+        run: |
+          set -o pipefail
+          # MSAL/FEEDBACK nur setzen, wenn vorhanden – sonst gelten die Platzhalter aus project.yml.
+          EXTRA=()
+          for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
+            if [ -n "${!name}" ]; then EXTRA+=("$name=${!name}"); fi
+          done
+          xcodebuild archive -project Frontstage.xcodeproj -scheme Frontstage-iOS -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Frontstage-iOS.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            FRONTSTAGE_BUNDLE_ID="$FRONTSTAGE_BUNDLE_ID" FRONTSTAGE_TEAM_ID="$FRONTSTAGE_TEAM_ID" \
+            CLOUDKIT_CONTAINER_ID="$CLOUDKIT_CONTAINER_ID" APP_GROUP_ID="$APP_GROUP_ID" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            "${EXTRA[@]}" 2>&1 | tee "$RUNNER_TEMP/archive-ios.log"
+      - name: Upload iPad
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Frontstage-iOS.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export-ios" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export-ios.log"
+      - name: Archive Mac
+        id: mac_archive
+        # Läuft auch, wenn der iPad-Teil scheiterte: ein Lauf zeigt dann beide Befunde.
+        if: ${{ !cancelled() && env.ASC_KEY_PATH != '' }}
+        run: |
+          set -o pipefail
+          EXTRA=()
+          for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
+            if [ -n "${!name}" ]; then EXTRA+=("$name=${!name}"); fi
+          done
+          xcodebuild archive -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Release \
+            -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            FRONTSTAGE_BUNDLE_ID="$FRONTSTAGE_BUNDLE_ID" FRONTSTAGE_TEAM_ID="$FRONTSTAGE_TEAM_ID" \
+            CLOUDKIT_CONTAINER_ID="$CLOUDKIT_CONTAINER_ID" APP_GROUP_ID="$APP_GROUP_ID" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            "${EXTRA[@]}" 2>&1 | tee "$RUNNER_TEMP/archive-macos.log"
+      - name: Upload Mac
+        if: ${{ !cancelled() && steps.mac_archive.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export-macos" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export-macos.log"
+      - name: Logs sammeln
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-logs"
+          cp "$RUNNER_TEMP"/*.log "$RUNNER_TEMP/release-logs/" 2>/dev/null || true
+          # Protokolle des Exports (IDEDistribution*.log) liegen im Temp-Ordner von xcodebuild.
+          find "${TMPDIR:-/tmp}" -maxdepth 2 -name 'IDEDistribution*.log' -mmin -60 -exec cp {} "$RUNNER_TEMP/release-logs/" \; 2>/dev/null || true
+          find "${TMPDIR:-/tmp}" -maxdepth 1 -type d -name '*.xcdistributionlogs' -mmin -60 -exec cp -R {} "$RUNNER_TEMP/release-logs/" \; 2>/dev/null || true
+          ls -la "$RUNNER_TEMP/release-logs"
+      - name: Logs hochladen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReleaseLogs
+          path: ${{ runner.temp }}/release-logs
+          if-no-files-found: ignore
+      - name: API-Schlüssel löschen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

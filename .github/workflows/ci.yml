@@ -1,8 +1,9 @@
 name: CI
+# Nur von Hand (workflow_dispatch). Tags `v*` gehen an release.yml (Bauen, Signieren, Hochladen), damit ein Tag nicht
+# zwei macOS-Läufe kostet; die Kerntests laufen dort mit. Dieser Lauf baut unsigniert (CODE_SIGNING_ALLOWED=NO) mit
+# den Platzhalter-Kennungen aus project.yml.
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build-and-test:

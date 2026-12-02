@@ -13,8 +13,9 @@ Tagesbegleiter für Lehrkräfte (iPad und Mac). Überblick: `README.md`. Der Cod
 - **App-Code lässt sich auf Windows nicht typprüfen, aber Syntaxfehler findet `.\scripts\swift-parse.ps1`**
   (`swiftc -frontend -parse` über `Frontstage` und `FrontstageTests`, `-Paths` für andere Ordner). Vor jedem
   CI-Lauf ausführen.
-- **CI kostet Geld, die macOS-Minuten sind begrenzt:** nur bei Tags oder manuell (`workflow_dispatch`),
-  nie bei jedem Push. Änderungen sammeln, Diff sorgfältig auf Compilerfehler durchsehen, dann ein Lauf.
+- **CI kostet Geld, die macOS-Minuten sind begrenzt:** `ci.yml` (unsignierter Bau, App-Tests) nur manuell
+  (`workflow_dispatch`); ein Tag `vX.Y.Z` startet allein `release.yml` (signieren, Upload zu TestFlight,
+  `docs/release/README.md`). Nie bei jedem Push, und kein Tag nur zum Testen. Änderungen sammeln, Diff sorgfältig auf Compilerfehler durchsehen, dann ein Lauf.
   Sparregeln:
   - Höchstens **ein** CI-Lauf je Teilplan, am Ende; kein zweiter Lauf nur zur Bestätigung.
   - Änderungen, die nur `Packages/FrontstageCore` berühren, brauchen keinen CI-Lauf – lokal mit
