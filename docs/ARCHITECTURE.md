@@ -326,7 +326,8 @@ OneDrive-Abgleich:
   Daten (zweites Gerät), gilt für gemeinsame Datensätze der Stand im Datenordner; nur lokal Vorhandenes
   wird geschrieben. Der alte Ort bleibt unberührt stehen.
 - Die App schreibt nur in den Datenordner, nie in Material (FR-3.4); Stiftnotizen neben dem Dokument
-  (ADR-0011) laufen über den Zugriff auf das Material, nicht über den Datenort.
+  (ADR-0011) laufen über den Zugriff auf das Material, nicht über den Datenort. Einzige Ausnahme: „In die Präsentation
+  übernehmen“ (FR-6.6, ADR-0019) fügt auf ausdrücklichen Tipp Freihand in eine Präsentation ein, über Graph.
 
 Koppeln (FR-14.1), ohne Server:
 
@@ -666,6 +667,32 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
 - Spiegelt das System das Tablet-Bild, ohne dass die App eine eigene Szene für den Bildschirm hat, meldet UIKit das
   über den Aufnahmezustand der Szene; dann blendet die Anzeige die Lösung aus.
 
+### Präsentationen in der Anzeige
+
+Gemäß ADR-0019 (FR-6.4 bis FR-6.7). Reine Logik im Kern (`Presentation/`), mit Tests.
+
+- **Folien-Fassung:** Für eine `.pptx`/`.ppsx` in einem OneDrive-Ordner (Zuordnung über `OneDriveService`) holt die App
+  `GET /drives/{drive}/items/{item}/content?format=pdf` (302 auf eine kurzlebige Adresse, ohne Anmeldekopf laden) und legt
+  das PDF mit dem eTag der Datei im Zwischenspeicher der App ab (`Caches/Presentations/<Laufwerk>_<Element>.pdf` +
+  `.json`), nie in der Ablage. Neu geholt wird, wenn der eTag der Datei (Graph-Metadaten) vom gespeicherten abweicht.
+  Berechtigung `Files.Read` wie für Material. Scheitert es, entscheidet `OpenRouter` für die bisherige Übergabe.
+- **Struktur:** aus der lokalen PPTX (über den Zugriff auf das Material) gelesen: `ppt/presentation.xml` (`p:sldIdLst`,
+  `p:sldSz`), Beziehungen zu den Folien, `show="0"` je Folie, Text der Sprechernotizen (`notesSlide`). ZIP/OPC liest der
+  Kern selbst (Inflate in Swift), damit kein Fremdbaustein nötig ist.
+- **Seite → Folie:** Seitenzahl = Folien → 1:1; = sichtbare Folien → nur sichtbare; sonst nach Seitenzahl mit Hinweis.
+- **Notiz-Anker:** `PenNotePage.slideID` (optional). Lesen: mit Kennung → Seite der Folie; ohne → Index. Schreiben:
+  Index und Kennung. Notizen zu fehlenden Folien bleiben in der Notiz-Datei.
+- **Übernehmen:** Berechtigung `Files.ReadWrite` (nachgefragt), aktuelle PPTX über Graph laden, je Folie Freihand anfügen:
+  Teil `/ppt/ink/inkN.xml` (`application/inkml+xml`, Override in `[Content_Types].xml`), Beziehung `customXml` von der
+  Folie, im `p:spTree` am Ende `mc:AlternateContent` mit `p:contentPart` (`p14:xfrm` = Begrenzungsbox in EMU) und
+  `mc:Fallback` mit PNG (`/ppt/media/`); InkML in 0,01 mm (`resolution` 1000/cm), Farbe/Breite aus dem Stift. Formkennung =
+  höchste der Folie + 1. Unveränderte ZIP-Einträge werden byte-genau übernommen, geänderte und neue ungepackt
+  geschrieben. Hochladen über eine Upload-Sitzung mit `If-Match` (eTag); bei 412 einmal neu laden und erneut anfügen.
+  Danach Striche aus der Notiz-Datei der Stunde entfernen, Fassung neu holen. Geprüft in PowerPoint für das Web
+  (2026-12-01, `docs/research/2026-12-01-pptx-freihand-und-graph-pdf.md`).
+- **Sprechernotizen:** eigene Spalte neben der Folie wie die Lösung (UI-17), gleiche Sichtbarkeitsregel; nie in
+  `SecondScreenState`.
+
 ### Stiftnotizen
 
 Gemäß ADR-0011 (löst ADR-0006 ab) liegen Stiftnotizen neben dem Dokument in der Ablage; gemäß FR-6.1
@@ -753,3 +780,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-11-30: daten changed — iCloud: Oberfläche liest nach Fernänderung neu (`noteRemoteChange`); Sichern ohne Ende öffnet keinen beendeten und belebt keinen gelöschten Arbeitszeit-Eintrag (Final-Review I-1, I-2)
 - 2026-11-30: daten changed — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Kurzbefehle über App Intents im App-Prozess und Schnappschuss in der App-Gruppe (ADR-0018); Mac-Menü und Menüleiste; Löschen mit Rückgängig
 - 2026-11-30: daten changed — Mac: Widget-Knöpfe als Links `frontstage://worktime…`, weil `LiveActivityIntent` unter macOS 26 fehlt (Apple-Doku `LiveActivityIntent`: iOS/iPadOS 17+)
+- 2026-12-01: anzeige changed — Präsentationen in der Anzeige (FR-6.4 bis FR-6.7, ADR-0019): Folien-Fassung über Graph mit eTag, Struktur aus der PPTX, Notiz-Anker an der Folie, Übernehmen als PowerPoint-Freihand, Sprechernotizen; daten changed — Ausnahme vom Schreibverbot in Material für das Übernehmen

@@ -1,3 +1,4 @@
+import Accessibility
 import FrontstageCore
 import OSLog
 import PDFKit
@@ -36,6 +37,19 @@ struct ViewerView: View {
   @State private var sheetReference: MaterialReference?
   @State private var solutionTarget: SolutionTarget?
   @State private var solutionRemoveFailed = false
+  /// Präsentation (FR-6.4): Rückfall auf PowerPoint läuft schon bzw. ist gescheitert.
+  @State private var isOpeningInPowerPoint = false
+  @State private var powerPointFailed = false
+  /// Ort für das „Öffnen in …“-Menü beim Rückfall (am iPad).
+  @State private var anchor = HandOffAnchor()
+  /// Fenster für die Nachfrage nach der Berechtigung `Files.ReadWrite` beim ersten Übernehmen (FR-6.6).
+  @State private var authAnchor: AuthPresentationAnchor?
+  /// Spalte mit den Sprechernotizen ist eingeblendet (FR-6.7, UI-20).
+  @State private var showsSpeakerNotes = false
+  /// Übernehmen wartet auf die Bestätigung (UI-20).
+  @State private var pendingCommit: InkCommitScope?
+  /// Ergebnis des Übernehmens, das als Meldung erscheint; `.committed` als ruhiges „Übernommen“.
+  @State private var commitResult: InkCommitResult?
   /// Blatt und Lösung stehen nebeneinander (sonst übereinander); bestimmt das Symbol des Leistenknopfs.
   @State private var isSideBySide = true
   /// Das System nimmt das Tablet-Bild auf bzw. spiegelt es; `nil` = noch unbekannt. Auf dem Mac gibt es keine
@@ -87,6 +101,38 @@ struct ViewerView: View {
     #if os(iOS)
       .background { ScreenCaptureReader(isCaptured: $isCaptured) }
     #endif
+    .background(
+      HandOffAnchorReader { resolved, auth in
+        anchor = resolved
+        authAnchor = auth
+      }
+    )
+    // Übernehmen ist dauerhaft und für jede Klasse sichtbar: einmal mit einem Satz bestätigen (UI-20).
+    .alert(
+      Text(Self.confirmTitleKey(pendingCommit)),
+      isPresented: Self.isPresent($pendingCommit), presenting: pendingCommit
+    ) { scope in
+      Button("viewer.inkCommit.confirm") { commit(scope) }
+      Button("viewer.inkCommit.cancel", role: .cancel) {}
+    } message: { _ in
+      Text("viewer.inkCommit.confirm.message")
+    }
+    .alert(
+      Text(Self.resultTitleKey(commitResult)),
+      isPresented: Binding(
+        get: { commitResult != nil && commitResult != .committed },
+        set: { if !$0 { commitResult = nil } }),
+      presenting: commitResult
+    ) { _ in
+      Button("dayView.ok", role: .cancel) {}
+    } message: { result in
+      Text(Self.commitMessageKey(result))
+    }
+    .overlay(alignment: .top) { commitStatus }
+    // Ohne Folien-Fassung öffnet die Präsentation wie bisher (FR-6.4), ohne dass jemand tippen muss.
+    .onChange(of: model?.phase) { _, phase in
+      if case .renditionUnavailable? = phase { openInPowerPoint(dismissing: false) }
+    }
   }
 
   // MARK: Inhalt
@@ -97,9 +143,11 @@ struct ViewerView: View {
     } else if let model {
       switch model.phase {
       case .loading:
-        ProgressView()
+        if model.isPresentation { presentationLoading } else { ProgressView() }
       case .unavailable:
         unavailable
+      case .renditionUnavailable(let reason):
+        renditionUnavailable(reason)
       case .ready:
         ready(model)
       }
@@ -110,6 +158,39 @@ struct ViewerView: View {
 
   private var unavailable: some View {
     ContentUnavailableView("viewer.unavailable", systemImage: "doc.questionmark")
+  }
+
+  /// Lädt die Folien-Fassung: Fortschritt mit „In PowerPoint öffnen“ als Ausweg (UI-20).
+  private var presentationLoading: some View {
+    VStack(spacing: 16) {
+      ProgressView("viewer.presentation.loading")
+      Button("viewer.presentation.openInPowerPoint", systemImage: "arrow.up.forward.app") {
+        openInPowerPoint(dismissing: true)
+      }
+      .disabled(isOpeningInPowerPoint)
+    }
+  }
+
+  /// Keine Folien-Fassung: ein Satz, warum, und der Weg zu PowerPoint (der Rückfall läuft schon von selbst).
+  private func renditionUnavailable(_ reason: RenditionUnavailableReason) -> some View {
+    ContentUnavailableView {
+      Label("viewer.presentation.unavailable", systemImage: "rectangle.on.rectangle.slash")
+    } description: {
+      Text(powerPointFailed ? "dayView.openFailed" : Self.reasonKey(reason))
+    } actions: {
+      Button("viewer.presentation.openInPowerPoint") { openInPowerPoint(dismissing: false) }
+        .disabled(isOpeningInPowerPoint)
+    }
+  }
+
+  private static func reasonKey(_ reason: RenditionUnavailableReason) -> LocalizedStringKey {
+    switch reason {
+    case .notSupported: "viewer.presentation.reason.notSupported"
+    case .notSignedIn: "viewer.presentation.reason.notSignedIn"
+    case .notInOneDrive: "viewer.presentation.reason.notInOneDrive"
+    case .offline: "viewer.presentation.reason.offline"
+    case .failed: "viewer.presentation.reason.failed"
+    }
   }
 
   private func ready(_ model: ViewerModel) -> some View {
@@ -133,15 +214,31 @@ struct ViewerView: View {
     GeometryReader { proxy in
       let sideBySide = proxy.size.width >= Self.sideBySideMinWidth
       let layout = sideBySide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+      // Lösung und Sprechernotizen zugleich (HIG-Review I-2): Sie teilen sich die zweite Hälfte, quer zur Hauptrichtung
+      // gestapelt – nie drei schmale Spalten. So bleibt die Folie so groß wie mit einer Spalte daneben.
+      let sideLayout = sideBySide ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+      let showsSolution = solution != nil && visibility.isShownByUser
       layout {
         document(model)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-        if let solution, visibility.isShownByUser {
+        if showsSolution || showsSpeakerNotes {
           Divider()
-          SolutionPane(
-            model: solution, sheetPage: model.pageIndex, isMirrored: isMirrored,
-            pickOther: { beginSolutionPick() }
-          )
+          sideLayout {
+            if let solution, visibility.isShownByUser {
+              SolutionPane(
+                model: solution, sheetPage: model.pageIndex, isMirrored: isMirrored,
+                pickOther: { beginSolutionPick() }
+              )
+              .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            if showsSolution && showsSpeakerNotes { Divider() }
+            // Sprechernotizen wie die Lösungsspalte neben der Folie (UI-20). Die Spalte bleibt beim Blättern stehen;
+            // eine Folie ohne Notiz zeigt dort einen ruhigen Leerzustand (HIG-Review I-1).
+            if showsSpeakerNotes {
+              SpeakerNotesPane(note: model.currentSpeakerNote, isMirrored: isMirrored) { showsSpeakerNotes = false }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+          }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
@@ -157,6 +254,8 @@ struct ViewerView: View {
     #if os(iOS)
       PDFCanvasView(model: model)
     #else
+      // Beobachten: nach dem Übernehmen (FR-6.6) die Zeichnung der Seite neu lesen.
+      let _ = model.drawingsRevision
       if let data = model.documentData {
         PDFDisplayView(
           documentData: data, pageIndex: model.pageIndex, drawing: model.drawing(forPage: model.pageIndex),
@@ -170,7 +269,26 @@ struct ViewerView: View {
   @ViewBuilder private func banners(for model: ViewerModel) -> some View {
     let outdated = model.outdatedPages
     let missing = model.missingPages
+    // Ruhige Zeile ohne Warnfarbe (UI-20, UI-13): gezeigt wird die zuletzt geholte Fassung.
+    if let fetchedAt = model.renditionFetchedAt {
+      Text("viewer.presentation.stale \(Self.standText(fetchedAt))")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
+    // Übernommen, aber die neue Fassung kam nicht (Final Review I-2): ebenso ruhig, die Striche sind eingezeichnet.
+    if model.committedInkAwaitsRendition {
+      Text("viewer.inkCommit.renditionPending")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal)
+        .padding(.top, 6)
+    }
     VStack(spacing: 8) {
+      presentationNotices(for: model)
       if !outdated.isEmpty, !hideOutdatedNotice {
         Banner {
           VStack(alignment: .leading, spacing: 4) {
@@ -198,6 +316,37 @@ struct ViewerView: View {
     .padding(.top, 8)
   }
 
+  /// Hinweise einer Präsentation (FR-6.5): Notizen ohne Platz in der Fassung, je Grund gezählt; Folien und Seiten,
+  /// die nicht zusammenpassen.
+  @ViewBuilder private func presentationNotices(for model: ViewerModel) -> some View {
+    let counts = model.unplacedNoteCounts
+    if let removed = counts[.slideRemoved] {
+      Banner { Text("viewer.presentation.unplaced.slideRemoved \(removed)") }
+    }
+    if let hidden = counts[.slideHidden] {
+      Banner { Text("viewer.presentation.unplaced.slideHidden \(hidden)") }
+    }
+    if let taken = counts[.pageTaken] {
+      Banner { Text("viewer.presentation.unplaced.pageTaken \(taken)") }
+    }
+    if let waiting = counts[.structureUnavailable] {
+      Banner { Text("viewer.presentation.unplaced.structureUnavailable \(waiting)") }
+    }
+    if let mismatched = counts[.slidesMismatch] {
+      Banner { Text("viewer.presentation.unplaced.slidesMismatch \(mismatched)") }
+    }
+    if model.slidesMismatchPages {
+      Banner { Text("viewer.presentation.slidesMismatch") }
+    }
+  }
+
+  /// „14:05“ für heute, sonst mit Datum; Systemformate (UI-15).
+  private static func standText(_ date: Date) -> String {
+    Calendar.current.isDateInToday(date)
+      ? date.formatted(date: .omitted, time: .shortened)
+      : date.formatted(date: .abbreviated, time: .shortened)
+  }
+
   /// Hinweis zum Ort der Notizen (ADR-0011); `nil`, wenn alles neben dem Dokument liegt.
   private func locationNoticeKey(for location: PenNoteLocation) -> LocalizedStringKey? {
     switch location {
@@ -218,8 +367,9 @@ struct ViewerView: View {
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .confirmationAction) {
+      // Während des Übernehmens gesperrt (HIG-Review M-5): erst das Ergebnis, dann schließen.
       Button("viewer.done") { closeAndDismiss() }
-        .disabled(isClosing)
+        .disabled(isClosing || model?.isCommittingInk == true)
     }
     if let model, model.phase == .ready, let count = model.document?.pageCount {
       ToolbarItemGroup(placement: .primaryAction) {
@@ -233,6 +383,19 @@ struct ViewerView: View {
     }
     if let model, model.phase == .ready {
       ToolbarItem(placement: .primaryAction) { solutionButton }
+    }
+    if let model, model.phase == .ready, model.isPresentation {
+      ToolbarItem(placement: .primaryAction) { notesMenu(model) }
+      // Immer da, damit die Leiste beim Blättern nicht springt (HIG-Review I-1); ohne Notiz gesperrt, außer die Spalte
+      // ist offen – dann schließt der Knopf sie.
+      ToolbarItem(placement: .primaryAction) {
+        Toggle(isOn: $showsSpeakerNotes) {
+          Label("viewer.speakerNotes", systemImage: "note.text")
+        }
+        .toggleStyle(.button)
+        .help("viewer.speakerNotes")
+        .disabled(model.currentSpeakerNote == nil && !showsSpeakerNotes)
+      }
     }
     ToolbarItem(placement: .primaryAction) { HelpButton(topic: .penNotes) }
   }
@@ -256,6 +419,142 @@ struct ViewerView: View {
     } else if let sheetReference, sheetReference.fileKind.opensInViewer {
       Button("viewer.addSolution", systemImage: "doc.badge.plus") { beginSolutionPick() }
     }
+  }
+
+  /// Menü „Notizen“ einer Präsentation (UI-20): Striche dieser Folie oder aller Folien in die Präsentation übernehmen
+  /// (FR-6.6), Sprechernotizen zeigen (FR-6.7). Geht etwas nicht, ist der Eintrag gesperrt, und die Überschrift seines
+  /// Abschnitts sagt kurz, warum (HIG-Review I-3: eine Überschrift liest sich nicht als weiterer Eintrag).
+  private func notesMenu(_ model: ViewerModel) -> some View {
+    let slideBlocker = model.inkCommitBlocker(.currentSlide)
+    let allBlocker = model.inkCommitBlocker(.allSlides)
+    let hasSpeakerNote = model.currentSpeakerNote != nil
+    return Menu {
+      Section {
+        Button("viewer.inkCommit.slide", systemImage: "square.and.arrow.down") { pendingCommit = .currentSlide }
+          .disabled(slideBlocker != nil || model.isCommittingInk)
+        Button("viewer.inkCommit.all", systemImage: "square.stack.3d.down.right") { pendingCommit = .allSlides }
+          .disabled(allBlocker != nil || model.isCommittingInk)
+      } header: {
+        if model.isCommittingInk {
+          Text("viewer.inkCommit.running")
+        } else if let reason = allBlocker ?? slideBlocker {
+          Text(Self.blockerReasonKey(reason, onlySlide: allBlocker == nil))
+        }
+      }
+      Section {
+        Toggle(isOn: $showsSpeakerNotes) {
+          Label("viewer.speakerNotes.show", systemImage: "note.text")
+        }
+        .disabled(!hasSpeakerNote && !showsSpeakerNotes)
+      } header: {
+        if !hasSpeakerNote { Text("viewer.speakerNotes.none") }
+      }
+    } label: {
+      Label("viewer.notesMenu", systemImage: "pencil.and.scribble")
+    }
+    // Das Symbol allein sagt nicht, was das Menü enthält (HIG-Review M-6).
+    .accessibilityHint(Text("viewer.notesMenu.hint"))
+    .help(Text("viewer.notesMenu.hint"))
+  }
+
+  /// Ruhige Zeile oben während des Übernehmens und kurz danach („Übernommen“, UI-20, UI-13); ohne Warnfarbe.
+  @ViewBuilder private var commitStatus: some View {
+    if model?.isCommittingInk == true {
+      Label {
+        Text("viewer.inkCommit.running")
+      } icon: {
+        ProgressView()
+      }
+      .padding(.horizontal, 14)
+      .padding(.vertical, 8)
+      .background(.thinMaterial, in: Capsule())
+      .padding(.top, 8)
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.updatesFrequently)
+    } else if commitResult == .committed {
+      Label("viewer.inkCommit.done", systemImage: "checkmark")
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.thinMaterial, in: Capsule())
+        .padding(.top, 8)
+        // Antippen schließt die Meldung sofort (HIG-Review I-4); für VoiceOver dieselbe Aktion.
+        .contentShape(Capsule())
+        .onTapGesture { commitResult = nil }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("viewer.inkCommit.done.dismissHint"))
+        .accessibilityAction { commitResult = nil }
+        .task {
+          // Nach fünf Sekunden verschwindet die Meldung von selbst; `.task` bricht beim Verschwinden ab.
+          try? await Task.sleep(for: .seconds(5))
+          if commitResult == .committed { commitResult = nil }
+        }
+    }
+  }
+
+  /// Übernehmen nach der Bestätigung; das Ergebnis erscheint als Meldung. Beginn und Erfolg werden für VoiceOver
+  /// angesagt (HIG-Review I-4); Fehler erscheinen als Meldung, die VoiceOver ohnehin vorliest.
+  private func commit(_ scope: InkCommitScope) {
+    guard let model else { return }
+    let target = authAnchor
+    Task {
+      Self.announce(String(localized: "viewer.inkCommit.running"))
+      let result = await model.commitInk(scope, anchor: target)
+      if result == .committed { Self.announce(String(localized: "viewer.inkCommit.done")) }
+      commitResult = result
+    }
+  }
+
+  /// Ansage für VoiceOver.
+  ///
+  /// Swift-Hinweis: `AccessibilityNotification.Announcement` (Framework Accessibility, iOS 17 / macOS 14) ersetzt
+  /// `UIAccessibility.post(notification:argument:)` und läuft auf beiden Plattformen.
+  private static func announce(_ text: String) {
+    AccessibilityNotification.Announcement(text).post()
+  }
+
+  private static func confirmTitleKey(_ scope: InkCommitScope?) -> LocalizedStringKey {
+    scope == .allSlides ? "viewer.inkCommit.confirm.allTitle" : "viewer.inkCommit.confirm.slideTitle"
+  }
+
+  private static func resultTitleKey(_ result: InkCommitResult?) -> LocalizedStringKey {
+    result == .committedNotesKept ? "viewer.inkCommit.done" : "viewer.inkCommit.failed"
+  }
+
+  /// Kurzer Grund der Sperre als Abschnittsüberschrift im Menü „Notizen“ (HIG-Review I-3); die längeren Sätze
+  /// (`viewer.inkCommit.blocked.*`) bleiben den Meldungen nach dem Tippen.
+  private static func blockerReasonKey(_ reason: InkCommitFailure, onlySlide: Bool) -> LocalizedStringKey {
+    switch reason {
+    case .noStrokes where onlySlide: "viewer.inkCommit.reason.noStrokesOnSlide"
+    case .noStrokes: "viewer.inkCommit.reason.noStrokes"
+    case .slidesUnclear: "viewer.inkCommit.reason.slidesUnclear"
+    case .notesNotWritable: "viewer.inkCommit.reason.notesNotWritable"
+    default: "viewer.inkCommit.reason.unavailable"
+    }
+  }
+
+  /// Meldung nach dem Übernehmen, wenn es nicht glatt ging (UI-15: Ursache, Folge, nächster Schritt).
+  private static func commitMessageKey(_ result: InkCommitResult) -> LocalizedStringKey {
+    switch result {
+    case .committed: "viewer.inkCommit.done"
+    case .committedNotesKept: "viewer.inkCommit.notesKept"
+    case .failed(.offline): "viewer.inkCommit.failed.offline"
+    case .failed(.notAuthorized): "viewer.inkCommit.failed.notAuthorized"
+    case .failed(.conflict): "viewer.inkCommit.failed.conflict"
+    case .failed(.locked): "viewer.inkCommit.failed.locked"
+    case .failed(.slideMissing): "viewer.inkCommit.failed.slideMissing"
+    case .failed(.unreadablePresentation): "viewer.inkCommit.failed.unreadable"
+    case .failed(.slidesUnclear): "viewer.inkCommit.blocked.slidesUnclear"
+    case .failed(.notesNotWritable): "viewer.inkCommit.blocked.notesNotWritable"
+    case .failed(.noStrokes): "viewer.inkCommit.blocked.noStrokes"
+    case .failed(.failed): "viewer.inkCommit.failed.other"
+    }
+  }
+
+  private static func isPresent<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
+    Binding(
+      get: { value.wrappedValue != nil },
+      set: { if !$0 { value.wrappedValue = nil } })
   }
 
   /// Wie im Kontextmenü der Kachel: Lösung von der Zuordnung lösen (`setSolution(nil, …)`).
@@ -312,9 +611,14 @@ struct ViewerView: View {
     let files = StoragePenNoteFiles(storage: storage)
     let notes = PenNoteStore(link: link, files: files, fallback: dataStore)
     let environment = environment
+    // Präsentation (FR-6.4): Dokument und Struktur aus der Folien-Fassung (derselbe Stand in OneDrive).
+    var presentation: PresentationViewerSource?
+    if link.reference.fileKind == .presentation, let renditions = storage.presentationRenditions {
+      presentation = PresentationViewerSource(renditions: renditions, inkCommits: storage.inkCommits)
+    }
     let created = ViewerModel(
       link: link, notes: notes, fileReader: ScopedFileReader(storage: storage), files: files,
-      secondScreen: .shared, beforeLoad: { await environment.penNotes.retryPending() })
+      secondScreen: .shared, beforeLoad: { await environment.penNotes.retryPending() }, presentation: presentation)
     model = created
     await created.load()
   }
@@ -330,6 +634,34 @@ struct ViewerView: View {
     Task {
       await model.close()
       dismiss()
+    }
+  }
+
+  /// Präsentation wie bisher öffnen (FR-6.4): Cloud-Dokument oder Übergabe, nie wieder die Anzeige.
+  /// - Parameter dismissing: Anzeige danach schließen (Ausweg beim Laden); beim Rückfall bleibt der Satz, warum.
+  private func openInPowerPoint(dismissing: Bool) {
+    guard let sheetReference, !isOpeningInPowerPoint else { return }
+    isOpeningInPowerPoint = true
+    powerPointFailed = false
+    let target = anchor
+    Task {
+      if dismissing, let model, !didClose {
+        // Zuerst schließen: bricht das Laden ab, damit es den Zweitbildschirm nicht mehr öffnet.
+        didClose = true
+        await model.close()
+      }
+      let outcome = await storage.openInPowerPoint(sheetReference, anchor: target)
+      isOpeningInPowerPoint = false
+      switch outcome {
+      case .handedOff, .openedAsCloudDocument, .waitingForDownload:
+        if dismissing { dismiss() }
+      case .showInViewer(let file):
+        // Kommt bei Präsentationen nicht vor; der Zugriff wird trotzdem freigegeben.
+        file.close()
+      case .showPresentation, .unavailable, .failed:
+        powerPointFailed = true
+        if dismissing { dismiss() }
+      }
     }
   }
 

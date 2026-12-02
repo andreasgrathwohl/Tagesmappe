@@ -315,14 +315,24 @@ actor InMemoryPenNoteFiles: PenNoteFileAccessing {
     return PenNoteFileStore().read(documentURL: documentURL(for: reference), key: key)
   }
 
-  func write(_ file: PenNoteFile, changedPages: Set<Int>, reference: MaterialReference, key: LessonKey) throws
-    -> PenNoteFile
-  {
+  func write(
+    _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove], reference: MaterialReference,
+    key: LessonKey
+  ) throws -> PenNoteFile {
     if unreachable { throw PenNoteWriteError.failed }
     if let blocked { throw PenNoteWriteError.blocked(blocked) }
     if notWritable { throw PenNoteWriteError.notWritable }
     let written = try PenNoteFileStore().write(
-      file, changedPages: changedPages, documentURL: documentURL(for: reference), key: key)
+      file, changedPages: changedPages, moves: moves, documentURL: documentURL(for: reference), key: key)
+    writeCount += 1
+    return written
+  }
+
+  func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) throws -> PenNoteFile? {
+    if unreachable { throw PenNoteWriteError.failed }
+    if let blocked { throw PenNoteWriteError.blocked(blocked) }
+    if notWritable { throw PenNoteWriteError.notWritable }
+    let written = try PenNoteFileStore().removeCommitted(pages, documentURL: documentURL(for: reference), key: key)
     writeCount += 1
     return written
   }

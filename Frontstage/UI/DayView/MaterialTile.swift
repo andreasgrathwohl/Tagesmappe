@@ -71,6 +71,10 @@ struct MaterialTile: View {
       if row.availability.isUnavailable {
         Button("dayView.relink", systemImage: "link") { actions.relink(row) }
       }
+      // Die Präsentation öffnet per Tipp in der Anzeige; PowerPoint bleibt im Menü erreichbar (FR-6.4, UI-20).
+      if opensInApp {
+        Button("dayView.openInPowerPoint", systemImage: "arrow.up.forward.app") { actions.openInPowerPoint(row, anchor) }
+      }
       solutionMenu
     }
     .accessibilityLabel(Text(verbatim: row.item.reference.displayName))
@@ -111,8 +115,14 @@ struct MaterialTile: View {
     }
   }
 
-  /// Dateityp, mit Lösung „PDF · mit Lösung“ (FR-6.3).
+  /// Präsentation, die ein Tipp in der Anzeige zeigt (FR-6.4).
+  private var opensInApp: Bool {
+    environment.storage.presentationOpensInApp(row.item.reference)
+  }
+
+  /// Dateityp, mit Lösung „PDF · mit Lösung“ (FR-6.3); Präsentation in der Anzeige „Präsentation · in der App“ (UI-20).
   private var footerLabel: String {
+    if opensInApp { return String(localized: "dayView.fileType.presentationInApp") }
     let type = Self.fileTypeLabel(row.item.reference)
     guard row.item.solution != nil else { return type }
     return "\(type) · \(String(localized: "solution.withSolution"))"
@@ -136,11 +146,16 @@ struct MaterialTile: View {
   private var accessibilityValue: String {
     var parts: [String] = []
     if isShown { parts.append(String(localized: "dayView.onSmartboard.accessibility")) }
-    if row.item.solution != nil { parts.append(String(localized: "solution.withSolution")) }
-    if isLoading {
-      parts.append(String(localized: "dayView.loading"))
-    } else if row.availability.isUnavailable {
-      parts.append(String(localized: "dayView.statement.materialUnavailable"))
+    if isLoading || row.availability.isUnavailable {
+      if row.item.solution != nil { parts.append(String(localized: "solution.withSolution")) }
+      if isLoading {
+        parts.append(String(localized: "dayView.loading"))
+      } else {
+        parts.append(String(localized: "dayView.statement.materialUnavailable"))
+      }
+    } else {
+      // Der Fuß der Kachel, wie er sichtbar ist (Dateityp, „mit Lösung“, „Präsentation · in der App“; HIG-Review M-8).
+      parts.append(footerLabel)
     }
     return parts.joined(separator: ", ")
   }

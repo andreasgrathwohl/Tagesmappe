@@ -10,7 +10,7 @@
 | Stundenplan | von Hand (FR-1), A/B-Wochen (FR-1.1), zügig eintragen mit Vorschlägen und „Sichern und nächste“ (FR-1.3) |
 | Vorbereiten | zuordnen am Mac und iPad (FR-3), mehrere Materialien in Reihenfolge (FR-3.1), für Parallelklasse übernehmen (FR-3.2), in nächste Stunde schieben (FR-3.3), nie Dateien kopieren (FR-3.4) |
 | Abweichungen | Ferien und Feiertage (FR-7), Ausfall (FR-8), Vertretungsstunde (FR-9) |
-| Unterricht | Tagesansicht (FR-4), mit einem Tipp öffnen (FR-5), OneDrive mit AutoSpeichern (FR-5.1), PDFs und Bilder mit Stift (FR-6), Stiftnotizen je Unterrichtsstunde (FR-6.1), Zweitbildschirm zeigt nur das Material (FR-6.2) |
+| Unterricht | Tagesansicht (FR-4), mit einem Tipp öffnen (FR-5), OneDrive mit AutoSpeichern (FR-5.1), PDFs und Bilder mit Stift (FR-6), Stiftnotizen je Unterrichtsstunde (FR-6.1), Zweitbildschirm zeigt nur das Material (FR-6.2), Präsentationen aus OneDrive in der App mit Stift (FR-6.4), Notizen bleiben bei ihrer Folie (FR-6.5), Striche in die Präsentation übernehmen (FR-6.6), Sprechernotizen nur für die Lehrkraft (FR-6.7) |
 | Smartboard | Klassenbildschirm als Ruhezustand (FR-11) mit Thema und Hinweis (FR-11.1), Timer (FR-11.2), Arbeitsform (FR-11.3), Dunkel (FR-11.4), Vorschau und Umschalten am iPad (FR-11.5), Verbindung erkennen und hinführen (FR-11.6), folgt dem Verlauf der Stunde (FR-11.7) |
 | Tafel | mit dem Stift an die Tafel schreiben (FR-12), Seiten und Hintergründe (FR-12.1), Tafelbild bleibt an der Unterrichtsstunde (FR-12.2), letztes Tafelbild der Klasse (FR-12.3), als PDF sichern (FR-12.4), Dokumentenkamera (FR-12.5), Vorlage aus Ablage oder Material (FR-12.6), Abdecken und Aufdecken (FR-12.7) |
 | Jahresplanung | Jahresplan je Fach, Jahrgang und Schuljahr (FR-15), Schuljahr und Halbjahre (FR-15.1), Wochen mit Thema, Tests, Klassenarbeiten und Notizen (FR-15.2), frühere Jahre im Blick (FR-15.3), Vorjahresplan übernehmen (FR-15.4), Wochenthema als Vorschlag beim Vorbereiten (FR-15.5), Leistungsnachweise in Tagesansicht und Vorbereiten (FR-15.6) |
@@ -28,9 +28,10 @@
 - Stundenplan aus WebUntis (FR-2.1)
 - Ferien aus einem Ferienkalender (FR-7.1)
 - Unterrichtsstunden als Kalender-Abo (FR-10)
+- Schrittweise aufdecken in Präsentationen statt Animationen (FR-6.8)
 - Schulversion für den Sammelkauf über Apple School Manager (FR-13.2)
 
 ## Nicht geplant
 
-PowerPoint/Keynote ersetzen, eigene Cloud-Ablage, Schüler-/Eltern-/Verwaltungsfunktionen, geteilte
+Folien bearbeiten (Text, Formen, Reihenfolge) und Animationen abspielen – dafür bleibt PowerPoint; Keynote, eigene Cloud-Ablage, Schüler-/Eltern-/Verwaltungsfunktionen, geteilte
 Tablets, Android und Windows (vorerst).

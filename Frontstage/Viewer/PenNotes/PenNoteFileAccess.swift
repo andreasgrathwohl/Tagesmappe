@@ -8,9 +8,17 @@ import FrontstageCore
 /// den Ablage-Zugang hinweg nicht im Typ ausdrücken; Aufrufer fangen `PenNoteWriteError`).
 protocol PenNoteFileAccessing: Sendable {
   func read(_ reference: MaterialReference, key: LessonKey) async -> PenNoteFileRead
-  /// Liest die Platte neu und behält fremde Seiten; liefert den geschriebenen Stand.
-  func write(_ file: PenNoteFile, changedPages: Set<Int>, reference: MaterialReference, key: LessonKey)
-    async throws -> PenNoteFile
+  /// Liest die Platte neu und behält fremde Seiten; führt `moves` gegen den gelesenen Stand aus (FR-6.5, siehe
+  /// `PenNoteFile.merged`); liefert den geschriebenen Stand.
+  func write(
+    _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove], reference: MaterialReference,
+    key: LessonKey
+  ) async throws -> PenNoteFile
+  /// Entfernt die in die Präsentation übernommenen Seiten (FR-6.6) aus dem gerade gelesenen Plattenstand
+  /// (`PenNoteFile.removingCommitted`) und schreibt ihn; andere Seiten und Änderungen anderer Geräte bleiben. Liefert
+  /// den geschriebenen Stand, `nil` ohne Datei.
+  func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) async throws
+    -> PenNoteFile?
   func writePDF(_ data: Data, reference: MaterialReference, key: LessonKey) async throws
   func removePDF(reference: MaterialReference, key: LessonKey) async throws
   /// `nil` = Ort löst auf diesem Gerät nicht auf.
@@ -47,12 +55,25 @@ protocol PenNoteFileAccessing: Sendable {
     }
   }
 
-  func write(_ file: PenNoteFile, changedPages: Set<Int>, reference: MaterialReference, key: LessonKey)
-    async throws -> PenNoteFile
+  func write(
+    _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove], reference: MaterialReference,
+    key: LessonKey
+  ) async throws -> PenNoteFile {
+    do {
+      return try await storage.withDocumentLocation(for: reference) { url in
+        try PenNoteFileStore().write(file, changedPages: changedPages, moves: moves, documentURL: url, key: key)
+      }
+    } catch {
+      throw Self.writeError(error)
+    }
+  }
+
+  func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) async throws
+    -> PenNoteFile?
   {
     do {
       return try await storage.withDocumentLocation(for: reference) { url in
-        try PenNoteFileStore().write(file, changedPages: changedPages, documentURL: url, key: key)
+        try PenNoteFileStore().removeCommitted(pages, documentURL: url, key: key)
       }
     } catch {
       throw Self.writeError(error)

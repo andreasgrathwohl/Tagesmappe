@@ -9,13 +9,18 @@ public struct PenNotePage: Codable, Hashable, Sendable {
   /// `PKDrawing.dataRepresentation()`; im JSON Base64.
   public var drawing: Data
   public var updatedAt: Date
+  /// Kennung der Folie (`p:sldId`), an der die Seite hängt; `nil` ohne Folienbezug und in alten Dateien.
+  public var slideID: Int?
 
-  public init(index: Int, width: Double, height: Double, drawing: Data, updatedAt: Date) {
+  public init(
+    index: Int, width: Double, height: Double, drawing: Data, updatedAt: Date, slideID: Int? = nil
+  ) {
     self.index = index
     self.width = width
     self.height = height
     self.drawing = drawing
     self.updatedAt = updatedAt
+    self.slideID = slideID
   }
 }
 
@@ -56,17 +61,43 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
   }
 
   /// Seite setzen. Eine vorhandene Größe (> 0) bleibt: sie ist die beim ersten Zeichnen (Entscheidung 4).
-  public func updating(pageIndex: Int, drawing: Data, currentSize: PageSize, now: Date, device: String)
-    -> PenNoteFile
-  {
+  /// `slideID`: Folie der Seite (FR-6.5); `nil` behält die vorhandene Kennung der Seite.
+  public func updating(
+    pageIndex: Int, drawing: Data, currentSize: PageSize, now: Date, device: String, slideID: Int? = nil
+  ) -> PenNoteFile {
     var result = self
     var size = currentSize
     if let old = pages.first(where: { $0.index == pageIndex }), old.width > 0, old.height > 0 {
       size = PageSize(width: old.width, height: old.height)
     }
     let page = PenNotePage(
-      index: pageIndex, width: size.width, height: size.height, drawing: drawing, updatedAt: now)
+      index: pageIndex, width: size.width, height: size.height, drawing: drawing, updatedAt: now,
+      slideID: slideID ?? pages.first(where: { $0.index == pageIndex })?.slideID)
     result.pages = Self.normalized(pages.filter { $0.index != pageIndex } + [page])
+    result.updatedAt = now
+    result.device = device
+    return result
+  }
+
+  /// Ohne die Seite `index` (z. B. bevor ihr Index an eine neue Notizseite geht, während sie umzieht).
+  public func removingPage(at index: Int) -> PenNoteFile {
+    var result = self
+    result.pages = pages.filter { $0.index != index }
+    return result
+  }
+
+  /// Ohne die in die Präsentation übernommenen Notizseiten (FR-6.6). Entfernt wird eine Seite nur, wenn sie eine
+  /// Folienkennung trägt und Kennung **und** Zeichnung einer übernommenen Seite gleichen – der Index zählt nicht, die
+  /// Seite kann inzwischen umgezogen sein. Hat ein anderes Gerät die Seite seit dem Übernehmen weiter beschrieben,
+  /// bleibt sie stehen: lieber doppelte Striche als verlorene. Kopf (`updatedAt`, `device`) nur bei einer Änderung.
+  public func removingCommitted(_ committed: [PenNotePage], now: Date, device: String) -> PenNoteFile {
+    let removable = committed.filter { $0.slideID != nil }
+    let kept = pages.filter { page in
+      !removable.contains { $0.slideID == page.slideID && $0.drawing == page.drawing }
+    }
+    guard kept.count != pages.count else { return self }
+    var result = self
+    result.pages = kept
     result.updatedAt = now
     result.device = device
     return result
@@ -75,12 +106,30 @@ public struct PenNoteFile: Codable, Hashable, Sendable {
   /// Vor dem Schreiben: Seiten aus `changedPages` kommen aus `local`, alle anderen von der Platte –
   /// was ein anderes Gerät geschrieben hat, bleibt erhalten (Entscheidung 3). Seiten nur in `local`
   /// (weder geändert noch auf der Platte) bleiben. Kopf (`updatedAt`, `device`) von `local`.
-  public static func merged(local: PenNoteFile, changedPages: Set<Int>, onDisk: PenNoteFile?) -> PenNoteFile {
-    guard let onDisk else { return local }
+  ///
+  /// `moves` (FR-6.5): Umzüge von Notizseiten mit Folienkennung, deren Index eine neue Notizseite bekommt. Erst hier,
+  /// gegen den gerade gelesenen Plattenstand: Steht die Seite noch auf der Platte, zieht **deren** Stand um (eine
+  /// Änderung eines anderen Geräts bleibt), sonst der aus dem Speicher; im Speicher geänderte (`isEdited`) ziehen mit
+  /// ihrem Stand um. Ziel ist der nächste Index hinter allen Indizes von Platte und Speicher. Hat ein anderes Gerät die
+  /// Seite schon umziehen lassen (auf der Platte unter anderem Index), bleibt sie dort.
+  public static func merged(
+    local: PenNoteFile, changedPages: Set<Int>, onDisk: PenNoteFile?, moves: [PenNotePageMove] = []
+  ) -> PenNoteFile {
+    let disk = onDisk?.pages ?? []
     var byIndex: [Int: PenNotePage] = [:]
-    for page in onDisk.pages { byIndex[page.index] = page }
+    for page in disk { byIndex[page.index] = page }
     for page in local.pages where changedPages.contains(page.index) || byIndex[page.index] == nil {
       byIndex[page.index] = page
+    }
+    for move in moves {
+      let atFrom = disk.first { $0.index == move.from }
+      let stillThere = atFrom != nil && atFrom?.slideID == move.page.slideID
+      let movedElsewhere = disk.contains { $0.slideID == move.page.slideID && $0.index != move.from }
+      if !stillThere, !move.isEdited, movedElsewhere { continue }
+      var source = move.page
+      if stillThere, !move.isEdited, let atFrom { source = atFrom }
+      source.index = (byIndex.keys.max() ?? move.from) + 1
+      byIndex[source.index] = source
     }
     var result = local
     result.pages = byIndex.values.sorted { $0.index < $1.index }

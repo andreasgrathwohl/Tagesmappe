@@ -36,7 +36,18 @@ struct RootView: View {
     #endif
     // `try?` auf eine Funktion mit optionalem Ergebnis liefert hier ein einfaches Optional (Swift 5+).
     let hasTimetable = (try? dataLocation.store.timetable()) != nil
-    _selection = State(initialValue: .initial(isMac: isMac, hasTimetable: hasTimetable))
+    var initial = AppSection.initial(isMac: isMac, hasTimetable: hasTimetable)
+    #if DEBUG
+      // Nur für die Bildschirmfotos im CI-Lauf: Startargument `-FrontstageInitialSection workTime` öffnet direkt
+      // diesen Bereich. Swift-Hinweis: Startargumente der Form `-Schlüssel Wert` landen in der Argument-Domäne von
+      // `UserDefaults` und gelten nur für diesen Start.
+      if let raw = UserDefaults.standard.string(forKey: "FrontstageInitialSection"),
+        let requested = AppSection(rawValue: raw)
+      {
+        initial = requested
+      }
+    #endif
+    _selection = State(initialValue: initial)
   }
 
   var body: some View {

@@ -90,6 +90,20 @@ import FrontstageCore
     await open(reference, anchor: anchor)
   }
 
+  /// Verweise, die „In PowerPoint öffnen“ bekamen.
+  private(set) var openedInPowerPoint: [MaterialReference] = []
+  /// Orte (`locationKey`), deren Präsentation in der Anzeige öffnet.
+  var presentationsInApp: Set<String> = []
+
+  func openInPowerPoint(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome {
+    openedInPowerPoint.append(reference)
+    return .handedOff
+  }
+
+  func presentationOpensInApp(_ reference: MaterialReference) -> Bool {
+    presentationsInApp.contains(reference.locationKey)
+  }
+
   func offerOpenWithoutAutoSave(now: ContinuousClock.Instant) -> MaterialReference? { nil }
 
   func didAssign(_ references: [MaterialReference]) async {

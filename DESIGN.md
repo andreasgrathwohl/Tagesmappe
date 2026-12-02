@@ -795,6 +795,38 @@ werden können.
 
 ---
 
+### UI-20 — Präsentation in der Anzeige: wie ein PDF, dazu „Notizen“ und ein ruhiger Stand-Hinweis
+
+- category: 1
+- Constrained by: UI-13, UI-15, UI-17, FR-6.4 bis FR-6.7
+
+**Entscheidung:** Eine Präsentation sieht in der Anzeige aus wie ein PDF (gleiche Leiste, Stift, Smartboard-Leiste).
+Neu in der Leiste: ein Menü „Notizen“ (`pencil.and.scribble`) mit „Diese Folie in die Präsentation übernehmen“, „Alle
+Folien übernehmen“ und „Sprechernotizen zeigen“; ein Knopf „Sprechernotizen“ (`note.text`) blendet die Spalte ein, die
+wie die Lösungsspalte (UI-17) neben der Folie steht. Ist die gezeigte Fassung nicht die neueste, steht oben eine
+schmale, ruhige Zeile „Stand von 14:05 – neuere Fassung nicht geladen“ (UI-13), keine Warnfarbe. Lädt eine Fassung,
+zeigt die Fläche einen Fortschritt mit „In PowerPoint öffnen“. Übernehmen fragt einmal mit einem Satz nach
+(dauerhaft, jede Klasse sieht es) und meldet danach „Übernommen“. Die Kachel nennt im Fuß „Präsentation · in der App“.
+Nach best practice entschieden, von Andreas delegiert (2026-12-01).
+
+**Kontext:** HIG: dauerhafte, für andere sichtbare Änderungen kurz bestätigen lassen (anders als umkehrbares Löschen,
+UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster für „nur für die Lehrkraft“ bewährt.
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigene Präsentationsansicht mit Folienleiste links (wie PowerPoint) — vertraut; aber zweites Bedienmuster neben der
+  Anzeige, und am Smartboard gleicht sie ohnehin der Anzeige.
+- Sprechernotizen unter der Folie — mehr Platz für die Folie in der Breite; aber verdeckt am iPad quer Inhalt und weicht
+  von der Lösungsspalte ab.
+- Übernehmen ohne Rückfrage — schneller; aber dauerhaft und für alle Klassen sichtbar, also keine umkehrbare Handlung.
+
+**Konsequenzen mit Kosten:**
+- Mit eingeblendeten Sprechernotizen ist die Folie am Tablet kleiner (wie bei der Lösung).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte wollen Folien in der App umsortieren oder bearbeiten (dann PowerPoint für das Web prüfen).
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -851,3 +883,4 @@ werden können.
 - 2026-11-30: Q-49 new — Farbe des Unterrichts in den Diagrammen der Arbeitszeit (UI-18)
 - 2026-11-30: UI-19 new — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Menüleiste, Rückgängig-Hinweis (FR-20.7 bis FR-20.9; delegiert)
 - 2026-11-30: UI-19 changed — Konsequenzen ergänzt nach Abschluss- und HIG-Prüfung: Systemakzent in den Widgets, getönter Stil, Kapselhöhe und Anordnung, Kurznamen, kleines Mac-Widget ohne Knöpfe, weggewischte Live-Aktivität bleibt weg
+- 2026-12-01: UI-20 new — Präsentation in der Anzeige: wie ein PDF, Menü „Notizen“, Sprechernotizen als Spalte, ruhiger Stand-Hinweis (FR-6.4 bis FR-6.7; delegiert)

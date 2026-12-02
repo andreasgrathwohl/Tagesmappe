@@ -75,6 +75,13 @@ struct SystemFileDownloader: FileDownloading {
     await requestDownloads(for: references)
   }
 
+  /// Folien-Fassungen der Präsentationen bereithalten (FR-6.4): Die Anzeige zeigt sie dann ohne Wartezeit und auch
+  /// offline. Die Kennungen sucht der Aufrufer (`StorageService.prepareForTeaching`); ohne Dienst geschieht nichts.
+  func prefetchRenditions(_ references: [MaterialReference], using renditions: PresentationRenditionService?) async {
+    guard let renditions, !references.isEmpty else { return }
+    await renditions.prefetch(references)
+  }
+
   @discardableResult
   private func requestDownloads(for references: [MaterialReference]) async -> [MaterialReference] {
     var requested: [MaterialReference] = []

@@ -71,6 +71,14 @@ struct MaterialPresentation: Equatable {
     state.materialOpened()
   }
 
+  /// Dasselbe Material in neuer Fassung (z. B. Präsentation nach dem Übernehmen, FR-6.6): ersetzt Dokument, Seite und
+  /// Notizen, ohne die Auswahl des Bildschirms zu ändern (Tafel oder „Dunkel“ bleiben). Ohne offenes Material
+  /// wirkungslos.
+  func replaceMaterial(_ presentation: MaterialPresentation) {
+    guard material != nil else { return }
+    material = presentation
+  }
+
   /// Das Material wird geschlossen; der Bildschirm zeigt wieder den Klassenbildschirm (AK-23).
   func closeMaterial() {
     material = nil

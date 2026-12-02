@@ -47,14 +47,27 @@ import SwiftUI
     if let current, current.store === store { return current }
     let grants = FolderGrantStore()
     let resolver = MaterialResolver(grants: grants)
+    let graph = GraphClient(tokens: account.tokenProvider)
     let storage = StorageService(
       grants: grants, references: store, resolver: resolver,
       prefetcher: Prefetcher(resolver: resolver, store: store, downloader: SystemFileDownloader()),
       network: network, account: account,
-      oneDrive: OneDriveService(
-        account: account, graph: GraphClient(tokens: account.tokenProvider), grants: grants,
-        resolver: resolver),
+      oneDrive: OneDriveService(account: account, graph: graph, grants: grants, resolver: resolver),
       handOff: SystemDocumentHandOff())
+    // Präsentationen in der Anzeige über ihre Folien-Fassung (FR-6.4). Die Kennungen sucht die Ablage (mit Frist
+    // und Rückschreiben); `weak`, weil die Ablage den Dienst hält.
+    storage.presentationRenditions = PresentationRenditionService(
+      source: graph, isSignedIn: { [account] in account.isSignedIn }, isOnline: { [network] in network.isOnline },
+      identify: { [weak storage] reference in await storage?.oneDriveIdentifiers(for: reference) })
+    // Übernehmen (FR-6.6) schreibt in die Präsentation: eigener Graph-Zugang mit `Files.ReadWrite`, beim ersten Mal
+    // über `requestScopes` nachgefragt.
+    storage.inkCommits = InkCommitService(
+      files: GraphClient(tokens: DataLocationTokenProvider(account: account)),
+      authorize: { [account] anchor in
+        try await InkCommitService.requestWriteAccess(account: account, anchor: anchor)
+      },
+      isOnline: { [network] in network.isOnline },
+      identify: { [weak storage] reference in await storage?.oneDriveIdentifiers(for: reference) })
     let location = dataLocation
     let environment = AppEnvironment(
       store: store, storage: storage,

@@ -104,12 +104,13 @@ struct PenNoteFileStore: Sendable {
 
   // MARK: Schreiben
 
-  /// Liest die Platte neu, behält fremde Seiten (Entscheidung 3) und schreibt die Datei.
+  /// Liest die Platte neu, behält fremde Seiten (Entscheidung 3) und schreibt die Datei. `moves`: Umzüge von
+  /// Notizseiten mit Folienkennung, gegen den eben gelesenen Stand (FR-6.5, `PenNoteFile.merged`).
   /// Liefert den geschriebenen Stand.
   @discardableResult
-  func write(_ file: PenNoteFile, changedPages: Set<Int>, documentURL: URL, key: LessonKey) throws(PenNoteWriteError)
-    -> PenNoteFile
-  {
+  func write(
+    _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove] = [], documentURL: URL, key: LessonKey
+  ) throws(PenNoteWriteError) -> PenNoteFile {
     let fileName = documentURL.lastPathComponent
     let onDisk: PenNoteFile?
     let path: String
@@ -124,12 +125,36 @@ struct PenNoteFileStore: Sendable {
       path = writeTargetPath(documentURL: documentURL, key: key)
     }
     guard PenNoteFileLayout.isNotesPath(path, documentFileName: fileName) else { throw .failed }
-    let merged = PenNoteFile.merged(local: file, changedPages: changedPages, onDisk: onDisk)
+    let merged = PenNoteFile.merged(local: file, changedPages: changedPages, onDisk: onDisk, moves: moves)
     let data: Data
     do { data = try PenNoteFileCoding.encode(merged) } catch { throw .failed }
     try ensureNotesFolder(documentURL: documentURL)
     try coordinatedWriteData(data, to: fileURL(path, beside: documentURL))
     return merged
+  }
+
+  /// Entfernt übernommene Seiten (FR-6.6) aus dem eben gelesenen Plattenstand und schreibt die Datei an ihren Ort
+  /// zurück. Ohne Datei `nil`; ohne passende Seite unverändert und ohne Schreiben.
+  @discardableResult
+  func removeCommitted(_ pages: [PenNotePage], documentURL: URL, key: LessonKey) throws(PenNoteWriteError)
+    -> PenNoteFile?
+  {
+    let onDisk: PenNoteFile
+    let path: String
+    switch read(documentURL: documentURL, key: key) {
+    case .blocked(let reason): throw .blocked(reason)
+    case .none: return nil
+    case .notes(let existing, let found):
+      onDisk = existing
+      path = found
+    }
+    guard PenNoteFileLayout.isNotesPath(path, documentFileName: documentURL.lastPathComponent) else { throw .failed }
+    let result = onDisk.removingCommitted(pages, now: .now, device: device)
+    guard result != onDisk else { return onDisk }
+    let data: Data
+    do { data = try PenNoteFileCoding.encode(result) } catch { throw .failed }
+    try coordinatedWriteData(data, to: fileURL(path, beside: documentURL))
+    return result
   }
 
   /// Wo eine neue Datei liegt: Standardname; gehört dort schon eine Datei einem anderen Dokument
