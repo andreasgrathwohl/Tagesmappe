@@ -177,6 +177,10 @@ def test_required_sections():
     page = LANDING / "index.html"
     ids = {a.get("id") for _, a in parse(page).tags if a.get("id")}
     required = {
+        # Erklärung für Menschen ohne Technikbezug: was es ist, wie es geht, was man braucht
+        "was",
+        "so-gehts",
+        "brauchst",
         "tag",
         "morgen",
         "smartboard",
@@ -193,6 +197,28 @@ def test_required_sections():
     text = _visible_text(page)
     assert "kein Abo" in text
     assert not re.search(r"\d+,\d{2}\s?€", text), "Eurobetrag auf der Startseite"
+
+
+def test_first_screen_says_what_it_is():
+    # Die Seite muss sich selbst erklären: Überschrift und erster Satz sagen, was Frontstage ist und für wen
+    source = (LANDING / "index.html").read_text(encoding="utf-8")
+    hero = re.search(r'<section class="hero.*?</section>', source, flags=re.S).group(0)
+    text = re.sub(r"<[^>]+>", " ", hero.split("<figure")[0])
+    for phrase in ("App", "Lehrkräfte", "iPad", "Smartboard"):
+        assert phrase in text, f"Erster Bildschirm nennt „{phrase}“ nicht"
+    steps = re.search(r'<ol class="steps">(.*?)</ol>', source, flags=re.S).group(1)
+    assert steps.count("<li") == 3
+
+
+def test_legal_pages_mark_operator_details_for_the_service():
+    # legal.py setzt Name, Anschrift und E-Mail an genau diesen Stellen ein
+    for name in ("impressum", "datenschutz"):
+        source = (LANDING / name / "index.html").read_text(encoding="utf-8")
+        for key in ("name", "address", "email"):
+            assert f'<span data-legal="{key}">[Platzhalter' in source, f"{name}: Stelle für {key} fehlt"
+    privacy = _visible_text(LANDING / "datenschutz" / "index.html")
+    for phrase in ("Art. 6 Abs. 1 lit. a", "Cloudflare", "Aufsichtsbehörde", "Schülerinnen und Schülern"):
+        assert phrase in privacy, f"Datenschutz: '{phrase}' fehlt"
 
 
 def test_privacy_page_states_facts():

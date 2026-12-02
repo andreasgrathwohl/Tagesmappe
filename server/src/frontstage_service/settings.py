@@ -52,6 +52,13 @@ class Settings:
     noindex: bool = False
     # LANDING_DIR: ein aus __file__ abgeleiteter Pfad trägt im Image nicht (nicht editierbare Installation).
     landing_dir: Path = Path("/app/landing")
+    # Anbieterangaben für Impressum und Datenschutz (legal.py). Nie im Repository;
+    # leer = die Seiten bleiben Entwurf.
+    # LEGAL_ADDRESS: Zeilen durch | getrennt, etwa "Musterweg 1|12345 Musterstadt".
+    legal_name: str = ""
+    legal_address: str = ""
+    legal_email: str = ""
+    legal_phone: str = ""
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> Settings:
@@ -82,4 +89,8 @@ class Settings:
             cookie_secure=_bool(environ, "COOKIE_SECURE", True),
             noindex=_bool(environ, "NOINDEX", False),
             landing_dir=Path(environ.get("LANDING_DIR") or defaults["landing_dir"].default),
+            legal_name=environ.get("LEGAL_NAME", ""),
+            legal_address=environ.get("LEGAL_ADDRESS", ""),
+            legal_email=environ.get("LEGAL_EMAIL", ""),
+            legal_phone=environ.get("LEGAL_PHONE", ""),
         )

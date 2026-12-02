@@ -563,6 +563,14 @@ ihn vollständig.
   Messung, keine Fremd-Skripte. Darstellungen der App sind nachgebaute Illustrationen nach DESIGN.md (Grundton warm, Akzent Petrol) bzw. aus
   `mockup/`, keine Bildschirmfotos echter Daten. Impressum und Datenschutz sind eigene Seiten (`/impressum`,
   `/datenschutz`); die App verlinkt `/datenschutz`.
+- Aufbau der Startseite (FR-19): erst die Erklärung (erster Bildschirm, „Was ist Frontstage?“, drei Schritte), dann
+  der Schultag in Stationen, dann „Das brauchst du“, Preise, Daten, Fragen. Ein Motiv trägt die Seite: die gelbe
+  Kapsel „Jetzt“ der App (Uhr im Kopf, große Fläche hinter den Geräten, Knöpfe, Aufzählungszeichen).
+- Anbieterangaben (FR-19.1): Die beiden Rechtsseiten tragen an den Stellen für Name, Anschrift, E-Mail und Telefon
+  Platzhalter in `<span data-legal="…">`. `legal.py` ersetzt sie beim Ausliefern durch `LEGAL_NAME`,
+  `LEGAL_ADDRESS` (Zeilen mit `|` getrennt), `LEGAL_EMAIL` und `LEGAL_PHONE` aus der Umgebung, HTML-maskiert, und
+  entfernt den Hinweis „Entwurf“, sobald Name, Anschrift und E-Mail gesetzt sind. Die Angaben stehen so nie im
+  öffentlichen Repository.
 
 ### Aufbewahrung und Betrieb
 
@@ -817,3 +825,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-02: plattform changed — Bauen und Verteilen: Kennungen als Build-Einstellungen, Release-Workflow zu TestFlight mit App-Store-Connect-API-Schlüssel, App-Icon, Datenschutzmanifeste, Exportkonformität; `ci.yml` nur noch von Hand
 - 2026-12-02: plattform changed — Release nach Sicherheitsprüfung: Secrets im Environment `release` und nur in den Schritten, Build-Secrets über temporäre xcconfig statt Kommandozeile, gefilterte Logs, optionales `.p12`, Build-Nummer mit Versuch
 - 2026-12-02: dienst changed — öffentliche Adresse `frontstage.grathwohl.dev` (Q-43 changed); DNS-Eintrag `frontstage` als CNAME auf den bestehenden Tunnel, `teach.grathwohl.dev` übergangsweise weiter
+- 2026-12-02: dienst changed — Startseite erklärt sich selbst vor dem Schultag (FR-19 changed); Anbieterangaben der Rechtsseiten aus der Umgebung über `legal.py` (FR-19.1, Q-44 changed)

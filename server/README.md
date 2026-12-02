@@ -83,6 +83,11 @@ liest der Dienst nicht. Die Begrenzung und die Anmeldesperre gelten damit je Bes
    (Ingress) kommt aus dem Befehl, nicht aus dem Dashboard.
 4. Stack bereitstellen und `https://frontstage.grathwohl.dev/healthz` prüfen.
 
+**Impressum und Datenschutz:** Name, Anschrift und Kontakt des Anbieters stehen nicht im Repository. Im Stack die
+Variablen `LEGAL_NAME`, `LEGAL_ADDRESS` (Zeilen mit `|` trennen, etwa `Musterweg 1|12345 Musterstadt`),
+`LEGAL_EMAIL` und wahlweise `LEGAL_PHONE` setzen; lokal stehen sie in `.env`. Solange Name, Anschrift oder E-Mail
+fehlen, zeigen `/impressum/` und `/datenschutz/` Platzhalter und den Hinweis „Entwurf“ (Q-44).
+
 `NOINDEX` ist im Stack auf `true`: Der Dienst sendet `X-Robots-Tag: noindex, nofollow` und liefert eine
 `robots.txt` mit `Disallow: /`. Zum Freigeben `NOINDEX: "false"` setzen.
 

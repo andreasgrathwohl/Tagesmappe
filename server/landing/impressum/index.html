@@ -20,17 +20,32 @@
 </header>
 <main id="inhalt" class="legal">
 <!-- Q-31 -->
+<!-- Name, Anschrift und Kontakt setzt der Dienst aus LEGAL_NAME, LEGAL_ADDRESS, LEGAL_EMAIL und LEGAL_PHONE ein
+     (frontstage_service/legal.py). Sind die Pflichtangaben gesetzt, entfällt der Entwurf-Hinweis. -->
 <p class="draft-note" role="note"><strong>Entwurf – vor Veröffentlichung von einem Menschen prüfen und ersetzen (Q-44)</strong></p>
 <h1>Impressum</h1>
+<p class="legal-lead">Frontstage ist eine App für Lehrkräfte auf iPad und Mac. Hier steht, wer hinter der App und dieser Seite steht.</p>
 
 <h2>Angaben nach § 5 DDG</h2>
-<p>[Platzhalter: Name]<br>[Platzhalter: Anschrift]</p>
+<p><span data-legal="name">[Platzhalter: Name]</span><br><span data-legal="address">[Platzhalter: Anschrift]</span></p>
 
 <h2>Kontakt</h2>
-<p>E-Mail: <a href="mailto:kontakt@example.com">kontakt@example.com</a> [Platzhalter]</p>
+<p>E-Mail: <span data-legal="email">[Platzhalter: E-Mail-Adresse]</span></p>
+<p data-legal-optional="phone">Telefon: <span data-legal="phone">[Platzhalter: Telefonnummer, freiwillig]</span></p>
 
 <h2>Verantwortlich für den Inhalt</h2>
-<p>[Platzhalter: Name und Anschrift der verantwortlichen Person]</p>
+<p>Verantwortlich nach § 18 Abs. 2 MStV:<br><span data-legal="name">[Platzhalter: Name]</span><br><span data-legal="address">[Platzhalter: Anschrift]</span></p>
+
+<h2>Streitbeilegung</h2>
+<p>Wir nehmen nicht an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teil und sind dazu auch nicht verpflichtet.</p>
+
+<h2>Haftung für Inhalte</h2>
+<p>Wir erstellen die Inhalte dieser Seite sorgfältig. Für eigene Inhalte sind wir nach den allgemeinen Gesetzen verantwortlich (§ 7 Abs. 1 DDG). Diese Seite verweist nicht auf Seiten fremder Anbieter.</p>
+
+<h2>Marken</h2>
+<p>Apple, iPad, Mac, iCloud, AirPlay, App Store und TestFlight sind Marken der Apple Inc. Microsoft, OneDrive und PowerPoint sind Marken der Microsoft-Unternehmensgruppe. Frontstage ist ein unabhängiges Angebot und steht mit diesen Unternehmen in keiner Verbindung.</p>
+
+<p class="legal-stand">Stand: Dezember 2026</p>
 </main>
 <footer class="site-footer field field--night">
   <div class="wrap">

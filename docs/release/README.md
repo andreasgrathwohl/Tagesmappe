@@ -293,7 +293,7 @@ TestFlight geht mit dem Stand oben. Für den **App Store** sind außerdem offen:
 |---|---|
 | **Q-31** Markenprüfung „Frontstage“ | Ein Name im Store, der eine eingetragene Marke verletzt, kann zur Entfernung führen. |
 | **Q-42** Adresse für Rückmeldungen | Ohne echte Adresse gibt es nur Teilen/Kopieren als Rückfall; die Datenschutzerklärung muss sie nennen. |
-| **Q-44** Impressum und Datenschutzerklärung | App Store Connect verlangt eine Datenschutz-URL; die Startseite zeigt bisher Platzhalter. Hineingehört auch: Bildschirmfotos einer Rückmeldung können personenbezogene Daten Dritter zeigen (Schülernamen); die App bietet Schwärzen an. |
+| **Q-44** Impressum und Datenschutzerklärung | App Store Connect verlangt eine Datenschutz-URL. Die Texte sind seit 2026-12-02 ausformuliert; es fehlen deine Anbieterangaben: im Dockhand-Stack die Variablen `LEGAL_NAME`, `LEGAL_ADDRESS` (Zeilen mit `|` trennen), `LEGAL_EMAIL` und wahlweise `LEGAL_PHONE` setzen, Stack neu bereitstellen, beide Seiten durchlesen. Solange eine fehlt, steht dort „Entwurf“. Bereits enthalten: Bildschirmfotos einer Rückmeldung können personenbezogene Daten Dritter zeigen (Schülernamen); die App bietet Schwärzen an. |
 | Store-Eintrag | Bildschirmfotos (iPad 13", Mac), Beschreibung, Support-URL (`https://frontstage.grathwohl.dev/`), Datenschutz-URL (`https://frontstage.grathwohl.dev/datenschutz/`), Altersfreigabe, Prüfnotiz für Apple. |
 | CloudKit-Schema | Schritt 7 nach jeder Modelländerung. |
 
