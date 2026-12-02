@@ -18,7 +18,7 @@
 | Arbeitszeit | erfassen und auswerten (FR-20), Start und Stopp an jedem Gerät (FR-20.1), nachtragen und korrigieren (FR-20.2), Unterricht zählt aus dem Stundenplan (FR-20.3), Soll und Jahreskonto mit Ferienausgleich (FR-20.4), Auswertung wie viel, wofür, wann, für wen (FR-20.5), als CSV ausführen (FR-20.6), erfassen ohne die App zu öffnen mit Widget, Live-Aktivität und Siri (FR-20.7), Mac-Menü, Tastenkürzel und Uhr in der Menüleiste (FR-20.8), Löschen mit Rückgängig (FR-20.9); kostenlos |
 | Hilfe und Rückmeldung | Hilfeknöpfe an jedem Bildschirm (FR-17.1), Hilfecenter mit Suche, ohne Netz, am Mac im Menü „Hilfe“ (FR-17.2), Idee oder Hinweis per E-Mail (FR-17.3), Bildschirmfotos mit Zeichnung und Schwärzen (FR-17.4), Kurz-Tipps beim ersten Gebrauch (FR-17.5); immer kostenlos (FR-17) |
 | Rückmeldedienst | Rückmeldungen beim Betreiber annehmen und aufbewahren (FR-18), Verwaltungsseite (FR-18.1), Löschen nach zwölf Monaten und auf Anfrage (FR-18.2) |
-| Startseite | ein Schultag mit der App (FR-19), Impressum und Datenschutz (FR-19.1) |
+| Startseite | erklärt sich selbst und zeigt einen Schultag mit der App (FR-19), Impressum und Datenschutz (FR-19.1) |
 | Qualität | sofort und aktuell verfügbar (NFR-1), keine Nutzerdaten auf Servern des Produkts, nur ausdrücklich gesendete Rückmeldungen (NFR-2), jede Ablage (NFR-3), Zugangsdaten nur auf dem Gerät (NFR-4) |
 | Preis | Kern kostenlos, Klassenbildschirm, Tafel und Anpassung des Erscheinungsbilds per Einmalkauf, kein Abo (FR-13); Hilfe und Rückmeldung immer kostenlos |
 
