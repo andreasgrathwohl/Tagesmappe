@@ -826,3 +826,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-02: plattform changed — Release nach Sicherheitsprüfung: Secrets im Environment `release` und nur in den Schritten, Build-Secrets über temporäre xcconfig statt Kommandozeile, gefilterte Logs, optionales `.p12`, Build-Nummer mit Versuch
 - 2026-12-02: dienst changed — öffentliche Adresse `frontstage.grathwohl.dev` (Q-43 changed); DNS-Eintrag `frontstage` als CNAME auf den bestehenden Tunnel, `teach.grathwohl.dev` übergangsweise weiter
 - 2026-12-02: dienst changed — Startseite erklärt sich selbst vor dem Schultag (FR-19 changed); Anbieterangaben der Rechtsseiten aus der Umgebung über `legal.py` (FR-19.1, Q-44 changed)
+- 2026-12-02: dienst changed — DNS-Eintrag `teach.grathwohl.dev` entfernt; einzige öffentliche Adresse `frontstage.grathwohl.dev`
