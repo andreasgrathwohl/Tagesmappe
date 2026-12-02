@@ -19,7 +19,7 @@ gehören nie ins Repo – nur in GitHub-Variablen/-Secrets oder in `Config/Local
 | `ASC_ISSUER_ID` | Secret im Environment `release` | App Store Connect, API-Schlüssel (Schritt 3) | UUID |
 | `ASC_KEY_P8_BASE64` | Secret im Environment `release` | die `.p8`-Datei, das Skript kodiert sie | – |
 | `MSAL_CLIENT_ID` | Secret im Environment `release` | Microsoft Entra (Schritt 5) | UUID |
-| `FEEDBACK_EMAIL`, `FEEDBACK_URL`, `FEEDBACK_APP_KEY` | Secrets im Environment `release` | Rückmeldedienst (ADR-0015, Q-42) | – |
+| `FEEDBACK_EMAIL`, `FEEDBACK_URL`, `FEEDBACK_APP_KEY` | Secrets im Environment `release` | Rückmeldedienst (ADR-0015, Q-42); `FEEDBACK_URL` = `https://frontstage.grathwohl.dev` | – |
 | `SIGNING_CERT_P12_BASE64`, `SIGNING_CERT_PASSWORD` | Secrets im Environment `release`, optional | Signierzertifikat (Abschnitt „Festes Signierzertifikat“) | – |
 
 Pflicht für einen Lauf sind die ersten sieben. Fehlen `MSAL_CLIENT_ID` oder die drei `FEEDBACK_*`, baut der Workflow
@@ -294,7 +294,7 @@ TestFlight geht mit dem Stand oben. Für den **App Store** sind außerdem offen:
 | **Q-31** Markenprüfung „Frontstage“ | Ein Name im Store, der eine eingetragene Marke verletzt, kann zur Entfernung führen. |
 | **Q-42** Adresse für Rückmeldungen | Ohne echte Adresse gibt es nur Teilen/Kopieren als Rückfall; die Datenschutzerklärung muss sie nennen. |
 | **Q-44** Impressum und Datenschutzerklärung | App Store Connect verlangt eine Datenschutz-URL; die Startseite zeigt bisher Platzhalter. Hineingehört auch: Bildschirmfotos einer Rückmeldung können personenbezogene Daten Dritter zeigen (Schülernamen); die App bietet Schwärzen an. |
-| Store-Eintrag | Bildschirmfotos (iPad 13", Mac), Beschreibung, Support-URL, Altersfreigabe, Prüfnotiz für Apple. |
+| Store-Eintrag | Bildschirmfotos (iPad 13", Mac), Beschreibung, Support-URL (`https://frontstage.grathwohl.dev/`), Datenschutz-URL (`https://frontstage.grathwohl.dev/datenschutz/`), Altersfreigabe, Prüfnotiz für Apple. |
 | CloudKit-Schema | Schritt 7 nach jeder Modelländerung. |
 
 ## Lokal am Mac bauen (optional)
