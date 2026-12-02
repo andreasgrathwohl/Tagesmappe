@@ -1,0 +1,4 @@
+// Bindet die optionale, nicht versionierte Datei Local.xcconfig ein (Bau am Mac mit echten Kennungen).
+// Vorlage: Local.xcconfig.example. Fehlt die Datei, gelten die Platzhalter aus project.yml.
+// `#include?` mit Fragezeichen: keine Warnung, wenn die Datei fehlt (Apple, "Adding a build configuration file").
+#include? "Local.xcconfig"

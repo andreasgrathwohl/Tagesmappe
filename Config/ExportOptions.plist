@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Exportoptionen für App Store Connect (iPad und Mac, release.yml). Die Team-ID setzt der Workflow zur Laufzeit
+  mit `plutil -replace teamID` aus der Variablen FRONTSTAGE_TEAM_ID; hier steht nur ein Platzhalter.
+  `app-store-connect` + `upload`: Export signiert mit dem Verteilungszertifikat (von Apple verwaltet) und lädt hoch.
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>teamID</key>
+	<string>ABCDE12345</string>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>
