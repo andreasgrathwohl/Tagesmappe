@@ -1,0 +1,280 @@
+# Bauen, signieren und Hochladen zu App Store Connect / TestFlight (iPad und Mac, je mit Widget-Erweiterung).
+# Auslöser: Tag `vX.Y.Z` oder von Hand (mit Versionsnummer). Einrichtung und Herkunft der Werte: docs/release/README.md.
+# Kostet macOS-Minuten wie ci.yml – nur für echte Ausgaben anstoßen (CLAUDE.md, Sparregeln).
+#
+# Das Repository ist öffentlich: Logs und Artefakte sind für alle lesbar. Deshalb
+# - Secrets nur in den Schritten, die sie brauchen (nicht auf Job-Ebene), aus dem Environment `release`, das nur
+#   Tags `v*` nutzen dürfen;
+# - jeder Secret-Wert wird zu Beginn maskiert (`::add-mask::`);
+# - MSAL_CLIENT_ID und FEEDBACK_* gehen nicht über die Kommandozeile (xcodebuild druckt sie dort aus), sondern über
+#   die temporäre Datei Config/Release.secrets.xcconfig (nicht versioniert, am Ende gelöscht);
+# - bei einem Fehler werden nur gefilterte Logs hochgeladen (Secret-Werte und Tokens geschwärzt, 3 Tage).
+#
+# Variablen (vars.*, nicht geheim): FRONTSTAGE_BUNDLE_ID, FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID, APP_GROUP_ID.
+# Secrets im Environment `release`: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (Pflicht); MSAL_CLIENT_ID,
+# FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY (ohne sie Warnung und Platzhalter); SIGNING_CERT_P12_BASE64 und
+# SIGNING_CERT_PASSWORD (optional: festes Signierzertifikat statt eines neuen je Lauf).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer X.Y.Z (ohne v), Pflicht beim Handstart"
+        required: true
+concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: release
+    # Nur nicht geheime Werte auf Job-Ebene; sie stehen ohnehin in den Logs (Bundle-ID, Team-ID).
+    env:
+      FRONTSTAGE_BUNDLE_ID: ${{ vars.FRONTSTAGE_BUNDLE_ID }}
+      FRONTSTAGE_TEAM_ID: ${{ vars.FRONTSTAGE_TEAM_ID }}
+      CLOUDKIT_CONTAINER_ID: ${{ vars.CLOUDKIT_CONTAINER_ID }}
+      APP_GROUP_ID: ${{ vars.APP_GROUP_ID }}
+    steps:
+      - name: Werte prüfen
+        # Vor dem Checkout: Fehlt etwas, endet der Lauf nach Sekunden statt nach dem Bau.
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          MSAL_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
+          FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
+          FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
+          FEEDBACK_APP_KEY: ${{ secrets.FEEDBACK_APP_KEY }}
+          SIGNING_CERT_P12_BASE64: ${{ secrets.SIGNING_CERT_P12_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          # Jeden Secret-Wert maskieren, auch abgeleitete Schreibweisen tauchen dann nicht im Klartext auf.
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY SIGNING_CERT_P12_BASE64 SIGNING_CERT_PASSWORD; do
+            if [ -n "${!name}" ]; then echo "::add-mask::${!name}"; fi
+          done
+          missing=0
+          for name in FRONTSTAGE_BUNDLE_ID FRONTSTAGE_TEAM_ID CLOUDKIT_CONTAINER_ID APP_GROUP_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository-Variable $name fehlt (Settings → Secrets and variables → Actions → Variables). Einrichten mit scripts/release-einrichten.ps1, siehe docs/release/README.md."
+              missing=1
+            fi
+          done
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name fehlt im Environment „release“ (App-Store-Connect-API-Schlüssel). Einrichten mit scripts/release-einrichten.ps1, siehe docs/release/README.md."
+              missing=1
+            fi
+          done
+          for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::Secret $name fehlt – der Bau nutzt den Platzhalter aus project.yml (OneDrive bzw. Rückmeldung eingeschränkt)."
+            fi
+            # In einer xcconfig-Datei würden `$` und Zeilenumbrüche als Verweis bzw. Ende gelesen.
+            case "${!name}" in *'$'*|*$'\n'*) echo "::error::Secret $name enthält \$ oder einen Zeilenumbruch – nicht als Build-Einstellung verwendbar."; missing=1;; esac
+          done
+          if [ -n "$SIGNING_CERT_P12_BASE64" ] && [ -z "$SIGNING_CERT_PASSWORD" ]; then
+            echo "::error::SIGNING_CERT_P12_BASE64 ist gesetzt, SIGNING_CERT_PASSWORD fehlt."
+            missing=1
+          fi
+          if ! [[ "$FRONTSTAGE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::FRONTSTAGE_TEAM_ID muss aus 10 Zeichen A–Z/0–9 bestehen (Membership details im Apple-Developer-Konto)."
+            missing=1
+          fi
+          case "$FRONTSTAGE_BUNDLE_ID" in com.example.*) echo "::error::FRONTSTAGE_BUNDLE_ID ist noch der Platzhalter com.example.…"; missing=1;; esac
+          case "$CLOUDKIT_CONTAINER_ID" in iCloud.*) ;; *) echo "::error::CLOUDKIT_CONTAINER_ID muss mit iCloud. beginnen."; missing=1;; esac
+          case "$APP_GROUP_ID" in group.*) ;; *) echo "::error::APP_GROUP_ID muss mit group. beginnen."; missing=1;; esac
+
+          # Version: beim Tag aus dem Tag vX.Y.Z (ohne v), beim Handstart Pflicht-Eingabe X.Y.Z.
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then VERSION="$INPUT_VERSION"; else VERSION="${GITHUB_REF_NAME#v}"; fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version „$VERSION“ ist keine Versionsnummer X.Y.Z (Tag vX.Y.Z bzw. Eingabe beim Handstart)."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+          echo "MARKETING_VERSION=$VERSION" >> "$GITHUB_ENV"
+          # Build-Nummer: je Lauf und je Wiederholung („Re-run“) eindeutig und steigend; App Store Connect lehnt eine
+          # schon hochgeladene Nummer ab. Bis zu 9 Wiederholungen je Lauf.
+          BUILD=$(( GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT ))
+          echo "CURRENT_PROJECT_VERSION=$BUILD" >> "$GITHUB_ENV"
+          echo "Version $VERSION, Build $BUILD"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && swift --version
+      - run: brew install xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+      - run: xcodegen generate
+      - name: Core tests
+        run: swift test --package-path Packages/FrontstageCore
+      - name: API-Schlüssel, Exportoptionen, Build-Secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          MSAL_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
+          FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
+          FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
+          FEEDBACK_APP_KEY: ${{ secrets.FEEDBACK_APP_KEY }}
+        run: |
+          umask 077
+          KEY_DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$KEY_DIR"
+          KEY_PATH="$KEY_DIR/AuthKey.p8"
+          # Der Inhalt landet nur in dieser Datei im Temp-Ordner des Runners; der letzte Schritt löscht sie.
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
+          if ! grep -q "BEGIN PRIVATE KEY" "$KEY_PATH"; then
+            echo "::error::ASC_KEY_P8_BASE64 ergibt keinen privaten Schlüssel (.p8). Mit scripts/release-einrichten.ps1 neu setzen."
+            exit 1
+          fi
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+          cp Config/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -replace teamID -string "$FRONTSTAGE_TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -lint "$RUNNER_TEMP/ExportOptions.plist"
+
+          # Werte für die App (Info.plist) über eine xcconfig-Datei statt über die Kommandozeile: xcodebuild druckt
+          # Kommandozeilen-Einstellungen aus. Eingebunden über Config/LocalOverrides.xcconfig (`#include?`).
+          # `//` beginnt in xcconfig einen Kommentar, daher `/$()/` (leere Variable dazwischen).
+          SECRETS_FILE="Config/Release.secrets.xcconfig"
+          : > "$SECRETS_FILE"
+          for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s = %s\n' "$name" "${value//\/\//\/\$()\/}" >> "$SECRETS_FILE"
+            fi
+          done
+          echo "Build-Secrets: $(grep -c . "$SECRETS_FILE" || true) Werte geschrieben (Inhalt nicht ausgegeben)."
+      - name: Signierzertifikat importieren (optional)
+        # Mit festem Zertifikat legt Xcode nicht bei jedem Lauf ein neues Entwicklungszertifikat an
+        # (docs/release/README.md, „Signierzertifikat“). Ohne die Secrets: automatische Erstellung wie bisher.
+        env:
+          SIGNING_CERT_P12_BASE64: ${{ secrets.SIGNING_CERT_P12_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_CERT_P12_BASE64" ]; then
+            echo "Kein SIGNING_CERT_P12_BASE64 – Xcode erstellt das Entwicklungszertifikat selbst."
+            exit 0
+          fi
+          umask 077
+          KEYCHAIN="$RUNNER_TEMP/release-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          P12="$RUNNER_TEMP/signing.p12"
+          printf '%s' "$SIGNING_CERT_P12_BASE64" | base64 --decode > "$P12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$P12" -k "$KEYCHAIN" -P "$SIGNING_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/productbuild
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          rm -f "$P12"
+          # Eigenen Schlüsselbund vorn in die Suchliste, die bestehenden dahinter.
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          echo "SIGNING_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          echo "Signierzertifikat in temporären Schlüsselbund importiert."
+      - name: Archive iPad
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Frontstage.xcodeproj -scheme Frontstage-iOS -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Frontstage-iOS.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            FRONTSTAGE_BUNDLE_ID="$FRONTSTAGE_BUNDLE_ID" FRONTSTAGE_TEAM_ID="$FRONTSTAGE_TEAM_ID" \
+            CLOUDKIT_CONTAINER_ID="$CLOUDKIT_CONTAINER_ID" APP_GROUP_ID="$APP_GROUP_ID" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            2>&1 | tee "$RUNNER_TEMP/archive-ios.log"
+      - name: Upload iPad
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Frontstage-iOS.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export-ios" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export-ios.log"
+      - name: Archive Mac
+        id: mac_archive
+        # Läuft auch, wenn der iPad-Teil scheiterte: ein Lauf zeigt dann beide Befunde.
+        if: ${{ !cancelled() && env.ASC_KEY_PATH != '' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Release \
+            -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            FRONTSTAGE_BUNDLE_ID="$FRONTSTAGE_BUNDLE_ID" FRONTSTAGE_TEAM_ID="$FRONTSTAGE_TEAM_ID" \
+            CLOUDKIT_CONTAINER_ID="$CLOUDKIT_CONTAINER_ID" APP_GROUP_ID="$APP_GROUP_ID" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            2>&1 | tee "$RUNNER_TEMP/archive-macos.log"
+      - name: Upload Mac
+        if: ${{ !cancelled() && steps.mac_archive.outcome == 'success' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export-macos" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export-macos.log"
+      - name: Logs filtern
+        # Nur die eigenen tee-Logs von Archiv und Export; die ausführlichen Export-Protokolle (IDEDistribution*.log)
+        # nie, weil sie Anfragen an Apples Dienste samt Token enthalten können. Secret-Werte und JWTs werden
+        # geschwärzt; die Werte kommen aus der Umgebung und werden nicht ausgegeben.
+        if: failure()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MSAL_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
+          FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
+          FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
+          FEEDBACK_APP_KEY: ${{ secrets.FEEDBACK_APP_KEY }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          OUT="$RUNNER_TEMP/release-logs"
+          mkdir -p "$OUT"
+          python3 - "$RUNNER_TEMP" "$OUT" <<'PY'
+          import os, re, sys, glob
+          src, out = sys.argv[1], sys.argv[2]
+          names = ["ASC_KEY_ID", "ASC_ISSUER_ID", "MSAL_CLIENT_ID", "FEEDBACK_EMAIL", "FEEDBACK_URL",
+                   "FEEDBACK_APP_KEY", "SIGNING_CERT_PASSWORD"]
+          values = [os.environ[n] for n in names if os.environ.get(n)]
+          jwt = re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*")
+          for path in sorted(glob.glob(os.path.join(src, "*.log"))):
+              kept = []
+              with open(path, encoding="utf-8", errors="replace") as f:
+                  for line in f:
+                      # Zeilen mit einem Secret-Wert fallen ganz weg, Tokens werden geschwärzt.
+                      if any(v in line for v in values):
+                          kept.append("[Zeile mit Secret-Wert entfernt]\n")
+                          continue
+                      kept.append(jwt.sub("[JWT entfernt]", line))
+              with open(os.path.join(out, os.path.basename(path)), "w", encoding="utf-8") as f:
+                  f.writelines(kept)
+          print(f"{len(glob.glob(os.path.join(out, '*.log')))} Logs gefiltert.")
+          PY
+      - name: Logs hochladen
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: ReleaseLogs
+          path: ${{ runner.temp }}/release-logs
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Aufräumen
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/asc" "$RUNNER_TEMP/signing.p12"
+          rm -f Config/Release.secrets.xcconfig
+          if [ -n "${SIGNING_KEYCHAIN:-}" ]; then security delete-keychain "$SIGNING_KEYCHAIN" || true; fi

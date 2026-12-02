@@ -1,0 +1,8 @@
+// Bindet optionale, nicht versionierte Dateien ein. Fehlt eine, gelten die Platzhalter aus project.yml.
+// `#include?` mit Fragezeichen: keine Warnung, wenn die Datei fehlt (Apple, "Adding a build configuration file").
+//
+// Local.xcconfig: eigene Kennungen für den Bau am Mac (Vorlage: Local.xcconfig.example).
+#include? "Local.xcconfig"
+// Release.secrets.xcconfig: schreibt nur release.yml zur Laufzeit (MSAL_CLIENT_ID, FEEDBACK_*), damit diese Werte
+// nicht auf der Kommandozeile von xcodebuild stehen und im öffentlichen Log erscheinen; am Ende des Laufs gelöscht.
+#include? "Release.secrets.xcconfig"

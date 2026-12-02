@@ -1,0 +1,14 @@
+// Vorlage für Config/Local.xcconfig (nicht im Repo, steht in .gitignore).
+// Kopieren nach Config/Local.xcconfig, eigene Werte eintragen, `xcodegen generate` ausführen.
+// Nur Platzhalter hier – echte Kennungen gehören nie ins Repo. Schema der Namen: docs/release/README.md.
+
+FRONTSTAGE_BUNDLE_ID = com.example.frontstage
+FRONTSTAGE_TEAM_ID = ABCDE12345
+CLOUDKIT_CONTAINER_ID = iCloud.com.example.frontstage
+APP_GROUP_ID = group.com.example.frontstage
+
+// Optional, wenn OneDrive und Rückmeldedienst lokal funktionieren sollen:
+// MSAL_CLIENT_ID = 00000000-0000-0000-0000-000000000000
+// FEEDBACK_EMAIL = feedback@example.com
+// FEEDBACK_URL = https:/$()/frontstage.example.com
+// FEEDBACK_APP_KEY = not-a-real-key

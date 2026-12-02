@@ -6,8 +6,14 @@
 # Xcode-Projekt wird aus project.yml erzeugt (ADR-0008)
 *.xcodeproj/
 *.xcworkspace/
-# Von XcodeGen aus project.yml erzeugt (Entitlements, Info.plist)
-/Config/
+# Von XcodeGen aus project.yml erzeugt (Entitlements, Info.plist). Versioniert bleiben in Config/ nur
+# LocalOverrides.xcconfig, Local.xcconfig.example und ExportOptions.plist.
+/Config/*.entitlements
+/Config/*-Info.plist
+# Lokale Kennungen für den Bau am Mac (docs/release/README.md), nie ins Repo
+/Config/Local.xcconfig
+# Zur Laufzeit von release.yml geschrieben (Secrets), nie ins Repo
+/Config/Release.secrets.xcconfig
 xcuserdata/
 DerivedData/
 .build/
