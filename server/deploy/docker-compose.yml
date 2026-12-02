@@ -33,7 +33,7 @@ services:
       - frontstage-data:/data
     environment:
       TZ: Europe/Berlin
-      PUBLIC_BASE_URL: https://frontstage.grathwohl.dev  # Hauptadresse seit 2026-12-02; teach.grathwohl.dev zeigt übergangsweise auf denselben Tunnel
+      PUBLIC_BASE_URL: https://frontstage.grathwohl.dev  # seit 2026-12-02; teach.grathwohl.dev ist abgeschaltet
       COOKIE_SECURE: "true"
       # Suchmaschinen aussperren (X-Robots-Tag und robots.txt); zum Öffnen auf "false" setzen
       NOINDEX: "true"

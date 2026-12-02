@@ -52,7 +52,7 @@ Prüfen: Elf Anfragen mit unterschiedlichen Adressen in `X-Forwarded-For` (über
 ## Betrieb mit Dockhand und Cloudflare Tunnel
 
 `deploy/docker-compose.yml` ist ein Stack für Dockhand, der das Image selbst baut und den Dienst ausschließlich
-über einen Cloudflare Tunnel (`frontstage.grathwohl.dev`, übergangsweise auch `teach.grathwohl.dev`) erreichbar macht. Es werden **keine Ports veröffentlicht**.
+über einen Cloudflare Tunnel (`frontstage.grathwohl.dev`) erreichbar macht. Es werden **keine Ports veröffentlicht**.
 Die Datei `docker-compose.yml` in diesem Ordner bleibt für lokalen Betrieb oder anderes Hosting.
 
 **Aufbau:** Zwei Container. `frontstage-service` hängt nur im internen Netz `edge` (`internal: true`, Teilnetz
