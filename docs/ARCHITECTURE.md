@@ -111,14 +111,21 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   Export für App Store Connect setzt Xcode sie aus dem Verteilungsprofil auf `production`. Am Mac überschreibt eine
   nicht versionierte `Config/Local.xcconfig` die Platzhalter (eingebunden über `Config/LocalOverrides.xcconfig` auf
   Zielebene, `#include?`).
-- **Signieren und Hochladen** (`release.yml`, macOS-Runner): Werte prüfen, Version aus dem Tag (`MARKETING_VERSION`),
-  Build-Nummer aus der Laufnummer (`CURRENT_PROJECT_VERSION`), XcodeGen, Kerntests, dann je Plattform
+- **Signieren und Hochladen** (`release.yml`, macOS-Runner): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
+  beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
+  eindeutig auch bei Wiederholung), XcodeGen, Kerntests, dann je Plattform
   `xcodebuild archive` (Release) und `xcodebuild -exportArchive` mit `Config/ExportOptions.plist`
   (`app-store-connect`, `upload`; Team-ID zur Laufzeit per `plutil`). Signiert wird automatisch über einen
   App-Store-Connect-API-Schlüssel (`-allowProvisioningUpdates`, `-authenticationKey*`): Xcode legt Profile an und
   signiert den Export mit dem von Apple verwalteten Verteilungszertifikat; kein Zertifikat und kein Profil liegt im
-  Repo oder in Secrets. Die `.p8`-Datei entsteht nur im Temp-Ordner des Runners und wird am Ende gelöscht.
-  Nicht geheime Kennungen sind Repository-Variablen, Schlüssel und Dienstadressen Secrets; eingerichtet mit
+  Repo. Die `.p8`-Datei entsteht nur im Temp-Ordner des Runners und wird am Ende gelöscht. Optional importiert der
+  Lauf ein festes Entwicklungszertifikat (`.p12`-Secret) in einen temporären Schlüsselbund, damit nicht je Lauf ein
+  neues entsteht.
+  Das Repository ist öffentlich, Logs und Artefakte sind lesbar: Nicht geheime Kennungen sind Repository-Variablen;
+  Schlüssel und Dienstadressen sind Secrets im Environment `release` (nur Tags `v*`) und stehen nur in den Schritten,
+  die sie brauchen, maskiert. `MSAL_CLIENT_ID` und `FEEDBACK_*` erreichen `xcodebuild` über die temporäre, nicht
+  versionierte `Config/Release.secrets.xcconfig` (eingebunden wie `Local.xcconfig`), weil `xcodebuild`
+  Kommandozeilen-Einstellungen ausgibt. Bei Fehlern werden nur gefilterte Logs hochgeladen (3 Tage). Eingerichtet mit
   `scripts/release-einrichten.ps1`.
 - **Pflichtangaben der Bündel:** App-Icon im Asset-Katalog `Frontstage/Resources/Assets.xcassets` (UI-1; iPad eine
   Größe 1024 ohne Alpha plus eingefärbte Variante, Mac alle Größen; erzeugt mit `scripts/render-app-icon.py`);
@@ -808,3 +815,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-11-30: daten changed — Mac: Widget-Knöpfe als Links `frontstage://worktime…`, weil `LiveActivityIntent` unter macOS 26 fehlt (Apple-Doku `LiveActivityIntent`: iOS/iPadOS 17+)
 - 2026-12-01: anzeige changed — Präsentationen in der Anzeige (FR-6.4 bis FR-6.7, ADR-0019): Folien-Fassung über Graph mit eTag, Struktur aus der PPTX, Notiz-Anker an der Folie, Übernehmen als PowerPoint-Freihand, Sprechernotizen; daten changed — Ausnahme vom Schreibverbot in Material für das Übernehmen
 - 2026-12-02: plattform changed — Bauen und Verteilen: Kennungen als Build-Einstellungen, Release-Workflow zu TestFlight mit App-Store-Connect-API-Schlüssel, App-Icon, Datenschutzmanifeste, Exportkonformität; `ci.yml` nur noch von Hand
+- 2026-12-02: plattform changed — Release nach Sicherheitsprüfung: Secrets im Environment `release` und nur in den Schritten, Build-Secrets über temporäre xcconfig statt Kommandozeile, gefilterte Logs, optionales `.p12`, Build-Nummer mit Versuch
