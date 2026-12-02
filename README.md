@@ -7,9 +7,11 @@ bleibt in der eigenen Ablage (iCloud Drive, OneDrive, Google Drive, …) und ist
 Stand.
 
 > **Stand:** Umsetzung. Anforderungen und Architektur sind freigegeben (`docs/PRD.md`, `docs/ARCHITECTURE.md`);
-> sechzehn Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–10 sind umgesetzt, Teilpläne 11 (Hilfe und Rückmeldung), 12 (Rückmeldedienst und Verwaltung) und 13 (Startseite) sind geplant (`docs/superpowers/plans/`):
-> SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite (geplant) unter `server/`. Offen sind Prüfungen auf
-> echten Geräten, die Gestaltungsrunden. Die Schulmanager-Anbindung ist abgeschaltet, bis ihre Zulässigkeit geklärt ist (ADR-0016). Unter `mockup/` liegen HTML-Mockups.
+> neunzehn Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–17 sind umgesetzt (`docs/superpowers/plans/`),
+> zuletzt Arbeitszeit (15, 16) und Präsentationen in der App (17): SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im
+> Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
+> Die Verteilung zu TestFlight ist vorbereitet (`docs/release/README.md`), der erste Lauf steht aus. Offen sind Prüfungen auf
+> echten Geräten, die Gestaltungsrunden und die Anbieterangaben in Impressum und Datenschutz (Q-44). Die Schulmanager-Anbindung ist abgeschaltet, bis ihre Zulässigkeit geklärt ist (ADR-0016). Unter `mockup/` liegen HTML-Mockups.
 > Der Name „Frontstage“ ist intern festgelegt, die Registerprüfung steht aus (Q-31). Das Repository
 > heißt weiter `Tagesmappe`.
 
