@@ -16,6 +16,13 @@ import Testing
 }
 
 @MainActor struct PresentationViewerTests {
+  /// Zahl der Striche einer gespeicherten Zeichnung.
+  /// Swift-Hinweis: `PKDrawing.dataRepresentation()` ist nicht deterministisch – zwei gleich gebaute Zeichnungen
+  /// ergeben verschiedene Bytes. Wie in `PenNoteStoreTests` wird deshalb über die Strichzahl verglichen.
+  static func strokeCount(_ data: Data?) -> Int? {
+    data.flatMap { try? PKDrawing(data: $0) }?.strokes.count
+  }
+
   static let slideSize = SlideSize(width: 12_192_000, height: 6_858_000)
   static let pageSize = PageSize(width: 960, height: 540)
 
@@ -104,7 +111,7 @@ import Testing
     #expect(file.pages.count == 3)
     #expect(bySlide[300]?.index == 0)
     #expect(bySlide[258]?.index == 3)
-    #expect(bySlide[258]?.drawing == TestDrawings.word.dataRepresentation())
+    #expect(Self.strokeCount(bySlide[258]?.drawing) == TestDrawings.word.strokes.count)
     #expect(bySlide[257]?.index == 2)
   }
 
@@ -158,10 +165,10 @@ import Testing
     #expect(file.pages.count == 2)
     let anchored = try #require(file.pages.first { $0.slideID == 257 })
     #expect(anchored.index == 2)
-    #expect(anchored.drawing == TestDrawings.word.dataRepresentation())
+    #expect(Self.strokeCount(anchored.drawing) == TestDrawings.word.strokes.count)
     let added = try #require(file.pages.first { $0.slideID == nil })
     #expect(added.index == 1)
-    #expect(added.drawing == TestDrawings.twoWords.dataRepresentation())
+    #expect(Self.strokeCount(added.drawing) == TestDrawings.twoWords.strokes.count)
   }
 
   @Test("Ältere Fassung: Stand wird gezeigt; ohne Struktur hängen Notizen an der Seitenzahl")
@@ -201,10 +208,10 @@ import Testing
     // erscheint so auch ohne Struktur auf seiner Seite.
     let anchored = try #require(file.pages.first { $0.slideID == 258 })
     #expect(anchored.index == 3)
-    #expect(anchored.drawing == TestDrawings.word.dataRepresentation())
+    #expect(Self.strokeCount(anchored.drawing) == TestDrawings.word.strokes.count)
     let added = try #require(file.pages.first { $0.slideID == nil })
     #expect(added.index == 2)
-    #expect(added.drawing == TestDrawings.twoWords.dataRepresentation())
+    #expect(Self.strokeCount(added.drawing) == TestDrawings.twoWords.strokes.count)
   }
 
   @Test("Umzug gegen den Plattenstand: Änderung eines anderen Geräts bleibt, dessen neue Seite wird nicht überschrieben")
@@ -239,7 +246,7 @@ import Testing
     #expect(file.pages.map(\.index) == [1, 2, 3])
     let moved = try #require(file.pages.first { $0.slideID == 257 })
     #expect(moved.index == 3)
-    #expect(moved.drawing == TestDrawings.twoWords.dataRepresentation())
+    #expect(Self.strokeCount(moved.drawing) == TestDrawings.twoWords.strokes.count)
     #expect(file.pages.first { $0.index == 2 }?.slideID == 256)
     let added = try #require(file.pages.first { $0.index == 1 })
     #expect(added.slideID == nil)
