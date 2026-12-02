@@ -5,9 +5,11 @@
 .DESCRIPTION
     Fragt die Werte aus dem Apple-Developer-Konto, App Store Connect und Microsoft Entra ab, prueft ihr Format,
     zeigt eine Vorschau und setzt sie nach Bestaetigung mit der GitHub CLI:
-      Variablen: FRONTSTAGE_BUNDLE_ID, FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID, APP_GROUP_ID
-      Secrets:   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, MSAL_CLIENT_ID,
-                 FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY
+      Repository-Variablen:           FRONTSTAGE_BUNDLE_ID, FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID, APP_GROUP_ID
+      Secrets im Environment release: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, MSAL_CLIENT_ID,
+                                      FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY,
+                                      SIGNING_CERT_P12_BASE64, SIGNING_CERT_PASSWORD (optional)
+    Fehlt das Environment "release", legt das Skript es an (nur Tags v* duerfen es nutzen).
     Werte gehen nur ueber die Standardeingabe an gh, nie auf die Kommandozeile, nie in Dateien oder Logs.
     Eine leere Eingabe ueberspringt den Wert (der bisherige Wert auf GitHub bleibt dann unveraendert).
     Anleitung: docs/release/README.md.
@@ -35,7 +37,8 @@ param(
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$TotalSteps = 5
+$TotalSteps = 6
+$EnvName = 'release'
 
 function Write-Ok([string]$Text)      { Write-Host ("OK " + $Text) -ForegroundColor Green }
 function Write-Skip([string]$Text)    { Write-Host ("SKIP " + $Text) -ForegroundColor Yellow }
@@ -75,6 +78,21 @@ function Invoke-GhWithStdin {
     $stderr = $proc.StandardError.ReadToEnd()
     $proc.WaitForExit()
     return [pscustomobject]@{ ExitCode = $proc.ExitCode; StdErr = $stderr.Trim(); StdOut = $stdout.Trim() }
+}
+
+# Ruft gh auf und liefert Exit-Code und stdout. stderr wird verworfen: Unter Windows PowerShell 5.1 mit
+# ErrorActionPreference Stop wuerde jede stderr-Zeile eines nativen Befehls sonst zum Abbruch fuehren.
+function Invoke-GhQuiet {
+    param([Parameter(Mandatory = $true)][string[]]$Arguments)
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & $script:GhPath @Arguments 2>$null
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    return [pscustomobject]@{ ExitCode = $code; Out = (@($out) -join "`n").Trim() }
 }
 
 function ConvertFrom-SecureToPlain([System.Security.SecureString]$Secure) {
@@ -121,19 +139,23 @@ if (-not $ghCmd) {
     exit 1
 }
 $script:GhPath = $ghCmd.Source
-& $script:GhPath auth status *> $null
-if ($LASTEXITCODE -ne 0) {
-    Write-Fehler "gh ist nicht angemeldet (Exit-Code $LASTEXITCODE)." "Erst 'gh auth login' ausfuehren, dann das Skript erneut starten."
+$auth = Invoke-GhQuiet @('auth', 'status')
+if ($auth.ExitCode -ne 0) {
+    Write-Fehler ("gh ist nicht angemeldet (Exit-Code " + $auth.ExitCode + ").") "Erst 'gh auth login' ausfuehren, dann das Skript erneut starten."
     exit 1
 }
 if (-not $Repo) {
-    $Repo = (& $script:GhPath repo view --json nameWithOwner --jq .nameWithOwner)
-    if ($LASTEXITCODE -ne 0 -or -not $Repo) {
-        Write-Fehler "Repository nicht erkannt (Exit-Code $LASTEXITCODE)." "Im Repo-Ordner starten oder -Repo besitzer/name angeben."
+    $view = Invoke-GhQuiet @('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner')
+    if ($view.ExitCode -ne 0 -or -not $view.Out) {
+        Write-Fehler ("Repository nicht erkannt (Exit-Code " + $view.ExitCode + ").") "Im Repo-Ordner starten oder -Repo besitzer/name angeben."
         exit 1
     }
-    $Repo = $Repo.Trim()
+    $Repo = $view.Out
 }
+$envCheck = Invoke-GhQuiet @('api', ('repos/' + $Repo + '/environments/' + $EnvName))
+$envExists = ($envCheck.ExitCode -eq 0)
+if ($envExists) { Write-Ok ("Environment '" + $EnvName + "' vorhanden") }
+else { Write-Hinweis ("Environment '" + $EnvName + "' fehlt - wird nach der Vorschau angelegt.") }
 Write-Ok ("gh angemeldet, Ziel-Repository: " + $Repo)
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -203,9 +225,58 @@ $mail = Read-CheckedValue -Prompt "Adresse fuer Rueckmeldungen (FEEDBACK_EMAIL)"
 Add-Entry 'FEEDBACK_EMAIL' 'secret' $mail
 $url = Read-CheckedValue -Prompt "Adresse des Rueckmeldedienstes (FEEDBACK_URL)" -Pattern '^https://[^\s/]+(/[^\s]*)?$' -FormatHint "https://..."
 Add-Entry 'FEEDBACK_URL' 'secret' $url
-$appKey = Read-CheckedValue -Prompt "App-Schluessel des Rueckmeldedienstes (FEEDBACK_APP_KEY, Eingabe verdeckt)" -Pattern '^\S{8,}$' `
-    -FormatHint "mindestens 8 Zeichen ohne Leerzeichen" -Secret
+$appKey = Read-CheckedValue -Prompt "App-Schluessel des Rueckmeldedienstes (FEEDBACK_APP_KEY, Eingabe verdeckt)" -Pattern '^[^\s$]{8,}$' `
+    -FormatHint "mindestens 8 Zeichen ohne Leerzeichen und ohne Dollarzeichen" -Secret
 Add-Entry 'FEEDBACK_APP_KEY' 'secret' $appKey
+
+Write-Host ""
+Write-Host "Optional: festes Signierzertifikat (.p12, Export aus der Schluesselbundverwaltung am Mac, siehe Anleitung):"
+$p12Base64 = ''; $p12Password = ''
+while ($true) {
+    $p12Path = (Read-Host -Prompt "Pfad zur .p12-Datei [Enter = ueberspringen]").Trim().Trim('"')
+    if ($p12Path -eq '') { break }
+    $p12Full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($p12Path)
+    if (-not (Test-Path -LiteralPath $p12Full -PathType Leaf)) {
+        Write-Fehler ("Datei nicht gefunden: " + $p12Full) "Pfad pruefen und erneut eingeben."
+        continue
+    }
+    $p12Password = ConvertFrom-SecureToPlain (Read-Host -Prompt "Passwort der .p12-Datei (Eingabe verdeckt)" -AsSecureString)
+    if ($p12Password -eq '') {
+        Write-Fehler "Ohne Passwort laesst sich die .p12-Datei im Runner nicht importieren." "Beim Export ein Passwort vergeben und erneut eingeben."
+        continue
+    }
+    $p12Bytes = [System.IO.File]::ReadAllBytes($p12Full)
+    # Nur im Speicher pruefen (EphemeralKeySet): kein Schluessel landet im Windows-Zertifikatspeicher.
+    $p12Valid = $true
+    try {
+        $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
+        $coll = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
+        $coll.Import($p12Bytes, $p12Password, $flags)
+        $certNames = @($coll | ForEach-Object { $_.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) })
+        Write-Ok ("Zertifikate in der Datei: " + ($certNames -join '; '))
+        if (@($certNames | Where-Object { $_ -like 'Apple Development*' }).Count -eq 0) {
+            Write-Warnung "Kein 'Apple Development'-Zertifikat in der Datei - der Workflow braucht es zum Archivieren."
+        }
+    } catch [System.Management.Automation.RuntimeException] {
+        if ($_.Exception.Message -match 'EphemeralKeySet') {
+            Write-Warnung "Pruefung uebersprungen (.NET ohne EphemeralKeySet); das Passwort prueft erst der Runner."
+        } else {
+            $p12Valid = $false
+        }
+    } catch {
+        $p12Valid = $false
+    }
+    if (-not $p12Valid) {
+        Write-Fehler "Die .p12-Datei laesst sich mit diesem Passwort nicht oeffnen." "Pfad und Passwort pruefen und erneut eingeben."
+        $p12Password = ''
+        continue
+    }
+    $p12Base64 = [Convert]::ToBase64String($p12Bytes)
+    $p12Bytes = $null
+    break
+}
+Add-Entry 'SIGNING_CERT_P12_BASE64' 'secret' $p12Base64
+Add-Entry 'SIGNING_CERT_PASSWORD' 'secret' $p12Password
 
 # ---------------------------------------------------------------------------------------------------------------
 Write-Step 3 "Vorschau"
@@ -215,7 +286,8 @@ if ($toSet.Count -eq 0) {
     Write-Skip "Nichts eingegeben - es wird nichts gesetzt."
     exit 0
 }
-Write-Host ("Ziel: " + $Repo)
+Write-Host ("Ziel: " + $Repo + " (Variablen im Repository, Secrets im Environment '" + $EnvName + "')")
+if (-not $envExists) { Write-Host ("  anlegen    environment '" + $EnvName + "', nur Tags v* duerfen es nutzen") }
 foreach ($i in $toSet) {
     if ($i.Kind -eq 'variable') { $shown = $i.Value } else { $shown = Get-Masked $i.Value }
     Write-Host ("  setzen     {0,-8} {1,-24} {2}" -f $i.Kind, $i.Name, $shown)
@@ -229,9 +301,45 @@ if ($answer -notmatch '^[jJyY]') {
 }
 
 # ---------------------------------------------------------------------------------------------------------------
-Write-Step 4 "Werte auf GitHub setzen"
+Write-Step 4 ("Environment '" + $EnvName + "' einrichten")
+$envOk = $true
+$envPath = 'repos/' + $Repo + '/environments/' + $EnvName
+if (-not $envExists) {
+    # Nur benannte Muster duerfen das Environment nutzen (custom_branch_policies); danach das Tag-Muster v*.
+    $body = '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+    $r = Invoke-GhWithStdin -Arguments @('api', '-X', 'PUT', $envPath, '--input', '-') -Value $body
+    if ($r.ExitCode -eq 0) { Write-Ok ("Environment '" + $EnvName + "' angelegt") }
+    else {
+        $envOk = $false
+        Write-Fehler ("Environment nicht angelegt (Exit-Code " + $r.ExitCode + "): " + $r.StdErr) "Admin-Rechte am Repository pruefen oder das Environment von Hand anlegen (Anleitung Schritt 4)."
+    }
+}
+if ($envOk) {
+    $pol = Invoke-GhQuiet @('api', ($envPath + '/deployment-branch-policies'), '--jq', '.branch_policies[] | select(.type == "tag" and .name == "v*") | .id')
+    if ($pol.ExitCode -ne 0) {
+        Write-Warnung "Regeln des Environments nicht lesbar - steht es auf 'alle Branches'? Von Hand auf Tag-Muster v* stellen (Anleitung Schritt 4)."
+    } elseif ($pol.Out) {
+        Write-Ok "Regel vorhanden: nur Tags v*"
+    } else {
+        $r = Invoke-GhWithStdin -Arguments @('api', '-X', 'POST', ($envPath + '/deployment-branch-policies'), '--input', '-') -Value '{"name":"v*","type":"tag"}'
+        if ($r.ExitCode -eq 0) { Write-Ok "Regel angelegt: nur Tags v*" }
+        else { Write-Warnung ("Regel 'nur Tags v*' nicht angelegt (Exit-Code " + $r.ExitCode + "): " + $r.StdErr + " - von Hand nachtragen (Anleitung Schritt 4).") }
+    }
+}
+
+Write-Step 5 "Werte auf GitHub setzen"
 foreach ($i in $toSet) {
-    $result = Invoke-GhWithStdin -Arguments @($i.Kind, 'set', $i.Name, '--repo', $Repo) -Value $i.Value
+    if ($i.Kind -eq 'secret') {
+        if (-not $envOk) {
+            $i.Status = 'FEHLER'
+            Write-Fehler ("secret " + $i.Name + " nicht gesetzt: Environment fehlt.") "Environment anlegen und das Skript erneut starten."
+            continue
+        }
+        $ghArgs = @('secret', 'set', $i.Name, '--env', $EnvName, '--repo', $Repo)
+    } else {
+        $ghArgs = @('variable', 'set', $i.Name, '--repo', $Repo)
+    }
+    $result = Invoke-GhWithStdin -Arguments $ghArgs -Value $i.Value
     if ($result.ExitCode -eq 0) {
         $i.Status = 'OK'
         Write-Ok ("{0} {1}" -f $i.Kind, $i.Name)
@@ -243,15 +351,15 @@ foreach ($i in $toSet) {
 }
 # Klartext nicht laenger als noetig halten
 foreach ($i in $items) { $i.Value = $null }
-$p8Base64 = $null; $appKey = $null
+$p8Base64 = $null; $appKey = $null; $p12Base64 = $null; $p12Password = $null
 
 # ---------------------------------------------------------------------------------------------------------------
-Write-Step 5 "Kontrolle"
-$names = & $script:GhPath variable list --repo $Repo --json name --jq '.[].name'
-if ($LASTEXITCODE -ne 0) { Write-Warnung "Variablenliste nicht abrufbar (Exit-Code $LASTEXITCODE)." }
-$secretNames = & $script:GhPath secret list --repo $Repo --json name --jq '.[].name'
-if ($LASTEXITCODE -ne 0) { Write-Warnung "Secret-Liste nicht abrufbar (Exit-Code $LASTEXITCODE)." }
-$present = @($names) + @($secretNames)
+Write-Step 6 "Kontrolle"
+$vl = Invoke-GhQuiet @('variable', 'list', '--repo', $Repo, '--json', 'name', '--jq', '.[].name')
+if ($vl.ExitCode -ne 0) { Write-Warnung ("Variablenliste nicht abrufbar (Exit-Code " + $vl.ExitCode + ").") }
+$sl = Invoke-GhQuiet @('secret', 'list', '--env', $EnvName, '--repo', $Repo, '--json', 'name', '--jq', '.[].name')
+if ($sl.ExitCode -ne 0) { Write-Warnung ("Secret-Liste des Environments nicht abrufbar (Exit-Code " + $sl.ExitCode + ").") }
+$present = @($vl.Out -split "`n") + @($sl.Out -split "`n")
 $required = @('FRONTSTAGE_BUNDLE_ID', 'FRONTSTAGE_TEAM_ID', 'CLOUDKIT_CONTAINER_ID', 'APP_GROUP_ID', 'ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_P8_BASE64')
 $missingRequired = @($required | Where-Object { $present -notcontains $_ })
 

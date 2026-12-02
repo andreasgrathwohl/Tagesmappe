@@ -1,6 +1,5 @@
 name: Frontstage
 options:
-  bundleIdPrefix: com.example
   developmentLanguage: de
   deploymentTarget: { iOS: "26.0", macOS: "26.0" }
 settings:

@@ -12,6 +12,8 @@
 /Config/*-Info.plist
 # Lokale Kennungen für den Bau am Mac (docs/release/README.md), nie ins Repo
 /Config/Local.xcconfig
+# Zur Laufzeit von release.yml geschrieben (Secrets), nie ins Repo
+/Config/Release.secrets.xcconfig
 xcuserdata/
 DerivedData/
 .build/
