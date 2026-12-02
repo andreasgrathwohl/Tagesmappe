@@ -21,7 +21,7 @@ jobs:
       - name: Build macOS
         id: mac
         continue-on-error: true
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO MSAL_CLIENT_ID="${{ secrets.MSAL_CLIENT_ID }}" FEEDBACK_EMAIL="${{ secrets.FEEDBACK_EMAIL }}" FEEDBACK_URL="${{ secrets.FEEDBACK_URL }}" FEEDBACK_APP_KEY="${{ secrets.FEEDBACK_APP_KEY }}"
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO
       - name: Pick iPad simulator
         id: sim
         run: |
@@ -45,7 +45,7 @@ jobs:
         # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab. 2026-11-30: 14 min wegen der
         # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
         timeout-minutes: 14
-        run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO MSAL_CLIENT_ID="${{ secrets.MSAL_CLIENT_ID }}" FEEDBACK_EMAIL="${{ secrets.FEEDBACK_EMAIL }}" FEEDBACK_URL="${{ secrets.FEEDBACK_URL }}" FEEDBACK_APP_KEY="${{ secrets.FEEDBACK_APP_KEY }}"
+        run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPad simulator)
         # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
         if: success()
