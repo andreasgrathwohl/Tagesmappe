@@ -52,7 +52,7 @@ Prüfen: Elf Anfragen mit unterschiedlichen Adressen in `X-Forwarded-For` (über
 ## Betrieb mit Dockhand und Cloudflare Tunnel
 
 `deploy/docker-compose.yml` ist ein Stack für Dockhand, der das Image selbst baut und den Dienst ausschließlich
-über einen Cloudflare Tunnel (`teach.grathwohl.dev`) erreichbar macht. Es werden **keine Ports veröffentlicht**.
+über einen Cloudflare Tunnel (`frontstage.grathwohl.dev`, übergangsweise auch `teach.grathwohl.dev`) erreichbar macht. Es werden **keine Ports veröffentlicht**.
 Die Datei `docker-compose.yml` in diesem Ordner bleibt für lokalen Betrieb oder anderes Hosting.
 
 **Aufbau:** Zwei Container. `frontstage-service` hängt nur im internen Netz `edge` (`internal: true`, Teilnetz
@@ -78,9 +78,10 @@ liest der Dienst nicht. Die Begrenzung und die Anmeldesperre gelten damit je Bes
    - `ADMIN_PASSWORD_HASH`: Argon2-Hash des Verwaltungspassworts, erzeugt mit
      `uv run python -m frontstage_service.hash_password` im Ordner `server/`. **In einfache Anführungszeichen
      setzen** (`'$argon2id$…'`), weil der Hash aus `$`-Abschnitten besteht und Compose sie sonst ersetzt.
-3. Im Cloudflare-Dashboard den öffentlichen Hostnamen `teach.grathwohl.dev` dem Tunnel zuordnen; das Ziel
+3. Im Cloudflare-Dashboard den öffentlichen Hostnamen `frontstage.grathwohl.dev` dem Tunnel zuordnen (DNS: `CNAME`
+   `frontstage` → `<Tunnel-ID>.cfargotunnel.com`, Proxy an; der Tunnel nimmt jeden Hostnamen an, der auf ihn zeigt); das Ziel
    (Ingress) kommt aus dem Befehl, nicht aus dem Dashboard.
-4. Stack bereitstellen und `https://teach.grathwohl.dev/healthz` prüfen.
+4. Stack bereitstellen und `https://frontstage.grathwohl.dev/healthz` prüfen.
 
 `NOINDEX` ist im Stack auf `true`: Der Dienst sendet `X-Robots-Tag: noindex, nofollow` und liefert eine
 `robots.txt` mit `Disallow: /`. Zum Freigeben `NOINDEX: "false"` setzen.
