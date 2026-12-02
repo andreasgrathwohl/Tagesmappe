@@ -37,6 +37,13 @@ services:
       COOKIE_SECURE: "true"
       # Suchmaschinen aussperren (X-Robots-Tag und robots.txt); zum Öffnen auf "false" setzen
       NOINDEX: "true"
+      # Anbieterangaben für Impressum und Datenschutz (Q-44): als Variablen des Stacks setzen, nie im Repository.
+      # Solange Name, Anschrift oder E-Mail fehlen, zeigen beide Seiten Platzhalter und den Hinweis „Entwurf“.
+      # LEGAL_ADDRESS: Zeilen mit | trennen. LEGAL_PHONE ist freiwillig.
+      LEGAL_NAME: ${LEGAL_NAME:-}
+      LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+      LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+      LEGAL_PHONE: ${LEGAL_PHONE:-}
       APP_KEY: ${APP_KEY:?APP_KEY fehlt}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET fehlt}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?ADMIN_PASSWORD_HASH fehlt}

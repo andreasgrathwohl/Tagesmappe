@@ -68,6 +68,7 @@
   --step-small: clamp(0.9375rem, 0.92rem + 0.1vw, 1rem);
   --step-body: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   --step-lead: clamp(1.3125rem, 1.1rem + 0.9vw, 1.75rem);
+  --step-statement: clamp(1.5rem, 1.05rem + 1.5vw, 2.25rem);
   --step-head: clamp(2.125rem, 1.3rem + 2.7vw, 3.5rem);
   --step-display: clamp(2.75rem, 1rem + 4.6vw, 4.75rem);
   --margin: clamp(16px, 4vw, 32px);
@@ -562,7 +563,7 @@ figure {
 
 .hero .lead {
   margin-top: clamp(20px, 2.4vw, 32px);
-  max-width: 30ch;
+  max-width: 34ch;
 }
 
 .hero .fine {
@@ -1178,7 +1179,227 @@ figure {
   padding: 0 24px 22px;
 }
 
+/* ---------- Das Motiv groß: die Kapsel „Jetzt“ als Bühne hinter den Geräten ---------- */
+
+.hero,
+.st-test {
+  position: relative;
+  overflow: clip;
+}
+
+.hero__scene {
+  position: relative;
+}
+
+.hero__shape,
+.test__shape {
+  position: absolute;
+  border-radius: 999px;
+  background: var(--now);
+  pointer-events: none;
+}
+
+.hero__shape {
+  inset: 9% -60vw 5% 12%;
+}
+
+@media (min-width: 700px) {
+  .hero__shape {
+    inset: 7% -60vw 9% 17%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero__shape {
+    animation: shape-in 1.3s var(--ease) both;
+  }
+}
+
+@keyframes shape-in {
+  from {
+    transform: translateX(55%);
+  }
+}
+
+/* ---------- Was ist Frontstage: eine Aussage, drei Entlastungen ---------- */
+
+.statement {
+  max-width: 32em;
+  font-size: var(--step-statement);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.018em;
+}
+
+/* Die Kapsel der App steht mitten im Satz */
+.inline-now {
+  display: inline-block;
+  padding: 0 0.6em;
+  border-radius: 999px;
+  background: var(--now);
+  color: var(--now-ink);
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0;
+  vertical-align: 0.1em;
+}
+
+.gains {
+  display: grid;
+  gap: clamp(28px, 3vw, 44px);
+  margin: clamp(40px, 5vw, 72px) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mut);
+}
+
+.gains strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--fg);
+  font-size: var(--step-lead);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 760px) {
+  .gains {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1000px) {
+  .st-what .wrap {
+    grid-template-columns: 4fr 8fr;
+    align-items: start;
+  }
+}
+
+/* ---------- Drei Schritte: ein Balken aus drei Flächen, breiter je näher am Unterricht ---------- */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(22px, 2.6vw, 36px);
+  border-radius: clamp(24px, 3vw, 40px);
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+.steps li:nth-child(2) {
+  background: var(--stage);
+  color: var(--dark-ink);
+}
+
+.steps li:nth-child(3) {
+  background: var(--now);
+  color: var(--now-ink);
+}
+
+.steps__when {
+  margin-bottom: clamp(28px, 7vw, 120px);
+  font-size: var(--step-head);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.steps h3 {
+  font-size: var(--step-lead);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.steps h3 + p {
+  margin-top: 10px;
+  max-width: 30ch;
+}
+
+@media (min-width: 860px) {
+  .steps {
+    flex-direction: row;
+  }
+
+  .steps li {
+    flex: 3 1 0;
+  }
+
+  .steps li:nth-child(2) {
+    flex-grow: 4;
+  }
+
+  .steps li:nth-child(3) {
+    flex-grow: 5;
+  }
+}
+
+/* ---------- Einleitung des Schultags ---------- */
+
+.day-intro {
+  padding-block: clamp(88px, 11vw, 168px) clamp(48px, 6vw, 88px);
+}
+
+.day-intro .lead {
+  margin-top: 20px;
+  max-width: 36ch;
+  color: var(--mut);
+}
+
+/* Das Mac-Fenster steht auf einer getönten Fläche, damit es sich ohne Schatten vom Grund löst */
+.st-prep figure {
+  padding: clamp(16px, 4vw, 56px);
+  border-radius: clamp(24px, 4vw, 56px);
+  background: var(--tint);
+}
+
+@media (min-width: 1000px) {
+  .st-needs .wrap {
+    grid-template-columns: 5fr 7fr;
+    align-items: start;
+  }
+}
+
 /* ---------- Schluss ---------- */
+
+.test__shape {
+  inset: auto -30vw -110px 34%;
+  height: 200px;
+}
+
+.st-test {
+  padding-bottom: clamp(200px, 30vw, 260px);
+}
+
+.st-test .wrap {
+  position: relative;
+}
+
+.st-test .lead + p {
+  margin-top: 16px;
+  color: var(--mut);
+}
+
+@media (min-width: 1000px) {
+  .st-test {
+    padding-bottom: clamp(88px, 11vw, 168px);
+  }
+
+  .test__shape {
+    inset: 20% -30vw 20% 68%;
+    height: auto;
+  }
+}
 
 .st-test .wrap {
   justify-items: start;
@@ -1223,7 +1444,8 @@ figure {
 
 .foot-row nav {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 4px 28px;
 }
 
 .foot-row a {
@@ -1439,6 +1661,35 @@ figure {
 
 .legal li::marker {
   color: var(--accent);
+}
+
+.legal .legal-lead {
+  max-width: 34em;
+  margin-bottom: clamp(32px, 5vw, 56px);
+  font-size: var(--step-lead);
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+}
+
+/* „Kurz gesagt“: das Wichtigste vorab auf einer getönten Fläche */
+.legal-summary {
+  padding: clamp(22px, 4vw, 40px);
+  border-radius: clamp(24px, 3vw, 40px);
+  background: var(--tint);
+}
+
+.legal .legal-summary h2 {
+  margin-top: 0;
+}
+
+.legal .legal-stand {
+  margin-top: clamp(40px, 6vw, 64px);
+  color: var(--paper-muted);
+  font-size: var(--step-small);
+}
+
+.legal strong {
+  font-weight: 700;
 }
 
 .draft-note {

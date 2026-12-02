@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -20,6 +20,7 @@ from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
 from .db import connect, open_connection
+from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
 from .retention import purge_expired
@@ -137,8 +138,10 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         def redirect(page: str = page) -> RedirectResponse:
             return RedirectResponse(f"/{page}/", status_code=308)
 
-        def serve(page: str = page) -> FileResponse:
-            return FileResponse(settings.landing_dir / page / "index.html")
+        def serve(page: str = page) -> HTMLResponse:
+            # Anbieterangaben aus der Umgebung einsetzen (legal.py); die Datei selbst trägt nur Platzhalter.
+            source = (settings.landing_dir / page / "index.html").read_text(encoding="utf-8")
+            return HTMLResponse(render_legal_page(source, settings))
 
         app.add_api_route(f"/{page}", redirect, methods=["GET", "HEAD"], include_in_schema=False)
         app.add_api_route(f"/{page}/", serve, methods=["GET", "HEAD"], include_in_schema=False)
