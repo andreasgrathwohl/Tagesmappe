@@ -98,10 +98,36 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
 - Die App wird ausschließlich auf macOS gebaut – per CI (GitHub Actions, macOS-Runner) oder auf einem
   Mac. Auf dem Entwicklungsrechner (Windows) lässt sich nur das Kern-Paket mit Swift für Windows
   testen (`scripts/swift-test.ps1`); maßgeblich bleibt der CI-Lauf.
-- CI läuft nur bei Tags und auf manuellen Anstoß, nicht bei jedem Push (Runner kosten je Lauf).
+- CI läuft nie bei jedem Push (Runner kosten je Lauf): `ci.yml` (unsignierter Bau, App-Tests im Simulator) nur von
+  Hand, `release.yml` bei einem Tag `vX.Y.Z` oder von Hand.
 - Logik, die sich ohne Oberfläche prüfen lässt (Stundenplan-Auflösung, Identität, Import-Abgleich),
   liegt in einem eigenen Swift-Paket mit Tests, damit ein CI-Lauf möglichst viel belegt.
-- Verteilung an Testerinnen über TestFlight; dafür ist ein Apple-Entwicklerkonto nötig (RISK-4).
+- Verteilung an Testerinnen über TestFlight; dafür ist ein Apple-Entwicklerkonto nötig (RISK-4). Einrichtung von
+  Konto, Kennungen, App Store Connect und GitHub: `docs/release/README.md`.
+- **Kennungen** sind Build-Einstellungen in `project.yml` mit Platzhaltern als Vorgabe: `FRONTSTAGE_BUNDLE_ID` (App für
+  iPad und Mac – eine Kennung, ein Kauf für beide), daraus `<bundle>.widgets` (Widget-Erweiterung) und `<bundle>.tests`;
+  `FRONTSTAGE_TEAM_ID` → `DEVELOPMENT_TEAM`; `CLOUDKIT_CONTAINER_ID` (`iCloud.<bundle>`), `APP_GROUP_ID`
+  (`group.<bundle>`). Die Push-Umgebung im Entitlement (`FRONTSTAGE_APS_ENVIRONMENT`) bleibt `development`; beim
+  Export für App Store Connect setzt Xcode sie aus dem Verteilungsprofil auf `production`. Am Mac überschreibt eine
+  nicht versionierte `Config/Local.xcconfig` die Platzhalter (eingebunden über `Config/LocalOverrides.xcconfig` auf
+  Zielebene, `#include?`).
+- **Signieren und Hochladen** (`release.yml`, macOS-Runner): Werte prüfen, Version aus dem Tag (`MARKETING_VERSION`),
+  Build-Nummer aus der Laufnummer (`CURRENT_PROJECT_VERSION`), XcodeGen, Kerntests, dann je Plattform
+  `xcodebuild archive` (Release) und `xcodebuild -exportArchive` mit `Config/ExportOptions.plist`
+  (`app-store-connect`, `upload`; Team-ID zur Laufzeit per `plutil`). Signiert wird automatisch über einen
+  App-Store-Connect-API-Schlüssel (`-allowProvisioningUpdates`, `-authenticationKey*`): Xcode legt Profile an und
+  signiert den Export mit dem von Apple verwalteten Verteilungszertifikat; kein Zertifikat und kein Profil liegt im
+  Repo oder in Secrets. Die `.p8`-Datei entsteht nur im Temp-Ordner des Runners und wird am Ende gelöscht.
+  Nicht geheime Kennungen sind Repository-Variablen, Schlüssel und Dienstadressen Secrets; eingerichtet mit
+  `scripts/release-einrichten.ps1`.
+- **Pflichtangaben der Bündel:** App-Icon im Asset-Katalog `Frontstage/Resources/Assets.xcassets` (UI-1; iPad eine
+  Größe 1024 ohne Alpha plus eingefärbte Variante, Mac alle Größen; erzeugt mit `scripts/render-app-icon.py`);
+  Datenschutzmanifeste `PrivacyInfo.xcprivacy` für App und Widget-Erweiterung (UserDefaults CA92.1 und 1C8F.1; die
+  Rückmeldung als Kundensupport, Bilder und Diagnosedaten, nicht verknüpft, kein Tracking);
+  `ITSAppUsesNonExemptEncryption = NO` (nur Verschlüsselung des Systems); Mac-Kategorie Bildung.
+- CloudKit: TestFlight und App Store nutzen nur die Produktionsumgebung. Das Schema entsteht in der
+  Entwicklungsumgebung durch einen Debug-Bau mit echten Kennungen und wird vor jedem Build mit geänderten Modellen in
+  der CloudKit Console nach Production übertragen (nur erweiterbar, ADR-0002).
 - Texte der Oberfläche liegen von Anfang an in einer Übersetzungstabelle (deutsch als erste Sprache),
   damit weitere Sprachen ohne Umbau möglich sind (Q-10).
 
@@ -781,3 +807,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-11-30: daten changed — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Kurzbefehle über App Intents im App-Prozess und Schnappschuss in der App-Gruppe (ADR-0018); Mac-Menü und Menüleiste; Löschen mit Rückgängig
 - 2026-11-30: daten changed — Mac: Widget-Knöpfe als Links `frontstage://worktime…`, weil `LiveActivityIntent` unter macOS 26 fehlt (Apple-Doku `LiveActivityIntent`: iOS/iPadOS 17+)
 - 2026-12-01: anzeige changed — Präsentationen in der Anzeige (FR-6.4 bis FR-6.7, ADR-0019): Folien-Fassung über Graph mit eTag, Struktur aus der PPTX, Notiz-Anker an der Folie, Übernehmen als PowerPoint-Freihand, Sprechernotizen; daten changed — Ausnahme vom Schreibverbot in Material für das Übernehmen
+- 2026-12-02: plattform changed — Bauen und Verteilen: Kennungen als Build-Einstellungen, Release-Workflow zu TestFlight mit App-Store-Connect-API-Schlüssel, App-Icon, Datenschutzmanifeste, Exportkonformität; `ci.yml` nur noch von Hand
