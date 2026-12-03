@@ -971,6 +971,35 @@ auf den letzten Teil des Hochladens verloren, meldet die App einen Fehler, obwoh
 erneutes Übernehmen fügt die Freihand dann ein zweites Mal ein. Beides lässt sich in PowerPoint löschen; die
 Versionsgeschichte von OneDrive bleibt das Sicherheitsnetz.
 
+### RISK-15 — Dienstliche Daten auf privaten Geräten
+
+Stundenplan, Klassen, Leistungsnachweise, Tafel- und Kamerabilder sind dienstliche, teils personenbezogene Daten. Viele
+Länder verlangen für ihre Verarbeitung auf privaten Geräten eine Genehmigung der Schulleitung oder eine
+Dienstvereinbarung; iCloud ist ein US-Anbieter, Dienst-iPads stehen oft unter MDM. Für die Lehrkraft ist das der
+häufigste Einwand vor der Installation, und das Produkt sagt dazu bisher nichts. Umgang: ein Hilfeartikel
+„Datenschutz an der Schule“ mit Hinweis auf Genehmigung bzw. Dienstvereinbarung, OneDrive des Schulträgers als
+Datenort benennen, ein Muster-Infotext für die Schulleitung. Keine Rechtsberatung; die Lage je Land ist nicht geprüft
+(Q-10). Aus dem Review vom 2026-12-03.
+
+### RISK-16 — Datenformat nach dem ersten Production-Deploy nur noch erweiterbar
+
+Das CloudKit-Schema lässt sich nach dem Deploy in die Production-Umgebung nur noch erweitern, und das Format des
+Datenordners (ADR-0012) kennt bisher nur Version 1. Ohne Versionsplan für das SwiftData-Schema und ohne Regel, wie ein
+älteres Gerät Datensätze eines neueren liest und zurückschreibt, kann eine spätere Modelländerung Daten auf einem der
+beiden Wege verlieren oder den Start verhindern (heute endet ein nicht zu öffnender Datenspeicher in einem Absturz bei
+jedem Start). Umgang: vor dem ersten TestFlight-Lauf mit Production-Schema einen Versionsplan festlegen (ADR), nur
+additive optionale Felder, unbekannte Felder im Datenordner beim Zurückschreiben erhalten, ein Test „alte Version
+liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Aus dem Review vom 2026-12-03.
+
+### RISK-17 — Zuordnungen früherer Tage folgen dem heutigen Stundenplan
+
+Wie RISK-13, aber für Material und Notizen: Unterrichtsstunden werden aus dem einen aktiven Stundenplan berechnet; die
+gespeicherten Gültigkeitszeiträume des Stundenplans gehen in keine Berechnung ein. Ändert sich der Plan im Halbjahr,
+können Zuordnungen und Stiftnotizen vergangener Tage keiner berechneten Stunde mehr entsprechen. Befund aus dem Lesen
+des Codes, nicht am Gerät belegt. Umgang: vergangene Tage nach dem damals gültigen Plan rechnen oder betroffene
+Zuordnungen bei einer Planänderung ausdrücklich umschlüsseln; bis dahin bekannt und hinnehmbar, weil der Pilot im
+laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1005,6 +1034,9 @@ Versionsgeschichte von OneDrive bleibt das Sicherheitsnetz.
 - ~~Q-43~~: Unter welcher Domain und bei welchem Hoster laufen Rückmeldedienst und Startseite (FR-18, FR-19), und wer betreibt den Reverse-Proxy mit TLS? Bis zur Antwort: Platzhalter `frontstage.example.com`; die App bekommt die Adresse über `FEEDBACK_URL` aus einem CI-Secret. → answered 2026-11-16: `teach.grathwohl.dev` auf dem eigenen Server des Betreibers, als git-verwalteter Dockhand-Stack (Compose `server/deploy/docker-compose.yml`, Branch main), öffentlich nur über einen Cloudflare Tunnel (TLS bei Cloudflare, keine offenen Ports); `NOINDEX` bis Q-44. → changed 2026-12-02: Hauptadresse `frontstage.grathwohl.dev` (Wunsch von Andreas), `teach.grathwohl.dev` zeigt übergangsweise auf denselben Tunnel. → changed 2026-12-02: DNS-Eintrag `teach.grathwohl.dev` entfernt (Wunsch von Andreas); einzige Adresse ist `frontstage.grathwohl.dev`.
 - Q-44: Wie lauten Impressum und Datenschutzerklärung (FR-19.1) – Anbieter, Anschrift, Verantwortlicher, Hoster als Auftragsverarbeiter? Bis zur Antwort: als Platzhalter erkennbare Texte, vor dem ersten öffentlichen Aufruf von einem Menschen zu ersetzen. Stand 2026-12-02: Texte ausformuliert; offen bleiben (a) die Anbieterangaben, die Andreas als Variablen des Stacks setzt (`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`), und (b) seine Durchsicht der Texte – besonders der Aussagen zu Cloudflare (Data Privacy Framework), zum selbst betriebenen Server und zur Streitbeilegung.
 - Q-45: Reichen zwölf Monate Aufbewahrung für Rückmeldungen (FR-18.2), oder kürzer (z. B. sechs Monate nach „erledigt“)? Bis zur Antwort: zwölf Monate ab Eingang, einstellbar über `RETENTION_DAYS` (Vorgabe 365).
+- Q-50: Läuft der A/B-Rhythmus (FR-1.1) in den Ferien weiter, oder zählen nur Unterrichtswochen bzw. beginnt er nach den Ferien neu? Bis zur Antwort: kalendarisch durchgehend, korrigierbar über die Bezugswoche; ein Schalter „Ferienwochen zählen nicht“ wäre die naheliegende Erweiterung. Aus dem Review vom 2026-12-03.
+- Q-51: Ist die Arbeitszeit (FR-20) zahlungswürdiger als Klassenbildschirm, Timer und Arbeitsform – gehört sie in den Einmalkauf (FR-13)? Bis zur Antwort: kostenlos wie bisher; entschieden wird mit den Rückmeldungen aus dem Pilot. Aus dem Review vom 2026-12-03.
+- Q-52: Welche fünf bis zehn Lehrkräfte außerhalb des Entwicklers testen die erste TestFlight-Version, und an welchen Geräten (eigenes iPad mit Apple TV, Dienst-iPad unter MDM, Kabel)? Bis zur Antwort: kein Pilot, nur Eigentest. Aus dem Review vom 2026-12-03.
 
 ## Abnahmekriterien
 
@@ -1159,6 +1191,7 @@ Versionsgeschichte von OneDrive bleibt das Sicherheitsnetz.
 - 2026-12-02: Q-43 changed, RISK-12 changed — Startseite und Rückmeldedienst unter `frontstage.grathwohl.dev` (Wunsch von Andreas); `teach.grathwohl.dev` übergangsweise weiter erreichbar
 - 2026-12-02: FR-19, FR-19.1, AK-64, AK-65, Q-44 changed — Startseite erklärt sich selbst (was die App ist, drei Schritte, was man braucht) vor dem Schultag, Wunsch von Andreas: „Die Website muss selbst erklärend sein. Für nicht Techniker“; Rechtstexte auf aktuellem Stand, Anbieterangaben kommen aus der Umgebung des Dienstes statt aus dem öffentlichen Repository
 - 2026-12-02: Q-43 changed — `teach.grathwohl.dev` abgeschaltet (DNS-Eintrag entfernt, Wunsch von Andreas)
+- 2026-12-03: RISK-15, RISK-16, RISK-17 new; Q-50, Q-51, Q-52 new — aus dem Review mit fünf unabhängigen Gutachten (Produkt, Architektur, Code, Gestaltung, Datenschutz/Sicherheit), Beschlüsse in `docs/sessions/2026-12-03.md`
 
 ## Anhang A — Abdeckung
 
