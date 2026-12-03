@@ -22,6 +22,14 @@
 | Qualität | sofort und aktuell verfügbar (NFR-1), keine Nutzerdaten auf Servern des Produkts, nur ausdrücklich gesendete Rückmeldungen (NFR-2), jede Ablage (NFR-3), Zugangsdaten nur auf dem Gerät (NFR-4) |
 | Preis | Kern kostenlos, Klassenbildschirm, Tafel und Anpassung des Erscheinungsbilds per Einmalkauf, kein Abo (FR-13); Hilfe und Rückmeldung immer kostenlos |
 
+## Als Nächstes
+
+Laut Review vom 2026-12-03 ([Sitzungsnotiz](../docs/sessions/2026-12-03.md)) gilt ein Funktionsstopp bis zum ersten TestFlight-Lauf. Vorher kommt
+Teilplan 18 „Absichern vor TestFlight“: Versionsplan für das Datenformat (RISK-16), sichtbare Fehler statt Absturz oder
+leerer Ansicht, Weiterschieben über die Ferien, Härtung der Verwaltungsanmeldung, App-Tests im Release, Fensterfoto
+in Rückmeldungen nur auf Wunsch. Danach Geräteprüfung (Q-22, Q-33, Q-34, RISK-14) und ein Pilot mit fünf bis zehn
+Lehrkräften (Q-52).
+
 ## Später
 
 - Stundenplan aus Schulmanager Online (FR-2) und Vertretungen morgens (FR-2.2), kostenlos (FR-13.1) – abgeschaltet, bis die Zulässigkeit geklärt ist (ADR-0016)

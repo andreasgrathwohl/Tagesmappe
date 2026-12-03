@@ -12,6 +12,8 @@ Stand.
 > Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
 > Die Verteilung zu TestFlight ist vorbereitet (`docs/release/README.md`), der erste Lauf steht aus. Offen sind Prüfungen auf
 > echten Geräten, die Gestaltungsrunden und die Anbieterangaben in Impressum und Datenschutz (Q-44). Die Schulmanager-Anbindung ist abgeschaltet, bis ihre Zulässigkeit geklärt ist (ADR-0016). Unter `mockup/` liegen HTML-Mockups.
+> Ein Review mit fünf unabhängigen Gutachten (2026-12-03, `docs/sessions/2026-12-03.md`) setzt einen Funktionsstopp bis zum ersten
+> TestFlight-Lauf; vorher sichert Teilplan 18 Daten, Server und Release ab.
 > Der Name „Frontstage“ ist intern festgelegt, die Registerprüfung steht aus (Q-31). Das Repository
 > heißt weiter `Tagesmappe`.
 
