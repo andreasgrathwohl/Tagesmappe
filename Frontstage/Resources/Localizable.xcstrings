@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "dayView.loadFailed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Tag konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "dayView.loadFailed.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuch es gleich noch einmal. Bleibt es dabei, hilft die Rückmeldung."
+          }
+        }
+      }
+    },
     "solution.add" : {
       "localizations" : {
         "de" : {

@@ -200,6 +200,8 @@ struct PreparationView: View {
       Label(title, systemImage: "sun.max").foregroundStyle(.secondary)
     case .noLessons:
       Text("preparation.noLessons").foregroundStyle(.secondary)
+    case .loadFailed:
+      Text("dayView.loadFailed").foregroundStyle(.secondary)
     case .rows(let rows):
       ForEach(rows) { row in
         if case .lesson(let lesson) = row {

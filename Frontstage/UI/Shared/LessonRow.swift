@@ -45,5 +45,7 @@ enum DayContent: Hashable {
   /// Tag in einem unterrichtsfreien Zeitraum (Ferien, Feiertag).
   case nonTeachingDay(title: String)
   case noLessons
+  /// Der Tag ließ sich nicht aus dem Speicher lesen; nicht mit einem leeren Tag verwechseln (Review 2026-12-03).
+  case loadFailed
   case rows([DayRow])
 }

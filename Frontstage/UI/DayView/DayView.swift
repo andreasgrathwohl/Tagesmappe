@@ -332,6 +332,12 @@ struct DayView: View {
     switch state {
     case .noLessons:
       ContentUnavailableView("dayView.noLesson", systemImage: DayStatement.noLesson.symbolName)
+    case .loadFailed:
+      ContentUnavailableView {
+        Label("dayView.loadFailed", systemImage: "exclamationmark.triangle")
+      } description: {
+        Text("dayView.loadFailed.description")
+      }
     case .noTimetable:
       ContentUnavailableView {
         Label("dayView.empty.noTimetable", systemImage: "calendar.badge.plus")
