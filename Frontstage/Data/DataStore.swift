@@ -244,12 +244,16 @@ enum DataStoreError: Error, Equatable {
       changes: try scheduleChanges())
   }
 
+  /// Wie weit „in die nächste Stunde schieben“ voraussucht: ein Schuljahr plus Puffer, damit auch nach
+  /// den Sommerferien (sechs Wochen und mehr) ein Ziel gefunden wird (Review 2026-12-03).
+  static let nextLessonSearchDays = 370
+
   /// Nächste nicht ausgefallene Stunde derselben Klasse und desselben Fachs (Nutzerentscheidung 2026-11-13).
   func nextLesson(after key: LessonKey) throws -> LessonKey? {
     guard let timetable = try timetable() else { return nil }
     return TimetableCalculator.nextLesson(
       after: key, timetable: timetable, nonTeachingPeriods: try nonTeachingPeriods(),
-      changes: try scheduleChanges())
+      changes: try scheduleChanges(), maxDays: Self.nextLessonSearchDays)
   }
 
   // MARK: - Hilfen (auch für DataStore+Sources)

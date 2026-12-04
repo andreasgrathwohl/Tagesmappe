@@ -156,4 +156,18 @@ private let di8b = LessonKey(
     #expect(next?.date == thu19)
     #expect(next?.schoolClass == SchoolClass("8b"))
   }
+
+  @Test("Nächste Stunde findet auch nach sechs Wochen Sommerferien ein Ziel")
+  func nextLessonCrossesSummerHolidays() throws {
+    let store = try makeStore()
+    try seedFixtureB(store)
+    // Ferien ab dem Tag nach di8b, 42 Tage lang: Die Vorgabe des Kerns (28 Tage) fände nichts.
+    let start = di8b.date.adding(days: 1)
+    try store.addNonTeachingPeriod(
+      NonTeachingPeriod(from: start, to: start.adding(days: 41), title: "Sommerferien"))
+    let next = try store.nextLesson(after: di8b)
+    #expect(next != nil)
+    #expect(next.map { $0.date > start.adding(days: 41) } == true)
+    #expect(next?.schoolClass == SchoolClass("8b"))
+  }
 }

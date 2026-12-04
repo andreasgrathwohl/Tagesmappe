@@ -49,6 +49,15 @@ struct NextLessonTests {
     #expect(next(tue, changes: changes) == key(d(2026, 11, 24), "8b", "Englisch", 1))
   }
 
+  @Test("Über sechs Wochen Sommerferien nur mit langer Suche (DataStore übergibt 370 Tage)")
+  func nextLessonCrossesSummerHolidays() {
+    let summer = [
+      NonTeachingPeriod(from: d(2026, 11, 18), to: d(2026, 12, 29), title: "Sommerferien")
+    ]
+    #expect(next(tue, nonTeaching: summer, maxDays: 370) == key(d(2026, 12, 31), "8b", "Englisch", 1))
+    #expect(next(tue, nonTeaching: summer) == nil)
+  }
+
   @Test("Ferien werden übersprungen, Ausgangsschlüssel ohne Stunde funktioniert (AK-14)")
   func nextLessonSkipsHolidays() {
     let holidays = [
