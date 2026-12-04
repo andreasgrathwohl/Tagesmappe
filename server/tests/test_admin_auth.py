@@ -180,3 +180,46 @@ def test_login_page_disables_htmx_inline_style_and_eval(client):
     assert '"includeIndicatorStyles":false' in page.text
     assert '"allowEval":false' in page.text
     assert ".htmx-indicator" in client.get("/admin/static/admin.css").text
+
+
+def _count_verifications(monkeypatch) -> list[str]:
+    """Ersetzt die Passwortprüfung durch einen Zähler, der jede Prüfung als Fehlschlag meldet."""
+    calls: list[str] = []
+
+    def fake_verify(password_hash: str, password: str) -> bool:
+        calls.append(password)
+        return False
+
+    monkeypatch.setattr("frontstage_service.admin.routes_auth.verify_password", fake_verify)
+    return calls
+
+
+def test_login_attempt_counts_before_verification(client, monkeypatch):
+    """Gleichzeitige Anfragen dürfen nicht an der Sperre vorbei: gezählt wird vor der teuren Prüfung."""
+    limiter = client.app.state.login_limiter
+    seen_during_verification: list[int] = []
+
+    def fake_verify(password_hash: str, password: str) -> bool:
+        seen_during_verification.append(limiter.tracked_keys())
+        return False
+
+    monkeypatch.setattr("frontstage_service.admin.routes_auth.verify_password", fake_verify)
+    statuses = [do_login(client, "falsch").status_code for _ in range(6)]
+    assert seen_during_verification[0] == 1
+    assert statuses[-1] == 429
+    assert len(seen_during_verification) == 5
+
+
+def test_parallel_logins_are_capped(client, monkeypatch):
+    calls = _count_verifications(monkeypatch)
+    slots = client.app.state.login_slots
+    assert slots.acquire(blocking=False)
+    assert slots.acquire(blocking=False)
+    try:
+        r = do_login(client, "falsch")
+    finally:
+        slots.release()
+        slots.release()
+    assert r.status_code == 429
+    assert "Zu viele Versuche" in r.text
+    assert calls == []

@@ -5,6 +5,7 @@ import contextlib
 import logging
 import mimetypes
 import sqlite3
+import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -95,6 +96,8 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.limiter = SlidingWindowLimiter([(10, timedelta(minutes=1)), (30, timedelta(hours=1))], clock)
     # Anmeldung: 5 Fehlversuche je Adresse sperren 10 Minuten (AK-62)
     app.state.login_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
+    # Höchstens zwei Passwortprüfungen gleichzeitig (Speicher, siehe admin/routes_auth.py).
+    app.state.login_slots = threading.BoundedSemaphore(2)
     app.add_middleware(SecurityHeadersMiddleware, noindex=settings.noindex)
     # Sitzung der Verwaltung (Entscheidung 8); HttpOnly setzt Starlette immer
     app.add_middleware(
