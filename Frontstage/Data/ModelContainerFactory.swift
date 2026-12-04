@@ -18,6 +18,9 @@ enum ModelContainerFactory {
     ]
   }
 
+  /// Schema der aktuellen Version (ADR-0020); berechnet aus demselben Grund wie `modelTypes`.
+  static var schema: Schema { Schema(versionedSchema: FrontstageSchemaV1.self) }
+
   /// Liest den Schlüssel `FrontstageCloudKitContainer` aus der Info.plist; leer oder fehlend ergibt `nil`.
   static func cloudKitContainerIdentifier(bundle: Bundle = .main) -> String? {
     guard let value = bundle.object(forInfoDictionaryKey: "FrontstageCloudKitContainer") as? String,
@@ -28,17 +31,19 @@ enum ModelContainerFactory {
 
   /// Mit Spiegelung in die private CloudKit-Datenbank.
   static func makeCloudContainer(identifier: String) throws -> ModelContainer {
-    let schema = Schema(modelTypes)
+    let schema = Self.schema
     let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(identifier))
-    return try ModelContainer(for: schema, configurations: [configuration])
+    return try ModelContainer(
+      for: schema, migrationPlan: FrontstageMigrationPlan.self, configurations: [configuration])
   }
 
   /// Für Tests und Vorschauen: nur im Speicher, ohne Spiegelung.
   static func makeInMemoryContainer() throws -> ModelContainer {
-    let schema = Schema(modelTypes)
+    let schema = Self.schema
     let configuration = ModelConfiguration(
       schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-    return try ModelContainer(for: schema, configurations: [configuration])
+    return try ModelContainer(
+      for: schema, migrationPlan: FrontstageMigrationPlan.self, configurations: [configuration])
   }
 
   /// Unter Tests (Umgebungsvariable `XCTestConfigurationFilePath` gesetzt) oder ohne Container-Kennung:

@@ -80,6 +80,43 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<TimetableEntryRecord>()) == 0)
   }
 
+  @Test("Container öffnet mit Versionsplan, der Plan kennt genau eine Version")
+  func containerOpensWithMigrationPlan() throws {
+    _ = try ModelContainerFactory.makeInMemoryContainer()
+    #expect(FrontstageMigrationPlan.schemas.count == 1)
+  }
+
+  @Test("Bestehender Speicher ohne Version öffnet mit dem Versionsplan und behält seine Daten")
+  func unversionedStoreOpensWithMigrationPlan() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "frontstage-schema-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "legacy.store", directoryHint: .notDirectory)
+
+    // Alter Weg ohne Versionsplan; der Container lebt nur in diesem Bereich und wird danach freigegeben.
+    do {
+      let schema = Schema(ModelContainerFactory.modelTypes)
+      let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+      let legacy = try ModelContainer(for: schema, configurations: [configuration])
+      let context = ModelContext(legacy)
+      context.insert(SchoolYearRecord())
+      try context.save()
+    }
+
+    let reopened = try ModelContainerFactory.makeOneDriveContainer(url: url)
+    let context = ModelContext(reopened)
+    #expect(try context.fetchCount(FetchDescriptor<SchoolYearRecord>()) == 1)
+  }
+
+  @Test("Das versionierte Schema nennt alle Modelle der Fabrik")
+  func versionedSchemaListsAllModels() {
+    let versioned = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
+    let all = Set(ModelContainerFactory.modelTypes.map { ObjectIdentifier($0) })
+    #expect(versioned == all)
+    #expect(!versioned.isEmpty)
+  }
+
   @Test("Container-Kennung kommt aus der Info.plist, fehlt sie, gilt nil")
   func containerIdentifierFromBundle() {
     #expect(ModelContainerFactory.cloudKitContainerIdentifier(bundle: Bundle(for: BundleToken.self)) == nil)

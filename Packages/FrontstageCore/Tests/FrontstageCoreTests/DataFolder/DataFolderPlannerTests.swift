@@ -250,4 +250,19 @@ struct DataFolderPlannerTests {
     let back = try JSONDecoder().decode(SyncLedger.self, from: data)
     #expect(back == book)
   }
+
+  @Test("ADR-0020: ausgehende Hülle trägt die Zusatzfelder aus dem Buch")
+  func outgoingCarriesLedgerExtras() {
+    let extras = Data(#"{"colorHint":"petrol"}"#.utf8)
+    var book = ledger()
+    written(&book, id: id(1), hash: "h1")
+    book.entries[id(1)]?.extraPayloadFields = extras
+    let marked = DataFolderPlanner.markLocalChanges(
+      changed: [LocalRecordState(id: id(1), model: .materialLink, payloadHash: "h2")],
+      liveIDs: [id(1)], ledger: book, now: now)
+    #expect(marked.entries[id(1)]?.extraPayloadFields == extras)  // Markieren behält sie
+    let out = DataFolderPlanner.outgoing(ledger: marked, payloads: [id(1): linkPayload("Neu")], excluding: [], now: now)
+    #expect(out.count == 1)
+    #expect(out.first?.extraPayloadFields == extras)
+  }
 }

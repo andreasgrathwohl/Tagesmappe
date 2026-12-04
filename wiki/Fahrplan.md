@@ -25,11 +25,11 @@
 ## Als Nächstes
 
 Laut Review vom 2026-12-03 ([Sitzungsnotiz](../docs/sessions/2026-12-03.md)) gilt bis zum ersten TestFlight-Lauf ein
-Funktionsstopp. Teilplan 18 „Absichern vor TestFlight“ ist umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)).
-Offen sind noch:
+Funktionsstopp. Teilplan 18 „Absichern vor TestFlight“ und Teilplan 19 (Datenformat versioniert erweitern, ADR-0020)
+sind umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)). Offen sind noch:
 
-1. die Entscheidung über ADR-0020 (Datenformat versioniert erweitern) und danach Teilplan 19
-2. der erste Tag mit Prüfung am Gerät (Q-22, Q-33, Q-34, RISK-14)
+1. der erste Tag mit Prüfung am Gerät (Q-22, Q-33, Q-34, RISK-14)
+2. die Design-Runden
 3. ein Pilot mit fünf bis zehn Lehrkräften (Q-52)
 
 ## Später

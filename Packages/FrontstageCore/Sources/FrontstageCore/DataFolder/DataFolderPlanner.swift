@@ -59,10 +59,11 @@ public enum DataFolderPlanner {
           RecordEnvelope(
             id: id, model: entry.model, updatedAt: now, deviceID: ledger.deviceID, deleted: true, payload: nil))
       } else if let payload = payloads[id] {
+        // ADR-0020: gemerkte unbekannte Felder gehen wieder mit hinaus (Löschmarken tragen keine).
         result.append(
           RecordEnvelope(
             id: id, model: payload.model, updatedAt: now, deviceID: ledger.deviceID, deleted: false,
-            payload: payload))
+            payload: payload, extraPayloadFields: entry.extraPayloadFields))
       }
     }
     // Feste Reihenfolge: Eltern vor Kindern, dann nach Kennung.

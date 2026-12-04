@@ -107,7 +107,10 @@ struct RecordFormatTests {
     var text = String(decoding: data, as: UTF8.self)
     text = text.replacingOccurrences(of: "\"payload\" : {", with: "\"payload\" : {\n    \"futureField\" : 42,")
     #expect(text.contains("futureField"))
-    #expect(try DataFolderCoding.decode(Data(text.utf8)) == linkEnvelope())
+    var decoded = try DataFolderCoding.decode(Data(text.utf8))
+    #expect(decoded.extraPayloadFields != nil)  // ADR-0020: gemerkt, nicht verworfen
+    decoded.extraPayloadFields = nil
+    #expect(decoded == linkEnvelope())
   }
 
   @Test("Prüfsumme: gleicher Inhalt gleich, ein Zeichen anders → anders")
@@ -324,5 +327,113 @@ struct RecordFormatTests {
       {"createdAt":"2026-11-14T10:00:00Z","formatVersion":1,"libraryID":"00000000-0000-0000-0000-000000000001"}
       """.utf8)
     #expect(try DataFolderCoding.decodeMarker(json).libraryID == id(1))
+  }
+
+  // MARK: - ADR-0020: unbekannte Felder erhalten
+
+  /// Fügt in die kodierte Hülle unter `payload` zusätzliche Zeilen ein (wie ein neuerer Schreiber).
+  private func withExtraPayloadLines(_ envelope: RecordEnvelope, _ lines: String) throws -> Data {
+    let text = String(decoding: try DataFolderCoding.encode(envelope), as: UTF8.self)
+    let patched = text.replacingOccurrences(of: "\"payload\" : {", with: "\"payload\" : {\n" + lines)
+    #expect(patched != text)
+    return Data(patched.utf8)
+  }
+
+  /// `payload` der kodierten Hülle als Wörterbuch (nur zur Prüfung im Test).
+  private func payloadObject(_ data: Data) throws -> [String: Any] {
+    let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    return try #require(root["payload"] as? [String: Any])
+  }
+
+  @Test("ADR-0020: unbekanntes Feld überlebt Lesen, Ändern und Zurückschreiben")
+  func extraFieldsSurviveRoundTrip() throws {
+    let raw = try withExtraPayloadLines(linkEnvelope(), "    \"colorHint\" : \"petrol\",")
+    var decoded = try DataFolderCoding.decode(raw)
+    let extras = try #require(decoded.extraPayloadFields)
+    let extraObject = try #require(try JSONSerialization.jsonObject(with: extras) as? [String: Any])
+    #expect(extraObject.count == 1)
+    #expect(extraObject["colorHint"] as? String == "petrol")
+
+    var link = sampleLink
+    link.displayName = "Vokabeln neu"
+    decoded.payload = .materialLink(link)
+    let written = try DataFolderCoding.encode(decoded)
+    let payload = try payloadObject(written)
+    #expect(payload["colorHint"] as? String == "petrol")
+    #expect(payload["displayName"] as? String == "Vokabeln neu")
+    // Wieder gelesen: gleiche Hülle, Zusatzfeld weiter gemerkt.
+    #expect(try DataFolderCoding.decode(written) == decoded)
+  }
+
+  @Test("ADR-0020: bekannte Felder gewinnen gegen gleichnamige Zusatzfelder")
+  func knownFieldsWinOverExtras() throws {
+    var env = linkEnvelope()
+    env.extraPayloadFields = Data(#"{"colorHint":"petrol","displayName":"Fremd"}"#.utf8)
+    let written = try DataFolderCoding.encode(env)
+    let payload = try payloadObject(written)
+    #expect(payload["displayName"] as? String == "Vokabeln")
+    #expect(payload["colorHint"] as? String == "petrol")
+    let text = String(decoding: written, as: UTF8.self)
+    #expect(text.components(separatedBy: "\"displayName\"").count == 2)  // genau einmal
+  }
+
+  @Test("ADR-0020: Zahlen behalten ihre Form, Verschachteltes bleibt erhalten")
+  func extraValuesKeepTheirForm() throws {
+    let raw = try withExtraPayloadLines(
+      linkEnvelope(), #"    "futureCount" : 1, "futureRatio" : 1.5, "futureFlag" : true, "futureList" : [1, "a", null], "futureObject" : { "inner" : 2 },"#)
+    let decoded = try DataFolderCoding.decode(raw)
+    let text = String(decoding: try DataFolderCoding.encode(decoded), as: UTF8.self)
+    #expect(text.contains(#""futureCount" : 1,"#))
+    #expect(text.contains(#""futureRatio" : 1.5,"#))
+    #expect(text.contains(#""futureFlag" : true,"#))
+    let payload = try payloadObject(Data(text.utf8))
+    let list = try #require(payload["futureList"] as? [Any])
+    #expect(list.count == 3)
+    #expect((payload["futureObject"] as? [String: Any])?["inner"] as? Int == 2)
+  }
+
+  @Test("ADR-0020: Schlüssel mit null im Rohinhalt gelten nicht als unbekannt")
+  func nullValuedKeysAreNotExtras() throws {
+    let raw = try withExtraPayloadLines(linkEnvelope(), #"    "oneDriveItemID" : null, "futureGone" : null,"#)
+    #expect(try DataFolderCoding.decode(raw).extraPayloadFields == nil)
+  }
+
+  @Test("ADR-0020: unveränderte Hülle ohne Zusatzfelder, Rundlauf byte-gleich")
+  func noExtrasForCurrentFormat() throws {
+    let original = try DataFolderCoding.encode(linkEnvelope())
+    let decoded = try DataFolderCoding.decode(original)
+    #expect(decoded.extraPayloadFields == nil)
+    #expect(try DataFolderCoding.encode(decoded) == original)
+  }
+
+  @Test("ADR-0020: Buch-Eintrag ohne Zusatzfelder (älteres Buch) wird gelesen")
+  func ledgerWithoutExtrasDecodes() throws {
+    let json = #"{"model":"MaterialLink","payloadHash":"h1","updatedAt":0,"deviceID":"dev-A","deleted":false}"#
+    let entry = try JSONDecoder().decode(LedgerEntry.self, from: Data(json.utf8))
+    #expect(entry.extraPayloadFields == nil)
+    #expect(entry.payloadHash == "h1")
+  }
+
+  @Test("ADR-0020: Löschmarke verwirft Zusatzfelder im Buch und beim Schreiben")
+  func tombstoneDropsExtras() throws {
+    let extras = Data(#"{"colorHint":"petrol"}"#.utf8)
+    var book = SyncLedger(deviceID: "dev-A", appFolderID: "01APPROOT")
+    var live = linkEnvelope()
+    live.extraPayloadFields = extras
+    book.recordApplied(live, payloadHash: "h1")
+    #expect(book.entries[id(1)]?.extraPayloadFields == extras)
+
+    var dead = tombstone(id(1), at: 1_795_000_100)
+    dead.extraPayloadFields = extras
+    book.recordApplied(dead, payloadHash: nil)
+    #expect(book.entries[id(1)]?.extraPayloadFields == nil)
+
+    // Ausgehende Löschmarke trägt keine Zusatzfelder, auch wenn das Buch noch welche hätte.
+    book.entries[id(1)]?.extraPayloadFields = extras
+    book.entries[id(1)]?.dirtySince = Date(timeIntervalSince1970: 1)
+    let out = DataFolderPlanner.outgoing(ledger: book, payloads: [:], excluding: [], now: Date(timeIntervalSince1970: 2))
+    #expect(out.count == 1)
+    #expect(out.first?.deleted == true)
+    #expect(out.first?.extraPayloadFields == nil)
   }
 }
