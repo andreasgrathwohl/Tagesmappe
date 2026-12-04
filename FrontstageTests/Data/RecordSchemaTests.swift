@@ -80,6 +80,21 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<TimetableEntryRecord>()) == 0)
   }
 
+  @Test("Container öffnet mit Versionsplan, der Plan kennt genau eine Version")
+  func containerOpensWithMigrationPlan() throws {
+    let container = try ModelContainerFactory.makeInMemoryContainer()
+    _ = container
+    #expect(FrontstageMigrationPlan.schemas.count == 1)
+  }
+
+  @Test("Das versionierte Schema nennt alle Modelle der Fabrik")
+  func versionedSchemaListsAllModels() {
+    let versioned = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
+    let all = Set(ModelContainerFactory.modelTypes.map { ObjectIdentifier($0) })
+    #expect(versioned == all)
+    #expect(!versioned.isEmpty)
+  }
+
   @Test("Container-Kennung kommt aus der Info.plist, fehlt sie, gilt nil")
   func containerIdentifierFromBundle() {
     #expect(ModelContainerFactory.cloudKitContainerIdentifier(bundle: Bundle(for: BundleToken.self)) == nil)

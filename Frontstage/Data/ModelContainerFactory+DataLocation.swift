@@ -13,9 +13,10 @@ extension ModelContainerFactory {
   static func makeOneDriveContainer(url: URL = oneDriveStoreURL) throws -> ModelContainer {
     try FileManager.default.createDirectory(
       at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-    let schema = Schema(modelTypes)
+    let schema = Self.schema
     let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
-    return try ModelContainer(for: schema, configurations: [configuration])
+    return try ModelContainer(
+      for: schema, migrationPlan: FrontstageMigrationPlan.self, configurations: [configuration])
   }
 
   /// Unter Tests: im Speicher wie `makeDefault`; sonst je nach Datenort.
