@@ -53,7 +53,8 @@ struct ClassScreenContentView: View {
 
   @ViewBuilder private var untilLine: some View {
     if let end = display.endTime {
-      let text = String(format: "%02d:%02d", end.hour, end.minute)
+      // Systemformat statt fester 24-Stunden-Schreibweise (UI-15), wie die Uhr daneben.
+      let text = LessonTimeFormat.time(end, on: CalendarDay(now, calendar: .current))
       Text("classScreen.until \(text)").font(.title)
     }
   }

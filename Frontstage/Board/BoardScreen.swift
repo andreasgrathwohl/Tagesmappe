@@ -254,7 +254,7 @@ struct BoardScreen: View {
           session.goToPage(index)
         } label: {
           Text(verbatim: "\(index + 1)")
-            .frame(minWidth: 36, minHeight: 36)
+            .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .tint(isCurrent ? Color.accentColor : Color.secondary)

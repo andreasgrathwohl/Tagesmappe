@@ -30,4 +30,13 @@ import Testing
     #expect(text.contains("9:20"))
     #expect(!text.contains("08:35"))
   }
+
+  @Test("UI-15: einzelne Uhrzeit im Systemformat (Klassenbildschirm „bis …“)")
+  func singleTime() {
+    let end = TimeOfDay(hour: 14, minute: 5)
+    let german = LessonTimeFormat.time(end, on: .tue17, calendar: berlin, locale: Locale(identifier: "de_DE"))
+    let us = LessonTimeFormat.time(end, on: .tue17, calendar: berlin, locale: Locale(identifier: "en_US"))
+    #expect(german == "14:05")
+    #expect(us.contains("2:05"))
+  }
 }
