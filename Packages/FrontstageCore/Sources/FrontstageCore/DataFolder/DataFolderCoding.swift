@@ -53,7 +53,26 @@ public enum DataFolderCoding {
     guard version <= RecordEnvelope.currentFormatVersion else {
       throw DataFolderCodingError.unsupportedFormatVersion(version)
     }
-    return try decoder.decode(RecordEnvelope.self, from: data)
+    var envelope = try decoder.decode(RecordEnvelope.self, from: data)
+    envelope.extraPayloadFields = try unknownPayloadFields(raw: data, envelope: envelope)
+    return envelope
+  }
+
+  /// Nur der rohe `payload` als JSON-Objekt, ohne Bindung an ein Modell.
+  private struct RawPayloadProbe: Decodable { var payload: [String: LosslessJSONValue]? }
+
+  /// Felder im rohen `payload`, die nach Lesen und erneutem Kodieren des Inhalts fehlen (ADR-0020), als JSON-Objekt
+  /// mit sortierten Schlüsseln; `nil` bei keinen und bei Löschmarken. Schlüssel mit dem Wert `null` zählen nicht: Ein
+  /// bekanntes optionales Feld ohne Wert lässt der Inhalt beim Kodieren weg, und `null` trägt nichts, was verloren ginge.
+  public static func unknownPayloadFields(raw: Data, envelope: RecordEnvelope) throws -> Data? {
+    guard !envelope.deleted, let payload = envelope.payload else { return nil }
+    guard let rawPayload = try JSONDecoder().decode(RawPayloadProbe.self, from: raw).payload else { return nil }
+    let known = try JSONDecoder().decode([String: LosslessJSONValue].self, from: encodePayload(payload))
+    let unknown = rawPayload.filter { key, value in value != .null && known[key] == nil }
+    guard !unknown.isEmpty else { return nil }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return try encoder.encode(unknown)
   }
 
   /// `library.json`: gleiches Format wie die Datensätze (sortiert, eingerückt, ISO 8601 UTC mit Millisekunden).

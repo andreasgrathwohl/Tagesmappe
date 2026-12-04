@@ -11,9 +11,13 @@ public struct LedgerEntry: Codable, Hashable, Sendable {
   public var deleted: Bool
   /// Lokale Änderung, noch nicht geschrieben.
   public var dirtySince: Date?
+  /// Zuletzt gelesene oder geschriebene unbekannte Felder des Inhalts (`RecordEnvelope.extraPayloadFields`);
+  /// gehen mit der nächsten ausgehenden Hülle wieder hinaus (ADR-0020). Fehlt in älteren Büchern → `nil`.
+  public var extraPayloadFields: Data?
 
   public init(
-    model: SyncModel, payloadHash: String?, updatedAt: Date, deviceID: String, deleted: Bool, dirtySince: Date?
+    model: SyncModel, payloadHash: String?, updatedAt: Date, deviceID: String, deleted: Bool, dirtySince: Date?,
+    extraPayloadFields: Data? = nil
   ) {
     self.model = model
     self.payloadHash = payloadHash
@@ -21,6 +25,7 @@ public struct LedgerEntry: Codable, Hashable, Sendable {
     self.deviceID = deviceID
     self.deleted = deleted
     self.dirtySince = dirtySince
+    self.extraPayloadFields = extraPayloadFields
   }
 }
 
@@ -56,7 +61,8 @@ public struct SyncLedger: Codable, Equatable, Sendable {
   public mutating func recordApplied(_ envelope: RecordEnvelope, payloadHash: String?) {
     entries[envelope.id] = LedgerEntry(
       model: envelope.model, payloadHash: envelope.deleted ? nil : payloadHash, updatedAt: envelope.updatedAt,
-      deviceID: envelope.deviceID, deleted: envelope.deleted, dirtySince: nil)
+      deviceID: envelope.deviceID, deleted: envelope.deleted, dirtySince: nil,
+      extraPayloadFields: envelope.deleted ? nil : envelope.extraPayloadFields)
   }
 
   /// Eine Datei gelesen, aber nicht übernommen (z. B. unterlegen): eTag merken, damit sie nicht erneut gelesen wird.

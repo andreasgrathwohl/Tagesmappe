@@ -12,9 +12,14 @@ public struct RecordEnvelope: Codable, Hashable, Sendable {
   public var deleted: Bool
   /// `nil` genau dann, wenn `deleted`.
   public var payload: RecordPayload?
+  /// Felder im `payload`, die diese Version nicht kennt (ein neuerer Schreiber hat sie angelegt), als JSON-Objekt.
+  /// Sie werden beim Schreiben wieder in `payload` gemischt, damit ein älteres Gerät nichts verliert (ADR-0020).
+  /// Nicht in `CodingKeys`: `DataFolderCoding.decode` setzt sie nach dem Lesen; `nil` = keine.
+  public var extraPayloadFields: Data?
 
   public init(
-    id: UUID, model: SyncModel, updatedAt: Date, deviceID: String, deleted: Bool, payload: RecordPayload?
+    id: UUID, model: SyncModel, updatedAt: Date, deviceID: String, deleted: Bool, payload: RecordPayload?,
+    extraPayloadFields: Data? = nil
   ) {
     self.formatVersion = Self.currentFormatVersion
     self.id = id
@@ -23,6 +28,7 @@ public struct RecordEnvelope: Codable, Hashable, Sendable {
     self.deviceID = deviceID
     self.deleted = deleted
     self.payload = payload
+    self.extraPayloadFields = extraPayloadFields
   }
 
   /// „Zuletzt geschrieben gilt“: späteres `updatedAt`; bei Gleichstand die größere Geräte-Kennung.
@@ -50,6 +56,7 @@ public struct RecordEnvelope: Codable, Hashable, Sendable {
       // Erst das Modell, dann der dazu passende Inhalt.
       payload = try RecordPayload(model: model, from: try container.superDecoder(forKey: .payload))
     }
+    extraPayloadFields = nil
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -63,6 +70,21 @@ public struct RecordEnvelope: Codable, Hashable, Sendable {
     if deleted { return }
     guard let payload else { throw DataFolderCodingError.payloadMissing }
     guard payload.model == model else { throw DataFolderCodingError.modelMismatch }
-    try container.encode(payload, forKey: .payload)
+    guard let extraPayloadFields else {
+      // Ohne Zusatzfelder genau der bisherige Weg – das Dateiformat bleibt byte-gleich.
+      try container.encode(payload, forKey: .payload)
+      return
+    }
+    let extras = try JSONDecoder().decode([String: LosslessJSONValue].self, from: extraPayloadFields)
+    // Bekannte Felder gewinnen: nur Schlüssel ergänzen, die der Inhalt selbst nicht schreibt.
+    let known = try JSONDecoder().decode([String: LosslessJSONValue].self, from: DataFolderCoding.encodePayload(payload))
+    // Swift-Hinweis: `superEncoder(forKey:)` liefert einen eigenen Encoder für den Wert unter `payload`. Der Inhalt
+    // kodiert sich hinein; ein zweiter `container(keyedBy:)` auf demselben Encoder setzt dasselbe JSON-Objekt fort.
+    let payloadEncoder = container.superEncoder(forKey: .payload)
+    try payload.encode(to: payloadEncoder)
+    var extraContainer = payloadEncoder.container(keyedBy: AnyCodingKey.self)
+    for (key, value) in extras where known[key] == nil {
+      try extraContainer.encode(value, forKey: AnyCodingKey(key))
+    }
   }
 }
