@@ -240,10 +240,11 @@ import Testing
   func moveToNextLessonWithoutNextLessonKeepsLink() throws {
     let store = try makeStore()
     try store.addEntry(fixtureB.entries[0])  // nur Di 8b
-    // Alle Dienstage vom 18.11. bis 15.12. unterrichtsfrei (17.11. bleibt Unterricht).
+    // Ab dem 18.11. unterrichtsfrei bis über die Suchweite hinaus (`DataStore.nextLessonSearchDays`, 370 Tage);
+    // der 17.11. bleibt Unterricht.
     try store.addNonTeachingPeriod(
       NonTeachingPeriod(
-        from: CalendarDay(year: 2026, month: 11, day: 18), to: CalendarDay(year: 2026, month: 12, day: 15),
+        from: CalendarDay(year: 2026, month: 11, day: 18), to: CalendarDay(year: 2027, month: 12, day: 31),
         title: "Pause"))
     let di8b = try #require(try store.lessons(on: tue17).first).key
     let link = try store.assign(reference("Vokabeln.pdf"), to: di8b)
