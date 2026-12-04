@@ -1,6 +1,6 @@
 name: CI
 # Nur von Hand (workflow_dispatch). Tags `v*` gehen an release.yml (Bauen, Signieren, Hochladen), damit ein Tag nicht
-# zwei macOS-Läufe kostet; die Kerntests laufen dort mit. Dieser Lauf baut unsigniert (CODE_SIGNING_ALLOWED=NO) mit
+# zwei macOS-Läufe kostet; Kern- und App-Tests laufen dort mit. Dieser Lauf baut unsigniert (CODE_SIGNING_ALLOWED=NO) mit
 # den Platzhalter-Kennungen aus project.yml.
 on:
   workflow_dispatch:
@@ -12,9 +12,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
-      - run: brew install xcodegen
+      - name: XcodeGen (Version festgeschrieben)
+        # Feste Version mit Prüfsumme statt `brew install` (Review 2026-12-03): sonst baut der signierte Lauf mit
+        # dem, was gerade neu ist. Neue Version: XCODEGEN_VERSION und XCODEGEN_SHA256 gemeinsam ändern.
         env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
+          XCODEGEN_VERSION: "2.49.0"
+          XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip"             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen generate
       - name: Core tests
         run: swift test --package-path Packages/FrontstageCore

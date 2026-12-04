@@ -35,7 +35,8 @@ settings:
     APP_GROUP_ID: group.com.example.frontstage
 packages:
   FrontstageCore: { path: Packages/FrontstageCore }
-  MSAL: { url: https://github.com/AzureAD/microsoft-authentication-library-for-objc, majorVersion: 2.0.0 }
+  # Feste Version (Review 2026-12-03): Package.resolved liegt im erzeugten, nicht versionierten Projekt.
+  MSAL: { url: https://github.com/AzureAD/microsoft-authentication-library-for-objc, exactVersion: 2.19.2 }
 targets:
   Frontstage-iOS:
     type: application

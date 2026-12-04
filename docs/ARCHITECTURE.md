@@ -113,7 +113,8 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   Zielebene, `#include?`).
 - **Signieren und Hochladen** (`release.yml`, macOS-Runner): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
   beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
-  eindeutig auch bei Wiederholung), XcodeGen, Kerntests, dann je Plattform
+  eindeutig auch bei Wiederholung), XcodeGen (Version und Prüfsumme festgeschrieben), Kerntests, App-Tests im
+  iPad-Simulator (seit dem Review 2026-12-03; vorher nur in `ci.yml`), dann je Plattform
   `xcodebuild archive` (Release) und `xcodebuild -exportArchive` mit `Config/ExportOptions.plist`
   (`app-store-connect`, `upload`; Team-ID zur Laufzeit per `plutil`). Signiert wird automatisch über einen
   App-Store-Connect-API-Schlüssel (`-allowProvisioningUpdates`, `-authenticationKey*`): Xcode legt Profile an und
