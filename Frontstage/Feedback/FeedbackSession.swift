@@ -66,12 +66,13 @@ struct FeedbackSession: Identifiable {
 @MainActor
 enum FeedbackStarter {
   /// Reihenfolge fest: zuerst `context.capture()`, dann Entwurf laden oder anlegen, dann Modell. Die Aufnahme
-  /// muss entstehen, bevor das Blatt sichtbar ist, sonst zeigt sie das Blatt selbst.
+  /// muss entstehen, bevor das Blatt sichtbar ist, sonst zeigt sie das Blatt selbst. Beigelegt wird sie erst
+  /// auf Tipp (FR-17.4).
   static func start(kind: FeedbackKind, topic: HelpTopic?, context: FeedbackContext) -> FeedbackSession {
     let image = context.capture()
     let draft = context.store.load() ?? FeedbackDraft(kind: kind, topic: topic)
     let model = FeedbackModel(draft: draft, context: context)
-    if let image { model.addCapturedWindow(image) }
+    if let image { model.offerWindowCapture(image) }
     return FeedbackSession(id: model.draft.id, model: model)
   }
 }

@@ -105,12 +105,53 @@ jobs:
         with:
           persist-credentials: false
       - run: xcodebuild -version && swift --version
-      - run: brew install xcodegen
+      - name: XcodeGen (Version festgeschrieben)
+        # Feste Version mit Prüfsumme statt `brew install` (Review 2026-12-03): sonst baut der signierte Lauf mit
+        # dem, was gerade neu ist. Neue Version: XCODEGEN_VERSION und XCODEGEN_SHA256 gemeinsam ändern.
         env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
+          XCODEGEN_VERSION: "2.49.0"
+          XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip"             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen generate
       - name: Core tests
         run: swift test --package-path Packages/FrontstageCore
+      # App-Tests vor dem Signieren (Review 2026-12-03): ein Tag ist ohnehin ein macOS-Lauf, die Mehrkosten liegen
+      # bei wenigen Minuten, und ein ungetesteter signierter Build ist teurer. Schritte wie in ci.yml.
+      - name: Pick iPad simulator
+        id: sim
+        run: |
+          # Nur major.minor des SDK; Laufzeit-Schlüssel enden auf iOS-26-0 oder iOS-26-0-1 (Patch-Laufzeit)
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1-2 | tr . -)
+          echo "iPhoneSimulator SDK: $SDK"
+          DEVICES=$(xcrun simctl list devices available --json)
+          PICK=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | to_entries[] | select(.key | test("iOS-" + $sdk + "(-[0-9]+)*$")) | .key as $rt | .value[] | select(.name | startswith("iPad")) | "\(.udid) \($rt) \(.name)"][0] // empty')
+          if [ -z "$PICK" ]; then
+            # Rückfall: neueste iOS-Laufzeit mit iPad, Versionen numerisch sortiert
+            PICK=$(echo "$DEVICES" | jq -r '[.devices | to_entries[] | select(.key | test("\\.iOS-[0-9-]+$")) | .key as $rt | ($rt | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $ver | .value[] | select(.name | startswith("iPad")) | {ver: $ver, line: "\(.udid) \($rt) \(.name)"}] | sort_by(.ver) | reverse | .[0].line // empty')
+            if [ -n "$PICK" ]; then echo "Rückfall: keine Laufzeit für iOS-$SDK, nehme neueste verfügbare iOS-Laufzeit."; fi
+          fi
+          if [ -z "$PICK" ]; then echo "Kein iPad-Simulator gefunden (SDK iOS-$SDK)."; xcrun simctl list devices available; exit 1; fi
+          UDID=${PICK%% *}
+          echo "Gewählt: $PICK"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: App tests (iPad simulator)
+        # Limit wie in ci.yml (Bau für den Simulator plus Tests); darunter bleibt Zeit für den Upload des xcresult.
+        timeout-minutes: 14
+        run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
+      - name: Testergebnis hochladen
+        # Erste Diagnosequelle bei roten App-Tests (CLAUDE.md). Vor den Secrets: im Arbeitsverzeichnis liegt noch nichts
+        # Geheimes.
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: TestResults
+          path: TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 3
       - name: API-Schlüssel, Exportoptionen, Build-Secrets
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

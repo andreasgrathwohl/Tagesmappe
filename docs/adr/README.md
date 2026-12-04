@@ -48,3 +48,7 @@ lesen einen Schnappschuss aus der App-Gruppe) ist `two-way` und `accepted`; Ents
 Ergänzt 2026-12-01: ADR-0019 (Präsentationen über die Folien-Fassung von OneDrive anzeigen, Striche als PowerPoint-Freihand
 zurückschreiben, `Amends: ADR-0003, ADR-0011`) ist `one-way` und `accepted`; Entscheidung von Andreas („beides“) und
 delegiert. Die Freigabe oben gilt fort.
+
+Ergänzt 2026-12-04: ADR-0020 (Datenformat versioniert und nur additiv erweitern, `Amends: ADR-0002, ADR-0012`) ist
+`one-way` und **`proposed`**: Empfehlung aus dem Review vom 2026-12-03, von Andreas zu entscheiden (One-way-Entscheidungen
+werden seit 2026-12-04 nicht mehr delegiert). Bis zur Annahme gilt die Freigabe oben nicht mehr uneingeschränkt.

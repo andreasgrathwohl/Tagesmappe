@@ -59,6 +59,15 @@ class SlidingWindowLimiter:
                 self._record(key, now)
             return wait
 
+    def forget_latest(self, key: str) -> None:
+        """Nimmt den jüngsten Treffer zurück (z. B. eine erfolgreiche Anmeldung, die vorab gezählt wurde)."""
+        with self._lock:
+            hits = self._hits.get(key)
+            if hits:
+                hits.pop()
+                if not hits:
+                    self._hits.pop(key, None)
+
     def sweep(self) -> None:
         """Entfernt Schlüssel ohne Treffer im längsten Fenster (sonst wächst der Speicher je Adresse)."""
         with self._lock:

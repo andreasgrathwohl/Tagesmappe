@@ -52,7 +52,7 @@ import Testing
   let settings = DataLocationSettings(defaults: defaults)
   let ledger = LedgerStore(
     fileURL: FileManager.default.temporaryDirectory.appending(path: "ledger-\(UUID().uuidString).json"))
-  let controller = DataLocationController(
+  let controller = try! DataLocationController(
     settings: settings, account: account,
     makeContainer: { _ in try ModelContainerFactory.makeInMemoryContainer() },
     makeRemote: { remote }, ledgerStore: ledger, deviceID: name,
@@ -68,6 +68,18 @@ import Testing
   private func seed(_ device: Device, material: String = "Vokabeln.pdf") throws {
     for entry in fixtureB.entries { try device.controller.store.addEntry(entry) }
     try device.controller.store.assign(reference(material), to: di8b)
+  }
+
+  @Test("Datenspeicher nicht zu öffnen: Fehler statt Absturz (Review 2026-12-03)")
+  func initThrowsWhenContainerCannotOpen() {
+    struct OpenFailed: Error {}
+    let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+    #expect(throws: OpenFailed.self) {
+      _ = try DataLocationController(
+        settings: DataLocationSettings(defaults: defaults), account: FakeDataLocationAccount(),
+        makeContainer: { _ in throw OpenFailed() },
+        makeRemote: { InMemoryRemoteDataFolder() }, removeOneDriveStore: {})
+    }
   }
 
   @Test("FR-14: Wechsel auf OneDrive nimmt alle Daten mit und schreibt sie in den Datenordner")

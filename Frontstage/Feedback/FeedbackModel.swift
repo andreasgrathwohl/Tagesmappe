@@ -73,6 +73,29 @@ enum FeedbackUploadState: Equatable {
   // MARK: Bilder
 
   /// Vorn, wenn der Entwurf noch kein Bild hat, sonst hinten; über der Grenze verworfen.
+  /// Aufnahme des Fensters, die beim Start angeboten, aber noch nicht beigelegt ist (FR-17.4). Bewusst nicht
+  /// im Entwurf gespeichert: Die Lehrkraft kann nicht für Daten Dritter auf dem Bild einwilligen, darum geht
+  /// das Bild erst auf ihren Tipp in die Rückmeldung (Review 2026-12-03, RISK-11).
+  private(set) var pendingWindowCapture: CGImage?
+
+  /// Bietet die Aufnahme an; ohne freien Platz entfällt das Angebot.
+  func offerWindowCapture(_ image: CGImage) {
+    guard remainingSlots > 0 else { return }
+    pendingWindowCapture = image
+  }
+
+  /// „Beilegen“: die angebotene Aufnahme als Bild übernehmen.
+  func attachPendingCapture() {
+    guard let image = pendingWindowCapture else { return }
+    pendingWindowCapture = nil
+    addCapturedWindow(image)
+  }
+
+  /// „Nicht beilegen“.
+  func discardPendingCapture() {
+    pendingWindowCapture = nil
+  }
+
   func addCapturedWindow(_ image: CGImage) {
     guard remainingSlots > 0, let jpeg = FeedbackImageEncoder.preparedJPEG(from: image) else { return }
     let size = FeedbackAttachmentPolicy.scaledSize(width: image.width, height: image.height)

@@ -113,7 +113,8 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   Zielebene, `#include?`).
 - **Signieren und Hochladen** (`release.yml`, macOS-Runner): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
   beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
-  eindeutig auch bei Wiederholung), XcodeGen, Kerntests, dann je Plattform
+  eindeutig auch bei Wiederholung), XcodeGen (Version und Prüfsumme festgeschrieben), Kerntests, App-Tests im
+  iPad-Simulator (seit dem Review 2026-12-03; vorher nur in `ci.yml`), dann je Plattform
   `xcodebuild archive` (Release) und `xcodebuild -exportArchive` mit `Config/ExportOptions.plist`
   (`app-store-connect`, `upload`; Team-ID zur Laufzeit per `plutil`). Signiert wird automatisch über einen
   App-Store-Connect-API-Schlüssel (`-allowProvisioningUpdates`, `-authenticationKey*`): Xcode legt Profile an und
@@ -178,7 +179,8 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   aus einem Secret). Betreff, Text und Geräteangaben stellt der Kern zusammen; die Geräteangaben lesen nur
   Version, System, Modellkennung, Art des Datenorts, Erscheinungsbild und Kaufstand – nie den Gerätenamen.
 - Bildschirmfotos: Beim Start einer Rückmeldung nimmt die App das Fenster der Hauptszene auf (nie die Szene des
-  Zweitbildschirms), nachdem ein offenes Hilfeblatt geschlossen ist. Bilder werden beim Hinzufügen auf höchstens
+  Zweitbildschirms), nachdem ein offenes Hilfeblatt geschlossen ist, und bietet es an; beigelegt wird es erst auf
+  Tipp (FR-17.4, `FeedbackModel.pendingWindowCapture`, nicht im Entwurf gespeichert). Bilder werden beim Hinzufügen auf höchstens
   2048 Pixel Kantenlänge verkleinert. Gezeichnet wird mit PencilKit (`PKDrawing`): am iPad in `PKCanvasView` mit
   `PKToolPicker` wie auf der Tafel, am Mac – wo es `PKCanvasView` nicht gibt – mit einer eigenen Zeichenfläche,
   die Ziehbewegungen zu `PKStroke` macht. Schwärzen sind deckende Rechtecke über der Zeichnung, nicht

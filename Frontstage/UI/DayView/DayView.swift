@@ -210,7 +210,8 @@ struct DayView: View {
   /// Die Stunden des Tages (UI-3, UI-4); darunter nur „Material ohne Stunde“, wenn es welches gibt (UI-13).
   private var list: some View {
     List(selection: $model.selection) {
-      if case .rows = model.content {
+      // Kein Tipp im laufenden Unterricht: er verschöbe die Liste um eine Zeile (UI-14).
+      if case .rows = model.content, model.runningLessonKey == nil {
         TipView(DaySelectionTip())
           .selectionDisabled()
           .listRowSeparator(.hidden)
@@ -332,6 +333,12 @@ struct DayView: View {
     switch state {
     case .noLessons:
       ContentUnavailableView("dayView.noLesson", systemImage: DayStatement.noLesson.symbolName)
+    case .loadFailed:
+      ContentUnavailableView {
+        Label("dayView.loadFailed", systemImage: "exclamationmark.triangle")
+      } description: {
+        Text("dayView.loadFailed.description")
+      }
     case .noTimetable:
       ContentUnavailableView {
         Label("dayView.empty.noTimetable", systemImage: "calendar.badge.plus")

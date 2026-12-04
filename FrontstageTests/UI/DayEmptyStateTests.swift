@@ -50,4 +50,11 @@ import Testing
         content: .rows([.noLesson(period: 1, time: nil)]), sourceKind: .schulmanager, fetchedAt: nil,
         lastError: .offline) == nil)
   }
+
+  @Test("Ein Ladefehler ist kein leerer Tag (Review 2026-12-03)")
+  func loadFailureIsNotShownAsEmptyDay() {
+    let state = DayEmptyState.make(
+      content: .loadFailed, sourceKind: .manual, fetchedAt: nil, lastError: nil)
+    #expect(state == .loadFailed)
+  }
 }

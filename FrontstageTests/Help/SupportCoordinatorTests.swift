@@ -36,7 +36,9 @@ import Testing
     coordinator.startFeedback()
     #expect(log.captures == 1)
     let session = coordinator.feedbackSession
-    #expect(session?.model.draft.attachments.map(\.origin) == [.windowCapture])
+    // FR-17.4: angeboten, nicht beigelegt
+    #expect(session?.model.pendingWindowCapture != nil)
+    #expect(session?.model.draft.attachments.isEmpty == true)
     #expect(session?.model.draft.kind == .issue)
   }
 

@@ -63,3 +63,13 @@ def test_sweep_drops_idle_keys_only():
     limiter.sweep()
     assert limiter.tracked_keys() == 1
     assert limiter.check("active") is None
+
+
+def test_limiter_forget_latest_frees_one_slot():
+    limiter = SlidingWindowLimiter([(2, timedelta(minutes=1))], Clock())
+    assert limiter.check("a") is None
+    assert limiter.check("a") is None
+    limiter.forget_latest("a")
+    assert limiter.check("a") is None
+    assert limiter.check("a") is not None
+    limiter.forget_latest("unbekannt")  # ohne Treffer: nichts passiert

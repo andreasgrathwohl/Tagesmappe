@@ -136,7 +136,7 @@ import OSLog
 
   /// Zeilenbau eines Tages – gemeinsam für Tagesansicht und Vorbereiten-Woche (kein doppelter Bau).
   /// Liest dabei die Verfügbarkeit des Materials (`storage.refreshAvailability`). Bei einem Datenfehler:
-  /// `.noLessons` und keine Zuordnungen ohne Stunde.
+  /// `.loadFailed` und keine Zuordnungen ohne Stunde.
   static func content(
     for day: CalendarDay, store: any PreparationStore, storage: any MaterialStorage
   ) -> (content: DayContent, orphans: [MaterialLinkItem]) {
@@ -193,7 +193,7 @@ import OSLog
       return (.rows(rows), orphans)
     } catch {
       logger.error("Tag laden gescheitert: \(String(describing: error), privacy: .public)")
-      return (.noLessons, [])
+      return (.loadFailed, [])
     }
   }
 

@@ -14,6 +14,16 @@ enum LessonTimeFormat {
     return style.format(start..<end)
   }
 
+  /// Eine Uhrzeit, z. B. „14:05“ bzw. „2:05 PM“ (Systemformat des Gebietsschemas).
+  static func time(
+    _ time: TimeOfDay, on day: CalendarDay, calendar: Calendar = .current, locale: Locale = .current
+  ) -> String {
+    let (date, _) = dates(time...time, on: day, calendar: calendar)
+    let format = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar,
+                                  timeZone: calendar.timeZone)
+    return date.formatted(format)
+  }
+
   /// Für VoiceOver: „08:35 bis 09:20“.
   static func accessibilityRange(
     _ time: ClosedRange<TimeOfDay>, on day: CalendarDay, calendar: Calendar = .current,

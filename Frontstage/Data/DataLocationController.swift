@@ -69,7 +69,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     removeOneDriveStore: @escaping @MainActor () throws -> Void = {
       try ModelContainerFactory.removeOneDriveStore()
     }
-  ) {
+  ) throws {
     self.settings = settings
     self.account = account
     self.makeContainer = makeContainer
@@ -79,12 +79,8 @@ extension MicrosoftAccount: DataLocationAccount {}
     self.deviceID = deviceID
 
     let initialLocation = settings.location
-    let initialContainer: ModelContainer
-    do {
-      initialContainer = try makeContainer(initialLocation)
-    } catch {
-      fatalError("Der Datenspeicher konnte nicht geöffnet werden: \(error)")
-    }
+    // Kein Absturz, wenn sich der Speicher nicht öffnen lässt: Der Aufrufer zeigt eine Fehleransicht.
+    let initialContainer = try makeContainer(initialLocation)
     let initialStore = DataStore(modelContext: initialContainer.mainContext)
     self.location = initialLocation
     self.container = initialContainer

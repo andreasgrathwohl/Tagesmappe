@@ -24,11 +24,13 @@
 
 ## Als Nächstes
 
-Laut Review vom 2026-12-03 ([Sitzungsnotiz](../docs/sessions/2026-12-03.md)) gilt ein Funktionsstopp bis zum ersten TestFlight-Lauf. Vorher kommt
-Teilplan 18 „Absichern vor TestFlight“: Versionsplan für das Datenformat (RISK-16), sichtbare Fehler statt Absturz oder
-leerer Ansicht, Weiterschieben über die Ferien, Härtung der Verwaltungsanmeldung, App-Tests im Release, Fensterfoto
-in Rückmeldungen nur auf Wunsch. Danach Geräteprüfung (Q-22, Q-33, Q-34, RISK-14) und ein Pilot mit fünf bis zehn
-Lehrkräften (Q-52).
+Laut Review vom 2026-12-03 ([Sitzungsnotiz](../docs/sessions/2026-12-03.md)) gilt bis zum ersten TestFlight-Lauf ein
+Funktionsstopp. Teilplan 18 „Absichern vor TestFlight“ ist umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)).
+Offen sind noch:
+
+1. die Entscheidung über ADR-0020 (Datenformat versioniert erweitern) und danach Teilplan 19
+2. der erste Tag mit Prüfung am Gerät (Q-22, Q-33, Q-34, RISK-14)
+3. ein Pilot mit fünf bis zehn Lehrkräften (Q-52)
 
 ## Später
 
