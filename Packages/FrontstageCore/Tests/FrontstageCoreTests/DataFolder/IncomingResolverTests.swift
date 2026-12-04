@@ -80,6 +80,22 @@ struct IncomingResolverTests {
       dirtySince: dirty.map(t))
   }
 
+  @Test("Zeitstempel weiter als 24 h in der Zukunft wird auf jetzt gekappt")
+  func futureTimestampIsCapped() {
+    let future = now.timeIntervalSince1970 + 365 * 24 * 3600
+    let result = IncomingResolver.resolve(
+      read: [decoded(recordFile(1), envelope(1, at: future))], ledger: ledger(), now: now)
+    #expect(result.apply.map(\.updatedAt) == [now])
+  }
+
+  @Test("Zeitstempel eine Stunde in der Zukunft bleibt unverändert")
+  func slightlyFutureTimestampIsKept() {
+    let soon = now.timeIntervalSince1970 + 3600
+    let result = IncomingResolver.resolve(
+      read: [decoded(recordFile(1), envelope(1, at: soon))], ledger: ledger(), now: now)
+    #expect(result.apply.map(\.updatedAt) == [t(soon)])
+  }
+
   @Test("Unbekannter Datensatz wird übernommen")
   func unknownRecordIsApplied() {
     let result = IncomingResolver.resolve(

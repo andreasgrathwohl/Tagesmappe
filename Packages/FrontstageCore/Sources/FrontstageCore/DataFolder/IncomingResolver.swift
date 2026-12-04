@@ -43,8 +43,21 @@ public enum IncomingResolver {
   /// Ein Anhang kann vor seiner JSON-Datei ankommen: 7 Tage Schonfrist (Entscheidung 7).
   public static let orphanAttachmentGrace: TimeInterval = 7 * 24 * 3600
 
+  /// Zeitstempel weiter als 24 h in der Zukunft (falsche Geräteuhr) werden auf `now` gekappt (ADR-0020).
+  public static let futureTolerance: TimeInterval = 24 * 60 * 60
+
   /// Je Kennung über Original und alle Konfliktkopien.
-  public static func resolve(read: [ReadFile], ledger: SyncLedger, now: Date) -> IncomingResolution {
+  public static func resolve(read rawRead: [ReadFile], ledger: SyncLedger, now: Date) -> IncomingResolution {
+    // Kappen vor jedem Vergleich, damit `isNewer`, `dirtySince` und das spätere Buch denselben Wert sehen.
+    // Swift-Hinweis: `var copy = envelope` kopiert den Struct (Werttyp); das Original bleibt unberührt.
+    let read = rawRead.map { item -> ReadFile in
+      guard case .decoded(let envelope) = item.outcome, envelope.updatedAt > now + futureTolerance else {
+        return item
+      }
+      var capped = envelope
+      capped.updatedAt = now
+      return ReadFile(file: item.file, outcome: .decoded(capped))
+    }
     var result = IncomingResolution()
     let remoteFiles = ledger.remote.files
 
