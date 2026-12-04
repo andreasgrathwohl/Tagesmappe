@@ -1,3 +1,4 @@
+import OSLog
 import FrontstageCore
 import PencilKit
 import SwiftUI
@@ -42,6 +43,9 @@ struct BoardScreen: View {
   @State private var didClose = false
   @State private var isPickingTemplate = false
 
+  private static let logger = Logger(
+    subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "Board")
+
   var body: some View {
     NavigationStack {
       Group {
@@ -63,6 +67,8 @@ struct BoardScreen: View {
       }
     }
     .task { open() }
+    // Wegwischen nur, solange gespeichert ist: sonst ginge die Zeichnung verloren (Review 2026-12-03).
+    .interactiveDismissDisabled(session?.saveFailed == true)
     .onChange(of: scenePhase) { _, phase in
       if phase == .background {
         try? session?.flush()
@@ -81,7 +87,12 @@ struct BoardScreen: View {
       stopCamera()
       if !didClose {
         didClose = true
-        try? session?.close()
+        // Die Ansicht ist schon weg; scheitert das Speichern, bleibt nur das Protokoll (Review 2026-12-03).
+        do {
+          try session?.close()
+        } catch {
+          Self.logger.fault("Tafel beim Schließen nicht gespeichert: \(String(describing: error), privacy: .public)")
+        }
       }
     }
     // Vorlage aus Material oder Ablage (FR-12.6): legt eine neue Seite mit dem gerenderten Bild als Hintergrund an.
