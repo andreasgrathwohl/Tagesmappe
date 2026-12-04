@@ -83,7 +83,8 @@ import Testing
   func moveToNextLessonWithoutTargetKeepsLink() throws {
     let x = try assign(["X.pdf"], to: tue8b)[0]
     try data.addNonTeachingPeriod(
-      NonTeachingPeriod(from: .wed18, to: CalendarDay(year: 2026, month: 12, day: 31), title: "Ferien"))
+      // Bis über die Suchweite hinaus (`DataStore.nextLessonSearchDays`, 370 Tage): wirklich keine nächste Stunde.
+      NonTeachingPeriod(from: .wed18, to: CalendarDay(year: 2027, month: 12, day: 31), title: "Ferien"))
     #expect(actions.moveToNextLesson(linkID: x.id) == nil)
     #expect(try data.materialLinkItems(for: tue8b).map(\.id) == [x.id])
     #expect(penNotes.moves.isEmpty)
