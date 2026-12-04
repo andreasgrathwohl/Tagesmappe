@@ -1,3 +1,4 @@
+import CoreGraphics
 import FrontstageCore
 import PencilKit
 import PhotosUI
@@ -200,6 +201,9 @@ struct FeedbackView: View {
 
   private var attachmentsSection: some View {
     Section {
+      if let capture = model.pendingWindowCapture {
+        captureOffer(capture)
+      }
       if !model.draft.attachments.isEmpty {
         // Abschluss statt Methodenverweis: ein Verweis auf eine `@MainActor`-Methode ist selbst `@MainActor`
         // und passt nicht sicher auf den nicht isolierten Funktionstyp von `onEdit` (Swift 6).
@@ -216,6 +220,29 @@ struct FeedbackView: View {
     } footer: {
       Text("feedback.attachments.privacyHint")
     }
+  }
+
+  /// Angebot, das Fensterfoto beizulegen (FR-17.4): beigelegt wird erst auf Tipp, weil das Bild Daten Dritter
+  /// zeigen kann.
+  private func captureOffer(_ capture: CGImage) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      // Swift-Hinweis: `decorative` – das Bild ist Vorschau, VoiceOver liest den Text daneben.
+      Image(decorative: capture, scale: 1)
+        .resizable()
+        .scaledToFit()
+        .frame(maxHeight: 120)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+      Text("feedback.capture.offer")
+      // Swift-Hinweis: Zwei Knöpfe in einer Listenzeile brauchen einen eigenen Knopfstil, sonst löst ein Tipp
+      // auf die Zeile beide aus.
+      HStack {
+        Button("feedback.capture.attach") { model.attachPendingCapture() }
+          .buttonStyle(.borderedProminent)
+        Button("feedback.capture.discard") { model.discardPendingCapture() }
+          .buttonStyle(.bordered)
+      }
+    }
+    .padding(.vertical, 4)
   }
 
   private var deviceInfoSection: some View {

@@ -41,6 +41,36 @@
         }
       }
     },
+    "feedback.capture.attach" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beilegen"
+          }
+        }
+      }
+    },
+    "feedback.capture.discard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht beilegen"
+          }
+        }
+      }
+    },
+    "feedback.capture.offer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirmfoto dieses Fensters beilegen? Es kann Klassen-, Datei- und Personennamen zeigen."
+          }
+        }
+      }
+    },
     "solution.add" : {
       "localizations" : {
         "de" : {

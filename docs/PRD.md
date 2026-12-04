@@ -648,7 +648,8 @@ einen container auszulagern?“
 ### FR-17.4 — Bildschirmfotos mit Zeichnung [MVP]
 
 Beim Start einer Rückmeldung nimmt die App das aktuelle Fenster auf – ohne das Hilfe- oder
-Rückmeldungsfenster – und legt es als erstes Bildschirmfoto bei; die Lehrkraft kann es entfernen. Weitere
+Rückmeldungsfenster – und bietet es als erstes Bildschirmfoto an; beigelegt wird es erst auf ihren Tipp
+(„Beilegen“), sonst nicht. Weitere
 Bilder kommen aus der Mediathek, höchstens fünf insgesamt. Auf jedes Bild kann sie zeichnen (Stift, Marker,
 Radierer) und Stellen schwärzen; Geschwärztes ist im gesendeten Bild vollständig verdeckt. Ein Hinweis
 erinnert daran, dass Bildschirmfotos Klassen-, Datei- und Personennamen zeigen können (RISK-11). Der
@@ -928,8 +929,8 @@ Ab etwa 5 000 Datensätzen messen, wie lange ein erster Abgleich dauert.
 Ein Bildschirmfoto der Tagesansicht zeigt Klassen, Fächer und Dateinamen, ein Foto aus der Mediathek kann
 Schülerinnen und Schüler zeigen, und der Text kann Namen enthalten. Mit der Rückmeldung (FR-17.3, FR-17.4)
 landen diese Daten im Postfach der Entwickler – außerhalb des Geräts der Lehrkraft. Umgang: Die App
-verschickt nichts von selbst; die Lehrkraft sieht die vollständige Mail vor dem Senden; das erste
-Bildschirmfoto ist entfernbar, Schwärzen deckt vollständig ab, ein Hinweis erinnert daran; Geräteangaben
+verschickt nichts von selbst; die Lehrkraft sieht die vollständige Mail vor dem Senden; das Fensterfoto
+wird nur angeboten und erst auf ihren Tipp beigelegt, jedes Bild ist entfernbar, Schwärzen deckt vollständig ab, ein Hinweis erinnert daran; Geräteangaben
 sind voreingestellt aus und enthalten nie Namen oder Inhalte. Eingehende Rückmeldungen sind
 personenbezogene Daten: Die Datenschutzerklärung muss den Weg nennen, das Postfach wird nur dafür genutzt
 und regelmäßig geleert (Q-42).
@@ -1102,7 +1103,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - AK-56 (FR-17.1): Aufbau: frische Installation, VoiceOver an. Handlung: auf Heute, Vorbereiten, Jahresplan und Einrichten sowie in Einrichten › Datenort, Ablage und Stundenplan-Quelle jeweils das Fragezeichen ansteuern und antippen. Ergebnis: VoiceOver sagt jeweils „Hilfe zu <Thema>“; jeder Knopf öffnet den Artikel zu genau diesem Bereich, mit verwandten Themen und „Rückmeldung geben“.
 - AK-57 (FR-17.2): Aufbau: Mac. Handlung: Menü Hilfe › Frontstage-Hilfe (⌘?); nacheinander „AirPlay“, „ferien“, „ubernehmen“ und „xyz“ suchen. Ergebnis: Das Hilfecenter öffnet sich; „AirPlay“ zeigt „Smartboard verbinden“ als ersten Treffer, „ferien“ zeigt „Ferien und Feiertage“ als ersten Treffer, „ubernehmen“ findet „Vorbereiten“ (Für Klasse übernehmen) und „Jahresplan“ (Vorjahresplan übernehmen); „xyz“ zeigt „Keine Treffer“.
 - AK-58 (FR-17.3): Aufbau: Mail-Konto eingerichtet, Empfangsadresse hinterlegt. Handlung: Rückmeldung öffnen, „Hinweis“ wählen, „Tafel speichert nicht“ schreiben; App beenden und neu öffnen; Rückmeldung erneut öffnen, Geräteangaben einschalten, Senden. Ergebnis: Nach dem Neustart steht der Entwurf noch da; das Mail-Fenster zeigt die Empfangsadresse, den Betreff „Frontstage – Hinweis: Tafel speichert nicht“, den Text und Geräteangaben ohne Gerätenamen; nach dem Senden ist der Entwurf leer. Ohne Mail-Konto stehen „Teilen“ und „Text kopieren“ statt „Senden“ zur Wahl. Geändert 2026-11-16 (ADR-0015): Mit hinterlegtem Rückmeldedienst wird hochgeladen statt gemailt – vor dem ersten Senden erscheint einmal der Hinweis mit Link zur Datenschutzseite; nach „Zustimmen und senden“ zeigt die App den Fortschritt und danach eine Kennung; die Rückmeldung erscheint auf der Verwaltungsseite mit Text und Geräteangaben; ist der Dienst nicht erreichbar, bleibt der Entwurf, und die App bietet „Erneut versuchen“ sowie Mail bzw. Teilen an.
-- AK-59 (FR-17.4): Aufbau: Tagesansicht mit der Stunde „8b Englisch“. Handlung: Fragezeichen › „Rückmeldung geben“; das erste Bild öffnen, „8b“ schwärzen und einen Pfeil zeichnen; aus der Mediathek Fotos hinzufügen, bis es nicht mehr geht; eines entfernen. Ergebnis: Das erste Bild zeigt die Tagesansicht ohne Hilfefenster; im gesendeten Bild ist „8b“ vollständig schwarz und der Pfeil sichtbar; mehr als fünf Bilder lassen sich nicht hinzufügen; das entfernte Bild fehlt in der Mail.
+- AK-59 (FR-17.4): Aufbau: Tagesansicht mit der Stunde „8b Englisch“. Handlung: Fragezeichen › „Rückmeldung geben“; „Beilegen“ tippen; das erste Bild öffnen, „8b“ schwärzen und einen Pfeil zeichnen; aus der Mediathek Fotos hinzufügen, bis es nicht mehr geht; eines entfernen. Ergebnis: Das erste Bild zeigt die Tagesansicht ohne Hilfefenster; im gesendeten Bild ist „8b“ vollständig schwarz und der Pfeil sichtbar; mehr als fünf Bilder lassen sich nicht hinzufügen; das entfernte Bild fehlt in der Mail.
 - AK-61 (FR-18): Aufbau: laufender Container mit leerem Volume. Handlung: per Skript eine gültige Rückmeldung mit zwei Bildern senden; eine ohne App-Schlüssel; eine mit sechs Bildern; eine mit einem 9-MB-Bild; elf Rückmeldungen in einer Minute von derselben Adresse; den Container neu starten. Ergebnis: Die gültige wird mit Kennung bestätigt und ist nach dem Neustart samt Bildern noch da; ohne Schlüssel 401, sechs Bilder und 9 MB 413; die elfte Einsendung 429 mit Angabe, wann es wieder geht; in der Datenbank steht keine IP-Adresse.
 - AK-62 (FR-18.1): Aufbau: Dienst mit fünf Rückmeldungen (drei Hinweise, zwei Ideen, eine mit Bild). Handlung: Verwaltungsseite ohne Anmeldung öffnen; mit falschem, dann richtigem Passwort anmelden; nach „Hinweis“ filtern; die mit Bild öffnen, Stand „in Arbeit“ und eine Notiz setzen; als CSV ausführen; eine Rückmeldung löschen; abmelden. Ergebnis: Ohne Anmeldung nur die Anmeldeseite; falsches Passwort abgelehnt; der Filter zeigt drei; das Bild erscheint mit Zeichnung und Schwärzung; Stand und Notiz bleiben nach Neuladen; die CSV hat eine Kopfzeile und fünf Zeilen; nach dem Löschen fehlt die Rückmeldung samt Bilddatei im Volume; nach dem Abmelden führt die Liste zur Anmeldung.
 - AK-63 (FR-18.2): Aufbau: Dienst mit `RETENTION_DAYS=365`, eine Rückmeldung vom 2025-11-15 und eine vom 2026-11-15. Handlung: Aufräumlauf am 2026-11-16 auslösen. Ergebnis: Die ältere ist samt Bildern gelöscht, die jüngere bleibt.
@@ -1192,6 +1193,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-02: FR-19, FR-19.1, AK-64, AK-65, Q-44 changed — Startseite erklärt sich selbst (was die App ist, drei Schritte, was man braucht) vor dem Schultag, Wunsch von Andreas: „Die Website muss selbst erklärend sein. Für nicht Techniker“; Rechtstexte auf aktuellem Stand, Anbieterangaben kommen aus der Umgebung des Dienstes statt aus dem öffentlichen Repository
 - 2026-12-02: Q-43 changed — `teach.grathwohl.dev` abgeschaltet (DNS-Eintrag entfernt, Wunsch von Andreas)
 - 2026-12-03: RISK-15, RISK-16, RISK-17 new; Q-50, Q-51, Q-52 new — aus dem Review mit fünf unabhängigen Gutachten (Produkt, Architektur, Code, Gestaltung, Datenschutz/Sicherheit), Beschlüsse in `docs/sessions/2026-12-03.md`
+- 2026-12-04: FR-17.4, RISK-11, AK-59 changed — Fensterfoto wird nur angeboten und erst auf Tipp beigelegt (Review 2026-12-03, delegiert: die Lehrkraft kann nicht für Daten Dritter auf dem Bild einwilligen)
 
 ## Anhang A — Abdeckung
 
