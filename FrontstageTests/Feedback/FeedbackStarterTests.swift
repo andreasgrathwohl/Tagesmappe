@@ -61,6 +61,8 @@ import Testing
     let session = FeedbackStarter.start(kind: .issue, topic: nil, context: context)
     #expect(session.model.draft.attachments.isEmpty)
     #expect(session.model.pendingWindowCapture != nil)
+    // Mit Text, sonst verwirft persist() den leeren Entwurf und der Test prüfte nichts.
+    session.model.setText("Tafel speichert nicht")
     session.model.persist()
     #expect(context.store.load()?.attachments.isEmpty == true)
   }

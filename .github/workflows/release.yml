@@ -139,12 +139,19 @@ jobs:
           echo "Gewählt: $PICK"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
       - name: App tests (iPad simulator)
-        # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
-        # Das Limit umfasst den Build für den Simulator (2026-11-20: 7–7,5 min) plus die Tests (~1 min); 8 min
-        # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab. 2026-11-30: 14 min wegen der
-        # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
+        # Limit wie in ci.yml (Bau für den Simulator plus Tests); darunter bleibt Zeit für den Upload des xcresult.
         timeout-minutes: 14
         run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
+      - name: Testergebnis hochladen
+        # Erste Diagnosequelle bei roten App-Tests (CLAUDE.md). Vor den Secrets: im Arbeitsverzeichnis liegt noch nichts
+        # Geheimes.
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: TestResults
+          path: TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 3
       - name: API-Schlüssel, Exportoptionen, Build-Secrets
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
