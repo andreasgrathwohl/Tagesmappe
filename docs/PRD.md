@@ -990,7 +990,7 @@ Datenordners (ADR-0012) kennt bisher nur Version 1. Ohne Versionsplan für das S
 beiden Wege verlieren oder den Start verhindern (heute endet ein nicht zu öffnender Datenspeicher in einem Absturz bei
 jedem Start). Umgang: vor dem ersten TestFlight-Lauf mit Production-Schema einen Versionsplan festlegen (ADR), nur
 additive optionale Felder, unbekannte Felder im Datenordner beim Zurückschreiben erhalten, ein Test „alte Version
-liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Aus dem Review vom 2026-12-03.
+liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Umgesetzt mit Teilplan 19 (ADR-0020). Aus dem Review vom 2026-12-03.
 
 ### RISK-17 — Zuordnungen früherer Tage folgen dem heutigen Stundenplan
 
@@ -1194,6 +1194,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-02: Q-43 changed — `teach.grathwohl.dev` abgeschaltet (DNS-Eintrag entfernt, Wunsch von Andreas)
 - 2026-12-03: RISK-15, RISK-16, RISK-17 new; Q-50, Q-51, Q-52 new — aus dem Review mit fünf unabhängigen Gutachten (Produkt, Architektur, Code, Gestaltung, Datenschutz/Sicherheit), Beschlüsse in `docs/sessions/2026-12-03.md`
 - 2026-12-04: FR-17.4, RISK-11, AK-59 changed — Fensterfoto wird nur angeboten und erst auf Tipp beigelegt (Review 2026-12-03, delegiert: die Lehrkraft kann nicht für Daten Dritter auf dem Bild einwilligen)
+- 2026-12-04: RISK-16 changed — Umgang umgesetzt (ADR-0020 accepted, Teilplan 19)
 
 ## Anhang A — Abdeckung
 

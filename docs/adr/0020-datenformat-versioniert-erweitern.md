@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
 reversibility: one-way
 area: daten
@@ -9,8 +9,7 @@ area: daten
 
 - Amends: ADR-0002, ADR-0012
 
-> **Von Andreas zu entscheiden.** Seit 2026-12-04 werden One-way-Entscheidungen nicht mehr delegiert, sondern mit
-> Empfehlung vorgelegt. Umgesetzt wird diese ADR erst nach der Annahme, in einem eigenen Teilplan 19.
+> Angenommen von Andreas am 2026-12-04 (Option 1).
 
 ## Context and Problem Statement
 
@@ -48,7 +47,7 @@ nur noch durch Umgehungen korrigieren. Deshalb ist die Entscheidung one-way.
 
 ## Decision Outcome
 
-**Empfehlung: Option 1.** Sie schließt beide Verlustwege (Schema und Datenordner) mit wenig Code. Den größten Teil
+**Entscheidung: Option 1.** Sie schließt beide Verlustwege (Schema und Datenordner) mit wenig Code. Den größten Teil
 davon kann der Kern testen: Die Felder erhalten bleiben und das Kappen der Zeitstempel liegen in `RecordCodec`,
 `RecordPayload` und `IncomingResolver`. Option 3 löst das Problem der Uhren gründlicher, verändert aber die
 Konfliktregel beider Wege und wäre selbst eine neue One-way-Entscheidung. Sie bleibt offen, bis der Pilot zeigt, dass

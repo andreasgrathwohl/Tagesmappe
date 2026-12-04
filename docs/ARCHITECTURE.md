@@ -421,6 +421,16 @@ einmal neu erteilt werden. Bei Datenort OneDrive: das zweite Gerät koppeln oder
 demselben Microsoft-Konto anmelden (FR-14.1). Stiftnotizen liegen neben dem Dokument in der Ablage (ADR-0011) und
 kommen mit dieser, nicht mit dem Datenort.
 
+### Datenformat erweitern (ADR-0020)
+
+Das Datenformat wächst nur additiv: neue Felder sind optional, nichts wird umbenannt oder entfernt. Dafür gelten gemäß
+ADR-0020 drei Mechanismen. Erstens beschreibt das SwiftData-Schema jede Version als `VersionedSchema`, und ein
+`SchemaMigrationPlan` verbindet sie ausschließlich über leichtgewichtige Stufen (`MigrationStage.lightweight`), weil
+CloudKit nur erweiterbare Schemas kennt. Zweitens erhält der Datenordner unbekannte Felder eines Datensatzes beim
+Zurückschreiben: Sie liegen in `LedgerEntry.extraPayloadFields` und werden vom älteren Gerät unverändert wieder
+ausgegeben. Drittens kappt `IncomingResolver` Zeitstempel, die mehr als 24 Stunden in der Zukunft liegen, auf `now`,
+damit ein Gerät mit falsch gehender Uhr die Konfliktentscheidung nach `updatedAt` nicht dauerhaft gewinnt.
+
 ## Area: ablage
 
 - area-status: detailed

@@ -50,5 +50,5 @@ zurückschreiben, `Amends: ADR-0003, ADR-0011`) ist `one-way` und `accepted`; En
 delegiert. Die Freigabe oben gilt fort.
 
 Ergänzt 2026-12-04: ADR-0020 (Datenformat versioniert und nur additiv erweitern, `Amends: ADR-0002, ADR-0012`) ist
-`one-way` und **`proposed`**: Empfehlung aus dem Review vom 2026-12-03, von Andreas zu entscheiden (One-way-Entscheidungen
-werden seit 2026-12-04 nicht mehr delegiert). Bis zur Annahme gilt die Freigabe oben nicht mehr uneingeschränkt.
+`one-way` und **`accepted`**: Empfehlung aus dem Review vom 2026-12-03, von Andreas am 2026-12-04 angenommen
+(One-way-Entscheidungen werden seit 2026-12-04 nicht mehr delegiert). Die Freigabe oben gilt wieder: keine `one-way`-ADR ist `proposed`.

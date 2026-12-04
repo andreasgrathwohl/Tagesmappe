@@ -31,7 +31,9 @@ Tagesbegleiter für Lehrkräfte (iPad und Mac). Überblick: `README.md`. Der Cod
 - Swift/SwiftUI ist für den Entwickler Neuland: nicht offensichtliche Idiome und Framework-Eigenheiten
   kurz mit erklären.
 - Regeln der iCloud-Spiegelung (ADR-0002): kein `@Attribute(.unique)`/`#Unique`, alle Eigenschaften
-  optional oder mit Vorgabewert, alle Beziehungen optional.
+  optional oder mit Vorgabewert, alle Beziehungen optional. Das Datenformat wird nur additiv erweitert (ADR-0020): neue Felder optional, nie
+  umbenennen oder entfernen; jede Modelländerung bekommt eine neue `VersionedSchema`-Version mit
+  `MigrationStage.lightweight` in `Frontstage/Data/FrontstageSchema.swift`.
 - **Code-Sprache (ADR-0009):** Bezeichner, Dateien, Ordner und Paketnamen englisch; Fachbegriffe exakt
   nach der Spalte „Im Code“ des Glossars im PRD (neuer Begriff: erst Glossarzeile, dann Code).
   Kommentare und `///`-Doku deutsch. Oberflächentexte deutsch in `Localizable.xcstrings`, Schlüssel
