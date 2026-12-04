@@ -94,6 +94,8 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.attachment_store = AttachmentStore(settings.data_dir / "attachments")
     # 10 je Minute, 30 je Stunde (AK-61); nur im Speicher, je App
     app.state.limiter = SlidingWindowLimiter([(10, timedelta(minutes=1)), (30, timedelta(hours=1))], clock)
+    # Über alle Absender zusammen (Schlüssel "*"); darum ohne Aufräumen in der Schleife.
+    app.state.global_limiter = SlidingWindowLimiter([(200, timedelta(hours=1))], clock)
     # Anmeldung: 5 Fehlversuche je Adresse sperren 10 Minuten (AK-62)
     app.state.login_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
     # Höchstens zwei Passwortprüfungen gleichzeitig (Speicher, siehe admin/routes_auth.py).

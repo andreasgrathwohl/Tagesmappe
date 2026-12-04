@@ -2,7 +2,9 @@
 
 import hmac
 import logging
+import shutil
 import sqlite3
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -25,6 +27,14 @@ MAX_BODY_BYTES = 26 * 1024 * 1024
 MAX_IMAGES_TOTAL_BYTES = 25 * 1024 * 1024
 MAX_ATTACHMENTS = 5
 MAX_FEEDBACK_PART_BYTES = 65_536
+# Unter dieser Grenze freien Platzes nimmt der Dienst nichts mehr an;
+# Datenbank und Verwaltung arbeiten weiter.
+MIN_FREE_BYTES = 1024**3
+
+
+def _disk_low(data_dir: Path) -> bool:
+    """Ob auf dem Datenträger der Daten zu wenig Platz für weitere Rückmeldungen frei ist."""
+    return shutil.disk_usage(data_dir).free < MIN_FREE_BYTES
 
 
 def _error(status_code: int, detail: str, headers: dict[str, str] | None = None) -> JSONResponse:
@@ -91,6 +101,13 @@ async def receive_feedback(
     wait = limiter.check(client_host)
     if wait is not None:
         return _error(429, "Zu viele Anfragen.", {"Retry-After": str(wait)})
+    # Über alle Absender: viele Adressen zusammen dürfen den Speicher nicht füllen (Review 2026-12-03)
+    wait = request.app.state.global_limiter.check("*")
+    if wait is not None:
+        return _error(429, "Zu viele Anfragen.", {"Retry-After": str(wait)})
+    if _disk_low(settings.data_dir):
+        logger.warning("Annahme abgelehnt: weniger als %d Bytes frei", MIN_FREE_BYTES)
+        return _error(507, "Speicher voll.")
 
     # 3. Größe vorab, ohne den Rumpf zu lesen; ohne Content-Length (chunked) wäre die
     #    Obergrenze umgehbar, die App sendet die Angabe immer

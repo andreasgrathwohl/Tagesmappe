@@ -249,3 +249,26 @@ def test_healthz_returns_503_when_database_unreadable(client, monkeypatch):
 
 def test_get_not_allowed(client):
     assert client.get("/api/v1/feedback").status_code == 405
+
+
+def test_intake_rejects_when_disk_low(client, settings, monkeypatch):
+    import shutil
+
+    from frontstage_service import api
+
+    monkeypatch.setattr(api.shutil, "disk_usage", lambda _path: shutil._ntuple_diskusage(100, 90, 10))
+    r = post_feedback(client, feedback_json(), images=[make_png()])
+    assert r.status_code == 507
+    assert r.json()["detail"] == "Speicher voll."
+    assert count_rows(settings) == 0
+    assert client.get("/admin/login").status_code == 200
+
+
+def test_global_hourly_limit(client):
+    from frontstage_service.ratelimit import SlidingWindowLimiter
+
+    app = client.app
+    app.state.global_limiter = SlidingWindowLimiter([(2, timedelta(hours=1))], app.state.clock)
+    statuses = [post_feedback(client, feedback_json()).status_code for _ in range(3)]
+    assert statuses[:2] == [201, 201]
+    assert statuses[2] == 429
