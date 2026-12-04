@@ -431,6 +431,24 @@ Zurückschreiben: Sie liegen in `LedgerEntry.extraPayloadFields` und werden vom 
 ausgegeben. Drittens kappt `IncomingResolver` Zeitstempel, die mehr als 24 Stunden in der Zukunft liegen, auf `now`,
 damit ein Gerät mit falsch gehender Uhr die Konfliktentscheidung nach `updatedAt` nicht dauerhaft gewinnt.
 
+Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenommen:
+
+- **Nur die oberste Ebene.** Erkannt und zurückgemischt werden Schlüssel auf oberster Ebene von `payload`. Ein neues
+  Feld in einem verschachtelten Typ ginge beim Zurückschreiben durch ein älteres Gerät verloren. Deshalb gilt: Neue
+  Felder nur auf der obersten Ebene; verschachtelte Typen werden nie erweitert, stattdessen kommt ein neues Feld auf
+  oberster Ebene dazu. Das setzt voraus, dass jedes Modell jeden bekannten Schlüssel mit Wert ungleich `nil` wieder
+  ausgibt; eine eigene `encode(to:)` darf das nicht ändern.
+- **Zusatzfelder nach einem App-Update.** Kennt ein Gerät nach dem Update ein Feld, das bisher als Zusatzfeld im Buch
+  lag, kommt der Wert nicht von selbst in die lokale Datenbank (die Datei wurde schon gesehen, `updatedAt` und Gerät
+  sind gleich), und ein geleertes Feld wird aus den Zusatzfeldern wieder zurückgemischt. Offen als Q-53; bis zur
+  Antwort werden mit der ersten neuen Schemaversion beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern neu
+  gelesen und die jetzt bekannten Zusatzfelder verworfen.
+- **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
+  im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb so lange keine fremden Änderungen an diesen
+  Datensätzen und überschreibt sie bei der nächsten eigenen Änderung. Gekappt wird außerdem auf `now`, das nie vor
+  `dirtySince` liegt; eine Datei mit Zukunftsdatum schlägt deshalb eine ausstehende lokale Änderung. Zeigt der Pilot
+  falsch gehende Uhren, ist das ein Grund, Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufzugreifen.
+
 ## Area: ablage
 
 - area-status: detailed

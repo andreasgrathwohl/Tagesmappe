@@ -64,6 +64,11 @@ public enum DataFolderCoding {
   /// Felder im rohen `payload`, die nach Lesen und erneutem Kodieren des Inhalts fehlen (ADR-0020), als JSON-Objekt
   /// mit sortierten Schlüsseln; `nil` bei keinen und bei Löschmarken. Schlüssel mit dem Wert `null` zählen nicht: Ein
   /// bekanntes optionales Feld ohne Wert lässt der Inhalt beim Kodieren weg, und `null` trägt nichts, was verloren ginge.
+  ///
+  /// Grenzen: Erfasst werden nur Schlüssel der obersten Ebene von `payload`; ein neues Feld in einem verschachtelten
+  /// Typ geht beim Zurückschreiben verloren, deshalb werden verschachtelte Typen nie erweitert (ADR-0020). Annahme:
+  /// Jedes Modell schreibt jeden bekannten Schlüssel mit Wert ungleich `nil` wieder hinaus; eine eigene `encode(to:)`
+  /// darf das nicht ändern, sonst würde ein bekanntes Feld hier fälschlich als unbekannt gemerkt.
   public static func unknownPayloadFields(raw: Data, envelope: RecordEnvelope) throws -> Data? {
     guard !envelope.deleted, let payload = envelope.payload else { return nil }
     guard let rawPayload = try JSONDecoder().decode(RawPayloadProbe.self, from: raw).payload else { return nil }

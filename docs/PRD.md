@@ -990,7 +990,7 @@ Datenordners (ADR-0012) kennt bisher nur Version 1. Ohne Versionsplan für das S
 beiden Wege verlieren oder den Start verhindern (heute endet ein nicht zu öffnender Datenspeicher in einem Absturz bei
 jedem Start). Umgang: vor dem ersten TestFlight-Lauf mit Production-Schema einen Versionsplan festlegen (ADR), nur
 additive optionale Felder, unbekannte Felder im Datenordner beim Zurückschreiben erhalten, ein Test „alte Version
-liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Umgesetzt mit Teilplan 19 (ADR-0020). Aus dem Review vom 2026-12-03.
+liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Umgesetzt mit Teilplan 19 (ADR-0020). Aus dem Review vom 2026-12-03. Grenzen des Umgesetzten (Abschlussprüfung Teilplan 19): Das Kappen von Zeitstempeln wirkt nur beim Lesen fremder Dateien; ein Gerät mit falscher Uhr hat im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb lange keine fremden Änderungen an diesen Datensätzen und überschreibt sie bei seiner nächsten Änderung. Gekappt wird auf `now`, das nie vor `dirtySince` liegt, sodass eine Datei mit Zukunftsdatum eine ausstehende lokale Änderung schlägt. Hinnehmbar bis zum Pilot; zeigt er falsch gehende Uhren, wird Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufgegriffen. Außerdem bleiben nur Schlüssel der obersten Ebene von `payload` erhalten (siehe `docs/ARCHITECTURE.md`, Datenformat erweitern).
 
 ### RISK-17 — Zuordnungen früherer Tage folgen dem heutigen Stundenplan
 
@@ -1038,6 +1038,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - Q-50: Läuft der A/B-Rhythmus (FR-1.1) in den Ferien weiter, oder zählen nur Unterrichtswochen bzw. beginnt er nach den Ferien neu? Bis zur Antwort: kalendarisch durchgehend, korrigierbar über die Bezugswoche; ein Schalter „Ferienwochen zählen nicht“ wäre die naheliegende Erweiterung. Aus dem Review vom 2026-12-03.
 - Q-51: Ist die Arbeitszeit (FR-20) zahlungswürdiger als Klassenbildschirm, Timer und Arbeitsform – gehört sie in den Einmalkauf (FR-13)? Bis zur Antwort: kostenlos wie bisher; entschieden wird mit den Rückmeldungen aus dem Pilot. Aus dem Review vom 2026-12-03.
 - Q-52: Welche fünf bis zehn Lehrkräfte außerhalb des Entwicklers testen die erste TestFlight-Version, und an welchen Geräten (eigenes iPad mit Apple TV, Dienst-iPad unter MDM, Kabel)? Bis zur Antwort: kein Pilot, nur Eigentest. Aus dem Review vom 2026-12-03.
+- Q-53: Wie übernimmt ein Gerät nach dem Update auf eine neue Schemaversion Zusatzfelder, die es jetzt kennt? Bis zur Antwort: Mit der ersten neuen Version (V2) werden beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern zwangsweise neu gelesen und Zusatzfelder verworfen, die das Modell jetzt kennt (ADR-0020, Abschlussprüfung Teilplan 19).
 
 ## Abnahmekriterien
 
@@ -1195,6 +1196,8 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-03: RISK-15, RISK-16, RISK-17 new; Q-50, Q-51, Q-52 new — aus dem Review mit fünf unabhängigen Gutachten (Produkt, Architektur, Code, Gestaltung, Datenschutz/Sicherheit), Beschlüsse in `docs/sessions/2026-12-03.md`
 - 2026-12-04: FR-17.4, RISK-11, AK-59 changed — Fensterfoto wird nur angeboten und erst auf Tipp beigelegt (Review 2026-12-03, delegiert: die Lehrkraft kann nicht für Daten Dritter auf dem Bild einwilligen)
 - 2026-12-04: RISK-16 changed — Umgang umgesetzt (ADR-0020 accepted, Teilplan 19)
+- 2026-12-04: Q-53 new — Übernahme von Zusatzfeldern nach Schemawechsel (Abschlussprüfung Teilplan 19)
+- 2026-12-04: RISK-16 changed — Grenze des Kappens benannt (Gerät mit falscher Uhr selbst)
 
 ## Anhang A — Abdeckung
 

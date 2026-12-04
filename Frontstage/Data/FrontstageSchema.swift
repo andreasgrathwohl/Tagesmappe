@@ -17,6 +17,13 @@ import SwiftData
 /// 3. In `FrontstageMigrationPlan.schemas` V2 anhängen und in `stages`
 ///    `MigrationStage.lightweight(fromVersion: FrontstageSchemaV1.self, toVersion: FrontstageSchemaV2.self)`
 ///    eintragen. Nur leichtgewichtige Stufen, wegen der CloudKit-Spiegelung (ADR-0002).
+/// 4. Beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern (`LedgerEntry.extraPayloadFields`) zwangsweise neu
+///    lesen und die Zusatzfelder verwerfen, die das Modell jetzt kennt; sonst bleibt der Wert in der Datei und kommt
+///    nie in die lokale Datenbank, und ein geleertes Feld würde zurückgemischt (siehe Q-53).
+///
+/// Neue Felder nur auf der obersten Ebene des `payload`: Verschachtelte Typen (`MaterialReference`, `BellSchedule`,
+/// `AttachmentRef`) werden nie erweitert, denn der Datenordner erhält unbekannte Felder nur auf oberster Ebene.
+/// Stattdessen ein neues Feld auf oberster Ebene anlegen.
 ///
 /// Alles ist berechnet (`static var`), damit unter Swift 6 kein nicht-`Sendable` statischer Speicher entsteht.
 enum FrontstageSchemaV1: VersionedSchema {
