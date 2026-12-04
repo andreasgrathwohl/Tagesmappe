@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "app.dataUnavailable.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Daten in iCloud bzw. OneDrive sind nicht betroffen. Versuch es noch einmal oder starte das Gerät neu."
+          }
+        }
+      }
+    },
+    "app.dataUnavailable.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
     "dayView.loadFailed" : {
       "localizations" : {
         "de" : {

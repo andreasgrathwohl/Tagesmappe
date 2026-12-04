@@ -41,30 +41,37 @@ struct FrontstageApp: App {
     _account = State(initialValue: account)
     _network = State(initialValue: network)
 
-    // Der Container des gespeicherten Datenorts wird vorab geöffnet: scheitert das, zeigt die App eine
-    // Fehleransicht. Der Controller (Teilplan 08) bekommt genau diesen Container und behält sein `fatalError`
-    // als Rückfall, das dadurch im Normalfall nie erreicht wird.
+    _dataLocation = State(initialValue: Self.startDataLocation(account: account, network: network))
+  }
+
+  /// Öffnet den Speicher des gespeicherten Datenorts und verdrahtet Controller, Netz und Arbeitszeit.
+  /// `nil`, wenn sich der Speicher nicht öffnen lässt: Die App zeigt dann `DataUnavailableView`, deren
+  /// „Erneut versuchen“ diese Funktion noch einmal aufruft (Review 2026-12-03).
+  private static func startDataLocation(account: MicrosoftAccount, network: NetworkMonitor)
+    -> DataLocationController?
+  {
+    // Der Container des gespeicherten Datenorts wird vorab geöffnet, der Controller (Teilplan 08) bekommt genau
+    // diesen Container.
     let settings = DataLocationSettings()
     let initialLocation = settings.location
-    let opened: ModelContainer
+    let controller: DataLocationController
     do {
-      opened = try ModelContainerFactory.makeContainer(for: initialLocation)
+      let opened = try ModelContainerFactory.makeContainer(for: initialLocation)
+      let preopened = PreopenedContainer(opened)
+      controller = try DataLocationController(
+        settings: settings, account: account,
+        makeContainer: { location in
+          if location == initialLocation, let container = preopened.take() { return container }
+          return try ModelContainerFactory.makeContainer(for: location)
+        },
+        makeRemote: { OneDriveDataClient(tokens: DataLocationTokenProvider(account: account)) })
     } catch {
       // Für die Fehlersuche am Gerät (Konsole bzw. `log collect`); die Oberfläche zeigt nur die Fehleransicht.
-      Self.logger.fault(
+      logger.fault(
         "Datenspeicher beim Start nicht geöffnet (\(String(describing: initialLocation), privacy: .public)): \(String(describing: error), privacy: .public)"
       )
-      _dataLocation = State(initialValue: nil)
-      return
+      return nil
     }
-    let preopened = PreopenedContainer(opened)
-    let controller = DataLocationController(
-      settings: settings, account: account,
-      makeContainer: { location in
-        if location == initialLocation, let container = preopened.take() { return container }
-        return try ModelContainerFactory.makeContainer(for: location)
-      },
-      makeRemote: { OneDriveDataClient(tokens: DataLocationTokenProvider(account: account)) })
 
     // `onBecameOnline` ist eine einzelne Closure: einen schon gesetzten Wert verketten, nicht überschreiben.
     let previous = network.onBecameOnline
@@ -72,17 +79,16 @@ struct FrontstageApp: App {
       previous?()
       MainActor.assumeIsolated { controller?.networkDidBecomeAvailable() }
     }
-
-    _dataLocation = State(initialValue: controller)
     network.start()
     controller.start()
 
     // Arbeitszeit außerhalb des Bereichs (FR-20.7 bis FR-20.9, ADR-0018): Intents schreiben über die Brücke in den
     // Store des aktuellen Datenorts; Schnappschuss, Widget, Live-Aktivität, Menü und Menüleisten-Uhr folgen ihm.
-    // Bewusst hier und nicht in einer Ansicht: Startet das System die App nur für einen Intent (Widget-Knopf,
+    // Bewusst beim Start und nicht in einer Ansicht: Startet das System die App nur für einen Intent (Widget-Knopf,
     // Siri), entsteht kein Fenster, `init` läuft aber trotzdem.
     WorkTimeIntentBridge.shared.storeProvider = { [weak controller] in controller?.store }
     WorkTimeSurfaces.shared.bind(to: controller)
+    return controller
   }
 
   var body: some Scene {
@@ -114,8 +120,9 @@ struct FrontstageApp: App {
           }
         }
       } else {
-        // Wortlaut ist ein Platzhalter (Gestaltungskategorie „Wortlaut“ offen).
-        ContentUnavailableView("app.dataUnavailable", systemImage: "exclamationmark.triangle")
+        DataUnavailableView {
+          dataLocation = Self.startDataLocation(account: account, network: network)
+        }
       }
     }
     // Ist kein Fenster offen, öffnet eine eingehende Adresse genau dieses Hauptfenster.
