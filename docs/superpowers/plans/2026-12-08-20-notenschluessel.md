@@ -24,7 +24,7 @@
   - Auch aggregierte Notenspiegel werden nicht gespeichert und nicht geteilt.
   - Kein Feld für Namen, Ergebnisse oder Verteilungen an `Assessment`, `AssessmentPayload`, `AssessmentRecord`. Ein Test hält die Feldliste fest (Task 3, Task 5).
 - iCloud-Regeln (ADR-0002): kein `@Attribute(.unique)`, jede Eigenschaft optional oder mit Vorgabewert, Beziehungen optional.
-- Datenformat (ADR-0020): neue Felder nur optional und nur auf der obersten Ebene des `payload`, kein neuer verschachtelter Codable-Typ. Die fünf Felder heißen überall gleich: `gradingMaxQuarterPoints: Int?`, `gradingSchemeRaw: String?`, `gradingThresholdsText: String?`, `gradingStepRaw: Int?`, `gradingShowsTendencies: Bool?`.
+- Datenformat (ADR-0020): neue Felder nur optional und nur auf der obersten Ebene des `payload`, kein neuer verschachtelter Codable-Typ. Die fünf Felder heißen überall gleich: `gradingMaxQuarterPoints: Int?`, `gradingSchemeRaw: String?`, `gradingThresholdsText: String?`, `gradingStepRaw: Int?`, `gradingFormatRaw: String?`.
 - Einheiten, überall im Kern:
   - Punkte als **Viertelpunkte** (`Int`): 40 Punkte = 160, 37,5 Punkte = 150.
   - Grenzen als **Hundertstel Prozent** (`Int`): 92 % = 9200, 87,5 % = 8750.
@@ -36,6 +36,11 @@
   - `upperSecondary` (15 Punkte): 9500, 9000, 8500, 8000, 7500, 7000, 6500, 6000, 5500, 5000, 4500, 4000, 3300, 2700, 2000 für 15 bis 1 Punkt, darunter 0.
   - `custom`: fünf eigene Grenzen, Startwert sind die IHK-Grenzen.
   - Punkteschritt: 1 / 0,5 / 0,25, Vorgabe 0,5. Höchstpunktzahl: mehr als 0, höchstens 1000 Punkte (1 bis 4000 Viertelpunkte), Vielfaches des Schritts.
+- Notenformat (Vorgabe von Andreas, 2026-12-08: „Noten sind als wirkliche Kommazahl von 1–6 darstellbar oder mit 1-2, 2+ usw.“), `GradeFormat`, gespeichert als `gradingFormatRaw`; fehlt der Wert oder ist er unbekannt, gilt `whole`. `upperSecondary` übergeht das Format.
+  - `whole`: ganze Noten 1 bis 6.
+  - `tendencies`: jede Stufe in Dritteln, oben „+“, Mitte ohne Zeichen, unten „-“. Bei Rest bekommt zuerst die Mitte, dann oben einen Schritt mehr. Kein „1+“ (oben und Mitte der 1 heißen „1“), die 6 bleibt ungeteilt.
+  - `intermediate`: die Stufe der Note g ab 2 in Hälften. Die obere Hälfte heißt „(g−1)-g“ („1-2“, „2-3“ …) und hat bei ungerader Schrittzahl den kleineren Teil (`n / 2`), die untere heißt „g“. Die 1 bleibt ungeteilt. Reihenfolge: 1, 1-2, 2, 2-3, 3, 3-4, 4, 4-5, 5, 5-6, 6.
+  - `decimal`: Kommanote mit einer Nachkommastelle, in Zehnteln gerechnet. Innerhalb der Stufe der Note g wird über die Schritte linear verteilt: der höchste Punktwert ergibt `best` = g − 0,5 (bei Note 1: 1,0), der niedrigste `worst` = g + 0,4 (bei Note 6: 6,0). Für den Schritt `s` einer Stufe von `min` bis `upper` mit `n = upper − min + 1 > 1`: `tenths = best + (2 × (upper − s) × (worst − best) + (n − 1)) / (2 × (n − 1))` (kaufmännisch gerundet). Eine Stufe aus einem einzigen Schritt ergibt genau g,0. Jede Kommanote rundet damit auf die ganze Note ihrer Stufe. Die Tabelle hat eine Zeile je vorkommender Kommanote.
 - Rundung: Die Mindestpunktzahl einer Note ist die kleinste Punktzahl im Schrittraster, die die Grenze erreicht (aufrunden, Grenze inklusiv). Ganzzahlig: `minSteps = (threshold × steps + 9999) / 10000` mit `steps = maxQuarterPoints / quarterPointsPerStep`.
 - Code-Sprache (ADR-0009): Glossar-Spalte „Im Code“: `GradingKey`, `GradingScheme`, `GradeBand`, `GradeDistribution`. Kommentare deutsch, nicht offensichtliche Swift-Idiome als `Swift-Hinweis:`.
 - Texte deutsch in `Frontstage/Resources/Localizable.xcstrings`, Schlüssel mit Präfix `grading.`, Wortlaut nach UI-15. Der Kern enthält keine deutschen Oberflächentexte.
@@ -46,7 +51,7 @@
   - App: `.\scripts\swift-parse.ps1`
   - **Genau ein** CI-Lauf am Ende (Task 7), nach Möglichkeit gemeinsam mit Teilplan 21.
 - Branch `feature/notenschluessel` in einem eigenen Worktree (im Haupt-Checkout laufen andere Sitzungen). Merge per PR selbst nach grünem CI.
-- Nummern vor der Vergabe auf `origin/main` und den offenen Branches prüfen. Stand 2026-12-08: frei sind FR-21, AK-84, UI-21, Q-54, RISK-18, ADR-0021. Parallel läuft `andreasgrathwohl/praesentation-uebernehmen-absichern`.
+- Nummern vor der Vergabe auf `origin/main` und den offenen Branches prüfen. Stand 2026-12-08: frei sind FR-21, AK-84, UI-21, Q-54, RISK-18, ADR-0021. Dieser Plan belegt AK-84 bis AK-86; Teilplan 21 beginnt danach bei AK-87. Parallel läuft `andreasgrathwohl/praesentation-uebernehmen-absichern`.
 
 ## Entscheidungen & Begründung
 
@@ -59,7 +64,13 @@ Alle two-way und delegiert (Andreas, 2026-12-08: „gib mir einen guten Plan“)
 - **Zwei lineare Schemata** *(delegiert)*: „linear“ heißt je nach Quelle „Note = 6 − 5 × Anteil“ oder „mit Bestehensgrenze (Knick)“. Der Entwurf kannte nur die zweite Lesart unter dem Namen `linear`. Beide sind hier getrennt (`linear`, `passMark`). Welche das Vorbild meint, ließ sich nicht prüfen (die Seite liefert ohne Browser keinen Inhalt). Deshalb Q-54 und ein Abgleich von Hand in Task 7.
 - **Schlüssel hängt am Leistungsnachweis, nicht an der Klasse** *(delegiert)*: Ein Leistungsnachweis gilt für alle Klassen eines Jahrgangs (Glossar). Verworfen: eigener Datensatz „Notenschlüssel“ mit Verweis (zusätzliche Abgleichs- und Zusammenführungslogik ohne Nutzen).
 - **Flache Felder statt verschachteltem Typ** *(delegiert)*: Verschachtelte Typen lassen sich nach ADR-0020 nie erweitern.
-- **Tendenzen** *(delegiert)*: Jede Notenstufe wird in Drittel geteilt: oben „+“, Mitte ohne Zeichen, unten „-“. Bei Rest bekommt zuerst die Mitte, dann oben einen Schritt mehr; so gibt es bei einer Stufe aus einem einzigen Schritt die glatte Note und nicht nur „+“ (Fehler im Entwurf). Kein „1+“ (das obere Drittel der 1 zählt zur „1“), die 6 hat keine Tendenz, die Oberstufe auch nicht.
+- **Notenformat statt Schalter „Tendenzen“:** Dass es Kommanoten, Zwischennoten und Tendenzen gibt, ist Vorgabe von Andreas (2026-12-08). Die Einzelregeln sind *(delegiert)*:
+  - Tendenzen: Bei Rest bekommt zuerst die Mitte einen Schritt mehr; so gibt es bei einer Stufe aus einem einzigen Schritt die glatte Note und nicht nur „+“ (Fehler im Entwurf).
+  - Zwischennoten: „1-2“ liegt am oberen Rand der 2, passend zur Kommanote 1,5. Im Notenspiegel zählt sie deshalb als 2.
+  - Kommanoten: linear innerhalb der Stufe, damit die Grenzen des Schemas (etwa IHK) gelten und jede Kommanote auf ihre ganze Note rundet. Verworfen: eine einzige Formel über alle Punkte (Note = 6 − 5 × Anteil); sie widerspräche bei IHK und Bestehensgrenze den gewählten Grenzen.
+  - Stufe aus einem Schritt ergibt g,0: Es gibt nur einen Punktwert, also weder oberen noch unteren Rand; die glatte Note ist die einzige Angabe, die keine Tendenz behauptet, und sie stimmt mit `whole`, `tendencies` und `intermediate` überein.
+  - Kosten: Bei wenigen Schritten je Stufe kommen nicht alle Kommanoten vor (IHK, 40 Punkte, Schritt 0,5: 1,9 fehlt), und in breiten Stufen teilen sich mehrere Punktwerte eine Kommanote.
+  - Der Notenspiegel zählt in jedem Format nach ganzer Note.
 - **Zusammenführen** *(delegiert)*: Der fachliche Schlüssel eines Leistungsnachweises bleibt ohne Notenschlüssel. Bei Duplikaten bleibt wie bisher der älteste. Hat er keinen Schlüssel und ein aufgegebenes Duplikat hat einen, wird dessen Schlüssel übernommen. Haben beide einen, gilt der des Behaltenen.
 - **Q-53 durch lokales Übernehmen** *(delegiert)*: Die Zwischenantwort in Q-53 sagt „neu lesen“. Das klappt nicht ohne Weiteres: `IncomingResolver` übernimmt eine Datei nur, wenn sie neuer ist als der Buchstand, und bei einer ausstehenden lokalen Änderung gar nicht. Die Zusatzfelder im Buch sind aber genau der zuletzt gelesene Dateistand. Also werden sie beim ersten Durchgang nach dem Versionswechsel lokal mit dem Datensatz gemischt, neu dekodiert und übernommen. Das geht ohne Netz und auch bei ausstehender Änderung. Lokale Werte gewinnen (wie beim Schreiben).
 - **Letztes Schema als Vorgabe** *(delegiert)*: Schema und Schritt des zuletzt gespeicherten Schlüssels liegen gerätelokal in `UserDefaults` (`grading.lastSchemeRaw`, `grading.lastStepRaw`). Keine Personendaten, kein Abgleich.
@@ -85,25 +96,27 @@ Dazu als feste Absicherung der Vorgabe: Die Feldliste des Leistungsnachweises en
   - Glossarzeilen:
     - Notenschlüssel — Zuordnung von Punktzahlen zu Noten für einen Leistungsnachweis — nicht zu verwechseln mit Notenspiegel — `GradingKey`
     - Schema (des Notenschlüssels) — Herkunft der Grenzen — `GradingScheme` (`ihk`, `linear`, `passMark`, `custom`, `upperSecondary`)
-    - Notenstufe — eine Zeile des Schlüssels: Note, wahlweise Tendenz, Punktbereich — `GradeBand`
+    - Notenformat — wie die Noten des Schlüssels erscheinen: ganze Noten, Tendenzen („2+“), Zwischennoten („1-2“) oder Kommanoten („2,3“) — `GradeFormat` (`whole`, `tendencies`, `intermediate`, `decimal`)
+    - Notenstufe — eine Zeile des Schlüssels: Note im gewählten Notenformat und Punktbereich — `GradeBand`
     - Notenspiegel — Anzahl je Note für eine Arbeit, ohne Namen, nie gespeichert — nicht zu verwechseln mit Notenverwaltung (Out of Scope) — `GradeDistribution`
   - Anforderungen, je eigene Überschrift:
     - `### FR-21 — Notenschlüssel [MVP]`
     - `### FR-21.1 — Schemata, Punkteschritt und Rundung [MVP]` (Werte wörtlich aus den Global Constraints)
     - `### FR-21.2 — Schlüssel am Leistungsnachweis [MVP]` (wandert mit FR-15.4 mit)
-    - `### FR-21.3 — Tendenzen [MVP]`
+    - `### FR-21.3 — Notenformat: ganze Noten, Tendenzen, Zwischennoten, Kommanoten [MVP]`
     - `### FR-21.4 — Notenspiegel ohne Namen, nicht gespeichert [MVP]` (mit dem verworfenen „Notenspiegel je Klasse speichern“ und dem Grund)
   - FR-13: Satz „Geändert JJJJ-MM-TT: Der Notenschlüssel (FR-21 bis FR-21.4) gehört zum kostenlosen Kern.“
   - Lieferstufen: fünf MVP-Einträge anhängen, geprüfte Zahl von 77 auf 82.
   - Abnahmekriterien:
     - AK-84 (FR-21, FR-21.1): IHK, 40 Punkte, Schritt 0,5 → Note 1 ab 37, 2 ab 32,5, 3 ab 27, 4 ab 20, 5 ab 12, 6 darunter. Schritt 1 → 2 ab 33.
     - AK-85 (FR-21.4): Notenspiegel 3 / 5 / 8 / 5 / 3 / 0 → 24 Arbeiten, Durchschnitt 3,00, Anteil 5 und 6: 12,5 Prozent. Blatt schließen und öffnen → der Notenspiegel ist leer.
+    - AK-86 (FR-21.3): IHK, 40 Punkte, Schritt 0,5. Notenformat „Kommanoten“ → 40 Punkte: 1,0; 37: 1,4; 36,5: 1,5; 32,5: 2,4; 20: 4,4; 0: 6,0. „Zwischennoten“ → 35 bis 36,5 Punkte: 1-2; 32,5 bis 34,5: 2. „Tendenzen“ → 35,5 bis 36,5 Punkte: 2+.
   - Anhang A (Abdeckung): Zeilen für FR-21 bis FR-21.4.
   - Open Questions:
     - `~~Q-53~~` durchstreichen mit Antwort: „answered JJJJ-MM-TT: Zusatzfelder werden beim ersten Abgleich nach dem Versionswechsel lokal in den Datensatz übernommen, lokale Werte gewinnen (Teilplan 20, Task 4)“.
     - `- Q-54:` Entsprechen `linear` und `passMark` dem, was Andreas vom Vorbild erwartet? Bis zur Antwort: beide Schemata, Vorgabe IHK.
     - `- Q-55:` Lädt ein Gerät am Datenort iCloud nach dem Update Werte nach, die ein neueres Gerät vorher in Felder geschrieben hat, die es noch nicht kannte? Nicht belegt. Bis zur Antwort: Prüfung mit zwei Geräten vor dem ersten Release, das V2 an Geräte mit V1 verteilt.
-  - `## Changes`: je eine Zeile für FR-21 bis FR-21.4 new, Out of Scope changed, Q-53 answered, Q-54 und Q-55 new, AK-84 und AK-85 new.
+  - `## Changes`: je eine Zeile für FR-21 bis FR-21.4 new, Out of Scope changed, Q-53 answered, Q-54 und Q-55 new, AK-84 bis AK-86 new.
 - Modify `DESIGN.md`:
   - `### UI-21 — Notenschlüssel als Blatt: Eingaben oben, Tabelle darunter, Notenspiegel eingeklappt` mit `- category: 1`, `- Constrained by: UI-4, UI-6, UI-13, UI-15, FR-21`, Entscheidung, Kontext (Ist: `PlanWeekSheet`), verworfen (eigene Seite im Jahresplan; Inspector), Konsequenzen, Revisit if. Vermerk „delegiert, am Gerät bestätigen“.
   - Changes-Zeile.
@@ -134,16 +147,26 @@ public enum PointStep: Int, CaseIterable, Sendable {             // Rohwert = Sc
   case whole = 1, half = 2, quarter = 4
   public var quarterPoints: Int { get }                          // 4, 2, 1
 }
-public enum Tendency: Sendable { case plus, none, minus }
+public enum GradeFormat: String, CaseIterable, Sendable {
+  case whole, tendencies, intermediate, decimal
+  public init(raw: String?)                                      // nil oder unbekannt → .whole
+}
+/// Zusatz zur ganzen Note einer Stufe.
+public enum GradeMark: Hashable, Sendable {
+  case plain                    // „2“
+  case plus, minus              // „2+“, „2-“ (tendencies)
+  case between                  // obere Hälfte der Stufe: „1-2“ bei grade 2 (intermediate)
+  case decimal(tenths: Int)     // 23 = „2,3“ (decimal)
+}
 
 public struct GradingKey: Hashable, Sendable {
   public var maxQuarterPoints: Int
   public var scheme: GradingScheme
   public var thresholds: [Int]                                   // Hundertstel Prozent, absteigend
   public var step: PointStep
-  public var showsTendencies: Bool
-  public init(maxQuarterPoints: Int, scheme: GradingScheme, thresholds: [Int], step: PointStep, showsTendencies: Bool)
-  /// Schritt .half, ohne Tendenzen; nil bei ungültigem passPercent.
+  public var format: GradeFormat
+  public init(maxQuarterPoints: Int, scheme: GradingScheme, thresholds: [Int], step: PointStep, format: GradeFormat)
+  /// Schritt .half, Format .whole; nil bei ungültigem passPercent.
   public static func standard(maxQuarterPoints: Int, scheme: GradingScheme = .ihk, passPercent: Int = 50) -> GradingKey?
   public var passPercent: Int? { get }                           // nur passMark: thresholds[3] / 100
   public func validate() -> GradingKeyIssue?
@@ -152,8 +175,8 @@ public struct GradingKey: Hashable, Sendable {
   // Speicherform (Task 3):
   public var thresholdsText: String { get }                      // "9200;8100;6700;5000;3000"
   /// nil, wenn maxQuarterPoints, schemeRaw oder thresholdsText fehlen, unlesbar sind oder validate() scheitert.
-  /// stepRaw nil oder unbekannt → .half; showsTendencies nil → false.
-  public init?(maxQuarterPoints: Int?, schemeRaw: String?, thresholdsText: String?, stepRaw: Int?, showsTendencies: Bool?)
+  /// stepRaw nil oder unbekannt → .half; formatRaw nil oder unbekannt → .whole.
+  public init?(maxQuarterPoints: Int?, schemeRaw: String?, thresholdsText: String?, stepRaw: Int?, formatRaw: String?)
 }
 public enum GradingKeyIssue: Equatable, Sendable {
   case maxPointsOutOfRange            // nicht 1...4000
@@ -163,11 +186,11 @@ public enum GradingKeyIssue: Equatable, Sendable {
   case thresholdsNotDescending(index: Int)   // thresholds[index] >= thresholds[index - 1]
 }
 public struct GradeBand: Hashable, Sendable {
-  public let grade: Int                      // 1...6 bzw. 15...0
-  public let tendency: Tendency
-  public let minQuarterPoints: Int?          // nil = Stufe leer
+  public let grade: Int                      // ganze Note der Stufe: 1...6 bzw. 15...0; danach zählt der Notenspiegel
+  public let mark: GradeMark
+  public let minQuarterPoints: Int?          // nil = Stufe leer (nur bei .plain)
   public let maxQuarterPoints: Int?
-  public var label: String { get }           // "2+", "2", "2-", "13"
+  public func label(decimalSeparator: String = ",") -> String   // "2", "2+", "2-", "1-2", "2,3", "13"
 }
 public struct GradeDistribution: Hashable, Sendable {
   public var counts: [Int: Int]              // Note → Anzahl; negative Werte zählen als 0
@@ -194,15 +217,20 @@ public enum PointsText {
     - `linearTwentyPoints`: Schritt 1. Mindestpunkte `[18, 14, 10, 6, 2, 0]`.
     - `passMarkFifty`: 20 Punkte, Schritt 1. Mindestpunkte `[18, 15, 13, 10, 5, 0]` (87,5 % von 20 sind 17,5, aufgerundet 18).
     - `passMarkSixty`: 20 Punkte, Schritt 1. Mindestpunkte `[18, 16, 14, 12, 6, 0]`; `passPercent == 60`.
-    - `upperSecondarySixtyPoints`: Schritt 1, 16 Stufen. Mindestpunkte von 15 bis 0 Punkten: `[57, 54, 51, 48, 45, 42, 39, 36, 33, 30, 27, 24, 20, 17, 12, 0]`. `showsTendencies = true` ändert nichts.
+    - `upperSecondarySixtyPoints`: Schritt 1, 16 Stufen. Mindestpunkte von 15 bis 0 Punkten: `[57, 54, 51, 48, 45, 42, 39, 36, 33, 30, 27, 24, 20, 17, 12, 0]`. Mit jedem der vier Formate dasselbe Ergebnis, alle `mark == .plain`.
     - `customThresholdsMustDescend`: `[9200, 8100, 8500, 5000, 3000]` → `.thresholdsNotDescending(index: 2)`; `[10100, 8100, 6700, 5000, 3000]` → `.thresholdOutOfRange(index: 0)`; vier Werte → `.thresholdCountMismatch`.
     - `maxPointsValidation`: 0 und 4001 Viertelpunkte → `.maxPointsOutOfRange`; 37,5 Punkte mit Schritt 1 → `.maxPointsNotOnStep`.
     - `smallMaximumCollapsesBands`: 4 Punkte, Schritt 1, IHK. Mindestpunkte `[4, nil, 3, 2, nil, 0]`, Höchstpunkte `[4, nil, 3, 2, nil, 1]`. `band(forQuarterPoints:)` liefert für 0, 1, 2, 3, 4 Punkte die Noten 6, 6, 4, 3, 1.
     - `quarterStepsExact`: 37,5 Punkte, Schritt 0,25, IHK. Mindestpunkte `[34.5, 30.5, 25.25, 18.75, 11.25, 0]`, Höchstpunkte `[37.5, 34.25, 30.25, 25, 18.5, 11]`.
-    - `tendenciesThirds`: 40 Punkte, Schritt 0,5, IHK, Tendenzen an. 15 Stufen mit den Bezeichnungen `1, 1-, 2+, 2, 2-, 3+, 3, 3-, 4+, 4, 4-, 5+, 5, 5-, 6`. Bereiche: `1` 38–40, `1-` 37–37,5, `2+` 35,5–36,5, `2` 34–35, `2-` 32,5–33,5, `3+` 30,5–32, `3` 28,5–30, `3-` 27–28, `4+` 24,5–26,5, `4` 22–24, `4-` 20–21,5, `5+` 17,5–19,5, `5` 14,5–17, `5-` 12–14, `6` 0–11,5.
-    - `tendencySingleStepIsPlainGrade`: 4 Punkte, Schritt 1, IHK, Tendenzen an. Die Stufe der 3 (genau 3 Punkte) heißt `3`, es gibt weder `3+` noch `3-`.
+    - `tendenciesThirds`: 40 Punkte, Schritt 0,5, IHK, Format `tendencies`. 15 Stufen mit den Bezeichnungen `1, 1-, 2+, 2, 2-, 3+, 3, 3-, 4+, 4, 4-, 5+, 5, 5-, 6`. Bereiche: `1` 38–40, `1-` 37–37,5, `2+` 35,5–36,5, `2` 34–35, `2-` 32,5–33,5, `3+` 30,5–32, `3` 28,5–30, `3-` 27–28, `4+` 24,5–26,5, `4` 22–24, `4-` 20–21,5, `5+` 17,5–19,5, `5` 14,5–17, `5-` 12–14, `6` 0–11,5.
+    - `tendencySingleStepIsPlainGrade`: 4 Punkte, Schritt 1, IHK, Format `tendencies`. Die Stufe der 3 (genau 3 Punkte) heißt `3`, es gibt weder `3+` noch `3-`.
+    - `intermediateHalves`: 40 Punkte, Schritt 0,5, IHK, Format `intermediate`. Elf Stufen `1, 1-2, 2, 2-3, 3, 3-4, 4, 4-5, 5, 5-6, 6` mit den Bereichen: `1` 37–40, `1-2` 35–36,5, `2` 32,5–34,5, `2-3` 30–32, `3` 27–29,5, `3-4` 23,5–26,5, `4` 20–23, `4-5` 16–19,5, `5` 12–15,5, `5-6` 6–11,5, `6` 0–5,5. Die Stufe `1-2` hat `grade == 2`.
+    - `intermediateSingleStepIsPlainGrade`: 4 Punkte, Schritt 1, IHK, Format `intermediate`. Bezeichnungen `1, 3, 4, 5-6, 6` (die 6 reicht von 0 bis 1 Punkt: 1 Punkt ist `5-6`, 0 Punkte `6`); die Noten 2 und 5 kommen nicht vor.
+    - `decimalInterpolation`: 40 Punkte, Schritt 0,5, IHK, Format `decimal`. 50 Stufen. Stichproben über `band(forQuarterPoints:)`: 40 → 1,0; 39,5 und 39 → 1,1; 37 → 1,4; 36,5 → 1,5; 35 → 1,8; 34,5 → 2,0 (1,9 kommt nicht vor); 32,5 → 2,4; 32 → 2,5; 27 → 3,4; 26,5 → 3,5; 20 → 4,4; 19,5 → 4,5; 12 → 5,4; 11,5 und 10,5 → 5,5; 1 und 0 → 6,0. Die Stufe 5,5 reicht von 10,5 bis 11,5, die Stufe 6,0 von 0 bis 1. Für jede Stufe gilt: Die Kommanote, kaufmännisch auf eine ganze Zahl gerundet, ist `grade`. Die Stufen sind lückenlos und absteigend.
+    - `decimalSingleStepBand`: 4 Punkte, Schritt 1, IHK, Format `decimal`. Fünf Stufen: 4 Punkte → 1,0; 3 → 3,0; 2 → 4,0; 1 → 5,5; 0 → 6,0.
+    - `labels`: `.plain` bei Note 2 → `"2"`; `.plus` → `"2+"`; `.minus` → `"2-"`; `.between` → `"1-2"`; `.decimal(tenths: 23)` → `"2,3"`, mit `decimalSeparator: "."` → `"2.3"`.
     - `bandLookup`: 40 Punkte, Schritt 0,5, IHK: 32,5 Punkte → Note 2; 32 → Note 3; 40,5 → `nil`; 32,25 → `nil`.
-    - `storageRoundTrip`: Schlüssel → `thresholdsText` → `init?(…)` ergibt denselben Schlüssel. `schemeRaw: "bavarian"` → `nil`; `thresholdsText: "92;x"` → `nil`; `stepRaw: nil` → Schritt `.half`.
+    - `storageRoundTrip`: Schlüssel → `thresholdsText` → `init?(…)` ergibt denselben Schlüssel. `schemeRaw: "bavarian"` → `nil`; `thresholdsText: "92;x"` → `nil`; `stepRaw: nil` → Schritt `.half`; `formatRaw: nil` und `formatRaw: "stars"` → Format `.whole`; `formatRaw: "decimal"` → `.decimal`.
   - `GradeDistributionTests`
     - `averageAndFailingShare`: `[1: 3, 2: 5, 3: 8, 4: 5, 5: 3, 6: 0]` → `total == 24`, `averageHundredths == 300`, `failingTenthsOfPercent(scheme: .ihk) == 125`.
     - `averageRoundsHalfUp`: `[1: 1, 2: 2]` → `averageHundredths == 167`.
@@ -213,7 +241,10 @@ public enum PointsText {
 - [ ] **Step 2:** `.\scripts\swift-test.ps1 -Filter "GradingKeyTests|GradeDistributionTests|PointsTextTests"`. Erwartet: FAIL (Typen fehlen).
 - [ ] **Step 3: Implementieren**
   - Stufen von der besten Note abwärts: `upper` beginnt bei `steps`. Je Grenze `min = (threshold × steps + 9999) / 10000`; die letzte Stufe hat `min = 0`. Ist `min <= upper`, reicht die Stufe von `min` bis `upper`, sonst ist sie leer. Danach `upper = Swift.min(upper, min - 1)`.
-  - Tendenzen für eine nicht leere Stufe mit `n = upper - min + 1` Schritten: `base = n / 3`, `rest = n % 3`; unten `base`, Mitte `base + (rest >= 1 ? 1 : 0)`, oben `base + (rest == 2 ? 1 : 0)`. Teile mit 0 Schritten entfallen. Bei Note 1 verschmelzen oben und Mitte zur `1`. Note 6 und `upperSecondary` bleiben ungeteilt.
+  - `tendencies`, für eine nicht leere Stufe mit `n = upper - min + 1` Schritten: `base = n / 3`, `rest = n % 3`; unten `base`, Mitte `base + (rest >= 1 ? 1 : 0)`, oben `base + (rest == 2 ? 1 : 0)`. Teile mit 0 Schritten entfallen. Bei Note 1 verschmelzen oben und Mitte zur `1`. Note 6 bleibt ungeteilt.
+  - `intermediate`: ab Note 2 die oberen `n / 2` Schritte als `.between`, der Rest als `.plain`; ein Teil mit 0 Schritten entfällt.
+  - `decimal`: je Schritt die Zehntel nach der Formel aus den Global Constraints; aufeinanderfolgende Schritte mit gleichen Zehnteln bilden eine Stufe.
+  - Leere Stufen erscheinen nur bei `whole` (als `.plain` ohne Punkte); die anderen Formate lassen sie aus. `upperSecondary` rechnet immer wie `whole`.
   - Durchschnitt: `(2 × Σ(Note × Anzahl) × 100 + total) / (2 × total)`. Anteil: `(2 × (n5 + n6) × 1000 + total) / (2 × total)`.
   - `PointsText` parst von Hand (Ziffern, ein Trennzeichen `,` oder `.`, Nachkommateil nur `0`, `5`, `25`, `50`, `75`), ohne `NumberFormatter` und ohne `Locale`.
 - [ ] **Step 4:** Ganze Kern-Suite. Erwartet: PASS.
@@ -232,9 +263,9 @@ public enum PointsText {
 - Test (vorhanden, erweitern): `Packages/FrontstageCore/Tests/FrontstageCoreTests/DataFolder/RecordFormatTests.swift`, `…/CoursePlan/CoursePlanCopierTests.swift`, `…/CoursePlan/CoursePlanMergerTests.swift`
 
 - [ ] **Step 1: Tests**
-  - `assessmentPayloadWithKeyRoundTrips`: Hülle mit Schlüssel (40 Punkte, IHK, Schritt 0,5) kodieren und dekodieren → gleicher Inhalt, `payload.gradingKey` gleich dem Schlüssel, `extraPayloadFields == nil`.
+  - `assessmentPayloadWithKeyRoundTrips`: Hülle mit Schlüssel (40 Punkte, IHK, Schritt 0,5, Format `decimal`) kodieren und dekodieren → gleicher Inhalt, `payload.gradingKey` gleich dem Schlüssel, `extraPayloadFields == nil`.
   - `assessmentPayloadDecodesWithoutGradingFields`: JSON im heutigen Format → alle fünf Felder `nil`, `gradingKey == nil`; erneut kodiert ist es byte-gleich.
-  - `assessmentPayloadHasNoResultFields`: Ein Payload mit gesetztem Schlüssel, Tag und Montag wird kodiert. Die Menge der JSON-Schlüssel ist genau `createdAt, coursePlanID, mondayText, dayText, kindRaw, title, updatedAt, gradingMaxQuarterPoints, gradingSchemeRaw, gradingThresholdsText, gradingStepRaw, gradingShowsTendencies`. Kommentar am Test: Wer hier ein Feld ergänzt, prüft zuerst die Vorgabe „keine Leistungsdaten“.
+  - `assessmentPayloadHasNoResultFields`: Ein Payload mit gesetztem Schlüssel, Tag und Montag wird kodiert. Die Menge der JSON-Schlüssel ist genau `createdAt, coursePlanID, mondayText, dayText, kindRaw, title, updatedAt, gradingMaxQuarterPoints, gradingSchemeRaw, gradingThresholdsText, gradingStepRaw, gradingFormatRaw`. Kommentar am Test: Wer hier ein Feld ergänzt, prüft zuerst die Vorgabe „keine Leistungsdaten“.
   - `copierCarriesGradingKey`: Quell-Leistungsnachweis mit Schlüssel → die Kopie hat denselben Schlüssel und eine neue `id`. Ein Ziel-Leistungsnachweis mit gleichem Montag, Tag, Art und Titel, aber ohne Schlüssel, verhindert die Kopie weiterhin.
   - `mergerTransfersGradingKey`: zwei Duplikate, das ältere ohne Schlüssel, das jüngere mit → `deletions` enthält das jüngere, `gradingKeySources == [älteres: jüngeres]`.
   - `mergerKeepsKeeperKey`: beide mit Schlüssel → `gradingKeySources` leer. Drei Duplikate, das älteste ohne, die beiden anderen mit → Quelle ist das mit dem kleineren `(createdAt, id.uuidString)`.
@@ -337,15 +368,16 @@ Design-Takt: **Hauptstufe**. Gebaut wird nach UI-21 (Task 1) im Rahmen UI-4 bis 
   var passPercent: Int                      // nur passMark
   var customPercentTexts: [String]          // nur custom, fünf Felder in Prozent
   var step: PointStep
-  var showsTendencies: Bool
+  var format: GradeFormat                   // bei upperSecondary ohne Wirkung, der Picker ist dort ausgeblendet
   private(set) var key: GradingKey?         // nil, solange die Eingabe ungültig ist
   private(set) var bands: [GradeBand]
   private(set) var issue: GradingKeyIssue?
   private(set) var hasInvalidInput: Bool    // Text nicht lesbar
   var lookupText: String                    // „Punkte → Note“
-  var lookupBand: GradeBand? { get }
-  var distributionCounts: [Int: Int]        // nur im Speicher
+  var lookupBand: GradeBand? { get }        // im gewählten Format, bei decimal also die Kommanote
+  var distributionCounts: [Int: Int]        // ganze Note → Anzahl, in jedem Format; nur im Speicher
   var distribution: GradeDistribution { get }
+  func label(_ band: GradeBand) -> String       // mit dem Trennzeichen des Geräts
   func rangeText(_ band: GradeBand) -> String   // „32,5 – 36,5“, leere Stufe „–“
   func commit() -> GradingKey?              // nil bei ungültiger Eingabe; merkt Schema und Schritt in defaults
   func tableText() -> String                // nur die Schlüsseltabelle, für ShareLink
@@ -357,13 +389,16 @@ Design-Takt: **Hauptstufe**. Gebaut wird nach UI-21 (Task 1) im Rahmen UI-4 bis 
   - `invalidMaxPointsBlocksCommit`: `maxPointsText = "abc"` → `hasInvalidInput`, `commit() == nil`, `bands` leer; `"37,5"` mit Schritt 1 → `issue == .maxPointsNotOnStep`.
   - `lookupFindsBand`: 40 Punkte IHK, `lookupText = "32,5"` → `lookupBand?.grade == 2`; `"41"` → `nil`.
   - `schemeChangeResetsThresholds`: von `custom` mit eigenen Werten auf `ihk` → `key?.thresholds == [9200, 8100, 6700, 5000, 3000]`.
+  - `formatChangesTable`: 40 Punkte IHK; `whole` → 6 Zeilen, `tendencies` → 15, `intermediate` → 11, `decimal` → 50; `lookupText = "36,5"` zeigt je Format `2`, `2+`, `1-2`, `1,5`.
+  - `formatIgnoredForUpperSecondary`: Schema `upperSecondary`, Format `decimal` → 16 Zeilen.
   - `tableTextHasNoDistribution`: mit gesetztem Notenspiegel enthält `tableText()` „ab 37“ und weder „Durchschnitt“ noch eine der Anzahlen als eigene Zeile.
   - `distributionIsNotPersisted`: Notenspiegel setzen, `commit()`, neues Modell mit dem gespeicherten Schlüssel → `distribution.total == 0`; die `UserDefaults`-Suite enthält nur `grading.lastSchemeRaw` und `grading.lastStepRaw`.
 - [ ] **Step 2: Implementieren**
-  - `Form` in `NavigationStack`, Abschnitte von oben: Eingaben (Höchstpunktzahl, Schema, bei `passMark` Bestehensgrenze, bei `custom` fünf Prozentfelder, Schritt, Schalter „Tendenzen“), Tabelle (`Grid`, Note und Bereich, `.monospacedDigit()`), „Punkte → Note“, `DisclosureGroup` „Notenspiegel“ (ein `Stepper` je Note, darunter Anzahl, Durchschnitt, Anteil 5 und 6; Fußzeile „Wird nicht gespeichert.“).
+  - `Form` in `NavigationStack`, Abschnitte von oben: Eingaben (Höchstpunktzahl, Schema, bei `passMark` Bestehensgrenze, bei `custom` fünf Prozentfelder, Schritt, Picker „Notenformat“ mit den vier Formaten, ausgeblendet bei `upperSecondary`), Tabelle (`Grid`, Note und Bereich, `.monospacedDigit()`), „Punkte → Note“, `DisclosureGroup` „Notenspiegel“ (ein `Stepper` je Note, darunter Anzahl, Durchschnitt, Anteil 5 und 6; Fußzeile „Wird nicht gespeichert.“).
   - Leiste: `ShareLink(item: model.tableText())`, `HelpButton(topic: .gradingKey)`, am Leistungsnachweis „Fertig“ und „Schlüssel entfernen“.
   - Kein `@SceneStorage`, kein `@AppStorage` im Blatt.
-  - Hilfetext: was der Schlüssel ist, die fünf Schemata in je einem Satz, dass der Notenspiegel nur zählt und nichts gespeichert wird. Kein `%`, kein `@`.
+  - Die Tabelle scrollt im Blatt; bei Kommanoten hat sie bis zu 51 Zeilen.
+  - Hilfetext: was der Schlüssel ist, die fünf Schemata in je einem Satz, die vier Notenformate in einem Satz, dass der Notenspiegel nur zählt und nichts gespeichert wird. Kein `%`, kein `@`.
 - [ ] **Step 3:** `.\scripts\swift-parse.ps1` → 0 Fehler. `python -c "import json,sys;json.load(open(sys.argv[1],encoding='utf-8'))" Frontstage/Resources/Localizable.xcstrings` läuft ohne Fehler. Kern-Suite grün, darin `HelpContentTests` und `HelpTopicTests`.
 - [ ] **Step 4:** Commit `feat(oberflaeche): Notenschlüssel-Blatt und Hilfe (FR-21, UI-21)`.
 
@@ -383,7 +418,7 @@ Design-Takt: **Hauptstufe**. Gebaut wird nach UI-21 (Task 1) im Rahmen UI-4 bis 
 
 ## Selbstprüfung (beim Schreiben des Plans erledigt)
 
-- **Anforderung → Task:** Höchstpunktzahl, Schemata, Schritt, Rundung → Task 2. Tabelle und Rechner → Task 6. Schlüssel am Leistungsnachweis, Vorjahresplan, Zusammenführen → Task 3 und 5. V2 und Q-53 → Task 4 und 5. Keine Leistungsdaten → Global Constraints, Task 1 (Out of Scope), Task 3 und 5 (Feldlisten-Tests), Task 6 (`distributionIsNotPersisted`), Task 7 Step 2.
+- **Anforderung → Task:** Höchstpunktzahl, Schemata, Schritt, Rundung, Notenformate → Task 2. Tabelle und Rechner → Task 6. Schlüssel am Leistungsnachweis, Vorjahresplan, Zusammenführen → Task 3 und 5. V2 und Q-53 → Task 4 und 5. Keine Leistungsdaten → Global Constraints, Task 1 (Out of Scope), Task 3 und 5 (Feldlisten-Tests), Task 6 (`distributionIsNotPersisted`), Task 7 Step 2.
 - **Namen:** die fünf Feldnamen sind in Payload, Record, Codec und Tests gleich; `gradingKeySources` in Kern (Task 3) und `DataStore+Merge` (Task 5); `idsNeedingAbsorb` / `recordAbsorbed` / `absorbExtras` in Task 4 und 5; `FrontstageSchema.currentVersionNumber` in Task 5 (Teilplan 21 erhöht ihn auf 3).
 - **Review Focus:** jeder der fünf Punkte nennt Task und Testnamen, die oben vorkommen.
 - **Zahlen, nachgerechnet:**
@@ -392,4 +427,6 @@ Design-Takt: **Hauptstufe**. Gebaut wird nach UI-21 (Task 1) im Rahmen UI-4 bis 
   - 4 P.: 3,68 → 4, 3,24 → 4, 2,68 → 3, 2, 1,2 → 2; Noten 2 und 5 leer.
   - Oberstufe 60 P.: 33 % → 19,8 → 20, 27 % → 16,2 → 17, 20 % → 12.
   - Notenspiegel 3/5/8/5/3/0: Summe 72 bei 24 Arbeiten = 3,00; 3 von 24 = 12,5 %.
+  - Zwischennoten, IHK 40 P.: Stufe der 2 hat 9 Schritte (65 bis 73), obere Hälfte 4 (70 bis 73 = 35–36,5); Stufe der 6 hat 24 Schritte, obere Hälfte 12 (12 bis 23 = 6–11,5).
+  - Kommanoten, IHK 40 P.: Stufe der 2 von Schritt 65 bis 73, 1,5 bis 2,4 über 8 Abstände; Schritt 69 (34,5 P.) liegt bei 4,5 Zehnteln über 1,5 und rundet auf 2,0, deshalb fehlt 1,9. Insgesamt 50 verschiedene Kommanoten.
   - Der Entwurf hatte 3/5/8/6/2/0 mit 3,00 und 0,08; richtig wären 71/24 = 2,96 und 8,3 %. Ersetzt.
