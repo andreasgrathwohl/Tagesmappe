@@ -217,7 +217,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Schuljahr | Kalenderjahr des Beginns (`startYear`), erster Schultag, erster Tag des zweiten Halbjahrs, letzter Schultag, Jahrgänge von Hand (Klasse → Jahrgang, nur für Klassen ohne Ziffern) | FR-15.1, gemäß ADR-0013; fachlicher Schlüssel `startYear`; keine Überschneidung zweier Schuljahre |
 | Jahresplan | Fach (Schreibweise wie eingegeben), Jahrgang, `startYear` des Schuljahrs, Notiz zum Plan | FR-15, gemäß ADR-0013; fachlicher Schlüssel Fach (normalisiert) + Jahrgang + `startYear`; kein Verweis auf den Datensatz des Schuljahrs |
 | Planwoche | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Position unter „nicht zugeordnet“, Thema, Notizen, Änderungszeit | FR-15.2; eine leere Planwoche (kein Thema, keine Notiz) wird nicht gespeichert bzw. gelöscht |
-| Leistungsnachweis | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Tag (optional, in dieser Woche), Art (`test`, `classTest`), Titel, Änderungszeit | FR-15.2, FR-15.6 |
+| Leistungsnachweis | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Tag (optional, in dieser Woche), Art (`test`, `classTest`), Titel, Notenschlüssel (fünf optionale Felder, FR-21.2), Änderungszeit | FR-15.2, FR-15.6, FR-21.2 |
 | Erscheinungsbild | Grundton, Akzentfarbe (sRGB-Hex, leer = Standard), Hell/Dunkel, Änderungszeit | FR-16; ein Datensatz für alle Geräte, doppelte werden zusammengeführt |
 | Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017; höchstens einer ohne Ende |
 | Einstellungen der Arbeitszeit | Wochensoll (Minuten), freie Arbeitstage im Jahr, Unterricht aus dem Stundenplan zählen (ja/nein), Änderungszeit | FR-20.3, FR-20.4; ein Datensatz für alle Geräte, doppelte werden zusammengeführt wie das Erscheinungsbild |
@@ -440,9 +440,13 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   ausgibt; eine eigene `encode(to:)` darf das nicht ändern.
 - **Zusatzfelder nach einem App-Update.** Kennt ein Gerät nach dem Update ein Feld, das bisher als Zusatzfeld im Buch
   lag, kommt der Wert nicht von selbst in die lokale Datenbank (die Datei wurde schon gesehen, `updatedAt` und Gerät
-  sind gleich), und ein geleertes Feld wird aus den Zusatzfeldern wieder zurückgemischt. Offen als Q-53; bis zur
-  Antwort werden mit der ersten neuen Schemaversion beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern neu
-  gelesen und die jetzt bekannten Zusatzfelder verworfen.
+  sind gleich), und ein geleertes Feld wird aus den Zusatzfeldern wieder zurückgemischt. Beantwortet (Q-53, 2026-12-12):
+  Beim ersten Abgleich nach dem Versionswechsel werden die Zusatzfelder jedes Buch-Eintrags lokal mit dem Datensatz
+  gemischt, neu dekodiert und übernommen; lokale Werte gewinnen, wie beim Schreiben. Das geht ohne Netz und auch bei
+  einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
+  neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
+  Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. Offen bleibt Q-55: ob ein
+  Gerät mit V1 über iCloud Werte nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
   im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb so lange keine fremden Änderungen an diesen
   Datensätzen und überschreibt sie bei der nächsten eigenen Änderung. Gekappt wird außerdem auf `now`, das nie vor
@@ -857,3 +861,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-02: dienst changed — öffentliche Adresse `frontstage.grathwohl.dev` (Q-43 changed); DNS-Eintrag `frontstage` als CNAME auf den bestehenden Tunnel, `teach.grathwohl.dev` übergangsweise weiter
 - 2026-12-02: dienst changed — Startseite erklärt sich selbst vor dem Schultag (FR-19 changed); Anbieterangaben der Rechtsseiten aus der Umgebung über `legal.py` (FR-19.1, Q-44 changed)
 - 2026-12-02: dienst changed — DNS-Eintrag `teach.grathwohl.dev` entfernt; einzige öffentliche Adresse `frontstage.grathwohl.dev`
+- 2026-12-12: daten changed — Notenschlüssel am Leistungsnachweis: fünf optionale Felder auf oberster Ebene des `payload` (FR-21.2, ADR-0020); Zusatzfelder nach dem Versionswechsel lokal übernommen (Q-53 answered); keine Leistungsdaten zu Personen im Datenmodell (FR-21.4)

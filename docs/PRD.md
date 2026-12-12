@@ -95,6 +95,11 @@ Person (Q-13).
 | Jahresplan | Vorplanung eines Schuljahrs für ein Fach und einen Jahrgang (z. B. Englisch, Jahrgang 8, 2026/27): je Unterrichtswoche Thema, Leistungsnachweise und Notizen; alle Klassen dieses Jahrgangs folgen ihm | Stundenplan (wann welche Klasse Unterricht hat) | `CoursePlan` |
 | Planwoche | der Eintrag eines Jahresplans für eine Unterrichtswoche: Thema und Notizen; ohne Woche „nicht zugeordnet“ | Unterrichtsstunde | `PlanWeek` |
 | Leistungsnachweis | im Jahresplan vorgemerkte Prüfung: Test oder Klassenarbeit, mit Titel, in einer Unterrichtswoche, wahlweise an einem Tag | Ausfall | `Assessment` (`kind`: `test`, `classTest`) |
+| Notenschlüssel | Zuordnung von Punktzahlen zu Noten für einen Leistungsnachweis | Notenspiegel | `GradingKey` |
+| Schema (des Notenschlüssels) | Herkunft der Grenzen: IHK, linear, mit Bestehensgrenze, eigene Grenzen oder Oberstufe (15 Punkte) | Schlüssel (die fertige Zuordnung) | `GradingScheme` (`ihk`, `linear`, `passMark`, `custom`, `upperSecondary`) |
+| Notenformat | wie die Noten des Schlüssels erscheinen: ganze Noten, Tendenzen („2+“), Zwischennoten („1-2“) oder Kommanoten („2,3“) | Schema | `GradeFormat` (`whole`, `tendencies`, `intermediate`, `decimal`) |
+| Notenstufe | eine Zeile des Schlüssels: Note im gewählten Notenformat und Punktbereich | Leistungsnachweis | `GradeBand` |
+| Notenspiegel | Anzahl je Note für eine Arbeit, ohne Namen, nie gespeichert | Notenverwaltung (Out of Scope) | `GradeDistribution` |
 | Erscheinungsbild | wie die App für die Lehrkraft aussieht: Grundton, Akzentfarbe und Hell/Dunkel; ein Standard ist voreingestellt | Gestaltungsbeschluss (DESIGN.md, gilt für alle) | `Theme` |
 | Grundton | Färbung aller neutralen Flächen, Linien und Texte: warm (Standard), System, kühl oder Petrol | Akzentfarbe | `BaseTone` (`warm`, `system`, `cool`, `petrol`) |
 | Akzentfarbe | die eine Farbe für Bedienbares (Material-Ziele, Knöpfe, Auswahl); frei wählbar, mit Kontrastschutz | Signalfarbe (Ausfall, Warnung) | `ThemeAccent` |
@@ -484,6 +489,8 @@ kostenlosen Teil – auch die Hilfeartikel zu bezahlten Funktionen sind ohne Kau
 
 Geändert 2026-11-22: Die Lösung neben dem Blatt (FR-6.3) gehört als Teil der Anzeige zum kostenlosen Kern.
 
+Geändert 2026-12-12: Der Notenschlüssel (FR-21 bis FR-21.4) gehört zum kostenlosen Kern.
+
 ### FR-13.1 — Schulmanager-Import ohne Bezahlung und ohne Gewähr [Later]
 
 Der Import aus Schulmanager Online (FR-2, FR-2.2) gehört immer zum kostenlosen Teil und wird in der
@@ -785,6 +792,82 @@ Wechseln und Starten; abschaltbar.
 Ein gelöschter Eintrag lässt sich zurückholen: über einen Hinweis mit „Rückgängig“ und über ⌘Z. Am Mac löscht die
 Entf-Taste den ausgewählten Eintrag. Eine Rückfrage vor dem Löschen gibt es nicht.
 
+### FR-21 — Notenschlüssel [MVP]
+
+Die Lehrkraft legt an einem Leistungsnachweis (FR-15.2) einen Notenschlüssel an: aus der Höchstpunktzahl und einem
+Schema entsteht eine Tabelle „ab X Punkten Note Y“, die sie am Blatt liest und als Text teilen kann. Dazu gibt es ein
+Feld „Punkte → Note“ und einen Notenspiegel für eine einzelne Arbeit. Kostenlos, Teil des Kerns (FR-13). Wunsch von
+Andreas, 2026-12-08; Einzelregeln delegiert.
+
+**Keine Leistungsdaten zu Personen.** Vorgabe von Andreas, 2026-12-08: „Noten der Schüler dürfen nicht abgespeichert
+werden. Das ist datenschutzrechtlich nicht vereinbar.“ Keine Note, Punktzahl oder Leistungsangabe wird einer Person
+zugeordnet gespeichert – nicht in der Datenbank, im Datenordner, in den Einstellungen, in Protokollen, Rückmeldungen
+oder Exporten, auch nicht vorübergehend auf der Platte. Gespeichert wird nur der Schlüssel, also die Regel, nie ein
+Ergebnis (siehe Out of Scope).
+
+### FR-21.1 — Schemata, Punkteschritt und Rundung [MVP]
+
+Grenze heißt: „ab so viel Prozent der Höchstpunktzahl gibt es diese Note“. Die Schemata:
+
+- `ihk`: 92, 81, 67, 50, 30 Prozent für die Noten 1 bis 5, darunter 6.
+- `linear` (Note = 6 − 5 × Anteil, auf ganze Noten gerundet): 90, 70, 50, 30, 10 Prozent.
+- `passMark` (mit Bestehensgrenze `p` in ganzen Prozent, Vorgabe 50, erlaubt 1 bis 99): Note 4 ab `p`; die Noten 1 bis
+  4 teilen den Bereich von `p` bis 100 Prozent in vier gleiche Stufen, die Noten 5 und 6 den Bereich unter `p` in
+  zwei. Für p = 50: 87,5, 75, 62,5, 50 und 25 Prozent.
+- `upperSecondary` (15 Punkte): 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 33, 27, 20 Prozent für 15 bis 1
+  Punkt, darunter 0 Punkte. Das Notenformat gilt hier nicht.
+- `custom`: fünf eigene Grenzen, Startwert sind die IHK-Grenzen.
+
+Punkteschritt 1, 0,5 oder 0,25 (Vorgabe 0,5). Höchstpunktzahl: mehr als 0, höchstens 1000 Punkte, ein Vielfaches des
+Schritts. Die Mindestpunktzahl einer Note ist die kleinste Punktzahl im Schrittraster, die die Grenze erreicht: Die
+Grenze gilt einschließlich, es wird aufgerundet. Die Bestehensgrenze bei `passMark` ist die vierte Grenze und wird
+nicht gesondert gespeichert. Die App merkt sich gerätelokal Schema und Schritt des zuletzt gespeicherten Schlüssels
+als Vorgabe für den nächsten; das sind keine Personendaten und werden nicht abgeglichen.
+
+### FR-21.2 — Schlüssel am Leistungsnachweis [MVP]
+
+Der Notenschlüssel gehört zum Leistungsnachweis (FR-15.2), nicht zur Klasse: Ein Leistungsnachweis gilt für alle
+Klassen seines Jahrgangs, also auch sein Schlüssel. „Vorjahresplan übernehmen“ (FR-15.4) nimmt den Schlüssel mit.
+Fehlt er, hat der Leistungsnachweis keinen Notenschlüssel; das ist der Normalfall. Beim Zusammenführen doppelter
+Leistungsnachweise (zwei Geräte legen denselben an) bleibt der älteste; hat er keinen Schlüssel und ein
+aufgegebenes Duplikat hat einen, wird dessen Schlüssel übernommen, haben beide einen, gilt der des Behaltenen.
+Der Schlüssel gehört nicht zum fachlichen Schlüssel eines Leistungsnachweises (Woche, Tag, Art, Titel).
+
+### FR-21.3 — Notenformat: ganze Noten, Tendenzen, Zwischennoten, Kommanoten [MVP]
+
+Wunsch von Andreas, 2026-12-08: „Noten sind als wirkliche Kommazahl von 1–6 darstellbar oder mit 1-2, 2+ usw.“ Das
+Notenformat bestimmt, wie die Stufen des Schlüssels heißen; fehlt der Wert oder ist er unbekannt, gilt „ganze Noten“.
+
+- **Ganze Noten:** 1 bis 6.
+- **Tendenzen:** Jede Stufe wird in Drittel geteilt, oben „+“, Mitte ohne Zeichen, unten „-“. Bleibt bei der Teilung
+  ein Rest, bekommt zuerst die Mitte einen Schritt mehr, dann oben. Es gibt kein „1+“ (oben und Mitte der 1 heißen
+  „1“), die 6 bleibt ungeteilt.
+- **Zwischennoten:** Die Stufe jeder Note ab 2 wird in Hälften geteilt. Die obere Hälfte heißt „(Note − 1)-Note“
+  („1-2“, „2-3“ …), die untere „Note“; bei ungerader Schrittzahl hat die obere Hälfte den kleineren Teil. Die 1 bleibt
+  ungeteilt. Reihenfolge: 1, 1-2, 2, 2-3, 3, 3-4, 4, 4-5, 5, 5-6, 6.
+- **Kommanoten:** Eine Nachkommastelle, in Zehnteln gerechnet. Innerhalb der Stufe der Note g wird über die Schritte
+  linear verteilt: Der höchste Punktwert ergibt g − 0,5 (bei Note 1: 1,0), der niedrigste g + 0,4 (bei Note 6: 6,0),
+  kaufmännisch gerundet. Eine Stufe aus einem einzigen Schritt ergibt genau g,0. Jede Kommanote rundet damit auf die
+  ganze Note ihrer Stufe; die Tabelle hat eine Zeile je vorkommender Kommanote.
+
+Kosten: Bei wenigen Schritten je Stufe kommen nicht alle Kommanoten vor (IHK, 40 Punkte, Schritt 0,5: 1,9 fehlt), und
+in breiten Stufen teilen sich mehrere Punktwerte eine Kommanote. Der Notenspiegel zählt in jedem Format nach ganzer
+Note; „1-2“ liegt am oberen Rand der 2 (wie 1,5) und zählt deshalb als 2.
+
+### FR-21.4 — Notenspiegel ohne Namen, nicht gespeichert [MVP]
+
+Der Notenspiegel zählt für eine einzelne Arbeit, wie oft jede Note vorkam, und zeigt Anzahl der Arbeiten,
+Durchschnitt und den Anteil der Noten 5 und 6. Die Lehrkraft tippt die Anzahl je Note ein; Namen und Punktzahlen
+einzelner Schülerinnen und Schüler gibt es nicht. Der Notenspiegel lebt nur im Speicher des offenen Blatts: Er wird
+weder gespeichert noch geteilt noch exportiert, und beim Schließen des Blatts ist er weg. Auch das Feld „Punkte →
+Note“ ist ein Rechner, der nichts behält. Geteilt wird nur die Schlüsseltabelle, nie der Notenspiegel – über „In
+Dateien sichern“ wäre er sonst ein Export von Leistungsdaten.
+
+Verworfen: „Notenspiegel je Klasse speichern“ [Later], die frühere FR-21.5 des Entwurfs. Eine gespeicherte Verteilung
+je Klasse und Arbeit wäre eine Leistungsangabe zu einer Gruppe von höchstens dreißig Personen und damit nach der
+Vorgabe von Andreas datenschutzrechtlich nicht vereinbar; auch ein aggregierter Notenspiegel kommt deshalb nicht auf
+die Platte. Der Preis: Wer einen Notenspiegel später braucht, tippt ihn erneut ein.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -815,7 +898,7 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.4, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7 (geprüfte Zahl: 77). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4 (geprüfte Zahl: 82). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2, FR-6.8.
 
 ## Out of Scope
@@ -826,6 +909,7 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 - Schüler-, Eltern- und Verwaltungsfunktionen.
 - Geteilte Tablets mit mehreren Lehrkräften (An- und Abmelden je Person) — das Tablet ist persönlich (Q-13); siehe ADR-0002.
 - Android-Tablets und Windows, vorerst — siehe ADR-0001.
+- Speichern von Noten oder Leistungen einzelner Schülerinnen und Schüler — datenschutzrechtlich ausgeschlossen (Andreas, 2026-12-08). Auch Notenspiegel werden nicht gespeichert (FR-21.4). Gilt unabhängig vom Sitzplan.
 
 ## Kennzahlen
 
@@ -1052,7 +1136,9 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - Q-50: Läuft der A/B-Rhythmus (FR-1.1) in den Ferien weiter, oder zählen nur Unterrichtswochen bzw. beginnt er nach den Ferien neu? Bis zur Antwort: kalendarisch durchgehend, korrigierbar über die Bezugswoche; ein Schalter „Ferienwochen zählen nicht“ wäre die naheliegende Erweiterung. Aus dem Review vom 2026-12-03.
 - Q-51: Ist die Arbeitszeit (FR-20) zahlungswürdiger als Klassenbildschirm, Timer und Arbeitsform – gehört sie in den Einmalkauf (FR-13)? Bis zur Antwort: kostenlos wie bisher; entschieden wird mit den Rückmeldungen aus dem Pilot. Aus dem Review vom 2026-12-03.
 - Q-52: Welche fünf bis zehn Lehrkräfte außerhalb des Entwicklers testen die erste TestFlight-Version, und an welchen Geräten (eigenes iPad mit Apple TV, Dienst-iPad unter MDM, Kabel)? Bis zur Antwort: kein Pilot, nur Eigentest. Aus dem Review vom 2026-12-03.
-- Q-53: Wie übernimmt ein Gerät nach dem Update auf eine neue Schemaversion Zusatzfelder, die es jetzt kennt? Bis zur Antwort: Mit der ersten neuen Version (V2) werden beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern zwangsweise neu gelesen und Zusatzfelder verworfen, die das Modell jetzt kennt (ADR-0020, Abschlussprüfung Teilplan 19).
+- ~~Q-53~~: Wie übernimmt ein Gerät nach dem Update auf eine neue Schemaversion Zusatzfelder, die es jetzt kennt? Bis zur Antwort: Mit der ersten neuen Version (V2) werden beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern zwangsweise neu gelesen und Zusatzfelder verworfen, die das Modell jetzt kennt (ADR-0020, Abschlussprüfung Teilplan 19). → answered 2026-12-12: Zusatzfelder werden beim ersten Abgleich nach dem Versionswechsel lokal in den Datensatz übernommen, lokale Werte gewinnen (Teilplan 20, Task 4)
+- Q-54: Entsprechen `linear` und `passMark` (FR-21.1) dem, was Andreas vom Vorbild erwartet? „linear“ heißt je nach Quelle „Note = 6 − 5 × Anteil“ oder „mit Bestehensgrenze (Knick)“; das Vorbild ließ sich ohne Browser nicht prüfen. Bis zur Antwort: beide Schemata, Vorgabe IHK.
+- Q-55: Lädt ein Gerät am Datenort iCloud nach dem Update Werte nach, die ein neueres Gerät vorher in Felder geschrieben hat, die es noch nicht kannte? Nicht belegt. Bis zur Antwort: Prüfung mit zwei Geräten vor dem ersten Release, das V2 an Geräte mit V1 verteilt.
 
 ## Abnahmekriterien
 
@@ -1141,6 +1227,9 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - AK-82 (FR-6.6): Aufbau: wie AK-80, auf Folie 2 rot geschrieben. Handlung: „Diese Folie in die Präsentation übernehmen“, bestätigen; die Datei in PowerPoint am Mac öffnen; danach die Stunde der 8a öffnen. Ergebnis: Die Striche sind in PowerPoint an derselben Stelle als Freihand, rot, auswählbar; die Datei öffnet ohne Reparaturdialog; in der Stunde der 8b sind die Striche nicht doppelt; die 8a sieht sie als Teil der Folie. War die Datei zwischendurch am Mac geändert, bleibt diese Änderung erhalten.
 - AK-83 (FR-6.7): Aufbau: Folie 2 mit Sprechernotiz „Frage nach dem Wochenende“; Zweitbildschirm verbunden. Handlung: „Notizen“ einblenden; Bildschirm trennen und spiegeln. Ergebnis: Die Notiz steht am Tablet neben der Folie, nie am Zweitbildschirm; beim Spiegeln ist sie ausgeblendet mit Warnung.
 - AK-84 (FR-6.6): Aufbau: wie AK-82, die Präsentation „Praesentation_8b.pptx“ ist zusätzlich in PowerPoint am Mac geöffnet (AutoSpeichern an); einmal mit Schulkonto, einmal mit persönlichem Konto. Handlung: „Diese Folie in die Präsentation übernehmen“ antippen und die Bestätigung lesen; bestätigen; danach am Mac weiterarbeiten. Zweiter Durchgang: Mac offline, dort Folie 3 ändern, am Tablet übernehmen, Mac wieder online. Ergebnis: Die Bestätigung sagt vor dem Schreiben, die Präsentation in PowerPoint zuerst zu schließen. Lehnt OneDrive ab, meldet die App „gesperrt“ und an der Datei ist nichts geändert. Was PowerPoint am Mac in beiden Durchgängen zeigt (Neu laden, Konfliktdialog, Kopie), steht im Prüfprotokoll und in RISK-14.
+- AK-85 (FR-21, FR-21.1): Aufbau: Leistungsnachweis mit Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Schlüsseltabelle ansehen; Schritt auf 1 stellen. Ergebnis: Note 1 ab 37, 2 ab 32,5, 3 ab 27, 4 ab 20, 5 ab 12, 6 darunter; mit Schritt 1 beginnt die 2 bei 33.
+- AK-86 (FR-21.4): Aufbau: Blatt des Notenschlüssels offen. Handlung: im Notenspiegel 3 / 5 / 8 / 5 / 3 / 0 für die Noten 1 bis 6 eintragen; Blatt schließen und wieder öffnen. Ergebnis: 24 Arbeiten, Durchschnitt 3,00, Anteil der Noten 5 und 6: 12,5 Prozent; nach dem Wiederöffnen ist der Notenspiegel leer, und nirgends sind Notenzahlen gespeichert.
+- AK-87 (FR-21.3): Aufbau: Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Notenformat nacheinander auf „Kommanoten“, „Zwischennoten“ und „Tendenzen“ stellen. Ergebnis: Kommanoten: 40 Punkte 1,0; 37 Punkte 1,4; 36,5 Punkte 1,5; 32,5 Punkte 2,4; 20 Punkte 4,4; 0 Punkte 6,0. Zwischennoten: 35 bis 36,5 Punkte 1-2; 32,5 bis 34,5 Punkte 2. Tendenzen: 35,5 bis 36,5 Punkte 2+.
 
 ## Changes
 
@@ -1215,6 +1304,16 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-04: RISK-16 changed — Grenze des Kappens benannt (Gerät mit falscher Uhr selbst)
 - 2026-12-12: FR-6.6 changed, RISK-14 changed, AK-84 new — Übernehmen warnt in der Bestätigung jedes Mal, die Präsentation in PowerPoint zuerst zu schließen (Konfliktkopien bei am Mac offener Präsentation, Prüfnotiz 2026-12-03; Entscheidung von Andreas, Variante „immer warnen“); Abdeckung angepasst
 - 2026-12-12: Verworfen (FR-6.6): Übernehmen sperren, wenn die Datei in den letzten Minuten geändert wurde (verfehlt eine seit Stunden offene, unveränderte Präsentation und sperrt kurz nach dem Schließen am Mac); schärfere Warnung nur bei jungem Änderungszeitpunkt (Andreas wählte die einfache Variante); offene Sitzung über Graph erkennen (kein Endpunkt dafür, Prüfnotiz)
+- 2026-12-12: FR-21 new — Notenschlüssel am Leistungsnachweis, kostenlos (Wunsch von Andreas, Einzelregeln delegiert, Teilplan 20); Glossar um Notenschlüssel, Schema, Notenformat, Notenstufe, Notenspiegel ergänzt
+- 2026-12-12: FR-21.1 new — Schemata `ihk`, `linear`, `passMark`, `custom`, `upperSecondary`, Punkteschritt und Rundung
+- 2026-12-12: FR-21.2 new — Schlüssel am Leistungsnachweis, wandert mit FR-15.4; FR-13 changed (Notenschlüssel kostenlos)
+- 2026-12-12: FR-21.3 new — Notenformat: ganze Noten, Tendenzen, Zwischennoten, Kommanoten (Wunsch von Andreas)
+- 2026-12-12: FR-21.4 new — Notenspiegel ohne Namen, nur im Speicher; Verworfen: Notenspiegel je Klasse speichern (Leistungsdaten zu Personen, datenschutzrechtlich nicht vereinbar, Andreas) und Teilen des Notenspiegels (wäre ein Export von Leistungsdaten)
+- 2026-12-12: Out of Scope changed — Speichern von Noten oder Leistungen einzelner Schülerinnen und Schüler ausgeschlossen (Andreas, 2026-12-08)
+- 2026-12-12: Q-53 answered — Zusatzfelder werden beim ersten Abgleich nach dem Versionswechsel lokal übernommen, lokale Werte gewinnen (Teilplan 20, Task 4)
+- 2026-12-12: Q-54, Q-55 new — Schemata `linear` und `passMark` gegen das Vorbild; Nachladen von Feldern über iCloud nach dem Update
+- 2026-12-12: AK-85 bis AK-87 new — Schlüssel, Notenspiegel, Notenformat; Lieferstufen (82) und Abdeckung angepasst (AK-84 war bereits für FR-6.6 vergeben)
+- 2026-12-12: Verworfen (FR-21): `Decimal` in Kern und Datenformat (Gleitkomma im JSON, Foundation unter Windows weicht ab; stattdessen Viertelpunkte und Hundertstel Prozent als ganze Zahlen), eigenes Feld für die Bestehensgrenze (sie ist die vierte Grenze), eigener Datensatz „Notenschlüssel“ mit Verweis (zusätzliche Abgleichslogik ohne Nutzen), verschachtelter Typ für den Schlüssel (ADR-0020), eine einzige Formel Note = 6 − 5 × Anteil für alle Kommanoten (widerspräche den Grenzen von IHK und Bestehensgrenze)
 
 ## Anhang A — Abdeckung
 
@@ -1230,6 +1329,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
 | 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.9 |
+| 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
@@ -1310,6 +1410,10 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-20.7 | AK-77 |
 | FR-20.8 | AK-78 |
 | FR-20.9 | AK-79 |
+| FR-21 | AK-85 |
+| FR-21.1 | AK-85 |
+| FR-21.3 | AK-87 |
+| FR-21.4 | AK-86 |
 | FR-7 | AK-14 |
 | FR-8 | AK-15 |
 | FR-9 | AK-16 |

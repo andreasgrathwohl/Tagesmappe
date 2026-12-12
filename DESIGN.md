@@ -833,6 +833,47 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
 
 ---
 
+### UI-21 — Notenschlüssel als Blatt: Eingaben oben, Tabelle darunter, Notenspiegel eingeklappt
+
+- category: 1
+- Constrained by: UI-4, UI-6, UI-13, UI-15, FR-21
+
+**Entscheidung:** Der Notenschlüssel öffnet als Blatt vom Leistungsnachweis aus, im Aufbau des vorhandenen
+Planwochen-Blatts (`PlanWeekSheet`: `Form`, Systemelemente, „Fertig“ oben rechts, gespeichert beim Schließen).
+Oben die Eingaben: Höchstpunktzahl, Punkteschritt (Segment 1 · 0,5 · 0,25), Schema (Menü), bei „Bestehensgrenze“ die
+Grenze in Prozent, bei „Eigene Grenzen“ fünf Felder, und das Notenformat (Menü: ganze Noten, Tendenzen,
+Zwischennoten, Kommanoten). Darunter die **Schlüsseltabelle**: eine Zeile je Notenstufe, links die Note, rechts der
+Punktbereich („ab 37 Punkten“), Größe nach UI-6, Ziffern in Monospace. Dann das Feld „Punkte → Note“ (ein Zahlenfeld,
+ein Ergebnis) und zuletzt der **Notenspiegel** als eingeklappter Abschnitt „Notenspiegel (wird nicht gespeichert)“:
+je Note eine Zeile mit Schrittgeber, darunter Anzahl, Durchschnitt und Anteil der Noten 5 und 6. „Teilen“
+(`square.and.arrow.up`) gibt nur die Schlüsseltabelle als Text weiter. Wortlaut nach UI-15, Texte mit Präfix
+`grading.`. Ein leerer Schlüssel sagt, was fehlt („Trage die Höchstpunktzahl ein“, UI-13). Nach best practice
+entschieden, von Andreas delegiert (2026-12-08); am Gerät bestätigen.
+
+**Kontext:** Ist-Zustand ist das Planwochen-Blatt (`PlanWeekSheet`) mit Systemmitteln; Gestaltung dort offen. Ein
+Schlüssel wird einmal je Leistungsnachweis angelegt und selten angesehen, ein Notenspiegel nach jeder Arbeit kurz
+gebraucht, aber nie aufbewahrt: Das spricht für ein Blatt, nicht für eine eigene Seite. Der Hinweis „wird nicht
+gespeichert“ steht an der Überschrift, damit niemand Ergebnisse dort erwartet (FR-21.4).
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigene Seite im Jahresplan — mehr Platz für die Tabelle; aber ein zusätzlicher Bereich in der Navigation für eine
+  Einstellung, die zu einem Leistungsnachweis gehört, und ein Weg mehr zurück zur Planwoche.
+- Inspector neben dem Jahresplan (rechte Spalte) — Plan und Schlüssel gleichzeitig sichtbar; aber neues Bedienmuster
+  neben den Blättern des Jahresplans, am iPad hochkant ohne Platz.
+- Notenspiegel dauerhaft ausgeklappt — schneller erreichbar; aber die Eingabe von Zahlen je Note zieht den Blick von
+  der Tabelle weg, die der eigentliche Zweck des Blatts ist.
+
+**Konsequenzen mit Kosten:**
+- Das Blatt wird lang; die Tabelle steht deshalb vor dem Notenspiegel und das Feld „Punkte → Note“ dazwischen.
+- Der Notenspiegel ist beim Schließen weg und beim Öffnen leer; wer ihn später braucht, tippt ihn neu ein
+  (FR-21.4).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte öffnen das Blatt fast nur für den Notenspiegel (dann ein eigener Einstieg) oder die Tabelle
+mit Kommanoten wird am iPad hochkant zu lang.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -891,3 +932,4 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
 - 2026-11-30: UI-19 changed — Konsequenzen ergänzt nach Abschluss- und HIG-Prüfung: Systemakzent in den Widgets, getönter Stil, Kapselhöhe und Anordnung, Kurznamen, kleines Mac-Widget ohne Knöpfe, weggewischte Live-Aktivität bleibt weg
 - 2026-12-01: UI-20 new — Präsentation in der Anzeige: wie ein PDF, Menü „Notizen“, Sprechernotizen als Spalte, ruhiger Stand-Hinweis (FR-6.4 bis FR-6.7; delegiert)
 - 2026-12-12: UI-20 changed — Bestätigung des Übernehmens warnt jedes Mal: Präsentation in PowerPoint zuerst schließen (FR-6.6, RISK-14; Entscheidung von Andreas)
+- 2026-12-12: UI-21 new — Notenschlüssel als Blatt: Eingaben oben, Tabelle darunter, Notenspiegel eingeklappt und nicht gespeichert (FR-21; nach best practice, von Andreas delegiert)
