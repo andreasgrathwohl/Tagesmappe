@@ -4123,7 +4123,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Striche werden Teil der Präsentation – jede Klasse sieht sie. In PowerPoint kannst du sie später verschieben oder löschen."
+            "value" : "Die Striche werden Teil der Präsentation – jede Klasse sieht sie. In PowerPoint kannst du sie später verschieben oder löschen.\n\nIst die Präsentation am Mac oder an einem anderen Gerät in PowerPoint geöffnet, schließe sie dort zuerst. Sonst legt PowerPoint womöglich eine Kopie an."
           }
         }
       }
@@ -4163,7 +4163,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Präsentation wurde gerade an einem anderen Gerät geändert. Die Striche bleiben in der Stunde. Versuche es gleich noch einmal."
+            "value" : "Die Präsentation wurde gerade an einem anderen Gerät geändert. Die Striche bleiben in der Stunde. Ist sie dort noch in PowerPoint geöffnet, schließe sie zuerst und versuche es dann noch einmal."
           }
         }
       }

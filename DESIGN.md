@@ -822,6 +822,12 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
 **Konsequenzen mit Kosten:**
 - Mit eingeblendeten Sprechernotizen ist die Folie am Tablet kleiner (wie bei der Lösung).
 - Am Gerät bestätigen (UI-2).
+- Geändert 2026-12-12: Die Bestätigung des Übernehmens hat einen zweiten Absatz „Ist die Präsentation am Mac oder an
+  einem anderen Gerät in PowerPoint geöffnet, schließe sie dort zuerst. Sonst legt PowerPoint womöglich eine Kopie
+  an.“ Er steht jedes Mal da, weil die App eine offene Sitzung nicht erkennen kann (FR-6.6, RISK-14). Kosten: Ein Satz,
+  der immer dasteht, wird mit der Zeit überlesen. Verworfen: eine schärfere Warnung nur bei jungem Änderungszeitpunkt
+  mit „Trotzdem übernehmen“ (gezielter, aber eine Vermutung als Warnstufe) und eine Sperre nach Änderungszeitpunkt.
+  Entscheidung von Andreas.
 
 **Revisit if:** Lehrkräfte wollen Folien in der App umsortieren oder bearbeiten (dann PowerPoint für das Web prüfen).
 
@@ -884,3 +890,4 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
 - 2026-11-30: UI-19 new — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Menüleiste, Rückgängig-Hinweis (FR-20.7 bis FR-20.9; delegiert)
 - 2026-11-30: UI-19 changed — Konsequenzen ergänzt nach Abschluss- und HIG-Prüfung: Systemakzent in den Widgets, getönter Stil, Kapselhöhe und Anordnung, Kurznamen, kleines Mac-Widget ohne Knöpfe, weggewischte Live-Aktivität bleibt weg
 - 2026-12-01: UI-20 new — Präsentation in der Anzeige: wie ein PDF, Menü „Notizen“, Sprechernotizen als Spalte, ruhiger Stand-Hinweis (FR-6.4 bis FR-6.7; delegiert)
+- 2026-12-12: UI-20 changed — Bestätigung des Übernehmens warnt jedes Mal: Präsentation in PowerPoint zuerst schließen (FR-6.6, RISK-14; Entscheidung von Andreas)
