@@ -37,3 +37,23 @@ let A = studentID(1)
 let B = studentID(2)
 let C = studentID(3)
 let D = studentID(4)
+
+/// Auftrag mit den Personen 1 bis `count`.
+func request(
+  layout text: String, count: Int, rules: [SeatingRule] = [], seed: UInt64 = 1,
+  expansionLimit: Int = SeatingGenerator.defaultExpansionLimit
+) -> SeatingRequest {
+  SeatingRequest(
+    layout: layout(text), students: students(count), rules: rules, seed: seed, expansionLimit: expansionLimit)
+}
+
+/// Aufbau aus `count` gleichen Reihen.
+func rows(_ row: String, _ count: Int) -> String {
+  Array(repeating: row, count: count).joined(separator: "/")
+}
+
+/// Der Sitzplan eines Ergebnisses; bricht den Test ab, wenn es keinen gibt.
+func seated(_ outcome: SeatingOutcome) -> SeatingResult {
+  guard case .seated(let result) = outcome else { fatalError("kein Sitzplan: \(outcome)") }
+  return result
+}
