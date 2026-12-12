@@ -398,6 +398,40 @@ struct RecordFormatTests {
       ])
   }
 
+  // MARK: - FR-7.1: Herkunft am unterrichtsfreien Zeitraum
+
+  private func periodEnvelope(_ payload: NonTeachingPeriodPayload) -> RecordEnvelope {
+    RecordEnvelope(
+      id: id(50), model: .nonTeachingPeriod, updatedAt: Date(timeIntervalSince1970: 1_795_000_000.125),
+      deviceID: "device-A", deleted: false, payload: .nonTeachingPeriod(payload))
+  }
+
+  @Test("FR-7.1: Zeitraum im Format von heute ohne Herkunft bleibt byte-gleich und gilt als von Hand")
+  func payloadWithoutOriginDecodesAsManual() throws {
+    let payload = NonTeachingPeriodPayload(
+      createdAt: created, fromText: "2026-10-12", toText: "2026-10-23", title: "Herbstferien")
+    let data = try DataFolderCoding.encode(periodEnvelope(payload))
+    #expect(!String(decoding: data, as: UTF8.self).contains("originRaw"))
+    let decoded = try DataFolderCoding.decode(data)
+    guard case .nonTeachingPeriod(let back) = decoded.payload else { Issue.record("falsches Modell"); return }
+    #expect(back.originRaw == nil)
+    #expect(NonTeachingPeriodOrigin(raw: back.originRaw) == .manual)
+    #expect(try DataFolderCoding.encode(decoded) == data)
+  }
+
+  @Test("FR-7.1: übernommener Zeitraum hin und zurück")
+  func payloadWithOriginRoundTrips() throws {
+    let payload = NonTeachingPeriodPayload(
+      createdAt: created, fromText: "2026-10-12", toText: "2026-10-23", title: "Herbstferien",
+      originRaw: "imported")
+    let env = periodEnvelope(payload)
+    let decoded = try DataFolderCoding.decode(try DataFolderCoding.encode(env))
+    #expect(decoded == env)
+    #expect(decoded.extraPayloadFields == nil)
+    guard case .nonTeachingPeriod(let back) = decoded.payload else { Issue.record("falsches Modell"); return }
+    #expect(NonTeachingPeriodOrigin(raw: back.originRaw) == .imported)
+  }
+
   // MARK: - ADR-0020: unbekannte Felder erhalten
 
   /// Fügt in die kodierte Hülle unter `payload` zusätzliche Zeilen ein (wie ein neuerer Schreiber).
