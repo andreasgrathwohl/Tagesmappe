@@ -89,7 +89,11 @@ import SwiftUI
     // `StorageService` dieses Satzes; die Warteliste der Umbenennungen liegt in einer Datei und geht beim Wechsel
     // des Datenorts nicht verloren.
     environment.viewerAvailable = true
-    let penNoteFiles = StoragePenNoteFiles(storage: storage)
+    // Notizen neben direkt gewähltem OneDrive-Material schreiben über Graph mit `Files.ReadWrite` (ADR-0022);
+    // ohne Zustimmung landen sie im Ersatz in den App-Daten.
+    let penNoteFiles = StoragePenNoteFiles(
+      storage: storage,
+      graph: GraphPenNoteFiles(client: DirectOneDriveClient(tokens: DataLocationTokenProvider(account: account))))
     let reader = ScopedFileReader(storage: storage)
     environment.penNotes = PenNoteFileService(
       files: penNoteFiles, pending: PendingPenNoteMoves(),
