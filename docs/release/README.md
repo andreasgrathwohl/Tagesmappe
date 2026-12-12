@@ -162,6 +162,14 @@ Im [Microsoft Entra Admin Center](https://entra.microsoft.com) → *App-Registri
 2. Die alte Platzhalter-Weiterleitung (`msauth.com.example.frontstage://auth`) kann bleiben oder weg; sie stört nicht.
 3. *Übersicht* → **Anwendungs-ID (Client)** → `MSAL_CLIENT_ID` (Skript aus Schritt 4 erneut starten, nur diesen Wert
    eingeben).
+4. *API-Berechtigungen* → *Berechtigung hinzufügen* → *Microsoft Graph* → **Delegierte Berechtigungen** →
+   **`Files.Read`** (Lesen, Anmeldung) und **`Files.ReadWrite`** (Übernehmen FR-6.6, Datenablage OneDrive). Keine
+   Administratorzustimmung nötig: Jede Lehrkraft stimmt beim ersten Anmelden selbst zu. Die Liste entspricht
+   `MicrosoftAccount.scopes` und `dataLocationScopes`; kommt eine Berechtigung im Code dazu, hier nachtragen.
+
+Seit Juni 2024 lassen sich App-Registrierungen nur noch in einem Verzeichnis anlegen. Ohne eigenes Verzeichnis entsteht
+eines mit einem kostenlosen Azure-Konto; ein Firmen- oder Schulverzeichnis ist dafür ungeeignet, weil die Registrierung
+dann dessen Verwaltung untersteht.
 
 ## 6. Erste Version zu TestFlight
 
