@@ -1116,6 +1116,31 @@ HTML-Annäherung am 2026-12-12 im Gespräch, keine echten Renderings.
 **Revisit if:** Die Bildschirmfotos zeigen, dass die Summe im Unterricht nicht ruhig genug ist, oder Glas über Elfenbein
 trüb wirkt.
 
+**Umsetzung (2026-12-13, Branch `feature/design-glas`, noch ohne CI-Lauf und ohne Bildschirmfotos):**
+- UI-28.1 umgesetzt: Kapsel „Jetzt · noch 23 Min.“ (Detail) bzw. „Jetzt · 23 Min.“ (Liste), Fortschrittslinie 4 pt
+  (Spur Auswahlfarbe, Füllung Textfarbe), „beginnt in 8 Min.“ hinter der Stundenzeile. Der Moment kommt aus dem Kern
+  (`LessonMoment`); „beginnt in“ trägt nur die nächste Stunde und nur innerhalb von 60 Minuten. Zahl ohne Animation.
+- UI-28.2 umgesetzt: Gewicht je Stufe der Skala (Detailtitel halbfett; Listentitel, Material, Aktion, Kapsel mittel),
+  Zeiten mittel mit Tabellenziffern, Listenangaben 13 pt. Gilt auch im Sitzplan und in den Klassenlisten.
+- UI-28.3 umgesetzt: Liste ohne eigenen Grund, Elfenbein läuft unter die Glasspalte; Auswahlfläche bleibt (im Systemton
+  der Systemstil). Detail mit `backgroundExtensionEffect()`, damit der Grund unter die Spalte reicht.
+- UI-28.4 umgesetzt: `GlassEffectContainer` mit Glas in abgerundetem Rechteck (Radius 26), Rand 16/12, Innenabstand 10,
+  Vorschau mit Radius 16 (26 − 10, konzentrisch gerechnet).
+- UI-28.5 umgesetzt: Rand 32/24 pt, Abschnitte 24, Kacheln 12 Abstand und 240 Mindestbreite; am Mac 24/20, 20, 200.
+- UI-28.6 umgesetzt: Vorschaubild über Quick Look nur bei lokal aktueller Datei, im Speicher zwischengehalten; scheitert
+  es, bleibt die Kachel ohne Bild. Der Zoom startet am Bild. Kacheln mit und ohne Bild sind verschieden hoch, das Gitter
+  ist oben bündig.
+- UI-28.7 umgesetzt: Vorbereiten (Wochenzeilen, Stundendetail) und Jahresplan (Spalte „KW“, Wochenzeile kurz „Woche 3 ·
+  …“) in der Grammatik der Tagesansicht, Grau durch Textfarbe ersetzt.
+- UI-28.8 umgesetzt: Mac-Skala Detailtitel 26, Material/Thema 15, Listentitel/Aktion/Kapsel 13, Detailangaben 12,
+  Listenangaben 11; Zeilen 32 pt.
+- UI-28.9 nicht umgesetzt: Die Ebenen-Datei entsteht nur in Icon Composer, das eigene Symbol nur sicher in der App SF
+  Symbols; beides liegt bei Andreas (Q-67). Der Reiter „Heute“ behält sein Systemsymbol.
+- UI-28.10 umgesetzt: Ferien mit „Unterricht wieder ab …“ (in Vorbereiten als Knopf zu dieser Woche), Tag ohne Unterricht
+  mit Knopf „Nächste Stunde: …“ zu diesem Tag (Wochentag innerhalb von sechs Tagen, sonst Datum).
+- UI-28.11 umgesetzt: Tag, Woche und Jahresplan-Woche schieben in Pfeilrichtung (bei „Bewegung reduzieren“
+  Überblendung); Uhr und Kennzahlen der Arbeitszeit mit Zahlenübergang.
+
 ### UI-27 — Ferien übernehmen: Blatt aus „Unterrichtsfrei“, Auswahl oben, Vorschau darunter
 - category: 1
 - Constrained by: UI-13, UI-15, FR-7, FR-7.1, ADR-0023
@@ -1308,6 +1333,13 @@ Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
   -ende“ weg? Am Mac mit Vorbereiten (Thema, Hausaufgaben) prüfen. Bis zur Antwort: wie beschlossen; Ausweichen wäre
   ⌥⌘← und ⌥⌘→.
 - Q-66: Bleiben Vorschaubilder der Kacheln (UI-28.6) bei reiner Spiegelung auf den Beamer vertretbar, etwa bei einer Klassenarbeit? Hängt an Q-19; bis zur Antwort am Gerät prüfen. Dazu: Werte von UI-28 an den Bildschirmfotos des nächsten Laufs bestätigen.
+- Q-67: Wer legt das App-Icon in Ebenen und das eigene Symbol „Heute“ an (UI-28.9)? Beides ist ohne Mac nicht
+  erzeugbar, deshalb liegt es bei Andreas: (1) In Icon Composer eine `.icon`-Datei aus den Ebenen Petrol-Grund,
+  Stundenblöcke und gelbe Fläche anlegen (Vorlage `design/icon/frontstage-app-icon.svg`, für die getönte Variante
+  `frontstage-app-icon-mono.svg`), die dunkle, klare und eingefärbte Darstellung prüfen und die Datei in Xcode als
+  App-Icon statt `AppIcon.appiconset` eintragen. (2) In der App SF Symbols eine Symbolvorlage exportieren, das
+  Icon-Motiv (Stundenblöcke, vorderer Block hervorgehoben) einzeichnen, als Symbol Image Set in `Assets.xcassets`
+  importieren und am Reiter „Heute“ (`AppSection`) einsetzen. Bis dahin: bisheriges Icon und Systemsymbol.
 
 ## Changes
 
@@ -1356,3 +1388,9 @@ Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
 - 2026-12-12: UI-24.1 new — Sitzplan in der Stunde als Blatt mit Umschalter „Sicht der Klasse“; am Smartboard immer Sicht der Klasse mit großen Namen (FR-22.5, FR-22.6; delegiert)
 - 2026-12-12: UI-24.1 changed — Umsetzung: ohne Sitzplan der Weg als Text statt Knopf „Sitzplan anlegen“, damit der Editor mit den Sitzregeln nicht aus der Stunde öffnet (FR-22.7, Q-19); kein Fensterfoto, solange der Sitzplan am Smartboard steht (delegiert)
 - 2026-12-12: UI-24 changed — Umsetzung nach HIG-Prüfung: Plätze als Knöpfe mit mindestens 44 pt, Raster scrollt statt zu schrumpfen, Bereich bei schmaler Breite anfangs zu, Hinweis nach erfolglosem „Erzeugen“ sichtbar und gesprochen, Löschen auch per Kontextmenü, Rückfrage vor „Sitzplan löschen“ (delegiert)
+- 2026-12-13: UI-28 changed — Umsetzung festgehalten (Abschnitt „Umsetzung“); Abweichungen von den Startwerten, jeweils delegiert nach Apples Richtlinien: Mac-Detailangaben 12 statt 11 pt (Abstand zu den Listenangaben bleibt sichtbar); Mac-Kacheln Mindestbreite 200 statt 240 (zwei Spalten im kleineren Mac-Fenster); Leistenradius 26 mit Innenabstand 10, Vorschau 16 von Hand konzentrisch gerechnet statt `ConcentricRectangle` (am Bau nicht belegt prüfbar); „beginnt in“ nur innerhalb von 60 Minuten, sonst stünde morgens eine Stundenzahl in der Kapsel
+- 2026-12-13: UI-28 changed — die Uhr der Arbeitszeit rollt mit dem Zahlenübergang jede Sekunde; Spannung zu UI-14 (ruhige Oberfläche), an den Bildschirmfotos zu prüfen; Ausweichen wäre der Übergang nur für die Kennzahlen
+- 2026-12-13: UI-28 changed — Blättern ohne Beschnitt, weil `.clipped()` Liste und Detail an der sicheren Fläche unter Leisten und Glasspalte abschneidet; die alte Seite schiebt kurz über den Rand
+- 2026-12-13: UI-28 changed — „frei“ im Sitzplan bleibt sekundär (Platzhalter statt Rang, kein Inhalt); Leertext im Stundendetail von Vorbereiten ist jetzt die Aussage „Ohne Material“ der Tagesansicht; Jahresplan zeigt Spalte „KW“ und die Wochenzeile kurz „Woche n · Thema“
+- 2026-12-13: UI-28 changed — UI-28.9 nicht gebaut: kein eigenes SF-Symbol als handgeschriebene Vorlage, weil ein fehlerhaftes Symbol-Set den Bau des Asset-Katalogs bricht und sich ohne Mac nicht prüfen lässt
+- 2026-12-13: Q-67 new — App-Icon in Ebenen (Icon Composer) und eigenes Symbol „Heute“ (SF Symbols) legt Andreas an

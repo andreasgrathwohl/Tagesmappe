@@ -33,7 +33,10 @@ sind umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)); der erste Buil
 Smartboard aus der letzten Reihe lesen). Offen sind noch:
 
 1. die Prüfung am Gerät (Q-22, Q-33, Q-34, Q-54, Q-55, RISK-14)
-2. die Design-Runden
+2. die Design-Runden – Runde UI-28 „Glas und Jetzt-Moment“ gebaut 2026-12-13 auf `feature/design-glas` (Jetzt-Kapsel
+   mit Restzeit und Fortschritt, Glasspalte, schwebende Smartboard-Leiste, Kacheln mit Vorschaubild, eine Sprache für
+   Vorbereiten und Jahresplan, Mac-Skala, leere Zustände mit Ausblick, Blättern mit Richtung); offen: CI-Lauf,
+   Bestätigung der Werte an den Bildschirmfotos (Q-66), Icon in Ebenen und Symbol „Heute“ durch Andreas (Q-67)
 3. ein Pilot mit fünf bis zehn Lehrkräften (Q-52)
 4. Mac-Feinschliff (vorgemerkt 2026-12-12): Die Gestaltung wurde am iPad entschieden (UI-2), der Mac hat sie nur
    geerbt. Erster Teil gebaut (UI-26, 2026-12-12, am Gerät zu bestätigen, Q-64, Q-65): Menü „Darstellung“ mit ⌘1 bis ⌘5,
