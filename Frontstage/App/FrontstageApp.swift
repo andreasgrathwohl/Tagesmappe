@@ -156,6 +156,17 @@ struct FrontstageApp: App {
       }
     #endif
     #if os(macOS)
+      // Hilfecenter als eigenes Fenster (UI-26); das iPad zeigt es weiter als Blatt in `RootView`.
+      // Swift-Hinweis: `Window` ist eine Szene mit genau einem Fenster; `openWindow(id:)` holt es nach vorn,
+      // statt ein zweites zu öffnen. Das Erscheinungsbild fehlt hier von Haus aus, daher `appTheme` wie in `RootView`.
+      Window("help.menu.helpCenter", id: Self.helpWindowID) {
+        if let dataLocation {
+          HelpWindowContent(support: .shared)
+            .appTheme(store: dataLocation.store, unlock: ClassroomServices.shared.unlock)
+            .fontDesign(.rounded)
+        }
+      }
+      .defaultSize(width: 560, height: 680)
       // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät. Nur echte Änderungen schreiben: sonst schaukeln sich
       // Sichtbarkeit der Uhr und `@AppStorage` zu einer Endlosschleife auf (siehe `settingOnlyChanges()`).
       WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled.settingOnlyChanges())
@@ -164,6 +175,8 @@ struct FrontstageApp: App {
 
   /// Kennung des Hauptfensters (`openWindow(id:)`).
   static let mainWindowID = "main"
+  /// Kennung des Hilfefensters am Mac (`openWindow(id:)`).
+  static let helpWindowID = "help"
 
   /// Adresse `frontstage://worktime…` ausführen. Starten und Stoppen laufen über die Befehlszentrale wie im Menü.
   @MainActor private static func perform(_ action: WorkTimeURL.Action) {

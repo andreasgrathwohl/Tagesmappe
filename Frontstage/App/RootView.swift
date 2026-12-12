@@ -103,9 +103,12 @@ struct RootView: View {
     .appTheme(store: dataLocation.store, unlock: ClassroomServices.shared.unlock)
     // Hilfecenter aus dem Menü „Hilfe“ (nach `appTheme`, damit das Blatt das Erscheinungsbild erbt); die
     // Rückmeldung daraus beginnt erst nach dem Schließen des Blatts.
-    .sheet(isPresented: $support.showsHelpCenter, onDismiss: { support.helpCenterDidDismiss() }) {
-      HelpSheet(root: .center) { kind, _ in support.requestFeedbackFromHelpCenter(kind: kind) }
-    }
+    #if os(iOS)
+      // Am Mac ist das Hilfecenter ein eigenes Fenster (`HelpWindowContent`, UI-26).
+      .sheet(isPresented: $support.showsHelpCenter, onDismiss: { support.helpCenterDidDismiss() }) {
+        HelpSheet(root: .center) { kind, _ in support.requestFeedbackFromHelpCenter(kind: kind) }
+      }
+    #endif
     // Eigener Hintergrund: ein Blatt am selben View wie das Hilfecenter-Blatt verträgt SwiftUI nicht.
     .background { Color.clear.feedbackSheet($support.feedbackSession) }
     // „Ordner freigeben“ aus der Tagesansicht führt hierher.
