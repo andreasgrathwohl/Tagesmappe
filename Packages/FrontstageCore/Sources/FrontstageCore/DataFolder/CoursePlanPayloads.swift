@@ -71,10 +71,19 @@ public struct AssessmentPayload: Codable, Hashable, Sendable {
   public var kindRaw: String
   public var title: String
   public var updatedAt: Date
+  // Notenschlüssel (FR-21.2, ADR-0020): alle fünf optional und nur auf oberster Ebene. Fehlen sie,
+  // werden sie nicht geschrieben; so bleibt das heutige JSON byte-gleich. Keine Namen, Ergebnisse
+  // oder Verteilungen hier (Vorgabe „keine Leistungsdaten“).
+  public var gradingMaxQuarterPoints: Int?
+  public var gradingSchemeRaw: String?
+  public var gradingThresholdsText: String?
+  public var gradingStepRaw: Int?
+  public var gradingFormatRaw: String?
 
   public init(
     createdAt: Date, coursePlanID: UUID?, mondayText: String?, dayText: String?, kindRaw: String, title: String,
-    updatedAt: Date
+    updatedAt: Date, gradingMaxQuarterPoints: Int? = nil, gradingSchemeRaw: String? = nil,
+    gradingThresholdsText: String? = nil, gradingStepRaw: Int? = nil, gradingFormatRaw: String? = nil
   ) {
     self.createdAt = createdAt
     self.coursePlanID = coursePlanID
@@ -83,5 +92,26 @@ public struct AssessmentPayload: Codable, Hashable, Sendable {
     self.kindRaw = kindRaw
     self.title = title
     self.updatedAt = updatedAt
+    self.gradingMaxQuarterPoints = gradingMaxQuarterPoints
+    self.gradingSchemeRaw = gradingSchemeRaw
+    self.gradingThresholdsText = gradingThresholdsText
+    self.gradingStepRaw = gradingStepRaw
+    self.gradingFormatRaw = gradingFormatRaw
+  }
+
+  /// Der Notenschlüssel aus den fünf Feldern; nil, wenn keiner oder ein ungültiger gespeichert ist.
+  public var gradingKey: GradingKey? {
+    GradingKey(
+      maxQuarterPoints: gradingMaxQuarterPoints, schemeRaw: gradingSchemeRaw,
+      thresholdsText: gradingThresholdsText, stepRaw: gradingStepRaw, formatRaw: gradingFormatRaw)
+  }
+
+  /// Setzt alle fünf Felder aus `key` oder leert alle fünf (nil).
+  public mutating func setGradingKey(_ key: GradingKey?) {
+    gradingMaxQuarterPoints = key?.maxQuarterPoints
+    gradingSchemeRaw = key?.scheme.rawValue
+    gradingThresholdsText = key?.thresholdsText
+    gradingStepRaw = key?.step.rawValue
+    gradingFormatRaw = key?.format.rawValue
   }
 }

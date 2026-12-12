@@ -47,9 +47,11 @@ public struct CoursePlanMergeSnapshot: Sendable {
     public var kind: AssessmentKind
     public var title: String
     public var createdAt: Date
+    /// Trägt der Leistungsnachweis einen gültigen Notenschlüssel?
+    public var hasGradingKey: Bool
     public init(
       id: UUID, planID: UUID?, monday: CalendarDay?, day: CalendarDay?, kind: AssessmentKind,
-      title: String, createdAt: Date
+      title: String, createdAt: Date, hasGradingKey: Bool = false
     ) {
       self.id = id
       self.planID = planID
@@ -58,6 +60,7 @@ public struct CoursePlanMergeSnapshot: Sendable {
       self.kind = kind
       self.title = title
       self.createdAt = createdAt
+      self.hasGradingKey = hasGradingKey
     }
   }
 
@@ -84,11 +87,14 @@ public struct CoursePlanMergePlan: Equatable, Sendable {
   public var parentChanges: [UUID: UUID] = [:]
   /// Behaltene Planwoche → Planwoche, deren Thema und Notizen gelten.
   public var weekContentSources: [UUID: UUID] = [:]
+  /// Behaltener Leistungsnachweis ohne Notenschlüssel → Leistungsnachweis, dessen Schlüssel gilt.
+  public var gradingKeySources: [UUID: UUID] = [:]
 
   public init() {}
 
   public var isEmpty: Bool {
     deletions.isEmpty && parentChanges.isEmpty && weekContentSources.isEmpty
+      && gradingKeySources.isEmpty
   }
 }
 
@@ -99,6 +105,8 @@ public enum CoursePlanMerger {
     var planID: UUID
     var monday: CalendarDay
   }
+  // Der Notenschlüssel gehört bewusst nicht zum Schlüssel: Zwei Duplikate mit verschiedenen
+  // Schlüsseln sind trotzdem dasselbe Ereignis; der Schlüssel wird danach übertragen.
   private struct AssessmentKey: Hashable {
     var planID: UUID
     var monday: CalendarDay?
@@ -167,6 +175,21 @@ public enum CoursePlanMerger {
       if let planID = item.planID, let target = planMap[planID] {
         plan.parentChanges[item.id] = target
       }
+    }
+
+    // Hat der behaltene Nachweis keinen Schlüssel, ein gelöschtes Duplikat aber schon, gilt dessen
+    // Schlüssel: der mit der kleinsten (createdAt, id), damit das Ergebnis stabil bleibt.
+    let itemsByID = Dictionary(uniqueKeysWithValues: snapshot.assessments.map { ($0.id, $0) })
+    var droppedItemsByKeeper: [UUID: [CoursePlanMergeSnapshot.Item]] = [:]
+    for (dropped, keeper) in itemMap {
+      if let item = itemsByID[dropped] { droppedItemsByKeeper[keeper, default: []].append(item) }
+    }
+    for (keeperID, dropped) in droppedItemsByKeeper {
+      guard let keeper = itemsByID[keeperID], !keeper.hasGradingKey else { continue }
+      let source = dropped.filter(\.hasGradingKey).min {
+        ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
+      }
+      if let source { plan.gradingKeySources[keeperID] = source.id }
     }
 
     return plan

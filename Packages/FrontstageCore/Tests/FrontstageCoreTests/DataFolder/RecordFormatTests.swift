@@ -329,6 +329,75 @@ struct RecordFormatTests {
     #expect(try DataFolderCoding.decodeMarker(json).libraryID == id(1))
   }
 
+  // MARK: - FR-21.2: Notenschlüssel am Leistungsnachweis
+
+  private func gradingKeyFixture() -> GradingKey {
+    // 40 Punkte = 160 Viertelpunkte, IHK, Schritt 0,5, Format decimal.
+    GradingKey(
+      maxQuarterPoints: 160, scheme: .ihk, thresholds: [9200, 8100, 6700, 5000, 3000], step: .half,
+      format: .decimal)
+  }
+
+  private func assessmentEnvelope(_ payload: AssessmentPayload) -> RecordEnvelope {
+    RecordEnvelope(
+      id: id(40), model: .assessment, updatedAt: Date(timeIntervalSince1970: 1_795_000_000.125),
+      deviceID: "device-A", deleted: false, payload: .assessment(payload))
+  }
+
+  @Test("FR-21.2: Leistungsnachweis mit Notenschlüssel hin und zurück")
+  func assessmentPayloadWithKeyRoundTrips() throws {
+    let key = gradingKeyFixture()
+    var payload = AssessmentPayload(
+      createdAt: created, coursePlanID: id(2), mondayText: "2026-11-16", dayText: "2026-11-18",
+      kindRaw: "test", title: "Arbeit 1", updatedAt: created)
+    payload.setGradingKey(key)
+    let env = assessmentEnvelope(payload)
+    let decoded = try DataFolderCoding.decode(try DataFolderCoding.encode(env))
+    #expect(decoded == env)
+    #expect(decoded.extraPayloadFields == nil)
+    guard case .assessment(let back) = decoded.payload else { Issue.record("falsches Modell"); return }
+    #expect(back.gradingKey == key)
+
+    var cleared = back
+    cleared.setGradingKey(nil)
+    #expect(cleared.gradingKey == nil)
+    #expect(cleared.gradingMaxQuarterPoints == nil && cleared.gradingSchemeRaw == nil)
+    #expect(cleared.gradingThresholdsText == nil && cleared.gradingStepRaw == nil)
+    #expect(cleared.gradingFormatRaw == nil)
+  }
+
+  @Test("FR-21.2: Format von heute ohne Notenschlüssel bleibt byte-gleich")
+  func assessmentPayloadDecodesWithoutGradingFields() throws {
+    let payload = AssessmentPayload(
+      createdAt: created, coursePlanID: id(2), mondayText: "2026-11-16", dayText: nil,
+      kindRaw: "classTest", title: "KA 1", updatedAt: created)
+    let data = try DataFolderCoding.encode(assessmentEnvelope(payload))
+    #expect(!String(decoding: data, as: UTF8.self).contains("grading"))
+    let decoded = try DataFolderCoding.decode(data)
+    guard case .assessment(let back) = decoded.payload else { Issue.record("falsches Modell"); return }
+    #expect(back.gradingMaxQuarterPoints == nil && back.gradingSchemeRaw == nil)
+    #expect(back.gradingThresholdsText == nil && back.gradingStepRaw == nil && back.gradingFormatRaw == nil)
+    #expect(back.gradingKey == nil)
+    #expect(try DataFolderCoding.encode(decoded) == data)
+  }
+
+  /// Wer hier ein Feld ergänzt, prüft zuerst die Vorgabe „keine Leistungsdaten“: Namen, Ergebnisse und
+  /// Verteilungen gehören nie in den Leistungsnachweis.
+  @Test("FR-21.2: Leistungsnachweis trägt keine Ergebnisfelder")
+  func assessmentPayloadHasNoResultFields() throws {
+    var payload = AssessmentPayload(
+      createdAt: created, coursePlanID: id(2), mondayText: "2026-11-16", dayText: "2026-11-18",
+      kindRaw: "test", title: "Arbeit 1", updatedAt: created)
+    payload.setGradingKey(gradingKeyFixture())
+    let object = try payloadObject(try DataFolderCoding.encode(assessmentEnvelope(payload)))
+    #expect(
+      Set(object.keys) == [
+        "createdAt", "coursePlanID", "mondayText", "dayText", "kindRaw", "title", "updatedAt",
+        "gradingMaxQuarterPoints", "gradingSchemeRaw", "gradingThresholdsText", "gradingStepRaw",
+        "gradingFormatRaw",
+      ])
+  }
+
   // MARK: - ADR-0020: unbekannte Felder erhalten
 
   /// Fügt in die kodierte Hülle unter `payload` zusätzliche Zeilen ein (wie ein neuerer Schreiber).

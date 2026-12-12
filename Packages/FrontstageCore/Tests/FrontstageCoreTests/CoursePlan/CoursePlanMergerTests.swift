@@ -103,4 +103,47 @@ private typealias Snap = CoursePlanMergeSnapshot
       weeks: [.init(id: uid(3), planID: uid(2), monday: monday, createdAt: at(1), updatedAt: at(1))])
     #expect(CoursePlanMerger.plan(for: snapshot).isEmpty)
   }
+
+  private func item(_ n: Int, created: Int, key: Bool) -> Snap.Item {
+    .init(
+      id: uid(n), planID: uid(1), monday: monday, day: nil, kind: .test, title: "Arbeit 1",
+      createdAt: at(created), hasGradingKey: key)
+  }
+
+  @Test("FR-21.2: Hat der behaltene Nachweis keinen Schlüssel, übernimmt er den des gelöschten Duplikats")
+  func mergerTransfersGradingKey() {
+    let snapshot = Snap(
+      plans: [.init(id: uid(1), key: key, createdAt: at(1))],
+      assessments: [item(20, created: 2, key: false), item(21, created: 3, key: true)])
+    let plan = CoursePlanMerger.plan(for: snapshot)
+    #expect(plan.deletions == [uid(21)])
+    #expect(plan.gradingKeySources == [uid(20): uid(21)])
+    #expect(!plan.isEmpty)
+  }
+
+  @Test("FR-21.2: Hat der behaltene Nachweis einen Schlüssel, bleibt er; sonst gewinnt die kleinste Reihung")
+  func mergerKeepsKeeperKey() {
+    let both = Snap(
+      plans: [.init(id: uid(1), key: key, createdAt: at(1))],
+      assessments: [item(20, created: 2, key: true), item(21, created: 3, key: true)])
+    #expect(CoursePlanMerger.plan(for: both).gradingKeySources.isEmpty)
+
+    // Älteste ohne Schlüssel; die beiden anderen haben einen: das ältere (createdAt) liefert ihn.
+    let three = Snap(
+      plans: [.init(id: uid(1), key: key, createdAt: at(1))],
+      assessments: [
+        item(20, created: 2, key: false), item(22, created: 4, key: true),
+        item(21, created: 3, key: true),
+      ])
+    #expect(CoursePlanMerger.plan(for: three).gradingKeySources == [uid(20): uid(21)])
+
+    // Gleiches createdAt: kleinere id.uuidString gewinnt.
+    let tie = Snap(
+      plans: [.init(id: uid(1), key: key, createdAt: at(1))],
+      assessments: [
+        item(20, created: 2, key: false), item(23, created: 3, key: true),
+        item(22, created: 3, key: true),
+      ])
+    #expect(CoursePlanMerger.plan(for: tie).gradingKeySources == [uid(20): uid(22)])
+  }
 }
