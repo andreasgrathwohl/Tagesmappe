@@ -60,6 +60,8 @@ Person (Q-13).
 | Wochenvariante | eine von zwei Fassungen des Stundenplans, die sich wöchentlich abwechseln (A-Woche / B-Woche) | Stundenplan-Quelle | `WeekVariant` |
 | unterrichtsfreier Tag | Ferientag oder Feiertag: an ihm gibt es keine Unterrichtsstunden | Ausfall | `NonTeachingDay` (Zeitraum: `NonTeachingPeriod`) |
 | Ausfall | eine einzelne Unterrichtsstunde, die nicht stattfindet; der Stundenplan-Eintrag bleibt bestehen | unterrichtsfreier Tag | `Cancellation` |
+| Bundesland | eines der 16 Länder der Bundesrepublik; bestimmt die gesetzlichen Feiertage und die Ferientermine; Kennung nach ISO 3166-2 ohne Präfix (`BW`, `BY`, `BE` …) | Land als Staat, Standort der Schule | `GermanState` |
+| gesetzlicher Feiertag | ein durch Landesgesetz im ganzen Bundesland geltender Feiertag, berechnet je Jahr und Bundesland; nur in einzelnen Gemeinden geltende Feiertage zählen nicht | unterrichtsfreier Tag (Oberbegriff, der auch Ferien umfasst) | `PublicHoliday` (Schlüssel: `PublicHolidayKey`) |
 | Vertretungsstunde | eine zusätzliche, einmalige Unterrichtsstunde, die nicht aus dem Stundenplan stammt (z. B. Vertretung in einer fremden Klasse) | Unterrichtsstunde aus dem Stundenplan | `SubstituteLesson` |
 | Stundenplan-Quelle | woher der Stundenplan kommt: von Hand angelegt oder aus einem Schulverwaltungssystem importiert | Ablage | `TimetableSource` |
 | Zweitbildschirm | der Bildschirm im Klassenraum (z. B. Smartboard über Apple TV), wenn er vom Produkt einen eigenen Inhalt erhält statt des Tablet-Bilds | Bildschirmspiegelung (zeigt dasselbe wie das Tablet) | `SecondScreen` |
@@ -354,6 +356,11 @@ verschieben (Q-5).
 ### FR-7.1 — Ferien und Feiertage aus einem Ferienkalender übernehmen [Later]
 
 Statt von Hand: unterrichtsfreie Tage aus einem Ferienkalender übernehmen (Q-5).
+
+Das Bundesland ist wählbar. Gesetzliche Feiertage werden je Bundesland berechnet (`PublicHoliday`, keine Übernahme
+aus einer Quelle); nur in einzelnen Gemeinden geltende Feiertage (Augsburger Friedensfest, Mariä Himmelfahrt in Teilen
+Bayerns, Fronleichnam in Teilen Sachsens und Thüringens) werden nicht geliefert. Quelle der Ferien offen (Q-62), siehe
+`docs/research/ferien-quellen.md`.
 
 ### FR-8 — Ausfall markieren und Material weiterreichen [MVP]
 
@@ -1151,6 +1158,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - ~~Q-53~~: Wie übernimmt ein Gerät nach dem Update auf eine neue Schemaversion Zusatzfelder, die es jetzt kennt? Bis zur Antwort: Mit der ersten neuen Version (V2) werden beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern zwangsweise neu gelesen und Zusatzfelder verworfen, die das Modell jetzt kennt (ADR-0020, Abschlussprüfung Teilplan 19). → answered 2026-12-12: Zusatzfelder werden beim ersten Abgleich nach dem Versionswechsel lokal in den Datensatz übernommen, lokale Werte gewinnen (Teilplan 20, Task 4)
 - Q-54: Entsprechen `linear` und `passMark` (FR-21.1) dem, was Andreas vom Vorbild erwartet? „linear“ heißt je nach Quelle „Note = 6 − 5 × Anteil“ oder „mit Bestehensgrenze (Knick)“; das Vorbild ließ sich ohne Browser nicht prüfen. Bis zur Antwort: beide Schemata, Vorgabe IHK.
 - Q-55: Lädt ein Gerät am Datenort iCloud nach dem Update Werte nach, die ein neueres Gerät vorher in Felder geschrieben hat, die es noch nicht kannte? Nicht belegt. Bis zur Antwort: Prüfung mit zwei Geräten vor dem ersten Release, das V2 an Geräte mit V1 verteilt.
+- Q-62: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber.
 
 ## Abnahmekriterien
 
@@ -1242,6 +1250,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - AK-85 (FR-21, FR-21.1): Aufbau: Leistungsnachweis mit Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Schlüsseltabelle ansehen; Schritt auf 1 stellen. Ergebnis: Note 1 ab 37, 2 ab 32,5, 3 ab 27, 4 ab 20, 5 ab 12, 6 darunter; mit Schritt 1 beginnt die 2 bei 33.
 - AK-86 (FR-21.4): Aufbau: Blatt des Notenschlüssels offen. Handlung: im Notenspiegel 3 / 5 / 8 / 5 / 3 / 0 für die Noten 1 bis 6 eintragen; Blatt schließen und wieder öffnen. Ergebnis: 24 Arbeiten, Durchschnitt 3,00, Anteil der Noten 5 und 6: 12,5 Prozent; nach dem Wiederöffnen ist der Notenspiegel leer, und nirgends sind Notenzahlen gespeichert.
 - AK-87 (FR-21.3): Aufbau: Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Notenformat nacheinander auf „Kommanoten“, „Zwischennoten“ und „Tendenzen“ stellen. Ergebnis: Kommanoten: 40 Punkte 1,0; 37 Punkte 1,4; 36,5 Punkte 1,5; 32,5 Punkte 2,4; 20 Punkte 4,4; 0 Punkte 6,0. Zwischennoten: 35 bis 36,5 Punkte 1-2; 32,5 bis 34,5 Punkte 2. Tendenzen: 35,5 bis 36,5 Punkte 2+.
+- AK-105 (FR-7.1): Aufbau: Bundesland Sachsen, Jahr 2026. Handlung: gesetzliche Feiertage des Jahres ansehen (nach dem Anschluss der Berechnung an die Oberfläche). Ergebnis: Neujahr 1.1., Karfreitag 3.4., Ostermontag 6.4., 1. Mai, Himmelfahrt 14.5., Pfingstmontag 25.5., 3.10., Reformationstag 31.10., Buß- und Bettag 18.11., 25. und 26.12.; kein Fronleichnam und kein Allerheiligen. Mit Thüringen statt Sachsen: Weltkindertag 20.9. statt Buß- und Bettag. (Bis zum Anschluss prüfen dies die Tests im Kern.)
 
 ## Changes
 
@@ -1329,6 +1338,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-12: Verworfen (FR-21): `Decimal` in Kern und Datenformat (Gleitkomma im JSON, Foundation unter Windows weicht ab; stattdessen Viertelpunkte und Hundertstel Prozent als ganze Zahlen), eigenes Feld für die Bestehensgrenze (sie ist die vierte Grenze), eigener Datensatz „Notenschlüssel“ mit Verweis (zusätzliche Abgleichslogik ohne Nutzen), verschachtelter Typ für den Schlüssel (ADR-0020), eine einzige Formel Note = 6 − 5 × Anteil für alle Kommanoten (widerspräche den Grenzen von IHK und Bestehensgrenze)
 - 2026-12-12: FR-13 changed — TestFlight-Fassung schaltet alles ohne Kauf frei (Andreas: Sperre in TestFlight stört; Umsetzung delegiert); Verworfen: Sandbox-Kauf durch Testende (braucht Vertrag und angelegten In-App-Kauf, sonst bleibt alles gesperrt), Freischaltung per Schalter oder Code in der App (umgehbar in der App-Store-Fassung)
 - 2026-12-12: FR-3.5 new — OneDrive-Material direkt wählen, ohne Ordnerfreigabe (ADR-0022, Andreas); Lieferstufen (83), Ablauf und Abdeckung angepasst, AK folgen mit dem Teilplan
+- 2026-12-12: FR-7.1 changed, Glossar Bundesland und gesetzlicher Feiertag new, AK-105 new, Q-62 new — Feiertage werden je Bundesland berechnet (Kern, `PublicHoliday`); Quelle der Ferien offen, siehe docs/research/ferien-quellen.md
 
 ## Anhang A — Abdeckung
 
@@ -1432,6 +1442,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-21.3 | AK-87 |
 | FR-21.4 | AK-86 |
 | FR-7 | AK-14 |
+| FR-7.1 | AK-105 |
 | FR-8 | AK-15 |
 | FR-9 | AK-16 |
 | NFR-1 | AK-17 |
