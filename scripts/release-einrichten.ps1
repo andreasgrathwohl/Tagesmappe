@@ -315,10 +315,18 @@ if (-not $envExists) {
     }
 }
 if ($envOk) {
-    $pol = Invoke-GhQuiet @('api', ($envPath + '/deployment-branch-policies'), '--jq', '.branch_policies[] | select(.type == "tag" and .name == "v*") | .id')
+    # Kein --jq mit Anfuehrungszeichen: Windows PowerShell 5.1 entfernt innere doppelte Anfuehrungszeichen
+    # beim Uebergeben an native Programme, der jq-Ausdruck bricht dann und die Regel wurde nie angelegt.
+    # Deshalb das JSON hier in PowerShell auswerten.
+    $pol = Invoke-GhQuiet @('api', ($envPath + '/deployment-branch-policies'))
+    $tagRule = @()
+    if ($pol.ExitCode -eq 0) {
+        try { $tagRule = @((ConvertFrom-Json $pol.Out).branch_policies | Where-Object { $_.type -eq 'tag' -and $_.name -eq 'v*' }) }
+        catch { $pol = [pscustomobject]@{ ExitCode = 1; Out = '' } }
+    }
     if ($pol.ExitCode -ne 0) {
         Write-Warnung "Regeln des Environments nicht lesbar - steht es auf 'alle Branches'? Von Hand auf Tag-Muster v* stellen (Anleitung Schritt 4)."
-    } elseif ($pol.Out) {
+    } elseif ($tagRule.Count -gt 0) {
         Write-Ok "Regel vorhanden: nur Tags v*"
     } else {
         $r = Invoke-GhWithStdin -Arguments @('api', '-X', 'POST', ($envPath + '/deployment-branch-policies'), '--input', '-') -Value '{"name":"v*","type":"tag"}'
