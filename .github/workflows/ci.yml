@@ -27,12 +27,6 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen generate
-      - name: Core tests
-        run: swift test --package-path Packages/FrontstageCore
-      - name: Build macOS
-        id: mac
-        continue-on-error: true
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO
       - name: Pick iPad simulator
         id: sim
         run: |
@@ -50,13 +44,26 @@ jobs:
           UDID=${PICK%% *}
           echo "Gewählt: $PICK"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          # Früh hochfahren (2026-12-12): Bisher fuhr xcodebuild den Simulator erst nach dem Bau hoch und
+          # wartete darauf 6,5–9 min (Verbindungs-Timeouts zum Simulator), länger als Bau und Tests zusammen.
+          # simctl boot stößt den Start an; die Kern-Tests und der Bau laufen derweil.
+          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
+      - name: Core tests
+        run: swift test --package-path Packages/FrontstageCore
+      - name: Build macOS
+        id: mac
+        continue-on-error: true
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO
       - name: App tests (iPad simulator)
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
         # Das Limit umfasst den Build für den Simulator (2026-11-20: 7–7,5 min) plus die Tests (~1 min); 8 min
         # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab. 2026-11-30: 14 min wegen der
         # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
         timeout-minutes: 14
-        run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
+        run: |
+          # Wartet, bis der früh gestartete Simulator vollständig hochgefahren ist.
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPad simulator)
         # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
         if: success()
