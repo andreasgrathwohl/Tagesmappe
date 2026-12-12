@@ -11956,7 +11956,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitzregeln gelten für die Klasse und hält jeder erzeugte Sitzplan ein. Ausgeschaltete Regeln zählen nicht."
+            "value" : "Sitzregeln gelten für die ganze Klasse, und jeder erzeugte Sitzplan hält sie ein. Ausgeschaltete Regeln zählen nicht."
           }
         }
       }
@@ -12071,6 +12071,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.classes.removeAccessibility %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenliste der %1$@ aus dem Schuljahr %2$@ löschen"
+          }
+        }
+      }
+    },
+    "seating.plans.removeConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan löschen?"
+          }
+        }
+      }
+    },
+    "seating.plans.removeMessage %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wird auf allen Geräten gelöscht. Klassenliste und Sitzregeln bleiben."
           }
         }
       }

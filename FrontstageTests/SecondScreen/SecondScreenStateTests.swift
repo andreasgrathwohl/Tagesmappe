@@ -131,4 +131,18 @@ import Testing
     #expect(m.state.mode == .classScreen)
     #expect(m.seatingDisplay == nil)
   }
+
+  @Test("ADR-0021, E4: Abstecken schließt den Sitzplan; ein späteres Verbinden zeigt ihn nicht ungefragt")
+  func disconnectClosesSeatingPlan() {
+    let display = SeatingDisplay(layout: SeatingLayout(text: "xx")!, names: [SeatPosition(row: 0, column: 0): "Mia S."])
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.showSeatingPlan(display)
+    #expect(m.isSeatingPlanShown)
+    m.displayDisconnected()
+    #expect(m.seatingDisplay == nil)
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    #expect(!m.isSeatingPlanShown)
+    #expect(m.state.mode == .classScreen)
+  }
 }

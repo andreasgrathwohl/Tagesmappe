@@ -3,29 +3,39 @@ import SwiftUI
 
 /// Knopf „Sitzplan“ in einer Unterrichtsstunde (FR-22.5): nur, wenn die Klasse im Schuljahr der Stunde eine
 /// Klassenliste hat. Öffnet `SeatingPlanSheet`.
+///
+/// Swift-Hinweis: Steht der Knopf in einem `ViewThatFits`, legt SwiftUI ihn je Variante einmal an, jede Kopie mit
+/// eigenem `@State`. Dann hält der Aufrufer den Zustand (`isPresented`) und hängt das Blatt mit `seatingPlanSheet`
+/// außerhalb an; sonst schlösse ein Umbruch des Layouts das offene Blatt.
 struct SeatingPlanButton: View {
   let schoolClass: SchoolClass
   let day: CalendarDay
   /// Kapsel in der Tagesansicht (UI-12); sonst eine Zeile wie die übrigen Aktionen im Vorbereiten.
   var capsule = true
+  /// Vom Aufrufer gehaltener Zustand; `nil` = der Knopf hält ihn selbst und zeigt das Blatt selbst.
+  var isPresented: Binding<Bool>?
 
   @Environment(DataStore.self) private var store: DataStore?
-  @State private var isPresented = false
+  @State private var ownPresentation = false
 
   var body: some View {
     if let store, let classYear = classYear(store), hasClassList(store, classYear) {
-      Group {
-        if capsule {
-          Button("seating.sheet.open") { isPresented = true }
-            .buttonStyle(CapsuleActionButtonStyle())
-        } else {
-          Button("seating.sheet.open", systemImage: "person.3.sequence") { isPresented = true }
-            .frame(minHeight: 44)
-        }
+      if let isPresented {
+        button { isPresented.wrappedValue = true }
+      } else {
+        button { ownPresentation = true }
+          .seatingPlanSheet(isPresented: $ownPresentation, schoolClass: schoolClass, day: day)
       }
-      .sheet(isPresented: $isPresented) {
-        SeatingPlanSheet(store: store, classYear: classYear, displayClass: schoolClass.normalized)
-      }
+    }
+  }
+
+  @ViewBuilder private func button(_ open: @escaping () -> Void) -> some View {
+    if capsule {
+      Button("seating.sheet.open", action: open)
+        .buttonStyle(CapsuleActionButtonStyle())
+    } else {
+      Button("seating.sheet.open", systemImage: "person.3.sequence", action: open)
+        .frame(minHeight: 44)
     }
   }
 
@@ -37,6 +47,30 @@ struct SeatingPlanButton: View {
   private func hasClassList(_ store: DataStore, _ classYear: ClassYear) -> Bool {
     _ = store.revision
     return !((try? store.students(of: classYear)) ?? []).isEmpty
+  }
+}
+
+extension View {
+  /// Blatt „Sitzplan“ der Klasse im Schuljahr von `day` (FR-22.5), für `SeatingPlanButton(isPresented:)`.
+  func seatingPlanSheet(isPresented: Binding<Bool>, schoolClass: SchoolClass, day: CalendarDay) -> some View {
+    modifier(SeatingPlanSheetPresenter(isPresented: isPresented, schoolClass: schoolClass, day: day))
+  }
+}
+
+private struct SeatingPlanSheetPresenter: ViewModifier {
+  @Binding var isPresented: Bool
+  let schoolClass: SchoolClass
+  let day: CalendarDay
+  @Environment(DataStore.self) private var store: DataStore?
+
+  func body(content: Content) -> some View {
+    content.sheet(isPresented: $isPresented) {
+      if let store, let startYear = try? store.currentStartYear(today: day) {
+        SeatingPlanSheet(
+          store: store, classYear: ClassYear(schoolClass: schoolClass, startYear: startYear),
+          displayClass: schoolClass.normalized)
+      }
+    }
   }
 }
 
@@ -84,8 +118,11 @@ struct SeatingPlanSheet: View {
         .navigationBarTitleDisplayMode(.inline)
       #endif
       .toolbarTitleMenu {
-        ForEach(plans) { other in
-          Button(other.name) { selectedPlanID = other.id }
+        // Nur mit Auswahl ein Menü; bei einem einzigen Sitzplan bleibt der Titel schlicht.
+        if plans.count > 1 {
+          ForEach(plans) { other in
+            Button(other.name) { selectedPlanID = other.id }
+          }
         }
       }
       .toolbar {
@@ -98,10 +135,16 @@ struct SeatingPlanSheet: View {
               Label("seating.sheet.classView", systemImage: "arrow.up.arrow.down")
             }
             .toggleStyle(.button)
+            .help(Text("seating.sheet.classView"))
           }
-          ToolbarItem {
-            smartboardButton(plan)
-          }
+          // Nur am iPad mit verbundenem Bildschirm; der Mac hat keinen Zweitbildschirm (SmartboardBar ist iOS).
+          #if os(iOS)
+            if secondScreen.isConnected {
+              ToolbarItem {
+                smartboardButton(plan)
+              }
+            }
+          #endif
         }
       }
     }
@@ -142,7 +185,7 @@ struct SeatingPlanSheet: View {
   }
 
   @ViewBuilder private func smartboardButton(_ plan: SeatingPlan) -> some View {
-    if secondScreen.content == .seatingPlan {
+    if secondScreen.isSeatingPlanShown {
       Button("seating.sheet.hideOnBoard", systemImage: "rectangle.slash") { secondScreen.closeSeatingPlan() }
     } else {
       Button("seating.sheet.showOnBoard", systemImage: "rectangle.on.rectangle") {

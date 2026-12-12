@@ -12,6 +12,8 @@ struct StudentListView: View {
   @State private var showsNotice = false
   @State private var showsAdd = false
   @State private var editing: Student?
+  @State private var planToRemove: SeatingPlan?
+  @Environment(\.themeStyle) private var theme
 
   private var students: [Student] {
     _ = model.current  // nach `reload()` neu lesen
@@ -30,6 +32,17 @@ struct StudentListView: View {
 
   var body: some View {
     List {
+      // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11); so bleibt er nach dem Schließen eines
+      // Blatts sichtbar, auch bei langer Liste.
+      if let key = model.errorKey {
+        Section {
+          Label {
+            Text(LocalizedStringKey(key))
+          } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.unavailableSymbol)
+          }
+        }
+      }
       Section {
         if students.isEmpty {
           Text("seating.students.empty")
@@ -47,13 +60,13 @@ struct StudentListView: View {
           .swipeActions {
             Button("seating.students.remove", role: .destructive) { model.remove(student.id) }
           }
+          // Maus, Trackpad und Mac: Wischen ist dort kaum zu finden (HIG).
+          .contextMenu {
+            Button("seating.students.remove", systemImage: "trash", role: .destructive) { model.remove(student.id) }
+          }
         }
       } header: {
         Text("seating.students.count \(students.count) \(SeatingGenerator.studentLimit)")
-      } footer: {
-        if let key = model.errorKey {
-          Text(LocalizedStringKey(key)).foregroundStyle(.red)
-        }
       }
 
       Section {
@@ -73,9 +86,10 @@ struct StudentListView: View {
             }
           }
           .swipeActions {
-            Button("seating.plans.remove", role: .destructive) {
-              try? store.removeSeatingPlan(id: plan.id)
-            }
+            Button("seating.plans.remove", role: .destructive) { planToRemove = plan }
+          }
+          .contextMenu {
+            Button("seating.plans.remove", systemImage: "trash", role: .destructive) { planToRemove = plan }
           }
         }
         NavigationLink {
@@ -99,11 +113,11 @@ struct StudentListView: View {
       }
       ToolbarItem { HelpButton(topic: .seatingPlan) }
     }
-    .sheet(isPresented: $showsNotice) {
+    // Erst wenn der Hinweis zu ist, öffnet das nächste Blatt (HIG: nie zwei Blätter auf einmal).
+    .sheet(isPresented: $showsNotice, onDismiss: { if !model.needsPrivacyNotice { showsAdd = true } }) {
       SeatingPrivacyNotice {
         model.acknowledgePrivacyNotice()
         showsNotice = false
-        showsAdd = true
       }
     }
     .sheet(isPresented: $showsAdd) {
@@ -114,8 +128,30 @@ struct StudentListView: View {
     .sheet(item: $editing) { student in
       StudentEditSheet(model: model, classYear: summary.classYear, student: student)
     }
+    // Ein Sitzplan lässt sich nicht wiederherstellen; Klassenliste und Sitzregeln bleiben.
+    .confirmationDialog(
+      Text("seating.plans.removeConfirm"), isPresented: isConfirmingPlanRemoval, titleVisibility: .visible,
+      presenting: planToRemove
+    ) { plan in
+      Button("seating.plans.remove", role: .destructive) { removePlan(plan) }
+    } message: { plan in
+      Text("seating.plans.removeMessage \(plan.name)")
+    }
     .onAppear { model.clearError() }
     .containsPersonalData()
+  }
+
+  private var isConfirmingPlanRemoval: Binding<Bool> {
+    Binding(get: { planToRemove != nil }, set: { if !$0 { planToRemove = nil } })
+  }
+
+  private func removePlan(_ plan: SeatingPlan) {
+    planToRemove = nil
+    do {
+      try store.removeSeatingPlan(id: plan.id)
+    } catch {
+      model.showError("seating.error.save")
+    }
   }
 
   private func startAdding() {
@@ -193,7 +229,12 @@ private struct StudentEditSheet: View {
             #endif
             .autocorrectionDisabled()
         } footer: {
-          Text("seating.students.nameFooter")
+          // Scheitert das Speichern, bleibt das Blatt offen und sagt hier, warum.
+          if let key = model.errorKey {
+            Text(LocalizedStringKey(key))
+          } else {
+            Text("seating.students.nameFooter")
+          }
         }
         Section {
           Picker("seating.students.gender", selection: $gender) {
@@ -206,6 +247,7 @@ private struct StudentEditSheet: View {
         }
       }
       .navigationTitle(Text("seating.students.edit"))
+      .onAppear { model.clearError() }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("seating.cancel") { dismiss() }

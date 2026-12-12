@@ -65,6 +65,9 @@ import Observation
 
   func clearError() { errorKey = nil }
 
+  /// Meldung aus einer Ansicht, die selbst speichert (etwa „Sitzplan löschen“).
+  func showError(_ key: String) { errorKey = key }
+
   func students(of classYear: ClassYear) -> [Student] {
     (try? store.students(of: classYear)) ?? []
   }

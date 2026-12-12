@@ -37,6 +37,8 @@ struct DayLessonDetail: View {
 
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.themeStyle) private var style
+  /// Blatt „Sitzplan“ (FR-22.5); hier statt im Knopf, weil `capsules` den Knopf zweimal anlegt.
+  @State private var showsSeatingPlan = false
 
   init(
     row: LessonRow, day: CalendarDay, openingIDs: Set<UUID>, shownLinkID: UUID?, isBoardShown: Bool,
@@ -166,6 +168,8 @@ struct DayLessonDetail: View {
       HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
       VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) { capsuleButtons }
     }
+    // Außerhalb von `ViewThatFits`, damit ein Umbruch das offene Blatt nicht schließt.
+    .seatingPlanSheet(isPresented: $showsSeatingPlan, schoolClass: row.lesson.key.schoolClass, day: day)
   }
 
   @ViewBuilder private var capsuleButtons: some View {
@@ -185,6 +189,6 @@ struct DayLessonDetail: View {
         .buttonStyle(CapsuleActionButtonStyle())
     }
     // Nur mit Klassenliste (FR-22.5); zeigt nur Namen, nie Regeln (FR-22.7, Q-19).
-    SeatingPlanButton(schoolClass: row.lesson.key.schoolClass, day: day)
+    SeatingPlanButton(schoolClass: row.lesson.key.schoolClass, day: day, isPresented: $showsSeatingPlan)
   }
 }

@@ -144,5 +144,8 @@ struct MaterialPresentation: Equatable {
   /// Der Bildschirm wurde getrennt; Zustand und Zeichnungen bleiben für das Wiederverbinden erhalten.
   func displayDisconnected() {
     isConnected = false
+    // Namen erscheinen nur auf ausdrücklichen Tipp (ADR-0021, E4): Nach dem Abstecken zeigt ein späteres Verbinden
+    // keinen Sitzplan von früher, womöglich vor einer anderen Klasse.
+    if seatingDisplay != nil || content == .seatingPlan { closeSeatingPlan() }
   }
 }

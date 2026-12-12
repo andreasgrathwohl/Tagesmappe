@@ -1215,6 +1215,13 @@ benutzt wird; die Sicht der Klasse gehört zur Anzeige (UI-24.1).
 **Revisit if:** Am Gerät zeigt sich, dass Lehrkräfte ziehen wollen (dann Ziehen als zusätzlichen Weg), oder dass sie die
 Tafel oben erwarten.
 
+**Umsetzung nach HIG-Prüfung (2026-12-12, `apple-design`, delegiert):** Jeder Platz ist ein echter Knopf (Fokus,
+Tastatur, Full Keyboard Access) und mindestens 44 × 44 pt groß; passt der Raum so nicht, scrollt das Raster, statt die
+Plätze kleiner zu machen. Bei schmaler Breite (iPad, Split View) startet der Editor ohne Bereich. Liefert „Erzeugen“
+keinen Sitzplan, öffnet sich der Bereich mit dem Hinweis, und VoiceOver spricht ihn; weiter kein Alert. Löschen geht
+zusätzlich über das Kontextmenü, „Sitzplan löschen“ fragt nach. Offen für die Prüfung am Gerät: Dynamic Type in den
+Plätzen (Namen bleiben einzeilig und werden kleiner) und der Kontrast belegter Plätze im „Aufbau“.
+
 ### UI-24.1 — Sitzplan in der Stunde als Blatt; am Smartboard Sicht der Klasse mit großen Namen
 
 - category: 1
@@ -1348,3 +1355,4 @@ Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
 - 2026-12-12: UI-24 new — Sitzplan-Editor: Raster in Lehrersicht links, Inspector rechts, Segment „Belegung/Aufbau“, Tausch mit zwei Tipps, Hinweise statt Alert (FR-22.2 bis FR-22.4; nach Apples Richtlinien, von Andreas delegiert)
 - 2026-12-12: UI-24.1 new — Sitzplan in der Stunde als Blatt mit Umschalter „Sicht der Klasse“; am Smartboard immer Sicht der Klasse mit großen Namen (FR-22.5, FR-22.6; delegiert)
 - 2026-12-12: UI-24.1 changed — Umsetzung: ohne Sitzplan der Weg als Text statt Knopf „Sitzplan anlegen“, damit der Editor mit den Sitzregeln nicht aus der Stunde öffnet (FR-22.7, Q-19); kein Fensterfoto, solange der Sitzplan am Smartboard steht (delegiert)
+- 2026-12-12: UI-24 changed — Umsetzung nach HIG-Prüfung: Plätze als Knöpfe mit mindestens 44 pt, Raster scrollt statt zu schrumpfen, Bereich bei schmaler Breite anfangs zu, Hinweis nach erfolglosem „Erzeugen“ sichtbar und gesprochen, Löschen auch per Kontextmenü, Rückfrage vor „Sitzplan löschen“ (delegiert)

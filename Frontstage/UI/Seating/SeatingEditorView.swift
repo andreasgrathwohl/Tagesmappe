@@ -1,3 +1,4 @@
+import Accessibility
 import FrontstageCore
 import SwiftUI
 
@@ -33,6 +34,9 @@ private struct SeatingEditorHost: View {
 struct SeatingEditorView: View {
   @Bindable var model: SeatingEditorModel
   @State private var showsInspector = true
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  #endif
 
   var body: some View {
     SeatingGridView(
@@ -55,7 +59,10 @@ struct SeatingEditorView: View {
         .fixedSize()
       }
       ToolbarItem(placement: .primaryAction) {
-        Button("seating.editor.generate", systemImage: "shuffle") { model.generate() }
+        Button("seating.editor.generate", systemImage: "shuffle") {
+          model.generate()
+          revealHints()
+        }
           .disabled(model.students.isEmpty)
       }
       ToolbarItem {
@@ -79,7 +86,23 @@ struct SeatingEditorView: View {
       // Esc hebt die Auswahl auf (UI-24); am iPad ein zweiter Tipp auf denselben Platz.
       .onExitCommand { model.clearSelection() }
     #endif
+    .onAppear {
+      // Bei schmaler Breite wäre der Inspector ein Blatt über dem Raster; dann erst auf Wunsch (HIG).
+      #if os(iOS)
+        if horizontalSizeClass == .compact { showsInspector = false }
+      #endif
+    }
     .containsPersonalData()
+  }
+
+  /// Ein unerfüllbarer Auftrag ändert nichts am Raster (UI-24); damit er nicht unbemerkt bleibt, öffnet sich der
+  /// Bereich mit den Hinweisen, und VoiceOver spricht den ersten Hinweis (kein Alert).
+  private func revealHints() {
+    let first = model.problems.first.map { model.problemText($0) }
+      ?? model.errorKey.map { NSLocalizedString($0, comment: "") }
+    guard let first else { return }
+    showsInspector = true
+    AccessibilityNotification.Announcement(first).post()
   }
 
   private var modeBinding: Binding<SeatingEditorModel.Mode> {

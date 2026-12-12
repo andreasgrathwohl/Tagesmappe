@@ -78,6 +78,9 @@ struct ClassListView: View {
               Spacer()
               Button("seating.classes.remove", role: .destructive) { pendingRemoval = summary }
                 .buttonStyle(.borderless)
+                // VoiceOver: mehrere gleichlautende Knöpfe, deshalb mit Klasse und Schuljahr.
+                .accessibilityLabel(
+                  Text("seating.classes.removeAccessibility \(summary.displayClass) \(Self.yearTitle(summary.classYear.startYear))"))
             }
             .frame(minHeight: 44)
           }
@@ -95,7 +98,11 @@ struct ClassListView: View {
       Text("seating.classes.removeConfirm"), isPresented: isConfirmingRemoval, titleVisibility: .visible,
       presenting: pendingRemoval
     ) { summary in
-      Button("seating.classes.remove", role: .destructive) { model.removeClassList(summary.classYear) }
+      Button("seating.classes.remove", role: .destructive) {
+        model.removeClassList(summary.classYear)
+        // Der Zweitbildschirm hält einen Schnappschuss der Namen; nach dem Löschen zeigt er sie nicht weiter.
+        if SecondScreenState.shared.seatingDisplay != nil { SecondScreenState.shared.closeSeatingPlan() }
+      }
     } message: { summary in
       Text(
         "seating.classes.removeMessage \(summary.displayClass) \(Self.yearTitle(summary.classYear.startYear))")

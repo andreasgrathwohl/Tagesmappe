@@ -25,25 +25,31 @@ struct SeatingGridView: View {
   private static let seatSpacing: CGFloat = 2
   private static let aisleWidth: CGFloat = 16
   private static let rowSpacing: CGFloat = 10
+  /// Mindestgröße eines Platzes, Breite und Höhe (HIG: 44 × 44 pt).
+  private static let minimumTarget: CGFloat = 44
 
   var body: some View {
     GeometryReader { proxy in
       let metrics = Metrics(
         layout: layout, size: proxy.size, compactAisles: !showsEmptyCells, boardHeight: boardHeight)
-      VStack(spacing: Self.rowSpacing) {
-        if boardAtTop { board }
-        // Hinterste Reihe oben, Reihe 0 unten.
-        ForEach(Array((0..<layout.rowCount).reversed()), id: \.self) { row in
-          HStack(spacing: Self.seatSpacing) {
-            ForEach(0..<layout.columnCount, id: \.self) { column in
-              cell(SeatPosition(row: row, column: column), metrics: metrics)
-                .frame(width: metrics.columnWidths[column], height: metrics.cellHeight)
+      // Passt der Raum nicht bei 44 pt je Platz (HIG-Mindestziel), wird gescrollt statt verkleinert.
+      ScrollView([.horizontal, .vertical]) {
+        VStack(spacing: Self.rowSpacing) {
+          if boardAtTop { board }
+          // Hinterste Reihe oben, Reihe 0 unten.
+          ForEach(Array((0..<layout.rowCount).reversed()), id: \.self) { row in
+            HStack(spacing: Self.seatSpacing) {
+              ForEach(0..<layout.columnCount, id: \.self) { column in
+                cell(SeatPosition(row: row, column: column), metrics: metrics)
+                  .frame(width: metrics.columnWidths[column], height: metrics.cellHeight)
+              }
             }
           }
+          if !boardAtTop { board }
         }
-        if !boardAtTop { board }
+        .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
       }
-      .frame(width: proxy.size.width, height: proxy.size.height)
+      .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
     }
   }
 
@@ -63,14 +69,15 @@ struct SeatingGridView: View {
     if layout.hasSeat(at: position) {
       seat(position, metrics: metrics)
     } else if showsEmptyCells {
-      RoundedRectangle(cornerRadius: 10)
-        .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-        .foregroundStyle(.tertiary)
-        .contentShape(Rectangle())
-        .onTapGesture { onTap?(position) }
-        .accessibilityElement()
-        .accessibilityLabel(Text("seating.cell.noSeat \(position.row + 1) \(position.column + 1)"))
-        .accessibilityAddTraits(.isButton)
+      tappable(position) {
+        RoundedRectangle(cornerRadius: 10)
+          .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+          .foregroundStyle(.secondary)
+          .contentShape(Rectangle())
+      }
+      .accessibilityElement()
+      .accessibilityLabel(Text("seating.cell.noSeat \(position.row + 1) \(position.column + 1)"))
+      .accessibilityAddTraits(.isButton)
     } else {
       Color.clear
     }
@@ -79,7 +86,17 @@ struct SeatingGridView: View {
   private func seat(_ position: SeatPosition, metrics: Metrics) -> some View {
     let name = names[position]
     let isSelected = selection == position
-    return ZStack {
+    return tappable(position) {
+      seatFace(name: name, isSelected: isSelected, position: position, metrics: metrics)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(accessibilityText(position, name: name))
+    .accessibilityAddTraits(onTap == nil ? [] : .isButton)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private func seatFace(name: String?, isSelected: Bool, position: SeatPosition, metrics: Metrics) -> some View {
+    ZStack {
       RoundedRectangle(cornerRadius: 10)
         .fill(theme.accentTint)
       if let name {
@@ -110,18 +127,25 @@ struct SeatingGridView: View {
           .accessibilityHidden(true)
       }
     }
-    .opacity(showsEmptyCells && name != nil ? 0.6 : 1)
+    .opacity(showsEmptyCells && name != nil ? 0.75 : 1)
     .contentShape(Rectangle())
-    .onTapGesture { onTap?(position) }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(accessibilityText(position, name: name))
-    .accessibilityAddTraits(onTap == nil ? [] : .isButton)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  /// Mit `onTap` ein echter Knopf (Fokus, Tastatur, Full Keyboard Access), sonst nur die Ansicht.
+  @ViewBuilder
+  private func tappable<Content: View>(_ position: SeatPosition, @ViewBuilder content: () -> Content) -> some View {
+    let label = content()
+    if let onTap {
+      Button { onTap(position) } label: { label }
+        .buttonStyle(.plain)
+    } else {
+      label
+    }
   }
 
   private func nameFont(metrics: Metrics) -> Font {
     largeNames
-      ? .system(size: max(14, metrics.cellHeight * 0.42), weight: .semibold, design: .rounded)
+      ? .system(size: max(20, metrics.cellHeight * 0.42), weight: .semibold, design: .rounded)
       : .body
   }
 
@@ -145,10 +169,10 @@ struct SeatingGridView: View {
       let spacing = SeatingGridView.seatSpacing * CGFloat(columns - 1)
       let aisleTotal = SeatingGridView.aisleWidth * CGFloat(aisles.count)
       let wide = max(columns - aisles.count, 1)
-      let seatWidth = max(min((size.width - spacing - aisleTotal) / CGFloat(wide), 220), 24)
+      let seatWidth = max(min((size.width - spacing - aisleTotal) / CGFloat(wide), 220), SeatingGridView.minimumTarget)
       columnWidths = (0..<columns).map { aisles.contains($0) ? SeatingGridView.aisleWidth : seatWidth }
       let verticalSpace = size.height - boardHeight - SeatingGridView.rowSpacing * CGFloat(rows)
-      cellHeight = max(min(verticalSpace / CGFloat(rows), seatWidth * 0.7), 28)
+      cellHeight = max(min(verticalSpace / CGFloat(rows), seatWidth * 0.7), SeatingGridView.minimumTarget)
     }
   }
 }

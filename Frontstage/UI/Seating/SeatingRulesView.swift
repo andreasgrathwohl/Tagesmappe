@@ -8,7 +8,10 @@ struct SeatingRulesView: View {
   @State private var addingRule: RuleDraft.Kind?
   @State private var name = ""
   @State private var roomName = ""
+  @FocusState private var focusedField: PlanField?
   @Environment(\.themeStyle) private var theme
+
+  private enum PlanField { case name, room }
 
   var body: some View {
     Form {
@@ -29,6 +32,15 @@ struct SeatingRulesView: View {
     .onAppear {
       name = model.plan.name
       roomName = model.plan.roomName ?? ""
+    }
+    // Gespeichert wird beim Verlassen eines Felds, mit Return und beim Schließen des Bereichs.
+    .onChange(of: focusedField) { previous, _ in
+      if previous == .name { model.rename(name) }
+      if previous == .room { model.setRoomName(roomName) }
+    }
+    .onDisappear {
+      model.rename(name)
+      model.setRoomName(roomName)
     }
   }
 
@@ -117,6 +129,9 @@ struct SeatingRulesView: View {
         .swipeActions {
           Button("seating.editor.removeRule", role: .destructive) { model.removeRule(stored.id) }
         }
+        .contextMenu {
+          Button("seating.editor.removeRule", systemImage: "trash", role: .destructive) { model.removeRule(stored.id) }
+        }
       }
       Menu("seating.editor.addRule", systemImage: "plus") {
         Button("seating.ruleKind.front") { addingRule = .front }
@@ -141,6 +156,9 @@ struct SeatingRulesView: View {
         .swipeActions {
           Button("seating.editor.removeRule", role: .destructive) { model.removeRule(stored.id) }
         }
+        .contextMenu {
+          Button("seating.editor.removeRule", systemImage: "trash", role: .destructive) { model.removeRule(stored.id) }
+        }
       }
       Button("seating.editor.addPreferFront", systemImage: "plus") { addingRule = .preferFront }
         .disabled(model.students.isEmpty)
@@ -154,8 +172,10 @@ struct SeatingRulesView: View {
   private var planSection: some View {
     Section("seating.editor.plan") {
       TextField("seating.editor.planName", text: $name)
+        .focused($focusedField, equals: .name)
         .onSubmit { model.rename(name) }
       TextField("seating.editor.roomName", text: $roomName)
+        .focused($focusedField, equals: .room)
         .onSubmit { model.setRoomName(roomName) }
       if !model.otherPlans.isEmpty {
         Menu("seating.editor.copyLayout", systemImage: "square.on.square") {
@@ -164,10 +184,6 @@ struct SeatingRulesView: View {
           }
         }
       }
-    }
-    .onDisappear {
-      model.rename(name)
-      model.setRoomName(roomName)
     }
   }
 
