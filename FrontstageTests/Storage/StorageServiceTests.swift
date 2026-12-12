@@ -52,6 +52,7 @@ private struct NoopDownloader: FileDownloading {
     return officeResult
   }
   func isInstalled(_ app: OfficeApp) -> Bool { installed }
+  func openWebAddress(_ url: URL) async -> Bool { true }
 }
 
 @MainActor @Suite struct StorageServiceTests {

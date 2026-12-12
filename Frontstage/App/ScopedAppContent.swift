@@ -59,6 +59,10 @@ import SwiftUI
     storage.presentationRenditions = PresentationRenditionService(
       source: graph, isSignedIn: { [account] in account.isSignedIn }, isOnline: { [network] in network.isOnline },
       identify: { [weak storage] reference in await storage?.oneDriveIdentifiers(for: reference) })
+    // Direkt aus OneDrive gewähltes Material (FR-3.5, ADR-0022): Auswahl, Bereithalten und Webadresse mit `Files.Read`.
+    storage.directMaterial = DirectMaterialService(
+      client: DirectOneDriveClient(tokens: account.tokenProvider),
+      isSignedIn: { [account] in account.isSignedIn }, isOnline: { [network] in network.isOnline })
     // Übernehmen (FR-6.6) schreibt in die Präsentation: eigener Graph-Zugang mit `Files.ReadWrite`, beim ersten Mal
     // über `requestScopes` nachgefragt.
     storage.inkCommits = InkCommitService(
