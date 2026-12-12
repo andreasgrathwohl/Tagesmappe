@@ -7083,7 +7083,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und tippe auf **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Microsoft-Anmeldung\nFür AutoSpeichern bei OneDrive meldest du dich unter **Einrichten** bei **Microsoft** an.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
+            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und tippe auf **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Direkt aus OneDrive\nBist du unter **Einrichten** bei **Microsoft** angemeldet, wählst du Material über **Material hinzufügen** › **Aus OneDrive** direkt aus deinem OneDrive, ohne Ordnerfreigabe und auf jedem Gerät. Die Anmeldung gilt auch für AutoSpeichern.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
           }
         }
       }
@@ -9993,11 +9993,243 @@
       }
     },
     "setup.schoolYears.edit" : {
+    "oneDrivePicker.title" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearbeiten"
+            "value" : "OneDrive"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In OneDrive suchen"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.fromOneDrive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus OneDrive"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.fromFiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Dateien"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner ist leer"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.empty.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Ordner liegen keine Dateien."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.empty.filtered" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Ordner liegen keine PDFs oder Bilder."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.notFound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner nicht gefunden"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.notFound.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner wurde in OneDrive verschoben oder gelöscht. Tippe auf „Zurück“, um einen anderen zu wählen."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.offline.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive ist nur mit Internet erreichbar."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.signIn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung nötig"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.signIn.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich unter Einrichten › Ablage bei Microsoft an."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive antwortet nicht"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.failed.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner ließ sich gerade nicht laden."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.consent.allow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.consent.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit Stiftnotizen neben dem Dokument in OneDrive landen, braucht Frontstage die Erlaubnis zum Schreiben. Ohne sie bleiben die Notizen in der App."
+          }
+        }
+      }
+    },
+    "setup.microsoft.directFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angemeldet wählst du Material über „Material hinzufügen“ › „Aus OneDrive“ direkt aus deinem OneDrive, ohne Ordnerfreigabe."
+          }
+        }
+      }
+    },
+    "setup.microsoft.signOut.directWarning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material, das du direkt aus OneDrive gewählt hast, ist nach dem Abmelden nicht verfügbar. Die Zuordnungen bleiben und sind nach der nächsten Anmeldung wieder da."
+          }
+        }
+      }
+    },
+    "setup.microsoft.signOut.bothWarning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Datenort ist OneDrive. Nach dem Abmelden gleicht Frontstage nicht mehr ab, bis wieder angemeldet wird, und direkt aus OneDrive gewähltes Material ist nicht verfügbar. Änderungen und Zuordnungen bleiben erhalten."
+          }
+        }
+      }
+    },
+    "dayView.directSignInRequired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Material stammt direkt aus OneDrive. Melde dich unter Einrichten › Ablage bei Microsoft an, dann ist es wieder da."
+          }
+        }
+      }
+    },
+    "dayView.signIn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichten öffnen"
           }
         }
       }

@@ -43,6 +43,19 @@ import Testing
     #expect(store.grants.count == 1)
   }
 
+  @Test("Der Name direkt gewählten OneDrive-Materials ist reserviert (ADR-0022)")
+  func reservedDirectNameThrows() throws {
+    let store = FolderGrantStore(fileURL: storeFile)
+    #expect(throws: FolderGrantError.nameInUse) {
+      try store.add(folderURL: try makeFolder("A"), name: "onedrive (direkt)")
+    }
+    let grant = try store.add(folderURL: try makeFolder("B"), name: "Unterricht")
+    #expect(throws: FolderGrantError.nameInUse) {
+      try store.rename(id: grant.id, to: DirectOneDrive.grantName)
+    }
+    #expect(store.grants.map(\.name) == ["Unterricht"])
+  }
+
   @Test("Datei ist von der Sicherung ausgeschlossen")
   func fileExcludedFromBackup() throws {
     let store = FolderGrantStore(fileURL: storeFile)

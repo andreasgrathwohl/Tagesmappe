@@ -19,6 +19,8 @@ private enum DayNotice: Equatable {
   case carryNotesFailed
   /// Der Ordner der Datei ist auf diesem Gerät nicht freigegeben – „Ordner freigeben“ statt „Neu verknüpfen“.
   case grantMissing
+  /// Direkt aus OneDrive gewähltes Material (FR-3.5) ohne Microsoft-Anmeldung – „Einrichten“ statt „Neu verknüpfen“.
+  case directSignInRequired
   /// Die Datei liegt nicht auf dem Gerät und es gibt kein Netz – Neu verknüpfen hilft hier nicht.
   case notDownloadedOffline
   /// Die Lösung ließ sich nicht entfernen (FR-6.3).
@@ -32,6 +34,7 @@ private enum DayNotice: Equatable {
     case .noNextLesson: "dayView.noNextLesson"
     case .carryNotesFailed: "lesson.relink.carryNotesFailed"
     case .grantMissing: "dayView.grantMissing"
+    case .directSignInRequired: "dayView.directSignInRequired"
     case .notDownloadedOffline: "dayView.notDownloadedOffline"
     case .solutionSaveFailed: "solution.saveFailed"
     }
@@ -88,6 +91,8 @@ struct DayView: View {
 
   @State private var relinkTarget: MaterialRow?
   @State private var isImporting = false
+  /// Neu verknüpfen eines direkt aus OneDrive gewählten Materials: über die OneDrive-Auswahl (FR-3.5).
+  @State private var oneDriveRelinkTarget: MaterialRow?
   @State private var notice: DayNotice?
   @State private var carryOffer: CarryOffer?
   @State private var autoSaveOffer: MaterialReference?
@@ -154,11 +159,23 @@ struct DayView: View {
         Task { await relink(target, to: url) }
       }
     }
+    // Eigener Knoten für das Blatt (mehrere Präsentationen am selben Knoten stören sich).
+    .background {
+      Color.clear.sheet(item: $oneDriveRelinkTarget) { target in
+        OneDrivePickerSheet(kinds: nil, startPath: DirectOneDrive.folderPath(of: target.item.reference)) {
+          reference in
+          Task { await relink(target, toDirect: reference) }
+        }
+      }
+    }
     .alert(
       Text(notice?.messageKey ?? ""), isPresented: isPresent($notice), presenting: notice
     ) { notice in
       if notice == .outsideGrantedFolders || notice == .grantMissing {
         Button("dayView.grantFolder") { showSetup() }
+      }
+      if notice == .directSignInRequired {
+        Button("dayView.signIn") { showSetup() }
       }
       Button("dayView.ok", role: .cancel) {}
     }
@@ -455,6 +472,10 @@ struct DayView: View {
   }
 
   private func beginRelink(_ row: MaterialRow) {
+    if row.item.reference.isDirectOneDrive {
+      oneDriveRelinkTarget = row
+      return
+    }
     relinkTarget = row
     isImporting = true
   }
@@ -517,7 +538,7 @@ struct DayView: View {
   private func offer(for reason: UnavailableReason, row: MaterialRow?) {
     switch reason {
     case .grantMissing:
-      notice = .grantMissing
+      notice = row?.item.reference.isDirectOneDrive == true ? .directSignInRequired : .grantMissing
     case .notDownloadedOffline:
       notice = .notDownloadedOffline
     case .fileMissing, .downloadFailed:
@@ -548,9 +569,32 @@ struct DayView: View {
       }
       return
     }
+    await offerCarry(from: row.item.reference, to: new)
+  }
+
+  /// Neu verknüpfen auf einen in der OneDrive-Auswahl gewählten Verweis (FR-3.5).
+  private func relink(_ row: MaterialRow, toDirect reference: MaterialReference) async {
+    let new: MaterialReference
+    do throws(AssignError) {
+      new = try model.actions.relink(row.item, to: reference)
+    } catch {
+      notice = .relinkSaveFailed
+      return
+    }
+    await offerCarry(from: row.item.reference, to: new)
+  }
+
+  /// Notizen mitnehmen anbieten (ADR-0011). Zwischen einer Ordnerfreigabe und direkt gewähltem Material wandern sie
+  /// nicht (Plan Teilplan 22); dann sagt ein Hinweis, dass sie am alten Ort bleiben.
+  private func offerCarry(from old: MaterialReference, to new: MaterialReference) async {
     model.reload()
-    let count = await model.actions.notesToCarry(from: row.item.reference)
-    if count > 0 { carryOffer = CarryOffer(old: row.item.reference, new: new, count: count) }
+    let count = await model.actions.notesToCarry(from: old)
+    guard count > 0 else { return }
+    if old.isDirectOneDrive == new.isDirectOneDrive {
+      carryOffer = CarryOffer(old: old, new: new, count: count)
+    } else {
+      notice = .carryNotesFailed
+    }
   }
 
   private func carryNotes(_ offer: CarryOffer) async {

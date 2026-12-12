@@ -21,6 +21,8 @@ struct LessonDetailView: View {
   // `$editor.topic` liefert dann eine Bindung auf ihr Feld.
   @State private var editor: LessonInfoEditor
   @State private var isImporting = false
+  /// OneDrive-Auswahl (FR-3.5, UI-25).
+  @State private var isPickingOneDrive = false
   #if os(iOS)
     /// Eigener Bearbeitungszustand der Liste (nur Material ordnen). Swift-Hinweis: `EditButton` schaltet den
     /// Zustand, den der umgebende Navigationsbereich bereitstellt; im Detail der geteilten Ansicht erreichte das
@@ -92,6 +94,20 @@ struct LessonDetailView: View {
     .sheet(isPresented: $showCopyPicker) {
       CopyTargetPicker(source: key, actions: actions) { count in
         notice = .copied(count)
+      }
+    }
+    // Eigener Knoten für das zweite Blatt (zwei Präsentationen am selben Knoten stören sich).
+    .background {
+      Color.clear.sheet(isPresented: $isPickingOneDrive) {
+        OneDrivePickerSheet(kinds: nil) { reference in
+          Task {
+            do throws(AssignError) {
+              try await actions.assign(references: [reference], to: key)
+            } catch {
+              notice = PreparationNotice(error)
+            }
+          }
+        }
       }
     }
     // Speichern beim Verlassen der Stunde und beim Verlassen der App (nur bei echter Änderung und
@@ -257,8 +273,19 @@ struct LessonDetailView: View {
           actions.remove(linkID: items[index].id)
         }
       }
-      Button("preparation.addMaterial", systemImage: "plus") { isImporting = true }
+      // Angemeldet: Quelle wählen (UI-25) – „Aus OneDrive“ ohne Ordnerfreigabe (FR-3.5) oder die Dateiauswahl.
+      if environment.storage.isMicrosoftSignedIn, environment.storage.directOneDrive != nil {
+        Menu {
+          Button("oneDrivePicker.fromOneDrive", systemImage: "cloud") { isPickingOneDrive = true }
+          Button("oneDrivePicker.fromFiles", systemImage: "folder") { isImporting = true }
+        } label: {
+          Label("preparation.addMaterial", systemImage: "plus")
+        }
         .frame(minHeight: 44)
+      } else {
+        Button("preparation.addMaterial", systemImage: "plus") { isImporting = true }
+          .frame(minHeight: 44)
+      }
     }
   }
 

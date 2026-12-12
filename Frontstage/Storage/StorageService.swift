@@ -189,6 +189,29 @@ enum OpenOutcome {
     availability = availability.filter { !$0.key.hasPrefix(prefix) }
   }
 
+  var isOnline: Bool { network.isOnline }
+
+  func directWriteConsentMissing() async -> Bool {
+    guard account.isSignedIn else { return false }
+    do {
+      _ = try await account.accessToken(scopes: MicrosoftAccount.dataLocationScopes)
+      return false
+    } catch MicrosoftAccountError.interactionRequired {
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  func requestDirectWriteAccess(anchor: AuthPresentationAnchor) async -> Bool {
+    do {
+      try await InkCommitService.requestWriteAccess(account: account, anchor: anchor)
+      return true
+    } catch {
+      return false
+    }
+  }
+
   /// Schreibt nachgezogene Verweise (Datei in OneDrive umbenannt oder verschoben) an alle Zuordnungen des alten Ortes.
   private func applyUpdates(_ updates: [(old: MaterialReference, new: MaterialReference)]) {
     for update in updates {

@@ -78,6 +78,38 @@ enum AssignError: Error, Equatable {
     return created
   }
 
+  /// Ordnet in der OneDrive-Auswahl gewählte Verweise zu (FR-3.5, ADR-0022), hinten angehängt; danach
+  /// `storage.didAssign` (Bereithalten). Bricht beim ersten Speicherfehler ab, ohne Angelegtes zurückzunehmen.
+  @discardableResult
+  func assign(references: [MaterialReference], to key: LessonKey) async throws(AssignError) -> [MaterialLinkItem] {
+    var created: [MaterialLinkItem] = []
+    var failure: AssignError?
+    for reference in references {
+      do {
+        created.append(try store.assignItem(reference, to: key, at: nil))
+      } catch {
+        Self.logger.error("Zuordnen gescheitert: \(String(describing: error), privacy: .public)")
+        failure = .saveFailed
+        break
+      }
+    }
+    if !created.isEmpty {
+      await storage.didAssign(created.map(\.reference))
+    }
+    if let failure { throw failure }
+    return created
+  }
+
+  /// Neu verknüpfen auf einen in der OneDrive-Auswahl gewählten Verweis (FR-3.5); sonst wie `relink(_:fileURL:)`.
+  @discardableResult
+  func relink(_ item: MaterialLinkItem, to reference: MaterialReference) throws(AssignError) -> MaterialReference {
+    switch storage.relink(item.reference, to: reference) {
+    case .relinked(let new): return new
+    case .outsideGrants: throw .outsideGrantedFolders
+    case .saveFailed: throw .saveFailed
+    }
+  }
+
   /// Ordnet die Zuordnungen einer Stunde um; Semantik wie `Array.move(fromOffsets:toOffset:)`.
   func reorder(_ key: LessonKey, fromOffsets: IndexSet, toOffset: Int) {
     do {

@@ -34,11 +34,17 @@ enum MicrosoftSignOutImpact: Equatable {
     mirroredNames = (try? environment.store.folderGrantNames()) ?? []
   }
 
-  /// Gespiegelte Namen aus Zuordnungen ohne lokale Freigabe, sortiert.
+  /// Gespiegelte Namen aus Zuordnungen ohne lokale Freigabe, sortiert. Direkt aus OneDrive gewähltes Material
+  /// (ADR-0022) braucht keine Freigabe und erscheint hier nie.
   var missingOnThisDevice: [String] {
     let local = Set(grants.map { Self.key($0.name) })
-    return mirroredNames.filter { !local.contains(Self.key($0)) }
+    return mirroredNames.filter { !local.contains(Self.key($0)) && !DirectOneDrive.isReservedName($0) }
       .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+  }
+
+  /// Gibt es Zuordnungen mit direkt aus OneDrive gewähltem Material? Dann fragt „Abmelden“ vorher nach.
+  var hasDirectMaterial: Bool {
+    mirroredNames.contains { DirectOneDrive.isReservedName($0) }
   }
 
   func suggestion(for folderURL: URL) -> GrantNameSuggestion {
@@ -74,10 +80,18 @@ enum MicrosoftSignOutImpact: Equatable {
     environment.dataLocation() == .oneDrive && account.isSignedIn ? .stopsDataFolderSync : .noImpact
   }
 
-  /// Ohne Bestätigung bei `.stopsDataFolderSync`: nichts tun, `false`. Sonst abmelden, `true`.
+  /// Braucht „Abmelden“ eine Bestätigung? Bei Datenort OneDrive (ADR-0012) oder mit direkt gewähltem Material, das
+  /// danach nicht verfügbar ist (ADR-0022).
+  var signOutNeedsConfirmation: Bool {
+    signOutImpact() == .stopsDataFolderSync || hasDirectMaterial
+  }
+
+  /// Ohne nötige Bestätigung: nichts tun, `false`. Sonst abmelden, den Zwischenspeicher direkt gewählten Materials
+  /// leeren (Zuordnungen bleiben) und `true`.
   func signOut(confirmed: Bool) async -> Bool {
-    if signOutImpact() == .stopsDataFolderSync && !confirmed { return false }
+    if signOutNeedsConfirmation && !confirmed { return false }
     await account.signOut()
+    environment.storage.didSignOutOfMicrosoft()
     return true
   }
 

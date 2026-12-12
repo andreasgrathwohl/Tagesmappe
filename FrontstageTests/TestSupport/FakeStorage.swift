@@ -133,6 +133,18 @@ import FrontstageCore
   func didSignOutOfMicrosoft() {
     signOutCalls += 1
   }
+
+  var isOnline = true
+  var writeConsentMissing = false
+  private(set) var writeAccessRequests = 0
+
+  func directWriteConsentMissing() async -> Bool { writeConsentMissing }
+
+  func requestDirectWriteAccess(anchor: AuthPresentationAnchor) async -> Bool {
+    writeAccessRequests += 1
+    writeConsentMissing = false
+    return true
+  }
 }
 
 /// Zeichnet die Aufrufe der Naht auf; `notesCountResult` steuert das Angebot beim Neu verknüpfen.

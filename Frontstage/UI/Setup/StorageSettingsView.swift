@@ -72,7 +72,14 @@ struct StorageSettingsView: View {
       }
       Button("setup.microsoft.signOut.cancel", role: .cancel) {}
     } message: {
-      Text("setup.microsoft.signOut.warning")
+      switch (model.signOutImpact() == .stopsDataFolderSync, model.hasDirectMaterial) {
+      case (true, true):
+        Text("setup.microsoft.signOut.bothWarning")
+      case (true, false):
+        Text("setup.microsoft.signOut.warning")
+      default:
+        Text("setup.microsoft.signOut.directWarning")
+      }
     }
   }
 
@@ -131,7 +138,7 @@ struct StorageSettingsView: View {
       if let username = model.signedInUsername {
         LabeledContent("setup.microsoft.account") { Text(PairingPayload.maskedAccount(username)) }
         Button("setup.microsoft.signOut") {
-          if model.signOutImpact() == .stopsDataFolderSync {
+          if model.signOutNeedsConfirmation {
             isConfirmingSignOut = true
           } else {
             Task { _ = await model.signOut(confirmed: true) }
@@ -143,6 +150,9 @@ struct StorageSettingsView: View {
       }
     } header: {
       Text("setup.microsoft.title")
+    } footer: {
+      // FR-3.5: angemeldet lässt sich Material direkt aus OneDrive wählen, ohne Ordnerfreigabe.
+      Text("setup.microsoft.directFooter")
     }
   }
 

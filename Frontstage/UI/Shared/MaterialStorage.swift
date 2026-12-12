@@ -36,6 +36,13 @@ import FrontstageCore
   func relink(_ old: MaterialReference, to new: MaterialReference) -> RelinkResult
   /// Nach dem Abmelden von Microsoft: Zwischenspeicher leeren, Zuordnungen bleiben.
   func didSignOutOfMicrosoft()
+  /// Netz vorhanden? Die OneDrive-Auswahl meldet sonst „Keine Verbindung“.
+  var isOnline: Bool { get }
+  /// Fehlt still geprüft die Zustimmung zu `Files.ReadWrite` (Stiftnotizen neben dem Dokument)? Unklare Fehler
+  /// (offline) gelten nicht als fehlend – die Auswahl soll nicht grundlos „Erlauben“ zeigen.
+  func directWriteConsentMissing() async -> Bool
+  /// Fragt die Zustimmung zu `Files.ReadWrite` interaktiv an; `true` bei Erfolg.
+  func requestDirectWriteAccess(anchor: AuthPresentationAnchor) async -> Bool
 }
 
 extension StorageService: MaterialStorage {}
