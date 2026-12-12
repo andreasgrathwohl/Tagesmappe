@@ -34,8 +34,11 @@ sind umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)); der erste Buil
 2. die Design-Runden
 3. ein Pilot mit fünf bis zehn Lehrkräften (Q-52)
 4. Mac-Feinschliff (vorgemerkt 2026-12-12): Die Gestaltung wurde am iPad entschieden (UI-2), der Mac hat sie nur
-   geerbt. Mit Bildschirmfotos vom Mac werden Einstellungsfenster, Fenstergrößen, Tabellen, Maus und Tastatur sowie
-   Seiten- und Werkzeugleiste geprüft und neu beschlossen – als eigener Teilplan nach dem Sitzplan (Teilplan 21).
+   geerbt. Erster Teil gebaut (UI-26, 2026-12-12, am Gerät zu bestätigen, Q-64, Q-65): Menü „Darstellung“ mit ⌘1 bis ⌘5,
+   ⌘T und ⌘←/⌘→, Betrachter mit Pfeiltasten, Leertaste und Esc, Kontextmenüs, Hilfe als eigenes Fenster, Fenstergröße,
+   Hover und Tooltips, Blättern links in der Werkzeugleiste. Wartet auf Bildschirmfotos vom Mac: „Einrichten“ als
+   Einstellungsfenster (⌘,), Betrachter und Tafel als eigene Fenster, Dichte (44 pt), mehrere Hauptfenster, Tabellen
+   statt Listen, Wochenraster, Hilfeknöpfe in den Leisten – als eigener Teilplan nach dem Sitzplan (Teilplan 21).
 5. OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5, ADR-0022, entschieden 2026-12-12 nach der ersten
    TestFlight-Rückmeldung) – eigener Teilplan
 6. Ferien und Feiertage je Bundesland übernehmen (FR-7.1) – im Gespräch, die Quelle wird eine ADR

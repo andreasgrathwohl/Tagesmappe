@@ -954,6 +954,70 @@ Mac-Feinschliff, wo „Einrichten“ ohnehin in die Einstellungen (⌘,) gehört
 
 ---
 
+### UI-26 — Mac-Feinschliff: Menüleiste, Tastatur, Kontextmenüs, Hilfefenster, Fenstergröße, Maus
+
+- category: navigation
+- Constrained by: UI-2, UI-23, UI-14
+
+**Entscheidung:** Der Mac hat die Gestaltung des iPads geerbt (UI-2). Eine Prüfung am Code gegen die macOS-HIG ergab
+die folgenden Beschlüsse, alle nur am Mac (`#if os(macOS)`), wo sie das iPad sonst verändern würden. Nach Apples
+Richtlinien entschieden, von Andreas delegiert (2026-12-12). Am Mac gebaut ohne Bildschirmfotos; alles am Gerät zu
+bestätigen (Q-64).
+
+- **UI-26.1 Menüleiste.** Das System-Menü „Darstellung“ bekommt die fünf Bereiche mit ⌘1 bis ⌘5 (Reihenfolge der
+  Seitenleiste, ein Haken am gewählten), darunter „Heute“ (⌘T; in Vorbereiten „Diese Woche“) und Blättern (⌘← und ⌘→;
+  „Vorheriger/Nächster Tag“ bzw. „Vorherige/Nächste Woche“). Die Einträge stehen in diesem Menü und nicht in einem
+  eigenen, wie Kalender es mit „Gehe zu Heute“ in „Darstellung“ hält. Befehle, die gerade nicht greifen (Bereich ohne
+  Zeitachse, kein Fenster), sind ausgegraut, nicht versteckt. Der Zustand reist als Fokuswert der Szene
+  (`focusedSceneValue`) vom Fenster zum Menü. Am iPad nicht eingeführt.
+- **UI-26.2 Betrachter-Tastatur.** ← und → blättern ohne Modifikator, Leertaste blättert vor, Esc schließt über
+  denselben Weg wie „Fertig“ (und bleibt gesperrt, solange Striche übernommen werden).
+- **UI-26.3 Kontextmenüs.** Wo es nur Wischaktionen gab (Schuljahre, Leistungsnachweise in der Planwoche) oder nichts
+  (Stundenzeilen der Tagesansicht und von Vorbereiten): dasselbe als Kontextmenü mit denselben Aktionen wie die
+  vorhandenen Knöpfe – Ausfall markieren/aufheben, Material weiterreichen, in Vorbereiten dazu „Vertretungsstunde“.
+  Das Material einer Stunde in Vorbereiten ist am Mac auswählbar; ⌫ entfernt es (`onDeleteCommand`).
+  Kontextmenüs gelten auch am iPad (langes Drücken), ohne dass sich dort etwas verschiebt.
+- **UI-26.4 Hilfe als eigenes Fenster.** Am Mac öffnet „Hilfe › Frontstage-Hilfe“ (⌘?) ein eigenes Fenster
+  (`Window`, genau eine Instanz) statt eines Blatts, das das Hauptfenster sperrt. Eine Rückmeldung daraus schließt das
+  Fenster zuerst, damit die Aufnahme das Hauptfenster zeigt. Das iPad behält das Blatt; die Hilfeknöpfe in den Leisten
+  bleiben unverändert (Blatt).
+- **UI-26.5 Fenstergröße.** Anfangsgröße 1180 × 760 pt, Mindestgröße 900 × 560 pt. Breite des Minimums: App-Seitenleiste
+  (~200, Systemwert) + Listenspalte (~260) + Detail für zwei Kacheln (2 × 200 + 8 + 2 × 16 = 440). Höhe: wie die Anzeige
+  als Blatt (560). Die Zahlen sind Rechnung aus dem Code, nicht am Gerät gemessen.
+- **UI-26.6 Hover und Tooltips.** Kachel und Kapsel bekommen am Mac unter dem Zeiger eine dezente Verdichtung der
+  Tönung (Akzent mit 8 % Deckkraft), ohne Rahmen und Schatten (UI-5) und ohne Bewegung (UI-14). Alle Knöpfe, die nur ein
+  Symbol zeigen, tragen `.help(…)` mit dem Wortlaut ihrer Beschriftung.
+- **UI-26.7 Werkzeugleiste.** In Tagesansicht und Vorbereiten steht das Blättern am Mac links (`.navigation`), die
+  ändernde Aktion „Vertretungsstunde“ rechts (`.primaryAction`); die Hilfe bleibt rechts. Am iPad unverändert.
+
+**Kontext:** HIG macOS: Menüleiste als vollständige Übersicht der Befehle, nicht greifende Befehle ausgegraut;
+Kontextmenüs für Aktionen auf Zeilen, weil es am Mac keine Wischgesten gibt; Hilfe als eigenes Fenster; Tooltips an
+Symbolknöpfen; Blättern links, ändernde Aktionen rechts in der Werkzeugleiste.
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigenes Menü „Gehe zu“ für Heute und Blättern: trennt Ansicht und Navigation sauber. Aber ein Menü mehr, und
+  Kalender legt dieselben Befehle in „Darstellung“.
+- ⌘1 bis ⌘5 auch am iPad mit Tastatur: nützlich auch dort. Aber ändert das iPad ohne Auftrag; später gesondert.
+- Leertaste im Betrachter nur über die Knöpfe der Leiste: ein Kürzel je Knopf. Darum ein unsichtbarer zweiter Knopf
+  statt eines Tastendruck-Abfängers (`onKeyPress`), der erst greift, wenn die Ansicht den Fokus hat.
+- Hilfe weiter als Blatt: weniger Aufwand. Aber ein Blatt sperrt das Hauptfenster; Hilfe soll neben der Arbeit offen
+  stehen können.
+- Hover mit Rahmen oder Schatten: deutlicher. Verstößt gegen UI-5.
+- Feste Fenstergröße ohne Mindestgröße: nichts zu bestätigen. Aber ein zu schmales Fenster quetscht Leiste, Liste und
+  Detail ineinander.
+
+**Konsequenzen mit Kosten:**
+- ⌘← und ⌘→ sind in Textfeldern „Zeilenanfang/-ende“. Als Menükürzel der Szene greifen sie womöglich auch dort
+  (Vorbereiten: Thema, Hausaufgaben). Am Gerät prüfen (Q-65); Ausweichen wäre ⌥⌘← und ⌥⌘→.
+- Die Hilfe-Knöpfe in den Leisten öffnen weiter ein Blatt, das Menü ein Fenster: zwei Wege zur selben Hilfe, bis die
+  Leisten umgestellt sind (nicht Teil dieses Beschlusses).
+- Am Gerät bestätigen (UI-2, Q-64).
+
+**Revisit if:** Mac-Bildschirmfotos zeigen eine andere Dichte, Fenstergröße oder Hover-Stärke; oder „Einrichten“ zieht in
+die Einstellungen (⌘,) um, dann entfällt der fünfte Bereich im Menü (UI-23).
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -982,6 +1046,12 @@ Mac-Feinschliff, wo „Einrichten“ ohnehin in die Einstellungen (⌘,) gehört
 - Q-57: Welches Symbol tragen der Leistenknopf „Notenschlüssel-Rechner“ im Jahresplan und der Knopf „Notenschlüssel“ am
   Leistungsnachweis (UI-21)? Gebaut mit `list.number` (eigene Wahl beim Bau); das HIG-Gutachten `apple-design`
   (2026-12-12, Befund 12) stellt es in Frage. Bis zur Antwort: `list.number`.
+- Q-64: Stimmen die Zahlen des Mac-Feinschliffs (UI-26) am Gerät? Fenster 1180 × 760 pt anfangs und 900 × 560 pt
+  mindestens (aus dem Code gerechnet), Hover-Tönung 8 %, Blättern links in der Werkzeugleiste, Hilfefenster 560 × 680 pt.
+  Bis zur Antwort: wie beschlossen.
+- Q-65: Greifen ⌘← und ⌘→ (Tag/Woche blättern, UI-26.1) auch, wenn ein Textfeld den Fokus hat, und nehmen dort „Zeilenanfang/
+  -ende“ weg? Am Mac mit Vorbereiten (Thema, Hausaufgaben) prüfen. Bis zur Antwort: wie beschlossen; Ausweichen wäre
+  ⌥⌘← und ⌥⌘→.
 
 ## Changes
 
@@ -1020,3 +1090,5 @@ Mac-Feinschliff, wo „Einrichten“ ohnehin in die Einstellungen (⌘,) gehört
 - 2026-12-12: Q-57 new — Symbol der Knöpfe zum Notenschlüssel (`list.number`) offen
 - 2026-12-12: UI-22 new — Zeitraster: Beginn verschiebt die Stunde mit gleicher Dauer, Ende ändert die Dauer, überlappende Nachbarstunden rücken minimal weiter (FR-1.2; Wunsch von Andreas, Umsetzung delegiert)
 - 2026-12-12: UI-23 new — iPad startet mit der Leiste oben, Seitenleiste aufklappbar; „Einrichten“ unten anheften verworfen (ein in der Seitenleiste ausgeblendeter Tab fehlt auch oben) (Andreas, TestFlight-Rückmeldung)
+- 2026-12-12: UI-26 new — Mac-Feinschliff: Menü „Darstellung“ (⌘1 bis ⌘5, ⌘T, ⌘←/⌘→), Betrachter-Tastatur, Kontextmenüs, Hilfe als Fenster, Fenstergröße, Hover und Tooltips, Werkzeugleiste (nach Apples Richtlinien, von Andreas delegiert)
+- 2026-12-12: Q-64, Q-65 new — Zahlen des Mac-Feinschliffs und ⌘←/⌘→ in Textfeldern am Gerät prüfen
