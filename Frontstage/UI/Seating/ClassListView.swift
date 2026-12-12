@@ -1,0 +1,113 @@
+import FrontstageCore
+import SwiftUI
+
+/// Legt das Modell von „Einrichten › Klassen“ an; es entsteht je Datenort neu (`ScopedAppContent`).
+struct ClassListScreen: View {
+  @Environment(DataStore.self) private var dataStore
+  @Environment(AppEnvironment.self) private var environment
+
+  var body: some View {
+    ClassListHost(dataStore: dataStore, today: environment.today())
+  }
+}
+
+private struct ClassListHost: View {
+  @State private var model: ClassListModel
+  private let dataStore: DataStore
+
+  init(dataStore: DataStore, today: CalendarDay) {
+    self.dataStore = dataStore
+    _model = State(
+      initialValue: ClassListModel(
+        store: dataStore, timetableClasses: (try? dataStore.timetableClasses()) ?? [], today: today))
+  }
+
+  var body: some View {
+    ClassListView(model: model, store: dataStore)
+      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+      .onChange(of: dataStore.revision) { model.reload() }
+  }
+}
+
+/// „Einrichten › Klassen“ (FR-22.1, FR-22.7): Klassen des laufenden Schuljahrs mit der Zahl der Personen, darunter
+/// vergangene Schuljahre mit „Klassenliste löschen“. Systemstandard im Rahmen UI-4 bis UI-15. Zeigt keine Namen.
+struct ClassListView: View {
+  @Bindable var model: ClassListModel
+  let store: any SeatingStore
+  @State private var pendingRemoval: ClassListSummary?
+
+  var body: some View {
+    List {
+      Section {
+        if model.current.isEmpty {
+          // Ruhige Aussage statt leerer Fläche (UI-13).
+          Text("seating.classes.empty")
+            .foregroundStyle(.secondary)
+        }
+        ForEach(model.current) { summary in
+          NavigationLink {
+            StudentListView(model: model, store: store, summary: summary)
+          } label: {
+            LabeledContent {
+              Text("seating.classes.count \(summary.studentCount)")
+            } label: {
+              Text(verbatim: summary.displayClass)
+            }
+          }
+        }
+      } header: {
+        Text("seating.classes.current \(Self.yearTitle(model.startYear))")
+      } footer: {
+        Text("seating.classes.footer")
+      }
+
+      if !model.expired.isEmpty {
+        Section {
+          ForEach(model.expired) { summary in
+            HStack {
+              VStack(alignment: .leading) {
+                Text(verbatim: summary.displayClass)
+                HStack(spacing: 4) {
+                  Text("seating.classes.current \(Self.yearTitle(summary.classYear.startYear))")
+                  Text(verbatim: "·")
+                  Text("seating.classes.count \(summary.studentCount)")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+              }
+              Spacer()
+              Button("seating.classes.remove", role: .destructive) { pendingRemoval = summary }
+                .buttonStyle(.borderless)
+            }
+            .frame(minHeight: 44)
+          }
+        } header: {
+          Text("seating.classes.expired")
+        } footer: {
+          Text("seating.classes.expiredFooter")
+        }
+      }
+    }
+    .themedBackground()
+    .navigationTitle(Text("setup.classes.title"))
+    .toolbar { ToolbarItem { HelpButton(topic: .privacy) } }
+    .confirmationDialog(
+      Text("seating.classes.removeConfirm"), isPresented: isConfirmingRemoval, titleVisibility: .visible,
+      presenting: pendingRemoval
+    ) { summary in
+      Button("seating.classes.remove", role: .destructive) { model.removeClassList(summary.classYear) }
+    } message: { summary in
+      Text(
+        "seating.classes.removeMessage \(summary.displayClass) \(Self.yearTitle(summary.classYear.startYear))")
+    }
+  }
+
+  private var isConfirmingRemoval: Binding<Bool> {
+    Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } })
+  }
+
+  /// „2026/27“.
+  static func yearTitle(_ startYear: Int) -> String {
+    "\(startYear)/\(String(format: "%02d", (startYear + 1) % 100))"
+  }
+}

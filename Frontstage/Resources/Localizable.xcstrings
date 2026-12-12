@@ -10944,6 +10944,368 @@
           }
         }
       }
+    },
+    "seating.classes.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier stehen die Klassen deines Stundenplans. Lege zuerst den Stundenplan an."
+          }
+        }
+      }
+    },
+    "seating.students.nameFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 bis 40 Zeichen. Nur so viel, wie du zum Erkennen brauchst."
+          }
+        }
+      }
+    },
+    "seating.students.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Namen. Tippe auf „Namen hinzufügen“."
+          }
+        }
+      }
+    },
+    "seating.students.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "seating.students.count %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Personen"
+          }
+        }
+      }
+    },
+    "seating.students.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person bearbeiten"
+          }
+        }
+      }
+    },
+    "seating.classes.current %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr %@"
+          }
+        }
+      }
+    },
+    "setup.classes.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassen"
+          }
+        }
+      }
+    },
+    "seating.classes.expiredFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage löscht nichts von selbst. Lösche Klassenlisten, die du nicht mehr brauchst."
+          }
+        }
+      }
+    },
+    "seating.notice.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen in Frontstage"
+          }
+        }
+      }
+    },
+    "seating.students.addConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.classes.removeConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenliste löschen?"
+          }
+        }
+      }
+    },
+    "seating.students.gender" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschlecht"
+          }
+        }
+      }
+    },
+    "seating.notice.help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr dazu im Hilfeartikel „Datenschutz“."
+          }
+        }
+      }
+    },
+    "seating.notice.confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstanden"
+          }
+        }
+      }
+    },
+    "seating.done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "seating.notice.location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Namen liegen an deinem Datenort (iCloud oder OneDrive), nicht bei Frontstage."
+          }
+        }
+      }
+    },
+    "seating.notice.school" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gilt die Regelung deiner Schule zu Schülerdaten. Kläre im Zweifel, ob du Namen so speichern darfst."
+          }
+        }
+      }
+    },
+    "seating.classes.removeMessage %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Namen, Sitzregeln und Sitzpläne der %1$@ aus dem Schuljahr %2$@ werden gelöscht."
+          }
+        }
+      }
+    },
+    "seating.classes.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Namen liegen an deinem Datenort, nicht bei Frontstage. Es gilt die Regelung deiner Schule."
+          }
+        }
+      }
+    },
+    "seating.error.save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das hat nicht geklappt. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "seating.notice.minimal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trage nur Anzeigenamen ein, etwa „Max M.“. Frontstage kennt kein Notizfeld und keine Noten zu Personen."
+          }
+        }
+      }
+    },
+    "seating.error.limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Klassenliste hat höchstens 35 Personen. Weitere Namen wurden nicht übernommen."
+          }
+        }
+      }
+    },
+    "seating.students.addFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Zeile je Name. Leere und doppelte Zeilen entfallen. Höchstens 35 Personen je Klasse."
+          }
+        }
+      }
+    },
+    "seating.gender.female" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiblich"
+          }
+        }
+      }
+    },
+    "seating.classes.expired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergangene Schuljahre"
+          }
+        }
+      }
+    },
+    "seating.error.name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Name braucht 1 bis 40 Zeichen. Zu lange Zeilen wurden nicht übernommen."
+          }
+        }
+      }
+    },
+    "seating.classes.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenliste löschen"
+          }
+        }
+      }
+    },
+    "seating.students.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "seating.classes.count %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Person"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Personen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "seating.students.genderFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur für den Wunsch „Junge/Mädchen gemischt“. Ohne Angabe zählt die Person dabei nicht."
+          }
+        }
+      }
+    },
+    "seating.students.namePlaceholder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorname und Anfangsbuchstabe"
+          }
+        }
+      }
+    },
+    "seating.gender.male" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Männlich"
+          }
+        }
+      }
+    },
+    "seating.gender.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Angabe"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
