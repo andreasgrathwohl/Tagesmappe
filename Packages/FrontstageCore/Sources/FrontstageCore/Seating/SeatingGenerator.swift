@@ -81,6 +81,8 @@ public enum SeatingOutcome: Hashable, Sendable {
 public enum SeatingGenerator {
   public static let studentLimit = 35
   public static let defaultExpansionLimit = 200_000
+  /// Suchgrenze je weggelassener Regel bei der Suche nach den verantwortlichen Regeln.
+  static let blockingExpansionLimit = 20_000
 
   public static func generate(_ request: SeatingRequest) -> SeatingOutcome {
     let problems = precheck(request)
@@ -96,12 +98,34 @@ public enum SeatingGenerator {
     var search = SeatingSearch(layout: request.layout, students: order, seats: seats, rules: hard)
     switch search.run(limit: request.expansionLimit) {
     case .found(let arrangement):
-      return .seated(SeatingResult(arrangement: arrangement, unmetWishes: [], expansions: search.expansions))
+      let improved = improveWishes(arrangement, request: request, random: &random)
+      return .seated(
+        SeatingResult(
+          arrangement: improved, unmetWishes: wishMisses(of: improved, request: request),
+          expansions: search.expansions))
     case .limitReached:
       return .impossible([.searchLimitReached])
     case .exhausted:
-      return .impossible([.noArrangement(blocking: [])])
+      let blocking = blockingRules(request: request, order: order, seats: seats, hard: hard)
+      return .impossible([.noArrangement(blocking: blocking)])
     }
+  }
+
+  /// Nur nach vollständiger Suche ohne Lösung: Jede harte Regel wird einmal weggelassen (gleiche Reihenfolge,
+  /// Grenze `blockingExpansionLimit`); ergibt sich dann ein Sitzplan, gehört die Regel zu den verantwortlichen.
+  static func blockingRules(
+    request: SeatingRequest, order: [Student], seats: [SeatPosition], hard: [SeatingRule]
+  ) -> [SeatingRule] {
+    var blocking: [SeatingRule] = []
+    for index in hard.indices {
+      var reduced = hard
+      reduced.remove(at: index)
+      var search = SeatingSearch(layout: request.layout, students: order, seats: seats, rules: reduced)
+      if case .found = search.run(limit: blockingExpansionLimit) {
+        blocking.append(hard[index])
+      }
+    }
+    return blocking
   }
 
   /// Verletzte harte Regeln eines (auch von Hand geänderten) Sitzplans, in der Reihenfolge von `request.rules`.
