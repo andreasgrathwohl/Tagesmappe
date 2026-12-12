@@ -149,17 +149,34 @@ struct PreparationView: View {
 
   // MARK: Woche
 
+  /// Am Mac steht das Blättern links (`.navigation`) und die ändernde Aktion „Vertretungsstunde“ rechts
+  /// (`.primaryAction`, UI-26); am iPad bleibt alles in einer Gruppe rechts.
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-    ToolbarItemGroup(placement: .primaryAction) {
-      Button("preparation.previousWeek", systemImage: "chevron.left") { model.showPreviousWeek() }
-        .help("preparation.previousWeek")
-      Button("preparation.thisWeek") { model.showThisWeek() }
-      Button("preparation.nextWeek", systemImage: "chevron.right") { model.showNextWeek() }
-        .help("preparation.nextWeek")
-      Button("preparation.substitute", systemImage: "plus") { showSubstitute = true }
-        .help("preparation.substitute")
-    }
+    #if os(macOS)
+      ToolbarItemGroup(placement: .navigation) {
+        weekButtons
+      }
+      ToolbarItem(placement: .primaryAction) { substituteButton }
+    #else
+      ToolbarItemGroup(placement: .primaryAction) {
+        weekButtons
+        substituteButton
+      }
+    #endif
     ToolbarItem { HelpButton(topic: .preparation) }
+  }
+
+  @ViewBuilder private var weekButtons: some View {
+    Button("preparation.previousWeek", systemImage: "chevron.left") { model.showPreviousWeek() }
+      .help("preparation.previousWeek")
+    Button("preparation.thisWeek") { model.showThisWeek() }
+    Button("preparation.nextWeek", systemImage: "chevron.right") { model.showNextWeek() }
+      .help("preparation.nextWeek")
+  }
+
+  private var substituteButton: some View {
+    Button("preparation.substitute", systemImage: "plus") { showSubstitute = true }
+      .help("preparation.substitute")
   }
 
   private var week: some View {

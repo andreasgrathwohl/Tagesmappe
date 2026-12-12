@@ -206,8 +206,17 @@ struct DayView: View {
     return (date ?? .now).formatted(.dateTime.weekday(.wide).day().month(.wide).year())
   }
 
+  /// Blättern steht am Mac links (`.navigation`), wie in Kalender und Mail; am iPad bleibt es rechts (UI-26).
+  private var pagingPlacement: ToolbarItemPlacement {
+    #if os(macOS)
+      .navigation
+    #else
+      .primaryAction
+    #endif
+  }
+
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-    ToolbarItemGroup(placement: .primaryAction) {
+    ToolbarItemGroup(placement: pagingPlacement) {
       Button("dayView.previous", systemImage: "chevron.left") { model.showPreviousDay() }
         .help("dayView.previous")
       Button("dayView.today") { model.showToday() }
