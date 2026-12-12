@@ -1018,6 +1018,72 @@ die Einstellungen (⌘,) um, dann entfällt der fünfte Bereich im Menü (UI-23)
 
 ---
 
+### UI-28 — Glas und Jetzt-Moment: Die laufende Stunde tritt nach vorn, Glas trägt die Bedienung
+
+- category: erscheinungsbild
+- Constrained by: UI-1, UI-2, UI-7, UI-9, UI-11
+
+**Entscheidung (Andreas, 2026-12-12, „Glas + Bühnen-Moment“):** Die Idee des App-Icons (UI-1: die Stunde tritt nach
+vorn auf die große Fläche) wird in der Oberfläche eingelöst, mit den Mitteln von iPadOS/macOS 26 statt gegen sie. Die
+Einzelwerte sind Startpunkte; bestätigt werden sie an den Bildschirmfotos des nächsten Laufs (Q-66).
+
+- **UI-28.1 Jetzt-Moment.** Der Detailkopf der laufenden Stunde trägt unter dem Titel die Kapsel „Jetzt · noch 23 Min.“
+  (größer als in der Liste), darunter eine 4 pt hohe Fortschrittslinie der Stunde: Spur in der Auswahlfarbe, Füllung in
+  Textfarbe – nie Gelb, weil Gelb auf Elfenbein nur etwa 1,4:1 erreicht. Die Listenkapsel heißt „Jetzt · 23 Min.“. In
+  der Pause zeigt die automatisch gewählte nächste Stunde „beginnt in 8 Min.“. Die Zahl ändert sich im vorhandenen
+  30-s-Takt ohne Animation.
+- **UI-28.2 Typografie mit Gewicht.** Detailtitel halbfett, Listentitel und Materialnamen mittel, Zeiten und Restzeit
+  mittel mit Tabellenziffern. Angaben in der Liste 13 statt 11 pt. Weiterhin kein Grau als Rangmittel.
+- **UI-28.3 Glas trägt, der Grund läuft durch.** Die Stundenliste bekommt keinen eigenen deckenden Grund mehr; das
+  Elfenbein bzw. Braunschwarz läuft unter die schwebende Glasspalte des Systems. Die Auswahlfläche bleibt.
+- **UI-28.4 Smartboard-Leiste schwebt.** Statt eines Bands über die volle Breite ein schwebendes Glas-Bedienelement mit
+  Rand (16 pt seitlich, 12 pt unten), Inhalte laufen darunter durch; die Vorschau mit konzentrischem Radius.
+- **UI-28.5 Luft im Detail.** Rand 24–32 pt, Abschnitte 24 pt, Kacheln 12 pt Abstand, Mindestbreite 240 pt. Die Liste
+  bleibt kompakt (UI-4).
+- **UI-28.6 Kacheln zeigen ihr Material.** Obere Hälfte ein Vorschaubild der ersten Seite oder Folie, darunter Name und
+  Fuß; ohne lokale Datei wie bisher. Der vorhandene Zoom in die Anzeige startet am Bild.
+- **UI-28.7 Eine Sprache für alle Bereiche.** Vorbereiten und Jahresplan übernehmen die Zeilengrammatik der
+  Tagesansicht (UI-6, UI-11) statt `.headline` und Grau; der Jahresplan bekommt eine Spalte „KW“ in Tabellenziffern.
+- **UI-28.8 Eigene Skala für den Mac.** Detailtitel 26, Material 15, Listentitel 13 (mittel), Angaben 11, Zeilen 28–32 pt
+  (macOS kennt kein Dynamic Type).
+- **UI-28.9 Icon in Ebenen, eigenes Symbol für „Heute“.** Das App-Icon als Ebenen-Datei (Petrol-Grund, Stundenblöcke,
+  gelbe Fläche), daraus die dunkle, klare und eingefärbte Variante; ein eigenes Symbol mit dem Icon-Motiv für „Heute“.
+- **UI-28.10 Leere Zustände sagen, wie es weitergeht.** Ferien: „Unterricht wieder ab Montag, 3. November“. Tag ohne
+  Unterricht: „Nächste Stunde: Dienstag, 1. Stunde · 8b Englisch“ als Knopf zu diesem Tag.
+- **UI-28.11 Bewegung mit Richtung.** Tag und Woche vor/zurück schieben in Pfeilrichtung (bei „Bewegung reduzieren“
+  Überblendung); Zahlen der Arbeitszeit mit Zahlenübergang. In der Tagesansicht bleiben Zahlen unanimiert.
+
+**Kontext:** Zwei unabhängige Gutachten (Skills `apple-design` und `frontend-design`, isoliert) kamen zum selben Befund:
+Eigenständig sind Icon und Gelb-Regel, in der Oberfläche kommt beides nur als 11-pt-Kapsel an; die Tagesansicht ist eine
+Systemliste mit gleichen Kacheln, Vorbereiten und Jahresplan sprechen eine andere Sprache. Ein Blick auf die laufende
+Stunde im Stehen fragt „wie lange noch?“ – die App hatte die Antwort, zeigte sie aber nicht. Unter dem Zielsystem 26
+zeichnet SwiftUI die Spalte als schwebendes Glas; der eigene deckende Grund arbeitete dagegen. Entwürfe als
+HTML-Annäherung am 2026-12-12 im Gespräch, keine echten Renderings.
+
+**Verworfen, jeweils mit Vorzug:**
+- „Bühne“ (dunkle Petrol-Spalte, die Jetzt-Stunde als gelber Block, der in die helle Bühne übergeht): die stärkste
+  Wiedererkennung. Verworfen, weil die deckende Spalte gegen das Glas von iPadOS 26 arbeitet und bei Spiegelung auf den
+  Beamer den Blick der Klasse anzieht (Q-19); den Kern (die Stunde tritt nach vorn) trägt UI-28.1.
+- „Stundenzeiger“ (Liste als Zeitachse, Höhe nach Dauer, Jetzt-Linie): am nützlichsten für Doppelstunden. Zurückgestellt,
+  weil es UI-4 und UI-13 am stärksten umbaut; als eigene Runde nach den Bildschirmfotos wieder aufzunehmen.
+- „Tafel“ (dunkelgrün, Kreide): kollidiert mit der Funktion Tafel (FR-12) und kippt ins Verspielte.
+- Designsystem aus `ui-ux-pro-max` (Plus Jakarta Sans, Landing-Page-Muster, Scroll-Animationen): für Webseiten gebaut;
+  bestätigt nur die Petrol-Familie (UI-9).
+
+**Konsequenzen mit Kosten:**
+- Ändert UI-4 (Detail luftiger, Kachelhöhe), UI-5 (Glasspalte statt eigener Fläche, schwebende Smartboard-Leiste), UI-6
+  (Gewicht als zweites Rangmittel; der Grund „Inter Regular“ trug nach UI-7 nicht mehr), UI-12 (Kapsel mit Zahl), UI-13
+  (Zeile „wie es weitergeht“ im leeren Detail), UI-14 (Verbot gilt für animierte Wechsel, nicht für eine still
+  wechselnde Zahl; Tageswechsel mit Richtung). Die alten Wortlaute bleiben stehen.
+- Vorschaubilder brauchen einen Bild-Cache und zeigen bei reiner Spiegelung mehr als ein Name (Q-66, Q-19).
+- Umsetzung erst nach dem Zusammenführen von Sitzplan, OneDrive direkt und Ferien-Import, weil dieselben Dateien
+  berührt werden.
+
+**Revisit if:** Die Bildschirmfotos zeigen, dass die Summe im Unterricht nicht ruhig genug ist, oder Glas über Elfenbein
+trüb wirkt.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1052,6 +1118,7 @@ die Einstellungen (⌘,) um, dann entfällt der fünfte Bereich im Menü (UI-23)
 - Q-65: Greifen ⌘← und ⌘→ (Tag/Woche blättern, UI-26.1) auch, wenn ein Textfeld den Fokus hat, und nehmen dort „Zeilenanfang/
   -ende“ weg? Am Mac mit Vorbereiten (Thema, Hausaufgaben) prüfen. Bis zur Antwort: wie beschlossen; Ausweichen wäre
   ⌥⌘← und ⌥⌘→.
+- Q-66: Bleiben Vorschaubilder der Kacheln (UI-28.6) bei reiner Spiegelung auf den Beamer vertretbar, etwa bei einer Klassenarbeit? Hängt an Q-19; bis zur Antwort am Gerät prüfen. Dazu: Werte von UI-28 an den Bildschirmfotos des nächsten Laufs bestätigen.
 
 ## Changes
 
@@ -1092,3 +1159,5 @@ die Einstellungen (⌘,) um, dann entfällt der fünfte Bereich im Menü (UI-23)
 - 2026-12-12: UI-23 new — iPad startet mit der Leiste oben, Seitenleiste aufklappbar; „Einrichten“ unten anheften verworfen (ein in der Seitenleiste ausgeblendeter Tab fehlt auch oben) (Andreas, TestFlight-Rückmeldung)
 - 2026-12-12: UI-26 new — Mac-Feinschliff: Menü „Darstellung“ (⌘1 bis ⌘5, ⌘T, ⌘←/⌘→), Betrachter-Tastatur, Kontextmenüs, Hilfe als Fenster, Fenstergröße, Hover und Tooltips, Werkzeugleiste (nach Apples Richtlinien, von Andreas delegiert)
 - 2026-12-12: Q-64, Q-65 new — Zahlen des Mac-Feinschliffs und ⌘←/⌘→ in Textfeldern am Gerät prüfen
+- 2026-12-12: UI-28 new — Glas und Jetzt-Moment (Andreas wählt „Glas + Bühnen-Moment“ aus zwei Gutachten und drei Entwürfen); UI-4, UI-5, UI-6, UI-12, UI-13, UI-14 changed wie in UI-28 beschrieben; verworfen: „Bühne“, „Stundenzeiger“ (zurückgestellt), „Tafel“
+- 2026-12-12: Q-66 new — Vorschaubilder bei Spiegelung, Werte von UI-28 an Bildschirmfotos bestätigen
