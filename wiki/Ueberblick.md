@@ -46,6 +46,10 @@ Ein Jahresplan gilt für ein Fach, einen Jahrgang und ein Schuljahr (z. B. Engli
 alle Klassen des Jahrgangs folgen ihm. Je Unterrichtswoche stehen darin Thema, Tests und Klassenarbeiten
 und Notizen. Frühere Jahre lassen sich nebeneinander ansehen und als Vorlage übernehmen.
 
+Zu jeder Klassenarbeit rechnet der Notenschlüssel aus Höchstpunktzahl und Schema die Tabelle „Note ab Punkten“,
+auch mit Tendenzen, Zwischen- oder Kommanoten; er wandert mit, wenn der Vorjahresplan übernommen wird. Ein
+Notenspiegel zählt nur, wie oft jede Note vorkommt – ohne Namen, und gespeichert wird er nie.
+
 ## Arbeitszeit
 
 Die Lehrkraft startet und stoppt ihre Arbeitszeit mit einem Tipp – Korrektur, Vorbereitung, Konferenz … –,

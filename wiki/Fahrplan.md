@@ -13,7 +13,7 @@
 | Unterricht | Tagesansicht (FR-4), mit einem Tipp öffnen (FR-5), OneDrive mit AutoSpeichern (FR-5.1), PDFs und Bilder mit Stift (FR-6), Stiftnotizen je Unterrichtsstunde (FR-6.1), Zweitbildschirm zeigt nur das Material (FR-6.2), Präsentationen aus OneDrive in der App mit Stift (FR-6.4), Notizen bleiben bei ihrer Folie (FR-6.5), Striche in die Präsentation übernehmen (FR-6.6), Sprechernotizen nur für die Lehrkraft (FR-6.7) |
 | Smartboard | Klassenbildschirm als Ruhezustand (FR-11) mit Thema und Hinweis (FR-11.1), Timer (FR-11.2), Arbeitsform (FR-11.3), Dunkel (FR-11.4), Vorschau und Umschalten am iPad (FR-11.5), Verbindung erkennen und hinführen (FR-11.6), folgt dem Verlauf der Stunde (FR-11.7) |
 | Tafel | mit dem Stift an die Tafel schreiben (FR-12), Seiten und Hintergründe (FR-12.1), Tafelbild bleibt an der Unterrichtsstunde (FR-12.2), letztes Tafelbild der Klasse (FR-12.3), als PDF sichern (FR-12.4), Dokumentenkamera (FR-12.5), Vorlage aus Ablage oder Material (FR-12.6), Abdecken und Aufdecken (FR-12.7) |
-| Jahresplanung | Jahresplan je Fach, Jahrgang und Schuljahr (FR-15), Schuljahr und Halbjahre (FR-15.1), Wochen mit Thema, Tests, Klassenarbeiten und Notizen (FR-15.2), frühere Jahre im Blick (FR-15.3), Vorjahresplan übernehmen (FR-15.4), Wochenthema als Vorschlag beim Vorbereiten (FR-15.5), Leistungsnachweise in Tagesansicht und Vorbereiten (FR-15.6) |
+| Jahresplanung | Jahresplan je Fach, Jahrgang und Schuljahr (FR-15), Schuljahr und Halbjahre (FR-15.1), Wochen mit Thema, Tests, Klassenarbeiten und Notizen (FR-15.2), frühere Jahre im Blick (FR-15.3), Vorjahresplan übernehmen (FR-15.4), Wochenthema als Vorschlag beim Vorbereiten (FR-15.5), Leistungsnachweise in Tagesansicht und Vorbereiten (FR-15.6), Notenschlüssel (FR-21) mit Schemata, Punkteschritt und Rundung (FR-21.1), am Leistungsnachweis (FR-21.2), vier Notenformaten (FR-21.3) und Notenspiegel ohne Namen, nicht gespeichert (FR-21.4) |
 | Erscheinungsbild | Grundton, Akzentfarbe und Hell/Dunkel einstellbar (FR-16), freie Akzentfarbe mit Kontrastschutz (FR-16.1), Hell/Dunkel unabhängig vom iPad (FR-16.2) |
 | Arbeitszeit | erfassen und auswerten (FR-20), Start und Stopp an jedem Gerät (FR-20.1), nachtragen und korrigieren (FR-20.2), Unterricht zählt aus dem Stundenplan (FR-20.3), Soll und Jahreskonto mit Ferienausgleich (FR-20.4), Auswertung wie viel, wofür, wann, für wen (FR-20.5), als CSV ausführen (FR-20.6), erfassen ohne die App zu öffnen mit Widget, Live-Aktivität und Siri (FR-20.7), Mac-Menü, Tastenkürzel und Uhr in der Menüleiste (FR-20.8), Löschen mit Rückgängig (FR-20.9); kostenlos |
 | Hilfe und Rückmeldung | Hilfeknöpfe an jedem Bildschirm (FR-17.1), Hilfecenter mit Suche, ohne Netz, am Mac im Menü „Hilfe“ (FR-17.2), Idee oder Hinweis per E-Mail (FR-17.3), Bildschirmfotos mit Zeichnung und Schwärzen (FR-17.4), Kurz-Tipps beim ersten Gebrauch (FR-17.5); immer kostenlos (FR-17) |
@@ -26,11 +26,16 @@
 
 Laut Review vom 2026-12-03 ([Sitzungsnotiz](../docs/sessions/2026-12-03.md)) gilt bis zum ersten TestFlight-Lauf ein
 Funktionsstopp. Teilplan 18 „Absichern vor TestFlight“ und Teilplan 19 (Datenformat versioniert erweitern, ADR-0020)
-sind umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)). Offen sind noch:
+sind umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)); der erste Build liegt seit 2026-12-12 in TestFlight
+([Sitzungsnotiz](../docs/sessions/2026-12-12.md)). Danach kamen Teilplan 20 (Notenschlüssel) und als Nächstes Teilplan 21
+(Sitzplan). Offen sind noch:
 
-1. der erste Tag mit Prüfung am Gerät (Q-22, Q-33, Q-34, RISK-14)
+1. die Prüfung am Gerät (Q-22, Q-33, Q-34, Q-54, Q-55, RISK-14)
 2. die Design-Runden
 3. ein Pilot mit fünf bis zehn Lehrkräften (Q-52)
+4. Mac-Feinschliff (vorgemerkt 2026-12-12): Die Gestaltung wurde am iPad entschieden (UI-2), der Mac hat sie nur
+   geerbt. Mit Bildschirmfotos vom Mac werden Einstellungsfenster, Fenstergrößen, Tabellen, Maus und Tastatur sowie
+   Seiten- und Werkzeugleiste geprüft und neu beschlossen – als eigener Teilplan nach dem Sitzplan (Teilplan 21).
 
 ## Später
 
