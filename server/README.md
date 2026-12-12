@@ -76,8 +76,11 @@ liest der Dienst nicht. Die Begrenzung und die Anmeldesperre gelten damit je Bes
    - `CLOUDFLARE_TUNNEL_TOKEN`: Token des Tunnels `frontstage`.
    - `APP_KEY` und `SESSION_SECRET`: je mindestens 32 Zeichen, z. B. `openssl rand -base64 48`.
    - `ADMIN_PASSWORD_HASH`: Argon2-Hash des Verwaltungspassworts, erzeugt mit
-     `uv run python -m frontstage_service.hash_password` im Ordner `server/`. **In einfache Anführungszeichen
-     setzen** (`'$argon2id$…'`), weil der Hash aus `$`-Abschnitten besteht und Compose sie sonst ersetzt.
+     `uv run python -m frontstage_service.hash_password` im Ordner `server/`. **Ohne Anführungszeichen
+     eintragen** (`$argon2id$…`): Dockhand übergibt Stack-Variablen wörtlich, Anführungszeichen landen mit im Wert,
+     und der Hash ist dann ungültig – die Anmeldung meldet bei jedem Passwort „Passwort stimmt nicht“. (Anders als in
+     einer `.env`-Datei für `docker compose`, siehe Abschnitt oben.) Prüfen im Container: der Wert beginnt mit
+     `$argon2id$`, ist rund 97 Zeichen lang und enthält fünf `$`.
 3. Im Cloudflare-Dashboard den öffentlichen Hostnamen `frontstage.grathwohl.dev` dem Tunnel zuordnen (DNS: `CNAME`
    `frontstage` → `<Tunnel-ID>.cfargotunnel.com`, Proxy an; der Tunnel nimmt jeden Hostnamen an, der auf ihn zeigt); das Ziel
    (Ingress) kommt aus dem Befehl, nicht aus dem Dashboard.
