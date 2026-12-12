@@ -42,6 +42,9 @@ enum RecordCodecError: Error, Equatable {
     try result += context.fetch(FetchDescriptor<ThemeRecord>()).map { export($0) }
     try result += context.fetch(FetchDescriptor<WorkTimeEntryRecord>()).map { export($0) }
     try result += context.fetch(FetchDescriptor<WorkTimeSettingsRecord>()).map { export($0) }
+    try result += context.fetch(FetchDescriptor<StudentRecord>()).map { export($0) }
+    try result += context.fetch(FetchDescriptor<SeatingRuleRecord>()).map { export($0) }
+    try result += context.fetch(FetchDescriptor<SeatingPlanRecord>()).map { export($0) }
     return result
   }
 
@@ -68,6 +71,9 @@ enum RecordCodecError: Error, Equatable {
       case let record as ThemeRecord: result.append(export(record))
       case let record as WorkTimeEntryRecord: result.append(export(record))
       case let record as WorkTimeSettingsRecord: result.append(export(record))
+      case let record as StudentRecord: result.append(export(record))
+      case let record as SeatingRuleRecord: result.append(export(record))
+      case let record as SeatingPlanRecord: result.append(export(record))
       default: continue
       }
     }
@@ -92,6 +98,9 @@ enum RecordCodecError: Error, Equatable {
     ids.formUnion(try fetchIDs(ThemeRecord.self, \.id, in: context))
     ids.formUnion(try fetchIDs(WorkTimeEntryRecord.self, \.id, in: context))
     ids.formUnion(try fetchIDs(WorkTimeSettingsRecord.self, \.id, in: context))
+    ids.formUnion(try fetchIDs(StudentRecord.self, \.id, in: context))
+    ids.formUnion(try fetchIDs(SeatingRuleRecord.self, \.id, in: context))
+    ids.formUnion(try fetchIDs(SeatingPlanRecord.self, \.id, in: context))
     return ids
   }
 
@@ -252,6 +261,32 @@ enum RecordCodecError: Error, Equatable {
       daysOffPerYear: record.daysOffPerYear, countsTeaching: record.countsTeaching,
       updatedAt: record.updatedAt)
     return ExportedRecord(id: record.id, payload: .workTimeSettings(payload), attachmentData: [:])
+  }
+
+  private static func export(_ record: StudentRecord) -> ExportedRecord {
+    let payload = StudentPayload(
+      createdAt: record.createdAt, schoolClassText: record.schoolClassText, startYear: record.startYear,
+      displayName: record.displayName, genderRaw: record.genderRaw, position: record.position,
+      updatedAt: record.updatedAt)
+    return ExportedRecord(id: record.id, payload: .student(payload), attachmentData: [:])
+  }
+
+  private static func export(_ record: SeatingRuleRecord) -> ExportedRecord {
+    let payload = SeatingRulePayload(
+      createdAt: record.createdAt, schoolClassText: record.schoolClassText, startYear: record.startYear,
+      kindRaw: record.kindRaw, studentID: record.studentID, otherStudentID: record.otherStudentID,
+      seatRow: record.seatRow, seatColumn: record.seatColumn, isEnabled: record.isEnabled,
+      updatedAt: record.updatedAt)
+    return ExportedRecord(id: record.id, payload: .seatingRule(payload), attachmentData: [:])
+  }
+
+  private static func export(_ record: SeatingPlanRecord) -> ExportedRecord {
+    let payload = SeatingPlanPayload(
+      createdAt: record.createdAt, schoolClassText: record.schoolClassText, startYear: record.startYear,
+      name: record.name, roomName: record.roomName, layoutText: record.layoutText,
+      assignmentsText: record.assignmentsText, seedText: record.seedText, activatedAt: record.activatedAt,
+      updatedAt: record.updatedAt)
+    return ExportedRecord(id: record.id, payload: .seatingPlan(payload), attachmentData: [:])
   }
 
   // MARK: - Inhalt → Datensatz
@@ -453,6 +488,46 @@ enum RecordCodecError: Error, Equatable {
       record.daysOffPerYear = value.daysOffPerYear
       record.countsTeaching = value.countsTeaching
       record.updatedAt = value.updatedAt
+
+    case .student(let value):
+      let record = try existing(StudentRecord.self, #Predicate<StudentRecord> { $0.id == id }, in: context)
+        ?? insert(StudentRecord(), id: id, in: context)
+      record.createdAt = value.createdAt
+      record.schoolClassText = value.schoolClassText
+      record.startYear = value.startYear
+      record.displayName = value.displayName
+      record.genderRaw = value.genderRaw
+      record.position = value.position
+      record.updatedAt = value.updatedAt
+
+    case .seatingRule(let value):
+      let record = try existing(SeatingRuleRecord.self, #Predicate<SeatingRuleRecord> { $0.id == id }, in: context)
+        ?? insert(SeatingRuleRecord(), id: id, in: context)
+      // Roh übernehmen, wie es in der Datei steht; eine unbekannte Art wird beim Lesen übergangen (`makeRule()`).
+      record.createdAt = value.createdAt
+      record.schoolClassText = value.schoolClassText
+      record.startYear = value.startYear
+      record.kindRaw = value.kindRaw
+      record.studentID = value.studentID
+      record.otherStudentID = value.otherStudentID
+      record.seatRow = value.seatRow
+      record.seatColumn = value.seatColumn
+      record.isEnabled = value.isEnabled
+      record.updatedAt = value.updatedAt
+
+    case .seatingPlan(let value):
+      let record = try existing(SeatingPlanRecord.self, #Predicate<SeatingPlanRecord> { $0.id == id }, in: context)
+        ?? insert(SeatingPlanRecord(), id: id, in: context)
+      record.createdAt = value.createdAt
+      record.schoolClassText = value.schoolClassText
+      record.startYear = value.startYear
+      record.name = value.name
+      record.roomName = value.roomName
+      record.layoutText = value.layoutText
+      record.assignmentsText = value.assignmentsText
+      record.seedText = value.seedText
+      record.activatedAt = value.activatedAt
+      record.updatedAt = value.updatedAt
     }
   }
 
@@ -490,6 +565,12 @@ enum RecordCodecError: Error, Equatable {
       if let record = try existing(WorkTimeEntryRecord.self, #Predicate<WorkTimeEntryRecord> { $0.id == id }, in: context) { context.delete(record) }
     case .workTimeSettings:
       if let record = try existing(WorkTimeSettingsRecord.self, #Predicate<WorkTimeSettingsRecord> { $0.id == id }, in: context) { context.delete(record) }
+    case .student:
+      if let record = try existing(StudentRecord.self, #Predicate<StudentRecord> { $0.id == id }, in: context) { context.delete(record) }
+    case .seatingRule:
+      if let record = try existing(SeatingRuleRecord.self, #Predicate<SeatingRuleRecord> { $0.id == id }, in: context) { context.delete(record) }
+    case .seatingPlan:
+      if let record = try existing(SeatingPlanRecord.self, #Predicate<SeatingPlanRecord> { $0.id == id }, in: context) { context.delete(record) }
     }
   }
 
@@ -540,7 +621,7 @@ enum RecordCodecError: Error, Equatable {
   }
 }
 
-/// Gemeinsamer Zugriff auf die Kennung der fünfzehn Datensatz-Klassen (für `insert`).
+/// Gemeinsamer Zugriff auf die Kennung der achtzehn Datensatz-Klassen (für `insert`).
 /// Swift-Hinweis: Ein Protokoll mit `var id` ist nötig, weil `@Model`-Klassen sonst keinen
 /// gemeinsamen Typ für die schreibbare Eigenschaft haben.
 private protocol HasRecordID: AnyObject {
@@ -562,3 +643,6 @@ extension AssessmentRecord: HasRecordID {}
 extension ThemeRecord: HasRecordID {}
 extension WorkTimeEntryRecord: HasRecordID {}
 extension WorkTimeSettingsRecord: HasRecordID {}
+extension StudentRecord: HasRecordID {}
+extension SeatingRuleRecord: HasRecordID {}
+extension SeatingPlanRecord: HasRecordID {}

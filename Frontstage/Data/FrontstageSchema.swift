@@ -8,10 +8,11 @@ import SwiftData
 /// auf und beschreibt, wie SwiftData beim Öffnen eines älteren Speichers auf die neue Version hebt.
 /// Ohne Plan gilt jede Änderung am Modell als unversioniert.
 ///
-/// Stand: Version 3 (Herkunft am unterrichtsfreien Zeitraum, FR-7.1). Version 1 und 2 sind eingefroren
-/// (`FrontstageSchemaV1.swift`, `FrontstageSchemaV2.swift`): alle 15 Modelltypen als verschachtelte Kopien.
-/// Ob unveränderte Typen in zwei Versionen dieselbe Klasse sein dürfen, ließ sich nicht belegen (Context7: /websites/developer_apple_swiftdata,
-/// /vanab/swiftdata-agent-skill — kein eindeutiger Beleg; sicherer Weg gewählt).
+/// Stand: Version 4 (Klassenliste, Sitzregel und Sitzplan, FR-22, ADR-0021). Version 1 bis 3 sind eingefroren
+/// (`FrontstageSchemaV1.swift`, `FrontstageSchemaV2.swift`, `FrontstageSchemaV3.swift`): je alle 15 Modelltypen
+/// als verschachtelte Kopien. Ob unveränderte Typen in zwei Versionen dieselbe Klasse sein dürfen, ließ sich nicht
+/// belegen (Context7: /websites/developer_apple_swiftdata, /vanab/swiftdata-agent-skill — kein eindeutiger Beleg;
+/// sicherer Weg gewählt).
 ///
 /// So kommt eine weitere Version N + 1 dazu:
 /// 1. Version N einfrieren: die Modelltypen, wie sie in N aussehen, als verschachtelte Typen in
@@ -65,23 +66,42 @@ enum FrontstageSchemaV2: VersionedSchema {
   }
 }
 
-/// Version 3: `NonTeachingPeriodRecord` trägt die Herkunft `originRaw` (FR-7.1, ADR-0023).
+/// Version 3: `NonTeachingPeriodRecord` trägt die Herkunft `originRaw` (FR-7.1, ADR-0023). Eingefroren in
+/// `FrontstageSchemaV3.swift`.
 enum FrontstageSchemaV3: VersionedSchema {
   static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+
+  /// Die eingefrorenen Kopien aus `FrontstageSchemaV3.swift`, nicht die Typen der App.
+  static var models: [any PersistentModel.Type] {
+    [
+      Self.TimetableRecord.self, Self.TimetableEntryRecord.self, Self.NonTeachingPeriodRecord.self,
+      Self.ScheduleChangeRecord.self, Self.MaterialLinkRecord.self, Self.PenNoteRecord.self,
+      Self.LessonInfoRecord.self, Self.BoardPageRecord.self, Self.SchoolYearRecord.self,
+      Self.CoursePlanRecord.self, Self.PlanWeekRecord.self, Self.AssessmentRecord.self,
+      Self.ThemeRecord.self, Self.WorkTimeEntryRecord.self, Self.WorkTimeSettingsRecord.self,
+    ]
+  }
+}
+
+/// Version 4: drei neue Modelle ohne Beziehungen – `StudentRecord`, `SeatingRuleRecord`, `SeatingPlanRecord`
+/// (FR-22, ADR-0021). Neue Entitäten mit Vorgabewerten sind eine leichte Migration.
+enum FrontstageSchemaV4: VersionedSchema {
+  static var versionIdentifier: Schema.Version { Schema.Version(4, 0, 0) }
 
   static var models: [any PersistentModel.Type] { ModelContainerFactory.modelTypes }
 }
 
-/// Migrationsplan der App: V1 → V2 → V3, jede Stufe leichtgewichtig (nur neue optionale Felder).
+/// Migrationsplan der App: V1 → V2 → V3 → V4, jede Stufe leichtgewichtig (nur neue optionale Felder bzw. neue Modelle).
 enum FrontstageMigrationPlan: SchemaMigrationPlan {
   static var schemas: [any VersionedSchema.Type] {
-    [FrontstageSchemaV1.self, FrontstageSchemaV2.self, FrontstageSchemaV3.self]
+    [FrontstageSchemaV1.self, FrontstageSchemaV2.self, FrontstageSchemaV3.self, FrontstageSchemaV4.self]
   }
 
   static var stages: [MigrationStage] {
     [
       .lightweight(fromVersion: FrontstageSchemaV1.self, toVersion: FrontstageSchemaV2.self),
       .lightweight(fromVersion: FrontstageSchemaV2.self, toVersion: FrontstageSchemaV3.self),
+      .lightweight(fromVersion: FrontstageSchemaV3.self, toVersion: FrontstageSchemaV4.self),
     ]
   }
 }
@@ -89,5 +109,5 @@ enum FrontstageMigrationPlan: SchemaMigrationPlan {
 /// Aktuelle Schemaversion als Zahl für das Buch des Datenordners (`SyncLedger.schemaVersion`, Q-53).
 enum FrontstageSchema {
   /// Bei jeder neuen Version erhöhen (Schritt 4 oben).
-  static let currentVersionNumber = 3
+  static let currentVersionNumber = 4
 }

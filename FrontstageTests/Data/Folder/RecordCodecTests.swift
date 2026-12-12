@@ -11,7 +11,7 @@ import Testing
 
   private func makeContext() throws -> ModelContext { try makeStore().modelContext }
 
-  /// Füllt einen Store mit je einem Datensatz aller fünfzehn Modelle (alle Felder gesetzt).
+  /// Füllt einen Store mit je einem Datensatz aller achtzehn Modelle (alle Felder gesetzt).
   @discardableResult
   private func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
     let timetable = TimetableRecord(
@@ -148,6 +148,42 @@ import Testing
     workTimeSettings.updatedAt = later
     context.insert(workTimeSettings)
 
+    // Erfundene Namen (Datenhygiene).
+    let student = StudentRecord()
+    student.createdAt = date
+    student.schoolClassText = "8b"
+    student.startYear = 2026
+    student.displayName = "Max M."
+    student.genderRaw = "male"
+    student.position = 3
+    student.updatedAt = later
+    context.insert(student)
+
+    let rule = SeatingRuleRecord()
+    rule.createdAt = date
+    rule.schoolClassText = "8b"
+    rule.startYear = 2026
+    rule.kindRaw = "fixedSeat"
+    rule.studentID = student.id
+    rule.seatRow = 1
+    rule.seatColumn = 2
+    rule.isEnabled = false
+    rule.updatedAt = later
+    context.insert(rule)
+
+    let plan = SeatingPlanRecord()
+    plan.createdAt = date
+    plan.schoolClassText = "8b"
+    plan.startYear = 2026
+    plan.name = "Ab Herbst"
+    plan.roomName = "R 101"
+    plan.layoutText = "xx.xx/xx.xx"
+    plan.assignmentsText = "1,1=\(student.id.uuidString)"
+    plan.seedText = "18446744073709551615"
+    plan.activatedAt = later
+    plan.updatedAt = later
+    context.insert(plan)
+
     return (timetable, link)
   }
 
@@ -165,7 +201,7 @@ import Testing
     Dictionary(uniqueKeysWithValues: try records.map { ($0.id, try RecordCodec.state(of: $0).payloadHash) })
   }
 
-  @Test("FR-14/FR-15: Jedes der fünfzehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
+  @Test("FR-14/FR-15: Jedes der achtzehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
   func roundTripKeepsHashForEveryModel() throws {
     let source = try makeContext()
     populate(source)
@@ -390,6 +426,40 @@ import Testing
     #expect(settings.updatedAt == later)
   }
 
+  @Test("FR-22.1: Person, Sitzregel und Sitzplan kommen mit allen Feldern zurück")
+  func seatingRecordsRoundTrip() throws {
+    let source = try makeContext()
+    populate(source)
+    let target = try makeContext()
+    try copy(try RecordCodec.exportAll(from: source), into: target)
+    try target.save()
+
+    let student = try #require(try target.fetch(FetchDescriptor<StudentRecord>()).first)
+    #expect(student.createdAt == date)
+    #expect(student.schoolClassText == "8b")
+    #expect(student.startYear == 2026)
+    #expect(student.displayName == "Max M.")
+    #expect(student.genderRaw == "male")
+    #expect(student.position == 3)
+    #expect(student.updatedAt == later)
+    let rule = try #require(try target.fetch(FetchDescriptor<SeatingRuleRecord>()).first)
+    #expect(
+      rule.makeRule()
+        == StoredSeatingRule(
+          id: rule.id, rule: .fixedSeat(student: student.id, seat: SeatPosition(row: 1, column: 2)),
+          isEnabled: false))
+    #expect(rule.classYear == ClassYear(schoolClass: SchoolClass("8b"), startYear: 2026))
+    let plan = try #require(try target.fetch(FetchDescriptor<SeatingPlanRecord>()).first)
+    let value = try #require(plan.makePlan())
+    #expect(value.name == "Ab Herbst")
+    #expect(value.roomName == "R 101")
+    #expect(value.layout.text == "xx.xx/xx.xx")
+    #expect(value.arrangement.seat(of: student.id) == SeatPosition(row: 1, column: 1))
+    #expect(value.seed == UInt64.max)
+    #expect(value.activatedAt == later)
+    #expect(value.updatedAt == later)
+  }
+
   @Test("Laufende Erfassung (ohne Ende) kommt ohne Ende zurück")
   func runningWorkTimeEntryRoundTrips() throws {
     let context = try makeContext()
@@ -427,7 +497,7 @@ import Testing
     try context.save()
     let exported = try RecordCodec.exportAll(from: context)
     #expect(try RecordCodec.liveIDs(in: context) == Set(exported.map(\.id)))
-    #expect(exported.count == 15)
+    #expect(exported.count == 18)
   }
 
   @Test("export(_:) liefert nur die genannten Datensätze")
