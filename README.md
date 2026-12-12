@@ -7,7 +7,7 @@ bleibt in der eigenen Ablage (iCloud Drive, OneDrive, Google Drive, …) und ist
 Stand.
 
 > **Stand:** Umsetzung. Anforderungen und Architektur sind freigegeben (`docs/PRD.md`, `docs/ARCHITECTURE.md`);
-> zwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–20 sind umgesetzt (`docs/superpowers/plans/`),
+> einundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–20 sind umgesetzt (`docs/superpowers/plans/`),
 > zuletzt Absichern und Datenformat (18, 19) und der Notenschlüssel (20): SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im
 > Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
 > Die Verteilung zu TestFlight läuft (`docs/release/README.md`), der erste Build 0.1.0 (11) liegt seit 2026-12-12 in TestFlight. Offen sind Prüfungen auf

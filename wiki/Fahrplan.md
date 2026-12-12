@@ -36,6 +36,9 @@ sind umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)); der erste Buil
 4. Mac-Feinschliff (vorgemerkt 2026-12-12): Die Gestaltung wurde am iPad entschieden (UI-2), der Mac hat sie nur
    geerbt. Mit Bildschirmfotos vom Mac werden Einstellungsfenster, Fenstergrößen, Tabellen, Maus und Tastatur sowie
    Seiten- und Werkzeugleiste geprüft und neu beschlossen – als eigener Teilplan nach dem Sitzplan (Teilplan 21).
+5. OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5, ADR-0022, entschieden 2026-12-12 nach der ersten
+   TestFlight-Rückmeldung) – eigener Teilplan
+6. Ferien und Feiertage je Bundesland übernehmen (FR-7.1) – im Gespräch, die Quelle wird eine ADR
 
 ## Später
 

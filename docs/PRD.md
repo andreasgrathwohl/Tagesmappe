@@ -241,6 +241,14 @@ Präzisiert 2026-12-01: Die Folien-Fassung einer Präsentation (FR-6.4) liegt nu
 nie in der Ablage. „In die Präsentation übernehmen“ (FR-6.6) ändert das Original selbst – nur auf ausdrücklichen
 Tipp, nur durch Hinzufügen von Freihand (ADR-0019); es entsteht keine Kopie.
 
+### FR-3.5 — OneDrive-Material direkt wählen, ohne Ordnerfreigabe [MVP]
+
+Ist die Lehrkraft bei Microsoft angemeldet, wählt sie Material direkt aus ihrem OneDrive, ohne vorher einen Ordner
+freizugeben, und ein zweites Gerät braucht nach der Anmeldung keine Freigabe mehr (ADR-0022). Für iCloud Drive,
+Google Drive und andere Anbieter bleibt die Ordnerfreigabe (ADR-0003). Auch hier entsteht keine Kopie in der Ablage
+(FR-3.4). Vom Nutzer am 2026-12-12 nach dem ersten Test: Was die Ablage will, war nicht zu verstehen; „ich will eher
+2 haben“.
+
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
 Auf dem Tablet zeigt das Produkt die Unterrichtsstunden eines Tages mit ihrem Material, mit
@@ -901,8 +909,8 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 
 ## Lieferstufen
 
-- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.4, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4 (geprüfte Zahl: 82). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.5, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4 (geprüfte Zahl: 83). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2, FR-6.8.
 
 ## Out of Scope
@@ -1320,13 +1328,14 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-12: AK-85 bis AK-87 new — Schlüssel, Notenspiegel, Notenformat; Lieferstufen (82) und Abdeckung angepasst (AK-84 war bereits für FR-6.6 vergeben)
 - 2026-12-12: Verworfen (FR-21): `Decimal` in Kern und Datenformat (Gleitkomma im JSON, Foundation unter Windows weicht ab; stattdessen Viertelpunkte und Hundertstel Prozent als ganze Zahlen), eigenes Feld für die Bestehensgrenze (sie ist die vierte Grenze), eigener Datensatz „Notenschlüssel“ mit Verweis (zusätzliche Abgleichslogik ohne Nutzen), verschachtelter Typ für den Schlüssel (ADR-0020), eine einzige Formel Note = 6 − 5 × Anteil für alle Kommanoten (widerspräche den Grenzen von IHK und Bestehensgrenze)
 - 2026-12-12: FR-13 changed — TestFlight-Fassung schaltet alles ohne Kauf frei (Andreas: Sperre in TestFlight stört; Umsetzung delegiert); Verworfen: Sandbox-Kauf durch Testende (braucht Vertrag und angelegten In-App-Kauf, sonst bleibt alles gesperrt), Freischaltung per Schalter oder Code in der App (umgehbar in der App-Store-Fassung)
+- 2026-12-12: FR-3.5 new — OneDrive-Material direkt wählen, ohne Ordnerfreigabe (ADR-0022, Andreas); Lieferstufen (83), Ablauf und Abdeckung angepasst, AK folgen mit dem Teilplan
 
 ## Anhang A — Abdeckung
 
 | Phase | Anforderungen |
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
-| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.4, FR-8, FR-9 |
+| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-2.2 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
 | 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7 |
@@ -1354,6 +1363,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-3.2 | AK-7 |
 | FR-3.3 | AK-8 |
 | FR-3.4 | AK-9 |
+| FR-3.5 | AK folgen mit dem Teilplan |
 | FR-4 | AK-10 |
 | FR-5 | AK-11 |
 | FR-5.1 | AK-12 |
