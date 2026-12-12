@@ -53,6 +53,10 @@ Ergänzt 2026-12-04: ADR-0020 (Datenformat versioniert und nur additiv erweitern
 `one-way` und **`accepted`**: Empfehlung aus dem Review vom 2026-12-03, von Andreas am 2026-12-04 angenommen
 (One-way-Entscheidungen werden seit 2026-12-04 nicht mehr delegiert). Die Freigabe oben gilt wieder: keine `one-way`-ADR ist `proposed`.
 
+Ergänzt 2026-12-12: ADR-0021 (Namen von Schülerinnen und Schülern für den Sitzplan speichern, so wenig wie möglich)
+ist `one-way` und **`accepted`**: von Andreas am 2026-12-12 entschieden, Option 1 mit E1 bis E4 jeweils „ja“. Die
+Freigabe oben gilt fort: keine `one-way`-ADR ist `proposed`.
+
 Ergänzt 2026-12-12: ADR-0022 (OneDrive-Material direkt wählen, ohne Ordnerfreigabe, `Amends: ADR-0003`) ist `one-way`
 und **`accepted`**: Entscheidung von Andreas nach der ersten TestFlight-Rückmeldung. Die Freigabe oben gilt fort.
 
