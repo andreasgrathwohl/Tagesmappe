@@ -21,9 +21,46 @@ private struct ThemedBackgroundModifier: ViewModifier {
   }
 }
 
+/// Listenspalte einer `NavigationSplitView` unter iPadOS/macOS 26 (UI-28.3): Das System zeichnet die Spalte als
+/// schwebendes Glas. Die Liste bekommt deshalb keinen eigenen deckenden Grund mehr – auch beim Grundton „System“
+/// nicht –, damit das Glas den Grund der Detailspalte darunter zeigt.
+private struct GlassColumnModifier: ViewModifier {
+  func body(content: Content) -> some View {
+    content.scrollContentBackground(.hidden)
+  }
+}
+
+/// Grund der Detailspalte, der unter die schwebende Glasspalte weiterläuft (UI-28.3).
+///
+/// Swift-Hinweis: `backgroundExtensionEffect()` (iOS/macOS 26) spiegelt eine Ansicht über ihre Grenzen hinaus unter
+/// Seitenleiste und Inspector; Apple rät, ihn sparsam und nur an **einer** Hintergrundansicht zu setzen. Bei einer
+/// Fläche in einer Farbe ist die Spiegelung dieselbe Farbe – der warme Grund (UI-8) liegt so ohne Kante unter dem Glas.
+private struct ExtendedBackgroundModifier: ViewModifier {
+  @Environment(\.themeStyle) private var style
+
+  func body(content: Content) -> some View {
+    content.background {
+      Rectangle()
+        .fill(style.background)
+        .backgroundExtensionEffect()
+        .ignoresSafeArea()
+    }
+  }
+}
+
 extension View {
   /// Ohne Systemneutrale: `.scrollContentBackground(.hidden)` und `.background(themeStyle.background)`; mit: unverändert.
   func themedBackground() -> some View {
     modifier(ThemedBackgroundModifier())
+  }
+
+  /// Liste in der Glasspalte: ohne eigenen Grund (UI-28.3).
+  func glassColumnBackground() -> some View {
+    modifier(GlassColumnModifier())
+  }
+
+  /// Detailspalte: Grundton, der unter die Glasspalte weiterläuft (UI-28.3).
+  func extendedThemedBackground() -> some View {
+    modifier(ExtendedBackgroundModifier())
   }
 }

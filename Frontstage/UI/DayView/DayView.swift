@@ -114,7 +114,7 @@ struct DayView: View {
     } detail: {
       detail
     }
-    // Smartboard-Leiste unter beiden Spalten (Teilplan 06).
+    // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
     #if os(iOS)
       .safeAreaInset(edge: .bottom, spacing: 0) { SmartboardBar() }
     #endif
@@ -294,7 +294,8 @@ struct DayView: View {
     #if os(iOS)
       .listRowSpacing(DayViewLayout.rowSpacing)
     #endif
-    .modifier(ThemedSurface(hidesListBackground: true))
+    // Kein eigener deckender Grund: die Spalte ist Glas des Systems (UI-28.3).
+    .glassColumnBackground()
     .safeAreaInset(edge: .top, spacing: 0) {
       SourceStatusBar()
         .padding(.horizontal)
@@ -377,7 +378,8 @@ struct DayView: View {
     // Überblendung beim Stundenwechsel, kurz; sie bleibt auch bei „Bewegung reduzieren“ (UI-14).
     .animation(.smooth(duration: 0.2), value: model.selection)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .modifier(ThemedSurface(hidesListBackground: false))
+    // Der Grund läuft unter die schwebende Glasspalte (UI-28.3).
+    .extendedThemedBackground()
     // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
     // und zwei Präsentationen am selben Knoten stören sich.
     .boardPresentation($boardTarget)
@@ -660,38 +662,21 @@ struct AssignLessonSheet: View {
   }
 }
 
-/// Hintergrund der Spalten in der gewählten Farbwelt (UI-8, UI-10). Beim Grundton „System“ bleibt alles beim
-/// Systemstandard (Entscheidung 14).
-private struct ThemedSurface: ViewModifier {
-  let hidesListBackground: Bool
-  @Environment(\.themeStyle) private var style
-
-  func body(content: Content) -> some View {
-    if style.usesSystemNeutrals {
-      content
-    } else if hidesListBackground {
-      content.scrollContentBackground(.hidden).background(style.background)
-    } else {
-      content.background(style.background)
-    }
-  }
-}
-
-/// Zeilenfläche der Liste: gewählt mit gerundeter Auswahlfläche, sonst Grundfarbe; beim Grundton „System“
-/// nichts davon.
+/// Zeilenfläche der Liste: gewählt mit gerundeter Auswahlfläche, sonst durchsichtig, damit das Glas der Spalte
+/// durchscheint (UI-28.3). Beim Grundton „System“ zeichnet die gewählte Zeile die Systemauswahl.
 private struct SelectionRowBackground: ViewModifier {
   let isSelected: Bool
   @Environment(\.themeStyle) private var style
 
   func body(content: Content) -> some View {
-    if style.usesSystemNeutrals {
+    if !isSelected {
+      content.listRowBackground(Color.clear)
+    } else if style.usesSystemNeutrals {
       content
-    } else if isSelected {
+    } else {
       content.listRowBackground(
         RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous)
           .fill(style.selection))
-    } else {
-      content.listRowBackground(style.background)
     }
   }
 }

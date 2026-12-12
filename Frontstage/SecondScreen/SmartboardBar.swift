@@ -4,6 +4,8 @@
   import TipKit
 
   /// Smartboard-Leiste am Tablet (FR-11.4, FR-11.5): Vorschaubild, Umschalter und Verbindungsstand in einer Zeile.
+  /// Seit UI-28.4 ein schwebendes Glas-Bedienelement mit Rand (16 pt seitlich, 12 pt unten) statt eines Bands über
+  /// die volle Breite; die Inhalte laufen darunter durch, die Vorschau hat einen konzentrischen Radius.
   ///
   /// Swift-Hinweis: `@Environment(SecondScreenState.self)` holt ein `@Observable`-Objekt aus der Umgebung. Liest
   /// der `body` eine Eigenschaft daraus (hier `isConnected`, `content`), zeichnet SwiftUI die Leiste bei
@@ -17,18 +19,32 @@
     /// Feste virtuelle Breite, in der der Klassenbildschirm gezeichnet wird; so erscheinen Schriftgrößen im
     /// selben Verhältnis wie auf dem echten Bildschirm.
     private static let virtualWidth: CGFloat = 960
+    /// Eckenradius des schwebenden Glases (UI-28.4).
+    private static let barRadius: CGFloat = 26
+    /// Innenabstand des Glases um die Vorschau.
+    private static let barInset: CGFloat = 10
+    /// Konzentrischer Radius der Vorschau: Außenradius minus Innenabstand (HIG „concentric“), hier 16 pt wie die
+    /// Kacheln (UI-10).
+    private static var previewRadius: CGFloat { barRadius - barInset }
 
     var body: some View {
-      HStack(spacing: 16) {
-        preview
-        switcher
-        ClassroomControls()
-        Spacer(minLength: 0)
-        connectionStatus
+      // Swift-Hinweis: `GlassEffectContainer` fasst die Glasformen darin zu einer gemeinsam gerenderten Ebene
+      // zusammen; `glassEffect(_:in:)` legt das Liquid-Glass-Material in der angegebenen Form hinter den Inhalt.
+      GlassEffectContainer(spacing: 16) {
+        HStack(spacing: 16) {
+          preview
+          switcher
+          ClassroomControls()
+          Spacer(minLength: 0)
+          connectionStatus
+        }
+        .padding(.leading, Self.barInset)
+        .padding(.trailing, 16)
+        .padding(.vertical, Self.barInset)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.barRadius, style: .continuous))
       }
-      .padding(.horizontal)
-      .padding(.vertical, 8)
-      .background(.bar)
+      .padding(.horizontal, 16)
+      .padding(.bottom, 12)
       .sheet(isPresented: $showHowTo) { ConnectHowToView() }
       .popoverTip(SmartboardBarTip())
     }
@@ -44,8 +60,8 @@
         .frame(width: Self.virtualWidth, height: virtualHeight)
         .scaleEffect(scale, anchor: .topLeading)
         .frame(width: Self.previewWidth, height: Self.previewWidth / ratio, alignment: .topLeading)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+        .clipShape(RoundedRectangle(cornerRadius: Self.previewRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Self.previewRadius, style: .continuous).strokeBorder(.separator))
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(previewAccessibilityLabel)
