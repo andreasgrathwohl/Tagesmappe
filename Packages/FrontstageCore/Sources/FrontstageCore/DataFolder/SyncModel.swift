@@ -15,6 +15,10 @@ public enum SyncModel: String, Codable, Sendable, CaseIterable {
   case theme = "Theme"
   case workTimeEntry = "WorkTimeEntry"
   case workTimeSettings = "WorkTimeSettings"
+  // Sitzplan (FR-22, ADR-0021); ohne Eltern, Verweise nur als Kennung.
+  case student = "Student"
+  case seatingRule = "SeatingRule"
+  case seatingPlan = "SeatingPlan"
 
   /// Eltern vor Kindern (= Reihenfolge von `allCases`).
   public static var applyOrder: [SyncModel] { allCases }
