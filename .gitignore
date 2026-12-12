@@ -22,3 +22,6 @@ DerivedData/
 
 # Arbeitsdateien des Browser-Werkzeugs (Seitenabbilder, können Inhalte der Oberfläche enthalten)
 /.playwright-cli/
+
+# Python-Zwischenstände der Skripte unter scripts/
+__pycache__/
