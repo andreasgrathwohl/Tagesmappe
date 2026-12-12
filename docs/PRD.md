@@ -491,6 +491,10 @@ Geändert 2026-11-22: Die Lösung neben dem Blatt (FR-6.3) gehört als Teil der 
 
 Geändert 2026-12-12: Der Notenschlüssel (FR-21 bis FR-21.4) gehört zum kostenlosen Kern.
 
+Geändert 2026-12-12: Eine Fassung aus TestFlight schaltet alles ohne Kauf frei, damit Testende jede Funktion
+prüfen können. Erkannt wird sie an der vom App Store signierten App-Transaktion aus der Sandbox; die Fassung aus
+dem App Store ist davon nicht betroffen. Den Kaufablauf selbst prüft der StoreKit-Test in Xcode.
+
 ### FR-13.1 — Schulmanager-Import ohne Bezahlung und ohne Gewähr [Later]
 
 Der Import aus Schulmanager Online (FR-2, FR-2.2) gehört immer zum kostenlosen Teil und wird in der
@@ -1315,6 +1319,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-12: FR-21.2 Abdeckung ergänzt (Tests statt AK); Ablauf Schritt 6 nennt den Notenschlüssel
 - 2026-12-12: AK-85 bis AK-87 new — Schlüssel, Notenspiegel, Notenformat; Lieferstufen (82) und Abdeckung angepasst (AK-84 war bereits für FR-6.6 vergeben)
 - 2026-12-12: Verworfen (FR-21): `Decimal` in Kern und Datenformat (Gleitkomma im JSON, Foundation unter Windows weicht ab; stattdessen Viertelpunkte und Hundertstel Prozent als ganze Zahlen), eigenes Feld für die Bestehensgrenze (sie ist die vierte Grenze), eigener Datensatz „Notenschlüssel“ mit Verweis (zusätzliche Abgleichslogik ohne Nutzen), verschachtelter Typ für den Schlüssel (ADR-0020), eine einzige Formel Note = 6 − 5 × Anteil für alle Kommanoten (widerspräche den Grenzen von IHK und Bestehensgrenze)
+- 2026-12-12: FR-13 changed — TestFlight-Fassung schaltet alles ohne Kauf frei (Andreas: Sperre in TestFlight stört; Umsetzung delegiert); Verworfen: Sandbox-Kauf durch Testende (braucht Vertrag und angelegten In-App-Kauf, sonst bleibt alles gesperrt), Freischaltung per Schalter oder Code in der App (umgehbar in der App-Store-Fassung)
 
 ## Anhang A — Abdeckung
 

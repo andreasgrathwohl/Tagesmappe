@@ -20,6 +20,13 @@ import Testing
     #expect(unlock.isUnlocked == false)
   }
 
+  @Test("FR-13: eine TestFlight-Fassung ist ohne Kauf frei")
+  func testFlightBuildUnlocksWithoutPurchase() async {
+    let unlock = Unlock(listenForUpdates: false, isTestFlightBuild: { true })
+    await unlock.refresh()
+    #expect(unlock.isUnlocked)
+  }
+
   @Test("AK-40: nach dem Kauf frei, ohne Ablaufdatum")
   func unlockedAfterPurchase() async throws {
     try await withPurchaseEntitlement {

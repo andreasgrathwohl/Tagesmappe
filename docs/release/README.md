@@ -110,6 +110,9 @@ In der App → *Monetarisierung* → *In-App-Käufe* → `+`:
 - Preis: zwischen **14,99 € und 19,99 €** (PRD Q-30, der genaue Betrag wird hier gewählt).
 - Anzeigename und Beschreibung auf Deutsch, Prüfungs-Bildschirmfoto des Kaufangebots. Der Kauf wird mit der ersten
   App-Version zur Prüfung eingereicht; in TestFlight lässt er sich vorher kostenlos mit Sandbox-Konten testen.
+- Eine Fassung aus TestFlight ist ohne Kauf ganz freigeschaltet (PRD FR-13, `Unlock.runsFromTestFlight`): Testende
+  brauchen weder den Vertrag noch den angelegten Kauf. Das Kaufangebot erscheint dort deshalb nicht; den Kaufablauf
+  prüft `FrontstageTests/UnlockTests.swift` mit der `.storekit`-Datei.
 
 ### 3d. API-Schlüssel für GitHub Actions
 
