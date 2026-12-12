@@ -21,6 +21,12 @@ struct LessonDetailView: View {
   // `$editor.topic` liefert dann eine Bindung auf ihr Feld.
   @State private var editor: LessonInfoEditor
   @State private var isImporting = false
+  #if os(iOS)
+    /// Eigener Bearbeitungszustand der Liste (nur Material ordnen). Swift-Hinweis: `EditButton` schaltet den
+    /// Zustand, den der umgebende Navigationsbereich bereitstellt; im Detail der geteilten Ansicht erreichte das
+    /// die Liste nicht, der Knopf wirkte am iPad tot (TestFlight 0.1.0 (11)). `EditMode` gibt es nur unter iOS.
+    @State private var materialEditMode: EditMode = .inactive
+  #endif
   @State private var showCopyPicker = false
   @State private var notice: PreparationNotice?
   /// Ablauf „Lösung hinzufügen“ (FR-6.3).
@@ -126,7 +132,23 @@ struct LessonDetailView: View {
     )
     #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar { EditButton() }
+      .environment(\.editMode, $materialEditMode)
+      // Die Felder sind immer bearbeitbar, Löschen geht über Wischen und das Menü je Zeile. Der Knopf dient nur
+      // dem Umordnen und erscheint deshalb erst ab zwei Materialien.
+      .toolbar {
+        if items.count > 1 {
+          Button {
+            withAnimation { materialEditMode = materialEditMode.isEditing ? .inactive : .active }
+          } label: {
+            if materialEditMode.isEditing { Text("lesson.material.reorderDone") } else {
+              Text("lesson.material.reorder")
+            }
+          }
+        }
+      }
+      .onChange(of: items.count > 1) { _, canReorder in
+        if !canReorder { materialEditMode = .inactive }
+      }
     #endif
   }
 

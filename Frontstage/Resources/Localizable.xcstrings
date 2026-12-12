@@ -2368,6 +2368,26 @@
         }
       }
     },
+    "lesson.material.reorder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material ordnen"
+          }
+        }
+      }
+    },
+    "lesson.material.reorderDone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
     "lesson.noMaterial" : {
       "localizations" : {
         "de" : {
