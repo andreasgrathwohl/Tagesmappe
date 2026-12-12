@@ -103,7 +103,7 @@ struct StorageSettingsView: View {
         isPickingFolder = true
       }
     } header: {
-      Text("setup.storage.title")
+      Text("setup.storage.grants.header")
     } footer: {
       Text("setup.storage.footer")
     }

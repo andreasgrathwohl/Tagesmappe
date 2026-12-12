@@ -2663,7 +2663,17 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Freigegebene Ordner gelten nur auf diesem Gerät. Frontstage liest daraus Material und verändert es nie."
+            "value" : "Wähle den Ordner, in dem dein Unterrichtsmaterial schon liegt, zum Beispiel in OneDrive oder iCloud Drive. Frontstage kopiert nichts und merkt sich nur, dass es die Dateien darin öffnen darf. Die Freigabe gilt für dieses Gerät."
+          }
+        }
+      }
+    },
+    "setup.storage.grants.header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner mit deinem Material"
           }
         }
       }
