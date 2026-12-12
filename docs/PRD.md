@@ -62,6 +62,8 @@ Person (Q-13).
 | Ausfall | eine einzelne Unterrichtsstunde, die nicht stattfindet; der Stundenplan-Eintrag bleibt bestehen | unterrichtsfreier Tag | `Cancellation` |
 | Bundesland | eines der 16 Länder der Bundesrepublik; bestimmt die gesetzlichen Feiertage und die Ferientermine; Kennung nach ISO 3166-2 ohne Präfix (`BW`, `BY`, `BE` …) | Land als Staat, Standort der Schule | `GermanState` |
 | gesetzlicher Feiertag | ein durch Landesgesetz im ganzen Bundesland geltender Feiertag, berechnet je Jahr und Bundesland; nur in einzelnen Gemeinden geltende Feiertage zählen nicht | unterrichtsfreier Tag (Oberbegriff, der auch Ferien umfasst) | `PublicHoliday` (Schlüssel: `PublicHolidayKey`) |
+| Ferienkalender | Schulferien je Bundesland und Schuljahr aus der OpenHolidays API (ADR-0023); Übernehmen legt sie zusammen mit den gesetzlichen Feiertagen als unterrichtsfreie Zeiträume an | gesetzlicher Feiertag (berechnet, nicht abgerufen) | `SchoolHoliday`, Übernehmen: `HolidayImport` |
+| übernommener Zeitraum | unterrichtsfreier Zeitraum aus dem Ferienkalender; erneutes Übernehmen ersetzt ihn, von Hand geändert wird er zu einem von Hand eingetragenen | von Hand eingetragener Zeitraum (bleibt beim Übernehmen immer unberührt) | `NonTeachingPeriodOrigin.imported` (von Hand: `.manual`) |
 | Vertretungsstunde | eine zusätzliche, einmalige Unterrichtsstunde, die nicht aus dem Stundenplan stammt (z. B. Vertretung in einer fremden Klasse) | Unterrichtsstunde aus dem Stundenplan | `SubstituteLesson` |
 | Stundenplan-Quelle | woher der Stundenplan kommt: von Hand angelegt oder aus einem Schulverwaltungssystem importiert | Ablage | `TimetableSource` |
 | Zweitbildschirm | der Bildschirm im Klassenraum (z. B. Smartboard über Apple TV), wenn er vom Produkt einen eigenen Inhalt erhält statt des Tablet-Bilds | Bildschirmspiegelung (zeigt dasselbe wie das Tablet) | `SecondScreen` |
@@ -363,7 +365,7 @@ Die Lehrkraft trägt Ferien und Feiertage ein; an diesen Tagen gibt es keine Unt
 Bereits zugeordnetes Material bleibt erhalten und lässt sich auf eine andere Unterrichtsstunde
 verschieben (Q-5).
 
-### FR-7.1 — Ferien und Feiertage aus einem Ferienkalender übernehmen [Later]
+### FR-7.1 — Ferien und Feiertage aus einem Ferienkalender übernehmen [MVP]
 
 Statt von Hand: unterrichtsfreie Tage aus einem Ferienkalender übernehmen (Q-5).
 
@@ -371,6 +373,17 @@ Das Bundesland ist wählbar. Gesetzliche Feiertage werden je Bundesland berechne
 aus einer Quelle); nur in einzelnen Gemeinden geltende Feiertage (Augsburger Friedensfest, Mariä Himmelfahrt in Teilen
 Bayerns, Fronleichnam in Teilen Sachsens und Thüringens) werden nicht geliefert. Quelle der Ferien offen (Q-62), siehe
 `docs/research/ferien-quellen.md`.
+
+**Geändert 2026-12-12 (ADR-0023, Andreas):** Die Lehrkraft wählt unter „Einrichten › Unterrichtsfrei“ Bundesland und
+Schuljahr (laufendes oder nächstes, je 1. August bis 31. Juli) und übernimmt die Schulferien live aus der OpenHolidays
+API, auf Wunsch zusammen mit den gesetzlichen Feiertagen (Montag bis Freitag, nicht in den Ferien). Vor dem Übernehmen
+zeigt eine Vorschau, was dazukommt, was ersetzt wird und was schon von Hand eingetragen ist. Übernommene Zeiträume sind
+gekennzeichnet (Herkunft „übernommen“). Erneutes Übernehmen ersetzt nur übernommene Zeiträume des gewählten Schuljahrs;
+von Hand eingetragene bleiben immer unberührt. Ändert die Lehrkraft einen übernommenen Zeitraum von Hand, wird er zu
+einem von Hand eingetragenen. Abgerufen wird nur auf Tipp; Bundesland und Schuljahr verlassen dabei das Gerät, keine
+Personendaten. Fällt der Dienst aus oder liefert er keine Ferien, ändert sich nichts, und die Handeingabe nach FR-7
+bleibt (RISK-20). Die Daten stehen unter der ODbL; die Namensnennung steht im Blatt, in der Hilfe und in der
+Datenschutzerklärung. Wunsch der Lehrkraft: Termine nicht jedes Jahr eintippen, keine Tippfehler.
 
 ### FR-8 — Ausfall markieren und Material weiterreichen [MVP]
 
@@ -915,6 +928,10 @@ Betreibers; nur E-Mail – keine Übersicht, Anhänge verstreut. Ursprünglicher
 Stundenplan, Zuordnungen und Material liegen ausschließlich bei der Lehrkraft (Gerät, eigene Ablage,
 eigenes Apple-Konto) — das Produkt betreibt keine eigenen Server für Nutzerdaten.
 
+**Ergänzt 2026-12-12 (ADR-0023):** Der Ferienabruf (FR-7.1) fragt auf Tipp der Lehrkraft einen fremden Dienst
+(OpenHolidays API) nach den Ferien eines Bundeslands und Schuljahrs. Dabei gehen Land, Bundesland und Zeitraum hinaus,
+keine Nutzerdaten; der Dienst sieht die IP-Adresse. Er ist kein Server des Produkts.
+
 ### NFR-3 — Unabhängig vom Ablage-Anbieter [MVP]
 
 Das Produkt funktioniert mit jeder Ablage, die das Tablet einbindet, nicht nur mit OneDrive.
@@ -927,8 +944,8 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.5, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4 (geprüfte Zahl: 83). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2, FR-6.8.
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1 (geprüfte Zahl: 84). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8.
 
 ## Out of Scope
 
@@ -1137,6 +1154,15 @@ zwei Geräte binnen Sekunden in dieselbe Notiz-Datei einer Stunde, kann ein Stan
 liest vor dem Schreiben neu, sperrt aber nicht). Umgang: Bereithalten beim Zuordnen und beim Öffnen der App, „älterer
 Stand“ nie still zeigen, Ersatz in den App-Daten; am Gerät mit Schulkonto prüfen (AK-101, AK-102).
 
+### RISK-20 — Ferien hängen an einem fremden Dienst
+Die Ferien kommen live aus der OpenHolidays API (ADR-0023), einem kleinen offenen Datenprojekt ohne Zusage zu
+Verfügbarkeit oder Ratenbegrenzung; die Daten pflegt eine Gemeinschaft, ihre Herkunft je Land ist nicht geprüft
+(`docs/research/ferien-quellen.md`). Der Dienst kann ausfallen, seine Schnittstelle ändern oder eingestellt werden,
+und ein Termin kann falsch sein. Umgang: Abruf nur auf Tipp, Vorschau vor jedem Übernehmen, kein Teilübernehmen bei
+Fehlern oder leerer Antwort, übernommene Zeiträume bleiben bei einem Ausfall stehen, jeder Zeitraum lässt sich
+entfernen und von Hand eintragen (FR-7). Kern-Tests halten das Antwortformat fest. Bricht der Dienst dauerhaft weg,
+ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselben Rohdaten, ODbL).
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1180,6 +1206,8 @@ Stand“ nie still zeigen, Ersatz in den App-Daten; am Gerät mit Schulkonto pr�
 - Q-62: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber.
 - Q-60: Soll die OneDrive-Auswahl (FR-3.5) auch „Mit mir geteilt“ und Teams- oder SharePoint-Bibliotheken zeigen? Bis zur Antwort: nur das eigene OneDrive.
 - Q-61: Soll ein Mac mit OneDrive-Client direkt gewähltes Material aus dem lokalen OneDrive-Ordner lesen, wenn dieser freigegeben ist (offline auch ohne Bereithalten)? Bis zur Antwort: immer über Graph und den Zwischenspeicher.
+- ~~Q-62~~: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber. → answered 2026-12-12: live aus der OpenHolidays API je Bundesland und Schuljahr, übernommene Zeiträume mit Herkunft (Andreas, gegen die Empfehlung „mitgeliefert“; ADR-0023)
+- Q-63: Wie lange bewahrt der Betreiber der OpenHolidays API die Serverprotokolle (IP-Adresse, Zeitpunkt, Anfrage) auf? Seine Datenschutzerklärung nennt die Protokollierung, aber keine Frist. Bis zur Antwort: Abruf nur auf Tipp, Hinweis im Blatt, in der Hilfe und in der Datenschutzerklärung, dass Bundesland und Schuljahr an den Dienst gehen.
 
 ## Abnahmekriterien
 
@@ -1277,6 +1305,10 @@ Stand“ nie still zeigen, Ersatz in den App-Daten; am Gerät mit Schulkonto pr�
 - AK-102 (FR-3.5, FR-6.1): Handlung: auf ein direkt gewähltes PDF mit dem Stift schreiben und die Anzeige schließen. Ergebnis: Neben der Datei liegen in OneDrive `Vokabeltest 8b.frontstage-notizen/` und `Vokabeltest 8b – Notizen 8b <Datum>.pdf`; das zweite Gerät zeigt die Notizen. Ohne Zustimmung zu `Files.ReadWrite` bleiben die Notizen in der App erhalten.
 - AK-103 (FR-3.5): Handlung: in Einrichten bei Microsoft abmelden. Ergebnis: Die Rückfrage nennt das direkt gewählte Material; danach bleiben die Zuordnungen, das Material ist „nicht verfügbar“ mit Hinweis auf die Anmeldung, der Zwischenspeicher ist leer. Nach erneuter Anmeldung öffnet es wieder.
 - AK-104 (FR-3.5, FR-3.4): Handlung: `Vokabeltest 8b.pdf` in OneDrive in einen anderen Ordner verschieben und umbenennen. Ergebnis: Die Zuordnung öffnet die Datei weiter und zeigt den neuen Namen; in OneDrive ist keine Kopie entstanden.
+- AK-106 (FR-7.1): Aufbau: keine unterrichtsfreien Zeiträume, Netz an. Handlung: Einrichten › Unterrichtsfrei › Ferien übernehmen, Bundesland Sachsen, Schuljahr 2026/27, Gesetzliche Feiertage an; Übernehmen. Ergebnis: Die Vorschau zeigt vor dem Übernehmen Herbst-, Weihnachts-, Winter-, Oster- und Sommerferien mit Datum und den Buß- und Bettag 18.11.2026, aber keinen Feiertag am Wochenende und keinen in den Ferien; nach dem Übernehmen stehen dieselben Zeiträume in der Liste, je mit „Übernommen“, und die Tagesansicht zeigt an diesen Tagen keine Unterrichtsstunden. Blatt und Hilfe nennen „OpenHolidays API“ und „ODbL“.
+- AK-107 (FR-7.1): Aufbau: wie nach AK-106, dazu von Hand „Studientag“ am 9.11.2026; einem Tag in den übernommenen Herbstferien ist Material zugeordnet. Handlung: erneut übernehmen, jetzt mit Thüringen. Ergebnis: Die Vorschau nennt die sächsischen Ferien unter „Wird ersetzt“ und den Studientag nirgends; danach stehen die Thüringer Ferien und Feiertage in der Liste (der Weltkindertag 20.9.2026 fehlt, er ist ein Sonntag), der Studientag unverändert, und das Material ist nicht verloren (als Stunde oder als Material ohne Stunde).
+- AK-108 (FR-7.1): Aufbau: Flugmodus. Handlung: Ferien übernehmen, Bundesland wählen. Ergebnis: Das Blatt meldet, dass die Ferien sich nicht laden ließen, bietet „Erneut versuchen“ und nennt die Handeingabe; „Übernehmen“ ist gesperrt, und an der Liste hat sich nichts geändert. Ein Zeitraum lässt sich weiter von Hand anlegen.
+- AK-109 (FR-7.1): Aufbau: Netz an. Handlung: Bundesland Mecklenburg-Vorpommern, Schuljahr 2026/27; Schulart wechseln. Ergebnis: Das Blatt bietet „Schulart“ an, vorgewählt „Allgemeinbildende Schulen“; mit „Berufliche Schulen“ ändern sich die Termine der Vorschau. Bei Schleswig-Holstein erscheinen nur die Ferien des Landes, nicht die abweichenden Termine einzelner Inseln.
 
 ## Changes
 
@@ -1367,6 +1399,9 @@ Stand“ nie still zeigen, Ersatz in den App-Daten; am Gerät mit Schulkonto pr�
 - 2026-12-12: FR-7.1 changed, Glossar Bundesland und gesetzlicher Feiertag new, AK-105 new, Q-62 new — Feiertage werden je Bundesland berechnet (Kern, `PublicHoliday`); Quelle der Ferien offen, siehe docs/research/ferien-quellen.md
 - 2026-12-12: FR-3.5 changed — präzisiert mit Teilplan 22 (Auswahl in der App mit Ordnern und Suche, Bereithalten über Graph im Zwischenspeicher, Öffnen ohne Kopie, Stiftnotizen über Graph mit `Files.ReadWrite`, Abmelden behält Zuordnungen und leert den Zwischenspeicher; Entscheidungen delegiert); AK-100 bis AK-104 new, RISK-19 new, Q-60 und Q-61 new
 - 2026-12-12: Verworfen (FR-3.5): Liste „zuletzt verwendet“ über Graph (`/me/drive/recent` abgekündigt, liefert seit November 2026 nichts), Kopie an eine andere App übergeben (Änderungen landeten in der Kopie; stattdessen OneDrive-Webadresse), Zuordnungen beim Abmelden entfernen (unumkehrbar), Zwischenspeicher beim Abmelden behalten (Dateien eines abgemeldeten Kontos blieben lesbar), Zustimmung zum Schreiben bei jeder Notiz interaktiv erfragen (Unterbrechung im Unterricht)
+- 2026-12-12: Q-62 answered — Ferien live aus der OpenHolidays API (ADR-0023, Andreas); Verworfen: mitgelieferte Daten (Empfehlung der Prüfnotiz; kurzer Vorlauf, jährliches App-Update), KMK-Dateien (keine Schnittstelle, Lizenz nicht belegt), ferien-api.de (Ratenbegrenzung, Datenlizenz unklar), Länder-ICS (16 Formate)
+- 2026-12-12: FR-7.1 changed [Later] → [MVP] — Übernehmen mit Bundesland, Schuljahr und Vorschau; übernommene Zeiträume gekennzeichnet, erneutes Übernehmen ersetzt nur sie (Andreas); Feiertage gleich mit (delegiert); Lieferstufen (84) angepasst
+- 2026-12-12: Glossar Ferienkalender und übernommener Zeitraum new; NFR-2 changed (Ferienabruf bei einem fremden Dienst, keine Nutzerdaten); RISK-20 new; Q-63 new; AK-106 bis AK-109 new, Abdeckung angepasst
 
 ## Anhang A — Abdeckung
 
@@ -1470,7 +1505,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-21.3 | AK-87 |
 | FR-21.4 | AK-86 |
 | FR-7 | AK-14 |
-| FR-7.1 | AK-105 |
+| FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |
 | FR-9 | AK-16 |
 | NFR-1 | AK-17 |

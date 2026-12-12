@@ -55,3 +55,8 @@ Ergänzt 2026-12-04: ADR-0020 (Datenformat versioniert und nur additiv erweitern
 
 Ergänzt 2026-12-12: ADR-0022 (OneDrive-Material direkt wählen, ohne Ordnerfreigabe, `Amends: ADR-0003`) ist `one-way`
 und **`accepted`**: Entscheidung von Andreas nach der ersten TestFlight-Rückmeldung. Die Freigabe oben gilt fort.
+
+Ergänzt 2026-12-12: ADR-0023 (Ferien live aus der OpenHolidays API, übernommene Zeiträume mit Herkunft) ist `one-way`
+und **`accepted`**: Entscheidung von Andreas, gegen die Empfehlung „mitgeliefert“ der Prüfnotiz
+`docs/research/ferien-quellen.md`. Die Freigabe oben gilt fort. Offen und im PRD geführt: Q-63 (Aufbewahrung der
+Serverprotokolle bei OpenHolidays).

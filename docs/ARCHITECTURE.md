@@ -206,7 +206,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 |---|---|---|
 | Stundenplan | Name, gültig ab/bis, Stundenplan-Quelle, Zahl der Wochenvarianten (1 oder 2), Bezugswoche für A, Zeitraster (je Stunde Beginn und Ende, FR-1.2) | genau einer ist aktiv |
 | Stundenplan-Eintrag | Wochenvariante, Wochentag, Stunde, Klasse, Fach | gehört zu einem Stundenplan |
-| unterrichtsfreier Zeitraum | von, bis, Bezeichnung | FR-7 |
+| unterrichtsfreier Zeitraum | von, bis, Bezeichnung, Herkunft (`originRaw`: fehlend = von Hand, `imported` = übernommen) | FR-7, FR-7.1; gemäß ADR-0023 ersetzt erneutes Übernehmen nur übernommene |
 | Abweichung | Datum, Schlüssel der Unterrichtsstunde, Art (Ausfall, Vertretungsstunde), bei Vertretungsstunde: Stunde, Klasse, Fach | FR-8, FR-9, FR-2.2 |
 | Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung | FR-3, FR-3.1, FR-6.3 |
 | Materialverweis | Ordnerfreigabe, Pfad darin, ggf. OneDrive-Kennung, Anzeigename, Dateiart | gemäß ADR-0003 |
@@ -570,6 +570,29 @@ gelöscht. Die Abschnitte unten beschreiben den Baustein für den Fall, dass er 
   Zugangsdaten gelöscht (damit enden auch die automatischen Abfragen); nach Netz-, Server- oder
   Formfehlern bleiben sie.
 
+### Ferienkalender (ADR-0023)
+
+- Gemäß ADR-0023 kommen Schulferien live aus der OpenHolidays API (`GET /SchoolHolidays`, je Bundesland und Schuljahr
+  1. August bis 31. Juli; bei Ländern mit Schularten `GET /Groups`). Gesetzliche Feiertage rechnet der Kern selbst
+  (`PublicHolidays`). Abgefragt wird nur auf Tipp in „Einrichten › Unterrichtsfrei › Ferien übernehmen“.
+- Schnitt: Der Kern (`FrontstageCore/Holidays`) baut die Adresse, liest die Antwort (`OpenHolidays`), filtert sie
+  (`HolidayImport.schoolHolidays`: Ausnahmen mit Tag `Exception` übergangen, Schulart gefiltert, gleiche Tage einmal),
+  ergänzt Feiertage (Montag bis Freitag, nicht in den Ferien) und rechnet den Plan „kommt dazu / wird ersetzt / bleibt /
+  schon von Hand“ (`HolidayImport.plan`). Die App ruft über `SchoolHolidaySource` ab (Umsetzung `OpenHolidaysClient`
+  über `HTTPTransport`) und schreibt den Plan mit `DataStore.applyHolidayImport` in einem Speichervorgang.
+- Herkunft wie bei Abweichungen aus der Quelle: Übernommene Zeiträume tragen `imported` und werden beim nächsten
+  Übernehmen desselben Schuljahrs ersetzt (alle übernommenen, die das Fenster überschneiden und nicht wieder kommen);
+  von Hand eingetragene bleiben unberührt, auch wenn ein Kandidat dieselben Tage hat (er wird dann nicht angelegt).
+  Übernommene Zeiträume werden nicht am Fenster beschnitten: Sommerferien über den 1. August bleiben ein Zeitraum.
+- Bundesland, Schulart und der Schalter für Feiertage liegen gerätelokal in `UserDefaults` (`holidays.stateRaw`,
+  `holidays.groupCode`, `holidays.includePublicHolidays`), nicht am Datenort.
+- **Fremdsystem OpenHolidays API.** Grenze: allein das Blatt „Ferien übernehmen“; fällt der Dienst aus, bleiben alle
+  Zeiträume und die Handeingabe (FR-7). Güte der Beschreibung: Swagger der Schnittstelle und ein echter Abruf, geprüft
+  am 2026-12-12; Kern-Tests halten das Format mit einer erfundenen, verkürzten Probe fest. Bei Abweichung (Netzfehler,
+  Status ungleich 200, unerwartete Form, keine Ferien): nichts übernommen, Fehler im Blatt, „Erneut versuchen“. Was das
+  Gerät verlässt: Land, Bundesland, Zeitraum und die IP-Adresse; keine Nutzerdaten (NFR-2). Daten unter ODbL, die
+  Namensnennung steht im Blatt, in der Hilfe und in der Datenschutzerklärung. RISK-20, Q-63.
+
 ## Area: dienst
 
 - area-status: detailed
@@ -888,3 +911,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-02: dienst changed — DNS-Eintrag `teach.grathwohl.dev` entfernt; einzige öffentliche Adresse `frontstage.grathwohl.dev`
 - 2026-12-12: daten changed — Notenschlüssel am Leistungsnachweis: fünf optionale Felder auf oberster Ebene des `payload` (FR-21.2, ADR-0020); Zusatzfelder nach dem Versionswechsel lokal übernommen (Q-53 answered); keine Leistungsdaten zu Personen im Datenmodell (FR-21.4)
 - 2026-12-12: ablage changed — direkt aus OneDrive (ADR-0022, FR-3.5, Teilplan 22): fester Freigabename, Bereithalten im Zwischenspeicher, Stiftnotizen über Graph-Spiegel, Abmelden; Tabelle „Öffnen“ ergänzt
+- 2026-12-12: stundenplan-quellen changed — Abschnitt Ferienkalender (ADR-0023): Ferien live aus der OpenHolidays API, Schnitt Kern/App, Herkunft und Ersetzen, Fremdsystem; daten changed — unterrichtsfreier Zeitraum trägt Herkunft (`originRaw`, FR-7.1)

@@ -1116,6 +1116,42 @@ HTML-Annäherung am 2026-12-12 im Gespräch, keine echten Renderings.
 **Revisit if:** Die Bildschirmfotos zeigen, dass die Summe im Unterricht nicht ruhig genug ist, oder Glas über Elfenbein
 trüb wirkt.
 
+### UI-27 — Ferien übernehmen: Blatt aus „Unterrichtsfrei“, Auswahl oben, Vorschau darunter
+- category: 1
+- Constrained by: UI-13, UI-15, FR-7, FR-7.1, ADR-0023
+**Entscheidung:** „Einrichten › Unterrichtsfrei“ bekommt in der Leiste neben „+“ den Knopf **„Ferien übernehmen“**
+(`square.and.arrow.down`). Ist die Liste leer, steht er zusätzlich unter dem Leertext. Er öffnet ein Blatt im Aufbau
+der vorhandenen Blätter (`Form` in `NavigationStack`, „Abbrechen“ links, „Übernehmen“ rechts):
+1. **Auswahl:** „Bundesland“ (Menü mit den 16 Ländern, anfangs „Wählen“), bei Ländern mit Schularten „Schulart“ (Menü,
+   vorgewählt die erste), „Schuljahr“ (Segment: laufendes und nächstes, „2026/27“), Schalter „Gesetzliche Feiertage“
+   (an). Die App merkt sich die Wahl auf dem Gerät.
+2. **Vorschau:** Sobald ein Land gewählt ist, lädt das Blatt („Ferien werden geladen …“) und zeigt dann Abschnitte mit
+   Anzahl: „Kommt dazu“, „Wird ersetzt“, „Schon von Hand eingetragen“ und eingeklappt „Bleibt“. Jede Zeile wie in der
+   Liste: Bezeichnung, darunter das Datum. Fußzeile: „Von Hand eingetragene Zeiträume bleiben unberührt.“
+3. **Fehler und leere Antwort:** im Vorschau-Abschnitt eine Aussage mit Symbol (`wifi.exclamationmark`): „Die Ferien
+   ließen sich nicht laden. Prüfe die Internetverbindung.“ bzw. „Der Ferienkalender antwortet gerade nicht.“, darunter
+   „Erneut versuchen“ und „Du kannst Ferien auch von Hand eintragen.“ Ohne Ferien: „Für dieses Schuljahr gibt es noch
+   keine Ferientermine.“ „Übernehmen“ bleibt in allen drei Fällen gesperrt.
+4. **Namensnennung** als Fußzeile des Formulars: „Ferientermine: OpenHolidays API (openholidaysapi.org),
+   Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr.“
+In der Liste trägt ein übernommener Zeitraum unter dem Datum die Fußnote **„Übernommen“**; sonst bleibt die Liste,
+wie sie ist. Wortlaut nach UI-15, Texte mit Präfix `holidays.`. Nach best practice (Apple HIG: Blatt für eine
+abgeschlossene Aufgabe, Bestätigen rechts, Abbrechen links; Inhalt vor dem Ausführen zeigen) entschieden, von Andreas
+delegiert (2026-12-12); am Gerät bestätigen.
+**Kontext:** Ist-Zustand ist die Liste „Unterrichtsfrei“ mit „+“ und dem Blatt „Zeitraum hinzufügen“
+(`NonTeachingPeriodsView`, Systemmittel, Gestaltung offen). Übernehmen kommt ein- bis zweimal im Jahr vor und
+ersetzt womöglich Einträge; deshalb ein Blatt mit Vorschau statt eines Knopfs, der sofort schreibt.
+- Übernehmen im Schuljahr (Einrichten › Schuljahre) — dort wird ein Schuljahr ohnehin angelegt; aber Ferien gehören zu
+  „Unterrichtsfrei“, und das Schuljahr des Jahresplans ist ein anderer Zeitraum (erster bis letzter Schultag).
+- Übernehmen ohne Vorschau — ein Tipp weniger; aber die Lehrkraft sähe nicht, was ersetzt wird.
+- Eigene Seite statt Blatt — mehr Platz für lange Listen; aber ein seltener Vorgang braucht keinen Platz in der
+  Navigation.
+- Bundesland als Liste mit 16 Zeilen statt Menü — alles auf einen Blick; aber das Blatt würde lang, bevor die Vorschau
+  beginnt.
+- Zwei Knöpfe in der Leiste von „Unterrichtsfrei“ statt einem.
+- Am Mac und am iPad dasselbe Blatt; am Mac öffnet es in fester Größe.
+**Revisit if:** Lehrkräfte suchen das Übernehmen beim Schuljahr oder übersehen „Übernommen“ in der Liste.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -1196,3 +1232,4 @@ trüb wirkt.
 - 2026-12-12: UI-28 new — Glas und Jetzt-Moment (Andreas wählt „Glas + Bühnen-Moment“ aus zwei Gutachten und drei Entwürfen); UI-4, UI-5, UI-6, UI-12, UI-13, UI-14 changed wie in UI-28 beschrieben; verworfen: „Bühne“, „Stundenzeiger“ (zurückgestellt), „Tafel“
 - 2026-12-12: Q-66 new — Vorschaubilder bei Spiegelung, Werte von UI-28 an Bildschirmfotos bestätigen
 - 2026-12-12: UI-25 new — OneDrive-Auswahl als Blatt mit Ordnern und Suche, Quelle im Menü „Material hinzufügen“ (FR-3.5, ADR-0022; delegiert, Teilplan 22)
+- 2026-12-12: UI-27 new — Ferien übernehmen: Blatt aus „Unterrichtsfrei“ mit Auswahl (Bundesland, Schulart, Schuljahr, Feiertage) und Vorschau, Fehler als Aussage mit „Erneut versuchen“, Namensnennung OpenHolidays/ODbL, „Übernommen“ in der Liste (FR-7.1, ADR-0023; nach best practice, von Andreas delegiert)
