@@ -872,6 +872,24 @@ gespeichert“ steht an der Überschrift, damit niemand Ergebnisse dort erwartet
 **Revisit if:** Lehrkräfte öffnen das Blatt fast nur für den Notenspiegel (dann ein eigener Einstieg) oder die Tabelle
 mit Kommanoten wird am iPad hochkant zu lang.
 
+**Umsetzung (2026-12-12, nach Abschlussprüfung und HIG-Gutachten `apple-design`; der Wortlaut oben bleibt stehen):**
+- Die Tabelle zeigt rechts den **Punktbereich** („32,5 – 36,5“, eine Stufe aus einem Punktwert nur „36,5“, eine leere
+  Stufe „–“) statt „ab 37 Punkten“: Bei Tendenzen und Kommanoten ist erst mit beiden Grenzen eindeutig, welche Punkte
+  wohin gehören. Der geteilte Text bleibt bei „ab …“ („2: ab 32,5 Punkten“, Einzahl „ab 1 Punkt“); die schlechteste
+  Note steht dort als „ab 0 Punkten“ – wahr und gleich gebaut wie die übrigen Zeilen, deshalb belassen.
+- Der Hinweis „Wird nicht gespeichert.“ steht als **Fußzeile** unter dem eingeklappten Notenspiegel statt in dessen
+  Überschrift; er ist auch eingeklappt sichtbar.
+- Am Leistungsnachweis gibt es links **„Abbrechen“** (verwirft die Eingaben), rechts „Fertig“ (bei ungültiger Eingabe
+  deaktiviert). Wegwischen speichert wie bisher einen geänderten, gültigen Schlüssel; bei geänderter, ungültiger
+  Eingabe ist es gesperrt, damit nichts still verloren geht.
+- **„Schlüssel entfernen“** steht nicht in der Leiste, sondern als eigener Abschnitt am Formularende (destruktiv) und
+  fragt nach („Notenschlüssel entfernen?“, mit der Folge).
+- Als Rechner aus dem Jahresplan heißt das Blatt **„Notenschlüssel-Rechner“** wie der Leistenknopf, und der Knopf heißt
+  „Schließen“ statt „Fertig“, weil nichts gespeichert wird.
+- Punkteschritt als Segment, bei Bedienungshilfen-Schriftgrößen als Menü; am Mac öffnet das Blatt in 480 × 640 pt.
+- VoiceOver liest je Tabellenzeile einen Satz („Note 2, 32,5 bis 36,5 Punkte“), Felder mit Einheit, im Notenspiegel
+  „Note 2“ mit dem Wert „5 Arbeiten“.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -899,6 +917,9 @@ mit Kommanoten wird am iPad hochkant zu lang.
   Farbprüfer nach `dataviz` zu wenig gesättigt, und ein frei gewählter Akzent (FR-16.1) kann einer Tätigkeitsfarbe
   gleichen. Bis zur Antwort: Akzent wie beschlossen, Tätigkeiten immer mit Wort und in fester Reihenfolge; Prüfung
   am Gerät, ggf. eigene feste Farbe für Unterricht.
+- Q-57: Welches Symbol tragen der Leistenknopf „Notenschlüssel-Rechner“ im Jahresplan und der Knopf „Notenschlüssel“ am
+  Leistungsnachweis (UI-21)? Gebaut mit `list.number` (eigene Wahl beim Bau); das HIG-Gutachten `apple-design`
+  (2026-12-12, Befund 12) stellt es in Frage. Bis zur Antwort: `list.number`.
 
 ## Changes
 
@@ -933,3 +954,5 @@ mit Kommanoten wird am iPad hochkant zu lang.
 - 2026-12-01: UI-20 new — Präsentation in der Anzeige: wie ein PDF, Menü „Notizen“, Sprechernotizen als Spalte, ruhiger Stand-Hinweis (FR-6.4 bis FR-6.7; delegiert)
 - 2026-12-12: UI-20 changed — Bestätigung des Übernehmens warnt jedes Mal: Präsentation in PowerPoint zuerst schließen (FR-6.6, RISK-14; Entscheidung von Andreas)
 - 2026-12-12: UI-21 new — Notenschlüssel als Blatt: Eingaben oben, Tabelle darunter, Notenspiegel eingeklappt und nicht gespeichert (FR-21; nach best practice, von Andreas delegiert)
+- 2026-12-12: UI-21 changed — Umsetzung festgehalten nach Abschlussprüfung und HIG-Gutachten: Tabelle mit Punktbereich statt „ab …“, Hinweis „Wird nicht gespeichert.“ als Fußzeile, „Abbrechen“ und gesperrtes Wegwischen bei ungültiger Eingabe, „Schlüssel entfernen“ am Formularende mit Rückfrage, Rechner mit eigenem Titel und „Schließen“
+- 2026-12-12: Q-57 new — Symbol der Knöpfe zum Notenschlüssel (`list.number`) offen
