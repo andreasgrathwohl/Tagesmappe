@@ -780,6 +780,9 @@ sind nur noch Name, Anschrift und Kontakt des Anbieters: Der Dienst setzt sie be
 ein (`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`, freiwillig `LEGAL_PHONE`), damit sie nicht im öffentlichen
 Repository stehen. Solange eine Pflichtangabe fehlt, zeigen beide Seiten den Hinweis „Entwurf“ (Q-44).
 
+Seit 2026-12-12: Die Datenschutzerklärung zählt die Klassenlisten mit den Namen für den Sitzplan zu den Daten, die nur
+auf den Geräten und am Datenort der Lehrkraft liegen (FR-22, ADR-0021).
+
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
 Die Lehrkraft erfasst ihre Arbeitszeit in einem eigenen Bereich „Arbeitszeit“, am Tablet und am Mac, und sieht sie
@@ -1539,6 +1542,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-12: AK-88 bis AK-93 new — Sitzplan; Q-58 new — Hauptzweck des Sitzplans (delegierte Annahme); Lieferstufen (90, Later plus FR-22.8) und Abdeckung angepasst
 - 2026-12-12: Verworfen (FR-22): Raum als eigener Datensatz mit Verweis (hängende Verweise, ein geänderter Raum verschöbe alte Sitzpläne), freie Platzierung statt Raster („neben“ wäre nicht eindeutig), Notizfeld je Person und Begründung an Sitzregeln (Noten, Einschätzungen und Gesundheitsangaben rutschten unbemerkt hinein, Vorgabe vom 2026-12-08), Schalter „aktiv“ am Sitzplan (nach dem Abgleich zweier Geräte gäbe es zwei), automatisches Zusammenführen doppelter Personen (bei gleichen Vornamen falsch), sechster Bereich „Klassen“ (sähe nach Schülerverwaltung aus), Zufallstausch mit fester Rundenzahl und fremder Solver für den Generator
 - 2026-12-12: Lieferstufen (92) — Sitzplan (FR-22) mit OneDrive direkt (FR-3.5) und Ferien (FR-7.1, jetzt [MVP]) zusammengeführt; FR-7.1 nicht mehr unter [Later]
+- 2026-12-12: FR-19.1 changed — Datenschutzerklärung der Startseite nennt die Klassenlisten mit den Namen für den Sitzplan bei den Daten, die nur am Datenort liegen (Teilplan 21, Task 11; delegiert). FR-22.7 umgesetzt: kein Fensterfoto auch, solange der Sitzplan am Smartboard steht (Vorschaubild der Smartboard-Leiste)
 
 ## Anhang A — Abdeckung
 

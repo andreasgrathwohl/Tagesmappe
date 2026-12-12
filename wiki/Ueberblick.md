@@ -50,6 +50,16 @@ Zu jeder Klassenarbeit rechnet der Notenschlüssel aus Höchstpunktzahl und Sche
 auch mit Tendenzen, Zwischen- oder Kommanoten; er wandert mit, wenn der Vorjahresplan übernommen wird. Ein
 Notenspiegel zählt nur, wie oft jede Note vorkommt – ohne Namen, und gespeichert wird er nie.
 
+## Sitzplan
+
+Unter „Einrichten › Klassen“ legt die Lehrkraft je Klasse und Schuljahr eine Klassenliste mit Anzeigenamen wie
+„Max M.“ an und dazu Sitzpläne auf einem Raster aus Tischen. Sitzregeln (vorne, Einzelplatz, nicht nebeneinander,
+fester Platz) hält jeder erzeugte Sitzplan ein; Wünsche wie „Junge/Mädchen gemischt“ so gut wie möglich. Passen die
+Regeln nicht zum Raum, sagt die App, woran es liegt, statt still einen Plan zu liefern. In der Stunde öffnet ein Tipp
+den aktuellen Sitzplan zum Nachsehen, auch aus Sicht der Klasse; mit Einmalkauf erscheint er am Smartboard – nur mit
+Namen, nie mit Regeln. Die Namen liegen nur am Datenort der Lehrkraft; es gibt kein Notizfeld und keine Noten zu
+Personen (ADR-0021).
+
 ## Arbeitszeit
 
 Die Lehrkraft startet und stoppt ihre Arbeitszeit mit einem Tipp – Korrektur, Vorbereitung, Konferenz … –,
@@ -80,7 +90,7 @@ Verwaltungsseite; nach zwölf Monaten werden sie gelöscht. Eine Startseite erkl
 ## Für wen
 
 Lehrkräfte mit eigenem iPad, mit oder ohne Mac, mit oder ohne Microsoft 365. Nicht für Schüler,
-Eltern oder Verwaltung.
+Eltern oder Verwaltung; einzige Ausnahme sind die Anzeigenamen für den Sitzplan (ADR-0021).
 
 ## Grundsätze
 

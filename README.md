@@ -7,8 +7,8 @@ bleibt in der eigenen Ablage (iCloud Drive, OneDrive, Google Drive, …) und ist
 Stand.
 
 > **Stand:** Umsetzung. Anforderungen und Architektur sind freigegeben (`docs/PRD.md`, `docs/ARCHITECTURE.md`);
-> einundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–20 sind umgesetzt (`docs/superpowers/plans/`),
-> zuletzt Absichern und Datenformat (18, 19) und der Notenschlüssel (20): SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im
+> dreiundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–23 sind umgesetzt (`docs/superpowers/plans/`),
+> zuletzt Absichern und Datenformat (18, 19), der Notenschlüssel (20), der Sitzplan (21), OneDrive direkt (22) und der Ferien-Import (23): SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im
 > Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
 > Die Verteilung zu TestFlight läuft (`docs/release/README.md`), der erste Build 0.1.0 (11) liegt seit 2026-12-12 in TestFlight. Offen sind Prüfungen auf
 > echten Geräten, die Gestaltungsrunden und die Anbieterangaben in Impressum und Datenschutz (Q-44). Die Schulmanager-Anbindung ist abgeschaltet, bis ihre Zulässigkeit geklärt ist (ADR-0016). Unter `mockup/` liegen HTML-Mockups.
@@ -40,6 +40,10 @@ Stand.
 - **Notenschlüssel**: zu jeder Klassenarbeit aus Höchstpunktzahl und Schema (IHK, linear, Bestehensgrenze, Oberstufe,
   eigene Grenzen) die Tabelle „Note ab Punkten“ – als ganze Noten, Tendenzen, Zwischennoten oder Kommanoten, mit
   „Punkte → Note“. Ein Notenspiegel zählt nur Anzahlen ohne Namen und wird nie gespeichert.
+- **Sitzplan**: je Klasse eine Klassenliste mit Anzeigenamen und mehrere Sitzpläne auf einem Raster aus Tischen;
+  Sitzregeln (vorne, Einzelplatz, nicht nebeneinander, fester Platz) hält jeder erzeugte Sitzplan ein, Wünsche so gut
+  wie möglich. In der Stunde ein Tipp zum Nachsehen, auch aus Sicht der Klasse, und auf Wunsch am Smartboard. Kein
+  Notizfeld, keine Noten zu Personen; die Namen liegen nur am Datenort der Lehrkraft (ADR-0021).
 - **Arbeitszeit**: mit einem Tipp starten und stoppen – am iPad oder am Mac, das andere Gerät sieht und stoppt
   dieselbe Erfassung; nachtragen und korrigieren. Der Unterricht zählt automatisch aus dem Stundenplan mit. Die
   Übersicht zeigt Woche, Monat und Schuljahr: Jahreskonto mit Ferienausgleich, wofür, wann (Abende, Wochenende)
