@@ -7,12 +7,18 @@ import SwiftUI
 /// damit gruppierte Listen ihre Systemfarben behalten (HIG color, dark mode). Zeilenhintergründe
 /// bleiben Systemzellen.
 private struct ThemedBackgroundModifier: ViewModifier {
+  /// Detailspalte einer `NavigationSplitView`: Der Grund läuft unter die Glasspalte (UI-28.3).
+  let extendsUnderSidebar: Bool
   @Environment(\.themeStyle) private var style
 
   @ViewBuilder
   func body(content: Content) -> some View {
     if style.usesSystemNeutrals {
       content
+    } else if extendsUnderSidebar {
+      content
+        .scrollContentBackground(.hidden)
+        .extendedThemedBackground()
     } else {
       content
         .scrollContentBackground(.hidden)
@@ -50,8 +56,9 @@ private struct ExtendedBackgroundModifier: ViewModifier {
 
 extension View {
   /// Ohne Systemneutrale: `.scrollContentBackground(.hidden)` und `.background(themeStyle.background)`; mit: unverändert.
-  func themedBackground() -> some View {
-    modifier(ThemedBackgroundModifier())
+  /// `extendsUnderSidebar`: in einer Detailspalte läuft der Grund unter die Glasspalte (UI-28.3).
+  func themedBackground(extendsUnderSidebar: Bool = false) -> some View {
+    modifier(ThemedBackgroundModifier(extendsUnderSidebar: extendsUnderSidebar))
   }
 
   /// Liste in der Glasspalte: ohne eigenen Grund (UI-28.3).

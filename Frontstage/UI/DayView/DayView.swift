@@ -107,6 +107,8 @@ struct DayView: View {
   @State private var lastAnchor = HandOffAnchor()
   /// Verbindet die Material-Kachel mit dem Betrachter (Zoom-Übergang, UI-14).
   @Namespace private var zoomNamespace
+  /// Richtung des letzten Tageswechsels (UI-28.11).
+  @State private var pagingEdge: Edge = .trailing
 
   var body: some View {
     NavigationSplitView {
@@ -126,7 +128,8 @@ struct DayView: View {
         \.dayNavigation,
         TimeNavigation(
           previousTitle: "dayView.previous", todayTitle: "dayView.today", nextTitle: "dayView.next",
-          previous: { model.showPreviousDay() }, today: { model.showToday() }, next: { model.showNextDay() }))
+          previous: { page(.leading) { model.showPreviousDay() } }, today: { showToday() },
+          next: { page(.trailing) { model.showNextDay() } }))
     #endif
     // Zurück in der App: nach einer Cloud-Übergabe „ohne AutoSpeichern öffnen“ anbieten, Uhrzeit und Tag nachführen.
     .onChange(of: scenePhase) { _, phase in
@@ -234,17 +237,49 @@ struct DayView: View {
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     ToolbarItemGroup(placement: pagingPlacement) {
-      Button("dayView.previous", systemImage: "chevron.left") { model.showPreviousDay() }
+      Button("dayView.previous", systemImage: "chevron.left") { page(.leading) { model.showPreviousDay() } }
         .help("dayView.previous")
-      Button("dayView.today") { model.showToday() }
-      Button("dayView.next", systemImage: "chevron.right") { model.showNextDay() }
+      Button("dayView.today") { showToday() }
+      Button("dayView.next", systemImage: "chevron.right") { page(.trailing) { model.showNextDay() } }
         .help("dayView.next")
     }
     ToolbarItem { HelpButton(topic: .dayView).popoverTip(HelpButtonTip()) }
   }
 
+  /// Tageswechsel mit Richtung (UI-28.11): Der neue Tag schiebt sich von der Seite des Pfeils herein, bei
+  /// „Bewegung reduzieren“ blendet er über. Zahlen der Tagesansicht bleiben dabei unanimiert.
+  private func page(_ edge: Edge, _ change: () -> Void) {
+    pagingEdge = edge
+    withAnimation(PagingMotion.animation) { change() }
+  }
+
+  /// „Heute“ schiebt aus der Richtung, in der heute liegt.
+  private func showToday() {
+    let today = environment.today()
+    page(today < model.day ? .leading : .trailing) { model.showToday() }
+  }
+
+  /// Sprung zu einem späteren Tag, z. B. „Nächste Stunde: …“ (UI-28.10).
+  private func show(_ day: CalendarDay) {
+    page(day < model.day ? .leading : .trailing) { model.show(day) }
+  }
+
   /// Die Stunden des Tages (UI-3, UI-4); darunter nur „Material ohne Stunde“, wenn es welches gibt (UI-13).
   private var list: some View {
+    PagingContainer(page: model.day, edge: pagingEdge) {
+      lessonList
+    }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      SourceStatusBar()
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+    }
+    .overlay { compactEmptyState }
+    .navigationTitle(Text(dayTitle))
+    .toolbar { toolbar }
+  }
+
+  private var lessonList: some View {
     List(selection: $model.selection) {
       // Kein Tipp im laufenden Unterricht: er verschöbe die Liste um eine Zeile (UI-14).
       if case .rows = model.content, model.runningLessonKey == nil {
@@ -296,14 +331,6 @@ struct DayView: View {
     #endif
     // Kein eigener deckender Grund: die Spalte ist Glas des Systems (UI-28.3).
     .glassColumnBackground()
-    .safeAreaInset(edge: .top, spacing: 0) {
-      SourceStatusBar()
-        .padding(.horizontal)
-        .padding(.bottom, 8)
-    }
-    .overlay { compactEmptyState }
-    .navigationTitle(Text(dayTitle))
-    .toolbar { toolbar }
   }
 
   /// Kontextmenü einer Stundenzeile: dieselben Aktionen wie die Kapseln im Detail (UI-26). Ein Ausfall aus der
@@ -359,6 +386,18 @@ struct DayView: View {
   // MARK: Detailspalte
 
   private var detail: some View {
+    PagingContainer(page: model.day, edge: pagingEdge) {
+      detailContent
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    // Der Grund läuft unter die schwebende Glasspalte (UI-28.3).
+    .extendedThemedBackground()
+    // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
+    // und zwei Präsentationen am selben Knoten stören sich.
+    .boardPresentation($boardTarget)
+  }
+
+  private var detailContent: some View {
     Group {
       if let state = emptyState {
         emptyView(state)
@@ -378,18 +417,27 @@ struct DayView: View {
     // Überblendung beim Stundenwechsel, kurz; sie bleibt auch bei „Bewegung reduzieren“ (UI-14).
     .animation(.smooth(duration: 0.2), value: model.selection)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    // Der Grund läuft unter die schwebende Glasspalte (UI-28.3).
-    .extendedThemedBackground()
-    // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
-    // und zwei Präsentationen am selben Knoten stören sich.
-    .boardPresentation($boardTarget)
   }
 
-  /// Ruhige Aussage statt leerer Fläche (UI-13).
+  /// Ruhige Aussage statt leerer Fläche (UI-13); dazu, wie es weitergeht (UI-28.10).
   @ViewBuilder private func emptyView(_ state: DayEmptyState) -> some View {
     switch state {
     case .noLessons:
-      ContentUnavailableView("dayView.noLesson", systemImage: DayStatement.noLesson.symbolName)
+      ContentUnavailableView {
+        Label("dayView.noLesson", systemImage: DayStatement.noLesson.symbolName)
+      } actions: {
+        // „Nächste Stunde: Dienstag, 1. Stunde · 8b Englisch“ als Knopf zu diesem Tag (UI-28.10).
+        if let next = model.nextLessonAfterDay {
+          Button {
+            show(next.key.date)
+          } label: {
+            Text(
+              "dayView.empty.nextLesson \(Self.nextLessonDay(next.key.date, from: model.day)) \(next.period) \(next.key.schoolClass.normalized) \(next.key.subject.display)"
+            )
+          }
+          .buttonStyle(CapsuleActionButtonStyle())
+        }
+      }
     case .loadFailed:
       ContentUnavailableView {
         Label("dayView.loadFailed", systemImage: "exclamationmark.triangle")
@@ -405,7 +453,14 @@ struct DayView: View {
         Button("dayView.empty.noTimetable.action") { showSetup() }
       }
     case .nonTeachingDay(let title):
-      ContentUnavailableView(title, systemImage: "sun.max")
+      ContentUnavailableView {
+        Label(title, systemImage: "sun.max")
+      } description: {
+        // „Unterricht wieder ab Montag, 3. November“ (UI-28.10).
+        if let next = model.nextLessonAfterDay {
+          Text("dayView.empty.resumes \(PreparationFormat.longDate(next.key.date))")
+        }
+      }
     case .sourceFailed(let error):
       ContentUnavailableView {
         Label("dayView.empty.sourceFailed", systemImage: "calendar.badge.exclamationmark")
@@ -421,6 +476,16 @@ struct DayView: View {
     case .selectLesson:
       ContentUnavailableView("dayView.selectLesson", systemImage: "hand.tap")
     }
+  }
+
+  /// Tag der nächsten Stunde: innerhalb einer Woche nur der Wochentag („Dienstag“), sonst mit Datum
+  /// („Dienstag, 15. September“), damit nach langen Pausen kein Wochentag mehrdeutig ist.
+  private static func nextLessonDay(_ day: CalendarDay, from shown: CalendarDay) -> String {
+    let date = PreparationFormat.date(day)
+    if day.dayNumber - shown.dayNumber <= 6 {
+      return date.formatted(.dateTime.weekday(.wide))
+    }
+    return PreparationFormat.longDate(day)
   }
 
   /// Jetzt-Moment der Stunde (UI-28.1), sonst `nil`.

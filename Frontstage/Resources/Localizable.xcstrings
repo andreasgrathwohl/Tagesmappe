@@ -3143,6 +3143,16 @@
         }
       }
     },
+    "dayView.empty.resumes %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht wieder ab %@"
+          }
+        }
+      }
+    },
     "dayView.empty.noTimetable.action" : {
       "localizations" : {
         "de" : {
@@ -5223,6 +5233,16 @@
         }
       }
     },
+    "coursePlan.week.short %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche %1$lld · %2$@"
+          }
+        }
+      }
+    },
     "coursePlan.topic" : {
       "localizations" : {
         "de" : {
@@ -5413,6 +5433,26 @@
         }
       }
     },
+    "coursePlan.isoWeek.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderwoche %lld"
+          }
+        }
+      }
+    },
+    "coursePlan.isoWeek.header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KW"
+          }
+        }
+      }
+    },
     "coursePlan.schoolYear" : {
       "localizations" : {
         "de" : {
@@ -5459,6 +5499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle einen Jahresplan"
+          }
+        }
+      }
+    },
+    "coursePlan.select.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle links einen Plan oder lege mit „+“ einen neuen an."
           }
         }
       }
@@ -10133,6 +10183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Material stammt direkt aus OneDrive. Melde dich unter Einrichten › Ablage bei Microsoft an, dann ist es wieder da."
+          }
+        }
+      }
+    },
+    "dayView.empty.nextLesson %@ %lld %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Stunde: %1$@, %2$lld. Stunde · %3$@ %4$@"
           }
         }
       }
