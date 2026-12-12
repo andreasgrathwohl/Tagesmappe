@@ -258,7 +258,8 @@ struct DayView: View {
           case .lesson(let lesson):
             DayListRow(
               row: lesson, line: lesson.listLine(availability: liveAvailability),
-              isRunning: model.runningLessonKey == lesson.lesson.key
+              isRunning: model.runningLessonKey == lesson.lesson.key,
+              remainingMinutes: moment(for: lesson.lesson.key)?.remainingMinutes
             )
             .tag(lesson.lesson.key)
             .contextMenu { lessonMenu(lesson) }
@@ -365,7 +366,7 @@ struct DayView: View {
           row: row, day: model.day, openingIDs: model.openingLinkIDs,
           shownLinkID: secondScreen.shownMaterialLinkID,
           isBoardShown: secondScreen.isBoardShown && secondScreen.boardLessonKey == row.lesson.key,
-          actions: rowActions, zoomNamespace: zoomNamespace
+          actions: rowActions, zoomNamespace: zoomNamespace, moment: moment(for: row.lesson.key)
         )
         .id(row.id)
         .transition(.opacity)
@@ -418,6 +419,12 @@ struct DayView: View {
     case .selectLesson:
       ContentUnavailableView("dayView.selectLesson", systemImage: "hand.tap")
     }
+  }
+
+  /// Jetzt-Moment der Stunde (UI-28.1), sonst `nil`.
+  private func moment(for key: LessonKey) -> LessonMoment? {
+    guard let current = model.currentMoment, current.key == key else { return nil }
+    return current.moment
   }
 
   // MARK: Material

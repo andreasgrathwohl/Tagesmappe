@@ -1771,6 +1771,48 @@
         }
       }
     },
+    "dayView.now.remaining %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt · noch %lld Min."
+          }
+        }
+      }
+    },
+    "dayView.now.remaining.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "läuft jetzt, noch %lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "läuft jetzt, noch %lld Minuten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dayView.now.short %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt · %lld Min."
+          }
+        }
+      }
+    },
     "dayView.onSmartboard" : {
       "localizations" : {
         "de" : {
@@ -10131,6 +10173,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einrichten öffnen"
+          }
+        }
+      }
+    },
+    "dayView.startsIn %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beginnt in %lld Min."
           }
         }
       }

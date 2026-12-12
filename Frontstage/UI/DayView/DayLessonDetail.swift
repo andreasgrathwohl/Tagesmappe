@@ -34,6 +34,9 @@ struct DayLessonDetail: View {
   let isBoardShown: Bool
   let actions: DayRowActions
   let zoomNamespace: Namespace.ID
+  /// Jetzt-Moment dieser Stunde (UI-28.1): läuft sie, Kapsel mit Restzeit und Fortschrittslinie; ist sie die
+  /// nächste, „beginnt in“. Sonst `nil`.
+  let moment: LessonMoment?
 
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.themeStyle) private var style
@@ -42,7 +45,7 @@ struct DayLessonDetail: View {
 
   init(
     row: LessonRow, day: CalendarDay, openingIDs: Set<UUID>, shownLinkID: UUID?, isBoardShown: Bool,
-    actions: DayRowActions, zoomNamespace: Namespace.ID
+    actions: DayRowActions, zoomNamespace: Namespace.ID, moment: LessonMoment? = nil
   ) {
     self.row = row
     self.day = day
@@ -51,6 +54,7 @@ struct DayLessonDetail: View {
     self.isBoardShown = isBoardShown
     self.actions = actions
     self.zoomNamespace = zoomNamespace
+    self.moment = moment
   }
 
   var body: some View {
@@ -61,7 +65,8 @@ struct DayLessonDetail: View {
         tiles
         capsules
       }
-      .padding(DayViewLayout.detailPadding)
+      .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
+      .padding(.vertical, DayViewLayout.detailVerticalPadding)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -73,17 +78,31 @@ struct DayLessonDetail: View {
     return false
   }
 
+  /// Titel; bei der laufenden Stunde darunter die große Kapsel „Jetzt · noch 23 Min.“ und die Fortschrittslinie
+  /// (UI-28.1); dann Stunde und Uhrzeit, in der Pause mit „beginnt in 8 Min.“; dann die Aussagen.
   private var header: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: DayViewLayout.headerSpacing) {
       Text(verbatim: "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)")
         .scaledFont(.detailTitle)
         .foregroundStyle(style.text)
         .strikethrough(isCancelled)
         .accessibilityAddTraits(.isHeader)
-      periodTime
-        .monospacedDigit()
-        .scaledFont(.detailMeta)
-        .foregroundStyle(style.text)
+      if case .running(let minutes, let progress) = moment {
+        SignalCapsule(.now(remainingMinutes: minutes), size: .detail)
+        LessonProgressLine(progress: progress)
+      }
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        periodTime
+        if case .startsIn(let minutes) = moment {
+          Text(verbatim: " · ")
+          Text("dayView.startsIn \(minutes)")
+        }
+      }
+      // Zeiten und Restzeit mittel mit Tabellenziffern (UI-28.2); die Zahl wechselt ohne Animation.
+      .scaledFont(.detailMeta, weight: .medium, tabular: true)
+      .foregroundStyle(style.text)
+      .contentTransition(.identity)
+      .accessibilityElement(children: .combine)
       ForEach(statements, id: \.self) { statement in
         StatementView(statement, scale: .detailMeta)
       }
@@ -108,10 +127,11 @@ struct DayLessonDetail: View {
     if let topic = row.info.topic {
       Text(verbatim: topic)
         .scaledFont(.topic)
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(style.text)
         .accessibilityLabel(Text("dayView.info.topic \(topic)"))
     }
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: DayViewLayout.headerSpacing) {
       if let toPrepare = row.info.toPrepare {
         Text("dayView.info.toPrepare \(toPrepare)")
       }
@@ -190,5 +210,31 @@ struct DayLessonDetail: View {
     }
     // Nur mit Klassenliste (FR-22.5); zeigt nur Namen, nie Regeln (FR-22.7, Q-19).
     SeatingPlanButton(schoolClass: row.lesson.key.schoolClass, day: day, isPresented: $showsSeatingPlan)
+  }
+}
+
+/// Fortschrittslinie der laufenden Stunde (UI-28.1): 4 pt hoch, Spur in der Auswahlfarbe, Füllung in Textfarbe – nie
+/// Gelb, das auf Elfenbein nur etwa 1,4:1 erreicht. Für VoiceOver stumm; die Kapsel sagt die Restzeit.
+///
+/// Swift-Hinweis: Der `GeometryReader` im `overlay` liest die Breite der Spur; die Füllung ist ein Anteil davon.
+/// Als Overlay übernimmt er die Größe der Spur, statt wie sonst allen verfügbaren Platz zu beanspruchen.
+struct LessonProgressLine: View {
+  let progress: Double
+
+  @Environment(\.themeStyle) private var style
+
+  var body: some View {
+    Capsule()
+      .fill(style.selection)
+      .frame(height: DayViewLayout.progressHeight)
+      .overlay(alignment: .leading) {
+        GeometryReader { proxy in
+          Capsule()
+            .fill(style.text)
+            .frame(width: proxy.size.width * min(1, max(0, progress)))
+        }
+      }
+      .frame(maxWidth: .infinity)
+      .accessibilityHidden(true)
   }
 }

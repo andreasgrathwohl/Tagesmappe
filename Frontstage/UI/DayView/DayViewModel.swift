@@ -27,6 +27,12 @@ import OSLog
   private(set) var selectionState = DaySelection()
   /// Die Stunde, die gerade läuft („Jetzt“); nur am heutigen Tag und nur während einer Stunde ohne Ausfall.
   private(set) var runningLessonKey: LessonKey?
+  /// Jetzt-Moment des Tages (UI-28.1): die laufende Stunde mit Restzeit und Fortschritt, in der Pause die nächste
+  /// mit „beginnt in“. Ändert sich im Takt auf die Minute; nur am heutigen Tag.
+  private(set) var currentMoment: LessonMoment.Current?
+  /// Erste stattfindende Stunde nach dem angezeigten Tag (UI-28.10), nur für Ferientage und Tage ohne Unterricht;
+  /// sonst `nil`.
+  private(set) var nextLessonAfterDay: Lesson?
   /// Kalendertag der letzten Aktivierung der Szene – erkennt einen Tageswechsel über Nacht.
   private var lastActiveDay: CalendarDay
 
@@ -91,6 +97,7 @@ import OSLog
     let now = nowTime
     selectionState.update(lessons: lessons, now: now)
     runningLessonKey = now.flatMap { DaySelection.runningLesson(lessons: lessons, now: $0) }
+    currentMoment = now.flatMap { LessonMoment.current(lessons: lessons, now: $0) }
   }
 
   // MARK: Tageswechsel
@@ -108,7 +115,12 @@ import OSLog
   }
 
   func showToday() {
-    day = environment.today()
+    show(environment.today())
+  }
+
+  /// Springt zu einem Tag, z. B. „Nächste Stunde: …“ im leeren Zustand (UI-28.10).
+  func show(_ target: CalendarDay) {
+    day = target
     selectionState.reset()
     reload()
   }
@@ -131,7 +143,25 @@ import OSLog
     let result = Self.content(for: day, store: environment.store, storage: environment.storage)
     content = result.content
     materialsWithoutLesson = result.orphans
+    nextLessonAfterDay = Self.nextLesson(after: day, content: result.content, store: environment.store)
     updateSelection()
+  }
+
+  /// Nur wenn der Tag leer ist (Ferien, keine Stunde): einmal je Neuaufbau gerechnet, nicht bei jedem Zeichnen.
+  /// Ein Lesefehler ergibt `nil` – der leere Zustand steht dann ohne Zeile „wie es weitergeht“.
+  private static func nextLesson(
+    after day: CalendarDay, content: DayContent, store: any PreparationStore
+  ) -> Lesson? {
+    switch content {
+    case .nonTeachingDay, .noLessons:
+      guard let timetable = try? store.timetable(), !timetable.entries.isEmpty,
+        let periods = try? store.nonTeachingPeriods(), let changes = try? store.scheduleChanges()
+      else { return nil }
+      return TimetableCalculator.firstLesson(
+        after: day, timetable: timetable, nonTeachingPeriods: periods, changes: changes)
+    case .rows, .loadFailed:
+      return nil
+    }
   }
 
   /// Zeilenbau eines Tages – gemeinsam für Tagesansicht und Vorbereiten-Woche (kein doppelter Bau).
