@@ -3358,6 +3358,16 @@
         }
       }
     },
+    "setup.bellSchedule.error.outsideDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Stunden müssen zwischen 0:00 und 24:00 Uhr liegen."
+          }
+        }
+      }
+    },
     "setup.bellSchedule.error.overlaps %lld" : {
       "localizations" : {
         "de" : {
@@ -6867,7 +6877,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Zeitraster sagt Frontstage, wann welche Stunde läuft.\n\n## Wofür du es brauchst\n- Die Marke **Jetzt** in **Heute** hängt daran, welche Stunde gerade läuft.\n- Der Klassenbildschirm zeigt die Uhrzeit der Stunde.\n\n## So trägst du es ein\nÖffne **Einrichten** und dort das **Zeitraster**. Mit **Stunde hinzufügen** legst du die nächste Stunde an, mit **Letzte Stunde entfernen** nimmst du die letzte weg. Trage bei jeder Stunde **Beginn** und **Ende** ein.\n\nDas Ende muss nach dem Beginn liegen, und zwei Stunden dürfen sich nicht überschneiden. Pausen ergeben sich aus den Lücken zwischen den Stunden."
+            "value" : "Das Zeitraster sagt Frontstage, wann welche Stunde läuft.\n\n## Wofür du es brauchst\n- Die Marke **Jetzt** in **Heute** hängt daran, welche Stunde gerade läuft.\n- Der Klassenbildschirm zeigt die Uhrzeit der Stunde.\n\n## So trägst du es ein\nÖffne **Einrichten** und dort das **Zeitraster**. Mit **Stunde hinzufügen** legst du die nächste Stunde an, mit **Letzte Stunde entfernen** nimmst du die letzte weg. Trage bei jeder Stunde **Beginn** und **Ende** ein.\n\nVerschiebst du den **Beginn**, wandert das Ende mit, die Stunde bleibt gleich lang. Mit dem **Ende** machst du sie länger oder kürzer. Stößt eine Stunde dabei an ihre Nachbarin, rückt die Nachbarin so weit wie nötig weiter, die Pause dazwischen entfällt dann. Pausen ergeben sich aus den Lücken zwischen den Stunden."
           }
         }
       }

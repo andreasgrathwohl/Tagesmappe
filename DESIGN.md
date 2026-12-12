@@ -890,6 +890,39 @@ mit Kommanoten wird am iPad hochkant zu lang.
 - VoiceOver liest je Tabellenzeile einen Satz („Note 2, 32,5 bis 36,5 Punkte“), Felder mit Einheit, im Notenspiegel
   „Note 2“ mit dem Wert „5 Arbeiten“.
 
+### UI-22 — Zeitraster: Beginn verschiebt die Stunde, Ende ändert die Dauer, Nachbarn weichen aus
+
+- category: bedienverhalten
+- Constrained by: FR-1.2
+
+**Entscheidung:** Im Zeitraster (Einrichten) verschiebt ein neuer **Beginn** die ganze Stunde, die Dauer bleibt.
+Ein neues **Ende** macht die Stunde länger oder kürzer. Liegt das neue Ende nicht nach dem Beginn, verschiebt es die
+Stunde ebenfalls, wieder mit gleicher Dauer. Überschneidet sich die Stunde danach mit einer Nachbarin, rückt die
+Nachbarin so weit wie nötig, und dahinter alle weiteren, soweit sie dann ebenfalls überlappen. Eine Pause schrumpft
+dabei zuerst. Abgelehnt wird nur, was über den Tag hinausginge (vor 0:00 oder nach 24:00); dann bleibt alles, wie es
+war, mit einem Hinweis. Wunsch von Andreas (2026-12-12: „muss ich immer erst das Ende vorspulen und dann Beginn
+setzen“), die Umsetzung ist delegiert.
+
+**Kontext:** Ist-Zustand: Beginn und Ende sind zwei unabhängige Zeitwähler. Ein Beginn hinter dem Ende oder eine
+Überschneidung wurde mit einem Hinweis abgelehnt. Wer eine Stunde nach hinten legen wollte, musste deshalb erst das
+Ende verschieben und dann den Beginn, und bei der Nachbarstunde von vorn anfangen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Beginn und Dauer statt Beginn und Ende: entspricht der Logik „45 Minuten“, aber Stundenpläne und Schulen nennen
+  Uhrzeiten. Das Ende müsste man ausrechnen.
+- Weiter ablehnen, aber die Grenzen des Zeitwählers einschränken (Beginn nur bis zum Ende): Es entsteht kein
+  ungültiger Zustand, das Vorspulen bleibt aber nötig, nur ohne Hinweis.
+- Alle folgenden Stunden immer mitverschieben (Pausen bleiben gleich): passt, wenn der ganze Tag später beginnt,
+  verschiebt aber bei einer einzelnen Korrektur unerwartet den Nachmittag.
+
+**Konsequenzen mit Kosten:**
+- Eine Änderung kann mehrere Stunden auf einmal ändern. Ein Rückgängig gibt es nicht; man stellt die Zeit
+  zurück, nur die Nachbarinnen bleiben dann verschoben.
+- Die Reihenfolge folgt der Stundennummer. Eine 3. Stunde vor der 2. lässt sich so nicht mehr anlegen.
+
+**Revisit if:** Lehrkräfte verschieben oft den ganzen Tag (dann ein „ab hier alles verschieben“) oder wundern sich
+über mitgerückte Nachbarstunden.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -956,3 +989,4 @@ mit Kommanoten wird am iPad hochkant zu lang.
 - 2026-12-12: UI-21 new — Notenschlüssel als Blatt: Eingaben oben, Tabelle darunter, Notenspiegel eingeklappt und nicht gespeichert (FR-21; nach best practice, von Andreas delegiert)
 - 2026-12-12: UI-21 changed — Umsetzung festgehalten nach Abschlussprüfung und HIG-Gutachten: Tabelle mit Punktbereich statt „ab …“, Hinweis „Wird nicht gespeichert.“ als Fußzeile, „Abbrechen“ und gesperrtes Wegwischen bei ungültiger Eingabe, „Schlüssel entfernen“ am Formularende mit Rückfrage, Rechner mit eigenem Titel und „Schließen“
 - 2026-12-12: Q-57 new — Symbol der Knöpfe zum Notenschlüssel (`list.number`) offen
+- 2026-12-12: UI-22 new — Zeitraster: Beginn verschiebt die Stunde mit gleicher Dauer, Ende ändert die Dauer, überlappende Nachbarstunden rücken minimal weiter (FR-1.2; Wunsch von Andreas, Umsetzung delegiert)

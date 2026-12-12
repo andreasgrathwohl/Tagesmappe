@@ -6,6 +6,8 @@ enum BellScheduleError: Error, Equatable {
   case endNotAfterStart
   /// Die Stunde überschneidet sich mit der genannten anderen Stunde.
   case overlaps(period: Int)
+  /// Beim Verschieben müsste eine Stunde vor 0:00 beginnen oder nach 23:59 enden (UI-22).
+  case outsideDay
   /// Das Speichern im `DataStore` ist gescheitert (kommt nicht aus dem Plan; Speichern kann immer scheitern).
   case saveFailed
 }
@@ -51,6 +53,21 @@ enum BellScheduleError: Error, Equatable {
     }
     var updated = schedule
     updated.periods[period] = start...end
+    try persist(updated)
+  }
+
+  /// Beginn verschieben (UI-22): Die Stunde behält ihre Dauer, Nachbarn weichen aus. Wirft nur `.outsideDay`
+  /// oder `.saveFailed` – Zwischenstände beim Drehen am Rad sind nie ein Fehler.
+  func moveStart(period: Int, to start: TimeOfDay) throws(BellScheduleError) {
+    guard let updated = schedule.movingStart(of: period, to: start) else { throw .outsideDay }
+    guard updated != schedule else { return }
+    try persist(updated)
+  }
+
+  /// Ende verschieben (UI-22): ändert die Dauer; liegt das Ende nicht nach dem Beginn, rutscht die Stunde.
+  func moveEnd(period: Int, to end: TimeOfDay) throws(BellScheduleError) {
+    guard let updated = schedule.movingEnd(of: period, to: end) else { throw .outsideDay }
+    guard updated != schedule else { return }
     try persist(updated)
   }
 
