@@ -85,7 +85,8 @@ import Testing
   func missingConsentIsNotWritable() async throws {
     let reference = worksheet()
     let key = TestKeys.tue8bEnglish
-    for failure: any Error in [MicrosoftAccountError.interactionRequired, GraphError.httpStatus(403)] {
+    let failures: [any Error] = [MicrosoftAccountError.interactionRequired, GraphError.httpStatus(403)]
+    for failure in failures {
       drive.writeFailure = failure
       await #expect(throws: PenNoteWriteError.notWritable) {
         _ = try await sut().write(
