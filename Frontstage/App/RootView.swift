@@ -84,6 +84,11 @@ struct RootView: View {
     }
     // iPad: Leiste oder Seitenleiste nach Wahl der Lehrkraft; Mac: Seitenleiste.
     .tabViewStyle(.sidebarAdaptable)
+    #if os(iOS)
+      // UI-23: Am iPad beginnt die App mit der schmalen Leiste oben; die Seitenleiste (Breite legt iPadOS fest)
+      // klappt man bei Bedarf auf, und das iPad merkt sich die Wahl. Am Mac ohne Wirkung.
+      .defaultAdaptableTabBarPlacement(.tabBar)
+    #endif
     .environment(account)
     .environment(dataLocation)
     // Rückmeldung (FR-17): Geräteangaben aus dem aktuellen Datenort, Erscheinungsbild und Kaufstand.

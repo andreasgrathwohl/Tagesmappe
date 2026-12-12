@@ -923,6 +923,35 @@ Ende verschieben und dann den Beginn, und bei der Nachbarstunde von vorn anfange
 **Revisit if:** Lehrkräfte verschieben oft den ganzen Tag (dann ein „ab hier alles verschieben“) oder wundern sich
 über mitgerückte Nachbarstunden.
 
+### UI-23 — iPad startet mit der Leiste oben; die Seitenleiste ist aufklappbar
+
+- category: navigation
+- Constrained by: UI-2
+
+**Entscheidung:** Am iPad beginnt Frontstage mit der schmalen Leiste oben (`defaultAdaptableTabBarPlacement(.tabBar)`).
+Die Seitenleiste lässt sich über den Knopf oben links aufklappen, und das iPad merkt sich die Wahl. „Einrichten“ bleibt
+der letzte Eintrag, in der Leiste wie in der Seitenleiste. Entschieden von Andreas am 2026-12-12 (TestFlight 0.1.0 (11):
+„die Seitenleiste ist zu groß und das Einrichten kann auch unten angeheftet sein“). Am Mac ändert sich nichts.
+
+**Kontext:** Ist-Zustand: Seitenleiste von Anfang an. Ihre Breite legt iPadOS fest, und SwiftUI bietet für die
+Seitenleiste eines `TabView` keine Breiteneinstellung. In Vorbereiten und im Jahresplan stehen daneben noch eigene
+Spalten. Für die Stunde bleibt dann wenig Platz.
+
+**Verworfen, jeweils mit Vorzug:**
+- Seitenleiste behalten, nur „Einrichten“ unten anheften: entspricht dem Wunsch wörtlich. Aber ein Tab, der in der
+  Seitenleiste ausgeblendet ist, verschwindet laut Apple auch aus der Leiste oben. „Einrichten“ unten in der Seitenleiste
+  hieße also: ohne „Einrichten“ in der Leiste, oder zweimal sichtbar.
+- Eigene Seitenleiste mit fester, schmaler Breite (`NavigationSplitView`): volle Kontrolle über die Breite. Aber
+  Vorbereiten und Jahresplan haben selbst geteilte Ansichten, und ineinander geschachtelte geteilte Ansichten sind
+  nicht vorgesehen. Das wäre ein großer Umbau.
+
+**Konsequenzen mit Kosten:**
+- „Einrichten“ ist in der Seitenleiste nicht unten angeheftet, sondern steht wie bisher am Ende der Liste.
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Apple bietet eine Breite für die Seitenleiste oder ein Anheften einzelner Tabs. Oder beim
+Mac-Feinschliff, wo „Einrichten“ ohnehin in die Einstellungen (⌘,) gehört.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -990,3 +1019,4 @@ Ende verschieben und dann den Beginn, und bei der Nachbarstunde von vorn anfange
 - 2026-12-12: UI-21 changed — Umsetzung festgehalten nach Abschlussprüfung und HIG-Gutachten: Tabelle mit Punktbereich statt „ab …“, Hinweis „Wird nicht gespeichert.“ als Fußzeile, „Abbrechen“ und gesperrtes Wegwischen bei ungültiger Eingabe, „Schlüssel entfernen“ am Formularende mit Rückfrage, Rechner mit eigenem Titel und „Schließen“
 - 2026-12-12: Q-57 new — Symbol der Knöpfe zum Notenschlüssel (`list.number`) offen
 - 2026-12-12: UI-22 new — Zeitraster: Beginn verschiebt die Stunde mit gleicher Dauer, Ende ändert die Dauer, überlappende Nachbarstunden rücken minimal weiter (FR-1.2; Wunsch von Andreas, Umsetzung delegiert)
+- 2026-12-12: UI-23 new — iPad startet mit der Leiste oben, Seitenleiste aufklappbar; „Einrichten“ unten anheften verworfen (ein in der Seitenleiste ausgeblendeter Tab fehlt auch oben) (Andreas, TestFlight-Rückmeldung)
