@@ -119,6 +119,10 @@ public struct GradingKey: Hashable, Sendable {
     let effective: GradeFormat = scheme == .upperSecondary ? .whole : format
     var result: [GradeBand] = []
 
+    // Swift-Hinweis: `make`, `split` und `close` sind lokale Funktionen innerhalb von `bands()`. Sie sehen die
+    // Variablen der umgebenden Funktion (`perStep`, `result`, bei `close` auch `groupTenths` und `groupTop`)
+    // und dürfen sie ändern – `split` und `close` hängen direkt an `result` an, ohne dass es übergeben wird.
+
     /// Schrittbereich → Viertelpunkte.
     func make(_ grade: Int, _ mark: GradeMark, _ range: ClosedRange<Int>?) -> GradeBand {
       GradeBand(
@@ -174,6 +178,8 @@ public struct GradingKey: Hashable, Sendable {
         let worst = grade == 6 ? 60 : 10 * grade + 4
         var groupTenths: Int?
         var groupTop = range.upperBound
+        // Swift-Hinweis: liest `groupTenths` und `groupTop` beim Aufruf, nicht beim Anlegen – sieht also
+        // immer den aktuellen Stand der Schleife.
         func close(at bottom: Int) {
           if let t = groupTenths { result.append(make(grade, .decimal(tenths: t), bottom...groupTop)) }
         }
@@ -209,9 +215,15 @@ public struct GradingKey: Hashable, Sendable {
 
   /// nil, wenn `maxQuarterPoints`, `schemeRaw` oder `thresholdsText` fehlen, unlesbar sind oder
   /// `validate()` scheitert. `stepRaw` nil oder unbekannt → `.half`; `formatRaw` nil oder unbekannt → `.whole`.
+  ///
+  /// Swift-Hinweis: `init?` ist ein Initialisierer, der scheitern kann; `return nil` liefert dann statt eines
+  /// Schlüssels `nil`. Er ruft zuerst den normalen `init` (`self.init(...)`) und prüft danach mit
+  /// `validate()` – erst wenn der Wert vollständig gebaut ist, lässt er sich prüfen.
   public init?(
     maxQuarterPoints: Int?, schemeRaw: String?, thresholdsText: String?, stepRaw: Int?, formatRaw: String?
   ) {
+    // Swift-Hinweis: `guard let maxQuarterPoints` ist die Kurzform von `guard let maxQuarterPoints =
+    // maxQuarterPoints`: Sie packt den optionalen Parameter unter demselben Namen aus.
     guard let maxQuarterPoints, let schemeRaw, let scheme = GradingScheme(rawValue: schemeRaw),
       let thresholdsText
     else { return nil }
