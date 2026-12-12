@@ -477,6 +477,8 @@ Gemäß ADR-0003.
 | Präsentation, Dokument, Tabelle – ohne OneDrive-Anmeldung | Übergabe der Datei an die zuständige App (Öffnen am Ort, keine Kopie) |
 | Office-Datei in OneDrive, Lehrkraft bei Microsoft angemeldet | Öffnen als Cloud-Dokument über die Office-Adresse, damit AutoSpeichern greift (FR-5.1) |
 | PDF, Bild | eigene Anzeige (Area anzeige) |
+| PDF, Bild direkt aus OneDrive | eigene Anzeige aus dem Zwischenspeicher der App (ADR-0022) |
+| andere Datei direkt aus OneDrive, ohne Cloud-Dokument | OneDrive-Webadresse der Datei öffnen (OneDrive-App oder Browser), nie eine Kopie übergeben |
 
 Schlägt das Öffnen als Cloud-Dokument fehl oder dauert es zu lang, fällt die App auf die Übergabe der
 Datei zurück – das Verhalten, das OneDrive Opener am Mac dafür gefunden hat (Fenster „öffnet
@@ -487,6 +489,26 @@ ungewöhnlich lange“ mit „Lokal öffnen“).
 Für NFR-1 stößt die App für das Material der kommenden Unterrichtsstunden (heute und nächster
 Unterrichtstag) das Herunterladen über die Dateien-Schnittstelle an, sobald Netz da ist – beim Öffnen
 der App und beim Zuordnen. Die Tagesansicht zeigt je Material, ob es auf dem Gerät liegt.
+
+### Direkt aus OneDrive (ADR-0022)
+
+- **Verweis:** gewöhnlicher Materialverweis ohne neues Feld: fester Freigabename `OneDrive (direkt)`
+  (`DirectOneDrive.grantName`), Pfad ab der OneDrive-Wurzel, OneDrive-Kennung und Laufwerk. Der Name ist reserviert:
+  keine Ordnerfreigabe trägt ihn, „Auf diesem Gerät noch nicht freigegeben“ zeigt ihn nicht. Findet Graph die Datei
+  über die Kennung unter neuem Namen oder Ort, zieht die App Pfad und Anzeigenamen an allen Zuordnungen nach.
+- **Drei Wege zu einer Datei:** Freigabe, Freigabe mit OneDrive-Kennung, direkt aus OneDrive. Die Oberflächen sehen
+  nur `StorageService`; der verzweigt bei direkten Verweisen in `DirectMaterialService` (Bereithalten, Zustand,
+  Webadresse) und in `GraphPenNoteFiles` (Stiftnotizen). Entschieden wird im Kern (`DirectOneDrive`).
+- **Auswahl:** eigenes Blatt (UI-25) über Graph `children` und `search` mit `Files.Read`.
+- **Bereithalten:** PDFs und Bilder über Graph `…/content` in `Caches/DirectMaterial/<Laufwerk>_<Element>.<Endung>`
+  mit eTag; online wird der eTag vor dem Öffnen verglichen, offline gilt ein Stand mit bekannt neuerem eTag als
+  „älterer Stand“. Office-Dateien brauchen keine Kopie (Cloud-Dokument, Folien-Fassung).
+- **Stiftnotizen:** Notiz-Ordner und Notiz-PDFs des Dokuments werden je Vorgang in einen temporären Ordner gespiegelt,
+  `PenNoteFileStore` arbeitet unverändert darauf, danach lädt die App nur Unterschiede hoch bzw. löscht sie
+  (`Files.ReadWrite`). Nur Pfade nach `PenNoteFileLayout.isNotesPath`, nie das Original. Ohne Zustimmung: Ersatz in
+  den App-Daten wie bei schreibgeschützten Orten.
+- **Abmelden:** Zuordnungen bleiben; direkt gewähltes Material ist „nicht verfügbar“ (Grund `grantMissing`, Text
+  „bei Microsoft anmelden“), der Zwischenspeicher wird geleert.
 
 ### Fremdsysteme
 
@@ -862,3 +884,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-02: dienst changed — Startseite erklärt sich selbst vor dem Schultag (FR-19 changed); Anbieterangaben der Rechtsseiten aus der Umgebung über `legal.py` (FR-19.1, Q-44 changed)
 - 2026-12-02: dienst changed — DNS-Eintrag `teach.grathwohl.dev` entfernt; einzige öffentliche Adresse `frontstage.grathwohl.dev`
 - 2026-12-12: daten changed — Notenschlüssel am Leistungsnachweis: fünf optionale Felder auf oberster Ebene des `payload` (FR-21.2, ADR-0020); Zusatzfelder nach dem Versionswechsel lokal übernommen (Q-53 answered); keine Leistungsdaten zu Personen im Datenmodell (FR-21.4)
+- 2026-12-12: ablage changed — direkt aus OneDrive (ADR-0022, FR-3.5, Teilplan 22): fester Freigabename, Bereithalten im Zwischenspeicher, Stiftnotizen über Graph-Spiegel, Abmelden; Tabelle „Öffnen“ ergänzt

@@ -251,6 +251,16 @@ Google Drive und andere Anbieter bleibt die Ordnerfreigabe (ADR-0003). Auch hier
 (FR-3.4). Vom Nutzer am 2026-12-12 nach dem ersten Test: Was die Ablage will, war nicht zu verstehen; „ich will eher
 2 haben“.
 
+Präzisiert 2026-12-12 (Teilplan 22): Gewählt wird in einer eigenen Auswahl der App („Material hinzufügen › Aus
+OneDrive“): Ordner durchblättern oder im ganzen OneDrive suchen; eine Liste „zuletzt verwendet“ gibt es nicht, weil
+Microsoft sie abgekündigt hat. PDFs und Bilder der kommenden Stunden hält die App über Graph im eigenen
+Zwischenspeicher bereit, nie in der Ablage (NFR-1, FR-3.4); einen älteren Stand zeigt sie nie still. Andere Dateien
+öffnen als Cloud-Dokument (FR-5.1) oder über ihre OneDrive-Webadresse, nie als Kopie. Stiftnotizen landen wie bei
+freigegebenen Ordnern neben dem Dokument (FR-6.1); dafür braucht die App die Zustimmung zu `Files.ReadWrite`, fehlt
+sie, bleiben die Notizen in den App-Daten. Wer sich bei Microsoft abmeldet, behält alle Zuordnungen; direkt gewähltes
+Material ist bis zur nächsten Anmeldung nicht verfügbar, und der Zwischenspeicher wird geleert. Wird eine Datei in
+OneDrive umbenannt oder verschoben, findet die App sie über ihre Kennung und zeigt den neuen Namen.
+
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
 Auf dem Tablet zeigt das Produkt die Unterrichtsstunden eines Tages mit ihrem Material, mit
@@ -1118,6 +1128,15 @@ des Codes, nicht am Gerät belegt. Umgang: vergangene Tage nach dem damals gült
 Zuordnungen bei einer Planänderung ausdrücklich umschlüsseln; bis dahin bekannt und hinnehmbar, weil der Pilot im
 laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 
+### RISK-19 — Direkt gewähltes OneDrive-Material hängt an Graph und der Zustimmung
+
+Direkt gewähltes Material (FR-3.5) erreicht die App nur über Microsoft Graph. Schulmandanten können die Zustimmung zu
+`Files.ReadWrite` per Richtlinie sperren; dann bleiben Stiftnotizen nur in den App-Daten. Ohne Netz und ohne vorher
+bereitgehaltene Fassung öffnet ein PDF nicht, und iPadOS darf den Zwischenspeicher bei Platzmangel leeren. Schreiben
+zwei Geräte binnen Sekunden in dieselbe Notiz-Datei einer Stunde, kann ein Stand den anderen überschreiben (der Abgleich
+liest vor dem Schreiben neu, sperrt aber nicht). Umgang: Bereithalten beim Zuordnen und beim Öffnen der App, „älterer
+Stand“ nie still zeigen, Ersatz in den App-Daten; am Gerät mit Schulkonto prüfen (AK-101, AK-102).
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1159,6 +1178,8 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - Q-54: Entsprechen `linear` und `passMark` (FR-21.1) dem, was Andreas vom Vorbild erwartet? „linear“ heißt je nach Quelle „Note = 6 − 5 × Anteil“ oder „mit Bestehensgrenze (Knick)“; das Vorbild ließ sich ohne Browser nicht prüfen. Bis zur Antwort: beide Schemata, Vorgabe IHK.
 - Q-55: Lädt ein Gerät am Datenort iCloud nach dem Update Werte nach, die ein neueres Gerät vorher in Felder geschrieben hat, die es noch nicht kannte? Nicht belegt. Bis zur Antwort: Prüfung mit zwei Geräten vor dem ersten Release, das V2 an Geräte mit V1 verteilt.
 - Q-62: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber.
+- Q-60: Soll die OneDrive-Auswahl (FR-3.5) auch „Mit mir geteilt“ und Teams- oder SharePoint-Bibliotheken zeigen? Bis zur Antwort: nur das eigene OneDrive.
+- Q-61: Soll ein Mac mit OneDrive-Client direkt gewähltes Material aus dem lokalen OneDrive-Ordner lesen, wenn dieser freigegeben ist (offline auch ohne Bereithalten)? Bis zur Antwort: immer über Graph und den Zwischenspeicher.
 
 ## Abnahmekriterien
 
@@ -1251,6 +1272,11 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - AK-86 (FR-21.4): Aufbau: Blatt des Notenschlüssels offen. Handlung: im Notenspiegel 3 / 5 / 8 / 5 / 3 / 0 für die Noten 1 bis 6 eintragen; Blatt schließen und wieder öffnen. Ergebnis: 24 Arbeiten, Durchschnitt 3,00, Anteil der Noten 5 und 6: 12,5 Prozent; nach dem Wiederöffnen ist der Notenspiegel leer, und nirgends sind Notenzahlen gespeichert.
 - AK-87 (FR-21.3): Aufbau: Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Notenformat nacheinander auf „Kommanoten“, „Zwischennoten“ und „Tendenzen“ stellen. Ergebnis: Kommanoten: 40 Punkte 1,0; 37 Punkte 1,4; 36,5 Punkte 1,5; 32,5 Punkte 2,4; 20 Punkte 4,4; 0 Punkte 6,0. Zwischennoten: 35 bis 36,5 Punkte 1-2; 32,5 bis 34,5 Punkte 2. Tendenzen: 35,5 bis 36,5 Punkte 2+.
 - AK-105 (FR-7.1): Aufbau: Bundesland Sachsen, Jahr 2026. Handlung: gesetzliche Feiertage des Jahres ansehen (nach dem Anschluss der Berechnung an die Oberfläche). Ergebnis: Neujahr 1.1., Karfreitag 3.4., Ostermontag 6.4., 1. Mai, Himmelfahrt 14.5., Pfingstmontag 25.5., 3.10., Reformationstag 31.10., Buß- und Bettag 18.11., 25. und 26.12.; kein Fronleichnam und kein Allerheiligen. Mit Thüringen statt Sachsen: Weltkindertag 20.9. statt Buß- und Bettag. (Bis zum Anschluss prüfen dies die Tests im Kern.)
+- AK-100 (FR-3.5): Aufbau: iPad bei Microsoft angemeldet, kein Ordner freigegeben; in OneDrive liegen `Englisch/Unit 3.pptx` und `Englisch/Vokabeltest 8b.pdf`. Handlung: beide über „Material hinzufügen › Aus OneDrive“ der 2. Stunde 8b zuordnen und in der Tagesansicht öffnen. Ergebnis: Die Präsentation öffnet in der Anzeige oder in PowerPoint, das PDF in der Anzeige. Am zweiten Gerät nach der Anmeldung ebenso, ohne Ordnerfreigabe.
+- AK-101 (FR-3.5, NFR-1): Aufbau: ein direkt gewähltes PDF in der Stunde von morgen. Handlung: App mit Netz öffnen, dann Flugmodus einschalten und das PDF öffnen. Ergebnis: Es öffnet in der Anzeige. Wird die Datei geändert, während das Gerät offline ist, und war das Gerät zuvor mit dem neuen Stand verbunden, zeigt die Kachel „älterer Stand“ und nicht still den alten.
+- AK-102 (FR-3.5, FR-6.1): Handlung: auf ein direkt gewähltes PDF mit dem Stift schreiben und die Anzeige schließen. Ergebnis: Neben der Datei liegen in OneDrive `Vokabeltest 8b.frontstage-notizen/` und `Vokabeltest 8b – Notizen 8b <Datum>.pdf`; das zweite Gerät zeigt die Notizen. Ohne Zustimmung zu `Files.ReadWrite` bleiben die Notizen in der App erhalten.
+- AK-103 (FR-3.5): Handlung: in Einrichten bei Microsoft abmelden. Ergebnis: Die Rückfrage nennt das direkt gewählte Material; danach bleiben die Zuordnungen, das Material ist „nicht verfügbar“ mit Hinweis auf die Anmeldung, der Zwischenspeicher ist leer. Nach erneuter Anmeldung öffnet es wieder.
+- AK-104 (FR-3.5, FR-3.4): Handlung: `Vokabeltest 8b.pdf` in OneDrive in einen anderen Ordner verschieben und umbenennen. Ergebnis: Die Zuordnung öffnet die Datei weiter und zeigt den neuen Namen; in OneDrive ist keine Kopie entstanden.
 
 ## Changes
 
@@ -1339,6 +1365,8 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-12: FR-13 changed — TestFlight-Fassung schaltet alles ohne Kauf frei (Andreas: Sperre in TestFlight stört; Umsetzung delegiert); Verworfen: Sandbox-Kauf durch Testende (braucht Vertrag und angelegten In-App-Kauf, sonst bleibt alles gesperrt), Freischaltung per Schalter oder Code in der App (umgehbar in der App-Store-Fassung)
 - 2026-12-12: FR-3.5 new — OneDrive-Material direkt wählen, ohne Ordnerfreigabe (ADR-0022, Andreas); Lieferstufen (83), Ablauf und Abdeckung angepasst, AK folgen mit dem Teilplan
 - 2026-12-12: FR-7.1 changed, Glossar Bundesland und gesetzlicher Feiertag new, AK-105 new, Q-62 new — Feiertage werden je Bundesland berechnet (Kern, `PublicHoliday`); Quelle der Ferien offen, siehe docs/research/ferien-quellen.md
+- 2026-12-12: FR-3.5 changed — präzisiert mit Teilplan 22 (Auswahl in der App mit Ordnern und Suche, Bereithalten über Graph im Zwischenspeicher, Öffnen ohne Kopie, Stiftnotizen über Graph mit `Files.ReadWrite`, Abmelden behält Zuordnungen und leert den Zwischenspeicher; Entscheidungen delegiert); AK-100 bis AK-104 new, RISK-19 new, Q-60 und Q-61 new
+- 2026-12-12: Verworfen (FR-3.5): Liste „zuletzt verwendet“ über Graph (`/me/drive/recent` abgekündigt, liefert seit November 2026 nichts), Kopie an eine andere App übergeben (Änderungen landeten in der Kopie; stattdessen OneDrive-Webadresse), Zuordnungen beim Abmelden entfernen (unumkehrbar), Zwischenspeicher beim Abmelden behalten (Dateien eines abgemeldeten Kontos blieben lesbar), Zustimmung zum Schreiben bei jeder Notiz interaktiv erfragen (Unterbrechung im Unterricht)
 
 ## Anhang A — Abdeckung
 
@@ -1373,7 +1401,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-3.2 | AK-7 |
 | FR-3.3 | AK-8 |
 | FR-3.4 | AK-9 |
-| FR-3.5 | AK folgen mit dem Teilplan |
+| FR-3.5 | AK-100, AK-101, AK-102, AK-103, AK-104 |
 | FR-4 | AK-10 |
 | FR-5 | AK-11 |
 | FR-5.1 | AK-12 |

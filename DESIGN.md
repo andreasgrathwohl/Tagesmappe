@@ -952,6 +952,40 @@ Spalten. Für die Stunde bleibt dann wenig Platz.
 **Revisit if:** Apple bietet eine Breite für die Seitenleiste oder ein Anheften einzelner Tabs. Oder beim
 Mac-Feinschliff, wo „Einrichten“ ohnehin in die Einstellungen (⌘,) gehört.
 
+### UI-25 — OneDrive-Auswahl als Blatt: Ordner blättern, Suche oben, Quelle im Menü „Material hinzufügen“
+
+- category: navigation
+- Constrained by: ADR-0022, UI-2
+
+**Entscheidung:** Ist die Lehrkraft bei Microsoft angemeldet, wird „Material hinzufügen“ zu einem Menü mit „Aus
+OneDrive“ (oben) und „Aus Dateien“. „Aus OneDrive“ öffnet ein Blatt mit eigenem Navigationsstapel: oben das Suchfeld
+(sucht im ganzen OneDrive), darunter die Liste des Ordners, Ordner zuerst (mit Pfeil), dann Dateien mit Symbol der
+Dateiart, je alphabetisch. Ein Tipp auf einen Ordner öffnet ihn, ein Tipp auf eine Datei wählt sie und schließt das
+Blatt. Links oben „Abbrechen“. Leerer Ordner, keine Treffer, ohne Netz und „Anmeldung nötig“ zeigen je einen
+`ContentUnavailableView` mit einem Satz und, wo es einen gibt, dem Ausweg („Erneut versuchen“). Fehlt die Zustimmung
+zum Schreiben, steht unter der Liste ein Satz mit „Erlauben“ („Damit Stiftnotizen neben dem Dokument landen …“). Bei
+der Lösung (FR-6.3) öffnet das Blatt im Ordner des Blatts und zeigt nur PDFs und Bilder. Entscheidung delegiert
+(Auftrag der Hauptsitzung 2026-12-12), am Gerät bestätigen (UI-2) und mit `apple-design` prüfen.
+
+**Kontext:** Ist-Zustand: nur die Dateiauswahl des Systems (`fileImporter`), die direkt gewählte OneDrive-Dateien nicht
+liefern kann (sie kennt keine OneDrive-Kennung und verlangt eine Freigabe). Graph bietet keine Liste „zuletzt
+verwendet“ mehr (abgekündigt, seit November 2026 leer).
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigener Tab oder eigene Seite „OneDrive“: immer sichtbar. Aber Material wird immer *für eine Stunde* gewählt; ein
+  Ort ohne Stunde bräuchte einen zweiten Schritt.
+- Mehrfachauswahl mit „Hinzufügen“-Knopf: mehrere Dateien auf einmal. Aber ein Tipp mehr im häufigen Fall einer Datei.
+- Liste „zuletzt verwendet“: schnellster Weg zu aktuellen Dateien. Graph liefert sie nicht mehr.
+- Nur „Aus OneDrive“ ohne Menü, wenn angemeldet: ein Tipp weniger. Aber iCloud-Drive-Material wäre dann für
+  angemeldete Lehrkräfte nicht mehr erreichbar.
+
+**Konsequenzen mit Kosten:**
+- Ein Tipp mehr (Menü) für Lehrkräfte, die angemeldet sind und trotzdem aus Dateien wählen.
+- Das Blatt zeigt nur das eigene OneDrive (Q-60).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte wählen oft mehrere Dateien auf einmal, oder Q-60 wird mit Ja beantwortet.
+
 ---
 
 ### UI-26 — Mac-Feinschliff: Menüleiste, Tastatur, Kontextmenüs, Hilfefenster, Fenstergröße, Maus
@@ -1161,3 +1195,4 @@ trüb wirkt.
 - 2026-12-12: Q-64, Q-65 new — Zahlen des Mac-Feinschliffs und ⌘←/⌘→ in Textfeldern am Gerät prüfen
 - 2026-12-12: UI-28 new — Glas und Jetzt-Moment (Andreas wählt „Glas + Bühnen-Moment“ aus zwei Gutachten und drei Entwürfen); UI-4, UI-5, UI-6, UI-12, UI-13, UI-14 changed wie in UI-28 beschrieben; verworfen: „Bühne“, „Stundenzeiger“ (zurückgestellt), „Tafel“
 - 2026-12-12: Q-66 new — Vorschaubilder bei Spiegelung, Werte von UI-28 an Bildschirmfotos bestätigen
+- 2026-12-12: UI-25 new — OneDrive-Auswahl als Blatt mit Ordnern und Suche, Quelle im Menü „Material hinzufügen“ (FR-3.5, ADR-0022; delegiert, Teilplan 22)
