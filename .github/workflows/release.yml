@@ -182,14 +182,23 @@ jobs:
           # Werte für die App (Info.plist) über eine xcconfig-Datei statt über die Kommandozeile: xcodebuild druckt
           # Kommandozeilen-Einstellungen aus. Eingebunden über Config/LocalOverrides.xcconfig (`#include?`).
           # `//` beginnt in xcconfig einen Kommentar, daher `/$()/` (leere Variable dazwischen).
+          # Der Ersatz steht in einer Variablen: `/bin/bash` ist auf macOS Version 3.2, und dort behält ein Ersatztext in
+          # Anführungszeichen seine Backslashes (`https:\/$()\/…`). Die App fand so keinen Rückmeldedienst und bot nur
+          # „Teilen“ an (TestFlight 0.1.0 (11)).
+          SLASHES='/$()/'
           SECRETS_FILE="Config/Release.secrets.xcconfig"
           : > "$SECRETS_FILE"
           for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
             value="${!name}"
             if [ -n "$value" ]; then
-              printf '%s = %s\n' "$name" "${value//\/\//\/\$()\/}" >> "$SECRETS_FILE"
+              printf '%s = %s\n' "$name" "${value//\/\//$SLASHES}" >> "$SECRETS_FILE"
             fi
           done
+          # Kein Wert darf einen Backslash tragen, den das Ersetzen eingeschleppt hat.
+          if grep -q '\\' "$SECRETS_FILE"; then
+            echo "::error::Build-Secrets enthalten einen Backslash – das Ersetzen von // ist fehlgeschlagen."
+            exit 1
+          fi
           echo "Build-Secrets: $(grep -c . "$SECRETS_FILE" || true) Werte geschrieben (Inhalt nicht ausgegeben)."
       - name: Signierzertifikat importieren (optional)
         # Mit festem Zertifikat legt Xcode nicht bei jedem Lauf ein neues Entwicklungszertifikat an
