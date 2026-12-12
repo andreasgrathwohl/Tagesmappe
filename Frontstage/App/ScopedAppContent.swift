@@ -69,10 +69,18 @@ import SwiftUI
       isOnline: { [network] in network.isOnline },
       identify: { [weak storage] reference in await storage?.oneDriveIdentifiers(for: reference) })
     let location = dataLocation
+    var today: @MainActor () -> CalendarDay = { CalendarDay(Date(), calendar: .current) }
+    var now: @MainActor () -> Date = { Date() }
+    #if DEBUG
+      // Beispieldaten (DebugLaunch): fester Werktag und feste Uhrzeit, damit die Tagesansicht eine laufende Stunde hat.
+      if DebugLaunch.demoData {
+        today = { DebugLaunch.demoDay }
+        now = { DebugLaunch.demoNow }
+      }
+    #endif
     let environment = AppEnvironment(
-      store: store, storage: storage,
-      today: { CalendarDay(Date(), calendar: .current) },
-      dataLocation: { location.location })
+      store: store, storage: storage, today: today,
+      dataLocation: { location.location }, now: now)
     // Teilplan 06: Anzeige und Stiftnotizen neben dem Dokument (ADR-0011). Die Notiz-Dienste hängen am
     // `StorageService` dieses Satzes; die Warteliste der Umbenennungen liegt in einer Datei und geht beim Wechsel
     // des Datenorts nicht verloren.

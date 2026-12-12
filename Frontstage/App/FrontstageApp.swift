@@ -79,6 +79,10 @@ struct FrontstageApp: App {
       previous?()
       MainActor.assumeIsolated { controller?.networkDidBecomeAvailable() }
     }
+    #if DEBUG
+      // Nur mit `-FrontstageDemoData YES`: erfundene Woche in den flüchtigen Speicher (nur für Bildschirmfotos).
+      if DebugLaunch.demoData { DebugLaunch.seed(controller.store) }
+    #endif
     network.start()
     controller.start()
 

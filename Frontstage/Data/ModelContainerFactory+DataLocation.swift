@@ -23,6 +23,12 @@ extension ModelContainerFactory {
   static func makeContainer(for location: DataLocation) throws -> ModelContainer {
     let underTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     if underTest { return try makeInMemoryContainer() }
+    #if DEBUG
+      // Beispieldaten für Bildschirmfotos (DebugLaunch): flüchtig, ohne CloudKit-Spiegelung. Der unsignierte
+      // CI-Bau hat die Container-Kennung, aber keine iCloud-Berechtigung; die Spiegelung dort ist die
+      // wahrscheinlichste Ursache für den Start ohne Fenster.
+      if DebugLaunch.demoData { return try makeInMemoryContainer() }
+    #endif
     switch location {
     case .iCloud:
       guard let identifier = cloudKitContainerIdentifier() else { return try makeInMemoryContainer() }
