@@ -36,6 +36,12 @@ struct PlanWeekSheet: View {
                 editor.removeAssessment(id: assessment.id)
               }
             }
+            // Am Mac ohne Wischgeste: Kontextmenü mit derselben Aktion (UI-26).
+            .contextMenu {
+              Button("coursePlan.assessment.remove", systemImage: "trash", role: .destructive) {
+                editor.removeAssessment(id: assessment.id)
+              }
+            }
           }
           if editor.canAddAssessments {
             Button("coursePlan.assessment.add") {

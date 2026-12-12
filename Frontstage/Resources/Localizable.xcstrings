@@ -9991,6 +9991,16 @@
           }
         }
       }
+    },
+    "setup.schoolYears.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

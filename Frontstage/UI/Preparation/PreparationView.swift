@@ -189,6 +189,30 @@ struct PreparationView: View {
     .themedBackground()
   }
 
+  /// Kontextmenü einer Stundenzeile: dieselben Aktionen wie im Detail und in der Leiste (UI-26).
+  @ViewBuilder private func lessonMenu(_ lesson: LessonRow) -> some View {
+    let key = lesson.lesson.key
+    if case .cancelled = lesson.status {
+      Button("dayView.uncancel", systemImage: "arrow.uturn.backward") { setCancelled(false, key: key) }
+    } else {
+      Button("dayView.cancel", systemImage: "xmark.circle") { setCancelled(true, key: key) }
+    }
+    if !lesson.materials.isEmpty {
+      Button("lesson.passOn", systemImage: "arrow.right.circle") {
+        if model.actions.passOnAll(from: key) == nil { notice = .noNextLesson }
+        model.reload()
+      }
+    }
+    Divider()
+    Button("preparation.substitute", systemImage: "plus") { showSubstitute = true }
+  }
+
+  /// Ausfall setzen oder aufheben; ein Ausfall aus der Stundenplan-Quelle bleibt (Hinweis wie im Detail).
+  private func setCancelled(_ cancelled: Bool, key: LessonKey) {
+    if model.actions.setCancelled(cancelled, key: key) == .blockedBySource { notice = .blockedBySource }
+    model.reload()
+  }
+
   /// Ein Leistungsnachweis der Woche mit Klasse-unabhängiger Angabe: Art, Titel, Fach und Jahrgang, ggf. Tag.
   private func weekAssessmentRow(_ planned: PlannedAssessment) -> some View {
     VStack(alignment: .leading, spacing: 2) {
@@ -217,6 +241,7 @@ struct PreparationView: View {
         if case .lesson(let lesson) = row {
           LessonWeekRow(lesson: lesson)
             .tag(lesson.lesson.key)
+            .contextMenu { lessonMenu(lesson) }
             .modifier(
               MaterialDropTarget(
                 key: lesson.lesson.key, actions: model.actions,

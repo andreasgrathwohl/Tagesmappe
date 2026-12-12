@@ -233,6 +233,7 @@ struct DayView: View {
               isRunning: model.runningLessonKey == lesson.lesson.key
             )
             .tag(lesson.lesson.key)
+            .contextMenu { lessonMenu(lesson) }
             .modifier(SelectionRowBackground(isSelected: model.selection == lesson.lesson.key))
             .listRowSeparator(.hidden)
           case .noLesson(let period, let time):
@@ -273,6 +274,23 @@ struct DayView: View {
     .overlay { compactEmptyState }
     .navigationTitle(Text(dayTitle))
     .toolbar { toolbar }
+  }
+
+  /// Kontextmenü einer Stundenzeile: dieselben Aktionen wie die Kapseln im Detail (UI-26). Ein Ausfall aus der
+  /// Stundenplan-Quelle lässt sich nicht aufheben (FR-8) – dann bleibt „Ausfall“ weg.
+  @ViewBuilder private func lessonMenu(_ lesson: LessonRow) -> some View {
+    let key = lesson.lesson.key
+    switch lesson.status {
+    case .cancelled(let origin):
+      if origin == .manual {
+        Button("dayView.uncancel", systemImage: "arrow.uturn.backward") { rowActions.setCancelled(key, false) }
+      }
+    case .regular, .substitute:
+      Button("dayView.cancel", systemImage: "xmark.circle") { rowActions.setCancelled(key, true) }
+    }
+    if !lesson.materials.isEmpty {
+      Button("dayView.passOn", systemImage: "arrow.right.circle") { rowActions.passOn(key) }
+    }
   }
 
   /// Zustand der Quelle und des Tages zur Renderzeit; `nil`, solange es Zeilen gibt.

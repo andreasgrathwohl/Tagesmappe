@@ -27,6 +27,10 @@ struct LessonDetailView: View {
     /// die Liste nicht, der Knopf wirkte am iPad tot (TestFlight 0.1.0 (11)). `EditMode` gibt es nur unter iOS.
     @State private var materialEditMode: EditMode = .inactive
   #endif
+  #if os(macOS)
+    /// Gewähltes Material der Liste, Ziel von ⌫ (UI-26).
+    @State private var selectedMaterial: UUID?
+  #endif
   @State private var showCopyPicker = false
   @State private var notice: PreparationNotice?
   /// Ablauf „Lösung hinzufügen“ (FR-6.3).
@@ -121,11 +125,21 @@ struct LessonDetailView: View {
 
   private func content(_ row: LessonRow) -> some View {
     let items = materials
-    return List {
+    return materialList {
       infoSection
       materialSection(items)
       actionSection(row, hasMaterial: !items.isEmpty)
     }
+    #if os(macOS)
+      // Swift-Hinweis: Nur am Mac verfügbar: reagiert auf ⌫/⌦ und „Bearbeiten › Löschen“, solange die Liste den
+      // Fokus hat; entfernt das gewählte Material (UI-26).
+      .onDeleteCommand {
+        if let id = selectedMaterial, items.contains(where: { $0.id == id }) {
+          actions.remove(linkID: id)
+          selectedMaterial = nil
+        }
+      }
+    #endif
     .themedBackground()
     .navigationTitle(
       Text(verbatim: "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)")
@@ -149,6 +163,15 @@ struct LessonDetailView: View {
       .onChange(of: items.count > 1) { _, canReorder in
         if !canReorder { materialEditMode = .inactive }
       }
+    #endif
+  }
+
+  /// Am Mac mit Auswahl, damit ⌫ ein Material entfernen kann; am iPad bleibt die Liste ohne Auswahl wie bisher.
+  @ViewBuilder private func materialList<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    #if os(macOS)
+      List(selection: $selectedMaterial) { content() }
+    #else
+      List { content() }
     #endif
   }
 
@@ -221,6 +244,9 @@ struct LessonDetailView: View {
           .accessibilityLabel(Text("lesson.moreActions"))
         }
         .frame(minHeight: 44)
+        #if os(macOS)
+          .tag(item.id)
+        #endif
       }
       .onMove { offsets, destination in
         actions.reorder(key, fromOffsets: offsets, toOffset: destination)
