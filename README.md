@@ -77,8 +77,8 @@ Maßgeblich sind immer die Dokumente unter `docs/` und `DESIGN.md`; das Wiki ver
 - Verteilung: Tag `vX.Y.Z` pushen → `release.yml` baut, signiert und lädt iPad- und Mac-App zu TestFlight hoch;
   einmalige Einrichtung in [docs/release/README.md](docs/release/README.md).
 - Native Apple-App für iPad und Mac (ADR-0001); App-Daten wahlweise in iCloud oder in OneDrive, direkt über
-  Microsoft Graph, ein zweites Gerät koppelt per QR-Code (ADR-0012); Stiftnotizen neben dem Dokument (ADR-0011); Material über die Dateien-App, OneDrive
-  zusätzlich direkt (ADR-0003).
+  Microsoft Graph, ein zweites Gerät koppelt per QR-Code (ADR-0012); Stiftnotizen neben dem Dokument (ADR-0011); Material über die Dateien-App, mit
+  Microsoft-Anmeldung OneDrive-Material direkt über Graph, ohne Ordnerfreigabe (ADR-0003, ADR-0022).
 - Projektlokaler Claude-Code-Skill `apple-design` (Apple Human Interface Guidelines). Er ist nicht im
   Repo enthalten (Inhalt ohne Lizenz bzw. Apple-Texte); wiederherstellen mit
   `npx skills add dickwu/apple-design-skill --skill apple-design -y`.

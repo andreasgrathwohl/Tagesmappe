@@ -499,7 +499,10 @@ der App und beim Zuordnen. Die Tagesansicht zeigt je Material, ob es auf dem Ger
 - **Drei Wege zu einer Datei:** Freigabe, Freigabe mit OneDrive-Kennung, direkt aus OneDrive. Die Oberflächen sehen
   nur `StorageService`; der verzweigt bei direkten Verweisen in `DirectMaterialService` (Bereithalten, Zustand,
   Webadresse) und in `GraphPenNoteFiles` (Stiftnotizen). Entschieden wird im Kern (`DirectOneDrive`).
-- **Auswahl:** eigenes Blatt (UI-25) über Graph `children` und `search` mit `Files.Read`.
+- **Auswahl:** eigenes Blatt (UI-25, `OneDrivePickerModel`) über Graph `children` und `search` mit `Files.Read`.
+  Ordner werden über ihren Pfad ab der Wurzel angesprochen, damit Lösung (FR-6.3) und Neu verknüpfen im Ordner des
+  Blatts beginnen; die Suche liefert nur Dateien. Ob die Zustimmung zu `Files.ReadWrite` fehlt, prüft das Blatt still
+  und bietet dann „Erlauben“ an. Notizen wandern beim Neu verknüpfen nur zwischen zwei direkten Verweisen.
 - **Bereithalten:** PDFs und Bilder über Graph `…/content` in `Caches/DirectMaterial/<Laufwerk>_<Element>.<Endung>`
   mit eTag; online wird der eTag vor dem Öffnen verglichen, offline gilt ein Stand mit bekannt neuerem eTag als
   „älterer Stand“. Office-Dateien brauchen keine Kopie (Cloud-Dokument, Folien-Fassung).
