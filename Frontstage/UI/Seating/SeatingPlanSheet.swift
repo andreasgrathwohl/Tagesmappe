@@ -88,6 +88,7 @@ struct SeatingPlanSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(Unlock.self) private var unlock
   @Environment(SecondScreenState.self) private var secondScreen
+  @Environment(\.themeStyle) private var theme
 
   private var plans: [SeatingPlan] {
     _ = store.revision
@@ -174,11 +175,13 @@ struct SeatingPlanSheet: View {
 
   private var emptyStatement: some View {
     VStack(spacing: 8) {
+      // Grammatik der Tagesansicht (UI-28.2): Aussage größer und halbfett, Hinweis kleiner, beide in Textfarbe.
       Text("seating.sheet.empty \(displayClass)")
-        .font(.headline)
+        .scaledFont(.topic, weight: .semibold)
       Text("seating.sheet.emptyHint")
-        .foregroundStyle(.secondary)
+        .scaledFont(.detailMeta)
     }
+    .foregroundStyle(theme.text)
     .multilineTextAlignment(.center)
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)

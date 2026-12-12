@@ -46,7 +46,7 @@ struct StudentListView: View {
       Section {
         if students.isEmpty {
           Text("seating.students.empty")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.text)
         }
         ForEach(students) { student in
           Button {

@@ -35,6 +35,7 @@ struct ClassListView: View {
   @Bindable var model: ClassListModel
   let store: any SeatingStore
   @State private var pendingRemoval: ClassListSummary?
+  @Environment(\.themeStyle) private var theme
 
   var body: some View {
     List {
@@ -42,7 +43,7 @@ struct ClassListView: View {
         if model.current.isEmpty {
           // Ruhige Aussage statt leerer Fläche (UI-13).
           Text("seating.classes.empty")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.text)
         }
         ForEach(model.current) { summary in
           NavigationLink {
@@ -51,7 +52,9 @@ struct ClassListView: View {
             LabeledContent {
               Text("seating.classes.count \(summary.studentCount)")
             } label: {
+              // Klasse als Listentitel (mittel), Zahl der Schüler als Angabe (UI-28.2).
               Text(verbatim: summary.displayClass)
+                .scaledFont(.listTitle)
             }
           }
         }
@@ -65,16 +68,17 @@ struct ClassListView: View {
         Section {
           ForEach(model.expired) { summary in
             HStack {
-              VStack(alignment: .leading) {
+              VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: summary.displayClass)
+                  .scaledFont(.listTitle)
                 HStack(spacing: 4) {
                   Text("seating.classes.current \(Self.yearTitle(summary.classYear.startYear))")
                   Text(verbatim: "·")
                   Text("seating.classes.count \(summary.studentCount)")
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .scaledFont(.listMeta, tabular: true)
               }
+              .foregroundStyle(theme.text)
               Spacer()
               Button("seating.classes.remove", role: .destructive) { pendingRemoval = summary }
                 .buttonStyle(.borderless)

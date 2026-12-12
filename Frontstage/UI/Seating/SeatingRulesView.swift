@@ -69,7 +69,7 @@ struct SeatingRulesView: View {
       let violations = model.violations.map { model.ruleText($0) }
       let wishes = model.wishTexts
       if problems.isEmpty, violations.isEmpty, wishes.isEmpty {
-        Text("seating.editor.hints.none").foregroundStyle(.secondary)
+        Text("seating.editor.hints.none").foregroundStyle(theme.text)
       }
       ForEach(Array(problems.enumerated()), id: \.offset) { _, text in
         hint(Text(verbatim: text))
@@ -78,7 +78,7 @@ struct SeatingRulesView: View {
         hint(Text("seating.editor.violation \(text)"))
       }
       ForEach(Array(wishes.enumerated()), id: \.offset) { _, text in
-        Label { Text(verbatim: text) } icon: { Image(systemName: "info.circle").foregroundStyle(.secondary) }
+        Label { Text(verbatim: text) } icon: { Image(systemName: "info.circle").foregroundStyle(theme.text) }
       }
       if let key = model.errorKey {
         hint(Text(LocalizedStringKey(key)))
