@@ -107,7 +107,8 @@ struct ViewerView: View {
         authAnchor = auth
       }
     )
-    // Übernehmen ist dauerhaft und für jede Klasse sichtbar: einmal mit einem Satz bestätigen (UI-20).
+    // Übernehmen ist dauerhaft und für jede Klasse sichtbar: einmal bestätigen (UI-20). Die Meldung sagt jedes Mal, die
+    // Präsentation in PowerPoint zuerst zu schließen – eine offene Sitzung am Mac ist nicht erkennbar (FR-6.6, RISK-14).
     .alert(
       Text(Self.confirmTitleKey(pendingCommit)),
       isPresented: Self.isPresent($pendingCommit), presenting: pendingCommit

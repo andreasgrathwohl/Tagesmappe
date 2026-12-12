@@ -316,6 +316,11 @@ Auf Wunsch schreibt die App die Striche einer Folie oder aller Folien als PowerP
 Präsentation; danach sieht jede Klasse sie, in PowerPoint lassen sie sich verschieben oder löschen. Die App fügt nur
 Freihand hinzu, ändert sonst nichts an der Datei und überschreibt keine Änderung, die inzwischen anderswo gemacht
 wurde. Übernommene Striche verlassen die Stundennotiz. Wunsch von Andreas: „beides“ (je Stunde und dauerhaft).
+Vor dem Übernehmen sagt die Bestätigung jedes Mal, dass die Präsentation in PowerPoint am Mac und an anderen Geräten
+zuerst geschlossen sein soll, weil PowerPoint sonst womöglich eine Kopie anlegt. Erkennen kann die App eine offene
+Sitzung nicht (Prüfnotiz `docs/research/2026-12-03-praesentation-offen-am-mac.md`); sie sperrt deshalb nichts nach
+Vermutung, sondern sagt vor dem Schreiben, worauf es ankommt. Entscheidung von Andreas am 2026-12-12 (Variante „immer
+warnen“).
 
 ### FR-6.7 — Sprechernotizen nur für die Lehrkraft [MVP]
 
@@ -972,6 +977,15 @@ auf den letzten Teil des Hochladens verloren, meldet die App einen Fehler, obwoh
 erneutes Übernehmen fügt die Freihand dann ein zweites Mal ein. Beides lässt sich in PowerPoint löschen; die
 Versionsgeschichte von OneDrive bleibt das Sicherheitsnetz.
 
+Präsentation am Mac noch offen (Prüfnotiz 2026-12-03): Über Graph lässt sich eine offene PowerPoint-Sitzung nicht
+erkennen. Bei Schulkonten lehnt OneDrive den Upload laut Berichten mit 423 ab (die App ändert dann nichts); bei
+persönlichen Konten ist das unbelegt. `If-Match` schützt nur Stände, die PowerPoint schon hochgeladen hat – nicht
+Änderungen, die am Mac offline warten. Lädt die App in diesem Fall hoch, meldet PowerPoint am Mac beim Wiederverbinden
+einen Konflikt oder es entsteht eine Kopie mit dem Computernamen. Umgang: Die Bestätigung des Übernehmens sagt jedes
+Mal, die Präsentation in PowerPoint zuerst zu schließen (FR-6.6, UI-20); eine Sperre nach dem Änderungszeitpunkt wurde
+verworfen (verfehlt „seit gestern offen, nichts geändert“ und sperrt kurz nach dem Schließen). Am Gerät zu prüfen
+(AK-84): Schulkonto und persönliches Konto mit am Mac offener Präsentation; Mac offline mit ungespeicherter Änderung.
+
 ### RISK-15 — Dienstliche Daten auf privaten Geräten
 
 Stundenplan, Klassen, Leistungsnachweise, Tafel- und Kamerabilder sind dienstliche, teils personenbezogene Daten. Viele
@@ -1126,6 +1140,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - AK-81 (FR-6.5): Aufbau: wie AK-80, auf Folie 4 und 7 mit dem Stift geschrieben. Handlung: am Mac vor Folie 4 eine neue Folie einfügen und Folie 7 löschen; am Tablet erneut öffnen. Ergebnis: Die Notiz von Folie 4 steht auf derselben Folie (jetzt Position 5); die Anzeige sagt „1 Notiz gehört zu einer Folie, die es nicht mehr gibt“; nichts ist verloren.
 - AK-82 (FR-6.6): Aufbau: wie AK-80, auf Folie 2 rot geschrieben. Handlung: „Diese Folie in die Präsentation übernehmen“, bestätigen; die Datei in PowerPoint am Mac öffnen; danach die Stunde der 8a öffnen. Ergebnis: Die Striche sind in PowerPoint an derselben Stelle als Freihand, rot, auswählbar; die Datei öffnet ohne Reparaturdialog; in der Stunde der 8b sind die Striche nicht doppelt; die 8a sieht sie als Teil der Folie. War die Datei zwischendurch am Mac geändert, bleibt diese Änderung erhalten.
 - AK-83 (FR-6.7): Aufbau: Folie 2 mit Sprechernotiz „Frage nach dem Wochenende“; Zweitbildschirm verbunden. Handlung: „Notizen“ einblenden; Bildschirm trennen und spiegeln. Ergebnis: Die Notiz steht am Tablet neben der Folie, nie am Zweitbildschirm; beim Spiegeln ist sie ausgeblendet mit Warnung.
+- AK-84 (FR-6.6): Aufbau: wie AK-82, die Präsentation „Praesentation_8b.pptx“ ist zusätzlich in PowerPoint am Mac geöffnet (AutoSpeichern an); einmal mit Schulkonto, einmal mit persönlichem Konto. Handlung: „Diese Folie in die Präsentation übernehmen“ antippen und die Bestätigung lesen; bestätigen; danach am Mac weiterarbeiten. Zweiter Durchgang: Mac offline, dort Folie 3 ändern, am Tablet übernehmen, Mac wieder online. Ergebnis: Die Bestätigung sagt vor dem Schreiben, die Präsentation in PowerPoint zuerst zu schließen. Lehnt OneDrive ab, meldet die App „gesperrt“ und an der Datei ist nichts geändert. Was PowerPoint am Mac in beiden Durchgängen zeigt (Neu laden, Konfliktdialog, Kopie), steht im Prüfprotokoll und in RISK-14.
 
 ## Changes
 
@@ -1198,6 +1213,8 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-04: RISK-16 changed — Umgang umgesetzt (ADR-0020 accepted, Teilplan 19)
 - 2026-12-04: Q-53 new — Übernahme von Zusatzfeldern nach Schemawechsel (Abschlussprüfung Teilplan 19)
 - 2026-12-04: RISK-16 changed — Grenze des Kappens benannt (Gerät mit falscher Uhr selbst)
+- 2026-12-12: FR-6.6 changed, RISK-14 changed, AK-84 new — Übernehmen warnt in der Bestätigung jedes Mal, die Präsentation in PowerPoint zuerst zu schließen (Konfliktkopien bei am Mac offener Präsentation, Prüfnotiz 2026-12-03; Entscheidung von Andreas, Variante „immer warnen“); Abdeckung angepasst
+- 2026-12-12: Verworfen (FR-6.6): Übernehmen sperren, wenn die Datei in den letzten Minuten geändert wurde (verfehlt eine seit Stunden offene, unveränderte Präsentation und sperrt kurz nach dem Schließen am Mac); schärfere Warnung nur bei jungem Änderungszeitpunkt (Andreas wählte die einfache Variante); offene Sitzung über Graph erkennen (kein Endpunkt dafür, Prüfnotiz)
 
 ## Anhang A — Abdeckung
 
@@ -1240,7 +1257,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-6.3 | AK-69 |
 | FR-6.4 | AK-80 |
 | FR-6.5 | AK-81 |
-| FR-6.6 | AK-82 |
+| FR-6.6 | AK-82, AK-84 |
 | FR-6.7 | AK-83 |
 | FR-11 | AK-24 |
 | FR-11.1 | AK-25 |
