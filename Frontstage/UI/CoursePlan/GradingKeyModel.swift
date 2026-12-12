@@ -22,9 +22,9 @@ import Observation
   static let defaultPassPercent = 50
 
   /// Eingabe der Höchstpunktzahl („40“, „37,5“); unlesbar → `hasInvalidInput`.
-  var maxPointsText: String { didSet { recompute() } }
+  var maxPointsText: String = "" { didSet { recompute() } }
   /// Ein Wechsel setzt die Grenzen des Schemas: eigene Grenzen und Bestehensgrenze beginnen neu.
-  var scheme: GradingScheme {
+  var scheme: GradingScheme = .ihk {
     didSet {
       guard scheme != oldValue else { return }
       storedThresholds = nil
@@ -36,7 +36,7 @@ import Observation
     }
   }
   /// Nur bei `passMark`: Grenze der Note 4 in ganzen Prozent (1 bis 99).
-  var passPercent: Int {
+  var passPercent: Int = 50 {
     didSet {
       guard passPercent != oldValue else { return }
       storedThresholds = nil
@@ -44,10 +44,10 @@ import Observation
     }
   }
   /// Nur bei `custom`: fünf Grenzen in Prozent als Text („92“, „87,5“), Note 1 zuerst.
-  var customPercentTexts: [String] { didSet { recompute() } }
-  var step: PointStep { didSet { recompute() } }
+  var customPercentTexts: [String] = [] { didSet { recompute() } }
+  var step: PointStep = .half { didSet { recompute() } }
   /// Bei `upperSecondary` ohne Wirkung; die Ansicht blendet die Auswahl dort aus.
-  var format: GradeFormat { didSet { recompute() } }
+  var format: GradeFormat = .whole { didSet { recompute() } }
 
   /// nil, solange die Eingabe ungültig ist.
   private(set) var key: GradingKey?
