@@ -492,31 +492,94 @@
       }
     },
     "timer.title" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Timer" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer"
+          }
+        }
+      }
     },
     "timer.start" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Starten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        }
+      }
     },
     "timer.pause" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Anhalten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anhalten"
+          }
+        }
+      }
     },
     "timer.resume" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Weiter" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        }
+      }
     },
     "timer.stop" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Beenden" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        }
+      }
     },
     "timer.minutes %lld" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "%lld Minuten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Minuten"
+          }
+        }
+      }
     },
     "workMode.title" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Arbeitsform" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsform"
+          }
+        }
+      }
     },
     "workMode.none" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        }
+      }
     },
     "controls.locked" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Timer und Arbeitsform freischalten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer und Arbeitsform freischalten"
+          }
+        }
+      }
     },
     "timer.expired" : {
       "localizations" : {
@@ -9993,43 +10056,11 @@
       }
     },
     "setup.schoolYears.edit" : {
-    "oneDrivePicker.title" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearbeiten"
-            "value" : "OneDrive"
-          }
-        }
-      }
-    },
-    "oneDrivePicker.cancel" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abbrechen"
-          }
-        }
-      }
-    },
-    "oneDrivePicker.search" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In OneDrive suchen"
-          }
-        }
-      }
-    },
-    "oneDrivePicker.fromOneDrive" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus OneDrive"
           }
         }
       }
@@ -10044,42 +10075,22 @@
         }
       }
     },
-    "oneDrivePicker.empty" : {
+    "oneDrivePicker.consent.allow" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ordner ist leer"
+            "value" : "Erlauben"
           }
         }
       }
     },
-    "oneDrivePicker.empty.detail" : {
+    "dayView.directSignInRequired" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In diesem Ordner liegen keine Dateien."
-          }
-        }
-      }
-    },
-    "oneDrivePicker.empty.filtered" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In diesem Ordner liegen keine PDFs oder Bilder."
-          }
-        }
-      }
-    },
-    "oneDrivePicker.notFound" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner nicht gefunden"
+            "value" : "Dieses Material stammt direkt aus OneDrive. Melde dich unter Einrichten › Ablage bei Microsoft an, dann ist es wieder da."
           }
         }
       }
@@ -10094,82 +10105,32 @@
         }
       }
     },
-    "oneDrivePicker.offline" : {
+    "oneDrivePicker.empty.filtered" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Verbindung"
+            "value" : "In diesem Ordner liegen keine PDFs oder Bilder."
           }
         }
       }
     },
-    "oneDrivePicker.offline.detail" : {
+    "oneDrivePicker.title" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OneDrive ist nur mit Internet erreichbar."
+            "value" : "OneDrive"
           }
         }
       }
     },
-    "oneDrivePicker.retry" : {
+    "dayView.signIn" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erneut versuchen"
-          }
-        }
-      }
-    },
-    "oneDrivePicker.signIn" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anmeldung nötig"
-          }
-        }
-      }
-    },
-    "oneDrivePicker.signIn.detail" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melde dich unter Einrichten › Ablage bei Microsoft an."
-          }
-        }
-      }
-    },
-    "oneDrivePicker.failed" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OneDrive antwortet nicht"
-          }
-        }
-      }
-    },
-    "oneDrivePicker.failed.detail" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Ordner ließ sich gerade nicht laden."
-          }
-        }
-      }
-    },
-    "oneDrivePicker.consent.allow" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erlauben"
+            "value" : "Einrichten öffnen"
           }
         }
       }
@@ -10180,6 +10141,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Damit Stiftnotizen neben dem Dokument in OneDrive landen, braucht Frontstage die Erlaubnis zum Schreiben. Ohne sie bleiben die Notizen in der App."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.notFound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner nicht gefunden"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.empty.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Ordner liegen keine Dateien."
           }
         }
       }
@@ -10204,6 +10205,16 @@
         }
       }
     },
+    "oneDrivePicker.search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In OneDrive suchen"
+          }
+        }
+      }
+    },
     "setup.microsoft.signOut.bothWarning" : {
       "localizations" : {
         "de" : {
@@ -10214,22 +10225,82 @@
         }
       }
     },
-    "dayView.directSignInRequired" : {
+    "oneDrivePicker.empty" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses Material stammt direkt aus OneDrive. Melde dich unter Einrichten › Ablage bei Microsoft an, dann ist es wieder da."
+            "value" : "Ordner ist leer"
           }
         }
       }
     },
-    "dayView.signIn" : {
+    "oneDrivePicker.fromOneDrive" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einrichten öffnen"
+            "value" : "Aus OneDrive"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive antwortet nicht"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.failed.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner ließ sich gerade nicht laden."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.signIn.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich unter Einrichten › Ablage bei Microsoft an."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.offline.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive ist nur mit Internet erreichbar."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.signIn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung nötig"
           }
         }
       }
