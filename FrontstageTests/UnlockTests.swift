@@ -1,3 +1,4 @@
+import StoreKit
 import StoreKitTest
 import Testing
 
@@ -34,8 +35,37 @@ import Testing
       #expect(transaction.expirationDate == nil)
       let unlock = Unlock(listenForUpdates: false)
       await unlock.refresh()
-      #expect(unlock.isUnlocked)
+      switch await Self.entitlementState() {
+      case .verified:
+        #expect(unlock.isUnlocked)
+      case .onlyUnverified:
+        // Ab Xcode 27 darf der unsignierte Test-Host im CI-Simulator kaufen, StoreKit kann den Beleg dort aber nicht
+        // verifizieren. Gesperrt bleiben ist dann richtig (nur verifizierte Belege zählen, AK-40); das Freischalten
+        // selbst prüft der Test nur signiert (Mac, Gerät).
+        #expect(unlock.isUnlocked == false)
+        withKnownIssue("Unsignierter Test-Host: Beleg nicht verifizierbar") { #expect(unlock.isUnlocked) }
+      case .missing:
+        Issue.record("Nach dem Kauf liefert StoreKit keine Berechtigung für \(Unlock.productID).")
+      }
     }
+  }
+
+  private enum EntitlementState { case verified, onlyUnverified, missing }
+
+  /// Welche Belege meldet StoreKit gerade für das Freischalt-Produkt?
+  private static func entitlementState() async -> EntitlementState {
+    var sawUnverified = false
+    for await result in Transaction.currentEntitlements {
+      switch result {
+      case .verified(let transaction) where transaction.productID == Unlock.productID:
+        return .verified
+      case .unverified(let transaction, _) where transaction.productID == Unlock.productID:
+        sawUnverified = true
+      default:
+        continue
+      }
+    }
+    return sawUnverified ? .onlyUnverified : .missing
   }
 
   @Test("Review Focus 4: Erstattung sperrt wieder")
