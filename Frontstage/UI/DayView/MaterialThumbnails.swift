@@ -57,8 +57,10 @@ import QuickLookThumbnailing
   }
 
   /// Swift-Hinweis: Die Fassung mit Rückruf statt der `async`-Fassung, weil dann kein nicht-`Sendable`-Objekt von
-  /// Quick Look die Grenze des Hauptakteurs überquert; nur das Bild in der Hülle kommt zurück.
-  private static func generate(url: URL, size: CGSize, scale: CGFloat) async -> ImageBox? {
+  /// Quick Look die Grenze des Hauptakteurs überquert; nur das Bild in der Hülle kommt zurück. `nonisolated`, weil
+  /// Quick Look den Rückruf auf einer eigenen Warteschlange aufruft: Ein vom Hauptakteur geerbter Rückruf würde unter
+  /// Swift 6 zur Laufzeit die Isolation prüfen und abstürzen.
+  nonisolated private static func generate(url: URL, size: CGSize, scale: CGFloat) async -> ImageBox? {
     let request = QLThumbnailGenerator.Request(
       fileAt: url, size: size, scale: scale, representationTypes: .thumbnail)
     return await withCheckedContinuation { continuation in

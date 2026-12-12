@@ -298,6 +298,7 @@ private struct ZoomSource: ViewModifier {
   let id: UUID
   let namespace: Namespace.ID?
 
+  @ViewBuilder
   func body(content: Content) -> some View {
     #if os(iOS)
       if let namespace {
