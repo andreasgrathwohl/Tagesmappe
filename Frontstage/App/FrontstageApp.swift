@@ -102,6 +102,10 @@ struct FrontstageApp: App {
         )
         // Außen, nicht in `ScopedAppContent`: Zubehör und Umgebung überstehen einen Wechsel des Datenorts.
         .secondScreenEnvironment()
+        #if os(macOS)
+          // Mindestgröße (UI-26): App-Seitenleiste, Listenspalte und Detail müssen nebeneinander passen.
+          .frame(minWidth: Self.minWindowSize.width, minHeight: Self.minWindowSize.height)
+        #endif
         #if os(iOS)
           .registersSecondScreenAccessory()
         #endif
@@ -127,6 +131,10 @@ struct FrontstageApp: App {
     }
     // Ist kein Fenster offen, öffnet eine eingehende Adresse genau dieses Hauptfenster.
     .handlesExternalEvents(matching: ["*"])
+    #if os(macOS)
+      // Swift-Hinweis: `defaultSize` gilt nur für ein neues Fenster; danach zählt die zuletzt gewählte Größe.
+      .defaultSize(width: Self.defaultWindowSize.width, height: Self.defaultWindowSize.height)
+    #endif
     .onChange(of: scenePhase) { _, newPhase in
       switch newPhase {
       case .active:
@@ -175,6 +183,16 @@ struct FrontstageApp: App {
 
   /// Kennung des Hauptfensters (`openWindow(id:)`).
   static let mainWindowID = "main"
+  #if os(macOS)
+    /// Mindestgröße des Hauptfensters am Mac (UI-26): 900 × 560 pt. Breite: App-Seitenleiste (~200, Systemwert) +
+    /// Listenspalte (~260) + Detail für zwei Kacheln (2 × `DayViewLayout.tileMinWidth` 200 + Abstand 8 + Rand
+    /// 2 × `detailPadding` 16 = 440). Höhe: wie die Anzeige als Blatt (560, `DayView`), dazu passen Kopf, Kacheln
+    /// und eine Zeile Kapseln. Am Gerät zu bestätigen (UI-26, Q-64).
+    static let minWindowSize = CGSize(width: 900, height: 560)
+    /// Anfangsgröße (UI-26): 1180 × 760 pt – gut ein Drittel breiter als das Minimum, damit die Detailspalte drei
+    /// Kacheln nebeneinander zeigt, und niedrig genug für den sichtbaren Bereich eines 13-Zoll-Bildschirms.
+    static let defaultWindowSize = CGSize(width: 1180, height: 760)
+  #endif
   /// Kennung des Hilfefensters am Mac (`openWindow(id:)`).
   static let helpWindowID = "help"
 
