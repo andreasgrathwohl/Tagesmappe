@@ -34,6 +34,9 @@ Hängt vom Mandanten ab.
 - Ohne Herausgeberverifizierung können Nutzer bei neueren mandantenübergreifenden Apps oft gar nicht zustimmen.
   Verifizierung über das Microsoft AI Cloud Partner Program, kostenlos, braucht eine eigene Domain:
   <https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview>
+- Nachtrag 2026-12-12: Das Entra Admin Center zeigt auf der Branding-Seite der echten Registrierung den Hinweis
+  „End users cannot grant consent to newly registered multitenant apps without verified publishers.“ Die
+  Einschränkung oben ist damit für diese App bestätigt, nicht nur „oft“.
 - `Files.ReadWrite.AppFolder` für Arbeitskonten ist widersprüchlich dokumentiert (Graph-Seite ja,
   Berechtigungsreferenz und ältere Q&A nein).
 

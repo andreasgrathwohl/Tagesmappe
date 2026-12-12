@@ -163,9 +163,17 @@ Im [Microsoft Entra Admin Center](https://entra.microsoft.com) → *App-Registri
 3. *Übersicht* → **Anwendungs-ID (Client)** → `MSAL_CLIENT_ID` (Skript aus Schritt 4 erneut starten, nur diesen Wert
    eingeben).
 4. *API-Berechtigungen* → *Berechtigung hinzufügen* → *Microsoft Graph* → **Delegierte Berechtigungen** →
-   **`Files.Read`** (Lesen, Anmeldung) und **`Files.ReadWrite`** (Übernehmen FR-6.6, Datenablage OneDrive). Keine
-   Administratorzustimmung nötig: Jede Lehrkraft stimmt beim ersten Anmelden selbst zu. Die Liste entspricht
+   **`Files.Read`** (Lesen, Anmeldung) und **`Files.ReadWrite`** (Übernehmen FR-6.6, Datenablage OneDrive). Nicht
+   *Administratorzustimmung erteilen* drücken: Das gilt nur für das eigene Verzeichnis. Die Liste entspricht
    `MicrosoftAccount.scopes` und `dataLocationScopes`; kommt eine Berechtigung im Code dazu, hier nachtragen.
+5. *Branding und Eigenschaften* → Logo (quadratisch, höchstens 100 KB; 215 × 215 px aus `AppIcon-iOS-1024.png`
+   verkleinert), *URL der Startseite* und *URL zur Datenschutzerklärung* wie in `store-texte.md`. Logo und Namen sieht
+   die Lehrkraft im Zustimmungsdialog von Microsoft.
+
+**Wer zustimmen darf:** Persönliche Microsoft-Konten stimmen beim ersten Anmelden selbst zu. Bei **Schulkonten** meldet
+Entra auf der Branding-Seite (2026-12-12): Endbenutzer können neu registrierten mehrinstanzenfähigen Apps ohne
+verifizierten Herausgeber nicht zustimmen. Bis zur Herausgeberverifizierung (Abschnitt 9) braucht ein Schulkonto die
+Freigabe der Schul-IT (Q-34).
 
 Seit Juni 2024 lassen sich App-Registrierungen nur noch in einem Verzeichnis anlegen. Ohne eigenes Verzeichnis entsteht
 eines mit einem kostenlosen Azure-Konto; ein Firmen- oder Schulverzeichnis ist dafür ungeeignet, weil die Registrierung
@@ -306,6 +314,7 @@ TestFlight geht mit dem Stand oben. Für den **App Store** sind außerdem offen:
 | **Q-42** Adresse für Rückmeldungen | Ohne echte Adresse gibt es nur Teilen/Kopieren als Rückfall; die Datenschutzerklärung muss sie nennen. |
 | **Q-44** Impressum und Datenschutzerklärung | App Store Connect verlangt eine Datenschutz-URL. Die Texte sind seit 2026-12-02 ausformuliert; es fehlen deine Anbieterangaben: im Dockhand-Stack die Variablen `LEGAL_NAME`, `LEGAL_ADDRESS` (Zeilen mit `|` trennen), `LEGAL_EMAIL` und wahlweise `LEGAL_PHONE` setzen, Stack neu bereitstellen, beide Seiten durchlesen. Solange eine fehlt, steht dort „Entwurf“. Bereits enthalten: Bildschirmfotos einer Rückmeldung können personenbezogene Daten Dritter zeigen (Schülernamen); die App bietet Schwärzen an. |
 | Store-Eintrag | Texte und Adressen stehen seit 2026-12-12 ([store-texte.md](store-texte.md)). Es fehlen Bildschirmfotos (iPad 13", Mac), Altersfreigabe, Copyright und die Prüfnotiz für Apple. |
+| Herausgeberverifizierung (Microsoft) | Ohne sie können Lehrkräfte mit Schulkonto der App nicht selbst zustimmen (Abschnitt 5, Q-34). Voraussetzungen: Konto im Microsoft AI Cloud Partner Program (kostenlos, liefert die MPN-ID) und eine im Verzeichnis bestätigte eigene Domain als Herausgeberdomäne (bisher die `onmicrosoft.com`-Adresse). Für TestFlight mit persönlichem Konto nicht nötig. |
 | Händlerstatus (EU) | App Store Connect verlangt die Angabe nach dem Gesetz über digitale Dienste (Digital Services Act), bevor eine App in der EU verkauft wird. Wer als Händler gilt – bei einer kostenpflichtigen App eines Einzelanbieters wahrscheinlich –, dessen Adresse, Telefon und E-Mail zeigt der Store öffentlich an. Für TestFlight nicht nötig. |
 | CloudKit-Schema | Schritt 7 nach jeder Modelländerung. |
 
