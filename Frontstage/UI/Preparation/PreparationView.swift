@@ -334,6 +334,10 @@ private struct LessonWeekRow: View {
   @Environment(\.themeStyle) private var style
   @ScaledMetric(relativeTo: .body) private var minHeight = DayViewLayout.rowHeight
 
+  init(lesson: LessonRow) {
+    self.lesson = lesson
+  }
+
   private var isCancelled: Bool {
     if case .cancelled = lesson.status { return true }
     return false

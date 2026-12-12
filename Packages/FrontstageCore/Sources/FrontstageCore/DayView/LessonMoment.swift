@@ -35,6 +35,28 @@ public enum LessonMoment: Hashable, Sendable {
     return nil
   }
 
+  /// Die Stunde des Tages, die den Moment trägt, mit ihrem Moment.
+  public struct Current: Hashable, Sendable {
+    public let key: LessonKey
+    public let moment: LessonMoment
+
+    public init(key: LessonKey, moment: LessonMoment) {
+      self.key = key
+      self.moment = moment
+    }
+  }
+
+  /// Während einer Stunde die laufende; davor und in Pausen nur die nächste (nicht die übernächste), sofern sie im
+  /// Fenster beginnt; nach der letzten keine. Folgt `ClassScreenCalculator` (Ausfälle zählen nicht).
+  public static func current(lessons: [Lesson], now: TimeOfDay) -> Current? {
+    switch ClassScreenCalculator.phase(now: now, lessons: lessons) {
+    case .inLesson(let lesson), .finalMinutes(let lesson), .upcoming(let lesson):
+      return make(for: lesson, now: now).map { Current(key: lesson.key, moment: $0) }
+    case .noMoreLessons:
+      return nil
+    }
+  }
+
   /// Verstrichener Anteil der Stunde, begrenzt auf 0…1; eine Stunde ohne Dauer gilt als vorbei.
   public static func progress(of time: ClosedRange<TimeOfDay>, now: TimeOfDay) -> Double {
     let start = time.lowerBound.minutesSinceMidnight

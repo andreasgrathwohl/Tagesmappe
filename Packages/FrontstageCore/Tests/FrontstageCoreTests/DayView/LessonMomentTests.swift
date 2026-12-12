@@ -64,6 +64,39 @@ struct LessonMomentTests {
     #expect(LessonMoment.make(for: untimed, now: t(8, 50)) == nil)
   }
 
+  // MARK: Welche Stunde des Tages den Moment trägt
+
+  private let first = CoreFixtures.lesson("8b", "Englisch", period: 1, from: (7, 45), to: (8, 30))
+  private let third = CoreFixtures.lesson("7a", "Mathe", period: 3, from: (9, 40), to: (10, 25))
+  private var day: [Lesson] { [first, lesson, third] }
+
+  @Test("Während einer Stunde trägt die laufende den Moment")
+  func currentIsRunningLesson() {
+    let current = LessonMoment.current(lessons: day, now: t(8, 40))
+    #expect(current?.key == lesson.key)
+    #expect(current?.moment == .running(remainingMinutes: 40, progress: 5.0 / 45.0))
+  }
+
+  @Test("In der Pause trägt nur die nächste Stunde „beginnt in“, nicht die übernächste")
+  func currentInBreakIsNextLessonOnly() {
+    let current = LessonMoment.current(lessons: day, now: t(9, 30))
+    #expect(current == LessonMoment.Current(key: third.key, moment: .startsIn(minutes: 10)))
+  }
+
+  @Test("Ausgefallene nächste Stunde wird übersprungen")
+  func currentSkipsCancelled() {
+    let cancelled = CoreFixtures.lesson(
+      "9c", "Deutsch", period: 2, from: (8, 35), to: (9, 20), cancelled: true)
+    let current = LessonMoment.current(lessons: [first, cancelled, third], now: t(8, 32))
+    #expect(current == nil)
+    #expect(LessonMoment.current(lessons: [first, cancelled, third], now: t(9, 0))?.key == third.key)
+  }
+
+  @Test("Nach der letzten Stunde: kein Moment")
+  func currentAfterLastIsNil() {
+    #expect(LessonMoment.current(lessons: day, now: t(11, 0)) == nil)
+  }
+
   @Test("Fortschritt bleibt in 0…1")
   func progressIsClamped() {
     #expect(LessonMoment.progress(of: t(8, 35)...t(9, 20), now: t(7, 0)) == 0)
