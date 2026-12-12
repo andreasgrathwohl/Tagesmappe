@@ -483,6 +483,47 @@ struct RecordFormatTests {
     #expect(entry.payloadHash == "h1")
   }
 
+  // MARK: - Q-53: Zusatzfelder nach dem Versionswechsel übernehmen
+
+  private func assessmentWithoutKey() -> AssessmentPayload {
+    AssessmentPayload(
+      createdAt: created, coursePlanID: id(2), mondayText: "2026-11-16", dayText: "2026-11-18",
+      kindRaw: "test", title: "Arbeit 1", updatedAt: created)
+  }
+
+  @Test("Q-53: bekannte Zusatzfelder wandern in den Inhalt, unbekannte bleiben")
+  func absorbMovesKnownExtrasIntoPayload() throws {
+    let extras = Data(
+      #"{"colorHint":"petrol","gradingMaxQuarterPoints":160,"gradingSchemeRaw":"ihk","gradingThresholdsText":"9200;8100;6700;5000;3000"}"#
+        .utf8)
+    let result = try DataFolderCoding.absorbExtras(into: .assessment(assessmentWithoutKey()), extras: extras)
+    guard case .assessment(let back) = result.payload else { Issue.record("falsches Modell"); return }
+    #expect(back.gradingMaxQuarterPoints == 160)
+    #expect(back.gradingKey != nil)
+    #expect(back.title == "Arbeit 1")
+    #expect(result.remaining == Data(#"{"colorHint":"petrol"}"#.utf8))
+  }
+
+  @Test("Q-53: lokaler Wert gewinnt gegen gleichnamiges Zusatzfeld")
+  func absorbKeepsLocalValue() throws {
+    var payload = assessmentWithoutKey()
+    payload.gradingMaxQuarterPoints = 80
+    let result = try DataFolderCoding.absorbExtras(
+      into: .assessment(payload), extras: Data(#"{"gradingMaxQuarterPoints":160}"#.utf8))
+    guard case .assessment(let back) = result.payload else { Issue.record("falsches Modell"); return }
+    #expect(back.gradingMaxQuarterPoints == 80)
+    #expect(result.remaining == nil)
+  }
+
+  @Test("Q-53: ohne bekannte Schlüssel ändert sich nichts")
+  func absorbWithoutKnownKeysIsIdentity() throws {
+    let payload = RecordPayload.assessment(assessmentWithoutKey())
+    let extras = Data(#"{"colorHint":"petrol"}"#.utf8)
+    let result = try DataFolderCoding.absorbExtras(into: payload, extras: extras)
+    #expect(result.payload == payload)
+    #expect(result.remaining == extras)
+  }
+
   @Test("ADR-0020: Löschmarke verwirft Zusatzfelder im Buch und beim Schreiben")
   func tombstoneDropsExtras() throws {
     let extras = Data(#"{"colorHint":"petrol"}"#.utf8)

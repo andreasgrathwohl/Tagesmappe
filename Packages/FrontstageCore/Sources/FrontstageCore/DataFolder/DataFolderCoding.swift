@@ -80,6 +80,25 @@ public enum DataFolderCoding {
     return try encoder.encode(unknown)
   }
 
+  /// Übernimmt gemerkte Zusatzfelder, die diese Version inzwischen kennt, in den Inhalt (Q-53, ADR-0020).
+  /// Weg über das Vorhandene: Hülle aus `payload` und `extras` bauen, schreiben, wieder lesen. Damit gilt dieselbe
+  /// Regel wie beim Schreiben – bekannte Felder mit Wert gewinnen, ein lokaler Wert wird also nie überschrieben.
+  /// `remaining`: was weiter unbekannt bleibt (`nil` = nichts). Wirft, wenn ein Zusatzfeld unter einem jetzt
+  /// bekannten Schlüssel einen unpassenden Typ trägt – dieselbe Datei wäre dann auch nicht lesbar.
+  public static func absorbExtras(
+    into payload: RecordPayload, extras: Data
+  ) throws -> (payload: RecordPayload, remaining: Data?) {
+    // Kennung, Zeit und Gerät sind nur Füllwerte der Hülle; verwendet wird allein der Inhalt.
+    let envelope = RecordEnvelope(
+      id: absorbEnvelopeID, model: payload.model, updatedAt: Date(timeIntervalSince1970: 0), deviceID: "",
+      deleted: false, payload: payload, extraPayloadFields: extras)
+    let read = try decode(try encode(envelope))
+    guard let merged = read.payload else { throw DataFolderCodingError.payloadMissing }
+    return (merged, read.extraPayloadFields)
+  }
+
+  private static let absorbEnvelopeID = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+
   /// `library.json`: gleiches Format wie die Datensätze (sortiert, eingerückt, ISO 8601 UTC mit Millisekunden).
   public static func encodeMarker(_ marker: LibraryMarker) throws -> Data {
     try encoder.encode(marker)
