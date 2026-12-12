@@ -144,7 +144,7 @@ Herkunft: Andreas, 2026-11-13 — die Zielgruppe ist breiter als Lehrkräfte mit
 4. Material öffnen und präsentieren, darin schreiben und zeichnen
 5. Änderungen am Material landen sofort in der Ablage
 6. Vorplanen (vor Schuljahresbeginn und nebenher): je Fach und Jahrgang das Schuljahr in Wochen planen;
-   das Wochenthema und die Leistungsnachweise erscheinen in 2 und 3
+   das Wochenthema und die Leistungsnachweise erscheinen in 2 und 3; ein Leistungsnachweis kann einen Notenschlüssel tragen (FR-21)
 7. Nebenher: Arbeitszeit erfassen (Start/Stopp oder nachtragen); der Unterricht zählt aus dem Stundenplan mit,
    die Auswertung zeigt Woche, Monat und Schuljahr
 
@@ -1312,6 +1312,7 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-12: Out of Scope changed — Speichern von Noten oder Leistungen einzelner Schülerinnen und Schüler ausgeschlossen (Andreas, 2026-12-08)
 - 2026-12-12: Q-53 answered — Zusatzfelder werden beim ersten Abgleich nach dem Versionswechsel lokal übernommen, lokale Werte gewinnen (Teilplan 20, Task 4)
 - 2026-12-12: Q-54, Q-55 new — Schemata `linear` und `passMark` gegen das Vorbild; Nachladen von Feldern über iCloud nach dem Update
+- 2026-12-12: FR-21.2 Abdeckung ergänzt (Tests statt AK); Ablauf Schritt 6 nennt den Notenschlüssel
 - 2026-12-12: AK-85 bis AK-87 new — Schlüssel, Notenspiegel, Notenformat; Lieferstufen (82) und Abdeckung angepasst (AK-84 war bereits für FR-6.6 vergeben)
 - 2026-12-12: Verworfen (FR-21): `Decimal` in Kern und Datenformat (Gleitkomma im JSON, Foundation unter Windows weicht ab; stattdessen Viertelpunkte und Hundertstel Prozent als ganze Zahlen), eigenes Feld für die Bestehensgrenze (sie ist die vierte Grenze), eigener Datensatz „Notenschlüssel“ mit Verweis (zusätzliche Abgleichslogik ohne Nutzen), verschachtelter Typ für den Schlüssel (ADR-0020), eine einzige Formel Note = 6 − 5 × Anteil für alle Kommanoten (widerspräche den Grenzen von IHK und Bestehensgrenze)
 
@@ -1412,6 +1413,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-20.9 | AK-79 |
 | FR-21 | AK-85 |
 | FR-21.1 | AK-85 |
+| FR-21.2 | kein AK; Tests `copierCarriesGradingKey`, `mergerTransfersGradingKey` (Kern), `mergeTransfersGradingKey`, `saveAssessmentKeepsGradingKey` (App, CI) |
 | FR-21.3 | AK-87 |
 | FR-21.4 | AK-86 |
 | FR-7 | AK-14 |
