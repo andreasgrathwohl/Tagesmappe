@@ -490,7 +490,7 @@ private actor HookedRemote: RemoteDataFolder {
     let key = try #require(GradingKey.standard(maxQuarterPoints: 160))
     let stored = try #require(try mac.store.coursePlan(id: planID)?.assessments.first)
     #expect(stored.gradingKey == key)
-    #expect(mac.ledger.ledger?.schemaVersion == 2)
+    #expect(mac.ledger.ledger?.schemaVersion == FrontstageSchema.currentVersionNumber)
     #expect(mac.ledger.ledger?.entries[ka.id]?.extraPayloadFields == nil)
     // Übernommen ist der zuletzt gelesene Dateistand: nichts davon gilt als lokale Änderung.
     #expect(await remote.uploadCount == uploads)

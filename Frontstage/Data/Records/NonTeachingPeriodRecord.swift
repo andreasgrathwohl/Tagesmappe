@@ -9,6 +9,9 @@ final class NonTeachingPeriodRecord {
   var fromText: String = ""
   var toText: String = ""
   var title: String = ""
+  /// Herkunft (FR-7.1), seit Schemaversion 3: `nil` = von Hand, `"imported"` = aus dem Ferienkalender übernommen.
+  /// Gleicher Name wie in `NonTeachingPeriodPayload`; lesen und schreiben über `makePeriod()`/`apply(_:)`.
+  var originRaw: String?
 
   init(fromText: String = "", toText: String = "", title: String = "") {
     self.fromText = fromText

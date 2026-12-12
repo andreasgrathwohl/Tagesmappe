@@ -262,6 +262,34 @@ import Testing
     #expect(try hashes(RecordCodec.exportAll(from: target)) == hashes(exported))
   }
 
+  @Test("FR-7.1: Herkunft des Zeitraums kommt zurück; von Hand eingetragene tragen kein Feld")
+  func nonTeachingPeriodOriginRoundTrips() throws {
+    let source = try makeContext()
+    let day = CalendarDay(year: 2026, month: 10, day: 12)
+    let imported = NonTeachingPeriodRecord()
+    imported.apply(NonTeachingPeriod(from: day, to: day.adding(days: 11), title: "Herbstferien", origin: .imported))
+    let manual = NonTeachingPeriodRecord()
+    manual.apply(NonTeachingPeriod(from: day.adding(days: 50), to: day.adding(days: 50), title: "Studientag"))
+    source.insert(imported)
+    source.insert(manual)
+    try source.save()
+
+    let exported = try RecordCodec.exportAll(from: source)
+    let payloads = exported.compactMap { item -> NonTeachingPeriodPayload? in
+      if case .nonTeachingPeriod(let value) = item.payload { return value }
+      return nil
+    }
+    #expect(Set(payloads.map(\.originRaw)) == [nil, "imported"])
+
+    let target = try makeContext()
+    try copy(exported, into: target)
+    try target.save()
+    let copied = try target.fetch(FetchDescriptor<NonTeachingPeriodRecord>()).compactMap { $0.makePeriod() }
+    #expect(copied.first { $0.title == "Herbstferien" }?.origin == .imported)
+    #expect(copied.first { $0.title == "Studientag" }?.origin == .manual)
+    #expect(try hashes(RecordCodec.exportAll(from: target)) == hashes(exported))
+  }
+
   @Test("Löschen eines Jahresplans nimmt Planwochen und Leistungsnachweise mit")
   func deletingCoursePlanCascades() throws {
     let context = try makeContext()

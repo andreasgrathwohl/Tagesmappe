@@ -8,9 +8,9 @@ import SwiftData
 /// auf und beschreibt, wie SwiftData beim Öffnen eines älteren Speichers auf die neue Version hebt.
 /// Ohne Plan gilt jede Änderung am Modell als unversioniert.
 ///
-/// Stand: Version 2 (Notenschlüssel am Leistungsnachweis, FR-21.2). Version 1 ist eingefroren
-/// (`FrontstageSchemaV1.swift`): alle 15 Modelltypen als verschachtelte Kopien. Ob unveränderte Typen in V1 und
-/// V2 dieselbe Klasse sein dürfen, ließ sich nicht belegen (Context7: /websites/developer_apple_swiftdata,
+/// Stand: Version 3 (Herkunft am unterrichtsfreien Zeitraum, FR-7.1). Version 1 und 2 sind eingefroren
+/// (`FrontstageSchemaV1.swift`, `FrontstageSchemaV2.swift`): alle 15 Modelltypen als verschachtelte Kopien.
+/// Ob unveränderte Typen in zwei Versionen dieselbe Klasse sein dürfen, ließ sich nicht belegen (Context7: /websites/developer_apple_swiftdata,
 /// /vanab/swiftdata-agent-skill — kein eindeutiger Beleg; sicherer Weg gewählt).
 ///
 /// So kommt eine weitere Version N + 1 dazu:
@@ -53,20 +53,41 @@ enum FrontstageSchemaV1: VersionedSchema {
 enum FrontstageSchemaV2: VersionedSchema {
   static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
 
+  /// Die eingefrorenen Kopien aus `FrontstageSchemaV2.swift`, nicht die Typen der App.
+  static var models: [any PersistentModel.Type] {
+    [
+      Self.TimetableRecord.self, Self.TimetableEntryRecord.self, Self.NonTeachingPeriodRecord.self,
+      Self.ScheduleChangeRecord.self, Self.MaterialLinkRecord.self, Self.PenNoteRecord.self,
+      Self.LessonInfoRecord.self, Self.BoardPageRecord.self, Self.SchoolYearRecord.self,
+      Self.CoursePlanRecord.self, Self.PlanWeekRecord.self, Self.AssessmentRecord.self,
+      Self.ThemeRecord.self, Self.WorkTimeEntryRecord.self, Self.WorkTimeSettingsRecord.self,
+    ]
+  }
+}
+
+/// Version 3: `NonTeachingPeriodRecord` trägt die Herkunft `originRaw` (FR-7.1, ADR-0023).
+enum FrontstageSchemaV3: VersionedSchema {
+  static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+
   static var models: [any PersistentModel.Type] { ModelContainerFactory.modelTypes }
 }
 
-/// Migrationsplan der App: V1 → V2 leichtgewichtig (nur neue optionale Felder).
+/// Migrationsplan der App: V1 → V2 → V3, jede Stufe leichtgewichtig (nur neue optionale Felder).
 enum FrontstageMigrationPlan: SchemaMigrationPlan {
-  static var schemas: [any VersionedSchema.Type] { [FrontstageSchemaV1.self, FrontstageSchemaV2.self] }
+  static var schemas: [any VersionedSchema.Type] {
+    [FrontstageSchemaV1.self, FrontstageSchemaV2.self, FrontstageSchemaV3.self]
+  }
 
   static var stages: [MigrationStage] {
-    [.lightweight(fromVersion: FrontstageSchemaV1.self, toVersion: FrontstageSchemaV2.self)]
+    [
+      .lightweight(fromVersion: FrontstageSchemaV1.self, toVersion: FrontstageSchemaV2.self),
+      .lightweight(fromVersion: FrontstageSchemaV2.self, toVersion: FrontstageSchemaV3.self),
+    ]
   }
 }
 
 /// Aktuelle Schemaversion als Zahl für das Buch des Datenordners (`SyncLedger.schemaVersion`, Q-53).
 enum FrontstageSchema {
   /// Bei jeder neuen Version erhöhen (Schritt 4 oben).
-  static let currentVersionNumber = 2
+  static let currentVersionNumber = 3
 }

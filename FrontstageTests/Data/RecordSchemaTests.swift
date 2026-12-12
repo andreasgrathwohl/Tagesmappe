@@ -1,4 +1,5 @@
 import Foundation
+import FrontstageCore
 import SwiftData
 import Testing
 
@@ -80,11 +81,11 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<TimetableEntryRecord>()) == 0)
   }
 
-  @Test("Container öffnet mit Versionsplan, der Plan kennt zwei Versionen")
+  @Test("Container öffnet mit Versionsplan, der Plan kennt drei Versionen")
   func containerOpensWithMigrationPlan() throws {
     _ = try ModelContainerFactory.makeInMemoryContainer()
-    #expect(FrontstageMigrationPlan.schemas.count == 2)
-    #expect(FrontstageMigrationPlan.stages.count == 1)
+    #expect(FrontstageMigrationPlan.schemas.count == 3)
+    #expect(FrontstageMigrationPlan.stages.count == 2)
   }
 
   @Test("Bestehender Speicher ohne Version öffnet mit dem Versionsplan und behält seine Daten")
@@ -113,14 +114,18 @@ private final class BundleToken {}
 
   @Test("Das aktuelle versionierte Schema nennt alle Modelle der Fabrik")
   func versionedSchemaListsAllModels() {
-    let versioned = Set(FrontstageSchemaV2.models.map { ObjectIdentifier($0) })
+    let versioned = Set(FrontstageSchemaV3.models.map { ObjectIdentifier($0) })
     let all = Set(ModelContainerFactory.modelTypes.map { ObjectIdentifier($0) })
     #expect(versioned == all)
     #expect(!versioned.isEmpty)
-    // V1 nennt eingefrorene Kopien: gleich viele Typen, aber keinen Typ der App.
+    // V1 und V2 nennen eingefrorene Kopien: gleich viele Typen, aber keinen Typ der App und keinen der anderen Version.
     let frozen = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
     #expect(frozen.count == all.count)
     #expect(frozen.isDisjoint(with: all))
+    let frozen2 = Set(FrontstageSchemaV2.models.map { ObjectIdentifier($0) })
+    #expect(frozen2.count == all.count)
+    #expect(frozen2.isDisjoint(with: all))
+    #expect(frozen2.isDisjoint(with: frozen))
   }
 
   @Test("Speicher der Version 1 wird auf Version 2 gehoben und behält den Leistungsnachweis")
@@ -150,6 +155,43 @@ private final class BundleToken {}
     #expect(assessments.count == 1)
     #expect(assessments.first?.title == "KA 1")
     #expect(assessments.first?.gradingSchemeRaw == nil)
+  }
+
+  @Test("Speicher der Version 2 wird auf Version 3 gehoben; vorhandene Zeiträume gelten als von Hand eingetragen")
+  func storeOfVersion2MigratesToVersion3() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "frontstage-schema-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "v2.store", directoryHint: .notDirectory)
+
+    // Speicher in Version 2 anlegen; der Container wird am Ende des Bereichs freigegeben.
+    do {
+      let schema = Schema(versionedSchema: FrontstageSchemaV2.self)
+      let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+      let old = try ModelContainer(for: schema, configurations: [configuration])
+      let context = ModelContext(old)
+      let period = FrontstageSchemaV2.NonTeachingPeriodRecord()
+      period.fromText = "2026-10-12"
+      period.toText = "2026-10-23"
+      period.title = "Herbstferien"
+      context.insert(period)
+      let assessment = FrontstageSchemaV2.AssessmentRecord()
+      assessment.title = "KA 1"
+      assessment.gradingSchemeRaw = "ihk"
+      context.insert(assessment)
+      try context.save()
+    }
+
+    let reopened = try ModelContainerFactory.makeOneDriveContainer(url: url)
+    let context = ModelContext(reopened)
+    let periods = try context.fetch(FetchDescriptor<NonTeachingPeriodRecord>())
+    #expect(periods.count == 1)
+    #expect(periods.first?.originRaw == nil)
+    #expect(periods.first?.makePeriod()?.origin == .manual)
+    #expect(periods.first?.makePeriod()?.title == "Herbstferien")
+    let assessments = try context.fetch(FetchDescriptor<AssessmentRecord>())
+    #expect(assessments.first?.gradingSchemeRaw == "ihk")
   }
 
   @Test("Datenschutz: Der Leistungsnachweis speichert nur Eckdaten und den Notenschlüssel, keine Ergebnisse")

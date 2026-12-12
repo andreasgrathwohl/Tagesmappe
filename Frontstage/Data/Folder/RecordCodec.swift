@@ -142,7 +142,8 @@ enum RecordCodecError: Error, Equatable {
 
   private static func export(_ record: NonTeachingPeriodRecord) -> ExportedRecord {
     let payload = NonTeachingPeriodPayload(
-      createdAt: record.createdAt, fromText: record.fromText, toText: record.toText, title: record.title)
+      createdAt: record.createdAt, fromText: record.fromText, toText: record.toText, title: record.title,
+      originRaw: record.originRaw)
     return ExportedRecord(id: record.id, payload: .nonTeachingPeriod(payload), attachmentData: [:])
   }
 
@@ -300,6 +301,7 @@ enum RecordCodecError: Error, Equatable {
       record.fromText = value.fromText
       record.toText = value.toText
       record.title = value.title
+      record.originRaw = value.originRaw
 
     case .scheduleChange(let value):
       let record = try existing(ScheduleChangeRecord.self, #Predicate<ScheduleChangeRecord> { $0.id == id }, in: context)
