@@ -18,6 +18,16 @@ struct StudentListView: View {
     return model.students(of: summary.classYear)
   }
 
+  private var plans: [SeatingPlan] {
+    _ = store.revision  // nach jeder Änderung neu lesen
+    return (try? store.seatingPlans(of: summary.classYear)) ?? []
+  }
+
+  private var currentPlanID: UUID? {
+    _ = store.revision
+    return (try? store.currentSeatingPlan(of: summary.classYear))?.id
+  }
+
   var body: some View {
     List {
       Section {
@@ -44,6 +54,40 @@ struct StudentListView: View {
         if let key = model.errorKey {
           Text(LocalizedStringKey(key)).foregroundStyle(.red)
         }
+      }
+
+      Section {
+        ForEach(plans) { plan in
+          NavigationLink {
+            SeatingEditorScreen(store: store, classYear: summary.classYear, planID: plan.id)
+          } label: {
+            LabeledContent {
+              if plan.id == currentPlanID {
+                Text("seating.plans.current")
+              }
+            } label: {
+              Text(verbatim: plan.name)
+              if let room = plan.roomName {
+                Text(verbatim: room)
+              }
+            }
+          }
+          .swipeActions {
+            Button("seating.plans.remove", role: .destructive) {
+              try? store.removeSeatingPlan(id: plan.id)
+            }
+          }
+        }
+        NavigationLink {
+          SeatingEditorScreen(store: store, classYear: summary.classYear, planID: nil)
+        } label: {
+          Label("seating.plans.new", systemImage: "plus")
+        }
+        .disabled(students.isEmpty)
+      } header: {
+        Text("seating.plans.title")
+      } footer: {
+        Text("seating.plans.footer")
       }
     }
     .themedBackground()

@@ -122,7 +122,7 @@ public struct SeatingLayout: Hashable, Sendable {
     return copy
   }
 
-  /// Um 180 Grad gedreht: die Sicht der Klasse (vorne ist dann unten).
+  /// Um 180 Grad gedreht: die Sicht der Klasse (vorne und hinten, links und rechts getauscht; UI-24.1).
   public func rotated() -> SeatingLayout {
     var copy = self
     copy.cells = cells.reversed().map { $0.reversed() }

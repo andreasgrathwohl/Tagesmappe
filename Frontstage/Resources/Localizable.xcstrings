@@ -11306,6 +11306,660 @@
           }
         }
       }
+    },
+    "seating.rule.alternateGender" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Junge/Mädchen gemischt"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.preferFront" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möglichst vorne"
+          }
+        }
+      }
+    },
+    "seating.editor.mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsweise"
+          }
+        }
+      }
+    },
+    "seating.editor.person" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person"
+          }
+        }
+      }
+    },
+    "seating.problem.front %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sollen nach vorne, vorne sind %2$lld Plätze."
+          }
+        }
+      }
+    },
+    "seating.editor.hints" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise"
+          }
+        }
+      }
+    },
+    "seating.editor.choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        }
+      }
+    },
+    "seating.problem.noArrangement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Sitzplan möglich. Schalte einzelne Regeln aus und erzeuge noch einmal."
+          }
+        }
+      }
+    },
+    "seating.editor.plan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.rule.front %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: vorne"
+          }
+        }
+      }
+    },
+    "seating.editor.swapHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe einen zweiten Platz an, um zu tauschen. Ein zweiter Tipp auf denselben Platz hebt die Auswahl auf."
+          }
+        }
+      }
+    },
+    "seating.problem.alone %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Einzelplätze verlangt, die Tische geben %2$lld her."
+          }
+        }
+      }
+    },
+    "seating.rule.alone %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: Einzelplatz"
+          }
+        }
+      }
+    },
+    "seating.editor.planName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "seating.cell.seat %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihe %1$lld, Platz %2$lld"
+          }
+        }
+      }
+    },
+    "seating.editor.wishesFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wünsche erfüllt Erzeugen so gut wie möglich, ohne eine Sitzregel zu brechen."
+          }
+        }
+      }
+    },
+    "seating.editor.activate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als aktuellen Sitzplan nutzen"
+          }
+        }
+      }
+    },
+    "seating.rule.preferFront %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: möglichst vorne"
+          }
+        }
+      }
+    },
+    "seating.plans.current" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell"
+          }
+        }
+      }
+    },
+    "seating.problem.tooManyStudents %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Personen, höchstens %2$lld sind möglich."
+          }
+        }
+      }
+    },
+    "seating.problem.blocking %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Sitzplan möglich. Diese Regeln stehen sich im Weg: %@."
+          }
+        }
+      }
+    },
+    "seating.problem.searchLimit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche hat zu lange gedauert. Erzeuge noch einmal oder schalte einzelne Regeln aus."
+          }
+        }
+      }
+    },
+    "seating.plans.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "seating.unknownPerson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
+          }
+        }
+      }
+    },
+    "seating.editor.generate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzeugen"
+          }
+        }
+      }
+    },
+    "seating.board" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafel"
+          }
+        }
+      }
+    },
+    "seating.editor.mode.layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufbau"
+          }
+        }
+      }
+    },
+    "seating.problem.contradiction %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Regeln schließen sich aus: %@."
+          }
+        }
+      }
+    },
+    "seating.cell.noSeat %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihe %1$lld, Spalte %2$lld, kein Platz"
+          }
+        }
+      }
+    },
+    "seating.editor.addRuleConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.editor.unseatedHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe einen Namen und dann einen Platz an."
+          }
+        }
+      }
+    },
+    "seating.editor.copyLayout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufbau übernehmen"
+          }
+        }
+      }
+    },
+    "seating.editor.addPreferFront" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möglichst vorne hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.editor.rules" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzregeln"
+          }
+        }
+      }
+    },
+    "seating.editor.wishes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wünsche"
+          }
+        }
+      }
+    },
+    "seating.rule.apart %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ nicht neben %2$@"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.front" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorne"
+          }
+        }
+      }
+    },
+    "seating.wish.front %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Person sitzt nicht vorne, obwohl es gewünscht ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Personen sitzen nicht vorne, obwohl es gewünscht ist."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "seating.editor.removeRule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "seating.editor.roomName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.alone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzelplatz"
+          }
+        }
+      }
+    },
+    "seating.editor.inspector" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeitungsbereich"
+          }
+        }
+      }
+    },
+    "seating.editor.hints.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Sitzregeln sind eingehalten."
+          }
+        }
+      }
+    },
+    "seating.editor.addRule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.plans.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Stunde zeigt „Sitzplan“ den aktuellen Sitzplan der Klasse."
+          }
+        }
+      }
+    },
+    "seating.cell.ruleBroken" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", Sitzregel verletzt"
+          }
+        }
+      }
+    },
+    "seating.problem.tooFewSeats %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Personen, aber nur %2$lld Plätze. Schalte im Aufbau Plätze dazu."
+          }
+        }
+      }
+    },
+    "seating.plans.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzpläne"
+          }
+        }
+      }
+    },
+    "seating.plan.defaultName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.plans.new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.editor.current" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell"
+          }
+        }
+      }
+    },
+    "seating.problem.seatMissing %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den festen Platz gibt es im Aufbau nicht: %@."
+          }
+        }
+      }
+    },
+    "seating.editor.mode.seating" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belegung"
+          }
+        }
+      }
+    },
+    "seating.rule.fixedSeat %@ %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: fester Platz (Reihe %2$lld, Platz %3$lld)"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.apart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht nebeneinander"
+          }
+        }
+      }
+    },
+    "seating.wish.mixed %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Paar nebeneinander ist nicht gemischt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Paare nebeneinander sind nicht gemischt."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "seating.seat.free" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "frei"
+          }
+        }
+      }
+    },
+    "seating.editor.unseated %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Platz (%lld)"
+          }
+        }
+      }
+    },
+    "seating.editor.pin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festhalten"
+          }
+        }
+      }
+    },
+    "seating.editor.unpin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr festhalten"
+          }
+        }
+      }
+    },
+    "seating.editor.otherPerson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht neben"
+          }
+        }
+      }
+    },
+    "seating.editor.violation %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verletzt: %@"
+          }
+        }
+      }
+    },
+    "seating.editor.rulesFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzregeln gelten für die Klasse und hält jeder erzeugte Sitzplan ein. Ausgeschaltete Regeln zählen nicht."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
