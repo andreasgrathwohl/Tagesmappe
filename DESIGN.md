@@ -1152,6 +1152,112 @@ ersetzt womöglich Einträge; deshalb ein Blatt mit Vorschau statt eines Knopfs,
 - Am Mac und am iPad dasselbe Blatt; am Mac öffnet es in fester Größe.
 **Revisit if:** Lehrkräfte suchen das Übernehmen beim Schuljahr oder übersehen „Übernommen“ in der Liste.
 
+### UI-24 — Sitzplan-Editor: Raster links, Bearbeitungsbereich rechts, Tausch mit zwei Tipps
+
+- category: 1
+- Constrained by: FR-22, ADR-0021, UI-11, UI-13, UI-15, UI-16
+
+**Entscheidung:** Der Sitzplan-Editor ist eine eigene Seite unter „Einrichten › Klassen › 8b › Sitzpläne“, im Aufbau von
+UI-16: links das **Raster** des Raums, rechts dauerhaft ein **Bearbeitungsbereich** (System-Inspector, `.inspector`).
+
+- **Raster in Lehrersicht:** Die Tafel steht als schmale Leiste „Tafel“ **unten**, Reihe 1 direkt darüber – so, wie die
+  Lehrkraft vorne steht und in die Klasse schaut. Ein Platz ist eine Kachel (Ecken nach UI-10) mit dem Anzeigenamen in
+  Textgröße; ein freier Platz zeigt „frei“ in sekundärer Farbe. Plätze eines Tischs stehen eng beieinander (2 pt),
+  zwischen Tischen bleibt ein Gang (16 pt), damit „neben“ sichtbar ist.
+- **Zwei Arbeitsweisen** über ein Segment in der Leiste: „Belegung“ (Vorgabe) und „Aufbau“. Im Aufbau schaltet ein Tipp
+  eine Zelle zwischen Platz und keinem Platz, leere Zellen zeigen einen gestrichelten Rahmen, Namen bleiben sichtbar,
+  aber zurückgenommen. „Aufbau übernehmen“ (Menü) kopiert den Aufbau eines anderen Sitzplans der Klasse.
+- **Tauschen mit zwei Tipps:** Der erste Tipp wählt einen Platz (Systemauswahl, UI-5), der zweite tauscht. Wer im
+  Bereich „Ohne Platz“ gewählt ist, setzt sich mit dem nächsten Tipp auf einen Platz; ist er belegt, wird getauscht.
+  Ziehen gibt es im MVP nicht.
+- **Bearbeitungsbereich**, von oben: ist ein Platz gewählt, dessen Kopf („Reihe 2, Platz 3“, Name) mit „Festhalten“
+  (`pin`) bzw. „Nicht mehr festhalten“; darunter „Hinweise“, „Ohne Platz“, „Sitzregeln“ und „Wünsche“. Sitzregeln sind
+  eine Liste mit Schalter je Regel und „Regel hinzufügen“ (Menü: fester Platz, vorne, Einzelplatz, nicht
+  nebeneinander); Wünsche sind zwei Schalter („Junge/Mädchen gemischt“, „Möglichst vorne“ mit Personenwahl).
+- **Erzeugen** ist der Hauptknopf der Leiste (`shuffle`, „Erzeugen“). „Als aktuellen Sitzplan nutzen“ steht daneben;
+  ist der Plan aktuell, steht dort „Aktuell“ mit Haken, nicht tippbar.
+- **Verletzte Regel** (nach einem Tausch): Die betroffenen Plätze tragen ein kleines `exclamationmark.triangle.fill` in
+  Signalfarbe; unter „Hinweise“ steht die Regel in Textfarbe mit Namen („Max M. sitzt neben Tom B.“), UI-11. Der Tausch
+  bleibt.
+- **Unerfüllbarer Auftrag:** Der bisherige Plan bleibt stehen; „Hinweise“ zeigt oben eine ruhige Aussage (UI-13) mit
+  Symbol und Grund in ganzen Sätzen („5 sollen nach vorne, vorne sind 4 Plätze.“), bei verantwortlichen Regeln deren
+  Liste. Unerfüllte Wünsche stehen als Zahl darunter („2 Tische sind nicht gemischt.“). Kein Alert.
+
+Nach Apples Richtlinien entschieden, von Andreas delegiert (2026-12-12); am Gerät bestätigen.
+
+**Kontext:** Es gibt noch keinen Ist-Zustand; Nullpunkt war UI-16 übertragen auf den Sitzplan. Gleicher Moment in allen
+Varianten: 8b mit 8 erfundenen Namen, zwei Reihen mit je zwei Doppeltischen, „Max M. nicht neben Tom B.“ verletzt.
+HIG-Gründe: Ein Inspector zeigt Eigenschaften der Auswahl neben dem Inhalt und wird bei schmaler Breite von selbst
+ein Blatt; Segmente für sich ausschließende Ansichten desselben Inhalts; Ziehen braucht laut HIG eine gleichwertige
+Alternative, und zwei Tipps sind mit VoiceOver, Maus und Stift gleich gut; Fehler und Hinweise nahe am Inhalt statt im
+Alert, der die Arbeit unterbricht. Lehrersicht als Grundstellung, weil der Editor beim Vorbereiten und im Raum vorne
+benutzt wird; die Sicht der Klasse gehört zur Anzeige (UI-24.1).
+
+**Verworfen, jeweils mit Vorzug:**
+- Raster über die volle Breite, Regeln und „Ohne Platz“ in Blättern — größte Kacheln, längere Namen passen; aber das
+  Blatt verdeckt das Raster genau dann, wenn man Regel und Platz zusammen sehen will (wie beim Stundenplan, UI-16).
+- Drei Spalten (Klassenliste, Raster, Regeln) — alles gleichzeitig; aber das Raster wird am iPad quer zu schmal für
+  vier Doppeltische, hochkant unbenutzbar.
+- Tauschen nur durch Ziehen — direkt und anschaulich; aber ohne gleichwertigen Weg für VoiceOver und Mac-Trackpad, und
+  ein versehentliches Ziehen beim Scrollen tauscht still.
+- Ohne Arbeitsweisen: Plätze per Kontextmenü an- und ausschalten — kein Modus; aber den Aufbau zu zeichnen sind dutzende
+  Tipps, die über ein Menü je dreimal so lang dauern.
+- Tafel immer oben (Landkartenblick) — vertraut von Papierplänen; aber links und rechts sind dann aus Sicht der Klasse,
+  und die Lehrkraft vorne muss im Kopf spiegeln.
+
+**Konsequenzen mit Kosten:**
+- Wie UI-16 verliert das Raster die Breite des Bereichs; bei 14 Spalten werden Namen gekürzt (Mitte, UI-15).
+- Ein Modus mehr: Im „Aufbau“ lässt sich nicht tauschen; das Segment steht deshalb immer sichtbar in der Leiste.
+- Zwei Tipps zum Tauschen brauchen einen sichtbaren gewählten Zustand und „Auswahl aufheben“ (erneuter Tipp, Esc am
+  Mac).
+- Festhalten erzeugt eine Sitzregel; sie erscheint sofort unter „Sitzregeln“ und lässt sich dort ausschalten.
+
+**Revisit if:** Am Gerät zeigt sich, dass Lehrkräfte ziehen wollen (dann Ziehen als zusätzlichen Weg), oder dass sie die
+Tafel oben erwarten.
+
+### UI-24.1 — Sitzplan in der Stunde als Blatt; am Smartboard Sicht der Klasse mit großen Namen
+
+- category: 1
+- Constrained by: FR-22.5, FR-22.6, ADR-0021, UI-12, UI-13, Q-19, Q-37
+
+**Entscheidung:** In der Unterrichtsstunde öffnet die Kapsel „Sitzplan“ (`person.3.sequence`) ein **Blatt** in voller
+Höhe mit dem aktuellen Sitzplan der Klasse. Titel ist der Name des Sitzplans, als Titelmenü mit den übrigen Sitzplänen
+der Klasse. In der Leiste: der Umschalter „Sicht der Klasse“ (`arrow.up.arrow.down`; dreht um 180 Grad, Tafel dann
+oben), „Am Smartboard zeigen“ wie bei Material und Tafel (UI-12) und „Fertig“. Das Raster ist dasselbe wie im Editor
+(UI-24), nur lesend: Anzeigenamen an Plätzen, keine Regeln, kein Geschlecht, keine Hinweise, kein Tippen auf Plätze.
+Ohne Sitzplan zeigt das Blatt eine ruhige Aussage „Für die 8b gibt es noch keinen Sitzplan.“ mit „Sitzplan anlegen“
+(führt zu „Einrichten › Klassen“), UI-13.
+
+Am **Zweitbildschirm** steht der Sitzplan immer in der Sicht der Klasse, Tafel oben, über die ganze Fläche mit Rand.
+Die Namen stehen einzeilig in SF Rounded halbfett, so groß, wie es die Kachel zulässt (Größe aus der Kachelhöhe,
+höchstens bis zur Breite gekürzt; bis zur halben Größe verkleinert, bevor gekürzt wird). Keine Farbe außer den
+Grundtönen der Tafel-Leiste und Kacheln, keine Symbole. „Schließen“ in der Smartboard-Leiste führt zum Klassenbildschirm.
+
+Nach Apples Richtlinien entschieden, von Andreas delegiert (2026-12-12); Lesbarkeit aus der letzten Reihe am Gerät
+bestätigen.
+
+**Kontext:** Der Sitzplan wird in der Stunde kurz nachgesehen („Wer ist das hinten links?“) und dann geschlossen; ein
+Blatt hält dabei den Ort in der Tagesansicht, so wie das Notenschlüssel-Blatt (UI-21). Die Tagesansicht kann für die
+Klasse sichtbar sein (Q-19); deshalb zeigt auch das Blatt nur Namen. Q-37 (Klassenbildschirm auf Distanz) ist offen,
+daher hier nur so viel festgelegt, wie der Sitzplan braucht.
+
+**Verworfen, jeweils mit Vorzug:**
+- Sitzplan als weitere Spalte der Tagesansicht — immer sichtbar; aber für 32 Namen zu schmal, und die Spalte wäre bei
+  Spiegelung dauerhaft für die Klasse zu sehen.
+- Popover an der Kapsel — leichter als ein Blatt; aber zu klein für einen ganzen Raum, am iPad hochkant ohnehin ein Blatt.
+- Eigene Seite in der Navigation — mehr Platz; aber man verlässt die Stunde und muss zurückfinden.
+- Am Zweitbildschirm wahlweise Lehrersicht — eine Einstellung mehr; aber die Klasse liest ihn, und dafür ist nur ihre
+  Sicht richtig.
+
+**Konsequenzen mit Kosten:**
+- Das Blatt verdeckt die Stunde, solange es offen ist; „Fertig“ und Wischen schließen es.
+- Lange Namen werden am Smartboard kleiner als kurze; einheitliche Größe für alle wäre ruhiger, aber bei einem langen
+  Namen für alle zu klein.
+- Solange das Blatt offen ist, bietet die Rückmeldung kein Fensterfoto an (FR-22.7).
+
+**Revisit if:** Q-37 legt eine Schriftgröße für den Klassenbildschirm fest, oder die Namen sind aus der letzten Reihe
+nicht lesbar.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -1233,3 +1339,5 @@ ersetzt womöglich Einträge; deshalb ein Blatt mit Vorschau statt eines Knopfs,
 - 2026-12-12: Q-66 new — Vorschaubilder bei Spiegelung, Werte von UI-28 an Bildschirmfotos bestätigen
 - 2026-12-12: UI-25 new — OneDrive-Auswahl als Blatt mit Ordnern und Suche, Quelle im Menü „Material hinzufügen“ (FR-3.5, ADR-0022; delegiert, Teilplan 22)
 - 2026-12-12: UI-27 new — Ferien übernehmen: Blatt aus „Unterrichtsfrei“ mit Auswahl (Bundesland, Schulart, Schuljahr, Feiertage) und Vorschau, Fehler als Aussage mit „Erneut versuchen“, Namensnennung OpenHolidays/ODbL, „Übernommen“ in der Liste (FR-7.1, ADR-0023; nach best practice, von Andreas delegiert)
+- 2026-12-12: UI-24 new — Sitzplan-Editor: Raster in Lehrersicht links, Inspector rechts, Segment „Belegung/Aufbau“, Tausch mit zwei Tipps, Hinweise statt Alert (FR-22.2 bis FR-22.4; nach Apples Richtlinien, von Andreas delegiert)
+- 2026-12-12: UI-24.1 new — Sitzplan in der Stunde als Blatt mit Umschalter „Sicht der Klasse“; am Smartboard immer Sicht der Klasse mit großen Namen (FR-22.5, FR-22.6; delegiert)
