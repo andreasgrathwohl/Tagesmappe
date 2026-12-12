@@ -6,6 +6,8 @@ import SwiftUI
 /// Farbe; Systemstandard ohne eigene Gestaltung (offene Kategorie, DESIGN.md).
 struct PlanHintLabel: View {
   let markers: [AssessmentMarker]
+  /// Im Detail `detailMeta`, in Listen `listMeta` (UI-28.7).
+  var scale: TypeScale = .detailMeta
 
   var body: some View {
     ForEach(Array(markers.enumerated()), id: \.offset) { _, marker in
@@ -14,7 +16,7 @@ struct PlanHintLabel: View {
       } icon: {
         Image(systemName: "checkmark.rectangle.stack")
       }
-      .scaledFont(.detailMeta)
+      .scaledFont(scale)
       .lineLimit(1)
     }
   }

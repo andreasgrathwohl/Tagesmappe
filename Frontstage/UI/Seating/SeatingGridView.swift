@@ -56,9 +56,10 @@ struct SeatingGridView: View {
   private var boardHeight: CGFloat { largeNames ? 44 : 28 }
 
   private var board: some View {
+    // Beschriftung in Textfarbe, nicht in Grau (UI-28.2); die Fläche trägt die Haarlinie.
     Text("seating.board")
       .font(largeNames ? .title2.weight(.semibold) : .footnote.weight(.semibold))
-      .foregroundStyle(.secondary)
+      .foregroundStyle(theme.text)
       .frame(maxWidth: .infinity, minHeight: boardHeight, maxHeight: boardHeight)
       .background(theme.hairline.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
       .accessibilityAddTraits(.isHeader)
@@ -144,9 +145,10 @@ struct SeatingGridView: View {
   }
 
   private func nameFont(metrics: Metrics) -> Font {
+    // Namen in Textgröße mit Gewicht „mittel“ wie Listentitel (UI-24, UI-28.2); am Smartboard groß und halbfett.
     largeNames
       ? .system(size: max(20, metrics.cellHeight * 0.42), weight: .semibold, design: .rounded)
-      : .body
+      : .body.weight(.medium)
   }
 
   private func accessibilityText(_ position: SeatPosition, name: String?) -> Text {

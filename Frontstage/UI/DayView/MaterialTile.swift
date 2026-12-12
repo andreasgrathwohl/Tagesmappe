@@ -1,9 +1,11 @@
 import FrontstageCore
 import SwiftUI
 
-/// Material-Ziel der Tagesansicht (UI-4, UI-9, UI-10, UI-11): eine Kachel je Material. Oben ggf. die Kapsel
-/// „Am Smartboard“, dann der Name im Akzentton (zwei Zeilen, Mitte gekürzt), unten der Dateityp – oder bei
-/// nicht verfügbarem Material die Aussage, beim Laden Fortschritt und „Wird geladen …“.
+/// Material-Ziel der Tagesansicht (UI-4, UI-9, UI-10, UI-11, UI-28.6): eine Kachel je Material. Liegt die Datei
+/// aktuell auf dem Gerät, zeigt die obere Hälfte ein Vorschaubild der ersten Seite oder Folie (darauf ggf. die Kapsel
+/// „Am Smartboard“); darunter der Name im Akzentton (zwei Zeilen, Mitte gekürzt) und unten der Dateityp – oder bei
+/// nicht verfügbarem Material die Aussage, beim Laden Fortschritt und „Wird geladen …“. Ohne lokale Datei oder ohne
+/// Bild von Quick Look bleibt die Kachel ohne Bild wie bisher.
 ///
 /// Swift-Hinweis: Der Zustand der Datei kommt live aus `environment.storage.availability` (`@Observable`);
 /// die übergebene Zeile ist nur der Stand des letzten Lesens.
@@ -15,19 +17,34 @@ struct MaterialTile: View {
   /// `true`: Teil einer Stunde (Menüpunkt „In die nächste Stunde“); `false`: Material ohne Stunde.
   let inLesson: Bool
   let actions: DayRowActions
+  /// Zoom in die Anzeige (UI-14): Er startet am Vorschaubild, ohne Bild an der ganzen Kachel (UI-28.6).
+  let zoomNamespace: Namespace.ID?
 
   /// Ort des „Öffnen in …“-Menüs: die Kachel selbst (liefert `HandOffAnchorReader`).
   @State private var anchor = HandOffAnchor()
   @Environment(AppEnvironment.self) private var environment
+  /// Nur die echte Ablage liefert Dateien für Vorschaubilder; in Tests fehlt sie, dann bleibt die Kachel ohne Bild.
+  @Environment(StorageService.self) private var storageService: StorageService?
   @Environment(\.themeStyle) private var style
+  @Environment(\.displayScale) private var displayScale
   @ScaledMetric(relativeTo: .title3) private var height = DayViewLayout.tileHeight
+  @ScaledMetric(relativeTo: .title3) private var previewHeight = DayViewLayout.previewHeight
+  /// Vorschaubild (UI-28.6); anfangs aus dem Speicher, damit die Kachel beim Blättern nicht flackert.
+  @State private var thumbnail: CGImage?
+  /// Quick Look hat kein Bild geliefert: Die Kachel fällt auf die Form ohne Bild zurück.
+  @State private var thumbnailFailed = false
 
-  init(row: MaterialRow, isOpening: Bool, isShown: Bool, inLesson: Bool, actions: DayRowActions) {
+  init(
+    row: MaterialRow, isOpening: Bool, isShown: Bool, inLesson: Bool, actions: DayRowActions,
+    zoomNamespace: Namespace.ID? = nil
+  ) {
     self.passedRow = row
     self.isOpening = isOpening
     self.isShown = isShown
     self.inLesson = inLesson
     self.actions = actions
+    self.zoomNamespace = zoomNamespace
+    _thumbnail = State(initialValue: MaterialThumbnails.shared.cachedImage(for: row.item.reference))
   }
 
   /// Zeile mit dem Zustand zur Renderzeit.
@@ -42,25 +59,33 @@ struct MaterialTile: View {
     Button {
       actions.open(row, anchor)
     } label: {
-      VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
-        if isShown {
-          SignalCapsule(.onSmartboard).transition(.opacity)
+      VStack(alignment: .leading, spacing: 0) {
+        if showsPreview {
+          previewArea
         }
-        Text(verbatim: row.item.reference.displayName)
-          .scaledFont(.materialName)
-          .foregroundStyle(style.accent)
-          .lineLimit(2)
-          .truncationMode(.middle)
-          .multilineTextAlignment(.leading)
-        Spacer(minLength: 0)
-        footer
+        VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+          if isShown && !showsPreview {
+            SignalCapsule(.onSmartboard).transition(.opacity)
+          }
+          Text(verbatim: row.item.reference.displayName)
+            .scaledFont(.materialName)
+            .foregroundStyle(style.accent)
+            .lineLimit(2)
+            .truncationMode(.middle)
+            .multilineTextAlignment(.leading)
+          Spacer(minLength: 0)
+          footer
+        }
+        .padding(DayViewLayout.tilePadding)
+        // Mindesthöhe statt fester Höhe: bei großer Dynamic-Type-Stufe wird nichts abgeschnitten.
+        .frame(maxWidth: .infinity, minHeight: showsPreview ? nil : height, alignment: .topLeading)
       }
-      .padding(DayViewLayout.tileSpacing * 2)
-      // Mindesthöhe statt fester Höhe: bei großer Dynamic-Type-Stufe wird nichts abgeschnitten.
-      .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
+      .clipShape(RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous))
       .animation(.snappy(duration: 0.15), value: isShown)
+      .modifier(ZoomSource(id: passedRow.id, namespace: showsPreview ? nil : zoomNamespace))
     }
     .buttonStyle(TileButtonStyle())
+    .task(id: thumbnailTaskID) { await loadThumbnail() }
     .background(HandOffAnchorReader { resolved, _ in anchor = resolved })
     .contextMenu {
       if inLesson {
@@ -79,6 +104,61 @@ struct MaterialTile: View {
     }
     .accessibilityLabel(Text(verbatim: row.item.reference.displayName))
     .accessibilityValue(Text(verbatim: accessibilityValue))
+  }
+
+  // MARK: Vorschaubild (UI-28.6)
+
+  /// Nur Dateien, die aktuell auf dem Gerät liegen; ein älterer Stand wird nie still gezeigt.
+  private var wantsPreview: Bool {
+    storageService != nil && row.availability == .onDevice(isCurrent: true)
+  }
+
+  private var showsPreview: Bool { wantsPreview && !thumbnailFailed }
+
+  /// Neu laden, wenn sich Ort oder Zustand der Datei ändert.
+  private var thumbnailTaskID: String {
+    "\(row.item.reference.locationKey)|\(wantsPreview)"
+  }
+
+  /// Obere Hälfte der Kachel: das Bild oben bündig (Kopf der ersten Seite), darauf ggf. „Am Smartboard“. Solange
+  /// das Bild entsteht, eine ruhige Fläche in der Auswahlfarbe.
+  private var previewArea: some View {
+    ZStack(alignment: .topLeading) {
+      Rectangle().fill(style.selection)
+      if let thumbnail {
+        Image(decorative: thumbnail, scale: displayScale)
+          .resizable()
+          .scaledToFill()
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+          .transition(.opacity)
+      }
+      if isShown {
+        SignalCapsule(.onSmartboard)
+          .padding(DayViewLayout.tileSpacing)
+          .transition(.opacity)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .frame(height: previewHeight)
+    .clipped()
+    .accessibilityHidden(true)
+    .modifier(ZoomSource(id: passedRow.id, namespace: zoomNamespace))
+  }
+
+  private func loadThumbnail() async {
+    guard wantsPreview, let storageService else { return }
+    // Rahmen, in den Quick Look das Bild einpasst: breit genug für eine breite Kachel, hoch genug, dass eine
+    // Hochformat-Seite die Breite füllt. Gezeigt wird der obere Teil (Kopf der Seite).
+    let size = CGSize(width: 400, height: 560)
+    let image = await MaterialThumbnails.shared.image(
+      for: row.item.reference, storage: storageService, size: size, scale: displayScale)
+    guard !Task.isCancelled else { return }
+    if let image {
+      withAnimation(.smooth(duration: 0.2)) { thumbnail = image }
+      thumbnailFailed = false
+    } else if thumbnail == nil {
+      thumbnailFailed = true
+    }
   }
 
   // MARK: Lösung (FR-6.3)
@@ -200,12 +280,34 @@ struct BoardTile: View {
         .foregroundStyle(style.accent)
         Spacer(minLength: 0)
       }
-      .padding(DayViewLayout.tileSpacing * 2)
+      .padding(DayViewLayout.tilePadding)
       .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
       .animation(.snappy(duration: 0.15), value: isShown)
     }
     .buttonStyle(TileButtonStyle())
     .accessibilityLabel(Text("board.title"))
     .accessibilityValue(isShown ? Text("dayView.onSmartboard.accessibility") : Text(verbatim: ""))
+  }
+}
+
+/// Quelle des Zoom-Übergangs in die Anzeige (UI-14), nur am iPad; ohne Namespace wirkungslos.
+///
+/// Swift-Hinweis: `matchedTransitionSource(id:in:)` markiert die Ansicht, aus der `navigationTransition(.zoom)` die
+/// Anzeige herauswachsen lässt. Sitzt sie am Bild, startet der Zoom dort statt an der ganzen Kachel (UI-28.6).
+private struct ZoomSource: ViewModifier {
+  let id: UUID
+  let namespace: Namespace.ID?
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    #if os(iOS)
+      if let namespace {
+        content.matchedTransitionSource(id: id, in: namespace)
+      } else {
+        content
+      }
+    #else
+      content
+    #endif
   }
 }

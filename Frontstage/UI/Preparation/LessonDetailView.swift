@@ -16,6 +16,7 @@ struct LessonDetailView: View {
   // Liegt außerhalb des datengebundenen Teilbaums (`RootView`) und kennt daher immer den aktuellen Store.
   @Environment(DataLocationController.self) private var dataLocation
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.themeStyle) private var style
 
   // Swift-Hinweis: `@State` an einer `@Observable`-Klasse hält die Instanz über Neuzeichnen hinweg;
   // `$editor.topic` liefert dann eine Bindung auf ihr Feld.
@@ -156,7 +157,8 @@ struct LessonDetailView: View {
         }
       }
     #endif
-    .themedBackground()
+    // Detailspalte: Grund läuft unter die Glasspalte (UI-28.3).
+    .themedBackground(extendsUnderSidebar: true)
     .navigationTitle(
       Text(verbatim: "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)")
     )
@@ -202,8 +204,10 @@ struct LessonDetailView: View {
       // Vorschlag aus dem Jahresplan (FR-15.5): wird nie automatisch übernommen.
       if let planned = lessonRow?.planHint?.plannedTopic, planned != editor.topic {
         HStack {
+          // Kein Grau als Rangmittel (UI-28.7): Vorschlag in Textfarbe, die Größe stuft ihn ab.
           Text("planHint.suggestion \(planned)")
-            .foregroundStyle(.secondary)
+            .scaledFont(.detailMeta)
+            .foregroundStyle(style.text)
           Spacer(minLength: 8)
           Button("planHint.useTopic") {
             editor.topic = planned
@@ -218,20 +222,26 @@ struct LessonDetailView: View {
   private func materialSection(_ items: [MaterialLinkItem]) -> some View {
     Section("lesson.material") {
       if items.isEmpty {
-        Text("lesson.noMaterial").foregroundStyle(.secondary)
+        // Aussage „Ohne Material“ wie in der Tagesansicht (UI-11, UI-28.7).
+        StatementView(.lessonWithoutMaterial, scale: .detailMeta)
       }
       ForEach(items) { item in
+        // Zeilengrammatik der Tagesansicht (UI-28.7): Materialname mittel im Akzent wie auf der Kachel; Aussagen mit
+        // Signalfarbe nur im Symbol (UI-11).
         HStack {
           Text(verbatim: item.reference.displayName)
+            .scaledFont(.listTitle)
+            .foregroundStyle(style.accent)
             .lineLimit(1)
             .truncationMode(.middle)
           if environment.storage.availability[item.reference.locationKey].isUnavailable {
             Image(systemName: DayStatement.materialUnavailable.symbolName)
+              .foregroundStyle(style.unavailableSymbol)
               .accessibilityLabel(Text(LocalizedStringKey(DayStatement.materialUnavailable.labelKey)))
           }
           if item.solution != nil {
             Image(systemName: "checkmark.seal")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(style.text)
               .accessibilityLabel(Text("solution.withSolution"))
           }
           Spacer(minLength: 8)

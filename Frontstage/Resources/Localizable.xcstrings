@@ -1771,6 +1771,48 @@
         }
       }
     },
+    "dayView.now.remaining %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt · noch %lld Min."
+          }
+        }
+      }
+    },
+    "dayView.now.remaining.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "läuft jetzt, noch %lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "läuft jetzt, noch %lld Minuten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dayView.now.short %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt · %lld Min."
+          }
+        }
+      }
+    },
     "dayView.onSmartboard" : {
       "localizations" : {
         "de" : {
@@ -3097,6 +3139,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trag unter Einrichten deine Stunden ein. Mit dem Zeitraster weiß Frontstage auch, welche Stunde gerade läuft."
+          }
+        }
+      }
+    },
+    "dayView.empty.resumes %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht wieder ab %@"
           }
         }
       }
@@ -5181,6 +5233,16 @@
         }
       }
     },
+    "coursePlan.week.short %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche %1$lld · %2$@"
+          }
+        }
+      }
+    },
     "coursePlan.topic" : {
       "localizations" : {
         "de" : {
@@ -5371,6 +5433,26 @@
         }
       }
     },
+    "coursePlan.isoWeek.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderwoche %lld"
+          }
+        }
+      }
+    },
+    "coursePlan.isoWeek.header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KW"
+          }
+        }
+      }
+    },
     "coursePlan.schoolYear" : {
       "localizations" : {
         "de" : {
@@ -5417,6 +5499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle einen Jahresplan"
+          }
+        }
+      }
+    },
+    "coursePlan.select.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle links einen Plan oder lege mit „+“ einen neuen an."
           }
         }
       }
@@ -10095,6 +10187,16 @@
         }
       }
     },
+    "dayView.empty.nextLesson %@ %lld %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Stunde: %1$@, %2$lld. Stunde · %3$@ %4$@"
+          }
+        }
+      }
+    },
     "oneDrivePicker.notFound.detail" : {
       "localizations" : {
         "de" : {
@@ -10131,6 +10233,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einrichten öffnen"
+          }
+        }
+      }
+    },
+    "dayView.startsIn %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beginnt in %lld Min."
           }
         }
       }

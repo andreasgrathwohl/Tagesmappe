@@ -237,6 +237,12 @@ private struct WorkTimeKeyFigures: View {
   let report: WorkTimeReport
 
   @Environment(\.showSetup) private var showSetup
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  /// Alle Zahlen der Kacheln; ändert sich eine, rollen die Ziffern (UI-28.11).
+  private var figures: [Int?] {
+    [report.totalMinutes, model.periodTargetMinutes, model.yearBalanceMinutes, report.averagePerWorkedDayMinutes]
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -270,6 +276,7 @@ private struct WorkTimeKeyFigures: View {
           } ?? Text(verbatim: "–"),
           label: Text("workTime.figure.average"))
       }
+      .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: figures)
       if model.yearBalanceMinutes == nil {
         Text("workTime.yearHint")
           .scaledFont(.detailMeta)
@@ -314,6 +321,8 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
       value
         .scaledFont(.detailTitle)
         .monospacedDigit()
+        // Zahlenübergang (UI-28.11); die Animation liefert `WorkTimeKeyFigures`.
+        .contentTransition(.numericText())
         .lineLimit(2)
         .minimumScaleFactor(0.8)
       label

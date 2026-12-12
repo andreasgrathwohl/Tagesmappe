@@ -95,13 +95,17 @@ private struct PreparationHost: View {
 }
 
 /// Vorbereiten (FR-3, FR-7): links die Woche, rechts die Einzelheiten der gewählten Stunde.
-/// Systemstandard (`NavigationSplitView`, `List`); der Aufbau der Woche ist eine offene Gestaltungskategorie.
+/// Systemstandard (`NavigationSplitView`, `List`); die Zeilen sprechen die Grammatik der Tagesansicht (UI-28.7), die
+/// Wochenspalte ist Glas wie dort (UI-28.3), Wochenwechsel schieben mit Richtung (UI-28.11).
 struct PreparationView: View {
   @Bindable var model: PreparationViewModel
 
   @State private var notice: PreparationNotice?
   @State private var assignTarget: MaterialLinkItem?
   @State private var showSubstitute = false
+  @Environment(\.themeStyle) private var style
+  /// Richtung des letzten Wochenwechsels (UI-28.11).
+  @State private var pagingEdge: Edge = .trailing
 
   init(model: PreparationViewModel) {
     self.model = model
@@ -119,6 +123,8 @@ struct PreparationView: View {
           .id(key.storageText)
       } else {
         ContentUnavailableView("preparation.selectLesson", systemImage: "tray.full")
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .themedBackground(extendsUnderSidebar: true)
       }
     }
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
@@ -130,8 +136,8 @@ struct PreparationView: View {
         TimeNavigation(
           previousTitle: "preparation.previousWeek", todayTitle: "preparation.thisWeek",
           nextTitle: "preparation.nextWeek",
-          previous: { model.showPreviousWeek() }, today: { model.showThisWeek() },
-          next: { model.showNextWeek() }))
+          previous: { page(.leading) { model.showPreviousWeek() } }, today: { showThisWeek() },
+          next: { page(.trailing) { model.showNextWeek() } }))
     #endif
     // Die Auswahl gehört zur angezeigten Woche.
     .onChange(of: model.weekStart) { model.selection = nil }
@@ -167,11 +173,22 @@ struct PreparationView: View {
   }
 
   @ViewBuilder private var weekButtons: some View {
-    Button("preparation.previousWeek", systemImage: "chevron.left") { model.showPreviousWeek() }
+    Button("preparation.previousWeek", systemImage: "chevron.left") { page(.leading) { model.showPreviousWeek() } }
       .help("preparation.previousWeek")
-    Button("preparation.thisWeek") { model.showThisWeek() }
-    Button("preparation.nextWeek", systemImage: "chevron.right") { model.showNextWeek() }
+    Button("preparation.thisWeek") { showThisWeek() }
+    Button("preparation.nextWeek", systemImage: "chevron.right") { page(.trailing) { model.showNextWeek() } }
       .help("preparation.nextWeek")
+  }
+
+  /// Wochenwechsel mit Richtung (UI-28.11): Die neue Woche schiebt sich von der Seite des Pfeils herein.
+  private func page(_ edge: Edge, _ change: () -> Void) {
+    pagingEdge = edge
+    withAnimation(PagingMotion.animation) { change() }
+  }
+
+  /// „Diese Woche“ schiebt aus der Richtung, in der sie liegt.
+  private func showThisWeek() {
+    page(model.weekStartForToday < model.weekStart ? .leading : .trailing) { model.showThisWeek() }
   }
 
   private var substituteButton: some View {
@@ -180,33 +197,56 @@ struct PreparationView: View {
   }
 
   private var week: some View {
-    List(selection: $model.selection) {
-      if !model.weekAssessments.isEmpty {
-        Section {
-          ForEach(model.weekAssessments, id: \.assessment.id) { planned in
-            weekAssessmentRow(planned)
-          }
-        } header: {
-          Text("preparation.weekAssessments")
-        }
+    PagingContainer(page: model.weekStart, edge: pagingEdge) {
+      List(selection: $model.selection) {
+        weekContent
       }
-      ForEach(model.days) { day in
-        Section {
-          dayContent(day)
-          ForEach(day.materialsWithoutLesson) { item in
-            HStack {
-              Text(verbatim: item.reference.displayName)
-              Spacer()
-              Button("dayView.assign") { assignTarget = item }
-                .frame(minHeight: 44)
-            }
+      // Kein eigener deckender Grund: die Spalte ist Glas des Systems (UI-28.3).
+      .glassColumnBackground()
+    }
+  }
+
+  @ViewBuilder private var weekContent: some View {
+    if !model.weekAssessments.isEmpty {
+      Section {
+        ForEach(model.weekAssessments, id: \.assessment.id) { planned in
+          weekAssessmentRow(planned)
+        }
+      } header: {
+        Text("preparation.weekAssessments")
+      }
+    }
+    ForEach(model.days) { day in
+      Section {
+        dayContent(day)
+        ForEach(day.materialsWithoutLesson) { item in
+          HStack {
+            Text(verbatim: item.reference.displayName)
+              .scaledFont(.listTitle)
+              .foregroundStyle(style.text)
+              .lineLimit(1)
+              .truncationMode(.middle)
+            Spacer()
+            Button("dayView.assign") { assignTarget = item }
+              .frame(minHeight: 44)
           }
-        } header: {
-          Text(verbatim: PreparationFormat.longDate(day.date))
+        }
+      } header: {
+        Text(verbatim: PreparationFormat.longDate(day.date))
+      }
+    }
+    if let next = model.nextLessonAfterWeek {
+      // Die Woche ist leer: wie es weitergeht, als Knopf in die Woche (UI-28.10).
+      Section {
+        Button {
+          page(.trailing) { model.showWeek(containing: next.key.date) }
+        } label: {
+          Text("dayView.empty.resumes \(PreparationFormat.longDate(next.key.date))")
+            .scaledFont(.listTitle)
+            .frame(minHeight: DayViewLayout.rowHeight, alignment: .leading)
         }
       }
     }
-    .themedBackground()
   }
 
   /// Kontextmenü einer Stundenzeile: dieselben Aktionen wie im Detail und in der Leiste (UI-26).
@@ -234,28 +274,39 @@ struct PreparationView: View {
   }
 
   /// Ein Leistungsnachweis der Woche mit Klasse-unabhängiger Angabe: Art, Titel, Fach und Jahrgang, ggf. Tag.
+  /// Zeilengrammatik der Tagesansicht (UI-28.7): Titel mittel, Angaben kleiner in Textfarbe, kein Grau.
   private func weekAssessmentRow(_ planned: PlannedAssessment) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(verbatim: "\(PlanHintLabel.kindName(planned.assessment.kind)): \(planned.assessment.title)")
-      Text("preparation.weekAssessmentPlan \(planned.key.subject.display) \(planned.key.gradeLevel.value)")
-        .font(.subheadline).foregroundStyle(.secondary)
-      if let day = planned.assessment.day {
-        Text(verbatim: PreparationFormat.shortDate(day))
-          .font(.subheadline).foregroundStyle(.secondary)
+        .scaledFont(.listTitle)
+      Group {
+        Text("preparation.weekAssessmentPlan \(planned.key.subject.display) \(planned.key.gradeLevel.value)")
+        if let day = planned.assessment.day {
+          Text(verbatim: PreparationFormat.shortDate(day))
+        }
       }
+      .scaledFont(.listMeta)
     }
+    .foregroundStyle(style.text)
     .frame(minHeight: 44, alignment: .leading)
     .accessibilityElement(children: .combine)
   }
 
   @ViewBuilder private func dayContent(_ day: PreparationDay) -> some View {
+    // Leere Tage als ruhige Aussage in Textfarbe, nicht in Grau (UI-13, UI-28.7).
     switch day.content {
     case .nonTeachingDay(let title):
-      Label(title, systemImage: "sun.max").foregroundStyle(.secondary)
+      Label(title, systemImage: "sun.max")
+        .scaledFont(.listMeta)
+        .foregroundStyle(style.text)
     case .noLessons:
-      Text("preparation.noLessons").foregroundStyle(.secondary)
+      Text("preparation.noLessons")
+        .scaledFont(.listMeta)
+        .foregroundStyle(style.text)
     case .loadFailed:
-      Text("dayView.loadFailed").foregroundStyle(.secondary)
+      Label("dayView.loadFailed", systemImage: "exclamationmark.triangle")
+        .scaledFont(.listMeta)
+        .foregroundStyle(style.text)
     case .rows(let rows):
       ForEach(rows) { row in
         if case .lesson(let lesson) = row {
@@ -272,9 +323,20 @@ struct PreparationView: View {
   }
 }
 
-/// Eine Unterrichtsstunde in der Woche: Stunde, Klasse, Fach, Zahl des Materials und Thema.
+/// Eine Unterrichtsstunde in der Woche in der Zeilengrammatik der Tagesansicht (UI-28.7, wie `DayListRow`): oben
+/// „8b · Englisch“ mittel (bei Ausfall durchgestrichen) und rechtsbündig „2. Stunde · 08:35 – 09:20“ mittel mit
+/// Tabellenziffern; darunter die Aussage oder das Thema und die Zahl des Materials, dann Hinweise aus dem
+/// Jahresplan – alles in Textfarbe, Signalfarbe nur im Symbol (UI-11).
 private struct LessonWeekRow: View {
   let lesson: LessonRow
+
+  @Environment(AppEnvironment.self) private var environment
+  @Environment(\.themeStyle) private var style
+  @ScaledMetric(relativeTo: .body) private var minHeight = DayViewLayout.rowHeight
+
+  init(lesson: LessonRow) {
+    self.lesson = lesson
+  }
 
   private var isCancelled: Bool {
     if case .cancelled = lesson.status { return true }
@@ -282,39 +344,61 @@ private struct LessonWeekRow: View {
   }
 
   var body: some View {
-    HStack(spacing: 12) {
-      Text("dayView.period \(lesson.lesson.period)")
-        .font(.headline)
-        .frame(minWidth: 72, alignment: .leading)
-      VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.rowColumnSpacing) {
         Text(verbatim: "\(lesson.lesson.key.schoolClass.normalized) · \(lesson.lesson.key.subject.display)")
+          .scaledFont(.listTitle)
           .strikethrough(isCancelled)
-        if let topic = lesson.info.topic {
-          Text(verbatim: topic).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-        }
-        if let hint = lesson.planHint {
-          PlanHintLabel(markers: hint.markers)
-        }
-        if isCancelled {
-          // Symbol und Text, nie nur Farbe.
-          Label(
-            LocalizedStringKey(DayStatement.cancellation.labelKey),
-            systemImage: DayStatement.cancellation.symbolName
-          )
-          .font(.subheadline)
+          .lineLimit(1)
+        Spacer(minLength: 0)
+        periodTime
+          .scaledFont(.listMeta, weight: .medium, tabular: true)
+          .lineLimit(1)
+      }
+      HStack(spacing: DayViewLayout.tileSpacing) {
+        secondLine
+        Spacer(minLength: 0)
+        if !lesson.materials.isEmpty {
+          Label {
+            Text(verbatim: String(lesson.materials.count))
+          } icon: {
+            Image(systemName: "paperclip")
+          }
+          .scaledFont(.listMeta, tabular: true)
+          .accessibilityLabel(Text("preparation.materialCount \(lesson.materials.count)"))
         }
       }
-      Spacer(minLength: 8)
-      if !lesson.materials.isEmpty {
-        Label {
-          Text(verbatim: String(lesson.materials.count))
-        } icon: {
-          Image(systemName: "paperclip")
-        }
-        .foregroundStyle(.secondary)
-        .accessibilityLabel(Text("preparation.materialCount \(lesson.materials.count)"))
+      if let hint = lesson.planHint {
+        PlanHintLabel(markers: hint.markers, scale: .listMeta)
       }
     }
-    .frame(minHeight: 44)
+    .foregroundStyle(style.text)
+    .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// Wie in der Tagesansicht: erste Aussage (Ausfall, Vertretung, nicht verfügbar, ohne Material), sonst das Thema.
+  @ViewBuilder private var secondLine: some View {
+    switch lesson.listLine(availability: liveAvailability) {
+    case .statement(let statement):
+      StatementView(statement, scale: .listMeta)
+    case .topic(let topic):
+      Text(verbatim: topic)
+        .scaledFont(.listMeta)
+        .lineLimit(1)
+    case .none:
+      EmptyView()
+    }
+  }
+
+  /// Zustand zur Renderzeit aus der Ablage (wie in der Tagesansicht).
+  private func liveAvailability(_ material: MaterialRow) -> MaterialAvailability? {
+    environment.storage.availability[material.item.reference.locationKey] ?? material.availability
+  }
+
+  private var periodTime: Text {
+    guard let time = lesson.lesson.time else { return Text("dayView.period \(lesson.lesson.period)") }
+    return Text(
+      "dayView.row.periodTime \(lesson.lesson.period) \(LessonTimeFormat.range(time, on: lesson.lesson.key.date))")
   }
 }
