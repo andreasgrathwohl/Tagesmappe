@@ -221,6 +221,9 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Erscheinungsbild | Grundton, Akzentfarbe (sRGB-Hex, leer = Standard), Hell/Dunkel, Änderungszeit | FR-16; ein Datensatz für alle Geräte, doppelte werden zusammengeführt |
 | Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017; höchstens einer ohne Ende |
 | Einstellungen der Arbeitszeit | Wochensoll (Minuten), freie Arbeitstage im Jahr, Unterricht aus dem Stundenplan zählen (ja/nein), Änderungszeit | FR-20.3, FR-20.4; ein Datensatz für alle Geräte, doppelte werden zusammengeführt wie das Erscheinungsbild |
+| Schülerin/Schüler | Klasse (Text wie im Stundenplan), `startYear`, Anzeigename, Geschlecht (`female`, `male` oder leer), Position, Änderungszeit | FR-22.1, gemäß ADR-0021; Klassenliste = alle mit derselben Klasse (normalisiert) und demselben `startYear`; höchstens 35; **kein Notizfeld, kein Freitext, kein Merkmal** |
+| Sitzregel | Klasse, `startYear`, Art (`fixedSeat`, `front`, `alone`, `apart`, `alternateGender`, `preferFront`), Kennung der Person, Kennung der zweiten Person (nur `apart`), Reihe und Spalte (nur `fixedSeat`), eingeschaltet, Änderungszeit | FR-22.3; **keine Begründung**; Verweise auf Personen als Kennung, keine Beziehung; eine Regel mit unbekannter Art oder fehlender Angabe wird übergangen |
+| Sitzplan | Klasse, `startYear`, Name, Raumname, Raumaufbau (`layoutText`), Belegung (`assignmentsText`), Startwert (`seedText`), aktiviert am, Änderungszeit | FR-22.2, FR-22.4; aktuell ist der mit dem jüngsten `activatedAt`; Raum ist kein eigener Datensatz |
 
 **Unterrichtsstunden werden nicht gespeichert, sondern berechnet:** aus Stundenplan, Wochenvariante des
 Datums, unterrichtsfreien Zeiträumen und Abweichungen. Gespeichert wird nur, was die Lehrkraft dazu
@@ -234,6 +237,34 @@ Fach werden vor dem Vergleich normalisiert (Groß-/Kleinschreibung, Leerzeichen,
 **Material ohne Stunde:** Passt zu einer Zuordnung keine berechnete Unterrichtsstunde mehr (Tag wurde
 unterrichtsfrei, Klasse fällt an dem Tag weg), bleibt die Zuordnung erhalten und erscheint am
 betreffenden Datum als „ohne Stunde“, bis die Lehrkraft sie verschiebt (FR-7, ADR-0005).
+
+### Sitzplan
+
+Gemäß ADR-0021 (Namen von Schülerinnen und Schülern, so wenig wie möglich) und FR-22. Alle Regeln sind reine Logik im
+Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei Datensätze oben.
+
+- **Keine Beziehungen.** Schülerin/Schüler, Sitzregel und Sitzplan stehen je für sich und tragen Klasse und `startYear`
+  (`ClassYear`) wie ein Jahresplan sein Schuljahr; Verweise auf Personen sind Kennungen (`UUID`). Gelöschte Personen
+  verschwinden beim Lesen aus der Belegung (`SeatingArrangement.restricted`); ihre Sitzregeln löscht die App mit.
+- **Zwei Textformate, Teil des Dateiformats und unveränderlich** (Neues kommt als neues Feld, ADR-0020):
+  `layoutText` sind die Reihen von vorne nach hinten, getrennt durch `/`, je Zelle `x` (Platz) oder `.` (kein Platz),
+  alle Reihen gleich lang, höchstens 10 Reihen und 14 Spalten (Beispiel `xx.xx.xx/xx.xx.xx`). `assignmentsText` ist
+  `Reihe,Spalte=UUID`, getrennt durch `;`, sortiert nach Reihe und Spalte, beide ab 0. Unlesbare Einträge werden beim
+  Lesen ausgelassen.
+- **Generator** (`SeatingGenerator`): Vorprüfung durch Zählen (zu wenige Plätze, „vorne“ und Einzelplatz überbucht,
+  fehlender fester Platz, direkte Widersprüche); dann Rücksetzsuche, die am stärksten eingeschränkte Person zuerst;
+  dann Tauschsuche, die die Wünsche verbessert, ohne eine Sitzregel zu brechen (höchstens 200 Tausche). Scheitert die
+  Suche vollständig, wird jede harte Regel einmal weggelassen (je 20 000 Schritte); Regeln, deren Weglassen eine
+  Lösung ergibt, sind die verantwortlichen. Suchgrenze 200 000 Schritte.
+- **Determinismus:** Gleicher Auftrag und gleicher Startwert ergeben auf jedem Gerät denselben Sitzplan. Zufall kommt
+  aus einem eigenen SplitMix64 mit dem Startwert des Sitzplans (`seedText` als Text, weil JSON-Zahlen über 2^53 nicht
+  sicher sind); jede Eingabe wird vorher sortiert (Personen nach Kennung, Plätze nach Reihe und Spalte), weil die
+  Reihenfolge von `Set` und `Dictionary` in Swift je Prozess wechselt.
+- **Schuljahr einer Klassenliste** (`ClassYear.startYear`): das eingerichtete Schuljahr, das den Tag enthält; sonst ab
+  August das Kalenderjahr, davor das vorige. Klassenlisten früherer Schuljahre bietet „Klassen“ zum Löschen an.
+- **Namen verlassen ihren Platz nicht** (FR-22.7): nie in `Logger` oder `print`, nie in Geräteangaben der Rückmeldung,
+  Widgets oder Kurzbefehlen; Ansichten mit Namen melden sich über `containsPersonalData()` an, und solange eine
+  sichtbar ist, bietet die Rückmeldung kein Fensterfoto an.
 
 ### Jahresplanung
 
@@ -745,6 +776,10 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
 - Der Timer liegt als eigene Schicht über allen Zuständen außer Dunkel, damit er auch über Material
   und Tafel sichtbar bleibt; am Ende gibt er ein sichtbares und hörbares Signal (FR-11.2). Der Ton
   läuft über die Tonausgabe des Systems und damit bei AirPlay über den Bildschirm im Klassenraum.
+- **Sitzplan** (FR-22.6, gemäß ADR-0021): ein fünfter Inhalt neben Klassenbildschirm, Material, Tafel und Dunkel, nur
+  auf ausdrücklichen Tipp und nur mit Kauf (sonst neutrale Fläche). Der Zweitbildschirm bekommt nur `SeatingDisplay`
+  gereicht: den Raumaufbau, schon in die Sicht der Klasse gedreht, und Anzeigenamen je Platz – nie Regeln, Geschlecht
+  oder Kennungen. Schließen führt zum Klassenbildschirm, „Dunkel“ merkt sich den Sitzplan als Rückweg.
 
 ### Tafel
 
@@ -912,3 +947,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-12: daten changed — Notenschlüssel am Leistungsnachweis: fünf optionale Felder auf oberster Ebene des `payload` (FR-21.2, ADR-0020); Zusatzfelder nach dem Versionswechsel lokal übernommen (Q-53 answered); keine Leistungsdaten zu Personen im Datenmodell (FR-21.4)
 - 2026-12-12: ablage changed — direkt aus OneDrive (ADR-0022, FR-3.5, Teilplan 22): fester Freigabename, Bereithalten im Zwischenspeicher, Stiftnotizen über Graph-Spiegel, Abmelden; Tabelle „Öffnen“ ergänzt
 - 2026-12-12: stundenplan-quellen changed — Abschnitt Ferienkalender (ADR-0023): Ferien live aus der OpenHolidays API, Schnitt Kern/App, Herkunft und Ersetzen, Fremdsystem; daten changed — unterrichtsfreier Zeitraum trägt Herkunft (`originRaw`, FR-7.1)
+- 2026-12-12: daten changed — Sitzplan (FR-22, ADR-0021): Modelle Schülerin/Schüler, Sitzregel, Sitzplan ohne Beziehungen; Abschnitt Sitzplan (Generator im Kern, Determinismus, zwei Textformate, Schuljahr der Klassenliste, Schutz der Namen); Schemaversion 3; anzeige changed — Sitzplan als Inhalt des Zweitbildschirms
