@@ -3,9 +3,9 @@ import Testing
 
 @Suite("Help Topics")
 struct HelpTopicTests {
-  @Test("22 Themen, Rohwerte englisch (FR-17)")
+  @Test("23 Themen, Rohwerte englisch (FR-17)")
   func allTopics() {
-    #expect(HelpTopic.allCases.count == 22)
+    #expect(HelpTopic.allCases.count == 23)
     #expect(HelpTopic.dataLocation.rawValue == "dataLocation")
   }
 
@@ -21,7 +21,7 @@ struct HelpTopicTests {
     #expect(!HelpTopic.availableCases.contains(.schulmanager))
     #expect(!HelpGroup.setup.topics.contains(.schulmanager))
     #expect(HelpTopic.timetable.related == [.bellSchedule, .nonTeachingDays])
-    #expect(HelpTopic.availableCases.count == 21)
+    #expect(HelpTopic.availableCases.count == 22)
   }
 
   @Test("Gruppen folgen der festgelegten Zuordnung (FR-17)")
@@ -29,6 +29,8 @@ struct HelpTopicTests {
     #expect(HelpGroup.start.topics == [.gettingStarted])
     #expect(HelpGroup.teaching.topics == [.dayView, .openingMaterial, .penNotes])
     #expect(HelpGroup.about.topics == [.purchase, .privacy, .feedback])
+    #expect(HelpGroup.planning.topics == [.preparation, .coursePlan, .gradingKey, .workTime])
+    #expect(HelpTopic.gradingKey.related == [.coursePlan])
     #expect(HelpGroup.setup.topics.count == 8)
   }
 

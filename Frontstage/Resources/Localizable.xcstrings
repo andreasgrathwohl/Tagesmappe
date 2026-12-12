@@ -5418,6 +5418,456 @@
         }
       }
     },
+    "grading.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel"
+          }
+        }
+      }
+    },
+    "grading.calculator" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel-Rechner"
+          }
+        }
+      }
+    },
+    "grading.assessment.button" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel"
+          }
+        }
+      }
+    },
+    "grading.assessment.withKey %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel · %@ P."
+          }
+        }
+      }
+    },
+    "grading.maxPoints" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstpunktzahl"
+          }
+        }
+      }
+    },
+    "grading.step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkteschritt"
+          }
+        }
+      }
+    },
+    "grading.scheme" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schema"
+          }
+        }
+      }
+    },
+    "grading.scheme.ihk" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IHK"
+          }
+        }
+      }
+    },
+    "grading.scheme.linear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear"
+          }
+        }
+      }
+    },
+    "grading.scheme.passMark" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestehensgrenze"
+          }
+        }
+      }
+    },
+    "grading.scheme.custom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Grenzen"
+          }
+        }
+      }
+    },
+    "grading.scheme.upperSecondary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oberstufe (15 Punkte)"
+          }
+        }
+      }
+    },
+    "grading.passPercent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestehensgrenze"
+          }
+        }
+      }
+    },
+    "grading.custom.threshold %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %lld ab"
+          }
+        }
+      }
+    },
+    "grading.format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenformat"
+          }
+        }
+      }
+    },
+    "grading.format.whole" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganze Noten"
+          }
+        }
+      }
+    },
+    "grading.format.tendencies" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tendenzen"
+          }
+        }
+      }
+    },
+    "grading.format.intermediate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischennoten"
+          }
+        }
+      }
+    },
+    "grading.format.decimal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommanoten"
+          }
+        }
+      }
+    },
+    "grading.table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüsseltabelle"
+          }
+        }
+      }
+    },
+    "grading.table.grade" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
+    "grading.table.points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte"
+          }
+        }
+      }
+    },
+    "grading.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trage die Höchstpunktzahl ein."
+          }
+        }
+      }
+    },
+    "grading.invalidInput" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die Werte als Zahl ein, zum Beispiel 37,5."
+          }
+        }
+      }
+    },
+    "grading.issue.maxPointsOutOfRange" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Höchstpunktzahl ist zu groß oder zu klein. Trage einen Wert bis 1000 ein."
+          }
+        }
+      }
+    },
+    "grading.issue.maxPointsNotOnStep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Höchstpunktzahl passt nicht zum Punkteschritt. Wähle einen feineren Schritt."
+          }
+        }
+      }
+    },
+    "grading.issue.thresholdCount" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Grenzen passen nicht zum Schema. Wähle das Schema erneut."
+          }
+        }
+      }
+    },
+    "grading.issue.thresholdOutOfRange %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Grenze für Note %lld liegt außerhalb von 0 bis 100 Prozent. Trage einen Wert dazwischen ein."
+          }
+        }
+      }
+    },
+    "grading.issue.thresholdsNotDescending %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Grenze für Note %1$lld ist nicht kleiner als die für Note %2$lld. Trage eine kleinere Grenze ein."
+          }
+        }
+      }
+    },
+    "grading.lookup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte → Note"
+          }
+        }
+      }
+    },
+    "grading.lookup.points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte"
+          }
+        }
+      }
+    },
+    "grading.lookup.result %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %@"
+          }
+        }
+      }
+    },
+    "grading.lookup.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Punktzahl liegt nicht im Schlüssel. Prüfe Höchstpunktzahl und Punkteschritt."
+          }
+        }
+      }
+    },
+    "grading.distribution" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenspiegel"
+          }
+        }
+      }
+    },
+    "grading.distribution.notSaved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird nicht gespeichert."
+          }
+        }
+      }
+    },
+    "grading.distribution.row %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %1$lld: %2$lld"
+          }
+        }
+      }
+    },
+    "grading.distribution.total" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzahl"
+          }
+        }
+      }
+    },
+    "grading.distribution.average" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchschnitt"
+          }
+        }
+      }
+    },
+    "grading.distribution.failing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteil 5 und 6"
+          }
+        }
+      }
+    },
+    "grading.share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen"
+          }
+        }
+      }
+    },
+    "grading.share.title %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel, %@ Punkte"
+          }
+        }
+      }
+    },
+    "grading.share.line %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: ab %2$@ Punkten"
+          }
+        }
+      }
+    },
+    "grading.share.empty %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: –"
+          }
+        }
+      }
+    },
+    "grading.done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "grading.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel entfernen"
+          }
+        }
+      }
+    },
     "planHint.onDay %@ %@" : {
       "localizations" : {
         "de" : {
@@ -6070,6 +6520,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Jahresplan gilt für ein Fach, einen Jahrgang und ein Schuljahr, zum Beispiel Englisch in Jahrgang 8.\n\n## Wochen und Einträge\nJede Unterrichtswoche trägt ein **Thema**, **Notizen** und **Leistungsnachweise**. Das sind **Test** oder **Klassenarbeit** mit Titel und, wenn du magst, einem Tag.\n\n## Nicht zugeordnet\nEinträge, die in keiner Unterrichtswoche Platz haben, stehen unter **nicht zugeordnet**. Von dort weist du sie einer Woche zu.\n\n## Frühere Jahre\nUnter **Frühere Jahre** vergleichst du mit den Plänen vorheriger Schuljahre.\n\n## Vorjahresplan übernehmen\nMit **Vorjahresplan übernehmen** holst du Themen, Leistungsnachweise und Notizen aus dem letzten Jahr. Was schon eingetragen ist, bleibt.\n\n> Ohne eingerichtetes Schuljahr gibt es keine Unterrichtswochen. Lege es unter **Einrichten** an."
+          }
+        }
+      }
+    },
+    "help.gradingKey.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel"
+          }
+        }
+      }
+    },
+    "help.gradingKey.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Notenschlüssel rechnet die Punkte eines Leistungsnachweises in Noten um."
+          }
+        }
+      }
+    },
+    "help.gradingKey.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel, Punkte, Note, IHK, Notenspiegel, Tendenzen, Kommanoten"
+          }
+        }
+      }
+    },
+    "help.gradingKey.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Notenschlüssel legt fest, ab wie vielen Punkten es welche Note gibt. Du öffnest ihn am Leistungsnachweis in der Planwoche oder ohne Leistungsnachweis als **Notenschlüssel-Rechner** im Jahresplan.\n\n## Eingaben\nTrag die **Höchstpunktzahl** ein und wähle den **Punkteschritt**: ganze, halbe oder viertel Punkte. Darunter steht je Note der Punktbereich. Unter **Punkte → Note** tippst du eine Punktzahl ein und siehst die Note.\n\n## Schemata\n- **IHK**: Note 1 ab 92 Prozent, dann 81, 67, 50 und 30 Prozent.\n- **Linear**: Die Note folgt gleichmäßig dem Anteil der erreichten Punkte.\n- **Bestehensgrenze**: Ab der Grenze gibt es die 4, darüber teilen sich die Noten 1 bis 4 den Rest.\n- **Eigene Grenzen**: Du trägst die fünf Grenzen in Prozent selbst ein.\n- **Oberstufe**: 15 bis 0 Punkte mit den üblichen Grenzen.\n\n## Notenformat\nNoten erscheinen als ganze Noten, mit **Tendenzen** wie 2+ und 2-, als **Zwischennoten** wie 1-2 oder als **Kommanoten** wie 2,3.\n\n## Notenspiegel\nIm **Notenspiegel** zählst du, wie oft jede Note vorkam, und siehst Durchschnitt und Anteil der Noten 5 und 6. Er zählt nur und wird nicht gespeichert; beim nächsten Öffnen ist er leer.\n\n> **Teilen** gibt nur die Schlüsseltabelle weiter, nie den Notenspiegel."
           }
         }
       }

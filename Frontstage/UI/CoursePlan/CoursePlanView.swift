@@ -57,6 +57,8 @@ struct CoursePlanView: View {
 
   @Environment(\.showSetup) private var showSetup
   @State private var showNewPlan = false
+  /// Notenschlüssel-Rechner ohne Leistungsnachweis (FR-21): rechnet nur, speichert nichts.
+  @State private var showGradingCalculator = false
   @State private var comparison: ComparisonRequest?
 
   /// Auslöser für das Sheet „Frühere Jahre“ (`UUID` ist nicht `Identifiable`).
@@ -93,6 +95,9 @@ struct CoursePlanView: View {
           ToolbarItem {
             Button("coursePlan.new", systemImage: "plus") { showNewPlan = true }
           }
+          ToolbarItem {
+            Button("grading.calculator", systemImage: "list.number") { showGradingCalculator = true }
+          }
           ToolbarItem { HelpButton(topic: .coursePlan) }
         }
     } detail: {
@@ -112,6 +117,9 @@ struct CoursePlanView: View {
     }
     .sheet(item: $comparison) { request in
       CoursePlanComparisonView(planID: request.id, store: store)
+    }
+    .sheet(isPresented: $showGradingCalculator) {
+      GradingKeySheet(key: nil)
     }
     .sheet(isPresented: $showNewPlan) {
       NewCoursePlanSheet(options: model.newPlanOptions()) { subject, grade, startYear in
