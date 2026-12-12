@@ -7014,7 +7014,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unter **Einrichten** findest du **Unterrichtsfrei**. Dort stehen alle Zeiträume ohne Unterricht.\n\n## Zeitraum eintragen\nTippe auf **Zeitraum hinzufügen**. Gib **Von** und **Bis** ein und eine Bezeichnung, zum Beispiel Herbstferien. Ein einzelner Feiertag ist ein Zeitraum von einem Tag.\n\n## Was mit dem Material geschieht\nLiegt in einem freien Zeitraum zugeordnetes Material, geht es nicht verloren. Es erscheint als **Material ohne Stunde**. Mit **Zuordnen** schiebst du es in eine andere Stunde.\n\nEntfernst du einen Zeitraum wieder, bleibt das Material erhalten.\n\n## Wirkung auf den Jahresplan\nWochen ohne einen einzigen Unterrichtstag zählen nicht als Unterrichtswochen. Der Jahresplan verteilt seine Themen nur auf Unterrichtswochen.\n\n> Die Ferien eines Schuljahrs ergeben sich aus diesen Zeiträumen. Ein eigenes Ferienfeld gibt es nicht."
+            "value" : "Unter **Einrichten** findest du **Unterrichtsfrei**. Dort stehen alle Zeiträume ohne Unterricht.\n\n## Ferien übernehmen\nTippe auf **Ferien übernehmen**. Wähle dein **Bundesland** und das **Schuljahr**. Frontstage holt die Ferien aus dem Ferienkalender und rechnet die gesetzlichen Feiertage dazu. Du siehst vorher, was dazukommt und was ersetzt wird.\n\nÜbernommene Zeiträume tragen den Hinweis **Übernommen**. Übernimmst du erneut, ersetzt Frontstage nur diese. Was du von Hand eingetragen hast, bleibt immer. Entfernst du einen übernommenen Zeitraum, kommt er beim nächsten Übernehmen wieder.\n\n## Zeitraum von Hand\nTippe auf **Zeitraum hinzufügen**, gib **Von**, **Bis** und eine Bezeichnung ein, etwa Studientag.\n\n## Was mit dem Material geschieht\nMaterial in einem freien Zeitraum geht nicht verloren. Es erscheint als **Material ohne Stunde**, mit **Zuordnen** schiebst du es in eine andere Stunde.\n\n> Ferientermine: OpenHolidays API (openholidaysapi.org), Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr."
           }
         }
       }
@@ -7366,7 +7366,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen und Jahrespläne liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** tippst. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Schüler- und Klassenlisten brauchst du in Frontstage nicht. Der Stundenplan kommt mit Klassenbezeichnungen wie 7a aus."
+            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen und Jahrespläne liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** tippst. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Schüler- und Klassenlisten brauchst du in Frontstage nicht. Der Stundenplan kommt mit Klassenbezeichnungen wie 7a aus."
           }
         }
       }
@@ -10301,6 +10301,646 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anmeldung nötig"
+          }
+        }
+      }
+    },
+    "holiday.corpusChristi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fronleichnam"
+          }
+        }
+      }
+    },
+    "holidays.preview.coveredNote" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibt, wie du es eingetragen hast."
+          }
+        }
+      }
+    },
+    "holidays.state.BE" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berlin"
+          }
+        }
+      }
+    },
+    "holidays.state" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundesland"
+          }
+        }
+      }
+    },
+    "holiday.assumptionDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mariä Himmelfahrt"
+          }
+        }
+      }
+    },
+    "holidays.apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
+    "holiday.easterMonday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostermontag"
+          }
+        }
+      }
+    },
+    "holidays.state.SN" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sachsen"
+          }
+        }
+      }
+    },
+    "holiday.boxingDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Weihnachtstag"
+          }
+        }
+      }
+    },
+    "holiday.goodFriday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karfreitag"
+          }
+        }
+      }
+    },
+    "holidays.state.SH" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schleswig-Holstein"
+          }
+        }
+      }
+    },
+    "holiday.germanUnityDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag der Deutschen Einheit"
+          }
+        }
+      }
+    },
+    "holidays.state.MV" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mecklenburg-Vorpommern"
+          }
+        }
+      }
+    },
+    "holiday.liberationDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag der Befreiung"
+          }
+        }
+      }
+    },
+    "holiday.epiphany" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heilige Drei Könige"
+          }
+        }
+      }
+    },
+    "holidays.state.HB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bremen"
+          }
+        }
+      }
+    },
+    "holidays.error.network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ferien ließen sich nicht laden. Prüfe die Internetverbindung."
+          }
+        }
+      }
+    },
+    "holidays.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferien übernehmen"
+          }
+        }
+      }
+    },
+    "holiday.repentanceDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buß- und Bettag"
+          }
+        }
+      }
+    },
+    "holidays.error.server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ferienkalender antwortet gerade nicht. Versuche es später noch einmal."
+          }
+        }
+      }
+    },
+    "holiday.pentecostMonday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfingstmontag"
+          }
+        }
+      }
+    },
+    "holidays.error.saveFailed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ferien ließen sich nicht speichern. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "holidays.importedBadge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernommen"
+          }
+        }
+      }
+    },
+    "holidays.ok" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "holidays.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "holidays.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferien übernehmen"
+          }
+        }
+      }
+    },
+    "holiday.newYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neujahr"
+          }
+        }
+      }
+    },
+    "holidays.preview.removals %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird ersetzt (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.state.BY" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bayern"
+          }
+        }
+      }
+    },
+    "holidays.chooseStateHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle dein Bundesland. Dann siehst du die Ferien, bevor du sie übernimmst."
+          }
+        }
+      }
+    },
+    "holiday.pentecostSunday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfingstsonntag"
+          }
+        }
+      }
+    },
+    "holidays.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "holidays.state.ST" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sachsen-Anhalt"
+          }
+        }
+      }
+    },
+    "holiday.easterSunday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostersonntag"
+          }
+        }
+      }
+    },
+    "holiday.allSaintsDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allerheiligen"
+          }
+        }
+      }
+    },
+    "holidays.upToDate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles ist schon übernommen."
+          }
+        }
+      }
+    },
+    "holidays.preview.unchanged %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibt (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schulart"
+          }
+        }
+      }
+    },
+    "holidays.attribution" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferientermine: OpenHolidays API (openholidaysapi.org), Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr."
+          }
+        }
+      }
+    },
+    "holidays.state.TH" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thüringen"
+          }
+        }
+      }
+    },
+    "holidays.state.NW" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nordrhein-Westfalen"
+          }
+        }
+      }
+    },
+    "holidays.state.HH" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hamburg"
+          }
+        }
+      }
+    },
+    "holidays.preview.manualStays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Hand eingetragene Zeiträume bleiben unberührt."
+          }
+        }
+      }
+    },
+    "holidays.state.HE" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hessen"
+          }
+        }
+      }
+    },
+    "holidays.preview.additions %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt dazu (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.state.BB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brandenburg"
+          }
+        }
+      }
+    },
+    "holiday.reformationDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reformationstag"
+          }
+        }
+      }
+    },
+    "holidays.loading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferien werden geladen …"
+          }
+        }
+      }
+    },
+    "holidays.error.saveFailed.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht übernommen"
+          }
+        }
+      }
+    },
+    "holidays.state.RP" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rheinland-Pfalz"
+          }
+        }
+      }
+    },
+    "holidays.noHolidays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Schuljahr gibt es noch keine Ferientermine."
+          }
+        }
+      }
+    },
+    "holidays.preview.covered %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon von Hand eingetragen (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.schoolYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr"
+          }
+        }
+      }
+    },
+    "holiday.worldChildrensDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weltkindertag"
+          }
+        }
+      }
+    },
+    "holidays.state.SL" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saarland"
+          }
+        }
+      }
+    },
+    "holidays.state.BW" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baden-Württemberg"
+          }
+        }
+      }
+    },
+    "holidays.state.NI" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niedersachsen"
+          }
+        }
+      }
+    },
+    "holidays.includePublicHolidays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesetzliche Feiertage"
+          }
+        }
+      }
+    },
+    "holiday.christmasDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Weihnachtstag"
+          }
+        }
+      }
+    },
+    "holiday.ascensionDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Christi Himmelfahrt"
+          }
+        }
+      }
+    },
+    "holiday.womensDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internationaler Frauentag"
+          }
+        }
+      }
+    },
+    "holidays.manualHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst Ferien auch von Hand eintragen."
+          }
+        }
+      }
+    },
+    "holidays.state.choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählen"
+          }
+        }
+      }
+    },
+    "holiday.labourDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag der Arbeit"
           }
         }
       }

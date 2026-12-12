@@ -35,6 +35,8 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   func nonTeachingPeriods() throws -> [NonTeachingPeriod]
   func addNonTeachingPeriod(_ period: NonTeachingPeriod) throws
   func removeNonTeachingPeriod(_ period: NonTeachingPeriod) throws
+  /// Ferien übernehmen (FR-7.1): entfernt `removals` (nur übernommene), legt `additions` an, ein Speichervorgang.
+  func applyHolidayImport(_ plan: HolidayImportPlan) throws
   func scheduleChanges() throws -> [ScheduleChange]
   func markCancelled(_ key: LessonKey) throws
   func removeCancellation(_ key: LessonKey) throws -> Bool
