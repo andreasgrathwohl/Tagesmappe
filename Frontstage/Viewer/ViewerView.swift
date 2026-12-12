@@ -450,8 +450,10 @@ struct ViewerView: View {
         visibility.isShownByUser.toggle()
       }
       .accessibilityAddTraits(visibility.isShownByUser ? .isSelected : [])
+      .help("viewer.solution")
     } else if let sheetReference, sheetReference.fileKind.opensInViewer {
       Button("viewer.addSolution", systemImage: "doc.badge.plus") { beginSolutionPick() }
+        .help("viewer.addSolution")
     }
   }
 

@@ -242,6 +242,7 @@ struct LessonDetailView: View {
             Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
           }
           .accessibilityLabel(Text("lesson.moreActions"))
+          .help("lesson.moreActions")
         }
         .frame(minHeight: 44)
         #if os(macOS)

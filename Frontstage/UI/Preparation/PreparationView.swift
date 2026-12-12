@@ -152,9 +152,12 @@ struct PreparationView: View {
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     ToolbarItemGroup(placement: .primaryAction) {
       Button("preparation.previousWeek", systemImage: "chevron.left") { model.showPreviousWeek() }
+        .help("preparation.previousWeek")
       Button("preparation.thisWeek") { model.showThisWeek() }
       Button("preparation.nextWeek", systemImage: "chevron.right") { model.showNextWeek() }
+        .help("preparation.nextWeek")
       Button("preparation.substitute", systemImage: "plus") { showSubstitute = true }
+        .help("preparation.substitute")
     }
     ToolbarItem { HelpButton(topic: .preparation) }
   }

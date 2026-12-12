@@ -198,6 +198,7 @@ private struct WorkTimePeriodBar: View {
               .frame(minWidth: 44, minHeight: 44)
           }
           .disabled(!model.canShift(by: -1))
+          .help("workTime.period.previous")
           Text(verbatim: WorkTimeFormat.periodTitle(period))
             .scaledFont(.listTitle)
             .monospacedDigit()
@@ -209,6 +210,7 @@ private struct WorkTimePeriodBar: View {
               .frame(minWidth: 44, minHeight: 44)
           }
           .disabled(!model.canShift(by: 1))
+          .help("workTime.period.next")
         }
       }
     }

@@ -198,10 +198,12 @@ struct BoardScreen: View {
             session.goToPage(session.pageIndex - 1)
           }
           .disabled(session.pageIndex <= 0)
+          .help("board.previousPage")
           Button("board.nextPage", systemImage: "chevron.right") {
             session.goToPage(session.pageIndex + 1)
           }
           .disabled(session.pageIndex >= count - 1)
+          .help("board.nextPage")
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.bordered)

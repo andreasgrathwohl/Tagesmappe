@@ -209,8 +209,10 @@ struct DayView: View {
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     ToolbarItemGroup(placement: .primaryAction) {
       Button("dayView.previous", systemImage: "chevron.left") { model.showPreviousDay() }
+        .help("dayView.previous")
       Button("dayView.today") { model.showToday() }
       Button("dayView.next", systemImage: "chevron.right") { model.showNextDay() }
+        .help("dayView.next")
     }
     ToolbarItem { HelpButton(topic: .dayView).popoverTip(HelpButtonTip()) }
   }

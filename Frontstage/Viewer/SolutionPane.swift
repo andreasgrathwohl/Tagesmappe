@@ -67,6 +67,8 @@ struct SolutionPane: View {
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
+    // Tooltip am Mac (UI-26); am iPad zeigt ihn der Zeiger.
+    .help(key)
   }
 
   // MARK: Inhalt
