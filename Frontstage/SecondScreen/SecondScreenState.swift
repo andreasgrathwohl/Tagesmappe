@@ -41,6 +41,8 @@ struct MaterialPresentation: Equatable {
   private(set) var material: MaterialPresentation?
   /// Stunde, deren Tafel gezeigt werden kann; `nil` = keine Tafel verfügbar.
   private(set) var boardLessonKey: LessonKey?
+  /// Der gezeigte Sitzplan, schon in der Sicht der Klasse; nur Aufbau und Anzeigenamen (FR-22.6, ADR-0021).
+  private(set) var seatingDisplay: SeatingDisplay?
 
   init() {}
 
@@ -54,6 +56,9 @@ struct MaterialPresentation: Equatable {
 
   /// Die Tafel steht gerade am verbundenen Zweitbildschirm (UI-12).
   var isBoardShown: Bool { isConnected && content == .board }
+
+  /// Ein Sitzplan steht gerade am verbundenen Zweitbildschirm.
+  var isSeatingPlanShown: Bool { isConnected && content == .seatingPlan }
 
   /// Wählt einen Inhalt; nicht verfügbare Inhalte werden ignoriert.
   func select(_ mode: SecondScreenContent) {
@@ -97,6 +102,19 @@ struct MaterialPresentation: Equatable {
   func updateDrawing(_ drawing: PKDrawing, pageIndex: Int) {
     guard material != nil else { return }
     material?.drawings[pageIndex] = drawing
+  }
+
+  /// Zeigt einen Sitzplan, nur auf ausdrücklichen Tipp („Am Smartboard zeigen“, FR-22.6). Ein schon gezeigter
+  /// wird ersetzt.
+  func showSeatingPlan(_ display: SeatingDisplay) {
+    seatingDisplay = display
+    state.seatingPlanShown()
+  }
+
+  /// Schließt den Sitzplan; der Bildschirm zeigt wieder den Klassenbildschirm.
+  func closeSeatingPlan() {
+    seatingDisplay = nil
+    state.seatingPlanClosed()
   }
 
   /// Die Stunde, deren Tafel gezeigt werden kann (Teilplan 07); `nil` nimmt die Tafel weg.

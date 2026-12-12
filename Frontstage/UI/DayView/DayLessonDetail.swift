@@ -184,5 +184,7 @@ struct DayLessonDetail: View {
       Button("dayView.passOn") { actions.passOn(row.lesson.key) }
         .buttonStyle(CapsuleActionButtonStyle())
     }
+    // Nur mit Klassenliste (FR-22.5); zeigt nur Namen, nie Regeln (FR-22.7, Q-19).
+    SeatingPlanButton(schoolClass: row.lesson.key.schoolClass, day: day)
   }
 }

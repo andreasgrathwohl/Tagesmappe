@@ -7366,7 +7366,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen und Jahrespläne liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** tippst. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Schüler- und Klassenlisten brauchst du in Frontstage nicht. Der Stundenplan kommt mit Klassenbezeichnungen wie 7a aus."
+            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen und Jahrespläne liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** tippst. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n## Namen im Sitzplan\nNamen für den **Sitzplan** liegen an deinem **Datenort**. Solange sie zu sehen sind, bietet die Rückmeldung kein Fensterfoto an.\n\n> Klassenlisten brauchst du nur für den Sitzplan."
           }
         }
       }
@@ -11957,6 +11957,120 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sitzregeln gelten für die Klasse und hält jeder erzeugte Sitzplan ein. Ausgeschaltete Regeln zählen nicht."
+          }
+        }
+      }
+    },
+    "help.seatingPlan.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.sheet.showOnBoard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Smartboard zeigen"
+          }
+        }
+      }
+    },
+    "seating.sheet.classView" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht der Klasse"
+          }
+        }
+      }
+    },
+    "help.seatingPlan.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan, Klassenliste, Sitzregeln, Wünsche, Tische, Namen"
+          }
+        }
+      }
+    },
+    "seating.sheet.empty %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die %@ gibt es noch keinen aktuellen Sitzplan."
+          }
+        }
+      }
+    },
+    "help.seatingPlan.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn unter **Einrichten › Klassen** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** tippst du zwei Plätze an, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+          }
+        }
+      }
+    },
+    "secondScreen.mode.seatingPlan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "help.seatingPlan.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sitzplan zeigt, wer wo sitzt, und hält deine Sitzregeln ein."
+          }
+        }
+      }
+    },
+    "seating.sheet.emptyHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege ihn unter Einrichten › Klassen an und tippe dort auf „Als aktuellen Sitzplan nutzen“."
+          }
+        }
+      }
+    },
+    "seating.sheet.hideOnBoard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Smartboard ausblenden"
+          }
+        }
+      }
+    },
+    "seating.sheet.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
           }
         }
       }

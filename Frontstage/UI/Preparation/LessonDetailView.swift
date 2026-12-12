@@ -305,6 +305,8 @@ struct LessonDetailView: View {
       // Tafelbilder der Stunde ansehen und als PDF sichern; der Export sitzt in `BoardScreen` (Aufgabe 10).
       Button("board.title", systemImage: "pencil.and.scribble") { boardTarget = BoardTarget(key: key, mirror: false) }
         .frame(minHeight: 44)
+      // Nur mit Klassenliste (FR-22.5).
+      SeatingPlanButton(schoolClass: key.schoolClass, day: key.date, capsule: false)
     }
   }
 

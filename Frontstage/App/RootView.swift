@@ -181,7 +181,11 @@ struct RootView: View {
           theme: (try? dataLocation.store.theme()) ?? .standard,
           isUnlocked: ClassroomServices.shared.unlock.isUnlocked)
       },
-      capture: base.capture)
+      // Kein Fensterfoto, solange Namen von Schülerinnen und Schülern sichtbar sind (FR-22.7, ADR-0021) – auch
+      // nicht, solange der Sitzplan am Smartboard steht: Das Vorschaubild der Smartboard-Leiste zeigt ihn im Fenster.
+      capture: PersonalDataVisibility.shared.guarding {
+        SecondScreenState.shared.content == .seatingPlan ? nil : base.capture()
+      })
   }
 
   /// Datenabhängiger Inhalt eines Bereichs.

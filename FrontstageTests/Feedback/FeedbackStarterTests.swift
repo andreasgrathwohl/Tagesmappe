@@ -90,4 +90,21 @@ import Testing
     let session = FeedbackStarter.start(kind: .issue, topic: nil, context: context)
     #expect(session.model.draft.attachments.isEmpty)
   }
+
+  @Test("FR-22.7: Kein Fensterfoto, solange Namen sichtbar sind")
+  func noCaptureWhilePersonalDataVisible() {
+    let visibility = PersonalDataVisibility()
+    let context = Support.makeContext(capture: visibility.guarding { Support.makeImage() })
+    visibility.appeared()
+    #expect(visibility.isVisible)
+    let hidden = FeedbackStarter.start(kind: .issue, topic: nil, context: context)
+    #expect(hidden.model.pendingWindowCapture == nil)
+
+    visibility.disappeared()
+    visibility.disappeared()  // Doppeltes Verschwinden darf nicht unter null zählen.
+    #expect(visibility.count == 0)
+    let shown = FeedbackStarter.start(
+      kind: .issue, topic: nil, context: Support.makeContext(capture: visibility.guarding { Support.makeImage() }))
+    #expect(shown.model.pendingWindowCapture != nil)
+  }
 }

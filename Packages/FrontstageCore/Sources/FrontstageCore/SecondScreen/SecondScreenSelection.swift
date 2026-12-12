@@ -8,6 +8,8 @@ public enum SecondScreenContent: String, Sendable, Hashable, CaseIterable {
   case material
   /// Die Tafel (Teilplan 07).
   case board
+  /// Der Sitzplan der Klasse aus ihrer Sicht, nur Aufbau und Anzeigenamen (FR-22.6, ADR-0021).
+  case seatingPlan
   /// Dunkel (FR-11.4): der Bildschirm bleibt verbunden, zeigt aber nichts.
   case dark
 }
@@ -24,6 +26,7 @@ public struct SecondScreenSelection: Sendable, Hashable {
   private var modeBeforeDark: SecondScreenContent = .classScreen
   private var materialAvailable = false
   private var boardAvailable = false
+  private var seatingPlanAvailable = false
 
   public init() {}
 
@@ -31,12 +34,15 @@ public struct SecondScreenSelection: Sendable, Hashable {
   public var isMaterialOpen: Bool { materialAvailable }
   /// Die Tafel ist verfügbar und damit wählbar.
   public var isBoardAvailable: Bool { boardAvailable }
+  /// Ein Sitzplan ist gezeigt worden und noch nicht geschlossen, damit wählbar.
+  public var isSeatingPlanShown: Bool { seatingPlanAvailable }
 
-  /// Wählbare Inhalte in fester Reihenfolge: Klassenbildschirm, Material, Tafel, Dunkel.
+  /// Wählbare Inhalte in fester Reihenfolge: Klassenbildschirm, Material, Tafel, Sitzplan, Dunkel.
   public var availableModes: [SecondScreenContent] {
     var modes: [SecondScreenContent] = [.classScreen]
     if materialAvailable { modes.append(.material) }
     if boardAvailable { modes.append(.board) }
+    if seatingPlanAvailable { modes.append(.seatingPlan) }
     modes.append(.dark)
     return modes
   }
@@ -53,6 +59,20 @@ public struct SecondScreenSelection: Sendable, Hashable {
   public mutating func materialClosed() {
     materialAvailable = false
     fallBack(from: .material)
+  }
+
+  /// Der Sitzplan wurde ausdrücklich gezeigt („Am Smartboard zeigen“, FR-22.6): er erscheint, außer der Bildschirm
+  /// ist dunkel – dann zeigt der Rückweg aus „Dunkel“ den Sitzplan. Wie `materialOpened()`.
+  public mutating func seatingPlanShown() {
+    seatingPlanAvailable = true
+    if mode == .dark { modeBeforeDark = .seatingPlan } else { mode = .seatingPlan }
+  }
+
+  /// Der Sitzplan wurde geschlossen: zurück zum Klassenbildschirm. Ist der Bildschirm dunkel, bleibt er es; nur
+  /// der Rückweg ändert sich. Wie `materialClosed()`.
+  public mutating func seatingPlanClosed() {
+    seatingPlanAvailable = false
+    fallBack(from: .seatingPlan)
   }
 
   /// Die Tafel ist verfügbar oder nicht mehr; fällt sie weg, zeigt der Bildschirm den Klassenbildschirm.

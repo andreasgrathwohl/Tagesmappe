@@ -97,6 +97,7 @@ struct StudentListView: View {
         Button("seating.students.add", systemImage: "plus") { startAdding() }
           .disabled(students.count >= SeatingGenerator.studentLimit)
       }
+      ToolbarItem { HelpButton(topic: .seatingPlan) }
     }
     .sheet(isPresented: $showsNotice) {
       SeatingPrivacyNotice {

@@ -62,8 +62,10 @@
 
     private var switcher: some View {
       let available = state.state.availableModes
+      // Der Sitzplan steht nur im Umschalter, solange er gezeigt ist (FR-22.6).
+      let modes = Self.modes.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
       return Picker("secondScreen.picker", selection: selection) {
-        ForEach(Self.modes, id: \.self) { mode in
+        ForEach(modes, id: \.self) { mode in
           Text(mode.titleKey)
             .tag(mode)
             .disabled(!available.contains(mode))
@@ -74,7 +76,7 @@
       .frame(maxWidth: 420)
     }
 
-    private static let modes: [SecondScreenContent] = [.classScreen, .material, .board, .dark]
+    private static let modes: [SecondScreenContent] = [.classScreen, .material, .board, .seatingPlan, .dark]
 
     private var selection: Binding<SecondScreenContent> {
       Binding(get: { state.content }, set: { state.select($0) })
@@ -109,6 +111,7 @@
       case .classScreen: "secondScreen.mode.classScreen"
       case .material: "secondScreen.mode.material"
       case .board: "secondScreen.mode.board"
+      case .seatingPlan: "secondScreen.mode.seatingPlan"
       case .dark: "secondScreen.mode.dark"
       }
     }
@@ -119,6 +122,7 @@
       case .classScreen: "secondScreen.mode.classScreen"
       case .material: "secondScreen.mode.material"
       case .board: "secondScreen.mode.board"
+      case .seatingPlan: "secondScreen.mode.seatingPlan"
       case .dark: "secondScreen.mode.dark"
       }
     }

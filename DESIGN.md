@@ -1258,6 +1258,12 @@ daher hier nur so viel festgelegt, wie der Sitzplan braucht.
 **Revisit if:** Q-37 legt eine Schriftgröße für den Klassenbildschirm fest, oder die Namen sind aus der letzten Reihe
 nicht lesbar.
 
+**Umsetzung (2026-12-12, delegiert):** Die ruhige Aussage ohne Sitzplan nennt den Weg „Einrichten › Klassen“ als Text
+statt eines Knopfs „Sitzplan anlegen“: Ein Knopf öffnete aus der Stunde heraus den Editor mit den Sitzregeln, und die
+gehören nicht in eine Ansicht, die die Klasse sehen kann (FR-22.7, Q-19). Die Kapsel erscheint nur, wenn die Klasse im
+Schuljahr der Stunde eine Klassenliste hat. Kein Fensterfoto auch, solange der Sitzplan am Smartboard steht, weil das
+Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -1341,3 +1347,4 @@ nicht lesbar.
 - 2026-12-12: UI-27 new — Ferien übernehmen: Blatt aus „Unterrichtsfrei“ mit Auswahl (Bundesland, Schulart, Schuljahr, Feiertage) und Vorschau, Fehler als Aussage mit „Erneut versuchen“, Namensnennung OpenHolidays/ODbL, „Übernommen“ in der Liste (FR-7.1, ADR-0023; nach best practice, von Andreas delegiert)
 - 2026-12-12: UI-24 new — Sitzplan-Editor: Raster in Lehrersicht links, Inspector rechts, Segment „Belegung/Aufbau“, Tausch mit zwei Tipps, Hinweise statt Alert (FR-22.2 bis FR-22.4; nach Apples Richtlinien, von Andreas delegiert)
 - 2026-12-12: UI-24.1 new — Sitzplan in der Stunde als Blatt mit Umschalter „Sicht der Klasse“; am Smartboard immer Sicht der Klasse mit großen Namen (FR-22.5, FR-22.6; delegiert)
+- 2026-12-12: UI-24.1 changed — Umsetzung: ohne Sitzplan der Weg als Text statt Knopf „Sitzplan anlegen“, damit der Editor mit den Sitzregeln nicht aus der Stunde öffnet (FR-22.7, Q-19); kein Fensterfoto, solange der Sitzplan am Smartboard steht (delegiert)
