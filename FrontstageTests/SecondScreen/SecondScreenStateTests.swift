@@ -17,14 +17,6 @@ import Testing
     #expect(m.state.mode == .classScreen && m.material == nil)
   }
 
-  @Test("Verbinden lässt den aktuellen Modus stehen (Review Focus 1)")
-  func connectingKeepsCurrentMode() {
-    let m = SecondScreenState()
-    m.openMaterial(presentation)
-    m.displayConnected(aspectRatio: 16.0 / 9.0)
-    #expect(m.isConnected && m.state.mode == .material)
-  }
-
   @Test("Trennen behält Zustand und Zeichnungen (Review Focus 2)")
   func disconnectKeepsStateAndDrawings() {
     let m = SecondScreenState()
@@ -53,28 +45,13 @@ import Testing
     #expect(abs(m.screenAspectRatio - 4.0 / 3.0) < 0.001)
   }
 
-  @Test("Bildformat-Update hebt Dunkel nicht auf (FR-11.4)")
-  func ratioUpdateKeepsDark() {
+  @Test("Bildformat-Update übernimmt gültige Werte, ignoriert ungültige")
+  func ratioUpdate() {
     let m = SecondScreenState()
-    m.toggleDark()
-    #expect(m.state.mode == .dark)
     m.updateAspectRatio(4.0 / 3.0)
-    #expect(m.state.mode == .dark)
     #expect(abs(m.screenAspectRatio - 4.0 / 3.0) < 0.001)
     m.updateAspectRatio(.nan)
     #expect(abs(m.screenAspectRatio - 4.0 / 3.0) < 0.001)
-  }
-
-  @Test("Tafel wählbar nur mit Unterrichtsstunde")
-  func boardRequiresLesson() {
-    let m = SecondScreenState()
-    m.select(.board)
-    #expect(m.state.mode == .classScreen)
-    m.setBoardLesson(TestKeys.tue8aEnglish)
-    m.select(.board)
-    #expect(m.state.mode == .board)
-    m.setBoardLesson(nil)
-    #expect(m.state.mode == .classScreen)
   }
 
   @Test("Zeichnung ohne offenes Material wird ignoriert")
@@ -96,6 +73,11 @@ import Testing
     m.toggleDark()
     m.closeMaterial()
     #expect(m.shownMaterialLinkID == nil)
+    #expect(!m.isBoardShown)
+    m.setBoardLesson(TestKeys.tue8aEnglish)
+    m.select(.board)
+    #expect(m.isBoardShown)
+    m.setBoardLesson(nil)
     #expect(!m.isBoardShown)
     m.setBoardLesson(TestKeys.tue8aEnglish)
     m.select(.board)

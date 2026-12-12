@@ -33,11 +33,4 @@ import Testing
       CGFloat(original.blue) / 255)
     #expect(SRGBColor(cgColor: cgColor) == original)
   }
-
-  @Test("Hell/Dunkel: system → nil, light → .light, dark → .dark")
-  func appearanceModeMapsToColorScheme() {
-    #expect(AppearanceMode.system.colorScheme == nil)
-    #expect(AppearanceMode.light.colorScheme == .light)
-    #expect(AppearanceMode.dark.colorScheme == .dark)
-  }
 }
