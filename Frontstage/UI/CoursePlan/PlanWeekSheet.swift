@@ -143,12 +143,14 @@ private struct AssessmentRow: View {
     return { draft.gradingKey = nil }
   }
 
-  /// „Notenschlüssel“ bzw. mit Schlüssel „Notenschlüssel · 40 P.“ (FR-21.2).
+  /// „Notenschlüssel“ bzw. mit Schlüssel „Notenschlüssel · 40 P.“ (FR-21.2); VoiceOver liest die
+  /// Abkürzung „P.“ nicht gut vor und bekommt „Notenschlüssel, 40 Punkte“.
   @ViewBuilder private var gradingKeyLabel: some View {
     if let key = draft.gradingKey {
       let points = PointsText.text(
         quarterPoints: key.maxQuarterPoints, decimalSeparator: Locale.current.decimalSeparator ?? ",")
       Label("grading.assessment.withKey \(points)", systemImage: "list.number")
+        .accessibilityLabel(Text("grading.assessment.withKey.accessibility \(points)"))
     } else {
       Label("grading.assessment.button", systemImage: "list.number")
     }

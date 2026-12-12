@@ -4,19 +4,23 @@ import SwiftUI
 /// Blatt „Notenschlüssel“ (FR-21, UI-21): oben die Eingaben, darunter die Schlüsseltabelle, dann
 /// „Punkte → Note“ und zuletzt der eingeklappte Notenspiegel.
 ///
-/// Zwei Einsätze: am Leistungsnachweis (`onSave` gesetzt; „Fertig“ speichert, „Schlüssel entfernen“
-/// löscht) und als Rechner aus dem Jahresplan (`onSave` nil; nichts wird gespeichert).
-/// Datenschutz: kein `@SceneStorage`, kein `@AppStorage` – der Notenspiegel lebt nur im Modell und ist
-/// beim Schließen weg (FR-21.4).
+/// Zwei Einsätze: am Leistungsnachweis (`onSave` gesetzt; „Fertig“ speichert, „Abbrechen“ verwirft,
+/// „Schlüssel entfernen“ am Formularende löscht nach Rückfrage) und als Rechner aus dem Jahresplan
+/// (`onSave` nil; Titel „Notenschlüssel-Rechner“, „Schließen“; nichts wird gespeichert).
+/// Datenschutz: Der Notenspiegel lebt nur im Modell und ist beim Schließen weg (FR-21.4); er geht weder
+/// in den Szenen- noch in den App-Speicher von SwiftUI.
 struct GradingKeySheet: View {
   @State private var model: GradingKeyModel
   /// Schlüssel beim Öffnen; Wegwischen speichert nur, wenn er sich geändert hat.
   @State private var startKey: GradingKey?
-  /// „Fertig“ oder „Schlüssel entfernen“ hat schon gehandelt; `onDisappear` tut dann nichts mehr.
+  /// „Fertig“, „Abbrechen“ oder „Schlüssel entfernen“ hat schon gehandelt; `onDisappear` tut dann nichts mehr.
   @State private var isHandled = false
+  /// Rückfrage vor „Schlüssel entfernen“.
+  @State private var isConfirmingRemove = false
   private let onSave: ((GradingKey) -> Void)?
   private let onRemove: (() -> Void)?
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   /// `key` ist der gespeicherte Schlüssel des Leistungsnachweises (nil: noch keiner oder Rechner).
   /// `onRemove` nur übergeben, wenn es einen Schlüssel zu entfernen gibt.
@@ -39,8 +43,9 @@ struct GradingKeySheet: View {
         tableSection
         lookupSection
         distributionSection
+        if onRemove != nil { removeSection }
       }
-      .navigationTitle(Text("grading.title"))
+      .navigationTitle(Text(titleKey))
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
       #endif
@@ -48,9 +53,18 @@ struct GradingKeySheet: View {
     }
     // Gespeichert wird beim Schließen wie im Planwochen-Blatt – über „Fertig“ oder durch Wegwischen.
     .onDisappear { saveOnClose() }
+    // Wegwischen bei geänderter, ungültiger Eingabe würde sie still verwerfen: dann nur über „Abbrechen“.
+    // Swift-Hinweis: `interactiveDismissDisabled` sperrt nur das Wegwischen; Knöpfe, die `dismiss()` rufen,
+    // schließen weiter.
+    .interactiveDismissDisabled(onSave != nil && model.key == nil && model.isInputChanged)
     #if os(macOS)
-      .frame(minWidth: 420, minHeight: 520)
+      .frame(minWidth: 420, idealWidth: 480, minHeight: 520, idealHeight: 640)
     #endif
+  }
+
+  /// Am Leistungsnachweis „Notenschlüssel“, als Rechner „Notenschlüssel-Rechner“ wie der Leistenknopf.
+  private var titleKey: LocalizedStringKey {
+    onSave == nil ? "grading.calculator" : "grading.title"
   }
 
   // MARK: - Eingaben
@@ -59,16 +73,15 @@ struct GradingKeySheet: View {
     Section {
       LabeledContent("grading.maxPoints") {
         numberField("grading.maxPoints", text: $model.maxPointsText)
+          .accessibilityLabel(Text("grading.maxPoints.accessibility"))
       }
       LabeledContent("grading.step") {
-        Picker("grading.step", selection: $model.step) {
-          ForEach(PointStep.allCases, id: \.self) { step in
-            Text(verbatim: model.points(step.quarterPoints)).tag(step)
-          }
+        // Bei Bedienungshilfen-Schriftgrößen passt das Segment nicht mehr in die Zeile: dann ein Menü.
+        if dynamicTypeSize.isAccessibilitySize {
+          stepPicker.pickerStyle(.menu)
+        } else {
+          stepPicker.pickerStyle(.segmented)
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
       }
       Picker("grading.scheme", selection: $model.scheme) {
         ForEach(GradingScheme.allCases, id: \.self) { scheme in
@@ -79,10 +92,13 @@ struct GradingKeySheet: View {
       if model.scheme == .passMark {
         Stepper(value: $model.passPercent, in: 1...99) {
           LabeledContent("grading.passPercent") {
+            // Der Wert steht unten als `accessibilityValue`; hier ausgeblendet, sonst liest VoiceOver ihn doppelt.
             Text(Double(model.passPercent) / 100, format: .percent)
               .monospacedDigit()
+              .accessibilityHidden(true)
           }
         }
+        .accessibilityValue(Text(Double(model.passPercent) / 100, format: .percent))
       }
       if model.scheme == .custom {
         // Swift-Hinweis: `$model.customPercentTexts[index]` ist eine Bindung an ein Element des Felds;
@@ -91,7 +107,9 @@ struct GradingKeySheet: View {
           LabeledContent {
             HStack(spacing: 4) {
               numberField("grading.custom.threshold \(index + 1)", text: $model.customPercentTexts[index])
+                .accessibilityLabel(Text("grading.custom.threshold.accessibility \(index + 1)"))
               Text(verbatim: "%")
+                .accessibilityHidden(true)
             }
           } label: {
             Text("grading.custom.threshold \(index + 1)")
@@ -107,6 +125,16 @@ struct GradingKeySheet: View {
         .pickerStyle(.menu)
       }
     }
+  }
+
+  /// Punkteschritt 1 · 0,5 · 0,25; den Stil setzt `inputSection` je nach Schriftgröße.
+  private var stepPicker: some View {
+    Picker("grading.step", selection: $model.step) {
+      ForEach(PointStep.allCases, id: \.self) { step in
+        Text(verbatim: model.points(step.quarterPoints)).tag(step)
+      }
+    }
+    .labelsHidden()
   }
 
   /// Zahlenfeld rechtsbündig, am iPad mit Zifferntastatur samt Komma.
@@ -140,9 +168,14 @@ struct GradingKeySheet: View {
               .accessibilityAddTraits(.isHeader)
           }
           ForEach(model.bands, id: \.self) { band in
+            // Swift-Hinweis: Ein Modifier an `GridRow` wirkt auf jede Zelle einzeln (wie bei `Group`), nicht
+            // auf die Zeile. Deshalb trägt die erste Zelle den ganzen Satz für VoiceOver („Note 2, 32,5 bis
+            // 36,5 Punkte“) und die zweite ist ausgeblendet – so ist jede Zeile genau ein Element.
             GridRow {
               Text(verbatim: model.label(band))
+                .accessibilityLabel(Text(verbatim: model.accessibilityRowText(band)))
               Text(verbatim: model.rangeText(band))
+                .accessibilityHidden(true)
             }
           }
         }
@@ -201,9 +234,17 @@ struct GradingKeySheet: View {
       // Swift-Hinweis: `DisclosureGroup` merkt sich selbst, ob er offen ist, und beginnt eingeklappt.
       DisclosureGroup("grading.distribution") {
         ForEach(model.distributionGrades, id: \.self) { grade in
+          let count = model.distributionCounts[grade] ?? 0
           Stepper(value: countBinding(grade), in: 0...999) {
-            Text("grading.distribution.row \(grade) \(model.distributionCounts[grade] ?? 0)")
+            LabeledContent {
+              // Für VoiceOver steht die Anzahl im `accessibilityValue` („5 Arbeiten“).
+              Text(count, format: .number)
+                .accessibilityHidden(true)
+            } label: {
+              Text("grading.distribution.row \(grade)")
+            }
           }
+          .accessibilityValue(Text("grading.distribution.count \(count)"))
         }
         LabeledContent("grading.distribution.total") {
           Text(model.distribution.total, format: .number)
@@ -232,21 +273,40 @@ struct GradingKeySheet: View {
       set: { model.distributionCounts[grade] = $0 })
   }
 
+  // MARK: - Schlüssel entfernen
+
+  /// Eigener Abschnitt am Formularende, mit Rückfrage – nicht in der Leiste neben „Fertig“.
+  private var removeSection: some View {
+    Section {
+      Button("grading.remove", role: .destructive) { isConfirmingRemove = true }
+        .confirmationDialog(
+          Text("grading.remove.title"), isPresented: $isConfirmingRemove, titleVisibility: .visible
+        ) {
+          Button("grading.remove.confirm", role: .destructive) { remove() }
+          Button("grading.remove.cancel", role: .cancel) {}
+        } message: {
+          Text("grading.remove.message")
+        }
+    }
+  }
+
   // MARK: - Leiste
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
-    ToolbarItem(placement: .confirmationAction) {
-      if onSave != nil {
+    if onSave != nil {
+      ToolbarItem(placement: .cancellationAction) {
+        Button("grading.cancel") { cancel() }
+      }
+      ToolbarItem(placement: .confirmationAction) {
         Button("grading.done") { save() }
           .disabled(model.key == nil)
-      } else {
-        Button("grading.done") { dismiss() }
       }
     }
-    if onRemove != nil {
-      ToolbarItem(placement: .destructiveAction) {
-        Button("grading.remove", role: .destructive) { remove() }
+    if onSave == nil {
+      // Rechner: nichts zu speichern, deshalb „Schließen“ statt „Fertig“.
+      ToolbarItem(placement: .confirmationAction) {
+        Button("grading.close") { dismiss() }
       }
     }
     ToolbarItem(placement: .primaryAction) {
@@ -261,6 +321,12 @@ struct GradingKeySheet: View {
 
   private func save() {
     if let key = model.commit() { onSave?(key) }
+    isHandled = true
+    dismiss()
+  }
+
+  /// Verwirft die Eingaben: `isHandled` verhindert das Speichern in `saveOnClose()`.
+  private func cancel() {
     isHandled = true
     dismiss()
   }

@@ -5458,12 +5458,32 @@
         }
       }
     },
+    "grading.assessment.withKey.accessibility %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel, %@ Punkte"
+          }
+        }
+      }
+    },
     "grading.maxPoints" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Höchstpunktzahl"
+          }
+        }
+      }
+    },
+    "grading.maxPoints.accessibility" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstpunktzahl in Punkten"
           }
         }
       }
@@ -5558,6 +5578,16 @@
         }
       }
     },
+    "grading.custom.threshold.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %lld ab, in Prozent"
+          }
+        }
+      }
+    },
     "grading.format" : {
       "localizations" : {
         "de" : {
@@ -5638,6 +5668,56 @@
         }
       }
     },
+    "grading.table.row.range %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %1$@, %2$@ bis %3$@ Punkte"
+          }
+        }
+      }
+    },
+    "grading.table.row.range.toOne %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %1$@, %2$@ bis 1 Punkt"
+          }
+        }
+      }
+    },
+    "grading.table.row.single %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %1$@, %2$@ Punkte"
+          }
+        }
+      }
+    },
+    "grading.table.row.single.one %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %@, 1 Punkt"
+          }
+        }
+      }
+    },
+    "grading.table.row.empty %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %@, keine Punkte"
+          }
+        }
+      }
+    },
     "grading.empty" : {
       "localizations" : {
         "de" : {
@@ -5693,7 +5773,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Grenze für Note %lld liegt außerhalb von 0 bis 100 Prozent. Trage einen Wert dazwischen ein."
+            "value" : "Die Grenze für Note %lld muss größer als 0 und höchstens 100 Prozent sein. Trage einen Wert dazwischen ein."
           }
         }
       }
@@ -5768,12 +5848,34 @@
         }
       }
     },
-    "grading.distribution.row %lld %lld" : {
+    "grading.distribution.row %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Note %1$lld: %2$lld"
+            "value" : "Note %lld"
+          }
+        }
+      }
+    },
+    "grading.distribution.count %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Arbeit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Arbeiten"
+                }
+              }
+            }
           }
         }
       }
@@ -5783,7 +5885,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anzahl"
+            "value" : "Anzahl Noten"
           }
         }
       }
@@ -5803,7 +5905,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anteil 5 und 6"
+            "value" : "Anteil der Noten 5 und 6"
           }
         }
       }
@@ -5838,6 +5940,16 @@
         }
       }
     },
+    "grading.share.line.one %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: ab 1 Punkt"
+          }
+        }
+      }
+    },
     "grading.share.empty %@" : {
       "localizations" : {
         "de" : {
@@ -5858,12 +5970,72 @@
         }
       }
     },
+    "grading.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "grading.close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        }
+      }
+    },
     "grading.remove" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schlüssel entfernen"
+          }
+        }
+      }
+    },
+    "grading.remove.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel entfernen?"
+          }
+        }
+      }
+    },
+    "grading.remove.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Notenschlüssel dieses Leistungsnachweises wird entfernt."
+          }
+        }
+      }
+    },
+    "grading.remove.confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel entfernen"
+          }
+        }
+      }
+    },
+    "grading.remove.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
           }
         }
       }
@@ -6563,7 +6735,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Notenschlüssel legt fest, ab wie vielen Punkten es welche Note gibt. Du öffnest ihn am Leistungsnachweis in der Planwoche oder ohne Leistungsnachweis als **Notenschlüssel-Rechner** im Jahresplan.\n\n## Eingaben\nTrag die **Höchstpunktzahl** ein und wähle den **Punkteschritt**: ganze, halbe oder viertel Punkte. Darunter steht je Note der Punktbereich. Unter **Punkte → Note** tippst du eine Punktzahl ein und siehst die Note.\n\n## Schemata\n- **IHK**: Note 1 ab 92 Prozent, dann 81, 67, 50 und 30 Prozent.\n- **Linear**: Die Note folgt gleichmäßig dem Anteil der erreichten Punkte.\n- **Bestehensgrenze**: Ab der Grenze gibt es die 4, darüber teilen sich die Noten 1 bis 4 den Rest.\n- **Eigene Grenzen**: Du trägst die fünf Grenzen in Prozent selbst ein.\n- **Oberstufe**: 15 bis 0 Punkte mit den üblichen Grenzen.\n\n## Notenformat\nNoten erscheinen als ganze Noten, mit **Tendenzen** wie 2+ und 2-, als **Zwischennoten** wie 1-2 oder als **Kommanoten** wie 2,3.\n\n## Notenspiegel\nIm **Notenspiegel** zählst du, wie oft jede Note vorkam, und siehst Durchschnitt und Anteil der Noten 5 und 6. Er zählt nur und wird nicht gespeichert; beim nächsten Öffnen ist er leer.\n\n> **Teilen** gibt nur die Schlüsseltabelle weiter, nie den Notenspiegel."
+            "value" : "Der Notenschlüssel legt fest, ab wie vielen Punkten es welche Note gibt. Du öffnest ihn am Leistungsnachweis in der Planwoche oder ohne Leistungsnachweis als **Notenschlüssel-Rechner** im Jahresplan.\n\n## Eingaben\nTrage die **Höchstpunktzahl** ein und wähle den **Punkteschritt**: ganze, halbe oder viertel Punkte. Darunter steht je Note der Punktbereich. Unter **Punkte → Note** tippst du eine Punktzahl ein und siehst die Note.\n\n## Schemata\n- **IHK**: Note 1 ab 92 Prozent, dann 81, 67, 50 und 30 Prozent.\n- **Linear**: Die Note folgt gleichmäßig dem Anteil der erreichten Punkte.\n- **Bestehensgrenze**: Ab der Grenze gibt es die 4, darüber teilen sich die Noten 1 bis 4 den Rest.\n- **Eigene Grenzen**: Du trägst die fünf Grenzen in Prozent selbst ein.\n- **Oberstufe**: 15 bis 0 Punkte mit den üblichen Grenzen.\n\n## Notenformat\nNoten erscheinen als ganze Noten, mit **Tendenzen** wie 2+ und 2-, als **Zwischennoten** wie 1-2 oder als **Kommanoten** wie 2,3.\n\n## Notenspiegel\nIm **Notenspiegel** zählst du, wie oft jede Note vorkam, und siehst Durchschnitt und Anteil der Noten 5 und 6. Er zählt nur und wird nicht gespeichert; beim nächsten Öffnen ist er leer.\n\n> **Teilen** gibt nur die Schlüsseltabelle weiter, nie den Notenspiegel."
           }
         }
       }

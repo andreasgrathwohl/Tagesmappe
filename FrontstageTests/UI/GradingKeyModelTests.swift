@@ -77,6 +77,44 @@ import Testing
     }
   }
 
+  @Test("Gespeicherter Schlüssel behält seine Grenzen, bis das Schema wechselt")
+  func storedThresholdsSurviveUntilSchemeChange() throws {
+    try withDefaults { defaults, _ in
+      // IHK mit Grenzen, die nicht der heutigen Formel entsprechen (etwa aus einer älteren Version).
+      let stored = GradingKey(
+        maxQuarterPoints: 160, scheme: .ihk, thresholds: [9000, 8000, 6500, 4800, 2500], step: .half,
+        format: .whole)
+      let model = makeModel(defaults, key: stored)
+      #expect(model.key?.thresholds == stored.thresholds)
+      #expect(model.key == stored)
+      #expect(!model.isInputChanged)
+
+      // Andere Eingaben ändern die gespeicherten Grenzen nicht.
+      model.format = .tendencies
+      #expect(model.key?.thresholds == stored.thresholds)
+      #expect(model.isInputChanged)
+
+      model.scheme = .linear
+      #expect(model.key?.thresholds == GradingScheme.linear.standardThresholds())
+      model.scheme = .ihk
+      #expect(model.key?.thresholds == GradingScheme.ihk.standardThresholds())
+    }
+  }
+
+  @Test("Bestehensgrenze ändern rechnet gespeicherte Grenzen neu")
+  func passPercentChangeReplacesStoredThresholds() throws {
+    try withDefaults { defaults, _ in
+      let stored = GradingKey(
+        maxQuarterPoints: 160, scheme: .passMark, thresholds: [8800, 7600, 6200, 5000, 2600],
+        step: .half, format: .whole)
+      let model = makeModel(defaults, key: stored)
+      #expect(model.passPercent == 50)
+      #expect(model.key?.thresholds == stored.thresholds)
+      model.passPercent = 60
+      #expect(model.key?.thresholds == GradingScheme.passMark.standardThresholds(passPercent: 60))
+    }
+  }
+
   @Test("Notenformat ändert die Tabelle und das Ergebnis von Punkte → Note")
   func formatChangesTable() throws {
     try withDefaults { defaults, _ in
@@ -118,6 +156,25 @@ import Testing
       for count in ["3", "5", "7", "11", "26"] {
         #expect(!lines.contains(count), "Anzahl \(count) als eigene Zeile")
       }
+    }
+  }
+
+  @Test("Ein Punkt steht in der Einzahl, VoiceOver liest je Zeile einen Satz")
+  func singularPointAndRowText() throws {
+    try withDefaults { defaults, _ in
+      let model = makeModel(defaults)
+      let first = try #require(model.bands.first)
+      #expect(model.accessibilityRowText(first) == "Note 1, 37 bis 40 Punkte")
+
+      // 1 Punkt, Schritt 0,5: Note 1 genau ab 1 Punkt, Note 2 leer.
+      model.maxPointsText = "1"
+      let text = model.tableText()
+      #expect(text.contains("1: ab 1 Punkt"))
+      #expect(!text.contains("ab 1 Punkten"))
+      let bands = model.bands
+      #expect(bands.count == 6)
+      #expect(model.accessibilityRowText(bands[0]) == "Note 1, 1 Punkt")
+      #expect(model.accessibilityRowText(bands[1]) == "Note 2, keine Punkte")
     }
   }
 

@@ -27,6 +27,7 @@ import Observation
   var scheme: GradingScheme {
     didSet {
       guard scheme != oldValue else { return }
+      storedThresholds = nil
       // Oberstufe zählt 15 bis 0 statt 1 bis 6: die Anzahlen gehören dann zu anderen Noten.
       if (scheme == .upperSecondary) != (oldValue == .upperSecondary) { distributionCounts = [:] }
       passPercent = Self.defaultPassPercent
@@ -35,7 +36,13 @@ import Observation
     }
   }
   /// Nur bei `passMark`: Grenze der Note 4 in ganzen Prozent (1 bis 99).
-  var passPercent: Int { didSet { recompute() } }
+  var passPercent: Int {
+    didSet {
+      guard passPercent != oldValue else { return }
+      storedThresholds = nil
+      recompute()
+    }
+  }
   /// Nur bei `custom`: fünf Grenzen in Prozent als Text („92“, „87,5“), Note 1 zuerst.
   var customPercentTexts: [String] { didSet { recompute() } }
   var step: PointStep { didSet { recompute() } }
@@ -56,6 +63,13 @@ import Observation
   /// Notenspiegel: ganze Note → Anzahl. Nur im Speicher (siehe oben).
   var distributionCounts: [Int: Int] = [:]
 
+  /// Grenzen des gespeicherten Schlüssels (außer bei `custom`, das seine Grenzen als Text führt). Sie gelten,
+  /// bis Schema oder Bestehensgrenze geändert werden: Ändert sich später die Formel eines Schemas, zeigt
+  /// und speichert das Blatt trotzdem den Schlüssel, wie er gespeichert wurde.
+  @ObservationIgnored private var storedThresholds: [Int]?
+  /// Eingaben beim Öffnen; danach vergleicht `isInputChanged` dagegen.
+  @ObservationIgnored private var startInput: Input?
+
   private let defaults: UserDefaults
   private let decimalSeparator: String
 
@@ -74,6 +88,7 @@ import Observation
         key.scheme == .custom ? key.thresholds : Self.customStart, separator: decimalSeparator)
       step = key.step
       format = key.format
+      if key.scheme != .custom { storedThresholds = key.thresholds }
     } else {
       maxPointsText = PointsText.text(
         quarterPoints: Self.defaultMaxQuarterPoints, decimalSeparator: decimalSeparator)
@@ -85,7 +100,12 @@ import Observation
       format = .whole
     }
     recompute()
+    startInput = input
   }
+
+  /// Eine Eingabe weicht vom Stand beim Öffnen ab (Höchstpunktzahl, Schritt, Schema, Grenzen, Format).
+  /// „Punkte → Note“ und der Notenspiegel zählen nicht dazu.
+  var isInputChanged: Bool { input != startInput }
 
   /// Stufe zu „Punkte → Note“ im gewählten Format; nil bei leerer, unlesbarer oder unpassender Eingabe.
   /// Sucht in der schon berechneten Tabelle, statt sie je Tastendruck neu aufzubauen.
@@ -130,14 +150,18 @@ import Observation
     return key
   }
 
-  /// Nur die Schlüsseltabelle als Text zum Teilen („2: ab 32,5 Punkten“), ohne Notenspiegel.
+  /// Nur die Schlüsseltabelle als Text zum Teilen („2: ab 32,5 Punkten“, „1: ab 1 Punkt“), ohne
+  /// Notenspiegel. Die schlechteste Note steht als „ab 0 Punkten“ da (UI-21, Changes 2026-12-12).
   func tableText() -> String {
     guard let key else { return "" }
     var lines = [String(localized: "grading.share.title \(points(key.maxQuarterPoints))")]
     for band in bands {
       let bandLabel = label(band)
       if let low = band.minQuarterPoints {
-        lines.append(String(localized: "grading.share.line \(bandLabel) \(points(low))"))
+        lines.append(
+          low == Self.onePoint
+            ? String(localized: "grading.share.line.one \(bandLabel)")
+            : String(localized: "grading.share.line \(bandLabel) \(points(low))"))
       } else {
         lines.append(String(localized: "grading.share.empty \(bandLabel)"))
       }
@@ -145,7 +169,43 @@ import Observation
     return lines.joined(separator: "\n")
   }
 
+  /// VoiceOver-Text einer Tabellenzeile: „Note 2, 32,5 bis 36,5 Punkte“, „Note 1, 40 Punkte“,
+  /// „Note 6, keine Punkte“. Genau ein Punkt steht in der Einzahl.
+  func accessibilityRowText(_ band: GradeBand) -> String {
+    let bandLabel = label(band)
+    guard let low = band.minQuarterPoints, let high = band.maxQuarterPoints else {
+      return String(localized: "grading.table.row.empty \(bandLabel)")
+    }
+    if low == high {
+      return high == Self.onePoint
+        ? String(localized: "grading.table.row.single.one \(bandLabel)")
+        : String(localized: "grading.table.row.single \(bandLabel) \(points(low))")
+    }
+    return high == Self.onePoint
+      ? String(localized: "grading.table.row.range.toOne \(bandLabel) \(points(low))")
+      : String(localized: "grading.table.row.range \(bandLabel) \(points(low)) \(points(high))")
+  }
+
+  /// Ein Punkt in Viertelpunkten; nur dafür steht „Punkt“ in der Einzahl.
+  private static let onePoint = 4
+
   // MARK: - Rechnen
+
+  /// Alle Eingaben, aus denen der Schlüssel entsteht.
+  private struct Input: Equatable {
+    var maxPointsText: String
+    var scheme: GradingScheme
+    var passPercent: Int
+    var customPercentTexts: [String]
+    var step: PointStep
+    var format: GradeFormat
+  }
+
+  private var input: Input {
+    Input(
+      maxPointsText: maxPointsText, scheme: scheme, passPercent: passPercent,
+      customPercentTexts: customPercentTexts, step: step, format: format)
+  }
 
   /// Startwerte der eigenen Grenzen (IHK).
   private static var customStart: [Int] { GradingScheme.custom.standardThresholds() ?? [] }
@@ -157,7 +217,7 @@ import Observation
       let parsed = customPercentTexts.map(Self.hundredths(from:))
       thresholds = parsed.contains(nil) ? nil : parsed.compactMap { $0 }
     } else {
-      thresholds = scheme.standardThresholds(passPercent: passPercent)
+      thresholds = storedThresholds ?? scheme.standardThresholds(passPercent: passPercent)
     }
     guard let maxQuarterPoints, let thresholds else {
       hasInvalidInput = true
