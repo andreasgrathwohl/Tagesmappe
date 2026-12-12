@@ -28,7 +28,10 @@ permissions:
   contents: read
 jobs:
   release:
-    runs-on: macos-26
+    # Image mit Xcode 27 (Standard-Xcode des Images, iOS-/macOS-SDK 27): Apple verlangt ab April 2027 das iOS-27-SDK
+    # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
+    # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
+    runs-on: xcode-27
     timeout-minutes: 60
     environment: release
     # Nur nicht geheime Werte auf Job-Ebene; sie stehen ohnehin in den Logs (Bundle-ID, Team-ID).
