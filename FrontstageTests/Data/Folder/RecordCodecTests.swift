@@ -232,6 +232,36 @@ import Testing
     #expect(year.makeSchoolYear()?.gradeOverrides == ["ef": 11])
   }
 
+  @Test("FR-21.2: Leistungsnachweis mit Notenschlüssel kommt mit demselben Schlüssel zurück")
+  func assessmentWithGradingKeyRoundTrips() throws {
+    let source = try makeContext()
+    populate(source)
+    let key = GradingKey(
+      maxQuarterPoints: 150, scheme: .passMark, thresholds: [8750, 7500, 6250, 5000, 2500], step: .quarter,
+      format: .tendencies)
+    let record = try #require(try source.fetch(FetchDescriptor<AssessmentRecord>()).first)
+    let assessment = try #require(record.makeAssessment())
+    var keyed = assessment
+    keyed.gradingKey = key
+    record.apply(keyed)
+
+    let exported = try RecordCodec.exportAll(from: source)
+    let payload = try #require(
+      exported.compactMap { item -> AssessmentPayload? in
+        if case .assessment(let value) = item.payload { return value }
+        return nil
+      }.first)
+    #expect(payload.gradingKey == key)
+
+    let target = try makeContext()
+    try copy(exported, into: target)
+    try target.save()
+    let copied = try #require(try target.fetch(FetchDescriptor<AssessmentRecord>()).first)
+    #expect(copied.makeAssessment()?.gradingKey == key)
+    #expect(copied.gradingThresholdsText == "8750;7500;6250;5000;2500")
+    #expect(try hashes(RecordCodec.exportAll(from: target)) == hashes(exported))
+  }
+
   @Test("Löschen eines Jahresplans nimmt Planwochen und Leistungsnachweise mit")
   func deletingCoursePlanCascades() throws {
     let context = try makeContext()

@@ -215,6 +215,31 @@ private func assessment(
     #expect(try store.coursePlan(id: planID)?.assessments.map(\.id) == [valid.id])
   }
 
+  @Test("FR-21.2: Speichern behält den Notenschlüssel, Entfernen des Schlüssels leert ihn")
+  func saveAssessmentKeepsGradingKey() throws {
+    let store = try makeStore()
+    try seedYearsAndHolidays(store)
+    let planID = try store.createCoursePlan(english8of2026)
+    let key = GradingKey(
+      maxQuarterPoints: 160, scheme: .ihk, thresholds: [9200, 8100, 6700, 5000, 3000], step: .half,
+      format: .decimal)
+    var ka = assessment(cd(2026, 11, 16), day: cd(2026, 11, 18))
+    ka.gradingKey = key
+    try store.saveAssessment(ka, planID: planID)
+    #expect(try store.coursePlan(id: planID)?.assessments.first?.gradingKey == key)
+
+    // Eine andere Änderung (Titel) lässt den Schlüssel stehen.
+    var renamed = try #require(try store.coursePlan(id: planID)?.assessments.first)
+    renamed.title = "KA 1 (Nachschreiben)"
+    try store.saveAssessment(renamed, planID: planID)
+    #expect(try store.coursePlan(id: planID)?.assessments.first?.gradingKey == key)
+
+    // Ohne Schlüssel gespeichert: alle fünf Felder leer.
+    renamed.gradingKey = nil
+    try store.saveAssessment(renamed, planID: planID)
+    #expect(try store.coursePlan(id: planID)?.assessments.first?.gradingKey == nil)
+  }
+
   @Test("Leistungsnachweis zuweisen behält den Wochentag und lässt sich entfernen")
   func assignAndRemoveAssessment() throws {
     let store = try makeStore()

@@ -54,20 +54,31 @@ extension PlanWeekRecord {
 }
 
 extension AssessmentRecord {
-  /// `nil` bei unbekannter Art.
+  /// `nil` bei unbekannter Art. Ein fehlender oder ungültiger Notenschlüssel ergibt `gradingKey == nil`,
+  /// der Leistungsnachweis bleibt lesbar.
   func makeAssessment() -> Assessment? {
     guard let kind = AssessmentKind(rawValue: kindRaw) else { return nil }
     return Assessment(
       id: id, monday: mondayText.flatMap { CalendarDay(storageText: $0) },
       day: dayText.flatMap { CalendarDay(storageText: $0) }, kind: kind, title: title,
-      updatedAt: updatedAt)
+      updatedAt: updatedAt,
+      gradingKey: GradingKey(
+        maxQuarterPoints: gradingMaxQuarterPoints, schemeRaw: gradingSchemeRaw,
+        thresholdsText: gradingThresholdsText, stepRaw: gradingStepRaw, formatRaw: gradingFormatRaw))
   }
 
+  /// Schreibt alle fünf Felder des Notenschlüssels oder leert sie (kein Schlüssel).
   func apply(_ assessment: Assessment) {
     mondayText = assessment.monday?.storageText
     dayText = assessment.day?.storageText
     kindRaw = assessment.kind.rawValue
     title = assessment.title
     updatedAt = assessment.updatedAt
+    let key = assessment.gradingKey
+    gradingMaxQuarterPoints = key?.maxQuarterPoints
+    gradingSchemeRaw = key?.scheme.rawValue
+    gradingThresholdsText = key?.thresholdsText
+    gradingStepRaw = key?.step.rawValue
+    gradingFormatRaw = key?.format.rawValue
   }
 }

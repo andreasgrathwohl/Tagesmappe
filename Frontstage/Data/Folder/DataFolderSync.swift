@@ -265,6 +265,9 @@ private struct SavedIdentifiers: Sendable {
     do {
       ledger = try await currentLedger()
       try checkStopped()
+      // Nach einem Versionswechsel einmal die gemerkten Zusatzfelder übernehmen (Q-53), in jedem Durchgang
+      // geprüft, auch bei `writeOnly`. Ohne Versionswechsel kehrt die Methode sofort zurück.
+      try absorbKnownExtras(&ledger)
     } catch {
       if isStopped { return false }
       fail(with: error, pending: status.pendingCount)
@@ -382,6 +385,68 @@ private struct SavedIdentifiers: Sendable {
     let created = SyncLedger(deviceID: DeviceIdentity.current(), appFolderID: folder.folderItemID)
     persist(created)
     return created
+  }
+
+  /// Q-53 (ADR-0020): Nach einem Wechsel der Schemaversion kennt das Modell womöglich Felder, die bisher nur als
+  /// Zusatzfelder im Buch lagen (`LedgerEntry.extraPayloadFields`, der zuletzt gelesene Dateistand). Sie werden
+  /// hier lokal mit dem Datensatz gemischt und übernommen – ohne Netz und auch bei ausstehender Änderung; lokale
+  /// Werte gewinnen (`DataFolderCoding.absorbExtras`).
+  ///
+  /// Reihenfolge, damit nichts verloren geht: erst alle Datensätze übernehmen und speichern, erst nach einem
+  /// gelungenen Speichern das Buch fortschreiben. Scheitert das Speichern, wirft die Methode und das Buch bleibt
+  /// unberührt; der nächste Durchgang versucht es erneut. Scheitert ein einzelner Datensatz (etwa ein jetzt
+  /// bekanntes Feld mit unpassendem Typ), wird nur er übergangen; die Version wird trotzdem gesetzt, damit der
+  /// Abgleich nicht bei jedem Durchgang hängt. Ein Datensatz, bei dem nichts übernommen wurde, bleibt unberührt.
+  private func absorbKnownExtras(_ ledger: inout SyncLedger) throws {
+    let current = FrontstageSchema.currentVersionNumber
+    // Buch ohne Version gilt als 1 (`SyncLedger.schemaVersion`); ein neueres Buch wird nie herabgesetzt.
+    guard (ledger.schemaVersion ?? 1) < current else { return }
+    let ids = Set(ledger.idsNeedingAbsorb(currentSchemaVersion: current))
+
+    // Vorbereiten ohne Datenbank: Inhalt mischen, Prüfsumme bilden. Nur Datensätze, bei denen sich etwas ändert.
+    var prepared: [(record: ExportedRecord, payload: RecordPayload, hash: String, remaining: Data?)] = []
+    if !ids.isEmpty {
+      for record in try RecordCodec.exportAll(from: store.modelContext) where ids.contains(record.id) {
+        guard let extras = ledger.entries[record.id]?.extraPayloadFields else { continue }
+        do {
+          let absorbed = try DataFolderCoding.absorbExtras(into: record.payload, extras: extras)
+          // Nichts übernommen: kein Überschreiben, kein Fortschreiben (sonst würden etwa Zeitpunkte über das
+          // Dateiformat auf Millisekunden gerundet und Anhänge neu gesetzt).
+          if absorbed.remaining == extras { continue }
+          let hash = try DataFolderCoding.payloadHash(absorbed.payload)
+          prepared.append((record, absorbed.payload, hash, absorbed.remaining))
+        } catch {
+          // Ohne Inhalt protokollieren: nur das Modell, keine Kennung, keine Werte.
+          Self.logger.notice(
+            "Zusatzfelder eines Datensatzes nicht übernommen (\(record.payload.model.rawValue, privacy: .public))")
+        }
+      }
+    }
+
+    // Übernehmen und speichern. Ein Fehler beim Speichern wirft hier heraus, das Buch bleibt unberührt.
+    var applied: [(id: UUID, hash: String, remaining: Data?)] = []
+    if !prepared.isEmpty {
+      try store.applyExternalChanges { context in
+        for item in prepared {
+          do {
+            try RecordCodec.upsert(
+              item.payload, id: item.record.id, attachmentData: item.record.attachmentData, into: context)
+            applied.append((item.record.id, item.hash, item.remaining))
+          } catch {
+            Self.logger.notice(
+              "Zusatzfelder eines Datensatzes nicht übernommen (\(item.record.payload.model.rawValue, privacy: .public))")
+          }
+        }
+      }
+    }
+
+    // Erst nach dem Speichern: Buch fortschreiben. Im selben Hauptakteur-Schritt wie das Speichern (kein `await`),
+    // damit die Prüfsummen im Buch stimmen, bevor das `didSave` ausgewertet wird (wie in `applyIncoming`).
+    for item in applied {
+      ledger.recordAbsorbed(id: item.id, payloadHash: item.hash, remaining: item.remaining)
+    }
+    ledger.schemaVersion = current
+    persist(ledger)
   }
 
   /// Fehler, die den ganzen Durchgang betreffen (nicht eine einzelne Datei).

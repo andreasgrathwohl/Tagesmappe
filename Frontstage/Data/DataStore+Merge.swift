@@ -141,6 +141,18 @@ extension DataStore {
       keeper.updatedAt = source.updatedAt
     }
 
+    // Notenschlüssel (FR-21.2): Der behaltene Leistungsnachweis hat keinen, ein aufgegebenes Duplikat schon.
+    // Alle fünf Felder vom Duplikat übernehmen, solange es noch existiert (vor den Löschungen).
+    for (keeperID, sourceID) in coursePlan.gradingKeySources {
+      guard let keeper = assessments[keeperID], let source = assessments[sourceID] else { continue }
+      keeper.gradingMaxQuarterPoints = source.gradingMaxQuarterPoints
+      keeper.gradingSchemeRaw = source.gradingSchemeRaw
+      keeper.gradingThresholdsText = source.gradingThresholdsText
+      keeper.gradingStepRaw = source.gradingStepRaw
+      keeper.gradingFormatRaw = source.gradingFormatRaw
+      keeper.updatedAt = .now
+    }
+
     for id in coursePlan.deletions {
       if let record = weeks[id] {
         modelContext.delete(record)
@@ -268,7 +280,8 @@ extension DataStore {
         record.makeAssessment().map {
           CoursePlanMergeSnapshot.Item(
             id: record.id, planID: record.coursePlan?.id, monday: $0.monday, day: $0.day,
-            kind: $0.kind, title: $0.title, createdAt: record.createdAt)
+            kind: $0.kind, title: $0.title, createdAt: record.createdAt,
+            hasGradingKey: $0.gradingKey != nil)
         }
       })
   }

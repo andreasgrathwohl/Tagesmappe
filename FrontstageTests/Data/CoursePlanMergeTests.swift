@@ -73,6 +73,38 @@ import Testing
     #expect(weeks.first?.coursePlan?.id == keeper.id)
   }
 
+  @Test("FR-21.2: Doppelter Leistungsnachweis → der behaltene übernimmt den Notenschlüssel des Duplikats")
+  func mergeTransfersGradingKey() throws {
+    let store = try makeStore()
+    let context = store.modelContext
+    let plan = addPlan(context, createdAt: early)
+    let key = try #require(GradingKey.standard(maxQuarterPoints: 160))
+
+    func addAssessment(createdAt: Date, gradingKey: GradingKey?) -> AssessmentRecord {
+      let record = AssessmentRecord()
+      record.coursePlan = plan
+      record.createdAt = createdAt
+      record.apply(
+        Assessment(
+          id: record.id, monday: CalendarDay(year: 2026, month: 11, day: 16),
+          day: CalendarDay(year: 2026, month: 11, day: 18), kind: .classTest, title: "KA 1",
+          updatedAt: createdAt, gradingKey: gradingKey))
+      context.insert(record)
+      return record
+    }
+    let keeper = addAssessment(createdAt: early, gradingKey: nil)
+    _ = addAssessment(createdAt: late, gradingKey: key)
+    try context.save()
+
+    try store.mergeDuplicates()
+
+    let assessments = try context.fetch(FetchDescriptor<AssessmentRecord>())
+    #expect(assessments.map(\.id) == [keeper.id])
+    #expect(assessments.first?.makeAssessment()?.gradingKey == key)
+    // Geänderter Inhalt bekommt einen neuen Zeitpunkt (`.now`), damit der Abgleich ihn hinausschreibt.
+    #expect(assessments.first?.updatedAt != early)
+  }
+
   @Test("Nur Jahrespläne doppelt: Zusammenführen läuft trotz leerem MergePlan")
   func coursePlanMergeRunsWhenTimetableMergeIsEmpty() throws {
     let store = try makeStore()

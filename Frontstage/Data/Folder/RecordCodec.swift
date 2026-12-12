@@ -222,7 +222,10 @@ enum RecordCodecError: Error, Equatable {
   private static func export(_ record: AssessmentRecord) -> ExportedRecord {
     let payload = AssessmentPayload(
       createdAt: record.createdAt, coursePlanID: record.coursePlan?.id, mondayText: record.mondayText,
-      dayText: record.dayText, kindRaw: record.kindRaw, title: record.title, updatedAt: record.updatedAt)
+      dayText: record.dayText, kindRaw: record.kindRaw, title: record.title, updatedAt: record.updatedAt,
+      gradingMaxQuarterPoints: record.gradingMaxQuarterPoints, gradingSchemeRaw: record.gradingSchemeRaw,
+      gradingThresholdsText: record.gradingThresholdsText, gradingStepRaw: record.gradingStepRaw,
+      gradingFormatRaw: record.gradingFormatRaw)
     return ExportedRecord(id: record.id, payload: .assessment(payload), attachmentData: [:])
   }
 
@@ -411,6 +414,12 @@ enum RecordCodecError: Error, Equatable {
       record.kindRaw = value.kindRaw
       record.title = value.title
       record.updatedAt = value.updatedAt
+      // Notenschlüssel roh übernehmen, wie er in der Datei steht; geprüft wird beim Lesen (`makeAssessment()`).
+      record.gradingMaxQuarterPoints = value.gradingMaxQuarterPoints
+      record.gradingSchemeRaw = value.gradingSchemeRaw
+      record.gradingThresholdsText = value.gradingThresholdsText
+      record.gradingStepRaw = value.gradingStepRaw
+      record.gradingFormatRaw = value.gradingFormatRaw
 
     case .theme(let value):
       let record = try existing(ThemeRecord.self, #Predicate<ThemeRecord> { $0.id == id }, in: context)

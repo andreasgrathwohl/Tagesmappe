@@ -459,6 +459,45 @@ private actor HookedRemote: RemoteDataFolder {
     #expect(ipad.store.revision > before)
   }
 
+  @Test("Q-53: Erster Durchgang nach dem Versionswechsel übernimmt Schlüsselfelder aus dem Buch, ohne neu zu schreiben")
+  func absorbsExtrasOnFirstCycleAfterSchemaBump() async throws {
+    let mac = try device("mac")
+    let planID = try mac.store.createCoursePlan(
+      CoursePlanKey(subject: Subject("Englisch"), gradeLevel: GradeLevel(8)!, startYear: 2026))
+    let ka = Assessment(
+      id: UUID(), monday: nil, day: nil, kind: .classTest, title: "KA 1",
+      updatedAt: Date(timeIntervalSince1970: 0))
+    try mac.store.saveAssessment(ka, planID: planID)
+    clock.advance()
+    await mac.sync.runCycle()
+    #expect(mac.ledger.ledger?.schemaVersion == FrontstageSchema.currentVersionNumber)
+    let uploads = await remote.uploadCount
+
+    // Buch wie unter Version 1: ohne Schemaversion, die Schlüsselfelder als Zusatzfelder des zuletzt gelesenen
+    // Dateistands (eine neuere App hatte sie geschrieben, die alte kannte sie nicht).
+    var ledger = try #require(mac.ledger.ledger)
+    ledger.schemaVersion = nil
+    var entry = try #require(ledger.entries[ka.id])
+    entry.extraPayloadFields = Data(
+      #"{"gradingFormatRaw":"whole","gradingMaxQuarterPoints":160,"gradingSchemeRaw":"ihk","gradingStepRaw":2,"gradingThresholdsText":"9200;8100;6700;5000;3000"}"#
+        .utf8)
+    ledger.entries[ka.id] = entry
+    mac.ledger.ledger = ledger
+
+    clock.advance()
+    await mac.sync.runCycle()
+
+    let key = try #require(GradingKey.standard(maxQuarterPoints: 160))
+    let stored = try #require(try mac.store.coursePlan(id: planID)?.assessments.first)
+    #expect(stored.gradingKey == key)
+    #expect(mac.ledger.ledger?.schemaVersion == 2)
+    #expect(mac.ledger.ledger?.entries[ka.id]?.extraPayloadFields == nil)
+    // Übernommen ist der zuletzt gelesene Dateistand: nichts davon gilt als lokale Änderung.
+    #expect(await remote.uploadCount == uploads)
+    #expect(mac.sync.status.pendingCount == 0)
+    #expect(mac.sync.status.phase == .idle)
+  }
+
   /// Wie bei `SyncMergeTrigger`: Abfrage und Entprellung dürfen einen ohne `stop()` verworfenen Abgleich
   /// nicht festhalten – er glich sonst später auf dem Kontext eines freigegebenen Containers ab.
   @Test("Ohne stop() verworfener Abgleich wird trotz Abfrage und Entprellung freigegeben")

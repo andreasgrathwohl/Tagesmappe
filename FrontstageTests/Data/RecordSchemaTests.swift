@@ -80,10 +80,11 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<TimetableEntryRecord>()) == 0)
   }
 
-  @Test("Container öffnet mit Versionsplan, der Plan kennt genau eine Version")
+  @Test("Container öffnet mit Versionsplan, der Plan kennt zwei Versionen")
   func containerOpensWithMigrationPlan() throws {
     _ = try ModelContainerFactory.makeInMemoryContainer()
-    #expect(FrontstageMigrationPlan.schemas.count == 1)
+    #expect(FrontstageMigrationPlan.schemas.count == 2)
+    #expect(FrontstageMigrationPlan.stages.count == 1)
   }
 
   @Test("Bestehender Speicher ohne Version öffnet mit dem Versionsplan und behält seine Daten")
@@ -94,13 +95,14 @@ private final class BundleToken {}
     defer { try? FileManager.default.removeItem(at: directory) }
     let url = directory.appending(path: "legacy.store", directoryHint: .notDirectory)
 
-    // Alter Weg ohne Versionsplan; der Container lebt nur in diesem Bereich und wird danach freigegeben.
+    // Alter Weg ohne Versionsplan, in der Form von Version 1 (eingefrorene Typen); der Container lebt nur in
+    // diesem Bereich und wird danach freigegeben.
     do {
-      let schema = Schema(ModelContainerFactory.modelTypes)
+      let schema = Schema(FrontstageSchemaV1.models)
       let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
       let legacy = try ModelContainer(for: schema, configurations: [configuration])
       let context = ModelContext(legacy)
-      context.insert(SchoolYearRecord())
+      context.insert(FrontstageSchemaV1.SchoolYearRecord())
       try context.save()
     }
 
@@ -109,12 +111,59 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<SchoolYearRecord>()) == 1)
   }
 
-  @Test("Das versionierte Schema nennt alle Modelle der Fabrik")
+  @Test("Das aktuelle versionierte Schema nennt alle Modelle der Fabrik")
   func versionedSchemaListsAllModels() {
-    let versioned = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
+    let versioned = Set(FrontstageSchemaV2.models.map { ObjectIdentifier($0) })
     let all = Set(ModelContainerFactory.modelTypes.map { ObjectIdentifier($0) })
     #expect(versioned == all)
     #expect(!versioned.isEmpty)
+    // V1 nennt eingefrorene Kopien: gleich viele Typen, aber keinen Typ der App.
+    let frozen = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
+    #expect(frozen.count == all.count)
+    #expect(frozen.isDisjoint(with: all))
+  }
+
+  @Test("Speicher der Version 1 wird auf Version 2 gehoben und behält den Leistungsnachweis")
+  func storeOfVersion1MigratesToVersion2() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "frontstage-schema-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "v1.store", directoryHint: .notDirectory)
+
+    // Speicher in Version 1 anlegen; der Container wird am Ende des Bereichs freigegeben.
+    do {
+      let schema = Schema(versionedSchema: FrontstageSchemaV1.self)
+      let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+      let old = try ModelContainer(for: schema, configurations: [configuration])
+      let context = ModelContext(old)
+      let assessment = FrontstageSchemaV1.AssessmentRecord()
+      assessment.kindRaw = "classTest"
+      assessment.title = "KA 1"
+      context.insert(assessment)
+      try context.save()
+    }
+
+    let reopened = try ModelContainerFactory.makeOneDriveContainer(url: url)
+    let context = ModelContext(reopened)
+    let assessments = try context.fetch(FetchDescriptor<AssessmentRecord>())
+    #expect(assessments.count == 1)
+    #expect(assessments.first?.title == "KA 1")
+    #expect(assessments.first?.gradingSchemeRaw == nil)
+  }
+
+  @Test("Datenschutz: Der Leistungsnachweis speichert nur Eckdaten und den Notenschlüssel, keine Ergebnisse")
+  func assessmentRecordHasNoResultFields() throws {
+    let schema = Schema([AssessmentRecord.self, CoursePlanRecord.self, PlanWeekRecord.self])
+    let entity = try #require(schema.entities.first { $0.name == "AssessmentRecord" })
+    // Keine Namen, Punkte, Noten oder Verteilungen je Person (Vorgabe „keine Leistungsdaten zu Personen“).
+    // Wer hier ein Feld ergänzen will, prüft zuerst diese Vorgabe.
+    #expect(
+      Set(entity.attributesByName.keys) == [
+        "id", "createdAt", "mondayText", "dayText", "kindRaw", "title", "updatedAt",
+        "gradingMaxQuarterPoints", "gradingSchemeRaw", "gradingThresholdsText", "gradingStepRaw",
+        "gradingFormatRaw",
+      ])
   }
 
   @Test("Container-Kennung kommt aus der Info.plist, fehlt sie, gilt nil")
