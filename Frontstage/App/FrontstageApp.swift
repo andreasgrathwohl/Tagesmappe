@@ -152,8 +152,9 @@ struct FrontstageApp: App {
       }
     #endif
     #if os(macOS)
-      // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät.
-      WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled)
+      // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät. Nur echte Änderungen schreiben: sonst schaukeln sich
+      // Sichtbarkeit der Uhr und `@AppStorage` zu einer Endlosschleife auf (siehe `settingOnlyChanges()`).
+      WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled.settingOnlyChanges())
     #endif
   }
 
