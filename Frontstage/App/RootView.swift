@@ -89,6 +89,11 @@ struct RootView: View {
       // klappt man bei Bedarf auf, und das iPad merkt sich die Wahl. Am Mac ohne Wirkung.
       .defaultAdaptableTabBarPlacement(.tabBar)
     #endif
+    #if os(macOS)
+      // Menü „Darstellung“ (⌘1 bis ⌘5) wählt den Bereich dieses Fensters (UI-26).
+      // Swift-Hinweis: `focusedSceneValue` gilt für die ganze Szene, unabhängig davon, welches Feld den Fokus hat.
+      .focusedSceneValue(\.appSection, $selection)
+    #endif
     .environment(account)
     .environment(dataLocation)
     // Rückmeldung (FR-17): Geräteangaben aus dem aktuellen Datenort, Erscheinungsbild und Kaufstand.

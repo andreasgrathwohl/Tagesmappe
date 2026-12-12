@@ -115,6 +115,14 @@ struct DayView: View {
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: environment.store.revision) { model.reload() }
+    #if os(macOS)
+      // Menü „Darstellung“: Heute ⌘T, Tag zurück ⌘←, Tag vor ⌘→ (UI-26).
+      .focusedSceneValue(
+        \.dayNavigation,
+        TimeNavigation(
+          previousTitle: "dayView.previous", todayTitle: "dayView.today", nextTitle: "dayView.next",
+          previous: { model.showPreviousDay() }, today: { model.showToday() }, next: { model.showNextDay() }))
+    #endif
     // Zurück in der App: nach einer Cloud-Übergabe „ohne AutoSpeichern öffnen“ anbieten, Uhrzeit und Tag nachführen.
     .onChange(of: scenePhase) { _, phase in
       if phase == .active {

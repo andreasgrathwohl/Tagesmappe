@@ -123,6 +123,16 @@ struct PreparationView: View {
     }
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: model.actions.store.revision) { model.reload() }
+    #if os(macOS)
+      // Menü „Darstellung“: Diese Woche ⌘T, Woche zurück ⌘←, Woche vor ⌘→ (UI-26).
+      .focusedSceneValue(
+        \.weekNavigation,
+        TimeNavigation(
+          previousTitle: "preparation.previousWeek", todayTitle: "preparation.thisWeek",
+          nextTitle: "preparation.nextWeek",
+          previous: { model.showPreviousWeek() }, today: { model.showThisWeek() },
+          next: { model.showNextWeek() }))
+    #endif
     // Die Auswahl gehört zur angezeigten Woche.
     .onChange(of: model.weekStart) { model.selection = nil }
     .preparationNotice($notice)

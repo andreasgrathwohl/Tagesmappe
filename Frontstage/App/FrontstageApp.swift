@@ -142,6 +142,10 @@ struct FrontstageApp: App {
     .commands {
       HelpCommands(support: .shared)
       WorkTimeCommands()
+      #if os(macOS)
+        // Menü „Darstellung“: Bereiche ⌘1 bis ⌘5, Heute ⌘T, Blättern ⌘← ⌘→ (UI-26).
+        NavigationCommands()
+      #endif
     }
     #if os(iOS)
       // Swift-Hinweis: SwiftUI ruft den Block auf, wenn das System die Aufgabe startet; die nächste Aufgabe muss
