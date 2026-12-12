@@ -198,7 +198,8 @@ Environment lässt nur Tags zu) und die Version `X.Y.Z` eingeben – ohne gülti
 
 Nach 10–30 Minuten Verarbeitung erscheint der Build in App Store Connect unter *TestFlight*. Interne Tester (bis 100)
 können sofort installieren – das sind aber nur Personen, die in App Store Connect unter *Benutzer und Zugriff* mit
-einer Rolle angelegt sind. Lehrkräfte als Testerinnen sind in der Regel **externe** Tester (Einladung per E-Mail oder
+einer Rolle angelegt sind und die Einladung angenommen haben (Rolle *Entwickler*, Zugriff nur auf Frontstage, reicht).
+Die interne Gruppe heißt *Team* und verteilt neue Builds automatisch. Lehrkräfte als Testerinnen sind in der Regel **externe** Tester (Einladung per E-Mail oder
 öffentlichem Link); dafür prüft Apple den ersten Build kurz (Beta App Review).
 Die Exportfrage beantwortet die App selbst (`ITSAppUsesNonExemptEncryption = NO`, siehe Schritt 8).
 
