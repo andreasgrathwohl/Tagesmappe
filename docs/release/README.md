@@ -92,6 +92,9 @@ Eine App-ID gilt für iPadOS und macOS zugleich; eine zweite für den Mac brauch
   Primärsprache Deutsch, Bundle-ID `<bundle>` aus der Liste, SKU frei (z. B. `frontstage-001`).
 - Danach in der App unter *App-Informationen* die Primärkategorie **Bildung** wählen (der Anlagedialog fragt sie
   nicht ab).
+- Untertitel, Werbetext, Beschreibung, Schlüsselwörter und Adressen stehen in [store-texte.md](store-texte.md) – je
+  Version für iOS **und** macOS eintragen, die Datenschutz-URL unter *App-Datenschutz*. Das App-Symbol kommt aus dem
+  Build, nicht aus App Store Connect.
 
 ### 3b. Verträge
 
@@ -294,7 +297,8 @@ TestFlight geht mit dem Stand oben. Für den **App Store** sind außerdem offen:
 | **Q-31** Markenprüfung „Frontstage“ | Ein Name im Store, der eine eingetragene Marke verletzt, kann zur Entfernung führen. |
 | **Q-42** Adresse für Rückmeldungen | Ohne echte Adresse gibt es nur Teilen/Kopieren als Rückfall; die Datenschutzerklärung muss sie nennen. |
 | **Q-44** Impressum und Datenschutzerklärung | App Store Connect verlangt eine Datenschutz-URL. Die Texte sind seit 2026-12-02 ausformuliert; es fehlen deine Anbieterangaben: im Dockhand-Stack die Variablen `LEGAL_NAME`, `LEGAL_ADDRESS` (Zeilen mit `|` trennen), `LEGAL_EMAIL` und wahlweise `LEGAL_PHONE` setzen, Stack neu bereitstellen, beide Seiten durchlesen. Solange eine fehlt, steht dort „Entwurf“. Bereits enthalten: Bildschirmfotos einer Rückmeldung können personenbezogene Daten Dritter zeigen (Schülernamen); die App bietet Schwärzen an. |
-| Store-Eintrag | Bildschirmfotos (iPad 13", Mac), Beschreibung, Support-URL (`https://frontstage.grathwohl.dev/`), Datenschutz-URL (`https://frontstage.grathwohl.dev/datenschutz/`), Altersfreigabe, Prüfnotiz für Apple. |
+| Store-Eintrag | Texte und Adressen stehen seit 2026-12-12 ([store-texte.md](store-texte.md)). Es fehlen Bildschirmfotos (iPad 13", Mac), Altersfreigabe, Copyright und die Prüfnotiz für Apple. |
+| Händlerstatus (EU) | App Store Connect verlangt die Angabe nach dem Gesetz über digitale Dienste (Digital Services Act), bevor eine App in der EU verkauft wird. Wer als Händler gilt – bei einer kostenpflichtigen App eines Einzelanbieters wahrscheinlich –, dessen Adresse, Telefon und E-Mail zeigt der Store öffentlich an. Für TestFlight nicht nötig. |
 | CloudKit-Schema | Schritt 7 nach jeder Modelländerung. |
 
 ## Lokal am Mac bauen (optional)
