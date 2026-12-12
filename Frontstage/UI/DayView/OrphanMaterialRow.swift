@@ -27,7 +27,7 @@ struct OrphanMaterialRow: View {
   }
 
   var body: some View {
-    HStack(spacing: DayViewLayout.sectionSpacing) {
+    HStack(spacing: DayViewLayout.rowColumnSpacing) {
       Button {
         actions.open(row, anchor)
       } label: {

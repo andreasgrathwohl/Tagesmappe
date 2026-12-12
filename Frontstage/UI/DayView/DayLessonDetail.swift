@@ -153,7 +153,9 @@ struct DayLessonDetail: View {
     if !row.materials.isEmpty || !isCancelled {
       LazyVGrid(
         columns: [
-          GridItem(.adaptive(minimum: DayViewLayout.tileMinWidth), spacing: DayViewLayout.tileSpacing)
+          // Oben bündig: Kacheln mit Vorschaubild sind höher als solche ohne (UI-28.6).
+          GridItem(
+            .adaptive(minimum: DayViewLayout.tileMinWidth), spacing: DayViewLayout.tileSpacing, alignment: .top)
         ],
         alignment: .leading, spacing: DayViewLayout.tileSpacing
       ) {
@@ -167,18 +169,14 @@ struct DayLessonDetail: View {
     }
   }
 
-  @ViewBuilder private func tile(for material: MaterialRow) -> some View {
-    let view = MaterialTile(
+  /// Den Zoom in die Anzeige setzt die Kachel selbst – am Vorschaubild, sonst an der ganzen Kachel (UI-28.6).
+  private func tile(for material: MaterialRow) -> some View {
+    MaterialTile(
       row: material, isOpening: openingIDs.contains(material.id), isShown: shownLinkID == material.id,
-      inLesson: true, actions: actions
+      inLesson: true, actions: actions, zoomNamespace: zoomNamespace
     )
     // Nur an der ersten Kachel, sonst stünden mehrere Hinweise übereinander.
     .popoverTip(material.id == row.materials.first?.id ? MaterialTileTip() : nil)
-    #if os(iOS)
-      view.matchedTransitionSource(id: material.id, in: zoomNamespace)
-    #else
-      view
-    #endif
   }
 
   // MARK: Aktionen der Stunde
