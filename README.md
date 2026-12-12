@@ -21,7 +21,7 @@ Stand.
 
 - **Vorbereiten** am Mac oder iPad: Material den Unterrichtsstunden der Woche oder des nächsten Tages
   zuordnen – mehrere Dateien je Stunde, Übernehmen für Parallelklassen, Weiterschieben bei Ausfall.
-- **Stundenplan** von Hand anlegen; A/B-Wochen, Ferien,
+- **Stundenplan** von Hand anlegen; A/B-Wochen, Ferien und Feiertage (je Bundesland übernehmen),
   Ausfall und Vertretungen.
 - **Im Unterricht**: Tagesansicht, ein Tipp öffnet das Material. Mit Microsoft 365 öffnen
   OneDrive-Dateien mit AutoSpeichern, Notizen und Zeichnungen landen sofort in der Ablage. PDFs und
