@@ -8,6 +8,7 @@ struct WorkTimeClockCard: View {
 
   @Environment(\.themeStyle) private var style
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Mindestbreite einer Spalte der Start-Knöpfe; wächst mit der Schrift, damit lange Tätigkeiten umbrechen
   /// statt gekürzt zu werden (HIG-Gutachten I-4).
   @ScaledMetric(relativeTo: .body) private var activityColumnWidth: CGFloat = 220
@@ -158,6 +159,12 @@ struct WorkTimeClockCard: View {
             Text(verbatim: WorkTimeFormat.clock(seconds: running.duration(now: context.date)))
               .scaledFont(.detailTitle)
               .monospacedDigit()
+              // Zahlenübergang (UI-28.11): Die Ziffern rollen statt zu springen. Swift-Hinweis:
+              // `.contentTransition(.numericText())` wirkt nur in einer Animation; `.animation(_:value:)` liefert sie
+              // je neuer Sekunde. Bei „Bewegung reduzieren“ keine Animation, die Zahl wechselt still.
+              .contentTransition(.numericText())
+              .animation(
+                reduceMotion ? nil : .snappy(duration: 0.3), value: Int(running.duration(now: context.date)))
               .lineLimit(1)
               .minimumScaleFactor(0.5)
               .accessibilityLabel(Text("workTime.clock.durationLabel"))
