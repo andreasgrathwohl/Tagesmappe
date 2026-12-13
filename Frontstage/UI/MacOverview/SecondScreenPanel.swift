@@ -25,6 +25,8 @@
     @Environment(\.themeStyle) private var style
     /// Ort für `actions.open` (am Mac ohne Menü, aber dieselbe Schnittstelle wie an der Kachel).
     @State private var anchor = HandOffAnchor()
+    /// Popover „So verbinden“ ist offen.
+    @State private var showsHowTo = false
 
     /// Eckenradius des Vorschaubilds.
     private static let previewRadius: CGFloat = 10
@@ -58,11 +60,29 @@
 
     // MARK: Ohne Bildschirm
 
+    /// Ohne eigenen Bildschirm: Zeile „Kein Bildschirm verbunden“ oder, bei reiner Spiegelung, „Bildschirm wird
+    /// gespiegelt“; darunter „So verbinden“ mit der Anleitung als Popover (`MacConnectHowToView`).
     private var disconnected: some View {
-      Label("secondScreen.disconnected", systemImage: "tv.slash")
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .leading, spacing: 6) {
+        disconnectedStatus
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(.secondary)
+        Button("secondScreen.howTo") { showsHowTo = true }
+          .buttonStyle(.link)
+          .font(.caption)
+          .popover(isPresented: $showsHowTo, arrowEdge: .leading) {
+            MacConnectHowToView().environment(secondScreen)
+          }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var disconnectedStatus: some View {
+      if secondScreen.isMirroring {
+        Label("secondScreen.mirroring", systemImage: "rectangle.on.rectangle")
+      } else {
+        Label("secondScreen.disconnected", systemImage: "tv.slash")
+      }
     }
 
     // MARK: Mit Bildschirm

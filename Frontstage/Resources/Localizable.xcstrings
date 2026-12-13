@@ -12776,6 +12776,56 @@
           }
         }
       }
+    },
+    "secondScreen.mirroring" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm wird gespiegelt"
+          }
+        }
+      }
+    },
+    "secondScreen.howTo.mac.step1" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Kontrollzentrum oben rechts „Bildschirmsynchronisierung“ wählen."
+          }
+        }
+      }
+    },
+    "secondScreen.howTo.mac.step2" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Apple TV des Raums wählen."
+          }
+        }
+      }
+    },
+    "secondScreen.howTo.mac.step3" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im selben Menü „Als separaten Bildschirm verwenden“ wählen."
+          }
+        }
+      }
+    },
+    "secondScreen.howTo.mac.cableText" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapter (USB-C auf HDMI) anstecken – fertig. Das geht auch, wenn das Schulnetz ausfällt."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

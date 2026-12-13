@@ -60,11 +60,23 @@
       }
       let controlScreen = NSApp.mainWindow?.screen ?? NSScreen.main
       let controlID = controlScreen.flatMap { Self.displayID(of: $0) }
-      let chosen = ExternalDisplayChoice.pick(from: candidates, controlDisplayID: controlID)
-      if let chosen, let screen = screenByID[chosen.id] {
-        show(on: screen, candidate: chosen)
-      } else {
+      let status = ExternalDisplayChoice.status(of: candidates, controlDisplayID: controlID)
+      // Swift-Hinweis: `case .external(let chosen)` bindet den mitgelieferten Wert des Enum-Falls an `chosen`.
+      switch status {
+      case .external(let chosen):
+        SecondScreenState.shared.setMirroring(false)
+        if let screen = screenByID[chosen.id] {
+          show(on: screen, candidate: chosen)
+        } else {
+          hide()
+        }
+      case .mirroring:
+        // Kein Fenster: Auf einem gespiegelten Bildschirm sähe die Klasse sonst die Bedienung (UI-30.4).
         hide()
+        SecondScreenState.shared.setMirroring(true)
+      case .none:
+        hide()
+        SecondScreenState.shared.setMirroring(false)
       }
     }
 
