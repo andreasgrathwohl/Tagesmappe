@@ -382,7 +382,7 @@ enum MaterialShelfNotice: Equatable {
     private func loadUsage() {
       let from = weekStart.adding(days: -7 * Self.usageWeeks)
       let through = weekStart.adding(days: 7 * Self.usageWeeks + 6)
-      let records = (try? environment.store.links(from: from, through: through)) ?? []
+      let records = (try? environment.store.materialLinkItems(from: from, through: through)) ?? []
       usage = MaterialUsage.make(
         links: records.compactMap { record in
           guard let key = record.lessonKey else { return nil }
