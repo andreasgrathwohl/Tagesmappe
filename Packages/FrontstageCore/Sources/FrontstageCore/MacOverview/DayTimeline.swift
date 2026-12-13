@@ -2,9 +2,10 @@ import Foundation
 
 /// Zeitstrahl eines Schultags für die Mac-Übersicht (UI-29): Lage jeder Stunde und der Jetzt-Linie als Anteil 0…1.
 ///
-/// Haben alle Stunden Glockenzeiten, reicht der Strahl von der ersten Anfangszeit bis zur letzten Endzeit; Stunden
-/// ohne Zeit fehlen dann im Strahl. Hat keine Stunde eine Zeit, wird jede Stunde ein gleich breiter Block und es gibt
-/// keine Jetzt-Linie – lieber keine Aussage als eine falsche.
+/// Hat mindestens eine Stunde eine Glockenzeit, reicht der Strahl von der frühesten Anfangszeit bis zur spätesten
+/// Endzeit dieser Stunden; eine Stunde ohne Zeit bekommt dann keinen Block. Hat keine Stunde eine Zeit, wird jede
+/// Stunde ein gleich breiter Block und es gibt keine Jetzt-Linie – lieber keine Aussage als eine falsche. Wie Stunden
+/// ohne Block dargestellt werden, entscheidet die Ansicht.
 public struct DayTimeline: Equatable, Sendable {
   /// Ein Block im Strahl; `index` ist die Position der Stunde in der übergebenen Liste.
   public struct Block: Equatable, Sendable {

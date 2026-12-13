@@ -56,7 +56,58 @@ struct MacOverviewTests {
     #expect(timeline.blocks[1].end == 1)
   }
 
+  @Test("Ungeordnete Stunden behalten ihren Index")
+  func timelineUnsortedSlotsKeepIndex() {
+    let timeline = DayTimeline.make(slots: [t(8, 35)...t(9, 20), t(7, 45)...t(8, 30)], now: nil)
+    #expect(timeline.blocks.map(\.index) == [0, 1])
+    #expect(abs(timeline.blocks[0].start - 50.0 / 95.0) < 1e-9)
+    #expect(timeline.blocks[0].end == 1)
+    #expect(timeline.blocks[1].start == 0)
+  }
+
+  @Test("Jetzt genau am Ende des Schultags liegt bei 1")
+  func timelineNowAtEndIsOne() {
+    let timeline = DayTimeline.make(
+      slots: [t(7, 45)...t(8, 30), t(8, 35)...t(9, 20)], now: t(9, 20))
+    #expect(timeline.nowFraction == 1)
+  }
+
   // MARK: SubjectTint
+
+  @Test("Fachfarbe unter den eigenen Fächern: verschiedene Fächer, verschiedene Farben")
+  func tintAmongSubjectsIsDistinct() {
+    let subjects = ["Mathe", "Englisch", "Deutsch", "Physik"]
+    let indices = subjects.map { SubjectTint.index(for: $0, among: subjects) }
+    #expect(Set(indices).count == 4)
+    // Alphabetisch: deutsch, englisch, mathe, physik.
+    #expect(indices == [2, 1, 0, 3])
+  }
+
+  @Test("Fachfarbe unter den eigenen Fächern: Groß-/Kleinschreibung, Leerraum und Doppelte zählen nicht")
+  func tintAmongSubjectsIgnoresCaseAndSpace() {
+    let subjects = ["Mathe", " mathe ", "ENGLISCH", "Deutsch"]
+    #expect(SubjectTint.index(for: " MATHE", among: subjects) == 2)
+    #expect(SubjectTint.index(for: "englisch", among: subjects) == 1)
+    #expect(SubjectTint.index(for: "deutsch ", among: subjects) == 0)
+  }
+
+  @Test("Fach außerhalb der Liste fällt auf die Fachfarbe aus dem Namen zurück")
+  func tintUnknownSubjectFallsBack() {
+    let subjects = ["Mathe", "Deutsch"]
+    #expect(SubjectTint.index(for: "Kunst", among: subjects) == SubjectTint.index(for: "Kunst"))
+    #expect(SubjectTint.index(for: "Kunst", among: []) == SubjectTint.index(for: "Kunst"))
+  }
+
+  @Test("Zerlegtes und zusammengesetztes „ä“ ergeben dieselbe Fachfarbe")
+  func tintNormalizesUnicode() {
+    let composed = "Erdkunde \u{00E4}"  // ä als ein Zeichen
+    let decomposed = "Erdkunde a\u{0308}"  // a + kombinierendes Trema
+    #expect(SubjectTint.index(for: composed) == SubjectTint.index(for: decomposed))
+    #expect(
+      SubjectTint.index(for: decomposed, among: [composed, "Mathe"])
+        == SubjectTint.index(for: composed, among: [composed, "Mathe"]))
+    #expect(SubjectTint.index(for: decomposed, among: [composed, "Mathe"]) == 0)
+  }
 
   @Test("Fachfarbe ist stabil, unabhängig von Groß-/Kleinschreibung und Leerraum, und im Bereich")
   func subjectTintIsStableAndInRange() {
@@ -99,6 +150,13 @@ struct MacOverviewTests {
   @Test("Heute mitten in Ferien: dieser Zeitraum, null Tage")
   func outlookTodayInsidePeriodIsZero() {
     let result = NonTeachingOutlook.next(in: periods, after: d(2026, 12, 23))
+    #expect(result?.period.title == "Weihnachtsferien")
+    #expect(result?.days == 0)
+  }
+
+  @Test("Heute letzter Ferientag: dieser Zeitraum, null Tage")
+  func outlookLastHolidayDayIsZero() {
+    let result = NonTeachingOutlook.next(in: periods, after: d(2027, 1, 6))
     #expect(result?.period.title == "Weihnachtsferien")
     #expect(result?.days == 0)
   }

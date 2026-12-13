@@ -31,7 +31,17 @@ DEFAULT_CATALOG = Path(__file__).resolve().parent.parent / "Frontstage" / "Resou
 
 def load_new_strings(path: Path) -> dict[str, str]:
     """Liest die Eingabedatei und prüft, dass sie nur Text-Paare enthält."""
-    data = json.loads(path.read_text(encoding="utf-8"))
+    # utf-8-sig: Windows-Editoren (und PowerShell 5.1) schreiben gern ein BOM an den Anfang; json.loads lehnte es ab.
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError as error:
+        raise ValueError(f"Eingabedatei nicht lesbar: {path} ({error.strerror or error})") from error
+    except UnicodeDecodeError as error:
+        raise ValueError(f"Eingabedatei ist kein UTF-8: {path}") from error
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Eingabedatei ist kein gültiges JSON: {path} ({error})") from error
     if not isinstance(data, dict) or not data:
         raise ValueError("Eingabe muss ein nicht leeres JSON-Objekt {\"key\": \"Text\"} sein.")
     for key, value in data.items():

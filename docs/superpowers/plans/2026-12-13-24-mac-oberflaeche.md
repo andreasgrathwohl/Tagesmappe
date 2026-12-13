@@ -29,6 +29,11 @@ Wochenraster).
 - **Hell und dunkel folgen dem System** (UI-8, FR-16.2); das Mockup zeigte die Übersicht nur dunkel. Delegiert.
 - **Fachfarbe wird abgeleitet, nicht gespeichert:** kein Modellfeld (ADR-0020 erlaubt nur additive Änderungen, eine
   Farbe je Fach wäre neue Datenpflege). Fester Index 0…5 aus dem Fachnamen.
+- **Fachfarbe aus der Position unter den angezeigten Fächern** (`SubjectTint.index(for:among:)`, delegiert,
+  2026-12-13): Fächer normalisiert, ohne Doppelte, alphabetisch sortiert; Index = Position % 6. Grund: Mit FNV-1a % 6
+  fallen Mathe und Englisch auf denselben Ton; über die Position sind bis zu sechs Fächer einer Lehrkraft immer
+  verschieden. Kosten: Kommt ein neues Fach dazu, können sich Farben verschieben. `index(for:)` (FNV-1a) bleibt
+  Rückfall für ein Fach außerhalb der Liste.
 - **⌘K-Suche nicht in diesem Plan** (FR-3.7 ist Later).
 - **Kein neuer `AppSection`-Fall:** „Heute“ (`.dayView`) zeigt am Mac die Übersicht; so bleiben ⌘1–⌘5
   (`NavigationCommands.swift`) und `AppSection.initial` unverändert.
@@ -81,15 +86,18 @@ Wochenraster).
 - Produces:
   - `public struct DayTimeline: Equatable, Sendable { public struct Block: Equatable, Sendable { public let index: Int; public let start: Double; public let end: Double }; public let blocks: [Block]; public let nowFraction: Double? }`
   - `public static func DayTimeline.make(slots: [ClosedRange<TimeOfDay>?], now: TimeOfDay?) -> DayTimeline` — `start`/`end` als Anteil 0…1 der Spanne erste Anfangszeit … letzte Endzeit; `index` = Position in `slots`.
-  - `public enum SubjectTint { public static let count = 6; public static func index(for subject: String) -> Int }`
+  - `public enum SubjectTint { public static let count = 6; public static func index(for subject: String) -> Int; public static func index(for subject: String, among subjects: [String]) -> Int }` — beide normalisieren getrimmt, klein, NFC (`precomposedStringWithCanonicalMapping`). `index(for:among:)`: Position unter den eindeutigen, alphabetisch sortierten `subjects` % 6; fehlt `subject` darin, gilt `index(for:)` (FNV-1a 32 Bit % 6).
   - `public enum NonTeachingOutlook { public static func next(in periods: [NonTeachingPeriod], after today: CalendarDay) -> (period: NonTeachingPeriod, days: Int)? }`
-  - `scripts/add_strings.py <json-datei>`: liest `{"key": "Deutscher Text", …}`, fügt die Schlüssel in `Frontstage/Resources/Localizable.xcstrings` ein (Format wie Xcode: `json.dumps(…, indent=2, ensure_ascii=False, separators=(",", " : "), sort_keys=True)`, Zustand `translated`, Sprache `de`), bricht ab, wenn ein Schlüssel schon existiert.
+  - `scripts/add_strings.py <json-datei>`: liest `{"key": "Deutscher Text", …}`, hängt die Schlüssel in `Frontstage/Resources/Localizable.xcstrings` in Einfügereihenfolge hinten an (die Datei ist nicht sortiert), behält Format (`json.dumps(…, indent=2, ensure_ascii=False, separators=(",", " : "))`) und Zeilenende (CRLF/LF), Zustand `translated`, Sprache `de`; bricht bei doppeltem Schlüssel ab. Eingabe als UTF-8 mit oder ohne BOM; fehlende oder unlesbare Eingabe → `FEHLER: …`, Rückgabewert 1.
 
 - [ ] **Step 1: Failing tests** in `MacOverviewTests.swift` (Swift Testing, Muster wie `CalendarDayTests.swift`):
   - `timelineSpansFirstStartToLastEnd`: Slots 7:45–8:30, 8:35–9:20 → Block 0 `start == 0`, Block 1 `end == 1`; `now` 8:30 → `nowFraction` ≈ 45/95.
   - `timelineWithoutTimesUsesEqualBlocks`: drei `nil`-Slots → Blöcke je 1/3 breit, `nowFraction == nil`.
   - `timelineNowOutsideDayIsNil`: `now` 6:00 → `nil`.
-  - `subjectTintIsStableAndInRange`: `index(for: "Mathe") == index(for: " mathe ")`, alle Werte in `0..<6`, „Mathe“ ≠ „Englisch“ für die gewählte Hashfunktion (FNV-1a 32 Bit über klein geschriebenen, getrimmten UTF-8-Text, dann `% 6`).
+  - `subjectTintIsStableAndInRange`: `index(for: "Mathe") == index(for: " mathe ")`, alle Werte in `0..<6`, „Mathe“ ≠ „Deutsch“ für die gewählte Hashfunktion (FNV-1a 32 Bit über klein geschriebenen, getrimmten UTF-8-Text, dann `% 6`; „Mathe“ und „Englisch“ kollidieren dort, daher `index(for:among:)`).
+  - `tintAmongSubjectsIsDistinct`: Mathe, Englisch, Deutsch, Physik → vier verschiedene Werte.
+  - `tintAmongSubjectsIgnoresCaseAndSpace`, `tintUnknownSubjectFallsBack` (Fach außerhalb der Liste = `index(for:)`), `tintNormalizesUnicode` (zerlegtes „ä“ = zusammengesetztes).
+  - `timelineUnsortedSlotsKeepIndex`, `timelineNowAtEndIsOne` (`now` 9:20 → `nowFraction == 1`), `outlookLastHolidayDayIsZero` (heute = letzter Ferientag → `days == 0`).
   - `outlookFindsNextPeriod`: Perioden 22.12.–6.1. und 10.2.–14.2., heute 15.12. → erste, `days == 7`.
   - `outlookTodayInsidePeriodIsZero`: heute 23.12. → erste, `days == 0`.
   - `outlookNoneAfterLastIsNil`.
@@ -152,7 +160,7 @@ Wochenraster).
 - Modify: `Frontstage/UI/DayView/DayView.swift` (`DayScreen`/`DayViewHost`, Zeile 57–73: am Mac `OverviewHost` statt `DayView`)
 
 **Interfaces:**
-- Consumes: `OverviewModel` (Task 3), `DayTimelineView` (Task 2), `DayViewModel` (für Blättern, Öffnen: `openAction(for:)`, `open(_:anchor:)`, `ViewerView(linkID:)` als Sheet wie `DayView.swift:208`), `MaterialTile` (`Frontstage/UI/DayView/MaterialTile.swift`), `SignalCapsule(.now(remainingMinutes:), size: .detail)`, `LessonProgressLine` (`DayLessonDetail.swift:219`), `PlanHintLabel(markers:)`, `SeatingPlanButton(schoolClass:day:capsule:isPresented:)` + `.seatingPlanSheet(isPresented:schoolClass:day:)` (`Frontstage/UI/Seating/SeatingPlanSheet.swift`), `SubjectTint`.
+- Consumes: `OverviewModel` (Task 3), `DayTimelineView` (Task 2), `DayViewModel` (für Blättern, Öffnen: `openAction(for:)`, `open(_:anchor:)`, `ViewerView(linkID:)` als Sheet wie `DayView.swift:208`), `MaterialTile` (`Frontstage/UI/DayView/MaterialTile.swift`), `SignalCapsule(.now(remainingMinutes:), size: .detail)`, `LessonProgressLine` (`DayLessonDetail.swift:219`), `PlanHintLabel(markers:)`, `SeatingPlanButton(schoolClass:day:capsule:isPresented:)` + `.seatingPlanSheet(isPresented:schoolClass:day:)` (`Frontstage/UI/Seating/SeatingPlanSheet.swift`), `SubjectTint.index(for:among:)` mit den Fächern des angezeigten Tages.
 - Produces: `struct OverviewView: View`, `struct LessonStageView: View { init(row: LessonRow, rows: [DayRow], now: TimeOfDay?, next: LessonRow?, actions: DayRowActions) }`.
 
 Verhalten (UI-29.1, UI-29.2):
@@ -192,7 +200,7 @@ Verhalten (UI-29.1, UI-29.2):
 - Test: `FrontstageTests/UI/WeekGridModelTests.swift`
 
 **Interfaces:**
-- Consumes: `PreparationViewModel` (`days: [PreparationDay]`, `weekStart`, `showPrevious/Next/ThisWeek()`, `reload()`), `SubjectTint`, `LessonDetailView` (vorhandenes Bearbeiten), `MaterialDropTarget`-Weg.
+- Consumes: `PreparationViewModel` (`days: [PreparationDay]`, `weekStart`, `showPrevious/Next/ThisWeek()`, `reload()`), `SubjectTint.index(for:among:)` mit den Fächern der angezeigten Woche, `LessonDetailView` (vorhandenes Bearbeiten), `MaterialDropTarget`-Weg.
 - Produces:
   - `struct WeekGridModel { init(days: [PreparationDay], today: CalendarDay, runningKey: LessonKey?) }`
   - `let columns: [CalendarDay]` (Mo–Fr; Sa/So nur, wenn `PreparationViewModel` sie liefert)
