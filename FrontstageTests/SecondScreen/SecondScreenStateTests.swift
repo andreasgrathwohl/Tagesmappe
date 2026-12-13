@@ -103,7 +103,7 @@ import Testing
     // „Max M.“ sitzt vorne links aus Sicht der Lehrkraft, aus Sicht der Klasse auf dem gedrehten Platz.
     #expect(display.names == [SeatPosition(row: 1, column: 4): "Max M.", SeatPosition(row: 0, column: 0): "Lena K."])
     // Genau diese zwei Eigenschaften, nichts weiter (keine Regeln, kein Geschlecht, keine Kennungen).
-    #expect(Mirror(reflecting: display).children.compactMap(\.label) == ["layout", "names"])
+    #expect(Mirror(reflecting: display).children.compactMap { $0.label } == ["layout", "names"])
 
     let m = SecondScreenState()
     m.showSeatingPlan(display)

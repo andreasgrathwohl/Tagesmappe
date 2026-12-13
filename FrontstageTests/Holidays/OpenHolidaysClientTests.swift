@@ -97,6 +97,7 @@ private actor HolidayFakeTransport: HTTPTransport {
     let groups = try await OpenHolidaysClient(transport: transport).groups()
     #expect(groups.map(\.code) == ["DE-MV-ABS"])
     #expect(groups.map(\.name) == ["Allgemeinbildende Schulen"])
-    #expect(try #require(await transport.requests.first).url?.path == "/Groups")
+    let request = try #require(await transport.requests.first)
+    #expect(request.url?.path == "/Groups")
   }
 }

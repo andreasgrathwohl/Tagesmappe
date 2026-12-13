@@ -39,6 +39,6 @@ import Testing
     let item = try #require(try await actions.assign(references: [old], to: key).first)
     let new = direct("item-2", "Vokabeltest 8b neu.pdf")
     #expect(try actions.relink(item, to: new) == new)
-    #expect(storage.directRelinks.map(\.new) == [new])
+    #expect(storage.directRelinks.map { $0.new } == [new])
   }
 }
