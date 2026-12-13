@@ -11,9 +11,9 @@ jobs:
     # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
     # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
     runs-on: xcode-27
-    # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~6 + 18 + 8 + 4 min).
+    # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~6 + 22 + 8 + 4 min).
     # 22 min reichten seit den Mac-Bildschirmfotos (Teilplan 24) auch für einen normalen Lauf nicht mehr sicher.
-    timeout-minutes: 40
+    timeout-minutes: 44
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
@@ -38,6 +38,19 @@ jobs:
           DEVICES=$(xcrun simctl list devices available --json)
           PICK=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | to_entries[] | select(.key | test("iOS-" + $sdk + "(-[0-9]+)*$")) | .key as $rt | .value[] | select(.name | startswith("iPad")) | "\(.udid) \($rt) \(.name)"][0] // empty')
           if [ -z "$PICK" ]; then
+            # 2026-12-13: Das Image hat für iOS 27.1 (= SDK) nur ein „iPhone Duo“. Der Rückfall auf iOS 27.2 kostete beim
+            # ersten Start ~10 min und bremste parallel alles andere (Läufe 49164159611, 49173650311). Deshalb zuerst
+            # ein iPad auf der Laufzeit des SDK anlegen, wenn es diese Laufzeit gibt.
+            RT=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | keys[] | select(test("iOS-" + $sdk + "(-[0-9]+)*$"))][0] // empty')
+            TYPE=$(xcrun simctl list devicetypes --json | jq -r '([.devicetypes[] | select(.name == "iPad (A16)")] + [.devicetypes[] | select(.name | startswith("iPad"))])[0].identifier // empty')
+            if [ -n "$RT" ] && [ -n "$TYPE" ]; then
+              if NEW=$(xcrun simctl create "CI iPad" "$TYPE" "$RT"); then
+                PICK="$NEW $RT CI iPad ($TYPE)"
+                echo "Neu angelegt auf der Laufzeit des SDK: $PICK"
+              fi
+            fi
+          fi
+          if [ -z "$PICK" ]; then
             # Rückfall: neueste iOS-Laufzeit mit iPad, Versionen numerisch sortiert
             PICK=$(echo "$DEVICES" | jq -r '[.devices | to_entries[] | select(.key | test("\\.iOS-[0-9-]+$")) | .key as $rt | ($rt | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $ver | .value[] | select(.name | startswith("iPad")) | {ver: $ver, line: "\(.udid) \($rt) \(.name)"}] | sort_by(.ver) | reverse | .[0].line // empty')
             if [ -n "$PICK" ]; then echo "Rückfall: keine Laufzeit für iOS-$SDK, nehme neueste verfügbare iOS-Laufzeit."; fi
@@ -55,22 +68,19 @@ jobs:
         run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac CODE_SIGNING_ALLOWED=NO
       - name: App tests (iPad simulator)
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
-        # Umfasst Start des Simulators, Bau für den Simulator und Tests. 2026-12-13 (Lauf 49164159611): Das Image hat
-        # keine iPad-Laufzeit 27.1, der Rückfall (iOS 27.2) braucht beim ersten Start ~10 min. Deshalb startet der
-        # Simulator im Hintergrund und der Bau läuft derweil (wie 2026-12-12 in xcodebuild, dort zusammen 11 min);
-        # nacheinander (Start, dann Bau) reichten 14 min nicht. Nicht schon vor den Kern-Tests (Lauf 49161273319):
-        # `swift test` wartete dann 7,5 min, die Kern-Tests brauchten 14,5 statt 2 min.
-        timeout-minutes: 18
+        # Umfasst Start des Simulators, Bau für den Simulator und Tests. Nacheinander, nicht parallel: Ein startender
+        # Simulator bremste alles, was gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min, Paketauflösung 10 min
+        # statt Sekunden). Die Startdauer steht im Log, damit ein langsamer Start erkennbar bleibt.
+        timeout-minutes: 22
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
-          # Shell-Hinweis: `&` startet den Befehl im Hintergrund; `wait` am Ende räumt den Prozess ab.
-          (xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich.") &
+          echo "Simulator-Start: $(date -u +%T)"
+          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
+          xcrun simctl bootstatus "$UDID" -b
+          echo "Simulator bereit: $(date -u +%T)"
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild build-for-testing -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
-          wait
-          xcrun simctl bootstatus "$UDID" -b
-          xcodebuild test-without-building -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPad simulator)
         # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
         # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
