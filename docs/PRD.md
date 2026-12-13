@@ -316,7 +316,8 @@ Am Mac zeigt die Stundenbühne eine Unterrichtsstunde groß: oben der Tag als Ze
 darunter Thema, Restzeit, das Material als Vorschaubilder in Reihenfolge (ein Klick öffnet es wie FR-5 und FR-6),
 Hinweis und Hausaufgabe, und was danach kommt. Daneben steht, was zur Klasse gehört: Sitzplan (FR-22.5) und
 Leistungsnachweise (FR-15.6). Bedienung für den Zweitbildschirm (Klassenbildschirm, Timer, Arbeitsform) zeigt sie erst,
-wenn Q-68 sie für den Mac vorsieht.
+wenn Q-68 sie für den Mac vorsieht. Geändert 2026-12-13 (Q-68): Ist ein Zweitbildschirm verbunden (FR-11.9), zeigt die
+Stundenbühne seine Bedienung mit Vorschaubild, Klassenbildschirm, Material, Tafel, Dunkel, Timer und Arbeitsform.
 
 ### FR-4.3 — Mac: laufende Unterrichtsstunde in der Menüleiste [MVP]
 
@@ -527,6 +528,13 @@ Ist ein Zweitbildschirm verbunden, zeigt das Tablet die geöffnete Unterrichtsst
 Klasse gerade sieht, mit Stift darauf, daneben Restzeit, Timer, Arbeitsform, Sitzplan und was danach kommt. Mit dem
 Verbinden wechselt sie ohne Handgriff dorthin, beim Trennen zurück zur Stundenbühne (FR-4.4). Bei reiner
 Bildschirmspiegelung gibt es keine Regieansicht.
+
+### FR-11.9 — Mac: Zweitbildschirm [MVP]
+
+Ist am Mac ein zweiter Bildschirm angeschlossen oder per AirPlay als erweiterter Bildschirm verbunden, kann das Produkt
+ihn als Zweitbildschirm bespielen wie am iPad: Klassenbildschirm (FR-11, FR-11.7), Material (FR-6.2), Tafel (FR-12),
+Timer, Arbeitsform und Dunkel (FR-11.2 bis FR-11.4). Bedient wird aus der Stundenbühne (FR-4.2) mit Vorschaubild
+(FR-11.5); auf dem Zweitbildschirm erscheint nie Bedienung. Bei Bildschirmspiegelung zeigt der Mac nur sein eigenes Bild.
 
 ### FR-12 — Tafel [MVP]
 
@@ -1112,7 +1120,7 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.8, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 98). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 99). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1391,7 +1399,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - Q-61: Soll ein Mac mit OneDrive-Client direkt gewähltes Material aus dem lokalen OneDrive-Ordner lesen, wenn dieser freigegeben ist (offline auch ohne Bereithalten)? Bis zur Antwort: immer über Graph und den Zwischenspeicher.
 - ~~Q-62~~: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber. → answered 2026-12-12: live aus der OpenHolidays API je Bundesland und Schuljahr, übernommene Zeiträume mit Herkunft (Andreas, gegen die Empfehlung „mitgeliefert“; ADR-0023)
 - Q-63: Wie lange bewahrt der Betreiber der OpenHolidays API die Serverprotokolle (IP-Adresse, Zeitpunkt, Anfrage) auf? Seine Datenschutzerklärung nennt die Protokollierung, aber keine Frist. Bis zur Antwort: Abruf nur auf Tipp, Hinweis im Blatt, in der Hilfe und in der Datenschutzerklärung, dass Bundesland und Schuljahr an den Dienst gehen.
-- Q-68: Soll der Mac im Unterricht den Beamer bespielen – Klassenbildschirm, Timer und Arbeitsform wie am iPad (FR-11), gesteuert aus der Stundenbühne? Bis zur Antwort zeigt die Stundenbühne keine Bedienung für den Zweitbildschirm (FR-4.2).
+- ~~Q-68~~: Soll der Mac im Unterricht den Beamer bespielen – Klassenbildschirm, Timer und Arbeitsform wie am iPad (FR-11), gesteuert aus der Stundenbühne? Bis zur Antwort zeigt die Stundenbühne keine Bedienung für den Zweitbildschirm (FR-4.2). → answered 2026-12-13: Ja (Andreas). Neu FR-11.9; FR-4.2 zeigt die Bedienung.
 
 ## Abnahmekriterien
 
@@ -1506,6 +1514,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-114 (FR-4.3): Aufbau: Mac, Uhr in der Menüleiste an. Handlung: um 10:12 auf die Menüleiste schauen, dann um 10:40 in der Pause. Ergebnis: Um 10:12 steht dort „9c · 23 Min.“, das Menü öffnet die Stundenbühne; in der Pause zeigt sie nur die Arbeitszeit wie bisher.
 - AK-115 (FR-4.4): Aufbau: iPad quer, Montag 10:12, 9c Englisch läuft mit drei Materialien, kein Bildschirm verbunden. Handlung: die Stunde öffnen. Ergebnis: Oben steht der Tag als Zeitstrahl mit der Uhrzeit in der Stunde von 9c, darunter „noch 23 Min.“ und die drei Materialien als Vorschaubilder in Reihenfolge; die Leiste unten zeigt alle Knöpfe, kein Wort bricht um.
 - AK-116 (FR-11.8): Aufbau: wie AK-115. Handlung: Apple TV per Bildschirmsynchronisierung verbinden, später trennen. Ergebnis: Ohne weiteren Handgriff zeigt das iPad links groß den Klassenbildschirm und rechts Restzeit, Timer, Arbeitsform, Sitzplan und „Danach“; nach dem Trennen steht wieder die Stundenbühne aus AK-115.
+- AK-117 (FR-11.9, FR-4.2): Aufbau: Mac mit zweitem Bildschirm per Kabel, Montag 10:12, 9c Englisch läuft. Handlung: die Stundenbühne öffnen, „Material“ wählen, dann „Dunkel“, dann den Bildschirm abziehen. Ergebnis: Der zweite Bildschirm zeigt erst den Klassenbildschirm von 9c, dann das erste Material, dann Schwarz, nie ein Bedienelement; die Stundenbühne zeigt dasselbe im Vorschaubild; nach dem Abziehen meldet sie „Kein Bildschirm verbunden“.
 
 ## Changes
 
@@ -1609,6 +1618,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-12: FR-19.1 changed — Datenschutzerklärung der Startseite nennt die Klassenlisten mit den Namen für den Sitzplan bei den Daten, die nur am Datenort liegen (Teilplan 21, Task 11; delegiert). FR-22.7 umgesetzt: kein Fensterfoto auch, solange der Sitzplan am Smartboard steht (Vorschaubild der Smartboard-Leiste)
 - 2026-12-13: FR-3.6, FR-3.7, FR-4.1 bis FR-4.3 new — eigene Mac-Oberfläche (Übersicht, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; Suche als Later), Wunsch von Andreas nach Mockup mit drei Richtungen; Glossar um Übersicht, Stundenbühne, Wochenraster, Materialregal; AK-110 bis AK-114, Q-68, Lieferstufen (96) und Abdeckung angepasst
 - 2026-12-13: FR-4.4, FR-11.8 new — iPad: Stundenbühne und Regieansicht bei verbundenem Zweitbildschirm (UI-30), gewählt von Andreas am iPad-Mockup; Glossar um Regieansicht, Stundenbühne gilt auch am iPad; AK-115, AK-116, Lieferstufen (98) und Abdeckung angepasst
+- 2026-12-13: Q-68 answered — der Mac bespielt den Beamer (Andreas); FR-11.9 new, FR-4.2 changed (Bedienung des Zweitbildschirms in der Stundenbühne); AK-117, Lieferstufen (99) und Abdeckung angepasst
 
 ## Anhang A — Abdeckung
 
@@ -1618,7 +1628,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.8, FR-12, FR-12.1 bis FR-12.7 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -1650,7 +1660,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-3.7 | – (Later) |
 | FR-4 | AK-10 |
 | FR-4.1 | AK-110, AK-113 |
-| FR-4.2 | AK-111 |
+| FR-4.2 | AK-111, AK-117 |
 | FR-4.3 | AK-114 |
 | FR-4.4 | AK-115 |
 | FR-5 | AK-11 |
@@ -1677,6 +1687,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-12.4 | AK-34 |
 | FR-11.7 | AK-36 |
 | FR-11.8 | AK-116 |
+| FR-11.9 | AK-117 |
 | FR-12.5 | AK-37 |
 | FR-12.6 | AK-38 |
 | FR-12.7 | AK-39 |

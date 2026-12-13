@@ -1319,7 +1319,10 @@ Mac-Laufs.
   (deckend, Radius 20): Kapsel „Jetzt · noch 23 Min.“ (UI-28.1), Thema 34 pt halbfett, Klasse · Fach · Stunde · Raum,
   Fortschrittslinie, Material als Vorschaubilder in Reihenfolge (UI-28.6), das erste mit Rahmen im Akzent, darunter
   Hinweis und „Danach“ als ruhige Flächen. Rechts eine Glasspalte (242 pt) mit Sitzplan und Leistungsnachweisen; die
-  Bedienung für den Zweitbildschirm aus dem Mockup bleibt weg, bis Q-68 beantwortet ist.
+  Bedienung für den Zweitbildschirm aus dem Mockup bleibt weg, bis Q-68 beantwortet ist. Geändert 2026-12-13 (Q-68 mit
+  Ja beantwortet): Ist ein Zweitbildschirm verbunden (FR-11.9), steht oben in der Glasspalte seine Bedienung wie im
+  Mockup – Vorschaubild mit grünem Punkt, Klassenbildschirm, Material, Tafel, Dunkel, Timer, Arbeitsform; ohne
+  Bildschirm nur eine Zeile „Kein Bildschirm verbunden“. Die runde Leiste des iPads (UI-30.2) gibt es am Mac nicht.
 - **UI-29.3 Wochenraster (Richtung B).** Vorbereiten zeigt am Mac Mo–Fr als Spalten und die Stunden als Zeilen (FR-3.6).
   Karten weiß mit Haarlinie, Radius 12, links ein 4 pt breiter Streifen in der Farbe des Fachs; die Farbe wird aus dem
   Fachnamen fest einer von sechs Tönen zugeordnet, nicht gespeichert. Ohne Material: gestrichelter Rand und „Material
@@ -1440,7 +1443,7 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
   App-Icon statt `AppIcon.appiconset` eintragen. (2) In der App SF Symbols eine Symbolvorlage exportieren, das
   Icon-Motiv (Stundenblöcke, vorderer Block hervorgehoben) einzeichnen, als Symbol Image Set in `Assets.xcassets`
   importieren und am Reiter „Heute“ (`AppSection`) einsetzen. Bis dahin: bisheriges Icon und Systemsymbol.
-- Q-68: siehe PRD – soll der Mac im Unterricht den Beamer bespielen? Bis dahin zeigt die Stundenbühne (UI-29.2) keine Bedienung für den Zweitbildschirm.
+- ~~Q-68~~: siehe PRD – soll der Mac im Unterricht den Beamer bespielen? Bis dahin zeigt die Stundenbühne (UI-29.2) keine Bedienung für den Zweitbildschirm. → answered 2026-12-13: Ja, siehe UI-29.2 und FR-11.9.
 
 ## Changes
 
@@ -1497,3 +1500,4 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - 2026-12-13: Q-67 new — App-Icon in Ebenen (Icon Composer) und eigenes Symbol „Heute“ (SF Symbols) legt Andreas an
 - 2026-12-13: UI-29 new — eigene Mac-Oberfläche: Übersicht als Start, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; gewählt von Andreas an drei gerenderten Richtungen
 - 2026-12-13: UI-30 new — iPad: Stundenbühne mit runder Leiste, mit verbundenem Zweitbildschirm die Regieansicht; gewählt von Andreas an drei gerenderten Richtungen; ändert UI-28.4
+- 2026-12-13: UI-29 changed — UI-29.2 zeigt die Bedienung des Zweitbildschirms in der Glasspalte, Q-68 mit Ja beantwortet
