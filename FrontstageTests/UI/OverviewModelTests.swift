@@ -20,13 +20,6 @@ import Testing
       workTime: data)
   }
 
-  private func lessonRows(_ vm: OverviewModel) -> [LessonRow] {
-    vm.rows.compactMap { row in
-      if case .lesson(let lesson) = row { return lesson }
-      return nil
-    }
-  }
-
   @Test("Jetzt: die laufende Stunde mit Restzeit wie LessonMoment")
   func focusIsRunningLesson() throws {
     try Fixtures.seed(

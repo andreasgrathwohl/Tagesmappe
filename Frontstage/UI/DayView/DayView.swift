@@ -53,14 +53,37 @@ private struct CarryOffer {
   let count: Int
 }
 
-/// Legt das View-Modell der Tagesansicht an; es entsteht je Datenort neu (`DataScopedRoot`).
+/// Legt das View-Modell der Tagesansicht an; es entsteht je Datenort neu (`DataScopedRoot`). Am Mac beginnt „Heute“
+/// mit der Übersicht (UI-29.1), die eine Stunde als Stundenbühne öffnet (UI-29.2); am iPad bleibt die Tagesansicht.
 struct DayScreen: View {
   @Environment(AppEnvironment.self) private var environment
+  #if os(macOS)
+    @Environment(DataStore.self) private var dataStore
+  #endif
 
   var body: some View {
-    DayViewHost(environment: environment)
+    #if os(macOS)
+      OverviewHost(environment: environment, workTime: dataStore)
+    #else
+      DayViewHost(environment: environment)
+    #endif
   }
 }
+
+#if os(macOS)
+  /// Hält beide Modelle: die Übersicht für die Kacheln, das Modell der Tagesansicht für Bühne, Blättern und Öffnen.
+  private struct OverviewHost: View {
+    @State private var model: DayViewModel
+    @State private var overview: OverviewModel
+
+    init(environment: AppEnvironment, workTime: any WorkTimeStore) {
+      _model = State(initialValue: DayViewModel(environment: environment))
+      _overview = State(initialValue: OverviewModel(environment: environment, workTime: workTime))
+    }
+
+    var body: some View { DayView(model: model, overview: overview) }
+  }
+#endif
 
 private struct DayViewHost: View {
   @State private var model: DayViewModel
@@ -78,6 +101,11 @@ struct DayView: View {
   /// Swift-Hinweis: `@Bindable` erlaubt `$model.selection` für ein `@Observable`-Objekt, das als `let`
   /// übergeben wird.
   @Bindable var model: DayViewModel
+  #if os(macOS)
+    /// Übersicht am Mac (UI-29.1): Mit ihr zeigt die Ansicht Kacheln und öffnet Stunden als Bühne statt Liste und
+    /// Detail. `nil` = Liste und Detail wie am iPad.
+    var overview: OverviewModel? = nil
+  #endif
 
   @Environment(AppEnvironment.self) private var environment
   @Environment(SecondScreenState.self) private var secondScreen
@@ -109,13 +137,13 @@ struct DayView: View {
   @Namespace private var zoomNamespace
   /// Richtung des letzten Tageswechsels (UI-28.11).
   @State private var pagingEdge: Edge = .trailing
+  #if os(macOS)
+    /// Die Stundenbühne steht über der Übersicht (UI-29.2).
+    @State private var showsStage = false
+  #endif
 
   var body: some View {
-    NavigationSplitView {
-      list
-    } detail: {
-      detail
-    }
+    root
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
     #if os(iOS)
       .safeAreaInset(edge: .bottom, spacing: 0) { SmartboardBar() }
@@ -128,8 +156,8 @@ struct DayView: View {
         \.dayNavigation,
         TimeNavigation(
           previousTitle: "dayView.previous", todayTitle: "dayView.today", nextTitle: "dayView.next",
-          previous: { page(.leading) { model.showPreviousDay() } }, today: { showToday() },
-          next: { page(.trailing) { model.showNextDay() } }))
+          previous: { pageFromMenu(.leading) { model.showPreviousDay() } }, today: { showTodayFromMenu() },
+          next: { pageFromMenu(.trailing) { model.showNextDay() } }))
     #endif
     // Zurück in der App: nach einer Cloud-Übergabe „ohne AutoSpeichern öffnen“ anbieten, Uhrzeit und Tag nachführen.
     .onChange(of: scenePhase) { _, phase in
@@ -259,9 +287,56 @@ struct DayView: View {
     page(today < model.day ? .leading : .trailing) { model.showToday() }
   }
 
-  /// Sprung zu einem späteren Tag, z. B. „Nächste Stunde: …“ (UI-28.10).
+  /// Sprung zu einem späteren Tag, z. B. „Nächste Stunde: …“ (UI-28.10). Am Mac mit Übersicht öffnet er die Bühne
+  /// dieses Tages, denn die Übersicht zeigt immer heute.
   private func show(_ day: CalendarDay) {
     page(day < model.day ? .leading : .trailing) { model.show(day) }
+    #if os(macOS)
+      if overview != nil { showsStage = true }
+    #endif
+  }
+
+  /// Blättern aus dem Menü (⌘←, ⌘→). Am Mac mit Übersicht öffnet es die Bühne des neuen Tages.
+  private func pageFromMenu(_ edge: Edge, _ change: () -> Void) {
+    page(edge, change)
+    #if os(macOS)
+      if overview != nil { showsStage = true }
+    #endif
+  }
+
+  /// „Heute“ aus dem Menü (⌘T). Am Mac mit Übersicht zurück zur Übersicht – sie ist „heute“.
+  private func showTodayFromMenu() {
+    #if os(macOS)
+      if overview != nil {
+        showsStage = false
+        model.showToday()
+        return
+      }
+    #endif
+    showToday()
+  }
+
+  // MARK: Wurzel
+
+  /// Liste und Detail (iPad, Mac ohne Übersicht) oder am Mac die Übersicht mit der Bühne.
+  @ViewBuilder private var root: some View {
+    #if os(macOS)
+      if let overview {
+        overviewRoot(overview)
+      } else {
+        splitView
+      }
+    #else
+      splitView
+    #endif
+  }
+
+  private var splitView: some View {
+    NavigationSplitView {
+      list
+    } detail: {
+      detail
+    }
   }
 
   /// Die Stunden des Tages (UI-3, UI-4); darunter nur „Material ohne Stunde“, wenn es welches gibt (UI-13).
@@ -352,10 +427,15 @@ struct DayView: View {
 
   /// Zustand der Quelle und des Tages zur Renderzeit; `nil`, solange es Zeilen gibt.
   private var emptyState: DayEmptyState? {
+    emptyState(for: model.content)
+  }
+
+  /// Zustand eines Tagesinhalts (auch des heutigen in der Übersicht); `nil` bei Zeilen.
+  private func emptyState(for content: DayContent) -> DayEmptyState? {
     // Mitlesen, damit ein Abgleich vom anderen Gerät (Quelle, Stand) neu zeichnet.
     _ = coordinator.repository.revision
     return DayEmptyState.make(
-      content: model.content,
+      content: content,
       sourceKind: (try? coordinator.repository.timetableSourceKind()) ?? .manual,
       fetchedAt: try? coordinator.repository.sourceFetchedAt(),
       lastError: coordinator.status.lastError,
@@ -493,6 +573,115 @@ struct DayView: View {
     guard let current = model.currentMoment, current.key == key else { return nil }
     return current.moment
   }
+
+  // MARK: Übersicht und Bühne (Mac)
+
+  #if os(macOS)
+    /// Übersicht in einem `NavigationStack`; eine Stunde schiebt die Bühne darüber, der Zurück-Knopf der
+    /// Werkzeugleiste führt zurück (UI-29.1, UI-29.2).
+    ///
+    /// Swift-Hinweis: `navigationDestination(isPresented:)` schiebt die Zielansicht, solange die Bindung `true` ist;
+    /// der Zurück-Knopf setzt sie wieder auf `false`.
+    private func overviewRoot(_ overview: OverviewModel) -> some View {
+      NavigationStack {
+        OverviewView(
+          model: overview, actions: rowActions, openingIDs: model.openingLinkIDs,
+          onOpen: { key in openStage(key) }
+        ) {
+          // Nur ohne Zeilen gefragt (Ferien, kein Unterricht, Fehler); Zeilen ohne „Jetzt“ zeigt die Übersicht selbst.
+          if let state = emptyState(for: overview.content) {
+            emptyView(state)
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .extendedThemedBackground()
+        .navigationTitle(Text(dayTitle))
+        .toolbar {
+          ToolbarItem { HelpButton(topic: .dayView).popoverTip(HelpButtonTip()) }
+        }
+        .navigationDestination(isPresented: $showsStage) { stage }
+      }
+      // Die Übersicht liest nur in `reload()`: beim Erscheinen und bei neuem Stand von diesem oder dem anderen Gerät.
+      .onAppear {
+        overview.reload()
+        #if DEBUG
+          // Bildschirmfotos (`-FrontstageOpenStage YES`): gleich die Bühne der laufenden, sonst der ersten Stunde.
+          if DebugLaunch.openStage, let key = overview.focus?.row.lesson.key ?? Self.firstLessonKey(overview.rows) {
+            openStage(key)
+          }
+        #endif
+      }
+      .onChange(of: environment.store.revision) { overview.reload() }
+      // Zurück in der Übersicht: Sie zeigt heute, also auch das Modell der Bühne wieder auf heute.
+      .onChange(of: showsStage) { _, shown in
+        if !shown && model.day != environment.today() { model.showToday() }
+      }
+      // Takt für „Jetzt“ der Übersicht (30 s wie die Tagesansicht).
+      .task {
+        while !Task.isCancelled {
+          try? await Task.sleep(for: .seconds(30))
+          overview.tick()
+        }
+      }
+    }
+
+    /// Öffnet die Bühne einer Stunde von heute.
+    private func openStage(_ key: LessonKey) {
+      if model.day != key.date { model.show(key.date) }
+      model.selection = key
+      showsStage = true
+    }
+
+    /// Die Bühne der gewählten Stunde des angezeigten Tages; ohne Stunde die Aussage des Tages (UI-13).
+    private var stage: some View {
+      Group {
+        if case .rows(let rows) = model.content, let row = model.selectedRow {
+          LessonStageView(
+            row: row, rows: rows, now: stageNow, next: Self.lesson(after: row, in: rows), actions: rowActions,
+            openingIDs: model.openingLinkIDs, onSelect: { key in model.selection = key }
+          )
+          .id(row.id)
+          .transition(.opacity)
+        } else {
+          emptyView(emptyState ?? .selectLesson)
+        }
+      }
+      // Überblendung beim Stundenwechsel, kurz; sie bleibt auch bei „Bewegung reduzieren“ (UI-14).
+      .animation(.smooth(duration: 0.2), value: model.selection)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .extendedThemedBackground()
+      // Die Tafel hängt an der Bühne, nicht am Wurzelknoten (dort sitzt die Anzeige des Betrachters).
+      .boardPresentation($boardTarget)
+      .navigationTitle(Text(dayTitle))
+      .toolbar { toolbar }
+    }
+
+    /// Uhrzeit für Zeitstrahl und Restzeit, nur am heutigen Tag. `currentMoment` wird mitgelesen, damit der
+    /// Minutentakt des Modells die Bühne neu zeichnet.
+    private var stageNow: TimeOfDay? {
+      _ = model.currentMoment
+      guard model.day == environment.today() else { return nil }
+      return TimeOfDay(environment.now(), calendar: .current)
+    }
+
+    /// Die erste stattfindende Stunde nach `row` in der Reihenfolge der Tageszeilen („Danach“).
+    private static func lesson(after row: LessonRow, in rows: [DayRow]) -> LessonRow? {
+      let lessons = rows.compactMap { dayRow -> LessonRow? in
+        if case .lesson(let lesson) = dayRow { return lesson }
+        return nil
+      }
+      guard let index = lessons.firstIndex(where: { $0.lesson.key == row.lesson.key }) else { return nil }
+      return lessons[(index + 1)...].first { !$0.lesson.isCancelled }
+    }
+
+    /// Erste Stunde des Tages (für den Debug-Start der Bühne).
+    private static func firstLessonKey(_ rows: [DayRow]) -> LessonKey? {
+      for row in rows {
+        if case .lesson(let lesson) = row { return lesson.lesson.key }
+      }
+      return nil
+    }
+  #endif
 
   // MARK: Material
 

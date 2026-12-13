@@ -117,6 +117,8 @@ struct RootView: View {
     .background { Color.clear.feedbackSheet($support.feedbackSession) }
     // „Ordner freigeben“ aus der Tagesansicht führt hierher.
     .environment(\.showSetup, { selection = .setup })
+    // „In der Woche öffnen“ der Mac-Übersicht führt nach Vorbereiten (UI-29.1).
+    .environment(\.showPreparation, { selection = .preparation })
     // `initial: true` ruft den Block auch beim ersten Erscheinen auf – sonst fehlt der Abruf, wenn die Szene
     // beim Kaltstart schon aktiv ist, bevor diese Ansicht steht. „Erstes Öffnen am Tag“ ist der Wechsel nach
     // `.active`, nicht der App-Start (AK-21); die Abfrage-Regeln entscheiden, ob gefragt wird.
