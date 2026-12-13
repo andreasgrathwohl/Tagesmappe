@@ -142,8 +142,9 @@ Person (Q-13).
 | Wunsch | Vorgabe, die ein Sitzplan so gut wie möglich erfüllt: Junge/Mädchen gemischt, möglichst vorne | Sitzregel | `SeatingRule` mit `isWish` (`alternateGender`, `preferFront`) |
 | Erzeugen (Sitzplan) | aus Klassenliste, Raumaufbau, Sitzregeln und Wünschen einen Sitzplan berechnen oder sagen, welche Regel ihn verhindert | Zufällig mischen | `SeatingGenerator` |
 | Übersicht | am Mac der Startbildschirm von „Heute“: die laufende oder nächste Unterrichtsstunde groß, daneben der Tag, die Arbeitszeit der Woche, offene Vorbereitung und die nächsten Ferien als Kacheln | Tagesansicht (Liste und Detail, am iPad) | `Overview` |
-| Stundenbühne | am Mac eine Unterrichtsstunde groß: Zeitstrahl des Tages, Thema, Restzeit, Material als Vorschaubilder, daneben was zur Klasse gehört | Klassenbildschirm (zeigt die Klasse, nicht die Lehrkraft) | `LessonStage` |
+| Stundenbühne | am Mac und am iPad eine Unterrichtsstunde groß: Zeitstrahl des Tages, Thema, Restzeit, Material als Vorschaubilder, daneben was zur Klasse gehört | Klassenbildschirm (zeigt die Klasse, nicht die Lehrkraft) | `LessonStage` |
 | Wochenraster | am Mac die Form von Vorbereiten: Tage als Spalten, Stunden als Zeilen, jede Unterrichtsstunde eine Karte | Stundenplan (die wiederkehrende Struktur, nicht eine bestimmte Woche) | `WeekGrid` |
+| Regieansicht | am iPad die Form einer Unterrichtsstunde, solange ein Zweitbildschirm verbunden ist: groß, was die Klasse sieht, daneben die Bedienung | Stundenbühne (ohne Zweitbildschirm) | `ControlRoom` |
 | Materialregal | am Mac die Spalte neben dem Wochenraster mit Dateien aus OneDrive und den freigegebenen Ordnern, aus der Material auf Unterrichtsstunden gezogen wird | Ablage (wo die Dateien liegen) | `MaterialShelf` |
 
 ## Constraints
@@ -322,6 +323,13 @@ wenn Q-68 sie für den Mac vorsieht.
 Während einer Unterrichtsstunde zeigt die Uhr in der Menüleiste (FR-20.8) die Klasse und die Restzeit („9c · 23
 Min.“); ihr Menü nennt die Stunde und was danach kommt und öffnet die Stundenbühne. Außerhalb des Unterrichts zeigt sie
 wie bisher nur die Arbeitszeit; abschaltbar wie FR-20.8.
+
+### FR-4.4 — iPad: Stundenbühne [MVP]
+
+Am iPad zeigt eine geöffnete Unterrichtsstunde die Stundenbühne wie am Mac (FR-4.2): oben der Tag als Zeitstrahl,
+darunter Thema, Restzeit, das Material als große Vorschaubilder in Reihenfolge, „Bereitlegen“ und was danach kommt.
+Die Bedienung für den Zweitbildschirm (FR-11.5) liegt als Leiste darüber. Die Liste der Stunden bleibt erreichbar
+(FR-4).
 
 ### FR-5 — Material mit einem Tipp öffnen [MVP]
 
@@ -512,6 +520,13 @@ Der Klassenbildschirm zeigt je nach Zeitpunkt Verschiedenes. Vor Beginn einer Un
 – ohne Countdown bis zum Beginn. Während der Stunde: wie FR-11, mit Thema und „Bereitlegen“. In den
 letzten fünf Minuten: die Hausaufgabe groß. Kommt an diesem Tag keine Unterrichtsstunde mehr: nur
 Uhrzeit und Datum. Ein Ausfall zählt dabei nicht als Unterrichtsstunde (Q-25).
+
+### FR-11.8 — Regieansicht bei verbundenem Zweitbildschirm [MVP]
+
+Ist ein Zweitbildschirm verbunden, zeigt das Tablet die geöffnete Unterrichtsstunde als Regieansicht: groß, was die
+Klasse gerade sieht, mit Stift darauf, daneben Restzeit, Timer, Arbeitsform, Sitzplan und was danach kommt. Mit dem
+Verbinden wechselt sie ohne Handgriff dorthin, beim Trennen zurück zur Stundenbühne (FR-4.4). Bei reiner
+Bildschirmspiegelung gibt es keine Regieansicht.
 
 ### FR-12 — Tafel [MVP]
 
@@ -1096,8 +1111,8 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 
 ## Lieferstufen
 
-- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.3, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 96). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
+  FR-9, FR-11, FR-11.1 bis FR-11.8, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 98). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1489,6 +1504,8 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-112 (FR-3.6, FR-3.4): Aufbau: Mac, Woche mit 24 Unterrichtsstunden, 3 davon ohne Material. Handlung: Vorbereiten öffnen und `Brüche Domino.pdf` aus dem Materialregal auf „8b Mathe, Dienstag 3. Stunde“ ziehen. Ergebnis: Die Karte zählt ein Material mehr, ist nicht mehr als offen markiert, der Fuß nennt „22 von 24 vorbereitet“; in der Ablage entsteht keine Kopie.
 - AK-113 (FR-3.6, FR-7): Aufbau: unterrichtsfreier Zeitraum „Weihnachtsferien“ ab Freitag. Handlung: Vorbereiten für diese Woche öffnen. Ergebnis: Freitag zeigt eine Fläche „Weihnachtsferien“ statt Karten; die Übersicht nennt den Abstand bis zu diesem Zeitraum.
 - AK-114 (FR-4.3): Aufbau: Mac, Uhr in der Menüleiste an. Handlung: um 10:12 auf die Menüleiste schauen, dann um 10:40 in der Pause. Ergebnis: Um 10:12 steht dort „9c · 23 Min.“, das Menü öffnet die Stundenbühne; in der Pause zeigt sie nur die Arbeitszeit wie bisher.
+- AK-115 (FR-4.4): Aufbau: iPad quer, Montag 10:12, 9c Englisch läuft mit drei Materialien, kein Bildschirm verbunden. Handlung: die Stunde öffnen. Ergebnis: Oben steht der Tag als Zeitstrahl mit der Uhrzeit in der Stunde von 9c, darunter „noch 23 Min.“ und die drei Materialien als Vorschaubilder in Reihenfolge; die Leiste unten zeigt alle Knöpfe, kein Wort bricht um.
+- AK-116 (FR-11.8): Aufbau: wie AK-115. Handlung: Apple TV per Bildschirmsynchronisierung verbinden, später trennen. Ergebnis: Ohne weiteren Handgriff zeigt das iPad links groß den Klassenbildschirm und rechts Restzeit, Timer, Arbeitsform, Sitzplan und „Danach“; nach dem Trennen steht wieder die Stundenbühne aus AK-115.
 
 ## Changes
 
@@ -1592,6 +1609,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-12: FR-19.1 changed — Datenschutzerklärung der Startseite nennt die Klassenlisten mit den Namen für den Sitzplan bei den Daten, die nur am Datenort liegen (Teilplan 21, Task 11; delegiert). FR-22.7 umgesetzt: kein Fensterfoto auch, solange der Sitzplan am Smartboard steht (Vorschaubild der Smartboard-Leiste)
 - 2026-12-13: FR-3.6, FR-3.7, FR-4.1 bis FR-4.3 new — eigene Mac-Oberfläche (Übersicht, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; Suche als Later), Wunsch von Andreas nach Mockup mit drei Richtungen; Glossar um Übersicht, Stundenbühne, Wochenraster, Materialregal; AK-110 bis AK-114, Q-68, Lieferstufen (96) und Abdeckung angepasst
 - 2026-12-13: AK-113 changed — unterrichtsfreie Zeiträume gelten nur ganztägig (`NonTeachingPeriod`), das Mockup zeigte einen halben Freitag
+- 2026-12-13: FR-4.4, FR-11.8 new — iPad: Stundenbühne und Regieansicht bei verbundenem Zweitbildschirm (UI-30), gewählt von Andreas am iPad-Mockup; Glossar um Regieansicht, Stundenbühne gilt auch am iPad; AK-115, AK-116, Lieferstufen (98) und Abdeckung angepasst
 
 ## Anhang A — Abdeckung
 
@@ -1599,9 +1617,9 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
-| 3 Tagesansicht | FR-4, FR-2.2 |
+| 3 Tagesansicht | FR-4, FR-4.4, FR-2.2 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.8, FR-12, FR-12.1 bis FR-12.7 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -1635,6 +1653,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-4.1 | AK-110, AK-113 |
 | FR-4.2 | AK-111 |
 | FR-4.3 | AK-114 |
+| FR-4.4 | AK-115 |
 | FR-5 | AK-11 |
 | FR-5.1 | AK-12 |
 | FR-6 | AK-13 |
@@ -1658,6 +1677,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-12.3 | AK-33 |
 | FR-12.4 | AK-34 |
 | FR-11.7 | AK-36 |
+| FR-11.8 | AK-116 |
 | FR-12.5 | AK-37 |
 | FR-12.6 | AK-38 |
 | FR-12.7 | AK-39 |

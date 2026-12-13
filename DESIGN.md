@@ -1351,6 +1351,53 @@ muss. Aufwand hoch. Ohne Mac im Haus ist die Sichtprüfung nur über die Bildsch
 
 **Revisit if:** Andreas sieht die Ansichten am Gerät, oder Q-68 wird beantwortet.
 
+### UI-30 — iPad: Stundenbühne mit schwebender Leiste; mit Zweitbildschirm die Regieansicht
+
+- category: navigation
+- Constrained by: UI-2, UI-5, UI-23, UI-28, UI-29
+
+**Entscheidung (Andreas, 2026-12-13, an drei gerenderten Richtungen im HTML-Nachbau `mockup/ipad-richtungen.html`):**
+Am iPad zeigt eine Unterrichtsstunde künftig die Stundenbühne (Richtung A) wie am Mac (UI-29.2). Sobald ein
+Zweitbildschirm verbunden ist (Apple TV oder Kabel), wechselt die Stunde in die Regieansicht (Richtung C).
+Wortlaut: „sobald ein Apple TV verbunden ist C“. Die Einzelwerte sind Startpunkte, bestätigt an den Bildschirmfotos
+des nächsten Laufs.
+
+- **UI-30.1 Stundenbühne am iPad.** Oben der Tag als Zeitstrahl in Glas (wie UI-29.2), links davon ein runder Knopf
+  für die Liste der Stunden (UI-23 bleibt: die Seitenleiste ist aufklappbar). Darunter die Bühne (deckend, Radius 30):
+  Kapsel „Jetzt · noch 23 Min.“, Thema 40 pt halbfett, Klasse · Fach · Stunde · Raum, Fortschrittslinie, das Material
+  als große Vorschaubilder in Reihenfolge (das erste mit Rahmen im Akzent), darunter „Bereitlegen“ und „Danach“ als
+  ruhige Flächen. Sitzplan und Tafel als Kapseln oben rechts in der Bühne.
+- **UI-30.2 Die Smartboard-Leiste wird zur runden Leiste.** Eine schwebende Glaskapsel (Höhe 76, Radius 38, unten 16
+  pt Rand) statt der bisherigen Leiste (UI-28.4): links die Vorschau mit grünem Punkt für „verbunden“, dann Material,
+  Tafel, Klasse und Dunkel als Knöpfe aus Symbol und kurzem Wort, nach einem Trenner Timer und Arbeitsform. Kein Text
+  bricht um; reicht die Breite nicht, fallen zuerst die Wörter weg, die Symbole bleiben (Ziel ≥ 44 pt).
+- **UI-30.3 Regieansicht bei verbundenem Zweitbildschirm.** Links groß ein Live-Bild dessen, was die Klasse sieht
+  (FR-11.5), darauf wird mit dem Stift geschrieben wie in Anzeige und Tafel; darunter die Seiten- oder Folienleiste und
+  die Stiftwerkzeuge mit Abdecken, Tafel und Dunkel. Rechts eine Spalte ruhiger Kästen: Restzeit, Timer, Arbeitsform,
+  Sitzplan, Danach. Die runde Leiste entfällt hier, ihre Funktionen stehen in der Spalte.
+- **UI-30.4 Wechsel.** Mit dem Verbinden wechselt die geöffnete Stunde ohne Handgriff in die Regieansicht, beim Trennen
+  zurück in die Stundenbühne – mit der Überblendung aus UI-14. Bei reiner Bildschirmspiegelung gibt es keine
+  Regieansicht: die Klasse sähe sonst die Bedienung. Entschieden nach FR-6.2, von Andreas delegiert.
+- Richtung B (Stunden als Kartenstapel) ist verworfen, siehe unten.
+
+**Kontext:** Rückmeldung vom 2026-12-13 mit Bildschirmfoto: Die Smartboard-Leiste bricht am iPad Wörter Buchstabe für
+Buchstabe um (Sofortkorrektur in PR #67). Zusammen mit UI-29 wollte Andreas auch für das iPad ein Mockup.
+
+**Verworfene Varianten:**
+- *B · Kartenstapel (Stunden als Wallet-Karten, Wischen zur nächsten):* Vorzug: am schnellsten im Stehen. Verworfen,
+  weil der Tag nicht im Blick ist und iPad und Mac auseinanderliefen.
+- *Nur C:* Vorzug: man sieht immer, was vorne zu sehen ist. Verworfen ohne Zweitbildschirm, weil die linke Hälfte dann
+  leer bliebe.
+- *Ist-Zustand (Liste und Detail mit schwebender Leiste, UI-28):* Vorzug: kein Umbau. Verworfen, weil die Leiste schon
+  in der Breite scheitert und die Stunde nicht nach vorn tritt.
+
+**Konsequenzen:** Ändert UI-28.4 (Form der Leiste) und die Detailansicht der Tagesansicht im Unterricht (UI-4, UI-5).
+Stundenbühne und Zeitstrahl werden zwischen Mac (UI-29) und iPad geteilt; Plan 24 baut sie zuerst für den Mac, das
+iPad folgt in einem eigenen Teilplan. Die Regieansicht braucht ein Live-Bild des Zweitbildschirms in voller Größe
+statt des kleinen Vorschaubilds; Aufwand hoch.
+
+**Revisit if:** Andreas sieht die Ansichten am Gerät, oder der Wechsel beim Verbinden stört im Unterricht.
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1449,3 +1496,4 @@ muss. Aufwand hoch. Ohne Mac im Haus ist die Sichtprüfung nur über die Bildsch
 - 2026-12-13: UI-28 changed — UI-28.9 nicht gebaut: kein eigenes SF-Symbol als handgeschriebene Vorlage, weil ein fehlerhaftes Symbol-Set den Bau des Asset-Katalogs bricht und sich ohne Mac nicht prüfen lässt
 - 2026-12-13: Q-67 new — App-Icon in Ebenen (Icon Composer) und eigenes Symbol „Heute“ (SF Symbols) legt Andreas an
 - 2026-12-13: UI-29 new — eigene Mac-Oberfläche: Übersicht als Start, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; gewählt von Andreas an drei gerenderten Richtungen
+- 2026-12-13: UI-30 new — iPad: Stundenbühne mit runder Leiste, mit verbundenem Zweitbildschirm die Regieansicht; gewählt von Andreas an drei gerenderten Richtungen; ändert UI-28.4
