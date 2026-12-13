@@ -64,7 +64,9 @@ jobs:
         run: |
           # Wartet, bis der früh gestartete Simulator vollständig hochgefahren ist.
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
+          # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
+          # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPad simulator)
         # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
         # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig

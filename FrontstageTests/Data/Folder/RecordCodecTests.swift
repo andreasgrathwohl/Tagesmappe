@@ -171,18 +171,18 @@ import Testing
     rule.updatedAt = later
     context.insert(rule)
 
-    let plan = SeatingPlanRecord()
-    plan.createdAt = date
-    plan.schoolClassText = "8b"
-    plan.startYear = 2026
-    plan.name = "Ab Herbst"
-    plan.roomName = "R 101"
-    plan.layoutText = "xx.xx/xx.xx"
-    plan.assignmentsText = "1,1=\(student.id.uuidString)"
-    plan.seedText = "18446744073709551615"
-    plan.activatedAt = later
-    plan.updatedAt = later
-    context.insert(plan)
+    let seatingPlan = SeatingPlanRecord()
+    seatingPlan.createdAt = date
+    seatingPlan.schoolClassText = "8b"
+    seatingPlan.startYear = 2026
+    seatingPlan.name = "Ab Herbst"
+    seatingPlan.roomName = "R 101"
+    seatingPlan.layoutText = "xx.xx/xx.xx"
+    seatingPlan.assignmentsText = "1,1=\(student.id.uuidString)"
+    seatingPlan.seedText = "18446744073709551615"
+    seatingPlan.activatedAt = later
+    seatingPlan.updatedAt = later
+    context.insert(seatingPlan)
 
     return (timetable, link)
   }
