@@ -18,6 +18,10 @@
     /// Kompakte Form für schmale Leisten: Symbole statt Überschriften, Menü-Knöpfe mit Symbol (siehe `SmartboardBar`).
     var compact = false
 
+    /// Richtung, in der Timer, Arbeitsform und Hilfe aufeinander folgen: waagerecht in der runden Leiste,
+    /// senkrecht in der Spalte der Regieansicht (UI-30.3).
+    var axis: Axis = .horizontal
+
     /// Meldet die laufende Stunde jede Minute selbst, nicht erst über den Klassenbildschirm: Der läuft nur, solange
     /// der Zweitbildschirm ihn zeigt. Sonst hinge die Arbeitsform an einer veralteten Stunde (FR-11.3).
     ///
@@ -25,7 +29,7 @@
     /// läuft außerhalb des Zeichnens und darf daher Zustand ändern.
     var body: some View {
       TimelineView(.everyMinute) { context in
-        HStack(spacing: 16) {
+        stack {
           controls
           HelpButton(topic: .classScreen)
         }
@@ -35,13 +39,24 @@
       }
     }
 
+    /// Stapel in der gewählten Richtung.
+    ///
+    /// Swift-Hinweis: `AnyLayout` verpackt ein konkretes Layout (`HStackLayout`, `VStackLayout`) in einen gemeinsamen
+    /// Typ. Anders als ein `if … { HStack } else { VStack }` behält SwiftUI dabei die Identität der Kinder: Wechselt die
+    /// Richtung, ordnet es dieselben Knöpfe nur neu an, statt sie neu anzulegen (laufende Eingaben bleiben erhalten).
+    private var stack: AnyLayout {
+      axis == .horizontal
+        ? AnyLayout(HStackLayout(spacing: 16))
+        : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+    }
+
     private func runningKey(at date: Date) -> LessonKey? {
       store.flatMap { RunningLesson.key(in: $0, at: date) }
     }
 
     @ViewBuilder private var controls: some View {
       if unlock.isUnlocked {
-        HStack(spacing: 16) {
+        stack {
           PaidGate(feature: .timer) { timerControls }
           PaidGate(feature: .workMode) { workModePicker }
         }
