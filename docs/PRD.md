@@ -1487,7 +1487,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-110 (FR-4.1): Aufbau: Mac, Montag 10:12; 9c Englisch läuft von 9:50 bis 10:35 mit drei Materialien, danach 10a Physik. Handlung: Frontstage öffnen. Ergebnis: „Heute“ zeigt die Übersicht mit „9c Englisch“, „noch 23 Min.“ und den drei Materialien in Reihenfolge; ein Klick auf die große Kachel öffnet die Stundenbühne.
 - AK-111 (FR-4.2): Aufbau: wie AK-110. Handlung: in der Stundenbühne das zweite Material anklicken. Ergebnis: Es öffnet wie aus der Tagesansicht; der Zeitstrahl zeigt die Uhrzeit in der Stunde von 9c, darunter steht „Danach: 10a Physik“.
 - AK-112 (FR-3.6, FR-3.4): Aufbau: Mac, Woche mit 24 Unterrichtsstunden, 3 davon ohne Material. Handlung: Vorbereiten öffnen und `Brüche Domino.pdf` aus dem Materialregal auf „8b Mathe, Dienstag 3. Stunde“ ziehen. Ergebnis: Die Karte zählt ein Material mehr, ist nicht mehr als offen markiert, der Fuß nennt „22 von 24 vorbereitet“; in der Ablage entsteht keine Kopie.
-- AK-113 (FR-3.6, FR-7): Aufbau: Weihnachtsferien ab Samstag, Freitag ab der 5. Stunde unterrichtsfrei. Handlung: Vorbereiten für diese Woche öffnen. Ergebnis: Freitag ab der 5. Stunde liegt eine Fläche „Weihnachtsferien“ statt Karten; die Übersicht nennt den Abstand bis zu diesem Zeitraum.
+- AK-113 (FR-3.6, FR-7): Aufbau: unterrichtsfreier Zeitraum „Weihnachtsferien“ ab Freitag. Handlung: Vorbereiten für diese Woche öffnen. Ergebnis: Freitag zeigt eine Fläche „Weihnachtsferien“ statt Karten; die Übersicht nennt den Abstand bis zu diesem Zeitraum.
 - AK-114 (FR-4.3): Aufbau: Mac, Uhr in der Menüleiste an. Handlung: um 10:12 auf die Menüleiste schauen, dann um 10:40 in der Pause. Ergebnis: Um 10:12 steht dort „9c · 23 Min.“, das Menü öffnet die Stundenbühne; in der Pause zeigt sie nur die Arbeitszeit wie bisher.
 
 ## Changes
@@ -1591,6 +1591,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-12: Lieferstufen (92) — Sitzplan (FR-22) mit OneDrive direkt (FR-3.5) und Ferien (FR-7.1, jetzt [MVP]) zusammengeführt; FR-7.1 nicht mehr unter [Later]
 - 2026-12-12: FR-19.1 changed — Datenschutzerklärung der Startseite nennt die Klassenlisten mit den Namen für den Sitzplan bei den Daten, die nur am Datenort liegen (Teilplan 21, Task 11; delegiert). FR-22.7 umgesetzt: kein Fensterfoto auch, solange der Sitzplan am Smartboard steht (Vorschaubild der Smartboard-Leiste)
 - 2026-12-13: FR-3.6, FR-3.7, FR-4.1 bis FR-4.3 new — eigene Mac-Oberfläche (Übersicht, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; Suche als Later), Wunsch von Andreas nach Mockup mit drei Richtungen; Glossar um Übersicht, Stundenbühne, Wochenraster, Materialregal; AK-110 bis AK-114, Q-68, Lieferstufen (96) und Abdeckung angepasst
+- 2026-12-13: AK-113 changed — unterrichtsfreie Zeiträume gelten nur ganztägig (`NonTeachingPeriod`), das Mockup zeigte einen halben Freitag
 
 ## Anhang A — Abdeckung
 
