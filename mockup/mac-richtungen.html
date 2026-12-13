@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Frontstage für den Mac – drei Richtungen</title>
+<style>
+  body{margin:0;font-family:var(--font-sans,system-ui,-apple-system,sans-serif);background:var(--background,#fff);color:var(--foreground,#171717)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .tabs button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--border,#ddd);background:var(--secondary,#f4f4f5);color:var(--secondary-foreground,#171717);cursor:pointer}
+  .tabs button[aria-selected=true]{background:var(--primary,#171717);color:var(--primary-foreground,#fff);border-color:transparent}
+  .note{font-size:14px;line-height:1.5;margin:14px 0 4px;color:var(--foreground,#171717)}
+  .note b{font-weight:600}
+  .note ul{margin:6px 0 0;padding-left:18px}
+  .stagebox{position:relative;width:100%;overflow:hidden;border-radius:var(--radius,12px)}
+  .scaler{transform-origin:top left;width:1240px}
+  .concept{display:none}.concept.on{display:block}
+
+  /* ---------- Mac-Fenster, feste Palette ---------- */
+  .mac{--ivory:#FBF7EF;--paper:#FFFDF8;--ink:#2A2420;--ink2:#6E645A;--line:rgba(42,36,32,.10);--petrol:#0E6B73;--petrol2:#DCEDEE;--yellow:#F4C542;
+    font-family:ui-rounded,"SF Pro Rounded","SF Pro Text",system-ui,-apple-system,sans-serif;color:var(--ink);
+    width:1240px;height:780px;border-radius:14px;overflow:hidden;position:relative;
+    box-shadow:0 30px 80px rgba(40,30,20,.25),0 0 0 1px rgba(0,0,0,.12);background:var(--ivory)}
+  .tl{position:absolute;top:18px;left:20px;display:flex;gap:8px;z-index:5}
+  .tl i{width:12px;height:12px;border-radius:50%;display:block}
+  .tl i:nth-child(1){background:#FF5F57}.tl i:nth-child(2){background:#FEBC2E}.tl i:nth-child(3){background:#28C840}
+  .glass{background:rgba(255,255,255,.55);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 30px rgba(60,40,20,.10)}
+  .cap{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+  .cap.now{background:var(--yellow);color:#2A2420}
+  .muted{color:var(--ink2)}
+  .tab{font-variant-numeric:tabular-nums}
+  svg.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  /* ===== A: Bühne ===== */
+  .A .side{position:absolute;left:10px;top:10px;bottom:10px;width:210px;border-radius:12px;padding:52px 10px 10px}
+  .A .side .it{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;font-size:13px;font-weight:500}
+  .A .side .it.sel{background:rgba(14,107,115,.14);color:var(--petrol)}
+  .A .side h6{margin:16px 10px 6px;font-size:11px;color:var(--ink2);font-weight:600}
+  .A .side .cls{display:flex;gap:6px;flex-wrap:wrap;padding:0 8px}
+  .A .side .cls span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(42,36,32,.06)}
+  .A .main{position:absolute;left:236px;right:262px;top:0;bottom:0}
+  .A .tb{height:52px;display:flex;align-items:center;gap:12px;padding:0 18px}
+  .A .tb .ttl{font-size:15px;font-weight:600}
+  .A .tb .sp{flex:1}
+  .A .tb .pill{font-size:12px;padding:5px 10px;border-radius:999px}
+  .A .strip{margin:4px 18px 0;height:78px;border-radius:14px;position:relative;padding:10px 12px}
+  .A .hours{position:absolute;left:12px;right:12px;bottom:6px;display:flex;justify-content:space-between;font-size:10px;color:var(--ink2)}
+  .A .blk{position:absolute;top:10px;height:42px;border-radius:9px;padding:5px 8px;font-size:11px;line-height:1.25;overflow:hidden;background:#fff;border:1px solid var(--line)}
+  .A .blk b{display:block;font-size:12px}
+  .A .blk.cur{background:var(--petrol);color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(14,107,115,.35)}
+  .A .blk.free{background:repeating-linear-gradient(135deg,rgba(42,36,32,.05) 0 6px,transparent 6px 12px);color:var(--ink2)}
+  .A .nowline{position:absolute;top:4px;bottom:20px;width:2px;background:var(--yellow);border-radius:2px}
+  .A .nowline:after{content:"10:12";position:absolute;top:-2px;left:6px;font-size:10px;font-weight:700;background:var(--yellow);padding:1px 5px;border-radius:5px}
+  .A .stage{margin:16px 18px 0;padding:22px 26px;border-radius:20px;background:var(--paper);border:1px solid var(--line);height:520px;box-sizing:border-box;position:relative}
+  .A .stage h1{font-size:34px;margin:10px 0 2px;font-weight:650;letter-spacing:-.3px}
+  .A .stage .sub{font-size:15px}
+  .A .prog{height:5px;border-radius:5px;background:var(--petrol2);margin:14px 0 20px;overflow:hidden}
+  .A .prog i{display:block;height:100%;width:49%;background:var(--ink)}
+  .A .mats{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}
+  .A .mat{border-radius:16px;border:1px solid var(--line);overflow:hidden;background:#fff}
+  .A .thumb{height:150px;position:relative}
+  .A .mat .cap2{padding:10px 12px;font-size:13px;font-weight:550;display:flex;justify-content:space-between;align-items:center}
+  .A .mat.first{outline:3px solid var(--petrol);outline-offset:-1px}
+  .A .play{position:absolute;right:10px;bottom:10px;background:var(--petrol);color:#fff;font-size:12px;font-weight:600;border-radius:999px;padding:6px 12px;display:flex;gap:6px;align-items:center}
+  .A .notes{display:flex;gap:12px;margin-top:18px}
+  .A .note1{flex:1;border-radius:14px;background:rgba(244,197,66,.18);padding:12px 14px;font-size:13px;line-height:1.5}
+  .A .insp{position:absolute;right:10px;top:10px;bottom:10px;width:242px;border-radius:14px;padding:52px 14px 14px;box-sizing:border-box}
+  .A .insp h6{margin:0 0 8px;font-size:11px;color:var(--ink2);font-weight:650;letter-spacing:.2px}
+  .A .board{aspect-ratio:16/9;border-radius:10px;background:#1d2b2d;position:relative;overflow:hidden;margin-bottom:6px}
+  .A .board .t{position:absolute;left:12px;top:12px;color:#fff;font-size:13px;font-weight:600}
+  .A .board .s{position:absolute;left:12px;top:30px;color:#cfe;font-size:10px}
+  .A .board .r{position:absolute;right:10px;bottom:10px;width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--yellow)}
+  .A .seg{display:flex;background:rgba(42,36,32,.07);border-radius:9px;padding:2px;margin:8px 0 18px}
+  .A .seg span{flex:1;text-align:center;font-size:11px;padding:5px 0;border-radius:7px}
+  .A .seg span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+  .A .timer{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .A .ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--petrol) 0 100%);display:grid;place-items:center}
+  .A .ring div{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+  .A .btn{font-size:12px;font-weight:600;border-radius:999px;padding:6px 12px;border:1px solid var(--line);background:#fff;display:inline-flex;gap:6px;align-items:center}
+  .A .btn.pri{background:var(--petrol);color:#fff;border-color:transparent}
+  .A .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}
+  .A .modes div{border-radius:10px;border:1px solid var(--line);background:#fff;padding:8px 4px;text-align:center;font-size:11px}
+  .A .modes div.on{border-color:var(--petrol);background:var(--petrol2);color:var(--petrol);font-weight:600}
+  .A .seats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  .A .seats i{height:14px;border-radius:4px;background:rgba(14,107,115,.22)}
+  .A .seats i.e{background:rgba(42,36,32,.06)}
+
+  /* ===== B: Woche als Leinwand ===== */
+  .B{background:#F7F2E8}
+  .B .tb{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;padding:0 18px 0 96px;gap:14px;border-bottom:1px solid var(--line);background:rgba(251,247,239,.8)}
+  .B .tb .wk{font-size:17px;font-weight:650}
+  .B .tb .nav{display:flex;gap:4px}
+  .B .tb .nav span{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:rgba(42,36,32,.06)}
+  .B .tb .search{margin-left:auto;width:330px;height:30px;border-radius:9px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;color:var(--ink2)}
+  .B .tb .search kbd{margin-left:auto;font-family:inherit;font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(42,36,32,.07)}
+  .B .grid{position:absolute;left:18px;top:72px;right:300px;bottom:56px;display:grid;grid-template-columns:44px repeat(5,1fr);grid-template-rows:30px repeat(6,1fr);gap:8px}
+  .B .dh{font-size:12px;font-weight:650;display:flex;align-items:end;gap:6px;padding-bottom:4px}
+  .B .dh.today{color:var(--petrol)}
+  .B .dh .d{font-size:20px;font-weight:700}
+  .B .ph{font-size:11px;color:var(--ink2);display:flex;flex-direction:column;justify-content:center;align-items:center;font-variant-numeric:tabular-nums}
+  .B .ph b{font-size:15px;color:var(--ink)}
+  .B .c{border-radius:12px;background:#fff;border:1px solid var(--line);padding:8px 10px;font-size:11px;line-height:1.3;position:relative;overflow:hidden}
+  .B .c b{font-size:12.5px;display:block;margin-bottom:2px}
+  .B .c .chips{position:absolute;left:10px;bottom:7px;display:flex;gap:4px}
+  .B .c .chips span{width:22px;height:16px;border-radius:4px;background:var(--k,#ddd);opacity:.9}
+  .B .c:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k,#ccc)}
+  .B .c.todo{background:transparent;border:1.5px dashed rgba(42,36,32,.22)}
+  .B .c.todo:after{content:"Material fehlt";position:absolute;right:8px;bottom:7px;font-size:10px;color:#A0522D;font-weight:600}
+  .B .c.empty{background:transparent;border:none}
+  .B .c.empty:before{display:none}
+  .B .c.drop{outline:2.5px solid var(--petrol);background:var(--petrol2)}
+  .B .c.drop:after{content:"Hier ablegen";position:absolute;right:8px;bottom:7px;font-size:10px;color:var(--petrol);font-weight:700}
+  .B .c.now{box-shadow:0 0 0 2px var(--yellow)}
+  .B .holiday{grid-column:6;grid-row:6 / span 2;border-radius:12px;background:repeating-linear-gradient(135deg,rgba(244,197,66,.28) 0 10px,rgba(244,197,66,.12) 10px 20px);display:grid;place-items:center;font-size:12px;font-weight:650;text-align:center;color:#6b5210}
+  .B .shelf{position:absolute;right:10px;top:66px;bottom:10px;width:280px;border-radius:14px;padding:14px;box-sizing:border-box}
+  .B .shelf h5{margin:0 0 4px;font-size:14px}
+  .B .shelf .src{font-size:11px;color:var(--ink2);margin-bottom:12px;display:flex;gap:6px;align-items:center}
+  .B .file{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;font-size:12px;margin-bottom:4px}
+  .B .file:hover{background:rgba(42,36,32,.05)}
+  .B .file .fi{width:30px;height:38px;border-radius:5px;flex:none;position:relative}
+  .B .file small{display:block;color:var(--ink2);font-size:10.5px}
+  .B .ghost{position:absolute;left:518px;top:318px;width:210px;transform:rotate(-3deg);border-radius:10px;padding:8px;display:flex;gap:10px;align-items:center;font-size:12px;background:#fff;box-shadow:0 18px 40px rgba(40,30,20,.28);z-index:6}
+  .B .foot{position:absolute;left:18px;right:300px;bottom:14px;height:30px;display:flex;align-items:center;gap:12px;font-size:12px}
+  .B .bar{flex:1;max-width:260px;height:6px;border-radius:6px;background:rgba(42,36,32,.08);overflow:hidden}
+  .B .bar i{display:block;height:100%;width:71%;background:var(--petrol)}
+
+  /* ===== C: Cockpit, dunkel ===== */
+  .C{--bg:#1C1714;--tile:rgba(255,248,238,.06);--tl:rgba(255,248,238,.10);--t1:#F4ECE1;--t2:#B3A698;--pet:#3FB3BC;background:radial-gradient(1200px 600px at 20% 0%,#2a2019,#1C1714 60%);color:var(--t1)}
+  .C .menubar{position:absolute;left:0;right:0;top:0;height:28px;background:rgba(20,16,13,.75);display:flex;align-items:center;padding:0 14px;gap:18px;font-size:12.5px;color:#e9dfd3;backdrop-filter:blur(20px)}
+  .C .menubar b{font-weight:700}
+  .C .menubar .r{margin-left:auto;display:flex;gap:16px;align-items:center}
+  .C .mbx{display:flex;gap:6px;align-items:center;background:rgba(244,197,66,.95);color:#2a2420;border-radius:6px;padding:1px 8px;font-weight:650}
+  .C .drop{position:absolute;right:120px;top:32px;width:250px;border-radius:12px;padding:12px;background:rgba(40,33,28,.92);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 50px rgba(0,0,0,.5);z-index:9;font-size:12px}
+  .C .drop .l{display:flex;justify-content:space-between;padding:6px 4px}
+  .C .drop hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:6px 0}
+  .C .win{position:absolute;left:30px;right:30px;top:52px;bottom:24px;border-radius:14px;background:rgba(28,23,20,.85);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 70px rgba(0,0,0,.5);overflow:hidden}
+  .C .win .tl{top:16px;left:16px}
+  .C .head{height:50px;display:flex;align-items:center;padding:0 18px 0 90px;gap:10px;font-size:14px}
+  .C .head .seg{display:flex;gap:2px;background:rgba(255,255,255,.07);border-radius:9px;padding:2px;margin:0 auto}
+  .C .head .seg span{font-size:12px;padding:5px 12px;border-radius:7px;color:var(--t2)}
+  .C .head .seg span.on{background:rgba(255,255,255,.14);color:var(--t1);font-weight:600}
+  .C .bento{position:absolute;left:14px;right:14px;top:56px;bottom:14px;display:grid;grid-template-columns:1.55fr 1fr 1fr;grid-template-rows:1.25fr 1fr;gap:12px}
+  .C .t{border-radius:18px;background:var(--tile);border:1px solid var(--tl);padding:16px 18px;position:relative;overflow:hidden}
+  .C .t h6{margin:0 0 10px;font-size:11px;letter-spacing:.3px;color:var(--t2);font-weight:650}
+  .C .hero{grid-row:1 / span 2;background:linear-gradient(160deg,rgba(63,179,188,.22),rgba(63,179,188,.04) 55%),var(--tile)}
+  .C .hero h1{font-size:40px;margin:8px 0 2px;font-weight:700;letter-spacing:-.5px}
+  .C .bigring{position:absolute;right:26px;top:26px;width:150px;height:150px;border-radius:50%;background:conic-gradient(var(--yellow,#F4C542) 0 51%,rgba(255,255,255,.08) 51% 100%);display:grid;place-items:center}
+  .C .bigring div{width:128px;height:128px;border-radius:50%;background:#231c18;display:grid;place-items:center;text-align:center}
+  .C .bigring b{font-size:34px;display:block}
+  .C .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;position:absolute;left:18px;right:18px;bottom:96px}
+  .C .qa div{border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:12px;font-size:12px;height:88px;box-sizing:border-box;position:relative}
+  .C .qa div b{display:block;font-size:13px;margin-bottom:3px}
+  .C .qa div.go{background:var(--pet);color:#0b2427;border:none}
+  .C .dock{position:absolute;left:18px;right:18px;bottom:18px;display:flex;gap:8px}
+  .C .dock span{flex:1;text-align:center;border-radius:12px;padding:12px 0;font-size:12px;font-weight:600;background:rgba(255,255,255,.07)}
+  .C .dock span.on{background:rgba(244,197,66,.9);color:#2a2420}
+  .C .row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px}
+  .C .row .tm{width:44px;color:var(--t2);font-variant-numeric:tabular-nums}
+  .C .row .dot{width:8px;height:8px;border-radius:50%}
+  .C .row.cur{color:#fff;font-weight:650}
+  .C .bars{display:flex;align-items:end;gap:10px;height:110px;margin-top:8px}
+  .C .bars div{flex:1;border-radius:6px 6px 3px 3px;background:rgba(63,179,188,.55);position:relative}
+  .C .bars div span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:var(--t2)}
+  .C .bars div.today{background:var(--pet)}
+  .C .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .C .warn{display:flex;gap:10px;align-items:center;font-size:12.5px;padding:6px 0}
+  .C .warn i{width:6px;height:6px;border-radius:50%;background:#E8915B;flex:none}
+  .C .btn2{display:inline-block;margin-top:10px;font-size:12px;font-weight:650;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.1)}
+</style>
+</head>
+<body>
+
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-c="a">A · Bühne</button>
+  <button role="tab" aria-selected="false" data-c="b">B · Woche als Leinwand</button>
+  <button role="tab" aria-selected="false" data-c="c">C · Cockpit mit Menüleiste</button>
+</div>
+
+<div class="stagebox" id="box"><div class="scaler" id="sc">
+
+<!-- ================= A ================= -->
+<div class="concept on" id="c-a">
+<div class="mac A" style="background:linear-gradient(180deg,#F3EEE4,#FBF7EF 40%)">
+  <div class="tl"><i></i><i></i><i></i></div>
+  <aside class="side glass">
+    <div class="it sel"><svg class="ic" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg>Heute</div>
+    <div class="it"><svg class="ic" viewBox="0 0 16 16"><path d="M2 5h12v8H2zM4 3h8"/></svg>Vorbereiten</div>
+    <div class="it"><svg class="ic" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6h12M6 6v8"/></svg>Jahresplan</div>
+    <div class="it"><svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>Arbeitszeit</div>
+    <h6>KLASSEN</h6>
+    <div class="cls"><span>8b</span><span>9c</span><span>10a</span><span>Q1</span></div>
+    <h6>ZULETZT GEÖFFNET</h6>
+    <div class="it muted">Vokabeltest Unit 3.pdf</div>
+    <div class="it muted">Bruchrechnen Stationen.key</div>
+    <div style="position:absolute;left:10px;right:10px;bottom:10px" class="it"><svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2"/></svg>Einrichten</div>
+  </aside>
+  <div class="main">
+    <div class="tb">
+      <span class="ttl">Montag, 15. Dezember</span>
+      <span class="muted" style="font-size:13px">KW 51</span>
+      <span class="sp"></span>
+      <span class="pill glass">‹&nbsp; Heute &nbsp;›</span>
+      <span class="pill glass" style="display:flex;gap:6px;align-items:center"><svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg><span class="tab">3:42 h</span></span>
+    </div>
+    <div class="strip glass">
+      <div class="blk" style="left:1%;width:21%"><b>8b Mathe</b>1.–2. · Brüche</div>
+      <div class="blk free" style="left:23%;width:10%"><b>Frei</b>3.</div>
+      <div class="blk cur" style="left:34%;width:11%"><b>9c Englisch</b>4. · jetzt</div>
+      <div class="blk" style="left:46%;width:10%"><b>Pause</b>&nbsp;</div>
+      <div class="blk" style="left:57%;width:21%"><b>10a Physik</b>5.–6. · Optik</div>
+      <div class="blk" style="left:80%;width:12%"><b>Q1 Mathe</b>7.</div>
+      <div class="nowline" style="left:40%"></div>
+      <div class="hours"><span>7:45</span><span>9:00</span><span>10:00</span><span>11:00</span><span>12:00</span><span>13:00</span><span>14:15</span></div>
+    </div>
+    <div class="stage">
+      <span class="cap now">● Jetzt · noch 23 Min.</span>
+      <h1>Past Progressive im Kontext</h1>
+      <div class="sub muted">9c Englisch · 4. Stunde · Raum 204</div>
+      <div class="prog"><i></i></div>
+      <div class="mats">
+        <div class="mat first">
+          <div class="thumb" style="background:linear-gradient(135deg,#0E6B73,#1b8f98)">
+            <div style="position:absolute;left:16px;top:16px;color:#fff;font-weight:700;font-size:18px">Warm-up</div>
+            <div style="position:absolute;left:16px;top:42px;color:#d9f1f2;font-size:12px">What were you doing at 8 pm?</div>
+            <div class="play"><svg class="ic" viewBox="0 0 16 16" style="width:12px;height:12px"><rect x="1.5" y="3" width="13" height="9" rx="1.5"/><path d="M5 14.5h6"/></svg>Aufs Smartboard</div>
+          </div>
+          <div class="cap2"><span>Warm-up Unit 4.key</span><span class="muted tab">1</span></div>
+        </div>
+        <div class="mat">
+          <div class="thumb" style="background:#fff;padding:14px;box-sizing:border-box">
+            <div style="height:8px;width:60%;background:#2A2420;border-radius:3px;margin-bottom:10px"></div>
+            <div style="height:5px;width:90%;background:#ddd;border-radius:3px;margin-bottom:6px"></div>
+            <div style="height:5px;width:80%;background:#ddd;border-radius:3px;margin-bottom:6px"></div>
+            <div style="height:5px;width:85%;background:#ddd;border-radius:3px;margin-bottom:14px"></div>
+            <div style="height:30px;border:1px dashed #ccc;border-radius:5px"></div>
+          </div>
+          <div class="cap2"><span>Arbeitsblatt Past Prog….pdf</span><span class="muted tab">2</span></div>
+        </div>
+        <div class="mat">
+          <div class="thumb" style="background:#F3EEE4;display:grid;place-items:center">
+            <svg viewBox="0 0 120 40" width="140" height="46"><g fill="#0E6B73">
+              <rect x="0" y="16" width="4" height="8" rx="2"/><rect x="8" y="10" width="4" height="20" rx="2"/><rect x="16" y="4" width="4" height="32" rx="2"/><rect x="24" y="12" width="4" height="16" rx="2"/><rect x="32" y="6" width="4" height="28" rx="2"/><rect x="40" y="14" width="4" height="12" rx="2"/><rect x="48" y="2" width="4" height="36" rx="2"/><rect x="56" y="10" width="4" height="20" rx="2"/><rect x="64" y="15" width="4" height="10" rx="2"/><rect x="72" y="8" width="4" height="24" rx="2"/><rect x="80" y="12" width="4" height="16" rx="2"/><rect x="88" y="5" width="4" height="30" rx="2"/><rect x="96" y="14" width="4" height="12" rx="2"/><rect x="104" y="9" width="4" height="22" rx="2"/><rect x="112" y="16" width="4" height="8" rx="2"/></g></svg>
+          </div>
+          <div class="cap2"><span>Hörtext Station 2.m4a</span><span class="muted tab">3</span></div>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note1"><b>Notiz</b><br>Hausaufgabe S. 54 kontrollieren · Gruppen aus letzter Stunde beibehalten</div>
+        <div class="note1" style="background:rgba(14,107,115,.08)"><b>Danach</b><br>Pause, dann 10a Physik in Raum 112 – Optikkiste mitnehmen</div>
+      </div>
+    </div>
+  </div>
+  <aside class="insp glass">
+    <h6>DAS SIEHT DIE KLASSE</h6>
+    <div class="board"><div class="t">Warm-up</div><div class="s">What were you doing at 8 pm?</div><div class="r"></div></div>
+    <div class="seg"><span class="on">Folie</span><span>Tafel</span><span>Uhr</span><span>Dunkel</span></div>
+    <h6>TIMER</h6>
+    <div class="timer"><div class="ring"><div class="tab">5:00</div></div><div><span class="btn pri">▶ Start</span><div class="muted" style="font-size:11px;margin-top:6px">⌥ T · läuft auch auf dem Smartboard</div></div></div>
+    <h6>ARBEITSFORM</h6>
+    <div class="modes"><div>Einzeln</div><div class="on">Partner</div><div>Gruppen</div></div>
+    <h6>SITZPLAN 9C</h6>
+    <div class="seats"><i></i><i></i><i class="e"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="e"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="e"></i></div>
+  </aside>
+</div>
+<div class="note"><b>A · Bühne.</b> Der Mac zeigt den Tag als <b>Zeitstrahl</b> oben (die gelbe Linie ist „jetzt“), darunter eine große Bühne nur für die laufende Stunde. Das Material ist dort Vorschau statt Liste, mit „Aufs Smartboard“ direkt am Bild. Rechts sitzt ein <b>Inspektor</b>, wie man ihn aus Keynote kennt, mit allem, was die Klasse betrifft: Vorschau, Timer, Arbeitsform, Sitzplan.
+<ul><li>Ändert: Die Liste links entfällt am Mac, statt Liste und Detail gibt es Zeitstrahl und Bühne. Die Leiste unten vom iPad wird zur rechten Spalte.</li><li>Kostet: eine neue Tagesansicht nur für den Mac, mittlerer Aufwand.</li></ul></div>
+</div>
+
+<!-- ================= B ================= -->
+<div class="concept" id="c-b">
+<div class="mac B">
+  <div class="tl"><i></i><i></i><i></i></div>
+  <div class="tb">
+    <span class="wk">KW 51</span><span class="muted" style="font-size:13px">15.–19. Dezember</span>
+    <span class="nav"><span>‹</span><span>›</span></span>
+    <span class="cap" style="background:rgba(14,107,115,.12);color:var(--petrol)">Diese Woche</span>
+    <div class="search"><svg class="ic" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Material, Klasse, Thema …<kbd>⌘K</kbd></div>
+  </div>
+  <div class="grid">
+    <div></div>
+    <div class="dh today">Mo <span class="d">15</span></div><div class="dh">Di <span class="d">16</span></div><div class="dh">Mi <span class="d">17</span></div><div class="dh">Do <span class="d">18</span></div><div class="dh">Fr <span class="d">19</span></div>
+
+    <div class="ph"><b>1</b>7:45</div>
+    <div class="c" style="--k:#5B8DEF"><b>8b Mathe</b>Brüche erweitern<div class="chips"><span></span><span></span></div></div>
+    <div class="c" style="--k:#E07A5F"><b>10a Physik</b>Linsen<div class="chips"><span></span></div></div>
+    <div class="c" style="--k:#5B8DEF"><b>8b Mathe</b>Brüche kürzen<div class="chips"><span></span><span></span><span></span></div></div>
+    <div class="c empty"></div>
+    <div class="c" style="--k:#0E6B73"><b>9c Englisch</b>Christmas Quiz<div class="chips"><span></span></div></div>
+
+    <div class="ph"><b>2</b>8:35</div>
+    <div class="c" style="--k:#5B8DEF"><b>8b Mathe</b>Übung<div class="chips"><span></span></div></div>
+    <div class="c" style="--k:#E07A5F"><b>10a Physik</b>Linsen · Versuch<div class="chips"><span></span><span></span></div></div>
+    <div class="c todo" style="--k:#0E6B73"><b>9c Englisch</b>Unit 4 Reading</div>
+    <div class="c" style="--k:#8E6CC8"><b>Q1 Mathe</b>Ableitungen<div class="chips"><span></span></div></div>
+    <div class="c" style="--k:#0E6B73"><b>9c Englisch</b>Christmas Quiz</div>
+
+    <div class="ph"><b>3</b>9:40</div>
+    <div class="c empty"></div>
+    <div class="c drop" style="--k:#5B8DEF"><b>8b Mathe</b>Brüche · Wiederholung</div>
+    <div class="c" style="--k:#8E6CC8"><b>Q1 Mathe</b>Klausurvorbereitung<div class="chips"><span></span><span></span></div></div>
+    <div class="c" style="--k:#E07A5F"><b>10a Physik</b>Spiegel<div class="chips"><span></span></div></div>
+    <div class="c empty"></div>
+
+    <div class="ph"><b>4</b>10:30</div>
+    <div class="c now" style="--k:#0E6B73"><b>9c Englisch</b>Past Progressive<div class="chips"><span></span><span></span><span></span></div></div>
+    <div class="c" style="--k:#0E6B73"><b>9c Englisch</b>Past Progressive II<div class="chips"><span></span></div></div>
+    <div class="c todo" style="--k:#E07A5F"><b>10a Physik</b>Brechung</div>
+    <div class="c" style="--k:#5B8DEF"><b>8b Mathe</b>Test<div class="chips"><span></span></div></div>
+    <div class="c" style="--k:#8E6CC8"><b>Q1 Mathe</b>Rückgabe</div>
+
+    <div class="ph"><b>5</b>11:35</div>
+    <div class="c" style="--k:#E07A5F"><b>10a Physik</b>Optik<div class="chips"><span></span></div></div>
+    <div class="c empty"></div>
+    <div class="c" style="--k:#0E6B73"><b>9c Englisch</b>Vokabeln<div class="chips"><span></span></div></div>
+    <div class="c todo" style="--k:#8E6CC8"><b>Q1 Mathe</b>Kurvendiskussion</div>
+    <div class="holiday">Ab 11:35 frei<br>Weihnachtsferien<br><span style="font-weight:500">bis 6. Januar</span></div>
+
+    <div class="ph"><b>6</b>12:25</div>
+    <div class="c" style="--k:#E07A5F"><b>10a Physik</b>Optik<div class="chips"><span></span></div></div>
+    <div class="c" style="--k:#8E6CC8"><b>Q1 Mathe</b>Ableitungen II<div class="chips"><span></span></div></div>
+    <div class="c empty"></div>
+    <div class="c" style="--k:#5B8DEF"><b>8b Mathe</b>Spiel zum Abschluss</div>
+  </div>
+  <div class="ghost"><div style="width:26px;height:32px;border-radius:4px;background:#E8EEF8;border:1px solid #c9d4e8"></div><div><b style="font-size:12px">Brüche Domino.pdf</b><br><span class="muted" style="font-size:10.5px">auf 8b Mathe, Di 3.</span></div></div>
+  <aside class="shelf glass">
+    <h5>Materialregal</h5>
+    <div class="src"><svg class="ic" viewBox="0 0 16 16" style="width:13px;height:13px"><path d="M4 12h8a3 3 0 0 0 0-6 4 4 0 0 0-7.6 1A2.5 2.5 0 0 0 4 12z"/></svg>OneDrive › Mathe › Klasse 8</div>
+    <div class="file"><div class="fi" style="background:#E8EEF8"></div><div><b>Brüche Domino.pdf</b><small>wird gezogen …</small></div></div>
+    <div class="file"><div class="fi" style="background:#FCE9E3"></div><div><b>Bruchrechnen Stationen.key</b><small>in 8b · Mo 1.</small></div></div>
+    <div class="file"><div class="fi" style="background:#E8EEF8"></div><div><b>Kürzen Übung 2.pdf</b><small>noch nicht verwendet</small></div></div>
+    <div class="file"><div class="fi" style="background:#EAF4EC"></div><div><b>Lösungen Domino.pdf</b><small>Lösung zu „Brüche Domino“</small></div></div>
+    <div class="file"><div class="fi" style="background:#E8EEF8"></div><div><b>Test Brüche B.pdf</b><small>in 8b · Do 4.</small></div></div>
+    <div style="margin-top:16px;font-size:11px" class="muted">Tipp: Datei aus dem Finder direkt auf eine Stunde ziehen. Mit ⌥ beim Loslassen landet sie in allen Stunden der Reihe.</div>
+  </aside>
+  <div class="foot"><b>17 von 24</b> Stunden vorbereitet <div class="bar"><i></i></div><span class="muted">3 Stunden ohne Material diese Woche</span></div>
+</div>
+<div class="note"><b>B · Woche als Leinwand.</b> Am Mac wird vorbereitet, also ist die <b>Woche</b> der Startbildschirm, als Raster wie ein Stundenplan. Rechts liegt ein <b>Materialregal</b> (OneDrive oder Finder), von dort zieht man Dateien direkt auf eine Stunde. Gestrichelt umrandete Stunden haben noch kein Material, Ferien liegen als Fläche im Raster, und <b>⌘K</b> öffnet eine Suche über Material, Klassen und Themen.
+<ul><li>Ändert: „Vorbereiten“ wird am Mac zum Hauptbereich, die Tagesansicht ist dort nur noch der Klick auf eine Stunde. Das iPad bleibt, wie es ist.</li><li>Kostet: am meisten von den drei Richtungen, weil Ziehen und Ablegen, Raster und Suche neu entstehen.</li></ul></div>
+</div>
+
+<!-- ================= C ================= -->
+<div class="concept" id="c-c">
+<div class="mac C">
+  <div class="menubar"><b></b><b>Frontstage</b><span>Ablage</span><span>Bearbeiten</span><span>Darstellung</span><span>Fenster</span><span>Hilfe</span>
+    <div class="r"><span class="mbx"><svg class="ic" viewBox="0 0 16 16" style="width:12px;height:12px"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>9c · 23 Min.</span><span>Mo 15. Dez. 10:12</span></div></div>
+  <div class="drop">
+    <div class="l"><b>9c Englisch · 4. Stunde</b><span style="color:#F4C542">noch 23 Min.</span></div>
+    <div class="l"><span style="color:#B3A698">Danach</span><span>10a Physik · 112</span></div>
+    <hr>
+    <div class="l"><span>Warm-up aufs Smartboard</span><span style="color:#B3A698">⌘1</span></div>
+    <div class="l"><span>Timer 5 Min.</span><span style="color:#B3A698">⌥T</span></div>
+    <hr>
+    <div class="l"><span>Arbeitszeit</span><span class="tab">3:42 h ▸ Pause</span></div>
+  </div>
+  <div class="win">
+    <div class="tl"><i></i><i></i><i></i></div>
+    <div class="head"><b>Heute</b><div class="seg"><span class="on">Heute</span><span>Woche</span><span>Jahr</span><span>Arbeitszeit</span></div><span style="color:var(--t2);font-size:12px">⌘K</span></div>
+    <div class="bento">
+      <div class="t hero">
+        <h6>JETZT</h6>
+        <h1>9c Englisch</h1>
+        <div style="font-size:16px;color:var(--t2)">Past Progressive im Kontext · Raum 204</div>
+        <div class="bigring"><div><div><b class="tab">23</b><span style="font-size:11px;color:var(--t2)">Minuten</span></div></div></div>
+        <div class="qa">
+          <div class="go"><b>Warm-up Unit 4</b>Keynote · aufs Smartboard</div>
+          <div><b>Arbeitsblatt</b>PDF · 2 Seiten</div>
+          <div><b>Hörtext Station 2</b>Audio · 3:40</div>
+        </div>
+        <div class="dock"><span class="on">Folie</span><span>Tafel</span><span>Timer</span><span>Partnerarbeit</span><span>Dunkel</span></div>
+      </div>
+      <div class="t">
+        <h6>HEUTE</h6>
+        <div class="row"><span class="tm">7:45</span><span class="dot" style="background:#5B8DEF"></span>8b Mathe · Brüche</div>
+        <div class="row" style="opacity:.5"><span class="tm">9:40</span><span class="dot" style="background:#777"></span>Freistunde</div>
+        <div class="row cur"><span class="tm">10:30</span><span class="dot" style="background:#F4C542"></span>9c Englisch</div>
+        <div class="row"><span class="tm">11:35</span><span class="dot" style="background:#E07A5F"></span>10a Physik · Optik</div>
+        <div class="row" style="border:none"><span class="tm">13:20</span><span class="dot" style="background:#8E6CC8"></span>Q1 Mathe</div>
+      </div>
+      <div class="t">
+        <h6>ARBEITSZEIT · DIESE WOCHE</h6>
+        <div class="big">8:12 h <span style="font-size:13px;color:var(--t2);font-weight:500">von 41 h</span></div>
+        <div class="bars"><div class="today" style="height:62%"><span>Mo</span></div><div style="height:4%;opacity:.3"><span>Di</span></div><div style="height:4%;opacity:.3"><span>Mi</span></div><div style="height:4%;opacity:.3"><span>Do</span></div><div style="height:4%;opacity:.3"><span>Fr</span></div></div>
+      </div>
+      <div class="t">
+        <h6>NOCH OFFEN</h6>
+        <div class="warn"><i></i>Di 2. · 9c Englisch ohne Material</div>
+        <div class="warn"><i></i>Mi 4. · 10a Physik ohne Material</div>
+        <div class="warn"><i></i>Do 5. · Q1 Mathe ohne Material</div>
+        <span class="btn2">In der Woche öffnen</span>
+      </div>
+      <div class="t" style="background:linear-gradient(150deg,rgba(244,197,66,.22),rgba(244,197,66,.03)),var(--tile)">
+        <h6>BALD</h6>
+        <div class="big">4 Tage</div>
+        <div style="color:var(--t2);font-size:13px;margin-top:4px">bis zu den Weihnachtsferien<br>Freitag ab der 5. Stunde frei</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="note"><b>C · Cockpit mit Menüleiste.</b> Der Mac als <b>Schaltzentrale</b>, dunkel und mit Kacheln: links groß die laufende Stunde mit Restzeit-Ring und Materialknöpfen, daneben Tag, Arbeitszeit, offene Vorbereitung und der Abstand bis zu den nächsten Ferien. Dazu ein <b>Eintrag in der Menüleiste</b> („9c · 23 Min.“), der auch ohne offenes Fenster die Stunde zeigt und Material aufs Smartboard schickt.
+<ul><li>Ändert: Ein neuer Startbildschirm fasst die Bereiche zusammen. Die Menüleiste baut auf UI-19 auf, die Arbeitszeit-Anzeige dort gibt es schon.</li><li>Kostet: wenig bis mittel. Die Kacheln nutzen vorhandene Daten, der Menüleisten-Eintrag wird erweitert.</li></ul></div>
+</div>
+
+</div></div>
+
+<script>
+  const tabs=[...document.querySelectorAll('.tabs button')];
+  tabs.forEach(b=>b.addEventListener('click',()=>{
+    tabs.forEach(t=>t.setAttribute('aria-selected',t===b));
+    document.querySelectorAll('.concept').forEach(c=>c.classList.toggle('on',c.id==='c-'+b.dataset.c));
+    fit();
+  }));
+  const box=document.getElementById('box'),sc=document.getElementById('sc');
+  function fit(){
+    const s=Math.min(1,box.clientWidth/1240);
+    sc.style.transform='scale('+s+')';
+    const on=document.querySelector('.concept.on');
+    box.style.height=(on.offsetHeight*s)+'px';
+  }
+  new ResizeObserver(fit).observe(box);
+  window.addEventListener('load',fit);fit();
+</script>
+</body>
+</html>

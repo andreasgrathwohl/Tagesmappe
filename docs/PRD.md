@@ -141,6 +141,10 @@ Person (Q-13).
 | Sitzregel | Vorgabe, die ein Sitzplan einhalten muss: fester Platz, vorne, Einzelplatz, nicht nebeneinander | Wunsch | `SeatingRule` (`fixedSeat`, `front`, `alone`, `apart`) |
 | Wunsch | Vorgabe, die ein Sitzplan so gut wie möglich erfüllt: Junge/Mädchen gemischt, möglichst vorne | Sitzregel | `SeatingRule` mit `isWish` (`alternateGender`, `preferFront`) |
 | Erzeugen (Sitzplan) | aus Klassenliste, Raumaufbau, Sitzregeln und Wünschen einen Sitzplan berechnen oder sagen, welche Regel ihn verhindert | Zufällig mischen | `SeatingGenerator` |
+| Übersicht | am Mac der Startbildschirm von „Heute“: die laufende oder nächste Unterrichtsstunde groß, daneben der Tag, die Arbeitszeit der Woche, offene Vorbereitung und die nächsten Ferien als Kacheln | Tagesansicht (Liste und Detail, am iPad) | `Overview` |
+| Stundenbühne | am Mac eine Unterrichtsstunde groß: Zeitstrahl des Tages, Thema, Restzeit, Material als Vorschaubilder, daneben was zur Klasse gehört | Klassenbildschirm (zeigt die Klasse, nicht die Lehrkraft) | `LessonStage` |
+| Wochenraster | am Mac die Form von Vorbereiten: Tage als Spalten, Stunden als Zeilen, jede Unterrichtsstunde eine Karte | Stundenplan (die wiederkehrende Struktur, nicht eine bestimmte Woche) | `WeekGrid` |
+| Materialregal | am Mac die Spalte neben dem Wochenraster mit Dateien aus OneDrive und den freigegebenen Ordnern, aus der Material auf Unterrichtsstunden gezogen wird | Ablage (wo die Dateien liegen) | `MaterialShelf` |
 
 ## Constraints
 
@@ -276,10 +280,48 @@ sie, bleiben die Notizen in den App-Daten. Wer sich bei Microsoft abmeldet, beh�
 Material ist bis zur nächsten Anmeldung nicht verfügbar, und der Zwischenspeicher wird geleert. Wird eine Datei in
 OneDrive umbenannt oder verschoben, findet die App sie über ihre Kennung und zeigt den neuen Namen.
 
+### FR-3.6 — Mac: Vorbereiten als Wochenraster mit Materialregal [MVP]
+
+Am Mac zeigt Vorbereiten die Woche als Wochenraster: Tage als Spalten, Stunden als Zeilen, jede Unterrichtsstunde eine
+Karte mit Klasse, Fach, Thema und der Zahl ihrer Materialien. Stunden ohne Material sind sichtbar markiert,
+unterrichtsfreie Zeiträume (FR-7) liegen als Fläche im Raster, und ein Fuß nennt, wie viele Stunden der Woche
+vorbereitet sind. Rechts steht das Materialregal mit Dateien aus OneDrive (FR-3.5) und den freigegebenen Ordnern; die
+Lehrkraft zieht Material daraus auf eine Karte, ebenso eine Datei aus dem Finder (wie bisher, ADR-0003). Zuordnen
+kopiert nie (FR-3.4). Ein Klick auf eine Karte öffnet die Unterrichtsstunde zum Bearbeiten wie bisher. Am iPad bleibt
+Vorbereiten unverändert. Wunsch von Andreas am 2026-12-13 nach drei gerenderten Richtungen („C als Startbildschirm, B
+für Vorbereiten, A für die laufende Stunde“ – „passt so“), Gestaltung UI-29.
+
+### FR-3.7 — Mac: Suche über Material, Klassen und Themen [Later]
+
+Am Mac öffnet ⌘K eine Suche über Material, Klassen und Stundenthemen, die zur gefundenen Unterrichtsstunde springt.
+Im Mockup zu UI-29 gezeigt, aber nicht Teil des ersten Baus.
+
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
 Auf dem Tablet zeigt das Produkt die Unterrichtsstunden eines Tages mit ihrem Material, mit
 einfacher Navigation.
+
+### FR-4.1 — Mac: Übersicht als Startbildschirm [MVP]
+
+Am Mac öffnet „Heute“ mit der Übersicht: groß die laufende Unterrichtsstunde (sonst die nächste des Tages) mit Klasse,
+Fach, Thema, Restzeit und ihrem Material in Reihenfolge, daneben der Tag als kurze Liste, die Arbeitszeit der Woche
+(FR-20), die Unterrichtsstunden der nächsten fünf Schultage ohne Material und der Abstand bis zum nächsten
+unterrichtsfreien Zeitraum (FR-7). Ein Klick auf eine Unterrichtsstunde öffnet sie als Stundenbühne (FR-4.2), ein
+Klick auf eine offene Stunde öffnet sie in Vorbereiten (FR-3.6). Das Blättern durch die Tage (UI-26.1) bleibt.
+
+### FR-4.2 — Mac: Stundenbühne [MVP]
+
+Am Mac zeigt die Stundenbühne eine Unterrichtsstunde groß: oben der Tag als Zeitstrahl mit der aktuellen Uhrzeit,
+darunter Thema, Restzeit, das Material als Vorschaubilder in Reihenfolge (ein Klick öffnet es wie FR-5 und FR-6),
+Hinweis und Hausaufgabe, und was danach kommt. Daneben steht, was zur Klasse gehört: Sitzplan (FR-22.5) und
+Leistungsnachweise (FR-15.6). Bedienung für den Zweitbildschirm (Klassenbildschirm, Timer, Arbeitsform) zeigt sie erst,
+wenn Q-68 sie für den Mac vorsieht.
+
+### FR-4.3 — Mac: laufende Unterrichtsstunde in der Menüleiste [MVP]
+
+Während einer Unterrichtsstunde zeigt die Uhr in der Menüleiste (FR-20.8) die Klasse und die Restzeit („9c · 23
+Min.“); ihr Menü nennt die Stunde und was danach kommt und öffnet die Stundenbühne. Außerhalb des Unterrichts zeigt sie
+wie bisher nur die Arbeitszeit; abschaltbar wie FR-20.8.
 
 ### FR-5 — Material mit einem Tipp öffnen [MVP]
 
@@ -1054,9 +1096,9 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 
 ## Lieferstufen
 
-- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.5, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 92). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
+- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.3, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 96). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
 
@@ -1334,6 +1376,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - Q-61: Soll ein Mac mit OneDrive-Client direkt gewähltes Material aus dem lokalen OneDrive-Ordner lesen, wenn dieser freigegeben ist (offline auch ohne Bereithalten)? Bis zur Antwort: immer über Graph und den Zwischenspeicher.
 - ~~Q-62~~: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber. → answered 2026-12-12: live aus der OpenHolidays API je Bundesland und Schuljahr, übernommene Zeiträume mit Herkunft (Andreas, gegen die Empfehlung „mitgeliefert“; ADR-0023)
 - Q-63: Wie lange bewahrt der Betreiber der OpenHolidays API die Serverprotokolle (IP-Adresse, Zeitpunkt, Anfrage) auf? Seine Datenschutzerklärung nennt die Protokollierung, aber keine Frist. Bis zur Antwort: Abruf nur auf Tipp, Hinweis im Blatt, in der Hilfe und in der Datenschutzerklärung, dass Bundesland und Schuljahr an den Dienst gehen.
+- Q-68: Soll der Mac im Unterricht den Beamer bespielen – Klassenbildschirm, Timer und Arbeitsform wie am iPad (FR-11), gesteuert aus der Stundenbühne? Bis zur Antwort zeigt die Stundenbühne keine Bedienung für den Zweitbildschirm (FR-4.2).
 
 ## Abnahmekriterien
 
@@ -1441,6 +1484,11 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-107 (FR-7.1): Aufbau: wie nach AK-106, dazu von Hand „Studientag“ am 9.11.2026; einem Tag in den übernommenen Herbstferien ist Material zugeordnet. Handlung: erneut übernehmen, jetzt mit Thüringen. Ergebnis: Die Vorschau nennt die sächsischen Ferien unter „Wird ersetzt“ und den Studientag nirgends; danach stehen die Thüringer Ferien und Feiertage in der Liste (der Weltkindertag 20.9.2026 fehlt, er ist ein Sonntag), der Studientag unverändert, und das Material ist nicht verloren (als Stunde oder als Material ohne Stunde).
 - AK-108 (FR-7.1): Aufbau: Flugmodus. Handlung: Ferien übernehmen, Bundesland wählen. Ergebnis: Das Blatt meldet, dass die Ferien sich nicht laden ließen, bietet „Erneut versuchen“ und nennt die Handeingabe; „Übernehmen“ ist gesperrt, und an der Liste hat sich nichts geändert. Ein Zeitraum lässt sich weiter von Hand anlegen.
 - AK-109 (FR-7.1): Aufbau: Netz an. Handlung: Bundesland Mecklenburg-Vorpommern, Schuljahr 2026/27; Schulart wechseln. Ergebnis: Das Blatt bietet „Schulart“ an, vorgewählt „Allgemeinbildende Schulen“; mit „Berufliche Schulen“ ändern sich die Termine der Vorschau. Bei Schleswig-Holstein erscheinen nur die Ferien des Landes, nicht die abweichenden Termine einzelner Inseln.
+- AK-110 (FR-4.1): Aufbau: Mac, Montag 10:12; 9c Englisch läuft von 9:50 bis 10:35 mit drei Materialien, danach 10a Physik. Handlung: Frontstage öffnen. Ergebnis: „Heute“ zeigt die Übersicht mit „9c Englisch“, „noch 23 Min.“ und den drei Materialien in Reihenfolge; ein Klick auf die große Kachel öffnet die Stundenbühne.
+- AK-111 (FR-4.2): Aufbau: wie AK-110. Handlung: in der Stundenbühne das zweite Material anklicken. Ergebnis: Es öffnet wie aus der Tagesansicht; der Zeitstrahl zeigt die Uhrzeit in der Stunde von 9c, darunter steht „Danach: 10a Physik“.
+- AK-112 (FR-3.6, FR-3.4): Aufbau: Mac, Woche mit 24 Unterrichtsstunden, 3 davon ohne Material. Handlung: Vorbereiten öffnen und `Brüche Domino.pdf` aus dem Materialregal auf „8b Mathe, Dienstag 3. Stunde“ ziehen. Ergebnis: Die Karte zählt ein Material mehr, ist nicht mehr als offen markiert, der Fuß nennt „22 von 24 vorbereitet“; in der Ablage entsteht keine Kopie.
+- AK-113 (FR-3.6, FR-7): Aufbau: Weihnachtsferien ab Samstag, Freitag ab der 5. Stunde unterrichtsfrei. Handlung: Vorbereiten für diese Woche öffnen. Ergebnis: Freitag ab der 5. Stunde liegt eine Fläche „Weihnachtsferien“ statt Karten; die Übersicht nennt den Abstand bis zu diesem Zeitraum.
+- AK-114 (FR-4.3): Aufbau: Mac, Uhr in der Menüleiste an. Handlung: um 10:12 auf die Menüleiste schauen, dann um 10:40 in der Pause. Ergebnis: Um 10:12 steht dort „9c · 23 Min.“, das Menü öffnet die Stundenbühne; in der Pause zeigt sie nur die Arbeitszeit wie bisher.
 
 ## Changes
 
@@ -1542,6 +1590,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-12: Verworfen (FR-22): Raum als eigener Datensatz mit Verweis (hängende Verweise, ein geänderter Raum verschöbe alte Sitzpläne), freie Platzierung statt Raster („neben“ wäre nicht eindeutig), Notizfeld je Person und Begründung an Sitzregeln (Noten, Einschätzungen und Gesundheitsangaben rutschten unbemerkt hinein, Vorgabe vom 2026-12-08), Schalter „aktiv“ am Sitzplan (nach dem Abgleich zweier Geräte gäbe es zwei), automatisches Zusammenführen doppelter Personen (bei gleichen Vornamen falsch), sechster Bereich „Klassen“ (sähe nach Schülerverwaltung aus), Zufallstausch mit fester Rundenzahl und fremder Solver für den Generator
 - 2026-12-12: Lieferstufen (92) — Sitzplan (FR-22) mit OneDrive direkt (FR-3.5) und Ferien (FR-7.1, jetzt [MVP]) zusammengeführt; FR-7.1 nicht mehr unter [Later]
 - 2026-12-12: FR-19.1 changed — Datenschutzerklärung der Startseite nennt die Klassenlisten mit den Namen für den Sitzplan bei den Daten, die nur am Datenort liegen (Teilplan 21, Task 11; delegiert). FR-22.7 umgesetzt: kein Fensterfoto auch, solange der Sitzplan am Smartboard steht (Vorschaubild der Smartboard-Leiste)
+- 2026-12-13: FR-3.6, FR-3.7, FR-4.1 bis FR-4.3 new — eigene Mac-Oberfläche (Übersicht, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; Suche als Later), Wunsch von Andreas nach Mockup mit drei Richtungen; Glossar um Übersicht, Stundenbühne, Wochenraster, Materialregal; AK-110 bis AK-114, Q-68, Lieferstufen (96) und Abdeckung angepasst
 
 ## Anhang A — Abdeckung
 
@@ -1579,7 +1628,12 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-3.3 | AK-8 |
 | FR-3.4 | AK-9 |
 | FR-3.5 | AK-100, AK-101, AK-102, AK-103, AK-104 |
+| FR-3.6 | AK-112, AK-113 |
+| FR-3.7 | – (Later) |
 | FR-4 | AK-10 |
+| FR-4.1 | AK-110, AK-113 |
+| FR-4.2 | AK-111 |
+| FR-4.3 | AK-114 |
 | FR-5 | AK-11 |
 | FR-5.1 | AK-12 |
 | FR-6 | AK-13 |
