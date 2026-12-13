@@ -2,6 +2,12 @@
   import FrontstageCore
   import SwiftUI
 
+  /// Was in der Regieansicht an der Stelle des Live-Bilds steht (Q-69): die Anzeige einer Zuordnung oder eine Tafel.
+  enum ControlRoomEmbedded {
+    case viewer(UUID)
+    case board(BoardTarget)
+  }
+
   /// Regieansicht (`ControlRoom`, UI-30.3, FR-11.8): Am iPad bei verbundenem Zweitbildschirm mit eigenem Bild ersetzt
   /// sie Zeitstrahl, Stundenbühne und Smartboard-Leiste. Links auf dunkler Fläche groß das Live-Bild dessen, was die
   /// Klasse sieht, darunter das Material der Stunde und die Knöpfe für den Zweitbildschirm; rechts eine Spalte ruhiger
@@ -15,12 +21,6 @@
   /// Swift-Hinweis: `SecondScreenState` ist `@Observable` und kommt über `@Environment` – liest der `body`
   /// `isConnected` oder `content`, zeichnet SwiftUI die Ansicht bei jeder Änderung neu, auch wenn die Änderung aus der
   /// Szene des Zweitbildschirms kommt.
-  /// Was in der Regieansicht an der Stelle des Live-Bilds steht (Q-69): die Anzeige einer Zuordnung oder eine Tafel.
-  enum ControlRoomEmbedded {
-    case viewer(UUID)
-    case board(BoardTarget)
-  }
-
   struct ControlRoomView: View {
     let row: LessonRow
     let day: CalendarDay

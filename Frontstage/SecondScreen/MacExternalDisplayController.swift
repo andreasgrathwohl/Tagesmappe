@@ -23,6 +23,12 @@
     private var lastAspectRatio: Double?
     /// Beobachter der Benachrichtigungen; zugleich Merkmal für „schon gestartet“.
     private var observers: [NSObjectProtocol] = []
+    /// Läuft gerade `update()`? Schutz vor Wiedereintritt: Legt `update()` das Fenster an, könnte AppKit dabei selbst
+    /// eine Bildschirm-Benachrichtigung senden, und ein zweites Fenster entstünde (Abschluss-Review).
+    private var isUpdating = false
+    /// Zuletzt bekannter Bedienbildschirm; gilt weiter, solange kein Hauptfenster da ist (App im Hintergrund), damit
+    /// das Fenster nicht auf den Bildschirm der Lehrkraft springt.
+    private var lastControlID: UInt32?
 
     private init() {}
 
@@ -46,6 +52,9 @@
 
     /// Ermittelt die Bildschirme, wählt den für die Bühne und legt das Fenster an, verschiebt oder schließt es.
     private func update() {
+      guard !isUpdating else { return }
+      isUpdating = true
+      defer { isUpdating = false }
       let screens = NSScreen.screens
       var candidates: [DisplayCandidate] = []
       var screenByID: [UInt32: NSScreen] = [:]
@@ -58,8 +67,13 @@
             width: Double(frame.width), height: Double(frame.height)))
         screenByID[id] = screen
       }
-      let controlScreen = NSApp.mainWindow?.screen ?? NSScreen.main
-      let controlID = controlScreen.flatMap { Self.displayID(of: $0) }
+      let controlID: UInt32?
+      if let mainScreen = NSApp.mainWindow?.screen, let id = Self.displayID(of: mainScreen) {
+        controlID = id
+        lastControlID = id
+      } else {
+        controlID = lastControlID ?? NSScreen.main.flatMap { Self.displayID(of: $0) }
+      }
       let status = ExternalDisplayChoice.status(of: candidates, controlDisplayID: controlID)
       // Swift-Hinweis: `case .external(let chosen)` bindet den mitgelieferten Wert des Enum-Falls an `chosen`.
       switch status {
