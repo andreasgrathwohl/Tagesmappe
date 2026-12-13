@@ -226,11 +226,7 @@ struct DayLessonDetail: View {
     let shape = RoundedRectangle(cornerRadius: DayViewLayout.stageRadius, style: .continuous)
     return ScrollView {
       VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
-        HStack(alignment: .top, spacing: DayViewLayout.tileSpacing) {
-          stageHeader
-            .frame(maxWidth: .infinity, alignment: .leading)
-          stageCapsules
-        }
+        stageTopRow
         tiles
           // Swift-Hinweis: `.environment(_:_:)` reicht den Wert an alle Ansichten darunter weiter; so liest
           // `MaterialTile` die größere Vorschau, ohne einen weiteren Parameter durch die Kacheln zu fädeln.
@@ -243,7 +239,7 @@ struct DayLessonDetail: View {
       .background(shape.fill(style.background))
       .overlay(shape.strokeBorder(style.hairline))
     }
-    // Außerhalb von `ViewThatFits` (in `stageCapsules`), damit ein Umbruch das offene Blatt nicht schließt.
+    // Außerhalb von `ViewThatFits` (in `stageTopRow`), damit ein Umbruch das offene Blatt nicht schließt.
     .seatingPlanSheet(isPresented: $showsSeatingPlan, schoolClass: row.lesson.key.schoolClass, day: day)
   }
 
@@ -304,12 +300,22 @@ struct DayLessonDetail: View {
   }
 
   /// Aktionen der Stunde und Sitzplan oben rechts; reicht die Breite nicht, stehen sie untereinander.
-  private var stageCapsules: some View {
+  ///
+  /// Swift-Hinweis: `ViewThatFits` nimmt die erste Variante, die in der Breite ohne Kürzen passt. Es schaltet hier die
+  /// ganze Kopfzeile um: Kopf und Kapseln nebeneinander, sonst die Kapseln unter dem Kopf.
+  private var stageTopRow: some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
-      VStack(alignment: .trailing, spacing: DayViewLayout.tileSpacing) { capsuleButtons }
+      HStack(alignment: .top, spacing: DayViewLayout.tileSpacing) {
+        stageHeader
+          .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
+          .fixedSize()
+      }
+      VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+        stageHeader
+        HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
+      }
     }
-    .fixedSize()
   }
 
   /// „Bereitlegen“, Hausaufgabe und „Danach“ als ruhige Flächen nebeneinander, gleich hoch.
@@ -327,7 +333,7 @@ struct DayLessonDetail: View {
           quietSurface(Text("dayView.info.homework \(homework)"))
         }
         if let next {
-          quietSurface(Text("stage.next \(Self.nextLine(next))"))
+          quietSurface(Text("stage.next \(next.nextLine)"))
         }
       }
       .fixedSize(horizontal: false, vertical: true)
@@ -344,16 +350,6 @@ struct DayLessonDetail: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(
         RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous).fill(style.selection))
-  }
-
-  /// „10:45 · 9c · Physik“ für „Danach“; ohne Glockenzeit „5. Stunde · 9c · Physik“. `Lesson` kennt keinen Raum,
-  /// deshalb fehlt er (UI-30.1 nennt ihn nur als Beispiel). Gleiche Form wie `LessonRow.nextLine` am Mac.
-  private static func nextLine(_ next: LessonRow) -> String {
-    let lesson = next.lesson
-    let start =
-      lesson.time.map { LessonTimeFormat.time($0.lowerBound, on: lesson.key.date) }
-      ?? String(localized: "dayView.period \(lesson.period)")
-    return "\(start) · \(lesson.key.schoolClass.normalized) · \(lesson.key.subject.display)"
   }
 
   // MARK: Aktionen der Stunde

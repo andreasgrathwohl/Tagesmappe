@@ -360,13 +360,19 @@ struct DayView: View {
       lessonList
     }
     .safeAreaInset(edge: .top, spacing: 0) {
-      SourceStatusBar()
-        .padding(.horizontal)
-        .padding(.bottom, 8)
+      // Mit Bühne sitzen Statusleiste, Titel und Werkzeugleiste an der Detailspalte (sichtbar bei `.detailOnly`);
+      // an beiden Spalten erschienen sie doppelt, sobald die Seitenleiste offen ist.
+      if !usesStage {
+        SourceStatusBar()
+          .padding(.horizontal)
+          .padding(.bottom, 8)
+      }
     }
     .overlay { compactEmptyState }
-    .navigationTitle(Text(dayTitle))
-    .toolbar { toolbar }
+    .navigationTitle(usesStage ? Text(verbatim: "") : Text(dayTitle))
+    .toolbar {
+      if !usesStage { toolbar }
+    }
   }
 
   private var lessonList: some View {
@@ -490,6 +496,13 @@ struct DayView: View {
     // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
     // und zwei Präsentationen am selben Knoten stören sich.
     .boardPresentation($boardTarget)
+    // Bei `.detailOnly` ist die Seitenleiste zu: Tageswechsel, „Heute“ und Hilfe gehören dann in die Detailspalte.
+    #if os(iOS)
+      .navigationTitle(usesStage ? Text(dayTitle) : Text(verbatim: ""))
+      .toolbar {
+        if usesStage { toolbar }
+      }
+    #endif
   }
 
   private var detailContent: some View {
@@ -531,9 +544,20 @@ struct DayView: View {
   @ViewBuilder private var stageContent: some View {
     #if os(iOS)
       VStack(alignment: .leading, spacing: DayViewLayout.stageSpacing) {
+        SourceStatusBar()
         DayTimelineView(
           rows: dayRows, selected: model.selection, now: model.currentTime,
           onSelect: { key in model.selection = key })
+        // Material ohne Stunde steht sonst nur in der Seitenleiste: ruhige Zeile, die sie öffnet.
+        if !model.materialsWithoutLesson.isEmpty {
+          Button {
+            columnVisibility = .all
+          } label: {
+            Label("dayView.withoutLesson", systemImage: "tray")
+          }
+          .buttonStyle(.plain)
+          .scaledFont(.detailMeta)
+        }
         if let row = model.selectedRow {
           DayLessonDetail(
             row: row, day: model.day, openingIDs: model.openingLinkIDs,

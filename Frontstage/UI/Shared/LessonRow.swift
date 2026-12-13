@@ -27,6 +27,20 @@ struct LessonRow: Identifiable, Hashable {
   var id: String { lesson.key.storageText }
 }
 
+extension LessonRow {
+  /// „10:45 · 9c · Physik“ für „Danach“ (Übersicht und Bühne); ohne Glockenzeit „5. Stunde · 9c · Physik“.
+  var nextLine: String {
+    var parts: [String] = []
+    if let time = lesson.time {
+      parts.append(LessonTimeFormat.time(time.lowerBound, on: lesson.key.date))
+    } else {
+      parts.append(String(localized: "dayView.period \(lesson.period)"))
+    }
+    parts.append("\(lesson.key.schoolClass.normalized) · \(lesson.key.subject.display)")
+    return parts.joined(separator: " · ")
+  }
+}
+
 /// Eine Zeile der Tagesansicht: Unterrichtsstunde oder Lücke.
 enum DayRow: Identifiable, Hashable {
   case noLesson(period: Int, time: ClosedRange<TimeOfDay>?)

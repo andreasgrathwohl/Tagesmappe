@@ -489,20 +489,6 @@ extension EnvironmentValues {
     }
   }
 
-  extension LessonRow {
-    /// „10:45 · 9c · Physik“ für „Danach“ (Übersicht und Bühne); ohne Glockenzeit „5. Stunde · 9c · Physik“.
-    var nextLine: String {
-      var parts: [String] = []
-      if let time = lesson.time {
-        parts.append(LessonTimeFormat.time(time.lowerBound, on: lesson.key.date))
-      } else {
-        parts.append(String(localized: "dayView.period \(lesson.period)"))
-      }
-      parts.append("\(lesson.key.schoolClass.normalized) · \(lesson.key.subject.display)")
-      return parts.joined(separator: " · ")
-    }
-  }
-
   extension SubjectTint {
     /// Farbe zum Index der Fachfarbe (UI-29.3): sechs ruhige Töne, kein Gelb (Gelb gehört „jetzt“, UI-28.1).
     static func color(at index: Int) -> Color {
