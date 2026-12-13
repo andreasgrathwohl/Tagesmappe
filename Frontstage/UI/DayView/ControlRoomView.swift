@@ -224,6 +224,8 @@
     /// Tafel der Stunde. Sonst (Klassenbildschirm, Sitzplan, Dunkel) gibt es nichts zu schreiben – kein Tipp. Ohne
     /// offenes Material (z. B. kurz nach dem Schließen) ebenfalls keiner.
     private var liveImageAction: (() -> Void)? {
+      // Eingebettet wird nie ausgetauscht (erst „Fertig“); das Live-Bild steht dann ohnehin nicht da.
+      guard embedded == nil else { return nil }
       switch secondScreen.content {
       case .material:
         guard let linkID = secondScreen.material?.linkID else { return nil }
@@ -252,6 +254,8 @@
           }
         }
         .scrollIndicators(.hidden)
+        // Solange Anzeige oder Tafel eingebettet offen sind, öffnet eine Kachel nichts (erst „Fertig“).
+        .disabled(embedded != nil)
         // Swift-Hinweis: Eine waagerechte `ScrollView` würde sonst in der Höhe so viel Platz nehmen, wie der
         // `VStack` anbietet; `fixedSize(vertical:)` hält sie auf der Höhe der Kacheln.
         .fixedSize(horizontal: false, vertical: true)
@@ -264,7 +268,7 @@
       HStack(spacing: 6) {
         modeButton(.classScreen, isEnabled: true) { secondScreen.select(.classScreen) }
         modeButton(
-          .board, isEnabled: !isCancelled,
+          .board, isEnabled: !isCancelled && embedded == nil,
           isSelected: secondScreen.content == .board && secondScreen.boardLessonKey == row.lesson.key
         ) { actions.openBoard(row.lesson.key) }
         if secondScreen.state.availableModes.contains(.seatingPlan) {

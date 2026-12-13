@@ -46,6 +46,16 @@ private struct ViewerTarget: Identifiable {
   let id: UUID
 }
 
+#if os(iOS)
+  /// Gastgeber einer eingebetteten Anzeige oder Tafel (Q-69): die Stunde und der Tag, in deren Regieansicht sie geöffnet
+  /// wurde. Wechselt einer davon, ist es ein anderer Gastgeber – die eingebettete Ansicht schließt, statt dort neu zu
+  /// entstehen.
+  private struct EmbeddedHost: Equatable {
+    let rowID: String
+    let day: CalendarDay
+  }
+#endif
+
 /// Angebot nach „Neu verknüpfen“: Stiftnotizen vom alten Ort mitnehmen (ADR-0011).
 private struct CarryOffer {
   let old: MaterialReference
@@ -139,6 +149,8 @@ struct DayView: View {
     /// gilt diese Form weiter, auch wenn der Zweitbildschirm verbunden oder getrennt wird (Teilplan 27): Ein Wechsel des
     /// Gastgebers (Vollbild ↔ Regieansicht) baute Anzeige bzw. Tafel neu auf.
     @State private var frozenMode: LessonDetailMode?
+    /// Gastgeber, in dem Anzeige oder Tafel gerade eingebettet offen ist; `nil` = nichts eingebettet (zu oder Vollbild).
+    @State private var embeddedHost: EmbeddedHost?
   #endif
   /// Anker der zuletzt geöffneten Zeile – für „ohne AutoSpeichern öffnen“ nach der Rückkehr.
   @State private var lastAnchor = HandOffAnchor()
@@ -172,6 +184,14 @@ struct DayView: View {
       // Wegwischen des Vollbilds, das die Bindung auf `nil` setzt.
       .onChange(of: isPresentingContent) { _, isPresenting in
         frozenMode = isPresenting ? detailMode : nil
+      }
+      // Gastgeber weg oder gewechselt (andere Stunde, anderer Tag, schmale Breite, keine Stunde gewählt): die
+      // eingebettete Ansicht schließen. Reihenfolge: Schon in der Aktualisierung, in der der Gastgeber wechselt, liefert
+      // `hostsEmbedded` `false` – `controlRoomEmbedded` und die Vollbild-Bindungen geben dann kein Ziel mehr heraus, es
+      // entsteht also keine zweite Instanz. Erst danach leert dieser Handler die Ziele; nur die alte Instanz verschwindet,
+      // ihr `onDisappear` (`model.close()` bzw. Schließen der Tafel) läuft einmal und trifft nichts Neues.
+      .onChange(of: hostsEmbedded) { wasHosted, isHosted in
+        if wasHosted, !isHosted { closeEmbedded() }
       }
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
@@ -602,17 +622,26 @@ struct DayView: View {
     #endif
   }
 
-  /// Ziel des Vollbilds der Anzeige: in der Regieansicht keins, dort steht sie eingebettet.
+  /// Ob gerade etwas eingebettet offen ist (dann nie als Vollbild).
+  private var isEmbedded: Bool {
+    #if os(iOS)
+      embeddedHost != nil
+    #else
+      false
+    #endif
+  }
+
+  /// Ziel des Vollbilds der Anzeige: keins, solange sie in der Regieansicht eingebettet steht.
   ///
   /// Swift-Hinweis: Eine selbst gebaute `Binding` liest über `get` und schreibt über `set`. Schließt das Vollbild
   /// („Fertig“ oder Wegwischen), schreibt SwiftUI `nil` zurück – das landet in `viewerTarget`. Ein `nil`, das
-  /// SwiftUI schreibt, weil `get` hier selbst `nil` liefert (Gastgeber ist die Regieansicht), darf die eingebettete
-  /// Anzeige nicht schließen; deshalb die Prüfung im `set`.
+  /// SwiftUI schreibt, weil `get` hier selbst `nil` liefert (eingebettet), darf die eingebettete Anzeige nicht
+  /// schließen; deshalb die Prüfung im `set`.
   private var viewerCoverTarget: Binding<ViewerTarget?> {
     Binding(
-      get: { hostsInControlRoom ? nil : viewerTarget },
+      get: { isEmbedded ? nil : viewerTarget },
       set: { newValue in
-        if newValue == nil, hostsInControlRoom { return }
+        if newValue == nil, isEmbedded { return }
         viewerTarget = newValue
       })
   }
@@ -621,9 +650,9 @@ struct DayView: View {
   private var boardCoverTarget: Binding<BoardTarget?> {
     #if os(iOS)
       Binding(
-        get: { hostsInControlRoom ? nil : boardTarget },
+        get: { isEmbedded ? nil : boardTarget },
         set: { newValue in
-          if newValue == nil, hostsInControlRoom { return }
+          if newValue == nil, isEmbedded { return }
           boardTarget = newValue
         })
     #else
@@ -631,32 +660,63 @@ struct DayView: View {
     #endif
   }
 
-  /// Öffnet die Anzeige einer Zuordnung. In der Regieansicht gibt es nur einen Platz: eine offene Tafel weicht.
+  /// Öffnet die Anzeige einer Zuordnung. In der Regieansicht wird nie ausgetauscht: Ist dort schon Anzeige oder Tafel
+  /// offen, bleibt der Wunsch ohne Wirkung („Fertig“ zuerst). Als Vollbild wie bisher.
   private func presentViewer(_ linkID: UUID) {
-    if hostsInControlRoom { boardTarget = nil }
+    #if os(iOS)
+      guard beginPresenting() else { return }
+    #endif
     viewerTarget = ViewerTarget(id: linkID)
   }
 
-  /// Öffnet die Tafel einer Stunde. In der Regieansicht weicht eine offene Anzeige.
+  /// Öffnet die Tafel einer Stunde; Regeln wie `presentViewer`.
   private func presentBoard(_ key: LessonKey) {
-    if hostsInControlRoom { viewerTarget = nil }
+    #if os(iOS)
+      guard beginPresenting() else { return }
+    #endif
     boardTarget = BoardTarget(key: key)
   }
 
   #if os(iOS)
-    /// Was in der Regieansicht an der Stelle des Live-Bilds steht; `nil` = das Live-Bild.
+    /// Gastgeber, den die Regieansicht jetzt böte; `nil`, wenn sie nicht steht.
+    private var currentHost: EmbeddedHost? {
+      guard hostsInControlRoom, let row = model.selectedRow else { return nil }
+      return EmbeddedHost(rowID: row.id, day: model.day)
+    }
+
+    /// Die eingebettete Ansicht steht in genau dem Gastgeber, in dem sie geöffnet wurde.
+    private var hostsEmbedded: Bool {
+      guard let embeddedHost else { return false }
+      return embeddedHost == currentHost
+    }
+
+    /// Vor dem Öffnen: `false` = ignorieren, weil eingebettet schon etwas offen ist. Sonst merkt es sich bei stehender
+    /// Regieansicht den Gastgeber (eingebettet); ohne sie bleibt `embeddedHost` `nil` (Vollbild wie bisher).
+    private func beginPresenting() -> Bool {
+      if embeddedHost != nil { return false }
+      guard let host = currentHost else { return true }
+      if isPresentingContent { return false }
+      embeddedHost = host
+      return true
+    }
+
+    /// Was in der Regieansicht an der Stelle des Live-Bilds steht; `nil` = das Live-Bild. Nur im Gastgeber, in dem es
+    /// geöffnet wurde: Eine neue `ControlRoomView` (andere Stunde, `.id(row.id)`; anderer Tag, `PagingContainer`) bekommt
+    /// `nil` und baut nichts neu auf.
     private var controlRoomEmbedded: ControlRoomEmbedded? {
-      guard hostsInControlRoom else { return nil }
+      guard hostsEmbedded else { return nil }
       if let boardTarget { return .board(boardTarget) }
       if let viewerTarget { return .viewer(viewerTarget.id) }
       return nil
     }
 
-    /// „Fertig“ in der eingebetteten Anzeige oder Tafel: Ziele leeren; `onChange(of: isPresentingContent)` gibt danach
-    /// die Form frei. Die Anzeige hat ihre Striche vorher gesichert (`model.close()` in `ViewerView`).
+    /// „Fertig“ in der eingebetteten Anzeige oder Tafel, oder ihr Gastgeber ist weg: Ziele leeren;
+    /// `onChange(of: isPresentingContent)` gibt danach die Form frei. Die Anzeige sichert ihre Striche selbst
+    /// (`model.close()` vor „Fertig“ bzw. in `onDisappear`).
     private func closeEmbedded() {
       viewerTarget = nil
       boardTarget = nil
+      embeddedHost = nil
     }
   #endif
 
