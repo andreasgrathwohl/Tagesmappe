@@ -4,6 +4,13 @@ name: CI
 # den Platzhalter-Kennungen aus project.yml.
 on:
   workflow_dispatch:
+    inputs:
+      nur_mac:
+        # Günstiger Lauf (~10 statt ~30 min): nur Kern-Tests, Mac-Bau und Mac-Bildschirmfotos, ohne iPad-Simulator.
+        # Nur für Mac-Fotos nach einem vollen grünen Lauf, nie als Ersatz für ihn.
+        description: "Nur Mac (ohne iPad-Simulator)"
+        type: boolean
+        default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build-and-test:
@@ -30,6 +37,7 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen generate
       - name: Pick iPad simulator
+        if: ${{ !inputs.nur_mac }}
         id: sim
         run: |
           # Nur major.minor des SDK; Laufzeit-Schlüssel enden auf iOS-26-0 oder iOS-26-0-1 (Patch-Laufzeit)
@@ -67,6 +75,7 @@ jobs:
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
         run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac CODE_SIGNING_ALLOWED=NO
       - name: App tests (iPad simulator)
+        if: ${{ !inputs.nur_mac }}
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
         # Umfasst Start des Simulators, Bau für den Simulator und Tests. Nacheinander, nicht parallel: Ein startender
         # Simulator bremste alles, was gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min, Paketauflösung 10 min
@@ -88,7 +97,7 @@ jobs:
         # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
         # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
         # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
-        if: success()
+        if: success() && !inputs.nur_mac
         continue-on-error: true
         timeout-minutes: 8
         run: |
@@ -143,7 +152,7 @@ jobs:
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
         if: success() && steps.mac.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: |
           APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
           mkdir -p Screenshots
@@ -163,6 +172,8 @@ jobs:
             break
           }
           SWIFT
+          # Einmal übersetzen statt bei jedem Abfragen neu zu interpretieren: Die Schleife unten fragt bis zu 20-mal.
+          swiftc -O -o "$RUNNER_TEMP/windowid" "$RUNNER_TEMP/windowid.swift"
           FAILED=0
           for MODE in light dark; do
             if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
@@ -183,14 +194,22 @@ jobs:
               # $EXTRA_ARGS bewusst ohne Anführungszeichen: Es soll in einzelne Argumente zerfallen.
               "$APP/Contents/MacOS/Frontstage" -FrontstageDemoData YES -FrontstageInitialSection "$START_SECTION" $EXTRA_ARGS > "$RUNNER_TEMP/mac-app.log" 2>&1 &
               PID=$!
-              sleep 5
+              # Auf das Fenster warten statt fest 5 s (Lauf 49176648773: Heute und Bühne hatten nach 5 s noch kein
+              # Fenster, Arbeitszeit schon). Danach 2 s, damit Daten und Animationen stehen.
+              WID=""
+              for TRY in $(seq 1 20); do
+                sleep 1
+                if ! kill -0 "$PID" 2> /dev/null; then break; fi
+                WID=$("$RUNNER_TEMP/windowid" "$PID" 2> /dev/null || true)
+                if [ -n "$WID" ] && [ "$WID" != "0" ]; then break; fi
+              done
               if ! kill -0 "$PID" 2> /dev/null; then
                 echo "::warning::$NAME: Mac-App ist nach dem Start beendet. Log siehe Screenshots/diagnose-mac.txt"
                 tail -60 "$RUNNER_TEMP/mac-app.log" > Screenshots/diagnose-mac.txt
                 FAILED=1
                 break
               fi
-              WID=$(swift "$RUNNER_TEMP/windowid.swift" "$PID" 2> /dev/null || true)
+              sleep 2
               if [ -n "$WID" ] && [ "$WID" != "0" ]; then
                 screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
               else
