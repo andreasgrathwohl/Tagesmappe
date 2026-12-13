@@ -38,14 +38,13 @@ import Testing
       switch await Self.entitlementState() {
       case .verified:
         #expect(unlock.isUnlocked)
-      case .onlyUnverified:
-        // Ab Xcode 27 darf der unsignierte Test-Host im CI-Simulator kaufen, StoreKit kann den Beleg dort aber nicht
-        // verifizieren. Gesperrt bleiben ist dann richtig (nur verifizierte Belege zählen, AK-40); das Freischalten
-        // selbst prüft der Test nur signiert (Mac, Gerät).
+      case .onlyUnverified, .missing:
+        // Ab Xcode 27 darf der unsignierte Test-Host im CI-Simulator kaufen, StoreKit liefert dort aber keinen
+        // verifizierbaren Beleg: je nach Lauf einen unverifizierten oder gar keinen (Release v0.1.1, Lauf
+        // 49048425919: `buyProduct` gelingt, `currentEntitlements` bleibt leer). Gesperrt bleiben ist dann richtig
+        // (nur verifizierte Belege zählen, AK-40); das Freischalten selbst prüft der Test nur signiert (Mac, Gerät).
         #expect(unlock.isUnlocked == false)
-        withKnownIssue("Unsignierter Test-Host: Beleg nicht verifizierbar") { #expect(unlock.isUnlocked) }
-      case .missing:
-        Issue.record("Nach dem Kauf liefert StoreKit keine Berechtigung für \(Unlock.productID).")
+        withKnownIssue("Unsignierter Test-Host: kein verifizierbarer Beleg") { #expect(unlock.isUnlocked) }
       }
     }
   }
