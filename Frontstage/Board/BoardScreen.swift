@@ -34,6 +34,7 @@ struct BoardScreen: View {
 
   @Environment(BoardSession.self) private var session: BoardSession?
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.closePresentation) private var closePresentation
   @Environment(\.openURL) private var openURL
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
@@ -432,17 +433,26 @@ struct BoardScreen: View {
     do { try session?.deleteBoardDrawing() } catch { notice = .deleteFailed }
   }
 
+  /// Schließt über die Umgebung, wenn sie einen Weg vorgibt, sonst wie bisher.
+  private func closeSelf() {
+    if let closePresentation {
+      closePresentation()
+    } else {
+      dismiss()
+    }
+  }
+
   /// Speichert und schließt. Scheitert das Speichern, bleibt die Tafel offen, damit nichts verloren geht.
   private func finish() {
     guard let session else {
-      dismiss()
+      closeSelf()
       return
     }
     stopCamera()
     do {
       try session.close()
       didClose = true
-      dismiss()
+      closeSelf()
     } catch {
       notice = .saveFailed
     }
