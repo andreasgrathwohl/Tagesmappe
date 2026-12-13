@@ -91,7 +91,14 @@ private struct PreparationHost: View {
     _model = State(initialValue: PreparationViewModel(environment: environment))
   }
 
-  var body: some View { PreparationView(model: model) }
+  /// Am Mac das Wochenraster (UI-29.3, FR-3.6), am iPad unverändert Liste und Detail.
+  var body: some View {
+    #if os(macOS)
+      WeekGridView(model: model)
+    #else
+      PreparationView(model: model)
+    #endif
+  }
 }
 
 /// Vorbereiten (FR-3, FR-7): links die Woche, rechts die Einzelheiten der gewählten Stunde.

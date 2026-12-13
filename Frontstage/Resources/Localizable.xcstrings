@@ -12546,6 +12546,46 @@
           }
         }
       }
+    },
+    "weekGrid.week %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KW %lld"
+          }
+        }
+      }
+    },
+    "weekGrid.prepared %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Stunden vorbereitet"
+          }
+        }
+      }
+    },
+    "weekGrid.missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material fehlt"
+          }
+        }
+      }
+    },
+    "weekGrid.dropHere" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier ablegen"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
