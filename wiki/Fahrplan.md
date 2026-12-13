@@ -48,7 +48,8 @@ Smartboard aus der letzten Reihe lesen). Offen sind noch:
    Stundenbühne für die laufende Stunde, Wochenraster mit Materialregal, Stunde in der Menüleiste; gewählt von Andreas
    an drei gerenderten Richtungen. Der Mac bespielt auch den Beamer (Q-68 mit Ja, FR-11.9) – eigener Teilplan nach Teilplan 24.
    Dazu am iPad (UI-30, FR-4.4, FR-11.8): Stundenbühne mit runder Leiste, mit verbundenem Zweitbildschirm die
-   Regieansicht – eigener Teilplan nach Teilplan 24.
+   Regieansicht – Teilplan 25, gebaut. Schreiben mit dem Stift im Live-Bild der Regieansicht (Q-69 mit Ja, UI-30.3) –
+   Teilplan 27 nach Teilplan 26.
 5. OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5, ADR-0022, entschieden 2026-12-12 nach der ersten
    TestFlight-Rückmeldung) – Teilplan 22 gebaut auf `feature/onedrive-direkt`, CI-Lauf und Prüfung am Gerät
    (AK-100 bis AK-104, UI-25) ausstehend

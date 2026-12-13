@@ -1444,7 +1444,7 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
   Icon-Motiv (Stundenblöcke, vorderer Block hervorgehoben) einzeichnen, als Symbol Image Set in `Assets.xcassets`
   importieren und am Reiter „Heute“ (`AppSection`) einsetzen. Bis dahin: bisheriges Icon und Systemsymbol.
 - ~~Q-68~~: siehe PRD – soll der Mac im Unterricht den Beamer bespielen? Bis dahin zeigt die Stundenbühne (UI-29.2) keine Bedienung für den Zweitbildschirm. → answered 2026-12-13: Ja, siehe UI-29.2 und FR-11.9.
-- Q-69: Soll in der Regieansicht im Live-Bild mit dem Stift geschrieben werden (UI-30.3)? Dafür müssten Betrachter und Tafel als Teil der Regieansicht statt als Vollbild laufen; bis dahin öffnet ein Tipp aufs Live-Bild Anzeige bzw. Tafel.
+- ~~Q-69~~: Soll in der Regieansicht im Live-Bild mit dem Stift geschrieben werden (UI-30.3)? Dafür müssten Betrachter und Tafel als Teil der Regieansicht statt als Vollbild laufen; bis dahin öffnet ein Tipp aufs Live-Bild Anzeige bzw. Tafel. → answered 2026-12-13: Ja (Andreas). Betrachter und Tafel laufen bei verbundenem Zweitbildschirm im Live-Bild der Regieansicht statt als Vollbild; eigener Teilplan 27 nach Teilplan 26.
 
 ## Changes
 
@@ -1508,6 +1508,7 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - 2026-12-13: UI-30.1 changed — Abweichungen (delegiert): „Danach“ ohne Raum, weil `Lesson` kein Raumfeld hat; der runde Knopf links vom Zeitstrahl ist der Systemknopf der Seitenleiste; Hausaufgabe als dritte ruhige Fläche neben „Bereitlegen“ und „Danach“; bei eingeklappter Liste hängen Tagesbedienung (Blättern, Heute, Hilfe), Tagestitel und Statusleiste an der Bühne; „Material ohne Stunde“ als Zeile, die die Liste öffnet
 - 2026-12-13: UI-30.3 changed — Abweichung: Stift im Live-Bild vorerst als Tipp, der Anzeige bzw. Tafel öffnet. Grund: Betrachter und Tafel sind Vollbild-Ansichten über der ganzen Tagesansicht; solange Material oder Tafel am Zweitbildschirm stehen, ist die Regieansicht verdeckt – das Live-Bild zeigt in der Praxis Klasse, Sitzplan oder Dunkel. Schreiben im Spiegel braucht einen Umbau von Betrachter und Tafel → Q-69. Statusleiste und ein Knopf „Stunden anzeigen“ (ohne gewählte Stunde) in der Spalte; das Live-Bild folgt dem Erscheinungsbild des Beamers, die übrige Fläche ist dunkel. Das Blatt „Sitzplan“ schließt sich beim Trennen des Bildschirms (Wechsel zur Bühne)
 - 2026-12-13: Q-69 new — Stift im Live-Bild der Regieansicht (UI-30.3)
+- 2026-12-13: Q-69 answered — Ja: Stift im Live-Bild wie UI-30.3 beschlossen; der Tipp zum Öffnen der Anzeige bzw. Tafel ist eine Zwischenstufe bis Teilplan 27
 - 2026-12-13: UI-29 changed — UI-29.4 umgesetzt wie beschlossen: gelbe Kapsel in der Menüleiste als gerendertes Bild (Entscheidung Andreas 2026-12-13, „gelb hinterlegt, wie UI-29.4“)
 - 2026-12-13: UI-29 changed — umgesetzt (Teilplan 24): Übersicht mit Zeitstrahl in Glas (Blockhöhe 44 pt, überschneidende Stunden als Spuren), Fachfarben nach Position unter den eigenen Fächern (sechs Töne, kein Gelb); Stundenbühne über `-FrontstageOpenStage` und „Stunde zeigen“ aus der Menüleiste; Wochenraster mit Weg zur nächsten Unterrichtswoche auch in Ferienwochen; Materialregal 280 pt mit Quelle als Pfad und Verwendung je Datei (Woche ± 4 Wochen)
 - 2026-12-13: UI-29.2 changed — Abweichung (delegiert): die Bühne zeigt unter „Danach“ keinen Raum, weil `Lesson` kein Raumfeld hat
