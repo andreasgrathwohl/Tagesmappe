@@ -11,9 +11,9 @@ jobs:
     # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
     # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
     runs-on: xcode-27
-    # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~5 + 14 + 8 + 4 min).
+    # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~6 + 18 + 8 + 4 min).
     # 22 min reichten seit den Mac-Bildschirmfotos (Teilplan 24) auch für einen normalen Lauf nicht mehr sicher.
-    timeout-minutes: 34
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
@@ -55,19 +55,22 @@ jobs:
         run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac CODE_SIGNING_ALLOWED=NO
       - name: App tests (iPad simulator)
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
-        # Das Limit umfasst den Build für den Simulator (2026-11-20: 7–7,5 min) plus die Tests (~1 min); 8 min
-        # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab. 2026-11-30: 14 min wegen der
-        # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
-        timeout-minutes: 14
+        # Umfasst Start des Simulators, Bau für den Simulator und Tests. 2026-12-13 (Lauf 49164159611): Das Image hat
+        # keine iPad-Laufzeit 27.1, der Rückfall (iOS 27.2) braucht beim ersten Start ~10 min. Deshalb startet der
+        # Simulator im Hintergrund und der Bau läuft derweil (wie 2026-12-12 in xcodebuild, dort zusammen 11 min);
+        # nacheinander (Start, dann Bau) reichten 14 min nicht. Nicht schon vor den Kern-Tests (Lauf 49161273319):
+        # `swift test` wartete dann 7,5 min, die Kern-Tests brauchten 14,5 statt 2 min.
+        timeout-minutes: 18
         run: |
-          # Simulator ausdrücklich hochfahren und warten, statt das xcodebuild zu überlassen (2026-12-12: dort 6,5–9 min
-          # Verbindungs-Timeouts). Nicht schon vor den Kern-Tests (2026-12-13, Lauf 49161273319): Der hochfahrende
-          # Simulator bremste den Runner so, dass die Kern-Tests 14,5 statt 2 min brauchten und das Job-Limit griff.
-          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
-          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          UDID="${{ steps.sim.outputs.udid }}"
+          # Shell-Hinweis: `&` startet den Befehl im Hintergrund; `wait` am Ende räumt den Prozess ab.
+          (xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich.") &
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+          xcodebuild build-for-testing -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+          wait
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild test-without-building -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPad simulator)
         # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
         # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
