@@ -615,6 +615,11 @@ struct DayView: View {
         #endif
       }
       .onChange(of: environment.store.revision) { overview.reload() }
+      // „Stunde zeigen“ aus der Menüleiste (UI-29.5): Bühne der laufenden Stunde. `initial: true`, weil der Wunsch auch
+      // einen Bereichswechsel auslöst und diese Ansicht dann erst entsteht.
+      .onChange(of: LessonStatusSource.shared.stageRequestID, initial: true) { _, _ in
+        if let key = LessonStatusSource.shared.takePendingStage() { openStage(key) }
+      }
       // Zurück in der Übersicht: Sie zeigt heute, also auch das Modell der Bühne wieder auf heute.
       .onChange(of: showsStage) { _, shown in
         if !shown && model.day != environment.today() { model.showToday() }

@@ -160,6 +160,17 @@ struct RootView: View {
       selection = .workTime
       if action == .showSection { WorkTimeCommandCenter.shared.pendingAction = nil }
     }
+    // Laufende Stunde in der Menüleiste an den aktuellen Datenort binden; derselbe Speicher noch einmal tut nichts.
+    .onChange(of: dataLocation.generation, initial: true) { _, _ in
+      LessonStatusSource.shared.bind(store: dataLocation.store)
+    }
+    #if os(macOS)
+      // „Stunde zeigen“ der Menüleiste (UI-29.5): nach Heute wechseln; die Bühne öffnet die Tagesansicht selbst.
+      // `initial: true`: Ein Fenster, das dafür erst geöffnet wird, erledigt den offenen Wunsch beim Erscheinen.
+      .onChange(of: LessonStatusSource.shared.stageRequestID, initial: true) { _, _ in
+        if LessonStatusSource.shared.hasPendingStage { selection = .dayView }
+      }
+    #endif
     // Das Szenen-Zubehör für den Zweitbildschirm hängt in `FrontstageApp` an dieser Ansicht (Teilplan 06).
   }
 

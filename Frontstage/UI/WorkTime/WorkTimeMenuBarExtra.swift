@@ -25,11 +25,35 @@
     }
   }
 
-  /// Beschriftung in der Menüleiste.
+  /// Beschriftung in der Menüleiste: die Uhr, bei laufender Stunde zusätzlich „9c · 23 Min.“ (UI-29.5).
+  ///
+  /// Swift-Hinweis: Die Menüleiste zeichnet das Label als Vorlagenbild in der Systemfarbe; Hintergründe und Farben
+  /// einer `View` gehen dabei verloren. Die Kapsel ist deshalb schlichter Text, kein gelb hinterlegtes Feld.
+  /// `.task` läuft, solange das Label in der Menüleiste steht; nimmt die Lehrkraft die Uhr heraus, endet es.
   private struct WorkTimeMenuBarLabel: View {
     let center: WorkTimeCommandCenter
+    private let lessonStatus = LessonStatusSource.shared
 
     var body: some View {
+      HStack(spacing: 4) {
+        clock
+        if let lesson = lessonStatus.current {
+          Text("menuBar.lesson \(lesson.label) \(lesson.remainingMinutes)")
+            .monospacedDigit()
+            .accessibilityLabel(
+              Text("menuBar.lesson.accessibility \(lesson.label) \(lesson.remainingMinutes)"))
+        }
+      }
+      // Takt 30 s wie die Tagesansicht; beim Einblenden sofort rechnen.
+      .task {
+        while !Task.isCancelled {
+          lessonStatus.refresh(now: Date())
+          try? await Task.sleep(for: .seconds(30))
+        }
+      }
+    }
+
+    @ViewBuilder private var clock: some View {
       if let running = center.running {
         // Swift-Hinweis: `Text(timerInterval:countsDown:)` zählt selbst sekundengenau hoch; die Ansicht muss dafür
         // nicht neu berechnet werden. `Date.distantFuture` als Ende heißt: läuft, bis die Erfassung endet.
@@ -50,13 +74,28 @@
     }
   }
 
-  /// Inhalt des Menüs: Tätigkeit und Beginn, Stoppen, Wechseln zu, Starten, Arbeitszeit zeigen.
+  /// Inhalt des Menüs: laufende Stunde (Kopf, Danach, Stunde zeigen), Tätigkeit und Beginn, Stoppen, Wechseln zu,
+  /// Starten, Arbeitszeit zeigen.
   private struct WorkTimeMenuBarContent: View {
     let center: WorkTimeCommandCenter
     // Swift-Hinweis: `openWindow` öffnet eine Szene nach ihrer Kennung; auch aus einem `MenuBarExtra` heraus.
     @Environment(\.openWindow) private var openWindow
 
+    private let lessonStatus = LessonStatusSource.shared
+
     var body: some View {
+      if let lesson = lessonStatus.current {
+        // Kopfzeilen ohne Aktion: im Systemmenü ausgegraut, wie die Statuszeile der Uhr darunter.
+        let title = "\(lesson.label) \(lesson.subject)"
+        Text("menuBar.lesson.running \(title) \(lesson.remainingMinutes)")
+        if let next = lesson.next { Text("menuBar.lesson.next \(next)") }
+        // Wie „Arbeitszeit zeigen“: Hauptfenster nach vorn oder neu öffnen, dann Heute mit der Bühne der Stunde.
+        Button("menuBar.lesson.show") {
+          showMainWindow()
+          lessonStatus.requestStage()
+        }
+        Divider()
+      }
       if let running = center.running {
         // Kopfzeile ohne Aktion: im Systemmenü ausgegraut, wie Statuszeilen anderer Menüleisten-Uhren.
         Text("workTime.clock.runningLabel \(running.activity.titleText) \(WorkTimeFormat.time(running.start))")
@@ -73,15 +112,20 @@
       Divider()
       // Gleicher Wortlaut wie im Menü „Arbeitszeit“ („zeigen“, nicht „öffnen“).
       Button("workTime.menu.show") {
-        // Swift-Hinweis: `NSApp` ist die laufende `NSApplication`; `activate()` (macOS 14) holt die App nach vorn,
-        // sonst bliebe das Fenster hinter der gerade aktiven App.
-        NSApp.activate()
-        // Hauptfenster geschlossen (die App läuft für die Uhr weiter): neu öffnen. Ein `WindowGroup` öffnet bei
-        // jedem Aufruf ein weiteres Fenster, deshalb nur, wenn keines sichtbar ist. Das neue Fenster erledigt den
-        // Wunsch beim Erscheinen (`RootView`, `initial: true`).
-        if !Self.hasVisibleMainWindow { openWindow(id: FrontstageApp.mainWindowID) }
+        showMainWindow()
         center.request(.showSection)
       }
+    }
+
+    /// Holt die App nach vorn und öffnet das Hauptfenster, falls keines sichtbar ist.
+    @MainActor private func showMainWindow() {
+      // Swift-Hinweis: `NSApp` ist die laufende `NSApplication`; `activate()` (macOS 14) holt die App nach vorn,
+      // sonst bliebe das Fenster hinter der gerade aktiven App.
+      NSApp.activate()
+      // Hauptfenster geschlossen (die App läuft für die Uhr weiter): neu öffnen. Ein `WindowGroup` öffnet bei
+      // jedem Aufruf ein weiteres Fenster, deshalb nur, wenn keines sichtbar ist. Das neue Fenster erledigt den
+      // Wunsch beim Erscheinen (`RootView`, `initial: true`).
+      if !Self.hasVisibleMainWindow { openWindow(id: FrontstageApp.mainWindowID) }
     }
 
     /// Ein sichtbares Fenster, das Hauptfenster werden kann (das Menü der Uhr selbst kann es nicht).
