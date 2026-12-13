@@ -193,6 +193,14 @@ struct DayView: View {
       .onChange(of: hostsEmbedded) { wasHosted, isHosted in
         if wasHosted, !isHosted { closeEmbedded() }
       }
+      // Tab-Wechsel (RootView hält besuchte Tabs am Leben): Die eingebettete Ansicht verschwindet mit, ihr `onDisappear`
+      // schließt Modell bzw. Tafelsitzung. Ziele und Gastgeber müssen dann mit zu, sonst käme sie bei der Rückkehr mit
+      // geschlossenem Modell wieder (Material nicht mehr am Zweitbildschirm, FR-11.8). Sicher für das Vollbild der
+      // Bühne: `closeEmbedded()` tut nur etwas, solange eingebettet ist – und dann gibt es kein Vollbild dieser Ansicht
+      // (`isEmbedded` hält die Bindungen leer); auch Anzeige und Tafel selbst zeigen kein Vollbild, nur Blätter.
+      .onDisappear {
+        if isEmbedded { closeEmbedded() }
+      }
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: environment.store.revision) { model.reload() }
@@ -714,6 +722,8 @@ struct DayView: View {
     /// `onChange(of: isPresentingContent)` gibt danach die Form frei. Die Anzeige sichert ihre Striche selbst
     /// (`model.close()` vor „Fertig“ bzw. in `onDisappear`).
     private func closeEmbedded() {
+      // Ohne Eingebettetes keine Wirkung: Ein Vollbild der Bühne bleibt unberührt.
+      guard embeddedHost != nil else { return }
       viewerTarget = nil
       boardTarget = nil
       embeddedHost = nil
