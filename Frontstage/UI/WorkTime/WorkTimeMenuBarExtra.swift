@@ -25,10 +25,30 @@
     }
   }
 
+  /// Die gelbe Kapsel der laufenden Stunde (UI-29.4): dunkler Text auf der Füllung „jetzt“ (UI-28.1, Gelb nie als
+  /// Textfarbe). Feste helle Variante, weil das gerenderte Bild nicht mit dem Erscheinungsbild der Menüleiste wechselt;
+  /// Gelb mit dunklem Text steht auf heller und dunkler Menüleiste.
+  private struct MenuBarLessonCapsule: View {
+    let text: Text
+    @Environment(\.themeStyle) private var style
+
+    var body: some View {
+      text
+        .font(.system(size: 12, weight: .semibold))
+        .monospacedDigit()
+        .foregroundStyle(style.nowText)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 1)
+        .background(Capsule().fill(style.nowFill))
+        .environment(\.colorScheme, .light)
+    }
+  }
+
   /// Beschriftung in der Menüleiste: die Uhr, bei laufender Stunde zusätzlich „9c · 23 Min.“ (UI-29.4).
   ///
   /// Swift-Hinweis: Die Menüleiste zeichnet das Label als Vorlagenbild in der Systemfarbe; Hintergründe und Farben
-  /// einer `View` gehen dabei verloren. Die Kapsel ist deshalb schlichter Text, kein gelb hinterlegtes Feld.
+  /// einer `View` gehen dabei verloren. Die gelbe Kapsel wird deshalb mit `ImageRenderer` zu einem fertigen Bild
+  /// gerendert und als Nicht-Vorlage (`isTemplate = false`) eingesetzt; so behält sie ihre Farben (UI-29.4).
   /// `.task` läuft, solange das Label in der Menüleiste steht; nimmt die Lehrkraft die Uhr heraus, endet es.
   private struct WorkTimeMenuBarLabel: View {
     let center: WorkTimeCommandCenter
@@ -38,8 +58,7 @@
       HStack(spacing: 4) {
         clock
         if let lesson = lessonStatus.current {
-          Text("menuBar.lesson \(lesson.label) \(lesson.remainingMinutes)")
-            .monospacedDigit()
+          capsule(Text("menuBar.lesson \(lesson.label) \(lesson.remainingMinutes)"))
             .accessibilityLabel(
               Text("menuBar.lesson.accessibility \(lesson.label) \(lesson.remainingMinutes)"))
         }
@@ -51,6 +70,28 @@
           try? await Task.sleep(for: .seconds(30))
         }
       }
+    }
+
+    /// Gelbe Kapsel „9c · 23 Min.“ als farbiges Bild; fällt auf schlichten Text zurück, wenn das Rendern scheitert.
+    @ViewBuilder private func capsule(_ text: Text) -> some View {
+      if let image = Self.render(MenuBarLessonCapsule(text: text)) {
+        Image(nsImage: image)
+      } else {
+        text.monospacedDigit()
+      }
+    }
+
+    /// Rendert die Kapsel in Bildschirmauflösung; die Bildgröße in Punkten bleibt die der Ansicht.
+    @MainActor private static func render(_ view: MenuBarLessonCapsule) -> NSImage? {
+      let scale = NSScreen.main?.backingScaleFactor ?? 2
+      let renderer = ImageRenderer(content: view)
+      renderer.scale = scale
+      guard let cgImage = renderer.cgImage else { return nil }
+      let image = NSImage(
+        cgImage: cgImage,
+        size: NSSize(width: CGFloat(cgImage.width) / scale, height: CGFloat(cgImage.height) / scale))
+      image.isTemplate = false
+      return image
     }
 
     @ViewBuilder private var clock: some View {
