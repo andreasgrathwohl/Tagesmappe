@@ -34,6 +34,9 @@ struct SetupView: View {
           NavigationLink("setup.schoolYears.title") {
             scoped { SchoolYearSettingsScreen() }
           }
+          NavigationLink("setup.classes.title") {
+            scoped { ClassListScreen() }
+          }
         }
         DataLocationSettingsView(
           controller: dataLocation, isOneDriveAvailable: account.isConfigured,

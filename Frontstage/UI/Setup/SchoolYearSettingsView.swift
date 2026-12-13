@@ -51,6 +51,13 @@ struct SchoolYearSettingsView: View {
               model.remove(startYear: year.startYear)
             }
           }
+          // Am Mac gibt es keine Wischgeste: dieselben Aktionen im Kontextmenü (UI-26).
+          .contextMenu {
+            Button("setup.schoolYears.edit", systemImage: "pencil") { model.edit(startYear: year.startYear) }
+            Button("setup.schoolYears.remove", systemImage: "trash", role: .destructive) {
+              model.remove(startYear: year.startYear)
+            }
+          }
         }
       } footer: {
         Text("setup.schoolYears.removeHint")

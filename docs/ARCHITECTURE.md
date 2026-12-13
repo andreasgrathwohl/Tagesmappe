@@ -206,7 +206,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 |---|---|---|
 | Stundenplan | Name, gültig ab/bis, Stundenplan-Quelle, Zahl der Wochenvarianten (1 oder 2), Bezugswoche für A, Zeitraster (je Stunde Beginn und Ende, FR-1.2) | genau einer ist aktiv |
 | Stundenplan-Eintrag | Wochenvariante, Wochentag, Stunde, Klasse, Fach | gehört zu einem Stundenplan |
-| unterrichtsfreier Zeitraum | von, bis, Bezeichnung | FR-7 |
+| unterrichtsfreier Zeitraum | von, bis, Bezeichnung, Herkunft (`originRaw`: fehlend = von Hand, `imported` = übernommen) | FR-7, FR-7.1; gemäß ADR-0023 ersetzt erneutes Übernehmen nur übernommene |
 | Abweichung | Datum, Schlüssel der Unterrichtsstunde, Art (Ausfall, Vertretungsstunde), bei Vertretungsstunde: Stunde, Klasse, Fach | FR-8, FR-9, FR-2.2 |
 | Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung | FR-3, FR-3.1, FR-6.3 |
 | Materialverweis | Ordnerfreigabe, Pfad darin, ggf. OneDrive-Kennung, Anzeigename, Dateiart | gemäß ADR-0003 |
@@ -217,10 +217,13 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Schuljahr | Kalenderjahr des Beginns (`startYear`), erster Schultag, erster Tag des zweiten Halbjahrs, letzter Schultag, Jahrgänge von Hand (Klasse → Jahrgang, nur für Klassen ohne Ziffern) | FR-15.1, gemäß ADR-0013; fachlicher Schlüssel `startYear`; keine Überschneidung zweier Schuljahre |
 | Jahresplan | Fach (Schreibweise wie eingegeben), Jahrgang, `startYear` des Schuljahrs, Notiz zum Plan | FR-15, gemäß ADR-0013; fachlicher Schlüssel Fach (normalisiert) + Jahrgang + `startYear`; kein Verweis auf den Datensatz des Schuljahrs |
 | Planwoche | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Position unter „nicht zugeordnet“, Thema, Notizen, Änderungszeit | FR-15.2; eine leere Planwoche (kein Thema, keine Notiz) wird nicht gespeichert bzw. gelöscht |
-| Leistungsnachweis | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Tag (optional, in dieser Woche), Art (`test`, `classTest`), Titel, Änderungszeit | FR-15.2, FR-15.6 |
+| Leistungsnachweis | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Tag (optional, in dieser Woche), Art (`test`, `classTest`), Titel, Notenschlüssel (fünf optionale Felder, FR-21.2), Änderungszeit | FR-15.2, FR-15.6, FR-21.2 |
 | Erscheinungsbild | Grundton, Akzentfarbe (sRGB-Hex, leer = Standard), Hell/Dunkel, Änderungszeit | FR-16; ein Datensatz für alle Geräte, doppelte werden zusammengeführt |
 | Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017; höchstens einer ohne Ende |
 | Einstellungen der Arbeitszeit | Wochensoll (Minuten), freie Arbeitstage im Jahr, Unterricht aus dem Stundenplan zählen (ja/nein), Änderungszeit | FR-20.3, FR-20.4; ein Datensatz für alle Geräte, doppelte werden zusammengeführt wie das Erscheinungsbild |
+| Schülerin/Schüler | Klasse (Text wie im Stundenplan), `startYear`, Anzeigename, Geschlecht (`female`, `male` oder leer), Position, Änderungszeit | FR-22.1, gemäß ADR-0021; Klassenliste = alle mit derselben Klasse (normalisiert) und demselben `startYear`; höchstens 35; **kein Notizfeld, kein Freitext, kein Merkmal** |
+| Sitzregel | Klasse, `startYear`, Art (`fixedSeat`, `front`, `alone`, `apart`, `alternateGender`, `preferFront`), Kennung der Person, Kennung der zweiten Person (nur `apart`), Reihe und Spalte (nur `fixedSeat`), eingeschaltet, Änderungszeit | FR-22.3; **keine Begründung**; Verweise auf Personen als Kennung, keine Beziehung; eine Regel mit unbekannter Art oder fehlender Angabe wird übergangen |
+| Sitzplan | Klasse, `startYear`, Name, Raumname, Raumaufbau (`layoutText`), Belegung (`assignmentsText`), Startwert (`seedText`), aktiviert am, Änderungszeit | FR-22.2, FR-22.4; aktuell ist der mit dem jüngsten `activatedAt`; Raum ist kein eigener Datensatz |
 
 **Unterrichtsstunden werden nicht gespeichert, sondern berechnet:** aus Stundenplan, Wochenvariante des
 Datums, unterrichtsfreien Zeiträumen und Abweichungen. Gespeichert wird nur, was die Lehrkraft dazu
@@ -234,6 +237,34 @@ Fach werden vor dem Vergleich normalisiert (Groß-/Kleinschreibung, Leerzeichen,
 **Material ohne Stunde:** Passt zu einer Zuordnung keine berechnete Unterrichtsstunde mehr (Tag wurde
 unterrichtsfrei, Klasse fällt an dem Tag weg), bleibt die Zuordnung erhalten und erscheint am
 betreffenden Datum als „ohne Stunde“, bis die Lehrkraft sie verschiebt (FR-7, ADR-0005).
+
+### Sitzplan
+
+Gemäß ADR-0021 (Namen von Schülerinnen und Schülern, so wenig wie möglich) und FR-22. Alle Regeln sind reine Logik im
+Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei Datensätze oben.
+
+- **Keine Beziehungen.** Schülerin/Schüler, Sitzregel und Sitzplan stehen je für sich und tragen Klasse und `startYear`
+  (`ClassYear`) wie ein Jahresplan sein Schuljahr; Verweise auf Personen sind Kennungen (`UUID`). Gelöschte Personen
+  verschwinden beim Lesen aus der Belegung (`SeatingArrangement.restricted`); ihre Sitzregeln löscht die App mit.
+- **Zwei Textformate, Teil des Dateiformats und unveränderlich** (Neues kommt als neues Feld, ADR-0020):
+  `layoutText` sind die Reihen von vorne nach hinten, getrennt durch `/`, je Zelle `x` (Platz) oder `.` (kein Platz),
+  alle Reihen gleich lang, höchstens 10 Reihen und 14 Spalten (Beispiel `xx.xx.xx/xx.xx.xx`). `assignmentsText` ist
+  `Reihe,Spalte=UUID`, getrennt durch `;`, sortiert nach Reihe und Spalte, beide ab 0. Unlesbare Einträge werden beim
+  Lesen ausgelassen.
+- **Generator** (`SeatingGenerator`): Vorprüfung durch Zählen (zu wenige Plätze, „vorne“ und Einzelplatz überbucht,
+  fehlender fester Platz, direkte Widersprüche); dann Rücksetzsuche, die am stärksten eingeschränkte Person zuerst;
+  dann Tauschsuche, die die Wünsche verbessert, ohne eine Sitzregel zu brechen (höchstens 200 Tausche). Scheitert die
+  Suche vollständig, wird jede harte Regel einmal weggelassen (je 20 000 Schritte); Regeln, deren Weglassen eine
+  Lösung ergibt, sind die verantwortlichen. Suchgrenze 200 000 Schritte.
+- **Determinismus:** Gleicher Auftrag und gleicher Startwert ergeben auf jedem Gerät denselben Sitzplan. Zufall kommt
+  aus einem eigenen SplitMix64 mit dem Startwert des Sitzplans (`seedText` als Text, weil JSON-Zahlen über 2^53 nicht
+  sicher sind); jede Eingabe wird vorher sortiert (Personen nach Kennung, Plätze nach Reihe und Spalte), weil die
+  Reihenfolge von `Set` und `Dictionary` in Swift je Prozess wechselt.
+- **Schuljahr einer Klassenliste** (`ClassYear.startYear`): das eingerichtete Schuljahr, das den Tag enthält; sonst ab
+  August das Kalenderjahr, davor das vorige. Klassenlisten früherer Schuljahre bietet „Klassen“ zum Löschen an.
+- **Namen verlassen ihren Platz nicht** (FR-22.7): nie in `Logger` oder `print`, nie in Geräteangaben der Rückmeldung,
+  Widgets oder Kurzbefehlen; Ansichten mit Namen melden sich über `containsPersonalData()` an, und solange eine
+  sichtbar ist, bietet die Rückmeldung kein Fensterfoto an.
 
 ### Jahresplanung
 
@@ -440,9 +471,15 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   ausgibt; eine eigene `encode(to:)` darf das nicht ändern.
 - **Zusatzfelder nach einem App-Update.** Kennt ein Gerät nach dem Update ein Feld, das bisher als Zusatzfeld im Buch
   lag, kommt der Wert nicht von selbst in die lokale Datenbank (die Datei wurde schon gesehen, `updatedAt` und Gerät
-  sind gleich), und ein geleertes Feld wird aus den Zusatzfeldern wieder zurückgemischt. Offen als Q-53; bis zur
-  Antwort werden mit der ersten neuen Schemaversion beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern neu
-  gelesen und die jetzt bekannten Zusatzfelder verworfen.
+  sind gleich), und ein geleertes Feld wird aus den Zusatzfeldern wieder zurückgemischt. Beantwortet (Q-53, 2026-12-12):
+  Beim ersten Abgleich nach dem Versionswechsel werden die Zusatzfelder jedes Buch-Eintrags lokal mit dem Datensatz
+  gemischt, neu dekodiert und übernommen; lokale Werte gewinnen, wie beim Schreiben. Das geht ohne Netz und auch bei
+  einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
+  neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
+  Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. V3 trägt die Herkunft
+  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021); jede
+  Version ist eingefroren, sobald die nächste kommt. Offen bleibt Q-55: ob ein Gerät mit V1 über iCloud Werte
+  nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
   im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb so lange keine fremden Änderungen an diesen
   Datensätzen und überschreibt sie bei der nächsten eigenen Änderung. Gekappt wird außerdem auf `now`, das nie vor
@@ -473,6 +510,8 @@ Gemäß ADR-0003.
 | Präsentation, Dokument, Tabelle – ohne OneDrive-Anmeldung | Übergabe der Datei an die zuständige App (Öffnen am Ort, keine Kopie) |
 | Office-Datei in OneDrive, Lehrkraft bei Microsoft angemeldet | Öffnen als Cloud-Dokument über die Office-Adresse, damit AutoSpeichern greift (FR-5.1) |
 | PDF, Bild | eigene Anzeige (Area anzeige) |
+| PDF, Bild direkt aus OneDrive | eigene Anzeige aus dem Zwischenspeicher der App (ADR-0022) |
+| andere Datei direkt aus OneDrive, ohne Cloud-Dokument | OneDrive-Webadresse der Datei öffnen (OneDrive-App oder Browser), nie eine Kopie übergeben |
 
 Schlägt das Öffnen als Cloud-Dokument fehl oder dauert es zu lang, fällt die App auf die Übergabe der
 Datei zurück – das Verhalten, das OneDrive Opener am Mac dafür gefunden hat (Fenster „öffnet
@@ -483,6 +522,29 @@ ungewöhnlich lange“ mit „Lokal öffnen“).
 Für NFR-1 stößt die App für das Material der kommenden Unterrichtsstunden (heute und nächster
 Unterrichtstag) das Herunterladen über die Dateien-Schnittstelle an, sobald Netz da ist – beim Öffnen
 der App und beim Zuordnen. Die Tagesansicht zeigt je Material, ob es auf dem Gerät liegt.
+
+### Direkt aus OneDrive (ADR-0022)
+
+- **Verweis:** gewöhnlicher Materialverweis ohne neues Feld: fester Freigabename `OneDrive (direkt)`
+  (`DirectOneDrive.grantName`), Pfad ab der OneDrive-Wurzel, OneDrive-Kennung und Laufwerk. Der Name ist reserviert:
+  keine Ordnerfreigabe trägt ihn, „Auf diesem Gerät noch nicht freigegeben“ zeigt ihn nicht. Findet Graph die Datei
+  über die Kennung unter neuem Namen oder Ort, zieht die App Pfad und Anzeigenamen an allen Zuordnungen nach.
+- **Drei Wege zu einer Datei:** Freigabe, Freigabe mit OneDrive-Kennung, direkt aus OneDrive. Die Oberflächen sehen
+  nur `StorageService`; der verzweigt bei direkten Verweisen in `DirectMaterialService` (Bereithalten, Zustand,
+  Webadresse) und in `GraphPenNoteFiles` (Stiftnotizen). Entschieden wird im Kern (`DirectOneDrive`).
+- **Auswahl:** eigenes Blatt (UI-25, `OneDrivePickerModel`) über Graph `children` und `search` mit `Files.Read`.
+  Ordner werden über ihren Pfad ab der Wurzel angesprochen, damit Lösung (FR-6.3) und Neu verknüpfen im Ordner des
+  Blatts beginnen; die Suche liefert nur Dateien. Ob die Zustimmung zu `Files.ReadWrite` fehlt, prüft das Blatt still
+  und bietet dann „Erlauben“ an. Notizen wandern beim Neu verknüpfen nur zwischen zwei direkten Verweisen.
+- **Bereithalten:** PDFs und Bilder über Graph `…/content` in `Caches/DirectMaterial/<Laufwerk>_<Element>.<Endung>`
+  mit eTag; online wird der eTag vor dem Öffnen verglichen, offline gilt ein Stand mit bekannt neuerem eTag als
+  „älterer Stand“. Office-Dateien brauchen keine Kopie (Cloud-Dokument, Folien-Fassung).
+- **Stiftnotizen:** Notiz-Ordner und Notiz-PDFs des Dokuments werden je Vorgang in einen temporären Ordner gespiegelt,
+  `PenNoteFileStore` arbeitet unverändert darauf, danach lädt die App nur Unterschiede hoch bzw. löscht sie
+  (`Files.ReadWrite`). Nur Pfade nach `PenNoteFileLayout.isNotesPath`, nie das Original. Ohne Zustimmung: Ersatz in
+  den App-Daten wie bei schreibgeschützten Orten.
+- **Abmelden:** Zuordnungen bleiben; direkt gewähltes Material ist „nicht verfügbar“ (Grund `grantMissing`, Text
+  „bei Microsoft anmelden“), der Zwischenspeicher wird geleert.
 
 ### Fremdsysteme
 
@@ -540,6 +602,29 @@ gelöscht. Die Abschnitte unten beschreiben den Baustein für den Fall, dass er 
   diesem Gerät nötig ist. Nach falschen Zugangsdaten oder einem Konto mit mehreren Schulen werden die
   Zugangsdaten gelöscht (damit enden auch die automatischen Abfragen); nach Netz-, Server- oder
   Formfehlern bleiben sie.
+
+### Ferienkalender (ADR-0023)
+
+- Gemäß ADR-0023 kommen Schulferien live aus der OpenHolidays API (`GET /SchoolHolidays`, je Bundesland und Schuljahr
+  1. August bis 31. Juli; bei Ländern mit Schularten `GET /Groups`). Gesetzliche Feiertage rechnet der Kern selbst
+  (`PublicHolidays`). Abgefragt wird nur auf Tipp in „Einrichten › Unterrichtsfrei › Ferien übernehmen“.
+- Schnitt: Der Kern (`FrontstageCore/Holidays`) baut die Adresse, liest die Antwort (`OpenHolidays`), filtert sie
+  (`HolidayImport.schoolHolidays`: Ausnahmen mit Tag `Exception` übergangen, Schulart gefiltert, gleiche Tage einmal),
+  ergänzt Feiertage (Montag bis Freitag, nicht in den Ferien) und rechnet den Plan „kommt dazu / wird ersetzt / bleibt /
+  schon von Hand“ (`HolidayImport.plan`). Die App ruft über `SchoolHolidaySource` ab (Umsetzung `OpenHolidaysClient`
+  über `HTTPTransport`) und schreibt den Plan mit `DataStore.applyHolidayImport` in einem Speichervorgang.
+- Herkunft wie bei Abweichungen aus der Quelle: Übernommene Zeiträume tragen `imported` und werden beim nächsten
+  Übernehmen desselben Schuljahrs ersetzt (alle übernommenen, die das Fenster überschneiden und nicht wieder kommen);
+  von Hand eingetragene bleiben unberührt, auch wenn ein Kandidat dieselben Tage hat (er wird dann nicht angelegt).
+  Übernommene Zeiträume werden nicht am Fenster beschnitten: Sommerferien über den 1. August bleiben ein Zeitraum.
+- Bundesland, Schulart und der Schalter für Feiertage liegen gerätelokal in `UserDefaults` (`holidays.stateRaw`,
+  `holidays.groupCode`, `holidays.includePublicHolidays`), nicht am Datenort.
+- **Fremdsystem OpenHolidays API.** Grenze: allein das Blatt „Ferien übernehmen“; fällt der Dienst aus, bleiben alle
+  Zeiträume und die Handeingabe (FR-7). Güte der Beschreibung: Swagger der Schnittstelle und ein echter Abruf, geprüft
+  am 2026-12-12; Kern-Tests halten das Format mit einer erfundenen, verkürzten Probe fest. Bei Abweichung (Netzfehler,
+  Status ungleich 200, unerwartete Form, keine Ferien): nichts übernommen, Fehler im Blatt, „Erneut versuchen“. Was das
+  Gerät verlässt: Land, Bundesland, Zeitraum und die IP-Adresse; keine Nutzerdaten (NFR-2). Daten unter ODbL, die
+  Namensnennung steht im Blatt, in der Hilfe und in der Datenschutzerklärung. RISK-20, Q-63.
 
 ## Area: dienst
 
@@ -693,6 +778,10 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
 - Der Timer liegt als eigene Schicht über allen Zuständen außer Dunkel, damit er auch über Material
   und Tafel sichtbar bleibt; am Ende gibt er ein sichtbares und hörbares Signal (FR-11.2). Der Ton
   läuft über die Tonausgabe des Systems und damit bei AirPlay über den Bildschirm im Klassenraum.
+- **Sitzplan** (FR-22.6, gemäß ADR-0021): ein fünfter Inhalt neben Klassenbildschirm, Material, Tafel und Dunkel, nur
+  auf ausdrücklichen Tipp und nur mit Kauf (sonst neutrale Fläche). Der Zweitbildschirm bekommt nur `SeatingDisplay`
+  gereicht: den Raumaufbau, schon in die Sicht der Klasse gedreht, und Anzeigenamen je Platz – nie Regeln, Geschlecht
+  oder Kennungen. Schließen führt zum Klassenbildschirm, „Dunkel“ merkt sich den Sitzplan als Rückweg.
 
 ### Tafel
 
@@ -857,3 +946,8 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-02: dienst changed — öffentliche Adresse `frontstage.grathwohl.dev` (Q-43 changed); DNS-Eintrag `frontstage` als CNAME auf den bestehenden Tunnel, `teach.grathwohl.dev` übergangsweise weiter
 - 2026-12-02: dienst changed — Startseite erklärt sich selbst vor dem Schultag (FR-19 changed); Anbieterangaben der Rechtsseiten aus der Umgebung über `legal.py` (FR-19.1, Q-44 changed)
 - 2026-12-02: dienst changed — DNS-Eintrag `teach.grathwohl.dev` entfernt; einzige öffentliche Adresse `frontstage.grathwohl.dev`
+- 2026-12-12: daten changed — Notenschlüssel am Leistungsnachweis: fünf optionale Felder auf oberster Ebene des `payload` (FR-21.2, ADR-0020); Zusatzfelder nach dem Versionswechsel lokal übernommen (Q-53 answered); keine Leistungsdaten zu Personen im Datenmodell (FR-21.4)
+- 2026-12-12: ablage changed — direkt aus OneDrive (ADR-0022, FR-3.5, Teilplan 22): fester Freigabename, Bereithalten im Zwischenspeicher, Stiftnotizen über Graph-Spiegel, Abmelden; Tabelle „Öffnen“ ergänzt
+- 2026-12-12: stundenplan-quellen changed — Abschnitt Ferienkalender (ADR-0023): Ferien live aus der OpenHolidays API, Schnitt Kern/App, Herkunft und Ersetzen, Fremdsystem; daten changed — unterrichtsfreier Zeitraum trägt Herkunft (`originRaw`, FR-7.1)
+- 2026-12-12: daten changed — Sitzplan (FR-22, ADR-0021): Modelle Schülerin/Schüler, Sitzregel, Sitzplan ohne Beziehungen; Abschnitt Sitzplan (Generator im Kern, Determinismus, zwei Textformate, Schuljahr der Klassenliste, Schutz der Namen); Schemaversion 4 (nach dem Ferien-Import, der V3 belegt); anzeige changed — Sitzplan als Inhalt des Zweitbildschirms
+- 2026-12-12: daten changed — Schemaversionen beim Zusammenführen festgehalten: V3 Herkunft am unterrichtsfreien Zeitraum (FR-7.1), V4 Sitzplan (FR-22); der Sitzplan war auf seinem Branch zunächst V3

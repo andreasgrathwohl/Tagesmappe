@@ -67,6 +67,15 @@ enum OpenOutcome {
   @ObservationIgnored var presentationRenditions: PresentationRenditionService?
   /// Übernehmen der Striche in die Präsentation (FR-6.6); gesetzt in `ScopedServicesHolder`.
   @ObservationIgnored var inkCommits: InkCommitService?
+  /// Direkt gewähltes OneDrive-Material (ADR-0022, FR-3.5); `nil` = dieser Weg fehlt (Verweise lösen dann nicht auf).
+  /// Gesetzt in `ScopedServicesHolder`.
+  @ObservationIgnored var directMaterial: DirectMaterialService?
+
+  /// Bei Microsoft angemeldet? Die Oberfläche bietet dann „Aus OneDrive“ an (UI-25).
+  var isMicrosoftSignedIn: Bool { account.isSignedIn }
+
+  /// Graph-Zugang der OneDrive-Auswahl (UI-25); `nil` ohne direkten Weg.
+  var directOneDrive: (any DirectOneDriveAccessing)? { directMaterial?.client }
 
   convenience init(
     grants: FolderGrantStore, references: any MaterialReferenceStore, resolver: MaterialResolver,
@@ -162,6 +171,56 @@ enum OpenOutcome {
     return .relinked(new)
   }
 
+  /// Neu verknüpfen auf einen direkt aus OneDrive gewählten Verweis (FR-3.5); sonst wie `relink(_:toPickedFile:)`.
+  func relink(_ old: MaterialReference, to new: MaterialReference) -> RelinkResult {
+    guard (try? references.replaceReferences(atLocation: old.locationKey, with: new)) != nil else {
+      return .saveFailed
+    }
+    availability[old.locationKey] = nil
+    refreshAvailability(for: [new])
+    return .relinked(new)
+  }
+
+  /// Nach dem Abmelden von Microsoft (ADR-0022): Zwischenspeicher leeren, Zustand der direkten Verweise vergessen.
+  /// Die Zuordnungen bleiben unverändert.
+  func didSignOutOfMicrosoft() {
+    directMaterial?.signedOut()
+    let prefix = DirectOneDrive.grantName.precomposedStringWithCanonicalMapping.lowercased() + "\u{1F}"
+    availability = availability.filter { !$0.key.hasPrefix(prefix) }
+  }
+
+  var isOnline: Bool { network.isOnline }
+
+  func directWriteConsentMissing() async -> Bool {
+    guard account.isSignedIn else { return false }
+    do {
+      _ = try await account.accessToken(scopes: MicrosoftAccount.dataLocationScopes)
+      return false
+    } catch MicrosoftAccountError.interactionRequired {
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  func requestDirectWriteAccess(anchor: AuthPresentationAnchor) async -> Bool {
+    do {
+      try await InkCommitService.requestWriteAccess(account: account, anchor: anchor)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /// Schreibt nachgezogene Verweise (Datei in OneDrive umbenannt oder verschoben) an alle Zuordnungen des alten Ortes.
+  private func applyUpdates(_ updates: [(old: MaterialReference, new: MaterialReference)]) {
+    for update in updates {
+      // Ein Schreibfehler ist folgenlos: Der nächste Zugriff findet die Datei wieder über ihre Kennung.
+      _ = try? references.replaceReferences(atLocation: update.old.locationKey, with: update.new)
+      availability[update.old.locationKey] = nil
+    }
+  }
+
   // MARK: Zustand
 
   func refreshAvailability(for references: [MaterialReference]) {
@@ -170,7 +229,12 @@ enum OpenOutcome {
 
   @discardableResult
   private func updateAvailability(of reference: MaterialReference) -> MaterialAvailability {
-    let state = resolver.availability(of: reference, isOnline: network.isOnline)
+    let state: MaterialAvailability
+    if reference.isDirectOneDrive, let directMaterial {
+      state = directMaterial.availability(of: reference)
+    } else {
+      state = resolver.availability(of: reference, isOnline: network.isOnline)
+    }
     availability[reference.locationKey] = state
     return state
   }
@@ -222,7 +286,12 @@ enum OpenOutcome {
 
   /// Anzeige (Teilplan 06) ohne Wegentscheidung; `nil` = löst nicht auf.
   func readableFile(for reference: MaterialReference) -> ScopedFile? {
-    resolver.open(reference)
+    if reference.isDirectOneDrive {
+      // Direkt gewählt: nur eine aktuelle Fassung aus dem Zwischenspeicher (kein Sicherheitsbereich nötig).
+      guard let directMaterial, let url = directMaterial.currentCachedFile(for: reference) else { return nil }
+      return ScopedFile(url: url, reference: reference, grantURL: directMaterial.cache.directory)
+    }
+    return resolver.open(reference)
   }
 
   /// Vorlage (Teilplan 07): liest die Datei nur lesend (koordiniert, `.withoutChanges`), ruft `body` mit der
@@ -233,6 +302,9 @@ enum OpenOutcome {
   func withFileURL<T: Sendable>(
     for reference: MaterialReference, _ body: @escaping @Sendable (URL) throws -> T
   ) async throws -> T {
+    if reference.isDirectOneDrive {
+      return try await withDirectFileURL(for: reference, body)
+    }
     guard let file = resolver.open(reference) else { throw StorageReadError.unresolvable }
     defer { file.close() }
     if case .unavailable(let reason) = updateAvailability(of: reference) {
@@ -284,6 +356,28 @@ enum OpenOutcome {
     return try await Task.detached { try body(urls.0, urls.1) }.value
   }
 
+  /// `withFileURL` für direkt gewähltes Material: aktuelle Fassung über Graph in den Zwischenspeicher, dann lesen.
+  /// Die Datei gehört der App; Koordination und Sicherheitsbereich entfallen.
+  private func withDirectFileURL<T: Sendable>(
+    for reference: MaterialReference, _ body: @escaping @Sendable (URL) throws -> T
+  ) async throws -> T {
+    guard let directMaterial else { throw StorageReadError.unresolvable }
+    guard let fetched = await directMaterial.localFile(for: reference) else {
+      if case .unavailable(let reason) = updateAvailability(of: reference) {
+        throw StorageReadError.unavailable(reason)
+      }
+      throw StorageReadError.unresolvable
+    }
+    if let updated = fetched.updated { applyUpdates([(old: reference, new: updated)]) }
+    updateAvailability(of: fetched.updated ?? reference)
+    let url = fetched.url
+    do {
+      return try await Task.detached { try body(url) }.value
+    } catch {
+      throw StorageReadError.readFailed
+    }
+  }
+
   nonisolated private static func coordinatedRead<T: Sendable>(
     of url: URL, _ body: @Sendable (URL) throws -> T
   ) throws -> T {
@@ -312,6 +406,8 @@ enum OpenOutcome {
     guard let links = try? references.linkedReferences(for: keys) else { return }
     let planned = PrefetchPlanner.references(for: keys, links: links)
     await prefetcher.prefetch(planned)
+    // Direkt gewählte PDFs und Bilder über Graph (FR-3.5); der Prefetcher überspringt sie (keine Freigabe).
+    if let directMaterial { applyUpdates(await directMaterial.prefetch(planned)) }
     refreshAvailability(for: planned)
 
     guard account.isSignedIn, network.isOnline else { return }
@@ -331,6 +427,7 @@ enum OpenOutcome {
   /// Beim Zuordnen sofort bereithalten.
   func didAssign(_ references: [MaterialReference]) async {
     await prefetcher.prefetch(references)
+    if let directMaterial { applyUpdates(await directMaterial.prefetch(references)) }
     refreshAvailability(for: references)
   }
 
@@ -339,6 +436,9 @@ enum OpenOutcome {
   private func perform(
     _ original: MaterialReference, anchor: HandOffAnchor, allowCloud: Bool, allowPresentation: Bool
   ) async -> OpenOutcome {
+    if original.isDirectOneDrive {
+      return await performDirect(original, anchor: anchor, allowCloud: allowCloud, allowPresentation: allowPresentation)
+    }
     var reference = original
     let officeApp = allowCloud ? OfficeApp(fileExtension: reference.fileExtension) : nil
     var context = OpenContext(
@@ -364,6 +464,58 @@ enum OpenOutcome {
       context.oneDriveDocumentURL = OfficeAddress.documentURL(for: item)
     }
     return await execute(OpenRouter.route(context), reference: reference, context: context, anchor: anchor)
+  }
+
+  /// Öffnen direkt gewählten Materials (FR-3.5): Weg aus `DirectOneDrive.route`. PDFs und Bilder kommen aus dem
+  /// Zwischenspeicher (vorher über Graph aktualisiert), alles, was sonst als Datei übergeben würde, öffnet über die
+  /// Webadresse – nie eine Kopie (FR-3.4).
+  private func performDirect(
+    _ original: MaterialReference, anchor: HandOffAnchor, allowCloud: Bool, allowPresentation: Bool
+  ) async -> OpenOutcome {
+    guard let directMaterial else { return .unavailable(.grantMissing) }
+    let reference = original
+    let officeApp = allowCloud ? OfficeApp(fileExtension: reference.fileExtension) : nil
+    var context = OpenContext(
+      fileKind: allowCloud ? reference.fileKind : .other,
+      officeApp: officeApp,
+      availability: updateAvailability(of: reference),
+      isOnline: network.isOnline,
+      isMicrosoftSignedIn: account.isSignedIn,
+      isOfficeAppInstalled: officeApp.map { handOff.isInstalled($0) } ?? false,
+      oneDriveDocumentURL: nil,
+      presentationInApp: allowPresentation && presentationOpensInApp(reference))
+    if !context.presentationInApp, officeApp != nil, context.isMicrosoftSignedIn, context.isOnline,
+      context.isOfficeAppInstalled, let item = await fetchItem(for: reference)
+    {
+      context.oneDriveDocumentURL = OfficeAddress.documentURL(for: item)
+    }
+    switch DirectOneDrive.route(context, isSignedIn: account.isSignedIn) {
+    case .webAddress:
+      return await openWebAddress(of: reference)
+    case .route(.viewer), .route(.waitForDownload):
+      guard let fetched = await directMaterial.localFile(for: reference) else {
+        if case .unavailable(let reason) = updateAvailability(of: reference) { return .unavailable(reason) }
+        return .failed
+      }
+      var shown = reference
+      if let updated = fetched.updated {
+        applyUpdates([(old: reference, new: updated)])
+        shown = updated
+      }
+      updateAvailability(of: shown)
+      return .showInViewer(ScopedFile(url: fetched.url, reference: shown, grantURL: directMaterial.cache.directory))
+    case .route(let route):
+      return await execute(route, reference: reference, context: context, anchor: anchor)
+    }
+  }
+
+  /// Öffnet die OneDrive-Webadresse der Datei (OneDrive-App oder Browser).
+  private func openWebAddress(of reference: MaterialReference) async -> OpenOutcome {
+    guard let url = await directMaterial?.webAddress(for: reference) else {
+      if case .unavailable(let reason) = updateAvailability(of: reference) { return .unavailable(reason) }
+      return .failed
+    }
+    return await handOff.openWebAddress(url) ? .handedOff : .failed
   }
 
   private func execute(
@@ -422,6 +574,10 @@ enum OpenOutcome {
   private func fallBackToFile(
     _ reference: MaterialReference, context: OpenContext, anchor: HandOffAnchor
   ) async -> OpenOutcome {
+    // Direkt gewählt: Es gibt keine Datei zum Übergeben, der Rückfall ist die Webadresse.
+    if reference.isDirectOneDrive, !reference.fileKind.opensInViewer {
+      return await openWebAddress(of: reference)
+    }
     var local = context
     local.oneDriveDocumentURL = nil
     local.availability = updateAvailability(of: reference)

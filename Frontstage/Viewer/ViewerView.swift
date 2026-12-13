@@ -73,6 +73,9 @@ struct ViewerView: View {
           .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbar }
+        #if os(macOS)
+          .background { spaceKey }
+        #endif
     }
     .task { await start() }
     .onChange(of: scenePhase) { _, phase in
@@ -366,20 +369,50 @@ struct ViewerView: View {
 
   // MARK: Leiste
 
+  #if os(macOS)
+    /// Leertaste blättert vor (UI-26). Ein Knopf trägt nur ein Kürzel, und der Knopf der Leiste hat den Rechtspfeil;
+    /// deshalb ein unsichtbarer zweiter Knopf. Swift-Hinweis: `.hidden()` würde das Kürzel mit abschalten, darum
+    /// `opacity(0)` und Größe null – für VoiceOver ausgeblendet, weil „Nächste Seite“ in der Leiste schon steht.
+    @ViewBuilder private var spaceKey: some View {
+      if let model, model.phase == .ready, let count = model.document?.pageCount {
+        Button("viewer.nextPage") { go(to: model.pageIndex + 1, model) }
+          .keyboardShortcut(.space, modifiers: [])
+          .disabled(model.pageIndex >= count - 1)
+          .opacity(0)
+          .frame(width: 0, height: 0)
+          .accessibilityHidden(true)
+      }
+    }
+  #endif
+
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .confirmationAction) {
       // Während des Übernehmens gesperrt (HIG-Review M-5): erst das Ergebnis, dann schließen.
       Button("viewer.done") { closeAndDismiss() }
         .disabled(isClosing || model?.isCommittingInk == true)
+        #if os(macOS)
+          // Esc läuft damit über denselben Weg wie „Fertig“ (UI-26). Swift-Hinweis: `.cancelAction` ist die Taste
+          // Esc; ist der Knopf gesperrt (Striche werden übernommen), bleibt auch Esc ohne Wirkung.
+          .keyboardShortcut(.cancelAction)
+        #endif
     }
     if let model, model.phase == .ready, let count = model.document?.pageCount {
       ToolbarItemGroup(placement: .primaryAction) {
         Button("viewer.previousPage", systemImage: "chevron.left") { go(to: model.pageIndex - 1, model) }
           .disabled(model.pageIndex <= 0)
+          #if os(macOS)
+            // Blättern mit den Pfeiltasten ohne Modifikator (UI-26).
+            .keyboardShortcut(.leftArrow, modifiers: [])
+            .help("viewer.previousPage")
+          #endif
         Text("viewer.pageOfPages \(model.pageIndex + 1) \(count)")
           .monospacedDigit()
         Button("viewer.nextPage", systemImage: "chevron.right") { go(to: model.pageIndex + 1, model) }
           .disabled(model.pageIndex >= count - 1)
+          #if os(macOS)
+            .keyboardShortcut(.rightArrow, modifiers: [])
+            .help("viewer.nextPage")
+          #endif
       }
     }
     if let model, model.phase == .ready {
@@ -417,8 +450,10 @@ struct ViewerView: View {
         visibility.isShownByUser.toggle()
       }
       .accessibilityAddTraits(visibility.isShownByUser ? .isSelected : [])
+      .help("viewer.solution")
     } else if let sheetReference, sheetReference.fileKind.opensInViewer {
       Button("viewer.addSolution", systemImage: "doc.badge.plus") { beginSolutionPick() }
+        .help("viewer.addSolution")
     }
   }
 

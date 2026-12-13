@@ -37,6 +37,11 @@ public struct SyncLedger: Codable, Equatable, Sendable {
   public var seenETags: [String: String]
   public var remote: RemoteIndex
   public var lastSuccessfulSync: Date?
+  /// Schemastand der Inhalte, bis zu dem gemerkte Zusatzfelder übernommen sind (Q-53). Fehlt in älteren Büchern und
+  /// in neuen → `nil`, gilt als 1.
+  /// Swift-Hinweis: Das synthetisierte `Codable` liest optionale Eigenschaften mit `decodeIfPresent` – ein Buch ohne
+  /// den Schlüssel bleibt lesbar, und `nil` wird beim Schreiben weggelassen.
+  public var schemaVersion: Int?
 
   public init(deviceID: String, appFolderID: String) {
     self.deviceID = deviceID
@@ -44,11 +49,32 @@ public struct SyncLedger: Codable, Equatable, Sendable {
     self.seenETags = [:]
     self.remote = RemoteIndex(appFolderID: appFolderID)
     self.lastSuccessfulSync = nil
+    self.schemaVersion = nil
   }
 
   /// Kennungen mit lokaler Änderung, die noch nicht geschrieben ist.
   public var dirtyIDs: Set<UUID> {
     Set(entries.filter { $0.value.dirtySince != nil }.keys)
+  }
+
+  /// Kennungen, deren gemerkte Zusatzfelder nach einem Versionswechsel zu prüfen sind (Q-53): leer, wenn das Buch
+  /// schon auf `currentSchemaVersion` steht; sonst alle nicht gelöschten Einträge mit Zusatzfeldern, nach Text sortiert.
+  public func idsNeedingAbsorb(currentSchemaVersion: Int) -> [UUID] {
+    guard (schemaVersion ?? 1) < currentSchemaVersion else { return [] }
+    return entries
+      .filter { !$0.value.deleted && $0.value.extraPayloadFields != nil }
+      .map(\.key)
+      .sorted { $0.uuidString < $1.uuidString }
+  }
+
+  /// Nach dem Übernehmen der Zusatzfelder in den lokalen Datensatz: `remaining` ersetzt die gemerkten Zusatzfelder.
+  /// Ein sauberer Eintrag bekommt den neuen `payloadHash`, damit der übernommene Inhalt nicht als lokale Änderung
+  /// gilt; bei einer ausstehenden Änderung bleibt der Hash, sie geht ohnehin hinaus.
+  public mutating func recordAbsorbed(id: UUID, payloadHash: String, remaining: Data?) {
+    guard var entry = entries[id] else { return }
+    entry.extraPayloadFields = remaining
+    if entry.dirtySince == nil { entry.payloadHash = payloadHash }
+    entries[id] = entry
   }
 
   /// Nach erfolgreichem Schreiben: Stand der Hülle übernehmen, ausstehend aufheben, eTag merken.

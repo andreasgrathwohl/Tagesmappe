@@ -215,6 +215,98 @@ private func assessment(
     #expect(try store.coursePlan(id: planID)?.assessments.map(\.id) == [valid.id])
   }
 
+  @Test("FR-21.2: Speichern behält den Notenschlüssel, Entfernen des Schlüssels leert ihn")
+  func saveAssessmentKeepsGradingKey() throws {
+    let store = try makeStore()
+    try seedYearsAndHolidays(store)
+    let planID = try store.createCoursePlan(english8of2026)
+    let key = GradingKey(
+      maxQuarterPoints: 160, scheme: .ihk, thresholds: [9200, 8100, 6700, 5000, 3000], step: .half,
+      format: .decimal)
+    var ka = assessment(cd(2026, 11, 16), day: cd(2026, 11, 18))
+    ka.gradingKey = key
+    try store.saveAssessment(ka, planID: planID)
+    #expect(try store.coursePlan(id: planID)?.assessments.first?.gradingKey == key)
+
+    // Eine andere Änderung (Titel) lässt den Schlüssel stehen.
+    var renamed = try #require(try store.coursePlan(id: planID)?.assessments.first)
+    renamed.title = "KA 1 (Nachschreiben)"
+    try store.saveAssessment(renamed, planID: planID)
+    #expect(try store.coursePlan(id: planID)?.assessments.first?.gradingKey == key)
+
+    // Ohne Schlüssel gespeichert: alle fünf Felder leer.
+    renamed.gradingKey = nil
+    try store.saveAssessment(renamed, planID: planID)
+    #expect(try store.coursePlan(id: planID)?.assessments.first?.gradingKey == nil)
+  }
+
+  @Test("ADR-0020: Titeländerung lässt den Notenschlüssel einer späteren App-Version unangetastet")
+  func saveAssessmentKeepsUnknownGradingKey() throws {
+    let store = try makeStore()
+    try seedYearsAndHolidays(store)
+    let planID = try store.createCoursePlan(english8of2026)
+    // Erster Leistungsnachweis: unbekanntes Schema (diese Version liest „kein Schlüssel“).
+    // Zweiter: bekanntes Schema, aber unbekannter Schritt und unbekanntes Format (liest `.half`, `.whole`).
+    let future = assessment(cd(2026, 11, 16), day: cd(2026, 11, 18), title: "KA 1")
+    let partly = assessment(cd(2026, 11, 23), day: cd(2026, 11, 25), title: "KA 2")
+    try store.saveAssessment(future, planID: planID)
+    try store.saveAssessment(partly, planID: planID)
+
+    /// Die fünf Rohfelder eines Datensatzes.
+    struct Raw: Equatable {
+      var maxQuarterPoints: Int?
+      var schemeRaw: String?
+      var thresholdsText: String?
+      var stepRaw: Int?
+      var formatRaw: String?
+
+      init(_ maxQuarterPoints: Int?, _ schemeRaw: String?, _ thresholdsText: String?, _ stepRaw: Int?,
+        _ formatRaw: String?)
+      {
+        self.maxQuarterPoints = maxQuarterPoints
+        self.schemeRaw = schemeRaw
+        self.thresholdsText = thresholdsText
+        self.stepRaw = stepRaw
+        self.formatRaw = formatRaw
+      }
+
+      init(_ record: AssessmentRecord) {
+        self.init(
+          record.gradingMaxQuarterPoints, record.gradingSchemeRaw, record.gradingThresholdsText,
+          record.gradingStepRaw, record.gradingFormatRaw)
+      }
+    }
+    let rawByID: [UUID: Raw] = [
+      future.id: Raw(160, "future", "9000;8000;7000", 8, "stars"),
+      partly.id: Raw(160, "ihk", "9200;8100;6700;5000;3000", 8, "stars"),
+    ]
+    for record in try store.modelContext.fetch(FetchDescriptor<AssessmentRecord>()) {
+      let values = try #require(rawByID[record.id])
+      record.gradingMaxQuarterPoints = values.maxQuarterPoints
+      record.gradingSchemeRaw = values.schemeRaw
+      record.gradingThresholdsText = values.thresholdsText
+      record.gradingStepRaw = values.stepRaw
+      record.gradingFormatRaw = values.formatRaw
+    }
+    try store.modelContext.save()
+
+    let loaded = try #require(try store.coursePlan(id: planID)?.assessments)
+    #expect(loaded.first { $0.id == future.id }?.gradingKey == nil)
+    #expect(loaded.first { $0.id == partly.id }?.gradingKey?.step == .half)
+    for var item in loaded {
+      item.title += " (Nachschreiben)"
+      try store.saveAssessment(item, planID: planID)
+    }
+
+    let records = try store.modelContext.fetch(FetchDescriptor<AssessmentRecord>())
+    #expect(records.count == 2)
+    for record in records {
+      let expected = try #require(rawByID[record.id])
+      #expect(Raw(record) == expected)
+      #expect(record.title.hasSuffix("(Nachschreiben)"))
+    }
+  }
+
   @Test("Leistungsnachweis zuweisen behält den Wochentag und lässt sich entfernen")
   func assignAndRemoveAssessment() throws {
     let store = try makeStore()

@@ -30,6 +30,8 @@ struct SecondScreenRootView: View {
       }
     case .board:
       BoardView()
+    case .seatingPlan:
+      SeatingPlanScreenView(display: state.seatingDisplay)
     case .dark:
       Color.black
     }

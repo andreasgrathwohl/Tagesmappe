@@ -1,0 +1,173 @@
+#if DEBUG
+  import FrontstageCore
+  import Foundation
+  import OSLog
+  #if os(iOS)
+    import UIKit
+  #endif
+
+  /// Startargumente nur für den Debug-Bau, gedacht für die Bildschirmfotos im CI-Lauf (Design-Runden).
+  ///
+  /// - `-FrontstageDemoData YES`: flüchtiger Speicher (nie echte Daten, keine CloudKit-Spiegelung) mit einer
+  ///   erfundenen Woche: Klassen 8b und 9c, Zeitraster, Material, Jahresplan, Arbeitszeit. „Heute“ ist dann
+  ///   der erste Werktag ab heute um 10:10 Uhr (Stunde 3), damit die Tagesansicht immer eine laufende Stunde zeigt.
+  /// - `-FrontstageForceLandscape YES`: iPad dreht in die Querlage (`simctl` kann nicht drehen).
+  /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
+  ///
+  /// Swift-Hinweis: Startargumente der Form `-Schlüssel Wert` landen in der Argument-Domäne von
+  /// `UserDefaults`; `bool(forKey:)` liest „YES“ als `true`.
+  enum DebugLaunch {
+    private static let logger = Logger(
+      subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "DebugLaunch")
+
+    static var demoData: Bool { UserDefaults.standard.bool(forKey: "FrontstageDemoData") }
+
+    /// Erster Werktag ab dem Kalendertag von jetzt (Sa/So → Montag).
+    static var demoDay: CalendarDay {
+      var day = CalendarDay(Date(), calendar: .current)
+      while day.weekday == .saturday || day.weekday == .sunday { day = day.adding(days: 1) }
+      return day
+    }
+
+    /// Fester „Jetzt“-Zeitpunkt: `demoDay` um 10:10 Uhr, mitten in Stunde 3.
+    static var demoNow: Date {
+      let day = demoDay
+      let parts = DateComponents(
+        year: day.year, month: day.month, day: day.day, hour: 10, minute: 10)
+      return Calendar.current.date(from: parts) ?? Date()
+    }
+
+    /// Dreht das iPad in die Querlage, wenn es das Startargument verlangt. Am Mac ohne Wirkung.
+    @MainActor static func applyOnAppear() {
+      #if os(iOS)
+        guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
+          logger.error("Querlage nicht möglich: \(String(describing: error), privacy: .public)")
+        }
+      #endif
+    }
+
+    /// Legt die erfundene Woche an. Fehler werden nur protokolliert: Fotos mit halben Daten sind besser als keine.
+    @MainActor static func seed(_ store: DataStore) {
+      do {
+        try seedTimetable(store)
+        try seedMaterials(store)
+        try seedCoursePlans(store)
+        try seedWorkTime(store)
+      } catch {
+        logger.error("Beispieldaten unvollständig: \(String(describing: error), privacy: .public)")
+      }
+    }
+
+    private static func time(_ hour: Int, _ minute: Int) -> TimeOfDay { TimeOfDay(hour: hour, minute: minute) }
+
+    @MainActor private static func seedTimetable(_ store: DataStore) throws {
+      try store.setBellSchedule(
+        BellSchedule(periods: [
+          1: time(8, 0)...time(8, 45), 2: time(8, 50)...time(9, 35), 3: time(9, 55)...time(10, 40),
+          4: time(10, 45)...time(11, 30), 5: time(11, 45)...time(12, 30), 6: time(12, 35)...time(13, 20),
+        ]))
+      let lessons: [(period: Int, schoolClass: String, subject: String)] = [
+        (1, "8b", "Mathematik"), (2, "8b", "Deutsch"), (3, "9c", "Mathematik"),
+        (4, "9c", "Physik"), (5, "8b", "Englisch"), (6, "9c", "Deutsch"),
+      ]
+      for weekday in Weekday.allCases where weekday.rawValue <= 5 {
+        for lesson in lessons {
+          try store.addEntry(
+            TimetableEntry(
+              weekday: weekday, period: lesson.period, schoolClass: SchoolClass(lesson.schoolClass),
+              subject: Subject(lesson.subject)))
+        }
+      }
+      // Schuljahr um heute herum (Schuljahrsbeginn 1. August).
+      let today = demoDay
+      let startYear = today.month >= 8 ? today.year : today.year - 1
+      try store.saveSchoolYear(
+        SchoolYear(
+          firstDay: CalendarDay(year: startYear, month: 8, day: 1),
+          secondTermStart: CalendarDay(year: startYear + 1, month: 2, day: 1),
+          lastDay: CalendarDay(year: startYear + 1, month: 7, day: 31)))
+    }
+
+    @MainActor private static func seedMaterials(_ store: DataStore) throws {
+      // Reihenfolge fest (Array statt Wörterbuch), damit die Fotos von Lauf zu Lauf gleich aussehen.
+      let plan: [(schoolClass: String, subject: String, files: [String])] = [
+        ("8b", "Mathematik", ["AB Bruchrechnen.pdf", "Folien Bruchrechnen.pptx", "Lösung AB Bruchrechnen.pdf"]),
+        ("9c", "Mathematik", ["AB Quadratische Funktionen.pdf", "Tafelbild Parabel.png", "Übungen Scheitelform.docx"]),
+        ("9c", "Physik", ["Versuchsprotokoll Optik.pdf"]),
+        ("8b", "Deutsch", ["Kurzgeschichte Lesetext.pdf"]),
+        ("8b", "Englisch", ["Vocabulary Unit 4.pdf"]),
+      ]
+      let day = demoDay
+      for offset in 0..<5 {
+        let date = day.adding(days: offset)
+        guard date.weekday.rawValue <= 5 else { continue }
+        for (index, item) in plan.enumerated() {
+          // Heute alles, an den Folgetagen jedes zweite Fach: wirkt wie eine echte Woche.
+          guard offset == 0 || (offset + index) % 2 == 0 else { continue }
+          let key = LessonKey(
+            date: date, schoolClass: SchoolClass(item.schoolClass), subject: Subject(item.subject), ordinal: 1)
+          for file in item.files {
+            let ext = file.split(separator: ".").last.map(String.init) ?? ""
+            try store.assign(
+              MaterialReference(
+                folderGrantName: "Demo", relativePath: "Demo/\(file)", displayName: file,
+                fileKind: MaterialFileKind(fileExtension: ext)),
+              to: key)
+          }
+        }
+      }
+    }
+
+    @MainActor private static func seedCoursePlans(_ store: DataStore) throws {
+      let monday = demoDay.mondayOfWeek
+      let startYear = (try store.schoolYears().first?.startYear) ?? monday.year
+      let plans: [(grade: Int, subject: String, topics: [String])] = [
+        (
+          8, "Mathematik",
+          [
+            "Brüche erweitern und kürzen", "Brüche addieren", "Brüche multiplizieren", "Dezimalbrüche",
+            "Prozentrechnung", "Klassenarbeit",
+          ]
+        ),
+        (
+          9, "Mathematik",
+          [
+            "Quadratische Funktionen", "Scheitelform", "Nullstellen", "Quadratische Gleichungen", "Wiederholung",
+            "Klassenarbeit",
+          ]
+        ),
+      ]
+      for plan in plans {
+        guard let grade = GradeLevel(plan.grade) else { continue }
+        let planID = try store.createCoursePlan(
+          CoursePlanKey(subject: Subject(plan.subject), gradeLevel: grade, startYear: startYear))
+        for (index, topic) in plan.topics.enumerated() {
+          try store.savePlanWeek(
+            PlanWeek(
+              id: UUID(), monday: monday.adding(days: 7 * index), position: index, topic: topic, notes: nil,
+              updatedAt: Date()),
+            planID: planID)
+        }
+      }
+    }
+
+    @MainActor private static func seedWorkTime(_ store: DataStore) throws {
+      // Tage zurück, Beginn (Stunde), Dauer in Minuten.
+      let items: [(WorkActivity, String?, String?, Int, Int, Int)] = [
+        (.preparation, "8b", "Mathematik", 1, 14, 90), (.grading, "9c", "Mathematik", 2, 15, 75),
+        (.meetings, nil, nil, 3, 14, 60), (.preparation, "9c", "Physik", 4, 16, 45),
+      ]
+      let base = demoNow
+      for item in items {
+        let day = base.addingTimeInterval(-Double(item.3) * 86_400)
+        let start = Calendar.current.date(bySettingHour: item.4, minute: 0, second: 0, of: day) ?? day
+        try store.saveWorkTimeEntry(
+          WorkTimeEntry(
+            start: start, end: start.addingTimeInterval(Double(item.5) * 60), activity: item.0,
+            schoolClassText: item.1, subjectText: item.2, origin: .manual, createdAt: Date()))
+      }
+    }
+  }
+#endif

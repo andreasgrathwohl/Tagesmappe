@@ -58,10 +58,12 @@ public struct Assessment: Hashable, Sendable {
   public var kind: AssessmentKind
   public var title: String
   public var updatedAt: Date
+  /// Notenschlüssel (FR-21.2); nil, solange keiner festgelegt ist.
+  public var gradingKey: GradingKey?
 
   public init(
     id: UUID, monday: CalendarDay?, day: CalendarDay?, kind: AssessmentKind, title: String,
-    updatedAt: Date
+    updatedAt: Date, gradingKey: GradingKey? = nil
   ) {
     self.id = id
     self.monday = monday
@@ -69,5 +71,6 @@ public struct Assessment: Hashable, Sendable {
     self.kind = kind
     self.title = title
     self.updatedAt = updatedAt
+    self.gradingKey = gradingKey
   }
 }

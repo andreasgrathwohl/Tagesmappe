@@ -23,6 +23,8 @@ struct SolutionPicking: ViewModifier {
   @Environment(\.showSetup) private var showSetup
   @State private var suggestion: Suggestion?
   @State private var importTarget: SolutionTarget?
+  /// Blatt direkt aus OneDrive (FR-3.5): Lösung über die OneDrive-Auswahl im Ordner des Blatts.
+  @State private var oneDriveTarget: SolutionTarget?
   @State private var failure: Failure?
 
   private struct Suggestion: Identifiable {
@@ -48,7 +50,10 @@ struct SolutionPicking: ViewModifier {
       .onChange(of: target) { _, new in
         guard let new else { return }
         target = nil
-        if let found = environment.storage.suggestedSolution(for: new.sheet) {
+        if new.sheet.isDirectOneDrive {
+          // Kein Vorschlag (bräuchte Graph im synchronen Ablauf); die Auswahl beginnt im Ordner des Blatts.
+          oneDriveTarget = new
+        } else if let found = environment.storage.suggestedSolution(for: new.sheet) {
           suggestion = Suggestion(target: new, solution: found)
         } else {
           importTarget = new
@@ -77,6 +82,14 @@ struct SolutionPicking: ViewModifier {
               return
             }
             save(reference, for: current)
+          }
+      }
+      .background {
+        Color.clear
+          .sheet(item: $oneDriveTarget) { current in
+            OneDrivePickerSheet(kinds: [.pdf, .image], startPath: DirectOneDrive.folderPath(of: current.sheet)) {
+              save($0, for: current)
+            }
           }
       }
       .alert(

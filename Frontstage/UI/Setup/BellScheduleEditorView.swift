@@ -62,6 +62,7 @@ struct BellScheduleEditorView: View {
       switch error {
       case .endNotAfterStart: Text("setup.bellSchedule.error.endNotAfterStart")
       case .overlaps(let other): Text("setup.bellSchedule.error.overlaps \(other)")
+      case .outsideDay: Text("setup.bellSchedule.error.outsideDay")
       case .saveFailed: Text("setup.bellSchedule.error.saveFailed")
       }
     }
@@ -86,8 +87,9 @@ struct BellScheduleEditorView: View {
     }
   }
 
-  /// `Date` ↔ `TimeOfDay` gibt es nur hier. Eine abgelehnte Eingabe wird nicht übernommen: Das Feld liest
-  /// weiter den gespeicherten Wert, und der Fehler erscheint im Hinweis.
+  /// `Date` ↔ `TimeOfDay` gibt es nur hier. Beginn verschiebt die Stunde samt Ende, Ende ändert die Dauer;
+  /// Nachbarn weichen aus (UI-22). Abgelehnt wird nur, was über den Tag hinausginge: Das Feld liest dann weiter den
+  /// gespeicherten Wert, und der Fehler erscheint im Hinweis.
   private func binding(period: Int, range: ClosedRange<TimeOfDay>, edge: Edge) -> Binding<Date> {
     Binding(
       get: { Self.date(for: edge == .start ? range.lowerBound : range.upperBound) },
@@ -95,8 +97,8 @@ struct BellScheduleEditorView: View {
         let time = TimeOfDay(newDate, calendar: .current)
         do throws(BellScheduleError) {
           switch edge {
-          case .start: try model.set(period: period, start: time, end: range.upperBound)
-          case .end: try model.set(period: period, start: range.lowerBound, end: time)
+          case .start: try model.moveStart(period: period, to: time)
+          case .end: try model.moveEnd(period: period, to: time)
           }
         } catch {
           inputError = error

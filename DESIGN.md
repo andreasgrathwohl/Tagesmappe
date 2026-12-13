@@ -833,6 +833,471 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
 
 ---
 
+### UI-21 — Notenschlüssel als Blatt: Eingaben oben, Tabelle darunter, Notenspiegel eingeklappt
+
+- category: 1
+- Constrained by: UI-4, UI-6, UI-13, UI-15, FR-21
+
+**Entscheidung:** Der Notenschlüssel öffnet als Blatt vom Leistungsnachweis aus, im Aufbau des vorhandenen
+Planwochen-Blatts (`PlanWeekSheet`: `Form`, Systemelemente, „Fertig“ oben rechts, gespeichert beim Schließen).
+Oben die Eingaben: Höchstpunktzahl, Punkteschritt (Segment 1 · 0,5 · 0,25), Schema (Menü), bei „Bestehensgrenze“ die
+Grenze in Prozent, bei „Eigene Grenzen“ fünf Felder, und das Notenformat (Menü: ganze Noten, Tendenzen,
+Zwischennoten, Kommanoten). Darunter die **Schlüsseltabelle**: eine Zeile je Notenstufe, links die Note, rechts der
+Punktbereich („ab 37 Punkten“), Größe nach UI-6, Ziffern in Monospace. Dann das Feld „Punkte → Note“ (ein Zahlenfeld,
+ein Ergebnis) und zuletzt der **Notenspiegel** als eingeklappter Abschnitt „Notenspiegel (wird nicht gespeichert)“:
+je Note eine Zeile mit Schrittgeber, darunter Anzahl, Durchschnitt und Anteil der Noten 5 und 6. „Teilen“
+(`square.and.arrow.up`) gibt nur die Schlüsseltabelle als Text weiter. Wortlaut nach UI-15, Texte mit Präfix
+`grading.`. Ein leerer Schlüssel sagt, was fehlt („Trage die Höchstpunktzahl ein“, UI-13). Nach best practice
+entschieden, von Andreas delegiert (2026-12-08); am Gerät bestätigen.
+
+**Kontext:** Ist-Zustand ist das Planwochen-Blatt (`PlanWeekSheet`) mit Systemmitteln; Gestaltung dort offen. Ein
+Schlüssel wird einmal je Leistungsnachweis angelegt und selten angesehen, ein Notenspiegel nach jeder Arbeit kurz
+gebraucht, aber nie aufbewahrt: Das spricht für ein Blatt, nicht für eine eigene Seite. Der Hinweis „wird nicht
+gespeichert“ steht an der Überschrift, damit niemand Ergebnisse dort erwartet (FR-21.4).
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigene Seite im Jahresplan — mehr Platz für die Tabelle; aber ein zusätzlicher Bereich in der Navigation für eine
+  Einstellung, die zu einem Leistungsnachweis gehört, und ein Weg mehr zurück zur Planwoche.
+- Inspector neben dem Jahresplan (rechte Spalte) — Plan und Schlüssel gleichzeitig sichtbar; aber neues Bedienmuster
+  neben den Blättern des Jahresplans, am iPad hochkant ohne Platz.
+- Notenspiegel dauerhaft ausgeklappt — schneller erreichbar; aber die Eingabe von Zahlen je Note zieht den Blick von
+  der Tabelle weg, die der eigentliche Zweck des Blatts ist.
+
+**Konsequenzen mit Kosten:**
+- Das Blatt wird lang; die Tabelle steht deshalb vor dem Notenspiegel und das Feld „Punkte → Note“ dazwischen.
+- Der Notenspiegel ist beim Schließen weg und beim Öffnen leer; wer ihn später braucht, tippt ihn neu ein
+  (FR-21.4).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte öffnen das Blatt fast nur für den Notenspiegel (dann ein eigener Einstieg) oder die Tabelle
+mit Kommanoten wird am iPad hochkant zu lang.
+
+**Umsetzung (2026-12-12, nach Abschlussprüfung und HIG-Gutachten `apple-design`; der Wortlaut oben bleibt stehen):**
+- Die Tabelle zeigt rechts den **Punktbereich** („32,5 – 36,5“, eine Stufe aus einem Punktwert nur „36,5“, eine leere
+  Stufe „–“) statt „ab 37 Punkten“: Bei Tendenzen und Kommanoten ist erst mit beiden Grenzen eindeutig, welche Punkte
+  wohin gehören. Der geteilte Text bleibt bei „ab …“ („2: ab 32,5 Punkten“, Einzahl „ab 1 Punkt“); die schlechteste
+  Note steht dort als „ab 0 Punkten“ – wahr und gleich gebaut wie die übrigen Zeilen, deshalb belassen.
+- Der Hinweis „Wird nicht gespeichert.“ steht als **Fußzeile** unter dem eingeklappten Notenspiegel statt in dessen
+  Überschrift; er ist auch eingeklappt sichtbar.
+- Am Leistungsnachweis gibt es links **„Abbrechen“** (verwirft die Eingaben), rechts „Fertig“ (bei ungültiger Eingabe
+  deaktiviert). Wegwischen speichert wie bisher einen geänderten, gültigen Schlüssel; bei geänderter, ungültiger
+  Eingabe ist es gesperrt, damit nichts still verloren geht.
+- **„Schlüssel entfernen“** steht nicht in der Leiste, sondern als eigener Abschnitt am Formularende (destruktiv) und
+  fragt nach („Notenschlüssel entfernen?“, mit der Folge).
+- Als Rechner aus dem Jahresplan heißt das Blatt **„Notenschlüssel-Rechner“** wie der Leistenknopf, und der Knopf heißt
+  „Schließen“ statt „Fertig“, weil nichts gespeichert wird.
+- Punkteschritt als Segment, bei Bedienungshilfen-Schriftgrößen als Menü; am Mac öffnet das Blatt in 480 × 640 pt.
+- VoiceOver liest je Tabellenzeile einen Satz („Note 2, 32,5 bis 36,5 Punkte“), Felder mit Einheit, im Notenspiegel
+  „Note 2“ mit dem Wert „5 Arbeiten“.
+
+### UI-22 — Zeitraster: Beginn verschiebt die Stunde, Ende ändert die Dauer, Nachbarn weichen aus
+
+- category: bedienverhalten
+- Constrained by: FR-1.2
+
+**Entscheidung:** Im Zeitraster (Einrichten) verschiebt ein neuer **Beginn** die ganze Stunde, die Dauer bleibt.
+Ein neues **Ende** macht die Stunde länger oder kürzer. Liegt das neue Ende nicht nach dem Beginn, verschiebt es die
+Stunde ebenfalls, wieder mit gleicher Dauer. Überschneidet sich die Stunde danach mit einer Nachbarin, rückt die
+Nachbarin so weit wie nötig, und dahinter alle weiteren, soweit sie dann ebenfalls überlappen. Eine Pause schrumpft
+dabei zuerst. Abgelehnt wird nur, was über den Tag hinausginge (vor 0:00 oder nach 24:00); dann bleibt alles, wie es
+war, mit einem Hinweis. Wunsch von Andreas (2026-12-12: „muss ich immer erst das Ende vorspulen und dann Beginn
+setzen“), die Umsetzung ist delegiert.
+
+**Kontext:** Ist-Zustand: Beginn und Ende sind zwei unabhängige Zeitwähler. Ein Beginn hinter dem Ende oder eine
+Überschneidung wurde mit einem Hinweis abgelehnt. Wer eine Stunde nach hinten legen wollte, musste deshalb erst das
+Ende verschieben und dann den Beginn, und bei der Nachbarstunde von vorn anfangen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Beginn und Dauer statt Beginn und Ende: entspricht der Logik „45 Minuten“, aber Stundenpläne und Schulen nennen
+  Uhrzeiten. Das Ende müsste man ausrechnen.
+- Weiter ablehnen, aber die Grenzen des Zeitwählers einschränken (Beginn nur bis zum Ende): Es entsteht kein
+  ungültiger Zustand, das Vorspulen bleibt aber nötig, nur ohne Hinweis.
+- Alle folgenden Stunden immer mitverschieben (Pausen bleiben gleich): passt, wenn der ganze Tag später beginnt,
+  verschiebt aber bei einer einzelnen Korrektur unerwartet den Nachmittag.
+
+**Konsequenzen mit Kosten:**
+- Eine Änderung kann mehrere Stunden auf einmal ändern. Ein Rückgängig gibt es nicht; man stellt die Zeit
+  zurück, nur die Nachbarinnen bleiben dann verschoben.
+- Die Reihenfolge folgt der Stundennummer. Eine 3. Stunde vor der 2. lässt sich so nicht mehr anlegen.
+
+**Revisit if:** Lehrkräfte verschieben oft den ganzen Tag (dann ein „ab hier alles verschieben“) oder wundern sich
+über mitgerückte Nachbarstunden.
+
+### UI-23 — iPad startet mit der Leiste oben; die Seitenleiste ist aufklappbar
+
+- category: navigation
+- Constrained by: UI-2
+
+**Entscheidung:** Am iPad beginnt Frontstage mit der schmalen Leiste oben (`defaultAdaptableTabBarPlacement(.tabBar)`).
+Die Seitenleiste lässt sich über den Knopf oben links aufklappen, und das iPad merkt sich die Wahl. „Einrichten“ bleibt
+der letzte Eintrag, in der Leiste wie in der Seitenleiste. Entschieden von Andreas am 2026-12-12 (TestFlight 0.1.0 (11):
+„die Seitenleiste ist zu groß und das Einrichten kann auch unten angeheftet sein“). Am Mac ändert sich nichts.
+
+**Kontext:** Ist-Zustand: Seitenleiste von Anfang an. Ihre Breite legt iPadOS fest, und SwiftUI bietet für die
+Seitenleiste eines `TabView` keine Breiteneinstellung. In Vorbereiten und im Jahresplan stehen daneben noch eigene
+Spalten. Für die Stunde bleibt dann wenig Platz.
+
+**Verworfen, jeweils mit Vorzug:**
+- Seitenleiste behalten, nur „Einrichten“ unten anheften: entspricht dem Wunsch wörtlich. Aber ein Tab, der in der
+  Seitenleiste ausgeblendet ist, verschwindet laut Apple auch aus der Leiste oben. „Einrichten“ unten in der Seitenleiste
+  hieße also: ohne „Einrichten“ in der Leiste, oder zweimal sichtbar.
+- Eigene Seitenleiste mit fester, schmaler Breite (`NavigationSplitView`): volle Kontrolle über die Breite. Aber
+  Vorbereiten und Jahresplan haben selbst geteilte Ansichten, und ineinander geschachtelte geteilte Ansichten sind
+  nicht vorgesehen. Das wäre ein großer Umbau.
+
+**Konsequenzen mit Kosten:**
+- „Einrichten“ ist in der Seitenleiste nicht unten angeheftet, sondern steht wie bisher am Ende der Liste.
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Apple bietet eine Breite für die Seitenleiste oder ein Anheften einzelner Tabs. Oder beim
+Mac-Feinschliff, wo „Einrichten“ ohnehin in die Einstellungen (⌘,) gehört.
+
+### UI-25 — OneDrive-Auswahl als Blatt: Ordner blättern, Suche oben, Quelle im Menü „Material hinzufügen“
+
+- category: navigation
+- Constrained by: ADR-0022, UI-2
+
+**Entscheidung:** Ist die Lehrkraft bei Microsoft angemeldet, wird „Material hinzufügen“ zu einem Menü mit „Aus
+OneDrive“ (oben) und „Aus Dateien“. „Aus OneDrive“ öffnet ein Blatt mit eigenem Navigationsstapel: oben das Suchfeld
+(sucht im ganzen OneDrive), darunter die Liste des Ordners, Ordner zuerst (mit Pfeil), dann Dateien mit Symbol der
+Dateiart, je alphabetisch. Ein Tipp auf einen Ordner öffnet ihn, ein Tipp auf eine Datei wählt sie und schließt das
+Blatt. Links oben „Abbrechen“. Leerer Ordner, keine Treffer, ohne Netz und „Anmeldung nötig“ zeigen je einen
+`ContentUnavailableView` mit einem Satz und, wo es einen gibt, dem Ausweg („Erneut versuchen“). Fehlt die Zustimmung
+zum Schreiben, steht unter der Liste ein Satz mit „Erlauben“ („Damit Stiftnotizen neben dem Dokument landen …“). Bei
+der Lösung (FR-6.3) öffnet das Blatt im Ordner des Blatts und zeigt nur PDFs und Bilder. Entscheidung delegiert
+(Auftrag der Hauptsitzung 2026-12-12), am Gerät bestätigen (UI-2) und mit `apple-design` prüfen.
+
+**Kontext:** Ist-Zustand: nur die Dateiauswahl des Systems (`fileImporter`), die direkt gewählte OneDrive-Dateien nicht
+liefern kann (sie kennt keine OneDrive-Kennung und verlangt eine Freigabe). Graph bietet keine Liste „zuletzt
+verwendet“ mehr (abgekündigt, seit November 2026 leer).
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigener Tab oder eigene Seite „OneDrive“: immer sichtbar. Aber Material wird immer *für eine Stunde* gewählt; ein
+  Ort ohne Stunde bräuchte einen zweiten Schritt.
+- Mehrfachauswahl mit „Hinzufügen“-Knopf: mehrere Dateien auf einmal. Aber ein Tipp mehr im häufigen Fall einer Datei.
+- Liste „zuletzt verwendet“: schnellster Weg zu aktuellen Dateien. Graph liefert sie nicht mehr.
+- Nur „Aus OneDrive“ ohne Menü, wenn angemeldet: ein Tipp weniger. Aber iCloud-Drive-Material wäre dann für
+  angemeldete Lehrkräfte nicht mehr erreichbar.
+
+**Konsequenzen mit Kosten:**
+- Ein Tipp mehr (Menü) für Lehrkräfte, die angemeldet sind und trotzdem aus Dateien wählen.
+- Das Blatt zeigt nur das eigene OneDrive (Q-60).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte wählen oft mehrere Dateien auf einmal, oder Q-60 wird mit Ja beantwortet.
+
+---
+
+### UI-26 — Mac-Feinschliff: Menüleiste, Tastatur, Kontextmenüs, Hilfefenster, Fenstergröße, Maus
+
+- category: navigation
+- Constrained by: UI-2, UI-23, UI-14
+
+**Entscheidung:** Der Mac hat die Gestaltung des iPads geerbt (UI-2). Eine Prüfung am Code gegen die macOS-HIG ergab
+die folgenden Beschlüsse, alle nur am Mac (`#if os(macOS)`), wo sie das iPad sonst verändern würden. Nach Apples
+Richtlinien entschieden, von Andreas delegiert (2026-12-12). Am Mac gebaut ohne Bildschirmfotos; alles am Gerät zu
+bestätigen (Q-64).
+
+- **UI-26.1 Menüleiste.** Das System-Menü „Darstellung“ bekommt die fünf Bereiche mit ⌘1 bis ⌘5 (Reihenfolge der
+  Seitenleiste, ein Haken am gewählten), darunter „Heute“ (⌘T; in Vorbereiten „Diese Woche“) und Blättern (⌘← und ⌘→;
+  „Vorheriger/Nächster Tag“ bzw. „Vorherige/Nächste Woche“). Die Einträge stehen in diesem Menü und nicht in einem
+  eigenen, wie Kalender es mit „Gehe zu Heute“ in „Darstellung“ hält. Befehle, die gerade nicht greifen (Bereich ohne
+  Zeitachse, kein Fenster), sind ausgegraut, nicht versteckt. Der Zustand reist als Fokuswert der Szene
+  (`focusedSceneValue`) vom Fenster zum Menü. Am iPad nicht eingeführt.
+- **UI-26.2 Betrachter-Tastatur.** ← und → blättern ohne Modifikator, Leertaste blättert vor, Esc schließt über
+  denselben Weg wie „Fertig“ (und bleibt gesperrt, solange Striche übernommen werden).
+- **UI-26.3 Kontextmenüs.** Wo es nur Wischaktionen gab (Schuljahre, Leistungsnachweise in der Planwoche) oder nichts
+  (Stundenzeilen der Tagesansicht und von Vorbereiten): dasselbe als Kontextmenü mit denselben Aktionen wie die
+  vorhandenen Knöpfe – Ausfall markieren/aufheben, Material weiterreichen, in Vorbereiten dazu „Vertretungsstunde“.
+  Das Material einer Stunde in Vorbereiten ist am Mac auswählbar; ⌫ entfernt es (`onDeleteCommand`).
+  Kontextmenüs gelten auch am iPad (langes Drücken), ohne dass sich dort etwas verschiebt.
+- **UI-26.4 Hilfe als eigenes Fenster.** Am Mac öffnet „Hilfe › Frontstage-Hilfe“ (⌘?) ein eigenes Fenster
+  (`Window`, genau eine Instanz) statt eines Blatts, das das Hauptfenster sperrt. Eine Rückmeldung daraus schließt das
+  Fenster zuerst, damit die Aufnahme das Hauptfenster zeigt. Das iPad behält das Blatt; die Hilfeknöpfe in den Leisten
+  bleiben unverändert (Blatt).
+- **UI-26.5 Fenstergröße.** Anfangsgröße 1180 × 760 pt, Mindestgröße 900 × 560 pt. Breite des Minimums: App-Seitenleiste
+  (~200, Systemwert) + Listenspalte (~260) + Detail für zwei Kacheln (2 × 200 + 8 + 2 × 16 = 440). Höhe: wie die Anzeige
+  als Blatt (560). Die Zahlen sind Rechnung aus dem Code, nicht am Gerät gemessen.
+- **UI-26.6 Hover und Tooltips.** Kachel und Kapsel bekommen am Mac unter dem Zeiger eine dezente Verdichtung der
+  Tönung (Akzent mit 8 % Deckkraft), ohne Rahmen und Schatten (UI-5) und ohne Bewegung (UI-14). Alle Knöpfe, die nur ein
+  Symbol zeigen, tragen `.help(…)` mit dem Wortlaut ihrer Beschriftung.
+- **UI-26.7 Werkzeugleiste.** In Tagesansicht und Vorbereiten steht das Blättern am Mac links (`.navigation`), die
+  ändernde Aktion „Vertretungsstunde“ rechts (`.primaryAction`); die Hilfe bleibt rechts. Am iPad unverändert.
+
+**Kontext:** HIG macOS: Menüleiste als vollständige Übersicht der Befehle, nicht greifende Befehle ausgegraut;
+Kontextmenüs für Aktionen auf Zeilen, weil es am Mac keine Wischgesten gibt; Hilfe als eigenes Fenster; Tooltips an
+Symbolknöpfen; Blättern links, ändernde Aktionen rechts in der Werkzeugleiste.
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigenes Menü „Gehe zu“ für Heute und Blättern: trennt Ansicht und Navigation sauber. Aber ein Menü mehr, und
+  Kalender legt dieselben Befehle in „Darstellung“.
+- ⌘1 bis ⌘5 auch am iPad mit Tastatur: nützlich auch dort. Aber ändert das iPad ohne Auftrag; später gesondert.
+- Leertaste im Betrachter nur über die Knöpfe der Leiste: ein Kürzel je Knopf. Darum ein unsichtbarer zweiter Knopf
+  statt eines Tastendruck-Abfängers (`onKeyPress`), der erst greift, wenn die Ansicht den Fokus hat.
+- Hilfe weiter als Blatt: weniger Aufwand. Aber ein Blatt sperrt das Hauptfenster; Hilfe soll neben der Arbeit offen
+  stehen können.
+- Hover mit Rahmen oder Schatten: deutlicher. Verstößt gegen UI-5.
+- Feste Fenstergröße ohne Mindestgröße: nichts zu bestätigen. Aber ein zu schmales Fenster quetscht Leiste, Liste und
+  Detail ineinander.
+
+**Konsequenzen mit Kosten:**
+- ⌘← und ⌘→ sind in Textfeldern „Zeilenanfang/-ende“. Als Menükürzel der Szene greifen sie womöglich auch dort
+  (Vorbereiten: Thema, Hausaufgaben). Am Gerät prüfen (Q-65); Ausweichen wäre ⌥⌘← und ⌥⌘→.
+- Die Hilfe-Knöpfe in den Leisten öffnen weiter ein Blatt, das Menü ein Fenster: zwei Wege zur selben Hilfe, bis die
+  Leisten umgestellt sind (nicht Teil dieses Beschlusses).
+- Am Gerät bestätigen (UI-2, Q-64).
+
+**Revisit if:** Mac-Bildschirmfotos zeigen eine andere Dichte, Fenstergröße oder Hover-Stärke; oder „Einrichten“ zieht in
+die Einstellungen (⌘,) um, dann entfällt der fünfte Bereich im Menü (UI-23).
+
+---
+
+### UI-28 — Glas und Jetzt-Moment: Die laufende Stunde tritt nach vorn, Glas trägt die Bedienung
+
+- category: erscheinungsbild
+- Constrained by: UI-1, UI-2, UI-7, UI-9, UI-11
+
+**Entscheidung (Andreas, 2026-12-12, „Glas + Bühnen-Moment“):** Die Idee des App-Icons (UI-1: die Stunde tritt nach
+vorn auf die große Fläche) wird in der Oberfläche eingelöst, mit den Mitteln von iPadOS/macOS 26 statt gegen sie. Die
+Einzelwerte sind Startpunkte; bestätigt werden sie an den Bildschirmfotos des nächsten Laufs (Q-66).
+
+- **UI-28.1 Jetzt-Moment.** Der Detailkopf der laufenden Stunde trägt unter dem Titel die Kapsel „Jetzt · noch 23 Min.“
+  (größer als in der Liste), darunter eine 4 pt hohe Fortschrittslinie der Stunde: Spur in der Auswahlfarbe, Füllung in
+  Textfarbe – nie Gelb, weil Gelb auf Elfenbein nur etwa 1,4:1 erreicht. Die Listenkapsel heißt „Jetzt · 23 Min.“. In
+  der Pause zeigt die automatisch gewählte nächste Stunde „beginnt in 8 Min.“. Die Zahl ändert sich im vorhandenen
+  30-s-Takt ohne Animation.
+- **UI-28.2 Typografie mit Gewicht.** Detailtitel halbfett, Listentitel und Materialnamen mittel, Zeiten und Restzeit
+  mittel mit Tabellenziffern. Angaben in der Liste 13 statt 11 pt. Weiterhin kein Grau als Rangmittel.
+- **UI-28.3 Glas trägt, der Grund läuft durch.** Die Stundenliste bekommt keinen eigenen deckenden Grund mehr; das
+  Elfenbein bzw. Braunschwarz läuft unter die schwebende Glasspalte des Systems. Die Auswahlfläche bleibt.
+- **UI-28.4 Smartboard-Leiste schwebt.** Statt eines Bands über die volle Breite ein schwebendes Glas-Bedienelement mit
+  Rand (16 pt seitlich, 12 pt unten), Inhalte laufen darunter durch; die Vorschau mit konzentrischem Radius.
+- **UI-28.5 Luft im Detail.** Rand 24–32 pt, Abschnitte 24 pt, Kacheln 12 pt Abstand, Mindestbreite 240 pt. Die Liste
+  bleibt kompakt (UI-4).
+- **UI-28.6 Kacheln zeigen ihr Material.** Obere Hälfte ein Vorschaubild der ersten Seite oder Folie, darunter Name und
+  Fuß; ohne lokale Datei wie bisher. Der vorhandene Zoom in die Anzeige startet am Bild.
+- **UI-28.7 Eine Sprache für alle Bereiche.** Vorbereiten und Jahresplan übernehmen die Zeilengrammatik der
+  Tagesansicht (UI-6, UI-11) statt `.headline` und Grau; der Jahresplan bekommt eine Spalte „KW“ in Tabellenziffern.
+- **UI-28.8 Eigene Skala für den Mac.** Detailtitel 26, Material 15, Listentitel 13 (mittel), Angaben 11, Zeilen 28–32 pt
+  (macOS kennt kein Dynamic Type).
+- **UI-28.9 Icon in Ebenen, eigenes Symbol für „Heute“.** Das App-Icon als Ebenen-Datei (Petrol-Grund, Stundenblöcke,
+  gelbe Fläche), daraus die dunkle, klare und eingefärbte Variante; ein eigenes Symbol mit dem Icon-Motiv für „Heute“.
+- **UI-28.10 Leere Zustände sagen, wie es weitergeht.** Ferien: „Unterricht wieder ab Montag, 3. November“. Tag ohne
+  Unterricht: „Nächste Stunde: Dienstag, 1. Stunde · 8b Englisch“ als Knopf zu diesem Tag.
+- **UI-28.11 Bewegung mit Richtung.** Tag und Woche vor/zurück schieben in Pfeilrichtung (bei „Bewegung reduzieren“
+  Überblendung); Zahlen der Arbeitszeit mit Zahlenübergang. In der Tagesansicht bleiben Zahlen unanimiert.
+
+**Kontext:** Zwei unabhängige Gutachten (Skills `apple-design` und `frontend-design`, isoliert) kamen zum selben Befund:
+Eigenständig sind Icon und Gelb-Regel, in der Oberfläche kommt beides nur als 11-pt-Kapsel an; die Tagesansicht ist eine
+Systemliste mit gleichen Kacheln, Vorbereiten und Jahresplan sprechen eine andere Sprache. Ein Blick auf die laufende
+Stunde im Stehen fragt „wie lange noch?“ – die App hatte die Antwort, zeigte sie aber nicht. Unter dem Zielsystem 26
+zeichnet SwiftUI die Spalte als schwebendes Glas; der eigene deckende Grund arbeitete dagegen. Entwürfe als
+HTML-Annäherung am 2026-12-12 im Gespräch, keine echten Renderings.
+
+**Verworfen, jeweils mit Vorzug:**
+- „Bühne“ (dunkle Petrol-Spalte, die Jetzt-Stunde als gelber Block, der in die helle Bühne übergeht): die stärkste
+  Wiedererkennung. Verworfen, weil die deckende Spalte gegen das Glas von iPadOS 26 arbeitet und bei Spiegelung auf den
+  Beamer den Blick der Klasse anzieht (Q-19); den Kern (die Stunde tritt nach vorn) trägt UI-28.1.
+- „Stundenzeiger“ (Liste als Zeitachse, Höhe nach Dauer, Jetzt-Linie): am nützlichsten für Doppelstunden. Zurückgestellt,
+  weil es UI-4 und UI-13 am stärksten umbaut; als eigene Runde nach den Bildschirmfotos wieder aufzunehmen.
+- „Tafel“ (dunkelgrün, Kreide): kollidiert mit der Funktion Tafel (FR-12) und kippt ins Verspielte.
+- Designsystem aus `ui-ux-pro-max` (Plus Jakarta Sans, Landing-Page-Muster, Scroll-Animationen): für Webseiten gebaut;
+  bestätigt nur die Petrol-Familie (UI-9).
+
+**Konsequenzen mit Kosten:**
+- Ändert UI-4 (Detail luftiger, Kachelhöhe), UI-5 (Glasspalte statt eigener Fläche, schwebende Smartboard-Leiste), UI-6
+  (Gewicht als zweites Rangmittel; der Grund „Inter Regular“ trug nach UI-7 nicht mehr), UI-12 (Kapsel mit Zahl), UI-13
+  (Zeile „wie es weitergeht“ im leeren Detail), UI-14 (Verbot gilt für animierte Wechsel, nicht für eine still
+  wechselnde Zahl; Tageswechsel mit Richtung). Die alten Wortlaute bleiben stehen.
+- Vorschaubilder brauchen einen Bild-Cache und zeigen bei reiner Spiegelung mehr als ein Name (Q-66, Q-19).
+- Umsetzung erst nach dem Zusammenführen von Sitzplan, OneDrive direkt und Ferien-Import, weil dieselben Dateien
+  berührt werden.
+
+**Revisit if:** Die Bildschirmfotos zeigen, dass die Summe im Unterricht nicht ruhig genug ist, oder Glas über Elfenbein
+trüb wirkt.
+
+**Umsetzung (2026-12-13, Branch `feature/design-glas`, noch ohne CI-Lauf und ohne Bildschirmfotos):**
+- UI-28.1 umgesetzt: Kapsel „Jetzt · noch 23 Min.“ (Detail) bzw. „Jetzt · 23 Min.“ (Liste), Fortschrittslinie 4 pt
+  (Spur Auswahlfarbe, Füllung Textfarbe), „beginnt in 8 Min.“ hinter der Stundenzeile. Der Moment kommt aus dem Kern
+  (`LessonMoment`); „beginnt in“ trägt nur die nächste Stunde und nur innerhalb von 60 Minuten. Zahl ohne Animation.
+- UI-28.2 umgesetzt: Gewicht je Stufe der Skala (Detailtitel halbfett; Listentitel, Material, Aktion, Kapsel mittel),
+  Zeiten mittel mit Tabellenziffern, Listenangaben 13 pt. Gilt auch im Sitzplan und in den Klassenlisten.
+- UI-28.3 umgesetzt: Liste ohne eigenen Grund, Elfenbein läuft unter die Glasspalte; Auswahlfläche bleibt (im Systemton
+  der Systemstil). Detail mit `backgroundExtensionEffect()`, damit der Grund unter die Spalte reicht.
+- UI-28.4 umgesetzt: `GlassEffectContainer` mit Glas in abgerundetem Rechteck (Radius 26), Rand 16/12, Innenabstand 10,
+  Vorschau mit Radius 16 (26 − 10, konzentrisch gerechnet).
+- UI-28.5 umgesetzt: Rand 32/24 pt, Abschnitte 24, Kacheln 12 Abstand und 240 Mindestbreite; am Mac 24/20, 20, 200.
+- UI-28.6 umgesetzt: Vorschaubild über Quick Look nur bei lokal aktueller Datei, im Speicher zwischengehalten; scheitert
+  es, bleibt die Kachel ohne Bild. Der Zoom startet am Bild. Kacheln mit und ohne Bild sind verschieden hoch, das Gitter
+  ist oben bündig.
+- UI-28.7 umgesetzt: Vorbereiten (Wochenzeilen, Stundendetail) und Jahresplan (Spalte „KW“, Wochenzeile kurz „Woche 3 ·
+  …“) in der Grammatik der Tagesansicht, Grau durch Textfarbe ersetzt.
+- UI-28.8 umgesetzt: Mac-Skala Detailtitel 26, Material/Thema 15, Listentitel/Aktion/Kapsel 13, Detailangaben 12,
+  Listenangaben 11; Zeilen 32 pt.
+- UI-28.9 nicht umgesetzt: Die Ebenen-Datei entsteht nur in Icon Composer, das eigene Symbol nur sicher in der App SF
+  Symbols; beides liegt bei Andreas (Q-67). Der Reiter „Heute“ behält sein Systemsymbol.
+- UI-28.10 umgesetzt: Ferien mit „Unterricht wieder ab …“ (in Vorbereiten als Knopf zu dieser Woche), Tag ohne Unterricht
+  mit Knopf „Nächste Stunde: …“ zu diesem Tag (Wochentag innerhalb von sechs Tagen, sonst Datum).
+- UI-28.11 umgesetzt: Tag, Woche und Jahresplan-Woche schieben in Pfeilrichtung (bei „Bewegung reduzieren“
+  Überblendung); Uhr und Kennzahlen der Arbeitszeit mit Zahlenübergang.
+
+### UI-27 — Ferien übernehmen: Blatt aus „Unterrichtsfrei“, Auswahl oben, Vorschau darunter
+- category: 1
+- Constrained by: UI-13, UI-15, FR-7, FR-7.1, ADR-0023
+**Entscheidung:** „Einrichten › Unterrichtsfrei“ bekommt in der Leiste neben „+“ den Knopf **„Ferien übernehmen“**
+(`square.and.arrow.down`). Ist die Liste leer, steht er zusätzlich unter dem Leertext. Er öffnet ein Blatt im Aufbau
+der vorhandenen Blätter (`Form` in `NavigationStack`, „Abbrechen“ links, „Übernehmen“ rechts):
+1. **Auswahl:** „Bundesland“ (Menü mit den 16 Ländern, anfangs „Wählen“), bei Ländern mit Schularten „Schulart“ (Menü,
+   vorgewählt die erste), „Schuljahr“ (Segment: laufendes und nächstes, „2026/27“), Schalter „Gesetzliche Feiertage“
+   (an). Die App merkt sich die Wahl auf dem Gerät.
+2. **Vorschau:** Sobald ein Land gewählt ist, lädt das Blatt („Ferien werden geladen …“) und zeigt dann Abschnitte mit
+   Anzahl: „Kommt dazu“, „Wird ersetzt“, „Schon von Hand eingetragen“ und eingeklappt „Bleibt“. Jede Zeile wie in der
+   Liste: Bezeichnung, darunter das Datum. Fußzeile: „Von Hand eingetragene Zeiträume bleiben unberührt.“
+3. **Fehler und leere Antwort:** im Vorschau-Abschnitt eine Aussage mit Symbol (`wifi.exclamationmark`): „Die Ferien
+   ließen sich nicht laden. Prüfe die Internetverbindung.“ bzw. „Der Ferienkalender antwortet gerade nicht.“, darunter
+   „Erneut versuchen“ und „Du kannst Ferien auch von Hand eintragen.“ Ohne Ferien: „Für dieses Schuljahr gibt es noch
+   keine Ferientermine.“ „Übernehmen“ bleibt in allen drei Fällen gesperrt.
+4. **Namensnennung** als Fußzeile des Formulars: „Ferientermine: OpenHolidays API (openholidaysapi.org),
+   Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr.“
+In der Liste trägt ein übernommener Zeitraum unter dem Datum die Fußnote **„Übernommen“**; sonst bleibt die Liste,
+wie sie ist. Wortlaut nach UI-15, Texte mit Präfix `holidays.`. Nach best practice (Apple HIG: Blatt für eine
+abgeschlossene Aufgabe, Bestätigen rechts, Abbrechen links; Inhalt vor dem Ausführen zeigen) entschieden, von Andreas
+delegiert (2026-12-12); am Gerät bestätigen.
+**Kontext:** Ist-Zustand ist die Liste „Unterrichtsfrei“ mit „+“ und dem Blatt „Zeitraum hinzufügen“
+(`NonTeachingPeriodsView`, Systemmittel, Gestaltung offen). Übernehmen kommt ein- bis zweimal im Jahr vor und
+ersetzt womöglich Einträge; deshalb ein Blatt mit Vorschau statt eines Knopfs, der sofort schreibt.
+- Übernehmen im Schuljahr (Einrichten › Schuljahre) — dort wird ein Schuljahr ohnehin angelegt; aber Ferien gehören zu
+  „Unterrichtsfrei“, und das Schuljahr des Jahresplans ist ein anderer Zeitraum (erster bis letzter Schultag).
+- Übernehmen ohne Vorschau — ein Tipp weniger; aber die Lehrkraft sähe nicht, was ersetzt wird.
+- Eigene Seite statt Blatt — mehr Platz für lange Listen; aber ein seltener Vorgang braucht keinen Platz in der
+  Navigation.
+- Bundesland als Liste mit 16 Zeilen statt Menü — alles auf einen Blick; aber das Blatt würde lang, bevor die Vorschau
+  beginnt.
+- Zwei Knöpfe in der Leiste von „Unterrichtsfrei“ statt einem.
+- Am Mac und am iPad dasselbe Blatt; am Mac öffnet es in fester Größe.
+**Revisit if:** Lehrkräfte suchen das Übernehmen beim Schuljahr oder übersehen „Übernommen“ in der Liste.
+
+### UI-24 — Sitzplan-Editor: Raster links, Bearbeitungsbereich rechts, Tausch mit zwei Tipps
+
+- category: 1
+- Constrained by: FR-22, ADR-0021, UI-11, UI-13, UI-15, UI-16
+
+**Entscheidung:** Der Sitzplan-Editor ist eine eigene Seite unter „Einrichten › Klassen › 8b › Sitzpläne“, im Aufbau von
+UI-16: links das **Raster** des Raums, rechts dauerhaft ein **Bearbeitungsbereich** (System-Inspector, `.inspector`).
+
+- **Raster in Lehrersicht:** Die Tafel steht als schmale Leiste „Tafel“ **unten**, Reihe 1 direkt darüber – so, wie die
+  Lehrkraft vorne steht und in die Klasse schaut. Ein Platz ist eine Kachel (Ecken nach UI-10) mit dem Anzeigenamen in
+  Textgröße; ein freier Platz zeigt „frei“ in sekundärer Farbe. Plätze eines Tischs stehen eng beieinander (2 pt),
+  zwischen Tischen bleibt ein Gang (16 pt), damit „neben“ sichtbar ist.
+- **Zwei Arbeitsweisen** über ein Segment in der Leiste: „Belegung“ (Vorgabe) und „Aufbau“. Im Aufbau schaltet ein Tipp
+  eine Zelle zwischen Platz und keinem Platz, leere Zellen zeigen einen gestrichelten Rahmen, Namen bleiben sichtbar,
+  aber zurückgenommen. „Aufbau übernehmen“ (Menü) kopiert den Aufbau eines anderen Sitzplans der Klasse.
+- **Tauschen mit zwei Tipps:** Der erste Tipp wählt einen Platz (Systemauswahl, UI-5), der zweite tauscht. Wer im
+  Bereich „Ohne Platz“ gewählt ist, setzt sich mit dem nächsten Tipp auf einen Platz; ist er belegt, wird getauscht.
+  Ziehen gibt es im MVP nicht.
+- **Bearbeitungsbereich**, von oben: ist ein Platz gewählt, dessen Kopf („Reihe 2, Platz 3“, Name) mit „Festhalten“
+  (`pin`) bzw. „Nicht mehr festhalten“; darunter „Hinweise“, „Ohne Platz“, „Sitzregeln“ und „Wünsche“. Sitzregeln sind
+  eine Liste mit Schalter je Regel und „Regel hinzufügen“ (Menü: fester Platz, vorne, Einzelplatz, nicht
+  nebeneinander); Wünsche sind zwei Schalter („Junge/Mädchen gemischt“, „Möglichst vorne“ mit Personenwahl).
+- **Erzeugen** ist der Hauptknopf der Leiste (`shuffle`, „Erzeugen“). „Als aktuellen Sitzplan nutzen“ steht daneben;
+  ist der Plan aktuell, steht dort „Aktuell“ mit Haken, nicht tippbar.
+- **Verletzte Regel** (nach einem Tausch): Die betroffenen Plätze tragen ein kleines `exclamationmark.triangle.fill` in
+  Signalfarbe; unter „Hinweise“ steht die Regel in Textfarbe mit Namen („Max M. sitzt neben Tom B.“), UI-11. Der Tausch
+  bleibt.
+- **Unerfüllbarer Auftrag:** Der bisherige Plan bleibt stehen; „Hinweise“ zeigt oben eine ruhige Aussage (UI-13) mit
+  Symbol und Grund in ganzen Sätzen („5 sollen nach vorne, vorne sind 4 Plätze.“), bei verantwortlichen Regeln deren
+  Liste. Unerfüllte Wünsche stehen als Zahl darunter („2 Tische sind nicht gemischt.“). Kein Alert.
+
+Nach Apples Richtlinien entschieden, von Andreas delegiert (2026-12-12); am Gerät bestätigen.
+
+**Kontext:** Es gibt noch keinen Ist-Zustand; Nullpunkt war UI-16 übertragen auf den Sitzplan. Gleicher Moment in allen
+Varianten: 8b mit 8 erfundenen Namen, zwei Reihen mit je zwei Doppeltischen, „Max M. nicht neben Tom B.“ verletzt.
+HIG-Gründe: Ein Inspector zeigt Eigenschaften der Auswahl neben dem Inhalt und wird bei schmaler Breite von selbst
+ein Blatt; Segmente für sich ausschließende Ansichten desselben Inhalts; Ziehen braucht laut HIG eine gleichwertige
+Alternative, und zwei Tipps sind mit VoiceOver, Maus und Stift gleich gut; Fehler und Hinweise nahe am Inhalt statt im
+Alert, der die Arbeit unterbricht. Lehrersicht als Grundstellung, weil der Editor beim Vorbereiten und im Raum vorne
+benutzt wird; die Sicht der Klasse gehört zur Anzeige (UI-24.1).
+
+**Verworfen, jeweils mit Vorzug:**
+- Raster über die volle Breite, Regeln und „Ohne Platz“ in Blättern — größte Kacheln, längere Namen passen; aber das
+  Blatt verdeckt das Raster genau dann, wenn man Regel und Platz zusammen sehen will (wie beim Stundenplan, UI-16).
+- Drei Spalten (Klassenliste, Raster, Regeln) — alles gleichzeitig; aber das Raster wird am iPad quer zu schmal für
+  vier Doppeltische, hochkant unbenutzbar.
+- Tauschen nur durch Ziehen — direkt und anschaulich; aber ohne gleichwertigen Weg für VoiceOver und Mac-Trackpad, und
+  ein versehentliches Ziehen beim Scrollen tauscht still.
+- Ohne Arbeitsweisen: Plätze per Kontextmenü an- und ausschalten — kein Modus; aber den Aufbau zu zeichnen sind dutzende
+  Tipps, die über ein Menü je dreimal so lang dauern.
+- Tafel immer oben (Landkartenblick) — vertraut von Papierplänen; aber links und rechts sind dann aus Sicht der Klasse,
+  und die Lehrkraft vorne muss im Kopf spiegeln.
+
+**Konsequenzen mit Kosten:**
+- Wie UI-16 verliert das Raster die Breite des Bereichs; bei 14 Spalten werden Namen gekürzt (Mitte, UI-15).
+- Ein Modus mehr: Im „Aufbau“ lässt sich nicht tauschen; das Segment steht deshalb immer sichtbar in der Leiste.
+- Zwei Tipps zum Tauschen brauchen einen sichtbaren gewählten Zustand und „Auswahl aufheben“ (erneuter Tipp, Esc am
+  Mac).
+- Festhalten erzeugt eine Sitzregel; sie erscheint sofort unter „Sitzregeln“ und lässt sich dort ausschalten.
+
+**Revisit if:** Am Gerät zeigt sich, dass Lehrkräfte ziehen wollen (dann Ziehen als zusätzlichen Weg), oder dass sie die
+Tafel oben erwarten.
+
+**Umsetzung nach HIG-Prüfung (2026-12-12, `apple-design`, delegiert):** Jeder Platz ist ein echter Knopf (Fokus,
+Tastatur, Full Keyboard Access) und mindestens 44 × 44 pt groß; passt der Raum so nicht, scrollt das Raster, statt die
+Plätze kleiner zu machen. Bei schmaler Breite (iPad, Split View) startet der Editor ohne Bereich. Liefert „Erzeugen“
+keinen Sitzplan, öffnet sich der Bereich mit dem Hinweis, und VoiceOver spricht ihn; weiter kein Alert. Löschen geht
+zusätzlich über das Kontextmenü, „Sitzplan löschen“ fragt nach. Offen für die Prüfung am Gerät: Dynamic Type in den
+Plätzen (Namen bleiben einzeilig und werden kleiner) und der Kontrast belegter Plätze im „Aufbau“.
+
+### UI-24.1 — Sitzplan in der Stunde als Blatt; am Smartboard Sicht der Klasse mit großen Namen
+
+- category: 1
+- Constrained by: FR-22.5, FR-22.6, ADR-0021, UI-12, UI-13, Q-19, Q-37
+
+**Entscheidung:** In der Unterrichtsstunde öffnet die Kapsel „Sitzplan“ (`person.3.sequence`) ein **Blatt** in voller
+Höhe mit dem aktuellen Sitzplan der Klasse. Titel ist der Name des Sitzplans, als Titelmenü mit den übrigen Sitzplänen
+der Klasse. In der Leiste: der Umschalter „Sicht der Klasse“ (`arrow.up.arrow.down`; dreht um 180 Grad, Tafel dann
+oben), „Am Smartboard zeigen“ wie bei Material und Tafel (UI-12) und „Fertig“. Das Raster ist dasselbe wie im Editor
+(UI-24), nur lesend: Anzeigenamen an Plätzen, keine Regeln, kein Geschlecht, keine Hinweise, kein Tippen auf Plätze.
+Ohne Sitzplan zeigt das Blatt eine ruhige Aussage „Für die 8b gibt es noch keinen Sitzplan.“ mit „Sitzplan anlegen“
+(führt zu „Einrichten › Klassen“), UI-13.
+
+Am **Zweitbildschirm** steht der Sitzplan immer in der Sicht der Klasse, Tafel oben, über die ganze Fläche mit Rand.
+Die Namen stehen einzeilig in SF Rounded halbfett, so groß, wie es die Kachel zulässt (Größe aus der Kachelhöhe,
+höchstens bis zur Breite gekürzt; bis zur halben Größe verkleinert, bevor gekürzt wird). Keine Farbe außer den
+Grundtönen der Tafel-Leiste und Kacheln, keine Symbole. „Schließen“ in der Smartboard-Leiste führt zum Klassenbildschirm.
+
+Nach Apples Richtlinien entschieden, von Andreas delegiert (2026-12-12); Lesbarkeit aus der letzten Reihe am Gerät
+bestätigen.
+
+**Kontext:** Der Sitzplan wird in der Stunde kurz nachgesehen („Wer ist das hinten links?“) und dann geschlossen; ein
+Blatt hält dabei den Ort in der Tagesansicht, so wie das Notenschlüssel-Blatt (UI-21). Die Tagesansicht kann für die
+Klasse sichtbar sein (Q-19); deshalb zeigt auch das Blatt nur Namen. Q-37 (Klassenbildschirm auf Distanz) ist offen,
+daher hier nur so viel festgelegt, wie der Sitzplan braucht.
+
+**Verworfen, jeweils mit Vorzug:**
+- Sitzplan als weitere Spalte der Tagesansicht — immer sichtbar; aber für 32 Namen zu schmal, und die Spalte wäre bei
+  Spiegelung dauerhaft für die Klasse zu sehen.
+- Popover an der Kapsel — leichter als ein Blatt; aber zu klein für einen ganzen Raum, am iPad hochkant ohnehin ein Blatt.
+- Eigene Seite in der Navigation — mehr Platz; aber man verlässt die Stunde und muss zurückfinden.
+- Am Zweitbildschirm wahlweise Lehrersicht — eine Einstellung mehr; aber die Klasse liest ihn, und dafür ist nur ihre
+  Sicht richtig.
+
+**Konsequenzen mit Kosten:**
+- Das Blatt verdeckt die Stunde, solange es offen ist; „Fertig“ und Wischen schließen es.
+- Lange Namen werden am Smartboard kleiner als kurze; einheitliche Größe für alle wäre ruhiger, aber bei einem langen
+  Namen für alle zu klein.
+- Solange das Blatt offen ist, bietet die Rückmeldung kein Fensterfoto an (FR-22.7).
+
+**Revisit if:** Q-37 legt eine Schriftgröße für den Klassenbildschirm fest, oder die Namen sind aus der letzten Reihe
+nicht lesbar.
+
+**Umsetzung (2026-12-12, delegiert):** Die ruhige Aussage ohne Sitzplan nennt den Weg „Einrichten › Klassen“ als Text
+statt eines Knopfs „Sitzplan anlegen“: Ein Knopf öffnete aus der Stunde heraus den Editor mit den Sitzregeln, und die
+gehören nicht in eine Ansicht, die die Klasse sehen kann (FR-22.7, Q-19). Die Kapsel erscheint nur, wenn die Klasse im
+Schuljahr der Stunde eine Klassenliste hat. Kein Fensterfoto auch, solange der Sitzplan am Smartboard steht, weil das
+Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -858,6 +1323,23 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
   Farbprüfer nach `dataviz` zu wenig gesättigt, und ein frei gewählter Akzent (FR-16.1) kann einer Tätigkeitsfarbe
   gleichen. Bis zur Antwort: Akzent wie beschlossen, Tätigkeiten immer mit Wort und in fester Reihenfolge; Prüfung
   am Gerät, ggf. eigene feste Farbe für Unterricht.
+- Q-57: Welches Symbol tragen der Leistenknopf „Notenschlüssel-Rechner“ im Jahresplan und der Knopf „Notenschlüssel“ am
+  Leistungsnachweis (UI-21)? Gebaut mit `list.number` (eigene Wahl beim Bau); das HIG-Gutachten `apple-design`
+  (2026-12-12, Befund 12) stellt es in Frage. Bis zur Antwort: `list.number`.
+- Q-64: Stimmen die Zahlen des Mac-Feinschliffs (UI-26) am Gerät? Fenster 1180 × 760 pt anfangs und 900 × 560 pt
+  mindestens (aus dem Code gerechnet), Hover-Tönung 8 %, Blättern links in der Werkzeugleiste, Hilfefenster 560 × 680 pt.
+  Bis zur Antwort: wie beschlossen.
+- Q-65: Greifen ⌘← und ⌘→ (Tag/Woche blättern, UI-26.1) auch, wenn ein Textfeld den Fokus hat, und nehmen dort „Zeilenanfang/
+  -ende“ weg? Am Mac mit Vorbereiten (Thema, Hausaufgaben) prüfen. Bis zur Antwort: wie beschlossen; Ausweichen wäre
+  ⌥⌘← und ⌥⌘→.
+- Q-66: Bleiben Vorschaubilder der Kacheln (UI-28.6) bei reiner Spiegelung auf den Beamer vertretbar, etwa bei einer Klassenarbeit? Hängt an Q-19; bis zur Antwort am Gerät prüfen. Dazu: Werte von UI-28 an den Bildschirmfotos des nächsten Laufs bestätigen.
+- Q-67: Wer legt das App-Icon in Ebenen und das eigene Symbol „Heute“ an (UI-28.9)? Beides ist ohne Mac nicht
+  erzeugbar, deshalb liegt es bei Andreas: (1) In Icon Composer eine `.icon`-Datei aus den Ebenen Petrol-Grund,
+  Stundenblöcke und gelbe Fläche anlegen (Vorlage `design/icon/frontstage-app-icon.svg`, für die getönte Variante
+  `frontstage-app-icon-mono.svg`), die dunkle, klare und eingefärbte Darstellung prüfen und die Datei in Xcode als
+  App-Icon statt `AppIcon.appiconset` eintragen. (2) In der App SF Symbols eine Symbolvorlage exportieren, das
+  Icon-Motiv (Stundenblöcke, vorderer Block hervorgehoben) einzeichnen, als Symbol Image Set in `Assets.xcassets`
+  importieren und am Reiter „Heute“ (`AppSection`) einsetzen. Bis dahin: bisheriges Icon und Systemsymbol.
 
 ## Changes
 
@@ -891,3 +1373,24 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
 - 2026-11-30: UI-19 changed — Konsequenzen ergänzt nach Abschluss- und HIG-Prüfung: Systemakzent in den Widgets, getönter Stil, Kapselhöhe und Anordnung, Kurznamen, kleines Mac-Widget ohne Knöpfe, weggewischte Live-Aktivität bleibt weg
 - 2026-12-01: UI-20 new — Präsentation in der Anzeige: wie ein PDF, Menü „Notizen“, Sprechernotizen als Spalte, ruhiger Stand-Hinweis (FR-6.4 bis FR-6.7; delegiert)
 - 2026-12-12: UI-20 changed — Bestätigung des Übernehmens warnt jedes Mal: Präsentation in PowerPoint zuerst schließen (FR-6.6, RISK-14; Entscheidung von Andreas)
+- 2026-12-12: UI-21 new — Notenschlüssel als Blatt: Eingaben oben, Tabelle darunter, Notenspiegel eingeklappt und nicht gespeichert (FR-21; nach best practice, von Andreas delegiert)
+- 2026-12-12: UI-21 changed — Umsetzung festgehalten nach Abschlussprüfung und HIG-Gutachten: Tabelle mit Punktbereich statt „ab …“, Hinweis „Wird nicht gespeichert.“ als Fußzeile, „Abbrechen“ und gesperrtes Wegwischen bei ungültiger Eingabe, „Schlüssel entfernen“ am Formularende mit Rückfrage, Rechner mit eigenem Titel und „Schließen“
+- 2026-12-12: Q-57 new — Symbol der Knöpfe zum Notenschlüssel (`list.number`) offen
+- 2026-12-12: UI-22 new — Zeitraster: Beginn verschiebt die Stunde mit gleicher Dauer, Ende ändert die Dauer, überlappende Nachbarstunden rücken minimal weiter (FR-1.2; Wunsch von Andreas, Umsetzung delegiert)
+- 2026-12-12: UI-23 new — iPad startet mit der Leiste oben, Seitenleiste aufklappbar; „Einrichten“ unten anheften verworfen (ein in der Seitenleiste ausgeblendeter Tab fehlt auch oben) (Andreas, TestFlight-Rückmeldung)
+- 2026-12-12: UI-26 new — Mac-Feinschliff: Menü „Darstellung“ (⌘1 bis ⌘5, ⌘T, ⌘←/⌘→), Betrachter-Tastatur, Kontextmenüs, Hilfe als Fenster, Fenstergröße, Hover und Tooltips, Werkzeugleiste (nach Apples Richtlinien, von Andreas delegiert)
+- 2026-12-12: Q-64, Q-65 new — Zahlen des Mac-Feinschliffs und ⌘←/⌘→ in Textfeldern am Gerät prüfen
+- 2026-12-12: UI-28 new — Glas und Jetzt-Moment (Andreas wählt „Glas + Bühnen-Moment“ aus zwei Gutachten und drei Entwürfen); UI-4, UI-5, UI-6, UI-12, UI-13, UI-14 changed wie in UI-28 beschrieben; verworfen: „Bühne“, „Stundenzeiger“ (zurückgestellt), „Tafel“
+- 2026-12-12: Q-66 new — Vorschaubilder bei Spiegelung, Werte von UI-28 an Bildschirmfotos bestätigen
+- 2026-12-12: UI-25 new — OneDrive-Auswahl als Blatt mit Ordnern und Suche, Quelle im Menü „Material hinzufügen“ (FR-3.5, ADR-0022; delegiert, Teilplan 22)
+- 2026-12-12: UI-27 new — Ferien übernehmen: Blatt aus „Unterrichtsfrei“ mit Auswahl (Bundesland, Schulart, Schuljahr, Feiertage) und Vorschau, Fehler als Aussage mit „Erneut versuchen“, Namensnennung OpenHolidays/ODbL, „Übernommen“ in der Liste (FR-7.1, ADR-0023; nach best practice, von Andreas delegiert)
+- 2026-12-12: UI-24 new — Sitzplan-Editor: Raster in Lehrersicht links, Inspector rechts, Segment „Belegung/Aufbau“, Tausch mit zwei Tipps, Hinweise statt Alert (FR-22.2 bis FR-22.4; nach Apples Richtlinien, von Andreas delegiert)
+- 2026-12-12: UI-24.1 new — Sitzplan in der Stunde als Blatt mit Umschalter „Sicht der Klasse“; am Smartboard immer Sicht der Klasse mit großen Namen (FR-22.5, FR-22.6; delegiert)
+- 2026-12-12: UI-24.1 changed — Umsetzung: ohne Sitzplan der Weg als Text statt Knopf „Sitzplan anlegen“, damit der Editor mit den Sitzregeln nicht aus der Stunde öffnet (FR-22.7, Q-19); kein Fensterfoto, solange der Sitzplan am Smartboard steht (delegiert)
+- 2026-12-12: UI-24 changed — Umsetzung nach HIG-Prüfung: Plätze als Knöpfe mit mindestens 44 pt, Raster scrollt statt zu schrumpfen, Bereich bei schmaler Breite anfangs zu, Hinweis nach erfolglosem „Erzeugen“ sichtbar und gesprochen, Löschen auch per Kontextmenü, Rückfrage vor „Sitzplan löschen“ (delegiert)
+- 2026-12-13: UI-28 changed — Umsetzung festgehalten (Abschnitt „Umsetzung“); Abweichungen von den Startwerten, jeweils delegiert nach Apples Richtlinien: Mac-Detailangaben 12 statt 11 pt (Abstand zu den Listenangaben bleibt sichtbar); Mac-Kacheln Mindestbreite 200 statt 240 (zwei Spalten im kleineren Mac-Fenster); Leistenradius 26 mit Innenabstand 10, Vorschau 16 von Hand konzentrisch gerechnet statt `ConcentricRectangle` (am Bau nicht belegt prüfbar); „beginnt in“ nur innerhalb von 60 Minuten, sonst stünde morgens eine Stundenzahl in der Kapsel
+- 2026-12-13: UI-28 changed — die Uhr der Arbeitszeit rollt mit dem Zahlenübergang jede Sekunde; Spannung zu UI-14 (ruhige Oberfläche), an den Bildschirmfotos zu prüfen; Ausweichen wäre der Übergang nur für die Kennzahlen
+- 2026-12-13: UI-28 changed — Blättern ohne Beschnitt, weil `.clipped()` Liste und Detail an der sicheren Fläche unter Leisten und Glasspalte abschneidet; die alte Seite schiebt kurz über den Rand
+- 2026-12-13: UI-28 changed — „frei“ im Sitzplan bleibt sekundär (Platzhalter statt Rang, kein Inhalt); Leertext im Stundendetail von Vorbereiten ist jetzt die Aussage „Ohne Material“ der Tagesansicht; Jahresplan zeigt Spalte „KW“ und die Wochenzeile kurz „Woche n · Thema“
+- 2026-12-13: UI-28 changed — UI-28.9 nicht gebaut: kein eigenes SF-Symbol als handgeschriebene Vorlage, weil ein fehlerhaftes Symbol-Set den Bau des Asset-Katalogs bricht und sich ohne Mac nicht prüfen lässt
+- 2026-12-13: Q-67 new — App-Icon in Ebenen (Icon Composer) und eigenes Symbol „Heute“ (SF Symbols) legt Andreas an

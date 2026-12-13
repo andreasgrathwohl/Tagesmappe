@@ -116,6 +116,35 @@ import FrontstageCore
   ) async {
     preparedDays.append(today)
   }
+
+  // MARK: Direkt aus OneDrive (FR-3.5)
+
+  var isMicrosoftSignedIn = false
+  var directOneDrive: (any DirectOneDriveAccessing)?
+  private(set) var signOutCalls = 0
+  private(set) var directRelinks: [(old: MaterialReference, new: MaterialReference)] = []
+
+  func relink(_ old: MaterialReference, to new: MaterialReference) -> RelinkResult {
+    if let override = relinkResultOverride { return override }
+    directRelinks.append((old, new))
+    return .relinked(new)
+  }
+
+  func didSignOutOfMicrosoft() {
+    signOutCalls += 1
+  }
+
+  var isOnline = true
+  var writeConsentMissing = false
+  private(set) var writeAccessRequests = 0
+
+  func directWriteConsentMissing() async -> Bool { writeConsentMissing }
+
+  func requestDirectWriteAccess(anchor: AuthPresentationAnchor) async -> Bool {
+    writeAccessRequests += 1
+    writeConsentMissing = false
+    return true
+  }
 }
 
 /// Zeichnet die Aufrufe der Naht auf; `notesCountResult` steuert das Angebot beim Neu verknüpfen.

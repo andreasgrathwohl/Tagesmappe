@@ -23,6 +23,11 @@ enum CoursePlanFormat {
     "coursePlan.week \(week.number) \(week.isoWeek.week) \(dateRange(week))"
   }
 
+  /// „Woche 8 · 9.–13.11.“ – in der Wochenzeile, deren Kalenderwoche in eigener Spalte steht (UI-28.7).
+  static func weekShortTitle(_ week: TeachingWeek) -> LocalizedStringKey {
+    "coursePlan.week.short \(week.number) \(dateRange(week))"
+  }
+
   static func kindKey(_ kind: AssessmentKind) -> LocalizedStringKey {
     switch kind {
     case .test: "assessment.kind.test"
@@ -47,8 +52,8 @@ enum CoursePlanFormat {
 }
 
 /// Jahresplan (FR-15): links die Pläne je Schuljahr, rechts der gewählte Plan mit seinen Wochen.
-/// Systemstandard (`NavigationSplitView`, `List`); der Aufbau der Wochenzeile ist eine offene
-/// Gestaltungskategorie.
+/// Systemstandard (`NavigationSplitView`, `List`); die Zeilen sprechen die Grammatik der Tagesansicht, die Woche
+/// trägt eine Spalte „KW“ in Tabellenziffern (UI-28.7); die Planspalte ist Glas (UI-28.3).
 struct CoursePlanView: View {
   @Bindable var model: CoursePlanListModel
   let store: any CoursePlanStore
@@ -57,6 +62,8 @@ struct CoursePlanView: View {
 
   @Environment(\.showSetup) private var showSetup
   @State private var showNewPlan = false
+  /// Notenschlüssel-Rechner ohne Leistungsnachweis (FR-21): rechnet nur, speichert nichts.
+  @State private var showGradingCalculator = false
   @State private var comparison: ComparisonRequest?
 
   /// Auslöser für das Sheet „Frühere Jahre“ (`UUID` ist nicht `Identifiable`).
@@ -93,6 +100,9 @@ struct CoursePlanView: View {
           ToolbarItem {
             Button("coursePlan.new", systemImage: "plus") { showNewPlan = true }
           }
+          ToolbarItem {
+            Button("grading.calculator", systemImage: "list.number") { showGradingCalculator = true }
+          }
           ToolbarItem { HelpButton(topic: .coursePlan) }
         }
     } detail: {
@@ -107,11 +117,21 @@ struct CoursePlanView: View {
         )
         .id(planID)
       } else {
-        ContentUnavailableView("coursePlan.select", systemImage: "calendar")
+        // Leerer Zustand mit dem nächsten Schritt (UI-28.10).
+        ContentUnavailableView {
+          Label("coursePlan.select", systemImage: "calendar")
+        } description: {
+          Text("coursePlan.select.description")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .themedBackground(extendsUnderSidebar: true)
       }
     }
     .sheet(item: $comparison) { request in
       CoursePlanComparisonView(planID: request.id, store: store)
+    }
+    .sheet(isPresented: $showGradingCalculator) {
+      GradingKeySheet(key: nil)
     }
     .sheet(isPresented: $showNewPlan) {
       NewCoursePlanSheet(options: model.newPlanOptions()) { subject, grade, startYear in
@@ -126,6 +146,8 @@ struct CoursePlanView: View {
         Section {
           ForEach(group.plans) { plan in
             Text("coursePlan.row \(plan.key.subject.display) \(plan.key.gradeLevel.value)")
+              .scaledFont(.listTitle)
+              .frame(minHeight: DayViewLayout.rowHeight, alignment: .leading)
               .tag(plan.id)
           }
         } header: {
@@ -133,7 +155,8 @@ struct CoursePlanView: View {
         }
       }
     }
-    .themedBackground()
+    // Kein eigener deckender Grund: die Spalte ist Glas des Systems (UI-28.3).
+    .glassColumnBackground()
     .overlay {
       if model.groups.isEmpty {
         ContentUnavailableView {
@@ -174,6 +197,7 @@ private struct CoursePlanDetailView: View {
   let onShowEarlierYears: ((UUID) -> Void)?
 
   @State private var sheet: PlanWeekSheetItem?
+  @Environment(\.themeStyle) private var style
   @State private var copySource: CoursePlanSummary?
   @FocusState private var notesFocused: Bool
 
@@ -213,17 +237,19 @@ private struct CoursePlanDetailView: View {
     List {
       Section {
         VStack(alignment: .leading, spacing: 4) {
+          // Detailtitel halbfett, Angaben kleiner in Textfarbe statt Grau (UI-28.2, UI-28.7).
           Text(
             "coursePlan.title \(key.subject.display) \(key.gradeLevel.value) \(CoursePlanFormat.yearTitle(key.startYear))"
           )
-          .font(.title2.bold())
+          .scaledFont(.detailTitle)
           if !model.followingClasses.isEmpty {
             Text(
               "coursePlan.followedBy \(model.followingClasses.map(\.normalized).joined(separator: ", "))"
             )
-            .foregroundStyle(.secondary)
+            .scaledFont(.detailMeta)
           }
         }
+        .foregroundStyle(style.text)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
       }
@@ -246,7 +272,8 @@ private struct CoursePlanDetailView: View {
         unassigned(layout)
       }
     }
-    .themedBackground()
+    // Detailspalte: Grund läuft unter die Glasspalte (UI-28.3).
+    .themedBackground(extendsUnderSidebar: true)
   }
 
   @ViewBuilder
@@ -271,26 +298,53 @@ private struct CoursePlanDetailView: View {
           .buttonStyle(.plain)
         }
       } header: {
-        Text(title)
+        // Spaltenkopf „KW“ über den Kalenderwochen, daneben der Name des Halbjahrs.
+        HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.rowColumnSpacing) {
+          Text("coursePlan.isoWeek.header")
+            .frame(width: isoWeekWidth, alignment: .trailing)
+            .accessibilityHidden(true)
+          Text(title)
+        }
       }
     }
   }
 
+  /// Breite der Spalte „KW“: zwei Ziffern in Tabellenziffern, wächst mit der Schrift.
+  @ScaledMetric(relativeTo: .footnote) private var isoWeekWidth: CGFloat = 28
+
+  /// Wochenzeile in der Grammatik der Tagesansicht (UI-28.7): links die Kalenderwoche in Tabellenziffern, daneben
+  /// das Thema mittel (ohne Thema „Woche 8 · 9.–13.11.“ als Titel), darunter Woche und Datum klein, dann die
+  /// Leistungsnachweise mit Symbol – alles in Textfarbe, ohne Grau.
   private func weekRow(_ entry: PlanLayoutWeek) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(CoursePlanFormat.weekTitle(entry.week))
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-      if let topic = entry.planWeek?.topic {
-        Text(verbatim: topic)
-      }
-      ForEach(entry.assessments, id: \.id) { assessment in
-        Text(verbatim: CoursePlanFormat.assessmentLine(assessment))
-          .font(.footnote)
+    HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.rowColumnSpacing) {
+      Text(verbatim: String(entry.week.isoWeek.week))
+        .scaledFont(.listMeta, weight: .medium, tabular: true)
+        .frame(width: isoWeekWidth, alignment: .trailing)
+        .accessibilityLabel(Text("coursePlan.isoWeek.accessibility \(entry.week.isoWeek.week)"))
+      VStack(alignment: .leading, spacing: 2) {
+        if let topic = entry.planWeek?.topic {
+          Text(verbatim: topic)
+            .scaledFont(.listTitle)
+          Text(CoursePlanFormat.weekShortTitle(entry.week))
+            .scaledFont(.listMeta, tabular: true)
+        } else {
+          Text(CoursePlanFormat.weekShortTitle(entry.week))
+            .scaledFont(.listTitle, weight: .regular, tabular: true)
+        }
+        ForEach(entry.assessments, id: \.id) { assessment in
+          Label {
+            Text(verbatim: CoursePlanFormat.assessmentLine(assessment))
+          } icon: {
+            Image(systemName: "checkmark.rectangle.stack")
+          }
+          .scaledFont(.listMeta)
+        }
       }
     }
-    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    .foregroundStyle(style.text)
+    .frame(maxWidth: .infinity, minHeight: DayViewLayout.rowHeight, alignment: .leading)
     .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
   }
 
   private func unassigned(_ layout: PlanLayout) -> some View {

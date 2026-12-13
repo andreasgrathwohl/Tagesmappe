@@ -19,6 +19,8 @@ private enum DayNotice: Equatable {
   case carryNotesFailed
   /// Der Ordner der Datei ist auf diesem Gerät nicht freigegeben – „Ordner freigeben“ statt „Neu verknüpfen“.
   case grantMissing
+  /// Direkt aus OneDrive gewähltes Material (FR-3.5) ohne Microsoft-Anmeldung – „Einrichten“ statt „Neu verknüpfen“.
+  case directSignInRequired
   /// Die Datei liegt nicht auf dem Gerät und es gibt kein Netz – Neu verknüpfen hilft hier nicht.
   case notDownloadedOffline
   /// Die Lösung ließ sich nicht entfernen (FR-6.3).
@@ -32,6 +34,7 @@ private enum DayNotice: Equatable {
     case .noNextLesson: "dayView.noNextLesson"
     case .carryNotesFailed: "lesson.relink.carryNotesFailed"
     case .grantMissing: "dayView.grantMissing"
+    case .directSignInRequired: "dayView.directSignInRequired"
     case .notDownloadedOffline: "dayView.notDownloadedOffline"
     case .solutionSaveFailed: "solution.saveFailed"
     }
@@ -88,6 +91,8 @@ struct DayView: View {
 
   @State private var relinkTarget: MaterialRow?
   @State private var isImporting = false
+  /// Neu verknüpfen eines direkt aus OneDrive gewählten Materials: über die OneDrive-Auswahl (FR-3.5).
+  @State private var oneDriveRelinkTarget: MaterialRow?
   @State private var notice: DayNotice?
   @State private var carryOffer: CarryOffer?
   @State private var autoSaveOffer: MaterialReference?
@@ -102,6 +107,8 @@ struct DayView: View {
   @State private var lastAnchor = HandOffAnchor()
   /// Verbindet die Material-Kachel mit dem Betrachter (Zoom-Übergang, UI-14).
   @Namespace private var zoomNamespace
+  /// Richtung des letzten Tageswechsels (UI-28.11).
+  @State private var pagingEdge: Edge = .trailing
 
   var body: some View {
     NavigationSplitView {
@@ -109,12 +116,21 @@ struct DayView: View {
     } detail: {
       detail
     }
-    // Smartboard-Leiste unter beiden Spalten (Teilplan 06).
+    // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
     #if os(iOS)
       .safeAreaInset(edge: .bottom, spacing: 0) { SmartboardBar() }
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: environment.store.revision) { model.reload() }
+    #if os(macOS)
+      // Menü „Darstellung“: Heute ⌘T, Tag zurück ⌘←, Tag vor ⌘→ (UI-26).
+      .focusedSceneValue(
+        \.dayNavigation,
+        TimeNavigation(
+          previousTitle: "dayView.previous", todayTitle: "dayView.today", nextTitle: "dayView.next",
+          previous: { page(.leading) { model.showPreviousDay() } }, today: { showToday() },
+          next: { page(.trailing) { model.showNextDay() } }))
+    #endif
     // Zurück in der App: nach einer Cloud-Übergabe „ohne AutoSpeichern öffnen“ anbieten, Uhrzeit und Tag nachführen.
     .onChange(of: scenePhase) { _, phase in
       if phase == .active {
@@ -146,11 +162,23 @@ struct DayView: View {
         Task { await relink(target, to: url) }
       }
     }
+    // Eigener Knoten für das Blatt (mehrere Präsentationen am selben Knoten stören sich).
+    .background {
+      Color.clear.sheet(item: $oneDriveRelinkTarget) { target in
+        OneDrivePickerSheet(kinds: nil, startPath: DirectOneDrive.folderPath(of: target.item.reference)) {
+          reference in
+          Task { await relink(target, toDirect: reference) }
+        }
+      }
+    }
     .alert(
       Text(notice?.messageKey ?? ""), isPresented: isPresent($notice), presenting: notice
     ) { notice in
       if notice == .outsideGrantedFolders || notice == .grantMissing {
         Button("dayView.grantFolder") { showSetup() }
+      }
+      if notice == .directSignInRequired {
+        Button("dayView.signIn") { showSetup() }
       }
       Button("dayView.ok", role: .cancel) {}
     }
@@ -198,17 +226,60 @@ struct DayView: View {
     return (date ?? .now).formatted(.dateTime.weekday(.wide).day().month(.wide).year())
   }
 
+  /// Blättern steht am Mac links (`.navigation`), wie in Kalender und Mail; am iPad bleibt es rechts (UI-26).
+  private var pagingPlacement: ToolbarItemPlacement {
+    #if os(macOS)
+      .navigation
+    #else
+      .primaryAction
+    #endif
+  }
+
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-    ToolbarItemGroup(placement: .primaryAction) {
-      Button("dayView.previous", systemImage: "chevron.left") { model.showPreviousDay() }
-      Button("dayView.today") { model.showToday() }
-      Button("dayView.next", systemImage: "chevron.right") { model.showNextDay() }
+    ToolbarItemGroup(placement: pagingPlacement) {
+      Button("dayView.previous", systemImage: "chevron.left") { page(.leading) { model.showPreviousDay() } }
+        .help("dayView.previous")
+      Button("dayView.today") { showToday() }
+      Button("dayView.next", systemImage: "chevron.right") { page(.trailing) { model.showNextDay() } }
+        .help("dayView.next")
     }
     ToolbarItem { HelpButton(topic: .dayView).popoverTip(HelpButtonTip()) }
   }
 
+  /// Tageswechsel mit Richtung (UI-28.11): Der neue Tag schiebt sich von der Seite des Pfeils herein, bei
+  /// „Bewegung reduzieren“ blendet er über. Zahlen der Tagesansicht bleiben dabei unanimiert.
+  private func page(_ edge: Edge, _ change: () -> Void) {
+    pagingEdge = edge
+    withAnimation(PagingMotion.animation) { change() }
+  }
+
+  /// „Heute“ schiebt aus der Richtung, in der heute liegt.
+  private func showToday() {
+    let today = environment.today()
+    page(today < model.day ? .leading : .trailing) { model.showToday() }
+  }
+
+  /// Sprung zu einem späteren Tag, z. B. „Nächste Stunde: …“ (UI-28.10).
+  private func show(_ day: CalendarDay) {
+    page(day < model.day ? .leading : .trailing) { model.show(day) }
+  }
+
   /// Die Stunden des Tages (UI-3, UI-4); darunter nur „Material ohne Stunde“, wenn es welches gibt (UI-13).
   private var list: some View {
+    PagingContainer(page: model.day, edge: pagingEdge) {
+      lessonList
+    }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      SourceStatusBar()
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+    }
+    .overlay { compactEmptyState }
+    .navigationTitle(Text(dayTitle))
+    .toolbar { toolbar }
+  }
+
+  private var lessonList: some View {
     List(selection: $model.selection) {
       // Kein Tipp im laufenden Unterricht: er verschöbe die Liste um eine Zeile (UI-14).
       if case .rows = model.content, model.runningLessonKey == nil {
@@ -222,9 +293,11 @@ struct DayView: View {
           case .lesson(let lesson):
             DayListRow(
               row: lesson, line: lesson.listLine(availability: liveAvailability),
-              isRunning: model.runningLessonKey == lesson.lesson.key
+              isRunning: model.runningLessonKey == lesson.lesson.key,
+              remainingMinutes: moment(for: lesson.lesson.key)?.remainingMinutes
             )
             .tag(lesson.lesson.key)
+            .contextMenu { lessonMenu(lesson) }
             .modifier(SelectionRowBackground(isSelected: model.selection == lesson.lesson.key))
             .listRowSeparator(.hidden)
           case .noLesson(let period, let time):
@@ -256,15 +329,25 @@ struct DayView: View {
     #if os(iOS)
       .listRowSpacing(DayViewLayout.rowSpacing)
     #endif
-    .modifier(ThemedSurface(hidesListBackground: true))
-    .safeAreaInset(edge: .top, spacing: 0) {
-      SourceStatusBar()
-        .padding(.horizontal)
-        .padding(.bottom, 8)
+    // Kein eigener deckender Grund: die Spalte ist Glas des Systems (UI-28.3).
+    .glassColumnBackground()
+  }
+
+  /// Kontextmenü einer Stundenzeile: dieselben Aktionen wie die Kapseln im Detail (UI-26). Ein Ausfall aus der
+  /// Stundenplan-Quelle lässt sich nicht aufheben (FR-8) – dann bleibt „Ausfall“ weg.
+  @ViewBuilder private func lessonMenu(_ lesson: LessonRow) -> some View {
+    let key = lesson.lesson.key
+    switch lesson.status {
+    case .cancelled(let origin):
+      if origin == .manual {
+        Button("dayView.uncancel", systemImage: "arrow.uturn.backward") { rowActions.setCancelled(key, false) }
+      }
+    case .regular, .substitute:
+      Button("dayView.cancel", systemImage: "xmark.circle") { rowActions.setCancelled(key, true) }
     }
-    .overlay { compactEmptyState }
-    .navigationTitle(Text(dayTitle))
-    .toolbar { toolbar }
+    if !lesson.materials.isEmpty {
+      Button("dayView.passOn", systemImage: "arrow.right.circle") { rowActions.passOn(key) }
+    }
   }
 
   /// Zustand der Quelle und des Tages zur Renderzeit; `nil`, solange es Zeilen gibt.
@@ -303,6 +386,18 @@ struct DayView: View {
   // MARK: Detailspalte
 
   private var detail: some View {
+    PagingContainer(page: model.day, edge: pagingEdge) {
+      detailContent
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    // Der Grund läuft unter die schwebende Glasspalte (UI-28.3).
+    .extendedThemedBackground()
+    // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
+    // und zwei Präsentationen am selben Knoten stören sich.
+    .boardPresentation($boardTarget)
+  }
+
+  private var detailContent: some View {
     Group {
       if let state = emptyState {
         emptyView(state)
@@ -311,7 +406,7 @@ struct DayView: View {
           row: row, day: model.day, openingIDs: model.openingLinkIDs,
           shownLinkID: secondScreen.shownMaterialLinkID,
           isBoardShown: secondScreen.isBoardShown && secondScreen.boardLessonKey == row.lesson.key,
-          actions: rowActions, zoomNamespace: zoomNamespace
+          actions: rowActions, zoomNamespace: zoomNamespace, moment: moment(for: row.lesson.key)
         )
         .id(row.id)
         .transition(.opacity)
@@ -322,17 +417,27 @@ struct DayView: View {
     // Überblendung beim Stundenwechsel, kurz; sie bleibt auch bei „Bewegung reduzieren“ (UI-14).
     .animation(.smooth(duration: 0.2), value: model.selection)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .modifier(ThemedSurface(hidesListBackground: false))
-    // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
-    // und zwei Präsentationen am selben Knoten stören sich.
-    .boardPresentation($boardTarget)
   }
 
-  /// Ruhige Aussage statt leerer Fläche (UI-13).
+  /// Ruhige Aussage statt leerer Fläche (UI-13); dazu, wie es weitergeht (UI-28.10).
   @ViewBuilder private func emptyView(_ state: DayEmptyState) -> some View {
     switch state {
     case .noLessons:
-      ContentUnavailableView("dayView.noLesson", systemImage: DayStatement.noLesson.symbolName)
+      ContentUnavailableView {
+        Label("dayView.noLesson", systemImage: DayStatement.noLesson.symbolName)
+      } actions: {
+        // „Nächste Stunde: Dienstag, 1. Stunde · 8b Englisch“ als Knopf zu diesem Tag (UI-28.10).
+        if let next = model.nextLessonAfterDay {
+          Button {
+            show(next.key.date)
+          } label: {
+            Text(
+              "dayView.empty.nextLesson \(Self.nextLessonDay(next.key.date, from: model.day)) \(next.period) \(next.key.schoolClass.normalized) \(next.key.subject.display)"
+            )
+          }
+          .buttonStyle(CapsuleActionButtonStyle())
+        }
+      }
     case .loadFailed:
       ContentUnavailableView {
         Label("dayView.loadFailed", systemImage: "exclamationmark.triangle")
@@ -348,7 +453,14 @@ struct DayView: View {
         Button("dayView.empty.noTimetable.action") { showSetup() }
       }
     case .nonTeachingDay(let title):
-      ContentUnavailableView(title, systemImage: "sun.max")
+      ContentUnavailableView {
+        Label(title, systemImage: "sun.max")
+      } description: {
+        // „Unterricht wieder ab Montag, 3. November“ (UI-28.10).
+        if let next = model.nextLessonAfterDay {
+          Text("dayView.empty.resumes \(PreparationFormat.longDate(next.key.date))")
+        }
+      }
     case .sourceFailed(let error):
       ContentUnavailableView {
         Label("dayView.empty.sourceFailed", systemImage: "calendar.badge.exclamationmark")
@@ -364,6 +476,22 @@ struct DayView: View {
     case .selectLesson:
       ContentUnavailableView("dayView.selectLesson", systemImage: "hand.tap")
     }
+  }
+
+  /// Tag der nächsten Stunde: innerhalb einer Woche nur der Wochentag („Dienstag“), sonst mit Datum
+  /// („Dienstag, 15. September“), damit nach langen Pausen kein Wochentag mehrdeutig ist.
+  private static func nextLessonDay(_ day: CalendarDay, from shown: CalendarDay) -> String {
+    let date = PreparationFormat.date(day)
+    if day.dayNumber - shown.dayNumber <= 6 {
+      return date.formatted(.dateTime.weekday(.wide))
+    }
+    return PreparationFormat.longDate(day)
+  }
+
+  /// Jetzt-Moment der Stunde (UI-28.1), sonst `nil`.
+  private func moment(for key: LessonKey) -> LessonMoment? {
+    guard let current = model.currentMoment, current.key == key else { return nil }
+    return current.moment
   }
 
   // MARK: Material
@@ -418,6 +546,10 @@ struct DayView: View {
   }
 
   private func beginRelink(_ row: MaterialRow) {
+    if row.item.reference.isDirectOneDrive {
+      oneDriveRelinkTarget = row
+      return
+    }
     relinkTarget = row
     isImporting = true
   }
@@ -480,7 +612,7 @@ struct DayView: View {
   private func offer(for reason: UnavailableReason, row: MaterialRow?) {
     switch reason {
     case .grantMissing:
-      notice = .grantMissing
+      notice = row?.item.reference.isDirectOneDrive == true ? .directSignInRequired : .grantMissing
     case .notDownloadedOffline:
       notice = .notDownloadedOffline
     case .fileMissing, .downloadFailed:
@@ -511,9 +643,32 @@ struct DayView: View {
       }
       return
     }
+    await offerCarry(from: row.item.reference, to: new)
+  }
+
+  /// Neu verknüpfen auf einen in der OneDrive-Auswahl gewählten Verweis (FR-3.5).
+  private func relink(_ row: MaterialRow, toDirect reference: MaterialReference) async {
+    let new: MaterialReference
+    do throws(AssignError) {
+      new = try model.actions.relink(row.item, to: reference)
+    } catch {
+      notice = .relinkSaveFailed
+      return
+    }
+    await offerCarry(from: row.item.reference, to: new)
+  }
+
+  /// Notizen mitnehmen anbieten (ADR-0011). Zwischen einer Ordnerfreigabe und direkt gewähltem Material wandern sie
+  /// nicht (Plan Teilplan 22); dann sagt ein Hinweis, dass sie am alten Ort bleiben.
+  private func offerCarry(from old: MaterialReference, to new: MaterialReference) async {
     model.reload()
-    let count = await model.actions.notesToCarry(from: row.item.reference)
-    if count > 0 { carryOffer = CarryOffer(old: row.item.reference, new: new, count: count) }
+    let count = await model.actions.notesToCarry(from: old)
+    guard count > 0 else { return }
+    if old.isDirectOneDrive == new.isDirectOneDrive {
+      carryOffer = CarryOffer(old: old, new: new, count: count)
+    } else {
+      notice = .carryNotesFailed
+    }
   }
 
   private func carryNotes(_ offer: CarryOffer) async {
@@ -572,38 +727,21 @@ struct AssignLessonSheet: View {
   }
 }
 
-/// Hintergrund der Spalten in der gewählten Farbwelt (UI-8, UI-10). Beim Grundton „System“ bleibt alles beim
-/// Systemstandard (Entscheidung 14).
-private struct ThemedSurface: ViewModifier {
-  let hidesListBackground: Bool
-  @Environment(\.themeStyle) private var style
-
-  func body(content: Content) -> some View {
-    if style.usesSystemNeutrals {
-      content
-    } else if hidesListBackground {
-      content.scrollContentBackground(.hidden).background(style.background)
-    } else {
-      content.background(style.background)
-    }
-  }
-}
-
-/// Zeilenfläche der Liste: gewählt mit gerundeter Auswahlfläche, sonst Grundfarbe; beim Grundton „System“
-/// nichts davon.
+/// Zeilenfläche der Liste: gewählt mit gerundeter Auswahlfläche, sonst durchsichtig, damit das Glas der Spalte
+/// durchscheint (UI-28.3). Beim Grundton „System“ zeichnet die gewählte Zeile die Systemauswahl.
 private struct SelectionRowBackground: ViewModifier {
   let isSelected: Bool
   @Environment(\.themeStyle) private var style
 
   func body(content: Content) -> some View {
-    if style.usesSystemNeutrals {
+    if !isSelected {
+      content.listRowBackground(Color.clear)
+    } else if style.usesSystemNeutrals {
       content
-    } else if isSelected {
+    } else {
       content.listRowBackground(
         RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous)
           .fill(style.selection))
-    } else {
-      content.listRowBackground(style.background)
     }
   }
 }

@@ -21,6 +21,9 @@ struct PreparationDay: Identifiable, Hashable {
   private(set) var days: [PreparationDay] = []
   /// Leistungsnachweise der Woche aus den Jahresplänen (FR-15.6).
   private(set) var weekAssessments: [PlannedAssessment] = []
+  /// Hat die Woche keine einzige Stunde (Ferien, leerer Plan): die erste Stunde danach, für „Unterricht wieder ab …“
+  /// (UI-28.10); sonst `nil`.
+  private(set) var nextLessonAfterWeek: Lesson?
   /// Die gerade zum Bearbeiten gewählte Stunde (Stundenangaben, Zuordnungen).
   var selection: LessonKey?
   let actions: LessonActions
@@ -49,6 +52,15 @@ struct PreparationDay: Identifiable, Hashable {
     reload()
   }
 
+  /// Montag der heutigen Woche – Richtung für „Diese Woche“ (UI-28.11).
+  var weekStartForToday: CalendarDay { environment.today().mondayOfWeek }
+
+  /// Springt in die Woche, die `day` enthält (UI-28.10).
+  func showWeek(containing day: CalendarDay) {
+    weekStart = day.mondayOfWeek
+    reload()
+  }
+
   /// Baut die Tage der Woche neu. Samstag und Sonntag erscheinen nur, wenn sie Stunden oder
   /// Zuordnungen ohne Stunde tragen; ein bloßer Ferieneintrag am Wochenende genügt nicht.
   func reload() {
@@ -67,6 +79,21 @@ struct PreparationDay: Identifiable, Hashable {
     }
     days = result
     weekAssessments = (try? environment.store.plannedAssessments(inWeekOf: weekStart)) ?? []
+    nextLessonAfterWeek = nextLessonIfWeekIsEmpty(result)
+  }
+
+  /// Nur wenn kein Tag der Woche Zeilen hat; gesucht wird ab dem Sonntag der Woche. Ein Lesefehler ergibt `nil`.
+  private func nextLessonIfWeekIsEmpty(_ days: [PreparationDay]) -> Lesson? {
+    let hasLessons = days.contains { day in
+      if case .rows = day.content { return true }
+      return false
+    }
+    guard !hasLessons, let timetable = try? environment.store.timetable(), !timetable.entries.isEmpty,
+      let periods = try? environment.store.nonTeachingPeriods(),
+      let changes = try? environment.store.scheduleChanges()
+    else { return nil }
+    return TimetableCalculator.firstLesson(
+      after: weekStart.adding(days: 6), timetable: timetable, nonTeachingPeriods: periods, changes: changes)
   }
 
   /// Unterrichtsstunden der nächsten `days` Tage ab heute (ohne Ausfälle) – Ziele für „Material ohne

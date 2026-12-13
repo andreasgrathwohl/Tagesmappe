@@ -1,0 +1,100 @@
+# CloudKit-Schema der App in die Entwicklungsumgebung des iCloud-Containers bringen – ohne eigenen Mac.
+# Danach in der CloudKit Console „Deploy Schema Changes“ nach Production (von Hand, nicht umkehrbar).
+# Ablauf und Einrichtung: docs/release/README.md, Abschnitt 7.
+#
+# Nur von Hand (workflow_dispatch). Kein App-Bau: der Lauf braucht etwa zwei Minuten macOS-Zeit.
+# Standard ist ein Probelauf: bestehendes Schema lesen, mit dem Modell zusammenführen, von CloudKit prüfen lassen,
+# nichts schreiben. Erst mit „hochladen“ = true wird in die Entwicklungsumgebung importiert.
+#
+# Das Repository ist öffentlich. Der Management-Token kommt aus dem Environment `cloudkit-schema`, wird maskiert und
+# nur über die Umgebungsvariable CLOUDKIT_MANAGEMENT_TOKEN an cktool gegeben (nie als Kommandozeilenargument).
+# Er erlaubt nur Schema-Verwaltung, keinen Zugriff auf Daten. Die Schemadateien im Artefakt enthalten nur Typ- und
+# Feldnamen, die ohnehin im Quelltext stehen.
+#
+# Variablen (vars.*): FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID. Secret im Environment `cloudkit-schema`:
+# CLOUDKIT_MANAGEMENT_TOKEN.
+name: CloudKit-Schema
+on:
+  workflow_dispatch:
+    inputs:
+      hochladen:
+        description: "In die Entwicklungsumgebung hochladen (sonst nur Probelauf)"
+        type: boolean
+        default: false
+concurrency: { group: cloudkit-schema, cancel-in-progress: false }
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: xcode-27
+    timeout-minutes: 10
+    environment: cloudkit-schema
+    env:
+      TEAM_ID: ${{ vars.FRONTSTAGE_TEAM_ID }}
+      CONTAINER_ID: ${{ vars.CLOUDKIT_CONTAINER_ID }}
+    steps:
+      - name: Werte prüfen
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+        run: |
+          if [ -n "$CLOUDKIT_MANAGEMENT_TOKEN" ]; then echo "::add-mask::$CLOUDKIT_MANAGEMENT_TOKEN"; fi
+          missing=0
+          [ -n "$CLOUDKIT_MANAGEMENT_TOKEN" ] || { echo "::error::Secret CLOUDKIT_MANAGEMENT_TOKEN fehlt im Environment cloudkit-schema."; missing=1; }
+          [ -n "$TEAM_ID" ] || { echo "::error::Variable FRONTSTAGE_TEAM_ID fehlt."; missing=1; }
+          case "$CONTAINER_ID" in iCloud.*) ;; *) echo "::error::Variable CLOUDKIT_CONTAINER_ID fehlt oder beginnt nicht mit iCloud."; missing=1;; esac
+          exit $missing
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Generator testen
+        run: python3 -m unittest scripts/test_cloudkit_schema.py
+
+      - name: Bestehendes Schema lesen
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+        run: |
+          mkdir -p build/cloudkit
+          xcrun cktool export-schema --team-id "$TEAM_ID" --container-id "$CONTAINER_ID" \
+            --environment development --output-file build/cloudkit/development-vorher.ckdb
+          # Nur zur Information: was die Produktion schon kennt.
+          xcrun cktool export-schema --team-id "$TEAM_ID" --container-id "$CONTAINER_ID" \
+            --environment production --output-file build/cloudkit/production-vorher.ckdb \
+            || echo "::warning::Produktionsschema nicht lesbar; der Probelauf geht trotzdem weiter."
+
+      - name: Mit dem Modell zusammenführen
+        run: |
+          python3 scripts/cloudkit_schema.py merge --current build/cloudkit/development-vorher.ckdb \
+            --output build/cloudkit/frontstage.ckdb --report build/cloudkit/bericht.md
+          cat build/cloudkit/bericht.md >> "$GITHUB_STEP_SUMMARY"
+          echo "::group::Zusammengeführtes Schema"; cat build/cloudkit/frontstage.ckdb; echo "::endgroup::"
+
+      - name: Von CloudKit prüfen lassen
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+        run: |
+          xcrun cktool validate-schema --team-id "$TEAM_ID" --container-id "$CONTAINER_ID" \
+            --environment development --file build/cloudkit/frontstage.ckdb
+
+      - name: In die Entwicklungsumgebung hochladen
+        if: ${{ inputs.hochladen }}
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+        run: |
+          xcrun cktool import-schema --team-id "$TEAM_ID" --container-id "$CONTAINER_ID" \
+            --environment development --validate --file build/cloudkit/frontstage.ckdb
+          xcrun cktool export-schema --team-id "$TEAM_ID" --container-id "$CONTAINER_ID" \
+            --environment development --output-file build/cloudkit/development-nachher.ckdb
+          {
+            echo ""
+            echo "Hochgeladen in die Entwicklungsumgebung. Nächster Schritt von Hand: CloudKit Console →"
+            echo "Container → *Deploy Schema Changes…* → Production (nicht umkehrbar, siehe docs/release/README.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Schemadateien sichern
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: cloudkit-schema
+          path: build/cloudkit/
+          retention-days: 7
+          if-no-files-found: ignore

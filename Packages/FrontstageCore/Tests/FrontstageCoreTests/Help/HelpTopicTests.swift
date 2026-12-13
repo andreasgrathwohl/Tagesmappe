@@ -3,10 +3,14 @@ import Testing
 
 @Suite("Help Topics")
 struct HelpTopicTests {
-  @Test("22 Themen, Rohwerte englisch (FR-17)")
-  func allTopics() {
-    #expect(HelpTopic.allCases.count == 22)
-    #expect(HelpTopic.dataLocation.rawValue == "dataLocation")
+  @Test("Jedes Thema steht höchstens einmal in einer Gruppe; nur das abgeschaltete fehlt (FR-17, ADR-0016)")
+  func topicsAreUniqueAndOnlyDisabledOnesHidden() {
+    #expect(Set(HelpTopic.allCases).count == HelpTopic.allCases.count)
+    let grouped = HelpGroup.allCases.flatMap(\.topics)
+    #expect(Set(grouped).count == grouped.count)
+    // Echte Teilmenge: Grund ist allein die abgeschaltete Schulmanager-Quelle.
+    let hidden = Set(HelpTopic.allCases).subtracting(HelpTopic.availableCases)
+    #expect(hidden == [.schulmanager])
   }
 
   @Test("Jedes angezeigte Thema in genau einer Gruppe, Gruppen decken alle angezeigten ab (FR-17)")
@@ -21,7 +25,6 @@ struct HelpTopicTests {
     #expect(!HelpTopic.availableCases.contains(.schulmanager))
     #expect(!HelpGroup.setup.topics.contains(.schulmanager))
     #expect(HelpTopic.timetable.related == [.bellSchedule, .nonTeachingDays])
-    #expect(HelpTopic.availableCases.count == 21)
   }
 
   @Test("Gruppen folgen der festgelegten Zuordnung (FR-17)")
@@ -29,7 +32,9 @@ struct HelpTopicTests {
     #expect(HelpGroup.start.topics == [.gettingStarted])
     #expect(HelpGroup.teaching.topics == [.dayView, .openingMaterial, .penNotes])
     #expect(HelpGroup.about.topics == [.purchase, .privacy, .feedback])
-    #expect(HelpGroup.setup.topics.count == 8)
+    #expect(HelpGroup.planning.topics == [.preparation, .coursePlan, .gradingKey, .seatingPlan, .workTime])
+    #expect(HelpTopic.gradingKey.related == [.coursePlan])
+    #expect(HelpTopic.seatingPlan.related == [.privacy, .classScreen])
   }
 
   @Test("Verwandte Themen: 1–3, nie das Thema selbst, ohne Doppelte (FR-17.1)")

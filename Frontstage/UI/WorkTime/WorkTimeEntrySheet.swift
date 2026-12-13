@@ -191,6 +191,7 @@ struct WorkTimeEntrySheet: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
         }
+        .help("workTime.entry.suggestions")
       }
     }
   }

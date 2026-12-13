@@ -22,11 +22,13 @@ private struct NonTeachingPeriodsHost: View {
 
 /// „Einrichten › Unterrichtsfrei“ (FR-7): Zeiträume, je Zeitraum das Material ohne Stunde mit
 /// „Zuordnen …“. Systemstandard (`List`, `DisclosureGroup`, `DatePicker`); Gestaltung ist offen.
+/// „Ferien übernehmen“ (FR-7.1) öffnet `HolidayImportSheet`; übernommene Zeiträume tragen „Übernommen“ (UI-27).
 struct NonTeachingPeriodsView: View {
   let model: NonTeachingPeriodsViewModel
   @Environment(AppEnvironment.self) private var environment
 
   @State private var isAdding = false
+  @State private var isImporting = false
   @State private var assignTarget: AssignTarget?
   @State private var error: NonTeachingPeriodError?
 
@@ -41,6 +43,9 @@ struct NonTeachingPeriodsView: View {
     List {
       if model.periods.isEmpty {
         Text("setup.nonTeaching.empty").foregroundStyle(.secondary)
+        // UI-13: Der leere Zustand sagt, was zu tun ist.
+        Button("holidays.open", systemImage: "square.and.arrow.down") { isImporting = true }
+          .frame(minHeight: 44)
       }
       ForEach(model.periods, id: \.self) { period in
         periodRow(period)
@@ -52,10 +57,16 @@ struct NonTeachingPeriodsView: View {
       ToolbarItem(placement: .primaryAction) {
         Button("setup.nonTeaching.add", systemImage: "plus") { isAdding = true }
       }
+      ToolbarItem(placement: .secondaryAction) {
+        Button("holidays.open", systemImage: "square.and.arrow.down") { isImporting = true }
+      }
       ToolbarItem { HelpButton(topic: .nonTeachingDays) }
     }
     .sheet(isPresented: $isAdding) {
       AddPeriodSheet(model: model)
+    }
+    .sheet(isPresented: $isImporting) {
+      HolidayImportSheet(environment: environment) { model.reload() }
     }
     .sheet(item: $assignTarget) { target in
       AssignLessonSheet(
@@ -99,6 +110,9 @@ struct NonTeachingPeriodsView: View {
       VStack(alignment: .leading) {
         Text(verbatim: period.title)
         Text(verbatim: Self.rangeText(period)).font(.footnote).foregroundStyle(.secondary)
+        if period.origin == .imported {
+          Text("holidays.importedBadge").font(.footnote).foregroundStyle(.secondary)
+        }
         if !orphans.isEmpty {
           Text("setup.nonTeaching.materialCount \(orphans.count)").font(.footnote)
         }
@@ -116,7 +130,9 @@ struct NonTeachingPeriodsView: View {
     Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day)) ?? .now
   }
 
-  private static func rangeText(_ period: NonTeachingPeriod) -> String {
+  /// „12.10.2026 – 24.10.2026“ im Format des Geräts, ein einzelner Tag ohne Bindestrich (auch in der Vorschau
+  /// von „Ferien übernehmen“).
+  static func rangeText(_ period: NonTeachingPeriod) -> String {
     let style = Date.FormatStyle(date: .abbreviated, time: .omitted)
     let from = date(period.from).formatted(style)
     guard period.from != period.to else { return from }

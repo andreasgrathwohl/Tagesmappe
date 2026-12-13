@@ -16,11 +16,24 @@ struct LessonDetailView: View {
   // Liegt außerhalb des datengebundenen Teilbaums (`RootView`) und kennt daher immer den aktuellen Store.
   @Environment(DataLocationController.self) private var dataLocation
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.themeStyle) private var style
 
   // Swift-Hinweis: `@State` an einer `@Observable`-Klasse hält die Instanz über Neuzeichnen hinweg;
   // `$editor.topic` liefert dann eine Bindung auf ihr Feld.
   @State private var editor: LessonInfoEditor
   @State private var isImporting = false
+  /// OneDrive-Auswahl (FR-3.5, UI-25).
+  @State private var isPickingOneDrive = false
+  #if os(iOS)
+    /// Eigener Bearbeitungszustand der Liste (nur Material ordnen). Swift-Hinweis: `EditButton` schaltet den
+    /// Zustand, den der umgebende Navigationsbereich bereitstellt; im Detail der geteilten Ansicht erreichte das
+    /// die Liste nicht, der Knopf wirkte am iPad tot (TestFlight 0.1.0 (11)). `EditMode` gibt es nur unter iOS.
+    @State private var materialEditMode: EditMode = .inactive
+  #endif
+  #if os(macOS)
+    /// Gewähltes Material der Liste, Ziel von ⌫ (UI-26).
+    @State private var selectedMaterial: UUID?
+  #endif
   @State private var showCopyPicker = false
   @State private var notice: PreparationNotice?
   /// Ablauf „Lösung hinzufügen“ (FR-6.3).
@@ -84,6 +97,20 @@ struct LessonDetailView: View {
         notice = .copied(count)
       }
     }
+    // Eigener Knoten für das zweite Blatt (zwei Präsentationen am selben Knoten stören sich).
+    .background {
+      Color.clear.sheet(isPresented: $isPickingOneDrive) {
+        OneDrivePickerSheet(kinds: nil) { reference in
+          Task {
+            do throws(AssignError) {
+              try await actions.assign(references: [reference], to: key)
+            } catch {
+              notice = PreparationNotice(error)
+            }
+          }
+        }
+      }
+    }
     // Speichern beim Verlassen der Stunde und beim Verlassen der App (nur bei echter Änderung und
     // nur, solange die Stunde noch existiert).
     .onDisappear { saveIfPresent() }
@@ -115,18 +142,54 @@ struct LessonDetailView: View {
 
   private func content(_ row: LessonRow) -> some View {
     let items = materials
-    return List {
+    return materialList {
       infoSection
       materialSection(items)
       actionSection(row, hasMaterial: !items.isEmpty)
     }
-    .themedBackground()
+    #if os(macOS)
+      // Swift-Hinweis: Nur am Mac verfügbar: reagiert auf ⌫/⌦ und „Bearbeiten › Löschen“, solange die Liste den
+      // Fokus hat; entfernt das gewählte Material (UI-26).
+      .onDeleteCommand {
+        if let id = selectedMaterial, items.contains(where: { $0.id == id }) {
+          actions.remove(linkID: id)
+          selectedMaterial = nil
+        }
+      }
+    #endif
+    // Detailspalte: Grund läuft unter die Glasspalte (UI-28.3).
+    .themedBackground(extendsUnderSidebar: true)
     .navigationTitle(
       Text(verbatim: "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)")
     )
     #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar { EditButton() }
+      .environment(\.editMode, $materialEditMode)
+      // Die Felder sind immer bearbeitbar, Löschen geht über Wischen und das Menü je Zeile. Der Knopf dient nur
+      // dem Umordnen und erscheint deshalb erst ab zwei Materialien.
+      .toolbar {
+        if items.count > 1 {
+          Button {
+            withAnimation { materialEditMode = materialEditMode.isEditing ? .inactive : .active }
+          } label: {
+            if materialEditMode.isEditing { Text("lesson.material.reorderDone") } else {
+              Text("lesson.material.reorder")
+            }
+          }
+        }
+      }
+      .onChange(of: items.count > 1) { _, canReorder in
+        if !canReorder { materialEditMode = .inactive }
+      }
+    #endif
+  }
+
+  /// Am Mac mit Auswahl, damit ⌫ ein Material entfernen kann; am iPad bleibt die Liste ohne Auswahl wie bisher.
+  @ViewBuilder private func materialList<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    #if os(macOS)
+      List(selection: $selectedMaterial) { content() }
+    #else
+      List { content() }
     #endif
   }
 
@@ -141,8 +204,10 @@ struct LessonDetailView: View {
       // Vorschlag aus dem Jahresplan (FR-15.5): wird nie automatisch übernommen.
       if let planned = lessonRow?.planHint?.plannedTopic, planned != editor.topic {
         HStack {
+          // Kein Grau als Rangmittel (UI-28.7): Vorschlag in Textfarbe, die Größe stuft ihn ab.
           Text("planHint.suggestion \(planned)")
-            .foregroundStyle(.secondary)
+            .scaledFont(.detailMeta)
+            .foregroundStyle(style.text)
           Spacer(minLength: 8)
           Button("planHint.useTopic") {
             editor.topic = planned
@@ -157,20 +222,26 @@ struct LessonDetailView: View {
   private func materialSection(_ items: [MaterialLinkItem]) -> some View {
     Section("lesson.material") {
       if items.isEmpty {
-        Text("lesson.noMaterial").foregroundStyle(.secondary)
+        // Aussage „Ohne Material“ wie in der Tagesansicht (UI-11, UI-28.7).
+        StatementView(.lessonWithoutMaterial, scale: .detailMeta)
       }
       ForEach(items) { item in
+        // Zeilengrammatik der Tagesansicht (UI-28.7): Materialname mittel im Akzent wie auf der Kachel; Aussagen mit
+        // Signalfarbe nur im Symbol (UI-11).
         HStack {
           Text(verbatim: item.reference.displayName)
+            .scaledFont(.listTitle)
+            .foregroundStyle(style.accent)
             .lineLimit(1)
             .truncationMode(.middle)
           if environment.storage.availability[item.reference.locationKey].isUnavailable {
             Image(systemName: DayStatement.materialUnavailable.symbolName)
+              .foregroundStyle(style.unavailableSymbol)
               .accessibilityLabel(Text(LocalizedStringKey(DayStatement.materialUnavailable.labelKey)))
           }
           if item.solution != nil {
             Image(systemName: "checkmark.seal")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(style.text)
               .accessibilityLabel(Text("solution.withSolution"))
           }
           Spacer(minLength: 8)
@@ -197,8 +268,12 @@ struct LessonDetailView: View {
             Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
           }
           .accessibilityLabel(Text("lesson.moreActions"))
+          .help("lesson.moreActions")
         }
         .frame(minHeight: 44)
+        #if os(macOS)
+          .tag(item.id)
+        #endif
       }
       .onMove { offsets, destination in
         actions.reorder(key, fromOffsets: offsets, toOffset: destination)
@@ -208,8 +283,19 @@ struct LessonDetailView: View {
           actions.remove(linkID: items[index].id)
         }
       }
-      Button("preparation.addMaterial", systemImage: "plus") { isImporting = true }
+      // Angemeldet: Quelle wählen (UI-25) – „Aus OneDrive“ ohne Ordnerfreigabe (FR-3.5) oder die Dateiauswahl.
+      if environment.storage.isMicrosoftSignedIn, environment.storage.directOneDrive != nil {
+        Menu {
+          Button("oneDrivePicker.fromOneDrive", systemImage: "cloud") { isPickingOneDrive = true }
+          Button("oneDrivePicker.fromFiles", systemImage: "folder") { isImporting = true }
+        } label: {
+          Label("preparation.addMaterial", systemImage: "plus")
+        }
         .frame(minHeight: 44)
+      } else {
+        Button("preparation.addMaterial", systemImage: "plus") { isImporting = true }
+          .frame(minHeight: 44)
+      }
     }
   }
 
@@ -229,6 +315,8 @@ struct LessonDetailView: View {
       // Tafelbilder der Stunde ansehen und als PDF sichern; der Export sitzt in `BoardScreen` (Aufgabe 10).
       Button("board.title", systemImage: "pencil.and.scribble") { boardTarget = BoardTarget(key: key, mirror: false) }
         .frame(minHeight: 44)
+      // Nur mit Klassenliste (FR-22.5).
+      SeatingPlanButton(schoolClass: key.schoolClass, day: key.date, capsule: false)
     }
   }
 

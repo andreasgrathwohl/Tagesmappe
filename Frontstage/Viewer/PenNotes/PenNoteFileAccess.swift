@@ -37,12 +37,19 @@ protocol PenNoteFileAccessing: Sendable {
 /// am Hauptakteur hängt. Die Protokoll-Methoden sind `async` und springen dafür bei Bedarf auf den Hauptakteur.
 @MainActor final class StoragePenNoteFiles: PenNoteFileAccessing {
   private let storage: StorageService
+  /// Notizen neben direkt gewähltem OneDrive-Material (ADR-0022): über Graph statt über eine Ordnerfreigabe.
+  private let graph: GraphPenNoteFiles?
 
-  init(storage: StorageService) {
+  init(storage: StorageService, graph: GraphPenNoteFiles? = nil) {
     self.storage = storage
+    self.graph = graph
   }
 
   func read(_ reference: MaterialReference, key: LessonKey) async -> PenNoteFileRead {
+    if reference.isDirectOneDrive {
+      guard let graph else { return PenNoteFileRead.none }
+      return await graph.read(reference, key: key)
+    }
     do {
       return try await storage.withDocumentLocation(for: reference) { url in
         PenNoteFileStore().read(documentURL: url, key: key)
@@ -59,6 +66,9 @@ protocol PenNoteFileAccessing: Sendable {
     _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove], reference: MaterialReference,
     key: LessonKey
   ) async throws -> PenNoteFile {
+    if reference.isDirectOneDrive {
+      return try await direct().write(file, changedPages: changedPages, moves: moves, reference: reference, key: key)
+    }
     do {
       return try await storage.withDocumentLocation(for: reference) { url in
         try PenNoteFileStore().write(file, changedPages: changedPages, moves: moves, documentURL: url, key: key)
@@ -71,6 +81,9 @@ protocol PenNoteFileAccessing: Sendable {
   func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) async throws
     -> PenNoteFile?
   {
+    if reference.isDirectOneDrive {
+      return try await direct().removeCommitted(pages, reference: reference, key: key)
+    }
     do {
       return try await storage.withDocumentLocation(for: reference) { url in
         try PenNoteFileStore().removeCommitted(pages, documentURL: url, key: key)
@@ -81,6 +94,9 @@ protocol PenNoteFileAccessing: Sendable {
   }
 
   func writePDF(_ data: Data, reference: MaterialReference, key: LessonKey) async throws {
+    if reference.isDirectOneDrive {
+      return try await direct().writePDF(data, reference: reference, key: key)
+    }
     do {
       try await storage.withDocumentLocation(for: reference) { url in
         try PenNoteFileStore().writePDF(data, documentURL: url, key: key)
@@ -91,6 +107,9 @@ protocol PenNoteFileAccessing: Sendable {
   }
 
   func removePDF(reference: MaterialReference, key: LessonKey) async throws {
+    if reference.isDirectOneDrive {
+      return try await direct().removePDF(reference: reference, key: key)
+    }
     do {
       try await storage.withDocumentLocation(for: reference) { url in
         try PenNoteFileStore().removePDF(documentURL: url, key: key)
@@ -101,7 +120,10 @@ protocol PenNoteFileAccessing: Sendable {
   }
 
   func existingNotesPaths(for reference: MaterialReference) async -> [String]? {
-    try? await storage.withDocumentLocation(for: reference) { url in
+    if reference.isDirectOneDrive {
+      return await graph?.existingNotesPaths(for: reference)
+    }
+    return try? await storage.withDocumentLocation(for: reference) { url in
       PenNoteFileStore().existingNotesPaths(documentURL: url)
     }
   }
@@ -110,6 +132,16 @@ protocol PenNoteFileAccessing: Sendable {
     _ plan: PenNoteRelocationPlan, from source: MaterialReference, to target: MaterialReference,
     combine: @escaping @Sendable (Data, Data) -> Data
   ) async throws {
+    switch (source.isDirectOneDrive, target.isDirectOneDrive) {
+    case (true, true):
+      return try await direct().apply(plan, from: source, to: target, combine: combine)
+    case (true, false), (false, true):
+      // Zwischen einer Ordnerfreigabe und direkt gewähltem Material wandern keine Notizen (Plan, Entscheidung
+      // „Neu verknüpfen“); sie bleiben am alten Ort.
+      throw PenNoteWriteError.failed
+    case (false, false):
+      break
+    }
     do {
       try await storage.withDocumentLocations(for: source, and: target) { sourceURL, targetURL in
         try PenNoteFileStore().apply(
@@ -118,6 +150,12 @@ protocol PenNoteFileAccessing: Sendable {
     } catch {
       throw Self.writeError(error)
     }
+  }
+
+  /// Graph-Zugang für direkt gewähltes Material; ohne ihn (Tests ohne Konto) → `.failed`.
+  private func direct() throws(PenNoteWriteError) -> GraphPenNoteFiles {
+    guard let graph else { throw .failed }
+    return graph
   }
 
   /// `PenNoteWriteError` bleibt; jeder andere Fehler (z. B. nicht auflösbarer Ort) → `.failed`.

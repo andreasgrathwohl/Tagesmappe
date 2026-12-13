@@ -84,5 +84,25 @@ import Testing
     #expect(vm.signOutImpact() == .noImpact)
     #expect(await vm.signOut(confirmed: false))
     #expect(!vm.isSignedIn)
+    #expect(storage.signOutCalls == 1)
+  }
+
+  @Test("Direkt gewähltes Material: keine Zeile „fehlt auf diesem Gerät“, Abmelden mit Rückfrage (ADR-0022)")
+  func directMaterialNeedsConfirmationAndIsNeverMissing() async throws {
+    let key = Fixtures.key(.tue17, "8b", "Englisch")
+    let direct = DirectOneDrive.reference(
+      driveID: "drive-1", itemID: "item-1", name: "Vokabeltest 8b.pdf", parentPath: "/drive/root:/Englisch")!
+    _ = try store.assignItem(direct, to: key, at: nil)
+    let vm = makeModel(dataLocation: .iCloud)
+    #expect(vm.missingOnThisDevice.isEmpty)
+    #expect(vm.hasDirectMaterial)
+    #expect(vm.signOutNeedsConfirmation)
+    #expect(await vm.signOut(confirmed: false) == false)
+    #expect(vm.isSignedIn)
+    #expect(await vm.signOut(confirmed: true))
+    #expect(!vm.isSignedIn)
+    #expect(storage.signOutCalls == 1)
+    // Die Zuordnung bleibt.
+    #expect(try store.materialLinkItems(for: key).count == 1)
   }
 }

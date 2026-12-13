@@ -123,8 +123,9 @@ import FrontstageCore
     name.precomposedStringWithCanonicalMapping.lowercased()
   }
 
+  /// Der Name direkt gewählten OneDrive-Materials („OneDrive (direkt)“, ADR-0022) ist für keine Freigabe frei.
   private func isNameTaken(_ name: String, excluding id: UUID?) -> Bool {
-    grants.contains { $0.id != id && Self.key($0.name) == Self.key(name) }
+    DirectOneDrive.isReservedName(name) || grants.contains { $0.id != id && Self.key($0.name) == Self.key(name) }
   }
 
   private func save() {

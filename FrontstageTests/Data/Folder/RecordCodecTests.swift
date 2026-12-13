@@ -11,7 +11,7 @@ import Testing
 
   private func makeContext() throws -> ModelContext { try makeStore().modelContext }
 
-  /// Füllt einen Store mit je einem Datensatz aller fünfzehn Modelle (alle Felder gesetzt).
+  /// Füllt einen Store mit je einem Datensatz aller achtzehn Modelle (alle Felder gesetzt).
   @discardableResult
   private func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
     let timetable = TimetableRecord(
@@ -148,6 +148,42 @@ import Testing
     workTimeSettings.updatedAt = later
     context.insert(workTimeSettings)
 
+    // Erfundene Namen (Datenhygiene).
+    let student = StudentRecord()
+    student.createdAt = date
+    student.schoolClassText = "8b"
+    student.startYear = 2026
+    student.displayName = "Max M."
+    student.genderRaw = "male"
+    student.position = 3
+    student.updatedAt = later
+    context.insert(student)
+
+    let rule = SeatingRuleRecord()
+    rule.createdAt = date
+    rule.schoolClassText = "8b"
+    rule.startYear = 2026
+    rule.kindRaw = "fixedSeat"
+    rule.studentID = student.id
+    rule.seatRow = 1
+    rule.seatColumn = 2
+    rule.isEnabled = false
+    rule.updatedAt = later
+    context.insert(rule)
+
+    let seatingPlan = SeatingPlanRecord()
+    seatingPlan.createdAt = date
+    seatingPlan.schoolClassText = "8b"
+    seatingPlan.startYear = 2026
+    seatingPlan.name = "Ab Herbst"
+    seatingPlan.roomName = "R 101"
+    seatingPlan.layoutText = "xx.xx/xx.xx"
+    seatingPlan.assignmentsText = "1,1=\(student.id.uuidString)"
+    seatingPlan.seedText = "18446744073709551615"
+    seatingPlan.activatedAt = later
+    seatingPlan.updatedAt = later
+    context.insert(seatingPlan)
+
     return (timetable, link)
   }
 
@@ -165,7 +201,7 @@ import Testing
     Dictionary(uniqueKeysWithValues: try records.map { ($0.id, try RecordCodec.state(of: $0).payloadHash) })
   }
 
-  @Test("FR-14/FR-15: Jedes der fünfzehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
+  @Test("FR-14/FR-15: Jedes der achtzehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
   func roundTripKeepsHashForEveryModel() throws {
     let source = try makeContext()
     populate(source)
@@ -230,6 +266,64 @@ import Testing
     #expect(assessments.first?.kindRaw == "classTest")
     let year = try #require(try target.fetch(FetchDescriptor<SchoolYearRecord>()).first)
     #expect(year.makeSchoolYear()?.gradeOverrides == ["ef": 11])
+  }
+
+  @Test("FR-21.2: Leistungsnachweis mit Notenschlüssel kommt mit demselben Schlüssel zurück")
+  func assessmentWithGradingKeyRoundTrips() throws {
+    let source = try makeContext()
+    populate(source)
+    let key = GradingKey(
+      maxQuarterPoints: 150, scheme: .passMark, thresholds: [8750, 7500, 6250, 5000, 2500], step: .quarter,
+      format: .tendencies)
+    let record = try #require(try source.fetch(FetchDescriptor<AssessmentRecord>()).first)
+    let assessment = try #require(record.makeAssessment())
+    var keyed = assessment
+    keyed.gradingKey = key
+    record.apply(keyed)
+
+    let exported = try RecordCodec.exportAll(from: source)
+    let payload = try #require(
+      exported.compactMap { item -> AssessmentPayload? in
+        if case .assessment(let value) = item.payload { return value }
+        return nil
+      }.first)
+    #expect(payload.gradingKey == key)
+
+    let target = try makeContext()
+    try copy(exported, into: target)
+    try target.save()
+    let copied = try #require(try target.fetch(FetchDescriptor<AssessmentRecord>()).first)
+    #expect(copied.makeAssessment()?.gradingKey == key)
+    #expect(copied.gradingThresholdsText == "8750;7500;6250;5000;2500")
+    #expect(try hashes(RecordCodec.exportAll(from: target)) == hashes(exported))
+  }
+
+  @Test("FR-7.1: Herkunft des Zeitraums kommt zurück; von Hand eingetragene tragen kein Feld")
+  func nonTeachingPeriodOriginRoundTrips() throws {
+    let source = try makeContext()
+    let day = CalendarDay(year: 2026, month: 10, day: 12)
+    let imported = NonTeachingPeriodRecord()
+    imported.apply(NonTeachingPeriod(from: day, to: day.adding(days: 11), title: "Herbstferien", origin: .imported))
+    let manual = NonTeachingPeriodRecord()
+    manual.apply(NonTeachingPeriod(from: day.adding(days: 50), to: day.adding(days: 50), title: "Studientag"))
+    source.insert(imported)
+    source.insert(manual)
+    try source.save()
+
+    let exported = try RecordCodec.exportAll(from: source)
+    let payloads = exported.compactMap { item -> NonTeachingPeriodPayload? in
+      if case .nonTeachingPeriod(let value) = item.payload { return value }
+      return nil
+    }
+    #expect(Set(payloads.map(\.originRaw)) == [nil, "imported"])
+
+    let target = try makeContext()
+    try copy(exported, into: target)
+    try target.save()
+    let copied = try target.fetch(FetchDescriptor<NonTeachingPeriodRecord>()).compactMap { $0.makePeriod() }
+    #expect(copied.first { $0.title == "Herbstferien" }?.origin == .imported)
+    #expect(copied.first { $0.title == "Studientag" }?.origin == .manual)
+    #expect(try hashes(RecordCodec.exportAll(from: target)) == hashes(exported))
   }
 
   @Test("Löschen eines Jahresplans nimmt Planwochen und Leistungsnachweise mit")
@@ -332,6 +426,40 @@ import Testing
     #expect(settings.updatedAt == later)
   }
 
+  @Test("FR-22.1: Person, Sitzregel und Sitzplan kommen mit allen Feldern zurück")
+  func seatingRecordsRoundTrip() throws {
+    let source = try makeContext()
+    populate(source)
+    let target = try makeContext()
+    try copy(try RecordCodec.exportAll(from: source), into: target)
+    try target.save()
+
+    let student = try #require(try target.fetch(FetchDescriptor<StudentRecord>()).first)
+    #expect(student.createdAt == date)
+    #expect(student.schoolClassText == "8b")
+    #expect(student.startYear == 2026)
+    #expect(student.displayName == "Max M.")
+    #expect(student.genderRaw == "male")
+    #expect(student.position == 3)
+    #expect(student.updatedAt == later)
+    let rule = try #require(try target.fetch(FetchDescriptor<SeatingRuleRecord>()).first)
+    #expect(
+      rule.makeRule()
+        == StoredSeatingRule(
+          id: rule.id, rule: .fixedSeat(student: student.id, seat: SeatPosition(row: 1, column: 2)),
+          isEnabled: false))
+    #expect(rule.classYear == ClassYear(schoolClass: SchoolClass("8b"), startYear: 2026))
+    let plan = try #require(try target.fetch(FetchDescriptor<SeatingPlanRecord>()).first)
+    let value = try #require(plan.makePlan())
+    #expect(value.name == "Ab Herbst")
+    #expect(value.roomName == "R 101")
+    #expect(value.layout.text == "xx.xx/xx.xx")
+    #expect(value.arrangement.seat(of: student.id) == SeatPosition(row: 1, column: 1))
+    #expect(value.seed == UInt64.max)
+    #expect(value.activatedAt == later)
+    #expect(value.updatedAt == later)
+  }
+
   @Test("Laufende Erfassung (ohne Ende) kommt ohne Ende zurück")
   func runningWorkTimeEntryRoundTrips() throws {
     let context = try makeContext()
@@ -369,7 +497,7 @@ import Testing
     try context.save()
     let exported = try RecordCodec.exportAll(from: context)
     #expect(try RecordCodec.liveIDs(in: context) == Set(exported.map(\.id)))
-    #expect(exported.count == 15)
+    #expect(exported.count == 18)
   }
 
   @Test("export(_:) liefert nur die genannten Datensätze")

@@ -26,6 +26,23 @@ import FrontstageCore
   func prepareForTeaching(
     today: CalendarDay, timetable: Timetable, nonTeachingPeriods: [NonTeachingPeriod],
     changes: [ScheduleChange]) async
+
+  // Direkt aus OneDrive (FR-3.5, ADR-0022)
+  /// Angemeldet: „Material hinzufügen“ bietet „Aus OneDrive“ an (UI-25).
+  var isMicrosoftSignedIn: Bool { get }
+  /// Graph-Zugang der OneDrive-Auswahl; `nil` ohne direkten Weg.
+  var directOneDrive: (any DirectOneDriveAccessing)? { get }
+  /// Neu verknüpfen auf einen in der OneDrive-Auswahl gewählten Verweis.
+  func relink(_ old: MaterialReference, to new: MaterialReference) -> RelinkResult
+  /// Nach dem Abmelden von Microsoft: Zwischenspeicher leeren, Zuordnungen bleiben.
+  func didSignOutOfMicrosoft()
+  /// Netz vorhanden? Die OneDrive-Auswahl meldet sonst „Keine Verbindung“.
+  var isOnline: Bool { get }
+  /// Fehlt still geprüft die Zustimmung zu `Files.ReadWrite` (Stiftnotizen neben dem Dokument)? Unklare Fehler
+  /// (offline) gelten nicht als fehlend – die Auswahl soll nicht grundlos „Erlauben“ zeigen.
+  func directWriteConsentMissing() async -> Bool
+  /// Fragt die Zustimmung zu `Files.ReadWrite` interaktiv an; `true` bei Erfolg.
+  func requestDirectWriteAccess(anchor: AuthPresentationAnchor) async -> Bool
 }
 
 extension StorageService: MaterialStorage {}

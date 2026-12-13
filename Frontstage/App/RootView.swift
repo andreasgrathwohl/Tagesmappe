@@ -84,18 +84,35 @@ struct RootView: View {
     }
     // iPad: Leiste oder Seitenleiste nach Wahl der Lehrkraft; Mac: Seitenleiste.
     .tabViewStyle(.sidebarAdaptable)
+    #if os(iOS)
+      // UI-23: Am iPad beginnt die App mit der schmalen Leiste oben; die Seitenleiste (Breite legt iPadOS fest)
+      // klappt man bei Bedarf auf, und das iPad merkt sich die Wahl. Am Mac ohne Wirkung.
+      .defaultAdaptableTabBarPlacement(.tabBar)
+    #endif
+    #if os(macOS)
+      // Menü „Darstellung“ (⌘1 bis ⌘5) wählt den Bereich dieses Fensters (UI-26).
+      // Swift-Hinweis: `focusedSceneValue` gilt für die ganze Szene, unabhängig davon, welches Feld den Fokus hat.
+      .focusedSceneValue(\.appSection, $selection)
+    #endif
     .environment(account)
     .environment(dataLocation)
     // Rückmeldung (FR-17): Geräteangaben aus dem aktuellen Datenort, Erscheinungsbild und Kaufstand.
     .environment(\.feedbackContext, feedbackContext)
     .onAppear { support.context = feedbackContext }
+    #if DEBUG
+      // Querlage für Bildschirmfotos (`-FrontstageForceLandscape YES`), nur Debug-Bau.
+      .onAppear { DebugLaunch.applyOnAppear() }
+    #endif
     // Erscheinungsbild (FR-16): Farben, Akzent, Hell/Dunkel; ohne Kauf der Standard (FR-13).
     .appTheme(store: dataLocation.store, unlock: ClassroomServices.shared.unlock)
     // Hilfecenter aus dem Menü „Hilfe“ (nach `appTheme`, damit das Blatt das Erscheinungsbild erbt); die
     // Rückmeldung daraus beginnt erst nach dem Schließen des Blatts.
-    .sheet(isPresented: $support.showsHelpCenter, onDismiss: { support.helpCenterDidDismiss() }) {
-      HelpSheet(root: .center) { kind, _ in support.requestFeedbackFromHelpCenter(kind: kind) }
-    }
+    #if os(iOS)
+      // Am Mac ist das Hilfecenter ein eigenes Fenster (`HelpWindowContent`, UI-26).
+      .sheet(isPresented: $support.showsHelpCenter, onDismiss: { support.helpCenterDidDismiss() }) {
+        HelpSheet(root: .center) { kind, _ in support.requestFeedbackFromHelpCenter(kind: kind) }
+      }
+    #endif
     // Eigener Hintergrund: ein Blatt am selben View wie das Hilfecenter-Blatt verträgt SwiftUI nicht.
     .background { Color.clear.feedbackSheet($support.feedbackSession) }
     // „Ordner freigeben“ aus der Tagesansicht führt hierher.
@@ -164,7 +181,11 @@ struct RootView: View {
           theme: (try? dataLocation.store.theme()) ?? .standard,
           isUnlocked: ClassroomServices.shared.unlock.isUnlocked)
       },
-      capture: base.capture)
+      // Kein Fensterfoto, solange Namen von Schülerinnen und Schülern sichtbar sind (FR-22.7, ADR-0021) – auch
+      // nicht, solange der Sitzplan am Smartboard steht: Das Vorschaubild der Smartboard-Leiste zeigt ihn im Fenster.
+      capture: PersonalDataVisibility.shared.guarding {
+        SecondScreenState.shared.content == .seatingPlan ? nil : base.capture()
+      })
   }
 
   /// Datenabhängiger Inhalt eines Bereichs.

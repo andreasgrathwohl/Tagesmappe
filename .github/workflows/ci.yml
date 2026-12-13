@@ -7,7 +7,10 @@ on:
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build-and-test:
-    runs-on: macos-26
+    # Image mit Xcode 27 (Standard-Xcode des Images, iOS-/macOS-SDK 27): Apple verlangt ab April 2027 das iOS-27-SDK
+    # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
+    # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
+    runs-on: xcode-27
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
@@ -24,12 +27,6 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen generate
-      - name: Core tests
-        run: swift test --package-path Packages/FrontstageCore
-      - name: Build macOS
-        id: mac
-        continue-on-error: true
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO
       - name: Pick iPad simulator
         id: sim
         run: |
@@ -47,31 +44,130 @@ jobs:
           UDID=${PICK%% *}
           echo "Gewählt: $PICK"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          # Früh hochfahren (2026-12-12): Bisher fuhr xcodebuild den Simulator erst nach dem Bau hoch und
+          # wartete darauf 6,5–9 min (Verbindungs-Timeouts zum Simulator), länger als Bau und Tests zusammen.
+          # simctl boot stößt den Start an; die Kern-Tests und der Bau laufen derweil.
+          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
+      - name: Core tests
+        run: swift test --package-path Packages/FrontstageCore
+      - name: Build macOS
+        id: mac
+        continue-on-error: true
+        # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac CODE_SIGNING_ALLOWED=NO
       - name: App tests (iPad simulator)
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
         # Das Limit umfasst den Build für den Simulator (2026-11-20: 7–7,5 min) plus die Tests (~1 min); 8 min
         # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab. 2026-11-30: 14 min wegen der
         # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
         timeout-minutes: 14
-        run: xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 CODE_SIGNING_ALLOWED=NO
+        run: |
+          # Wartet, bis der früh gestartete Simulator vollständig hochgefahren ist.
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
+          # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPad simulator)
-        # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
+        # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
+        # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
+        # gilt `com.example.frontstage`, und `simctl launch` mit falscher ID bricht ab, statt zu fotografieren).
+        # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
+        # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
+        # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
         if: success()
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 8
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
+          APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
+          # Kennung aus dem Bau lesen statt festschreiben (echte Kennungen stehen nie im Repo).
+          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          echo "Bundle-ID im Bau: $BID"
           mkdir -p Screenshots
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
+          xcrun simctl install "$UDID" "$APP"
+          FAILED=0
           for MODE in light dark; do
             xcrun simctl ui "$UDID" appearance "$MODE"
-            # Startargument öffnet direkt die Arbeitszeit (nur Debug-Bau, RootView); openurl fragte im Simulator nach.
-            xcrun simctl launch "$UDID" com.example.frontstage -FrontstageInitialSection workTime
-            sleep 8
-            xcrun simctl io "$UDID" screenshot "Screenshots/worktime-$MODE.png"
-            xcrun simctl terminate "$UDID" com.example.frontstage || true
+            for SECTION in dayView preparation coursePlan workTime setup; do
+              NAME="ipad-$MODE-$SECTION"
+              xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
+              # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
+              if ! xcrun simctl launch "$UDID" "$BID" -FrontstageDemoData YES -FrontstageForceLandscape YES -FrontstageInitialSection "$SECTION"; then
+                echo "::warning::$NAME: simctl launch scheitert (Bundle-ID $BID)"
+                FAILED=1
+                break
+              fi
+              sleep 4
+              # Läuft der Prozess noch? `launchctl list` zeigt in Spalte 1 die PID, sonst "-".
+              if ! xcrun simctl spawn "$UDID" launchctl list | awk -v label="UIKitApplication:$BID[" 'index($3, label) == 1 && $1 != "-" { found = 1 } END { exit !found }'; then
+                echo "::warning::$NAME: App läuft nach dem Start nicht mehr (abgestürzt oder beendet). Log siehe Screenshots/diagnose-ipad.txt"
+                xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Frontstage"' 2>&1 | tail -80 > Screenshots/diagnose-ipad.txt || true
+                FAILED=1
+                break
+              fi
+              xcrun simctl io "$UDID" screenshot "Screenshots/$NAME.png"
+              WIDTH=$(sips -g pixelWidth "Screenshots/$NAME.png" | awk '/pixelWidth/ { print $2 }')
+              HEIGHT=$(sips -g pixelHeight "Screenshots/$NAME.png" | awk '/pixelHeight/ { print $2 }')
+              if [ "$WIDTH" -lt "$HEIGHT" ]; then echo "::warning::$NAME: Hochformat ($WIDTH x $HEIGHT), Querlage wurde nicht übernommen"; fi
+            done
+            if [ "$FAILED" = "1" ]; then break; fi
           done
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
+          # Erscheinungsbild zurück, falls später noch etwas im Simulator läuft.
+          xcrun simctl ui "$UDID" appearance light
+      - name: Screenshots (macOS)
+        # Nur Ansicht für die Abnahme. Nutzt den Bau aus "Build macOS" (DerivedDataMac), kein zweiter Bau.
+        # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
+        if: success() && steps.mac.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
+          mkdir -p Screenshots
+          # Fenster-Nummer zu einer PID (CoreGraphics; ohne Freigabe fehlen nur die Fenstertitel, nicht Nummer und Größe).
+          cat > "$RUNNER_TEMP/windowid.swift" <<'SWIFT'
+          import CoreGraphics
+          import Foundation
+          let pid = Int32(CommandLine.arguments[1]) ?? 0
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+          for window in windows {
+            guard (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid,
+              (window[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+              let bounds = window[kCGWindowBounds as String] as? [String: Any],
+              (bounds["Width"] as? NSNumber)?.doubleValue ?? 0 > 200
+            else { continue }
+            print((window[kCGWindowNumber as String] as? NSNumber)?.intValue ?? 0)
+            break
+          }
+          SWIFT
+          FAILED=0
+          for MODE in light dark; do
+            if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
+            for SECTION in dayView preparation coursePlan workTime setup; do
+              NAME="mac-$MODE-$SECTION"
+              "$APP/Contents/MacOS/Frontstage" -FrontstageDemoData YES -FrontstageInitialSection "$SECTION" > "$RUNNER_TEMP/mac-app.log" 2>&1 &
+              PID=$!
+              sleep 5
+              if ! kill -0 "$PID" 2> /dev/null; then
+                echo "::warning::$NAME: Mac-App ist nach dem Start beendet. Log siehe Screenshots/diagnose-mac.txt"
+                tail -60 "$RUNNER_TEMP/mac-app.log" > Screenshots/diagnose-mac.txt
+                FAILED=1
+                break
+              fi
+              WID=$(swift "$RUNNER_TEMP/windowid.swift" "$PID" 2> /dev/null || true)
+              if [ -n "$WID" ] && [ "$WID" != "0" ]; then
+                screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
+              else
+                echo "::warning::$NAME: kein Fenster gefunden, nehme den ganzen Bildschirm"
+                screencapture -x "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture scheitert"
+              fi
+              kill "$PID" 2> /dev/null || true
+              wait "$PID" 2> /dev/null || true
+            done
+            if [ "$FAILED" = "1" ]; then break; fi
+          done
+          defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true
       - name: Upload screenshots
         if: always() && hashFiles('Screenshots/*.png') != ''
         uses: actions/upload-artifact@v4

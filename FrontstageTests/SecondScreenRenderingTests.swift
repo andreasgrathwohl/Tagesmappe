@@ -12,4 +12,10 @@ import Testing
     #expect(SecondScreenRendering.resolve(.classScreen, isUnlocked: true) == .classScreen)
     #expect(SecondScreenRendering.resolve(.board, isUnlocked: true) == .board)
   }
+
+  @Test("FR-22.6: Sitzplan nur mit Kauf, sonst neutrale Fläche")
+  func seatingPlanNeedsUnlock() {
+    #expect(SecondScreenRendering.resolve(.seatingPlan, isUnlocked: false) == .neutral)
+    #expect(SecondScreenRendering.resolve(.seatingPlan, isUnlocked: true) == .seatingPlan)
+  }
 }

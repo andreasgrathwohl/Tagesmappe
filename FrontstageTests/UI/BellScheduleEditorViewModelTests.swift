@@ -44,6 +44,28 @@ import Testing
     #expect(vm.schedule.periods[2] == nil)
   }
 
+  @Test("UI-22: Beginn hinter das Ende verschieben nimmt das Ende mit und schiebt die nächste Stunde, ohne Fehler")
+  func moveStartKeepsDurationAndPushesNext() throws {
+    let vm = makeModel()
+    vm.addPeriod()  // 1: 8:00–8:45
+    vm.addPeriod()  // 2: 8:50–9:35
+    try vm.moveStart(period: 1, to: .init(hour: 9, minute: 0))
+    #expect(vm.schedule.periods[1] == TimeOfDay(hour: 9, minute: 0)...TimeOfDay(hour: 9, minute: 45))
+    #expect(vm.schedule.periods[2] == TimeOfDay(hour: 9, minute: 45)...TimeOfDay(hour: 10, minute: 30))
+    #expect(try store.timetable()?.bellSchedule == vm.schedule)
+  }
+
+  @Test("UI-22: Verschieben über Mitternacht wird abgelehnt, der Stand bleibt")
+  func moveOutsideDayRejected() throws {
+    let vm = makeModel()
+    vm.addPeriod()
+    let before = vm.schedule
+    #expect(throws: BellScheduleError.outsideDay) {
+      try vm.moveStart(period: 1, to: .init(hour: 23, minute: 30))
+    }
+    #expect(vm.schedule == before)
+  }
+
   @Test("Aneinanderstoßende Stunden sind erlaubt")
   func touchingPeriodsAllowed() throws {
     let vm = makeModel()

@@ -150,4 +150,24 @@ private func topics(_ weeks: [TeachingWeek]) -> [PlanWeek] {
     #expect(result.assessments[0].monday == nil && result.assessments[0].day == nil)
     #expect(result.unassignedCount == 1)
   }
+
+  @Test("FR-21.2: Die Kopie trägt den Notenschlüssel, ein gleicher Nachweis im Ziel verhindert sie weiter")
+  func copierCarriesGradingKey() {
+    let key = GradingKey.standard(maxQuarterPoints: 160)
+    let ka = Assessment(
+      id: uid(100), monday: d(2025, 11, 10), day: d(2025, 11, 11), kind: .classTest,
+      title: "KA 1", updatedAt: at(1), gradingKey: key)
+    let result = run(sourcePlanWeeks: [], sourceAssessments: [ka])
+    #expect(result.assessments.count == 1)
+    #expect(result.assessments[0].gradingKey == key)
+    #expect(result.assessments[0].id != ka.id)
+
+    // Gleicher Montag, Tag, Art und Titel im Ziel, aber ohne Schlüssel: keine Kopie.
+    let existing = Assessment(
+      id: uid(300), monday: d(2026, 11, 9), day: d(2026, 11, 10), kind: .classTest,
+      title: "KA 1", updatedAt: at(1))
+    let blocked = run(
+      sourcePlanWeeks: [], sourceAssessments: [ka], targetAssessments: [existing])
+    #expect(blocked.assessments.isEmpty)
+  }
 }

@@ -10,12 +10,26 @@ struct TileButtonStyle: ButtonStyle {
   private struct TileBody: View {
     let configuration: ButtonStyleConfiguration
     @Environment(\.themeStyle) private var style
+    #if os(macOS)
+      @State private var isHovering = false
+    #endif
 
     var body: some View {
       configuration.label
         .background(
           RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(style.accentTint)
         )
+        #if os(macOS)
+          // Zeiger über der Kachel: dezente Verdichtung der Tönung, nur am Mac (UI-26). Kein Rahmen, kein Schatten
+          // (UI-5). Swift-Hinweis: `onHover` meldet Betreten und Verlassen des Zeigers; am iPad ohne Zeiger bleibt es
+          // still, daher der Block nur für den Mac.
+          .overlay {
+            RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous)
+              .fill(style.accent.opacity(isHovering ? 0.08 : 0))
+              .allowsHitTesting(false)
+          }
+          .onHover { isHovering = $0 }
+        #endif
         .opacity(configuration.isPressed ? 0.7 : 1)
     }
   }
@@ -30,6 +44,9 @@ struct CapsuleActionButtonStyle: ButtonStyle {
   private struct CapsuleBody: View {
     let configuration: ButtonStyleConfiguration
     @Environment(\.themeStyle) private var style
+    #if os(macOS)
+      @State private var isHovering = false
+    #endif
 
     var body: some View {
       configuration.label
@@ -38,6 +55,13 @@ struct CapsuleActionButtonStyle: ButtonStyle {
         .padding(.horizontal, 16)
         .frame(minHeight: 44)
         .background(Capsule().fill(style.accentTint))
+        #if os(macOS)
+          // Wie bei der Kachel: dezente Hover-Tönung nur am Mac (UI-26).
+          .overlay {
+            Capsule().fill(style.accent.opacity(isHovering ? 0.08 : 0)).allowsHitTesting(false)
+          }
+          .onHover { isHovering = $0 }
+        #endif
         .opacity(configuration.isPressed ? 0.7 : 1)
     }
   }

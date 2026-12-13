@@ -63,12 +63,17 @@ public struct NonTeachingPeriodPayload: Codable, Hashable, Sendable {
   public var fromText: String
   public var toText: String
   public var title: String
+  /// Herkunft (FR-7.1, ADR-0023): fehlend = von Hand, `"imported"` = aus dem Ferienkalender übernommen. Lesen über
+  /// `NonTeachingPeriodOrigin(raw:)`, schreiben über `NonTeachingPeriodOrigin.storedRaw` (ADR-0020: optional, oberste
+  /// Ebene).
+  public var originRaw: String?
 
-  public init(createdAt: Date, fromText: String, toText: String, title: String) {
+  public init(createdAt: Date, fromText: String, toText: String, title: String, originRaw: String? = nil) {
     self.createdAt = createdAt
     self.fromText = fromText
     self.toText = toText
     self.title = title
+    self.originRaw = originRaw
   }
 }
 
@@ -221,6 +226,9 @@ public enum RecordPayload: Hashable, Sendable {
   case theme(ThemePayload)
   case workTimeEntry(WorkTimeEntryPayload)
   case workTimeSettings(WorkTimeSettingsPayload)
+  case student(StudentPayload)
+  case seatingRule(SeatingRulePayload)
+  case seatingPlan(SeatingPlanPayload)
 
   public var model: SyncModel {
     switch self {
@@ -239,6 +247,9 @@ public enum RecordPayload: Hashable, Sendable {
     case .theme: .theme
     case .workTimeEntry: .workTimeEntry
     case .workTimeSettings: .workTimeSettings
+    case .student: .student
+    case .seatingRule: .seatingRule
+    case .seatingPlan: .seatingPlan
     }
   }
 
@@ -288,6 +299,9 @@ extension RecordPayload: Encodable {
     case .theme(let value): try value.encode(to: encoder)
     case .workTimeEntry(let value): try value.encode(to: encoder)
     case .workTimeSettings(let value): try value.encode(to: encoder)
+    case .student(let value): try value.encode(to: encoder)
+    case .seatingRule(let value): try value.encode(to: encoder)
+    case .seatingPlan(let value): try value.encode(to: encoder)
     }
   }
 
@@ -309,6 +323,9 @@ extension RecordPayload: Encodable {
     case .theme: self = .theme(try ThemePayload(from: decoder))
     case .workTimeEntry: self = .workTimeEntry(try WorkTimeEntryPayload(from: decoder))
     case .workTimeSettings: self = .workTimeSettings(try WorkTimeSettingsPayload(from: decoder))
+    case .student: self = .student(try StudentPayload(from: decoder))
+    case .seatingRule: self = .seatingRule(try SeatingRulePayload(from: decoder))
+    case .seatingPlan: self = .seatingPlan(try SeatingPlanPayload(from: decoder))
     }
   }
 }

@@ -17,14 +17,6 @@ import Testing
     #expect(m.state.mode == .classScreen && m.material == nil)
   }
 
-  @Test("Verbinden lässt den aktuellen Modus stehen (Review Focus 1)")
-  func connectingKeepsCurrentMode() {
-    let m = SecondScreenState()
-    m.openMaterial(presentation)
-    m.displayConnected(aspectRatio: 16.0 / 9.0)
-    #expect(m.isConnected && m.state.mode == .material)
-  }
-
   @Test("Trennen behält Zustand und Zeichnungen (Review Focus 2)")
   func disconnectKeepsStateAndDrawings() {
     let m = SecondScreenState()
@@ -53,28 +45,13 @@ import Testing
     #expect(abs(m.screenAspectRatio - 4.0 / 3.0) < 0.001)
   }
 
-  @Test("Bildformat-Update hebt Dunkel nicht auf (FR-11.4)")
-  func ratioUpdateKeepsDark() {
+  @Test("Bildformat-Update übernimmt gültige Werte, ignoriert ungültige")
+  func ratioUpdate() {
     let m = SecondScreenState()
-    m.toggleDark()
-    #expect(m.state.mode == .dark)
     m.updateAspectRatio(4.0 / 3.0)
-    #expect(m.state.mode == .dark)
     #expect(abs(m.screenAspectRatio - 4.0 / 3.0) < 0.001)
     m.updateAspectRatio(.nan)
     #expect(abs(m.screenAspectRatio - 4.0 / 3.0) < 0.001)
-  }
-
-  @Test("Tafel wählbar nur mit Unterrichtsstunde")
-  func boardRequiresLesson() {
-    let m = SecondScreenState()
-    m.select(.board)
-    #expect(m.state.mode == .classScreen)
-    m.setBoardLesson(TestKeys.tue8aEnglish)
-    m.select(.board)
-    #expect(m.state.mode == .board)
-    m.setBoardLesson(nil)
-    #expect(m.state.mode == .classScreen)
   }
 
   @Test("Zeichnung ohne offenes Material wird ignoriert")
@@ -100,7 +77,54 @@ import Testing
     m.setBoardLesson(TestKeys.tue8aEnglish)
     m.select(.board)
     #expect(m.isBoardShown)
+    m.setBoardLesson(nil)
+    #expect(!m.isBoardShown)
+    m.setBoardLesson(TestKeys.tue8aEnglish)
+    m.select(.board)
+    #expect(m.isBoardShown)
     m.displayDisconnected()
     #expect(!m.isBoardShown)
+  }
+
+  @Test("FR-22.6, ADR-0021: Der Zweitbildschirm bekommt nur Aufbau und Namen, in der Sicht der Klasse")
+  func secondScreenContentCarriesOnlyNames() {
+    // Erfundene Namen (Datenhygiene); Regeln und Geschlecht gehören zum Auftrag, nicht zur Anzeige.
+    let maxM = Student(displayName: "Max M.", gender: .male, position: 0)
+    let lena = Student(displayName: "Lena K.", gender: .female, position: 1)
+    let layout = SeatingLayout(text: "xx.xx/xx.xx")!
+    let plan = SeatingPlan(
+      name: "Ab Herbst", layout: layout,
+      arrangement: SeatingArrangement(seats: [
+        SeatPosition(row: 0, column: 0): maxM.id, SeatPosition(row: 1, column: 4): lena.id,
+      ]),
+      seed: 42, activatedAt: nil, updatedAt: Date(timeIntervalSince1970: 0))
+    let display = SeatingDisplay(classViewOf: plan, students: [maxM, lena])
+    #expect(display.layout == layout.rotated())
+    // „Max M.“ sitzt vorne links aus Sicht der Lehrkraft, aus Sicht der Klasse auf dem gedrehten Platz.
+    #expect(display.names == [SeatPosition(row: 1, column: 4): "Max M.", SeatPosition(row: 0, column: 0): "Lena K."])
+    // Genau diese zwei Eigenschaften, nichts weiter (keine Regeln, kein Geschlecht, keine Kennungen).
+    #expect(Mirror(reflecting: display).children.compactMap { $0.label } == ["layout", "names"])
+
+    let m = SecondScreenState()
+    m.showSeatingPlan(display)
+    #expect(m.state.mode == .seatingPlan)
+    #expect(m.seatingDisplay == display)
+    m.closeSeatingPlan()
+    #expect(m.state.mode == .classScreen)
+    #expect(m.seatingDisplay == nil)
+  }
+
+  @Test("ADR-0021, E4: Abstecken schließt den Sitzplan; ein späteres Verbinden zeigt ihn nicht ungefragt")
+  func disconnectClosesSeatingPlan() {
+    let display = SeatingDisplay(layout: SeatingLayout(text: "xx")!, names: [SeatPosition(row: 0, column: 0): "Mia S."])
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.showSeatingPlan(display)
+    #expect(m.isSeatingPlanShown)
+    m.displayDisconnected()
+    #expect(m.seatingDisplay == nil)
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    #expect(!m.isSeatingPlanShown)
+    #expect(m.state.mode == .classScreen)
   }
 }

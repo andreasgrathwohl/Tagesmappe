@@ -56,6 +56,7 @@ Tagesbegleiter für Lehrkräfte (iPad und Mac). Überblick: `README.md`. Der Cod
 Keine echten Namen von Lehrkräften, Schülern, Klassenlisten oder Dateinamen realer Personen in Code,
 Tests, Doku oder Beispielen. Beispiele nutzen neutrale Klassen (`8b`, `9c`) und erfundene Materialnamen.
 Zugangsdaten zu Schulmanager oder Microsoft nie ins Repo.
+Keine Leistungsdaten zu Personen und kein Freitext je Person (ADR-0021, Vorgabe vom 2026-12-08); Namen nie in Logs.
 
 ## Dokumenten-Landkarte — wer besitzt welche Entscheidung
 

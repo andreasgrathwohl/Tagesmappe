@@ -21,6 +21,7 @@ gehören nie ins Repo – nur in GitHub-Variablen/-Secrets oder in `Config/Local
 | `MSAL_CLIENT_ID` | Secret im Environment `release` | Microsoft Entra (Schritt 5) | UUID |
 | `FEEDBACK_EMAIL`, `FEEDBACK_URL`, `FEEDBACK_APP_KEY` | Secrets im Environment `release` | Rückmeldedienst (ADR-0015, Q-42); `FEEDBACK_URL` = `https://frontstage.grathwohl.dev` | – |
 | `SIGNING_CERT_P12_BASE64`, `SIGNING_CERT_PASSWORD` | Secrets im Environment `release`, optional | Signierzertifikat (Abschnitt „Festes Signierzertifikat“) | – |
+| `CLOUDKIT_MANAGEMENT_TOKEN` | Secret im Environment `cloudkit-schema` | CloudKit Console, Management Token (Abschnitt 7) | – |
 
 Pflicht für einen Lauf sind die ersten sieben. Fehlen `MSAL_CLIENT_ID` oder die drei `FEEDBACK_*`, baut der Workflow
 trotzdem – mit Warnung und Platzhaltern (OneDrive-Anmeldung bzw. Rückmeldedienst gehen dann nicht).
@@ -110,6 +111,9 @@ In der App → *Monetarisierung* → *In-App-Käufe* → `+`:
 - Preis: zwischen **14,99 € und 19,99 €** (PRD Q-30, der genaue Betrag wird hier gewählt).
 - Anzeigename und Beschreibung auf Deutsch, Prüfungs-Bildschirmfoto des Kaufangebots. Der Kauf wird mit der ersten
   App-Version zur Prüfung eingereicht; in TestFlight lässt er sich vorher kostenlos mit Sandbox-Konten testen.
+- Eine Fassung aus TestFlight ist ohne Kauf ganz freigeschaltet (PRD FR-13, `Unlock.runsFromTestFlight`): Testende
+  brauchen weder den Vertrag noch den angelegten Kauf. Das Kaufangebot erscheint dort deshalb nicht; den Kaufablauf
+  prüft `FrontstageTests/UnlockTests.swift` mit der `.storekit`-Datei.
 
 ### 3d. API-Schlüssel für GitHub Actions
 
@@ -259,25 +263,56 @@ Zertifikat läuft nach einem Jahr ab; dann ebenso erneuern.
 
 TestFlight- und App-Store-Builds sprechen **nur** mit der Produktionsumgebung von CloudKit. Dort entstehen keine
 Datentypen von selbst; sie müssen in der Entwicklungsumgebung angelegt und dann übertragen werden. **Ohne diesen
-Schritt gleicht der iCloud-Datenort zwischen iPad und Mac nicht ab.**
+Schritt gleicht der iCloud-Datenort zwischen iPad und Mac nicht ab.** Die App selbst arbeitet trotzdem: Die Daten
+bleiben lokal auf dem Gerät, nur die Spiegelung fehlt.
 
-1. **Entwicklungsschema erzeugen:** Das geschieht nur durch einen Debug-Bau mit deinen echten Kennungen, der mit
-   einem iCloud-Konto läuft – also einmal an einem Mac mit Xcode: `Config/Local.xcconfig.example` nach
-   `Config/Local.xcconfig` kopieren, Werte eintragen, `xcodegen generate`, App auf Mac oder iPad starten, Datenort
-   iCloud, und jeden Bereich einmal mit Daten füllen (Stundenplan, Zuordnung, Stiftnotiz, Tafel, Jahresplan,
-   Arbeitszeit, Erscheinungsbild). Die App legt Typen erst beim ersten Datensatz an; offener Punkt: eine
-   Schema-Initialisierung nur im Debug-Bau würde alle Typen auf einmal anlegen (Apple-Doku „Syncing model data
-   across a person’s devices“).
-2. [CloudKit Console](https://icloud.developer.apple.com) → Container `iCloud.<bundle>` → *Schema* → Umgebung
-   *Development* → *Record Types* prüfen. Erwartet (SwiftData setzt `CD_` vor den Modellnamen):
-   `CD_AssessmentRecord`, `CD_BoardPageRecord`, `CD_CoursePlanRecord`, `CD_LessonInfoRecord`,
-   `CD_MaterialLinkRecord`, `CD_NonTeachingPeriodRecord`, `CD_PenNoteRecord`, `CD_PlanWeekRecord`,
-   `CD_ScheduleChangeRecord`, `CD_SchoolYearRecord`, `CD_ThemeRecord`, `CD_TimetableEntryRecord`,
-   `CD_TimetableRecord`, **`CD_WorkTimeEntryRecord`**, **`CD_WorkTimeSettingsRecord`**.
-3. *Deploy Schema Changes…* → nach **Production** übertragen.
+### Ohne Mac: Workflow `CloudKit-Schema` (empfohlen)
 
-Achtung: Das Produktionsschema lässt sich nur erweitern, nie zurückbauen. Jede neue Modell-Eigenschaft braucht
-denselben Weg erneut, **bevor** ein Build mit ihr zu TestFlight geht.
+Der Workflow `.github/workflows/cloudkit-schema.yml` leitet das Schema aus den Modellen ab
+(`scripts/cloudkit_schema.py`, Abbildung nach Apple „Reading CloudKit Records for Core Data“), liest das bestehende
+Schema des Containers, ergänzt nur Fehlendes und lädt es mit `xcrun cktool` in die **Entwicklungsumgebung**. Kein
+App-Bau, etwa zwei Minuten macOS-Zeit.
+
+Einmalig einrichten:
+
+1. [CloudKit Console](https://icloud.developer.apple.com) → *Settings* (Abschnitt zu Tokens) → **Management Token** anlegen
+   (Rechte: Schema lesen und schreiben, kein Datenzugriff; gilt ein Jahr). Den Wert sofort kopieren, er wird nur
+   einmal angezeigt.
+2. GitHub → *Settings* → *Environments* → **New environment** `cloudkit-schema` (unter *Deployment branches* auf
+   `main` beschränken) → *Add environment secret* `CLOUDKIT_MANAGEMENT_TOKEN` mit dem Wert aus Schritt 1.
+3. Die Variablen `FRONTSTAGE_TEAM_ID` und `CLOUDKIT_CONTAINER_ID` aus Abschnitt 4 werden mitbenutzt.
+
+Je Modelländerung (vor dem TestFlight-Build, der sie enthält):
+
+1. *Actions* → **CloudKit-Schema** → *Run workflow* mit `hochladen` = aus: Probelauf. Die Zusammenfassung des Laufs
+   nennt die neuen Typen und Felder; CloudKit prüft das Schema, geschrieben wird nichts.
+2. Passt der Bericht: noch einmal mit `hochladen` = an. Das Artefakt `cloudkit-schema` enthält das Schema vorher und
+   nachher.
+3. CloudKit Console → Container → *Schema* → Umgebung *Development* → **Deploy Schema Changes…** → nach
+   **Production** übertragen.
+
+Der Workflow lässt sich erst starten, wenn er auf `main` liegt (GitHub zeigt Handstart-Workflows nur von dort).
+
+Was der Generator bewusst nicht kann: Viele-zu-viele-Beziehungen (CDMR), Codable-Strukturen als Eigenschaft und
+unbekannte Typen. Dann bricht er mit einer Meldung ab, statt zu raten. Die Abbildung ist aus Apples Dokumentation
+abgeleitet, nicht aus einem echten Lauf von `initializeCloudKitSchema` – ob sie vollständig ist, zeigt die erste
+Synchronisierung zwischen zwei TestFlight-Geräten. Fehlt ein Feld, nennt die CloudKit Console unter *Logs* den
+abgelehnten Datensatz; dann Abbildung ergänzen und den Ablauf wiederholen.
+
+### Mit Mac (Alternative)
+
+Ein Debug-Bau mit den echten Kennungen und angemeldetem iCloud-Konto legt die Typen beim ersten Datensatz selbst in
+der Entwicklungsumgebung an: `Config/Local.xcconfig.example` nach `Config/Local.xcconfig` kopieren, Werte eintragen,
+`xcodegen generate`, App starten, Datenort iCloud, jeden Bereich einmal mit Daten füllen. Danach Schritt 3 oben.
+
+Erwartete Typen (SwiftData setzt `CD_` vor den Modellnamen, Liste wie `ModelContainerFactory.modelTypes`):
+`CD_AssessmentRecord`, `CD_BoardPageRecord`, `CD_CoursePlanRecord`, `CD_LessonInfoRecord`, `CD_MaterialLinkRecord`,
+`CD_NonTeachingPeriodRecord`, `CD_PenNoteRecord`, `CD_PlanWeekRecord`, `CD_ScheduleChangeRecord`,
+`CD_SchoolYearRecord`, `CD_SeatingPlanRecord`, `CD_SeatingRuleRecord`, `CD_StudentRecord`, `CD_ThemeRecord`,
+`CD_TimetableEntryRecord`, `CD_TimetableRecord`, `CD_WorkTimeEntryRecord`, `CD_WorkTimeSettingsRecord`.
+
+Achtung: Das Produktionsschema lässt sich nur erweitern, nie zurückbauen (passt zu ADR-0020: Datenformat nur
+additiv). Jede neue Modell-Eigenschaft braucht denselben Weg erneut, **bevor** ein Build mit ihr zu TestFlight geht.
 
 ## 8. Datenschutzangaben und Exportkonformität
 

@@ -166,6 +166,30 @@ enum DataStoreError: Error, Equatable {
     try saveAndBump()
   }
 
+  /// Ferien übernehmen (FR-7.1, ADR-0023). Entfernt nur Datensätze, deren Wert in `plan.removals` liegt und die
+  /// übernommen sind – ein von Hand eingetragener Zeitraum wird hier nie gelöscht, auch wenn der Plan ihn fälschlich
+  /// nennte. Legt `plan.additions` an (gleiche Werte nur einmal) und speichert einmal.
+  func applyHolidayImport(_ plan: HolidayImportPlan) throws {
+    guard !plan.isEmpty else { return }
+    let removals = Set(plan.removals.filter { $0.origin == .imported })
+    var existing: Set<NonTeachingPeriod> = []
+    for record in try modelContext.fetch(FetchDescriptor<NonTeachingPeriodRecord>()) {
+      guard let period = record.makePeriod() else { continue }
+      if removals.contains(period) {
+        modelContext.delete(record)
+      } else {
+        existing.insert(period)
+      }
+    }
+    for period in plan.additions where !existing.contains(period) {
+      let record = NonTeachingPeriodRecord()
+      modelContext.insert(record)
+      record.apply(period)
+      existing.insert(period)
+    }
+    try saveAndBump()
+  }
+
   // MARK: - Abweichungen (FR-8, FR-9)
 
   func scheduleChanges() throws -> [ScheduleChange] {

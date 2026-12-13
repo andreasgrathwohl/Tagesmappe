@@ -8,7 +8,7 @@ import Observation
 /// `Unlock` und `LessonSessionState` hängen nicht am Datenort und bleiben.
 @MainActor @Observable final class ClassroomServices {
   static let shared = ClassroomServices(
-    unlock: Unlock(listenForUpdates: true), session: LessonSessionState(signal: TimerSignalPlayer()))
+    unlock: Unlock(listenForUpdates: true, isTestFlightBuild: Unlock.runsFromTestFlight), session: LessonSessionState(signal: TimerSignalPlayer()))
 
   let unlock: Unlock
   let session: LessonSessionState

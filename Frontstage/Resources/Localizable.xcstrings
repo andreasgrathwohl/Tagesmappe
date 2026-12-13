@@ -492,31 +492,94 @@
       }
     },
     "timer.title" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Timer" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer"
+          }
+        }
+      }
     },
     "timer.start" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Starten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
+          }
+        }
+      }
     },
     "timer.pause" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Anhalten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anhalten"
+          }
+        }
+      }
     },
     "timer.resume" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Weiter" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        }
+      }
     },
     "timer.stop" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Beenden" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        }
+      }
     },
     "timer.minutes %lld" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "%lld Minuten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Minuten"
+          }
+        }
+      }
     },
     "workMode.title" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Arbeitsform" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsform"
+          }
+        }
+      }
     },
     "workMode.none" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        }
+      }
     },
     "controls.locked" : {
-      "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "Timer und Arbeitsform freischalten" } } }
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer und Arbeitsform freischalten"
+          }
+        }
+      }
     },
     "timer.expired" : {
       "localizations" : {
@@ -1708,6 +1771,48 @@
         }
       }
     },
+    "dayView.now.remaining %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt · noch %lld Min."
+          }
+        }
+      }
+    },
+    "dayView.now.remaining.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "läuft jetzt, noch %lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "läuft jetzt, noch %lld Minuten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dayView.now.short %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt · %lld Min."
+          }
+        }
+      }
+    },
     "dayView.onSmartboard" : {
       "localizations" : {
         "de" : {
@@ -2368,6 +2473,26 @@
         }
       }
     },
+    "lesson.material.reorder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material ordnen"
+          }
+        }
+      }
+    },
+    "lesson.material.reorderDone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
     "lesson.noMaterial" : {
       "localizations" : {
         "de" : {
@@ -2643,7 +2768,17 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Freigegebene Ordner gelten nur auf diesem Gerät. Frontstage liest daraus Material und verändert es nie."
+            "value" : "Wähle den Ordner, in dem dein Unterrichtsmaterial schon liegt, zum Beispiel in OneDrive oder iCloud Drive. Frontstage kopiert nichts und merkt sich nur, dass es die Dateien darin öffnen darf. Die Freigabe gilt für dieses Gerät."
+          }
+        }
+      }
+    },
+    "setup.storage.grants.header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner mit deinem Material"
           }
         }
       }
@@ -3008,6 +3143,16 @@
         }
       }
     },
+    "dayView.empty.resumes %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht wieder ab %@"
+          }
+        }
+      }
+    },
     "dayView.empty.noTimetable.action" : {
       "localizations" : {
         "de" : {
@@ -3354,6 +3499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Ende muss nach dem Beginn liegen."
+          }
+        }
+      }
+    },
+    "setup.bellSchedule.error.outsideDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Stunden müssen zwischen 0:00 und 24:00 Uhr liegen."
           }
         }
       }
@@ -5078,6 +5233,16 @@
         }
       }
     },
+    "coursePlan.week.short %lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche %1$lld · %2$@"
+          }
+        }
+      }
+    },
     "coursePlan.topic" : {
       "localizations" : {
         "de" : {
@@ -5268,6 +5433,26 @@
         }
       }
     },
+    "coursePlan.isoWeek.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderwoche %lld"
+          }
+        }
+      }
+    },
+    "coursePlan.isoWeek.header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KW"
+          }
+        }
+      }
+    },
     "coursePlan.schoolYear" : {
       "localizations" : {
         "de" : {
@@ -5314,6 +5499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle einen Jahresplan"
+          }
+        }
+      }
+    },
+    "coursePlan.select.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle links einen Plan oder lege mit „+“ einen neuen an."
           }
         }
       }
@@ -5414,6 +5609,628 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "grading.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel"
+          }
+        }
+      }
+    },
+    "grading.calculator" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel-Rechner"
+          }
+        }
+      }
+    },
+    "grading.assessment.button" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel"
+          }
+        }
+      }
+    },
+    "grading.assessment.withKey %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel · %@ P."
+          }
+        }
+      }
+    },
+    "grading.assessment.withKey.accessibility %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel, %@ Punkte"
+          }
+        }
+      }
+    },
+    "grading.maxPoints" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstpunktzahl"
+          }
+        }
+      }
+    },
+    "grading.maxPoints.accessibility" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstpunktzahl in Punkten"
+          }
+        }
+      }
+    },
+    "grading.step" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkteschritt"
+          }
+        }
+      }
+    },
+    "grading.scheme" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schema"
+          }
+        }
+      }
+    },
+    "grading.scheme.ihk" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IHK"
+          }
+        }
+      }
+    },
+    "grading.scheme.linear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear"
+          }
+        }
+      }
+    },
+    "grading.scheme.passMark" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestehensgrenze"
+          }
+        }
+      }
+    },
+    "grading.scheme.custom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Grenzen"
+          }
+        }
+      }
+    },
+    "grading.scheme.upperSecondary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oberstufe (15 Punkte)"
+          }
+        }
+      }
+    },
+    "grading.passPercent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestehensgrenze"
+          }
+        }
+      }
+    },
+    "grading.custom.threshold %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %lld ab"
+          }
+        }
+      }
+    },
+    "grading.custom.threshold.accessibility %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %lld ab, in Prozent"
+          }
+        }
+      }
+    },
+    "grading.format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenformat"
+          }
+        }
+      }
+    },
+    "grading.format.whole" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganze Noten"
+          }
+        }
+      }
+    },
+    "grading.format.tendencies" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tendenzen"
+          }
+        }
+      }
+    },
+    "grading.format.intermediate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischennoten"
+          }
+        }
+      }
+    },
+    "grading.format.decimal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommanoten"
+          }
+        }
+      }
+    },
+    "grading.table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüsseltabelle"
+          }
+        }
+      }
+    },
+    "grading.table.grade" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
+    "grading.table.points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte"
+          }
+        }
+      }
+    },
+    "grading.table.row.range %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %1$@, %2$@ bis %3$@ Punkte"
+          }
+        }
+      }
+    },
+    "grading.table.row.range.toOne %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %1$@, %2$@ bis 1 Punkt"
+          }
+        }
+      }
+    },
+    "grading.table.row.single %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %1$@, %2$@ Punkte"
+          }
+        }
+      }
+    },
+    "grading.table.row.single.one %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %@, 1 Punkt"
+          }
+        }
+      }
+    },
+    "grading.table.row.empty %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %@, keine Punkte"
+          }
+        }
+      }
+    },
+    "grading.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trage die Höchstpunktzahl ein."
+          }
+        }
+      }
+    },
+    "grading.invalidInput" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die Werte als Zahl ein, zum Beispiel 37,5."
+          }
+        }
+      }
+    },
+    "grading.issue.maxPointsOutOfRange" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Höchstpunktzahl ist zu groß oder zu klein. Trage einen Wert bis 1000 ein."
+          }
+        }
+      }
+    },
+    "grading.issue.maxPointsNotOnStep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Höchstpunktzahl passt nicht zum Punkteschritt. Wähle einen feineren Schritt."
+          }
+        }
+      }
+    },
+    "grading.issue.thresholdCount" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Grenzen passen nicht zum Schema. Wähle das Schema erneut."
+          }
+        }
+      }
+    },
+    "grading.issue.thresholdOutOfRange %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Grenze für Note %lld muss größer als 0 und höchstens 100 Prozent sein. Trage einen Wert dazwischen ein."
+          }
+        }
+      }
+    },
+    "grading.issue.thresholdsNotDescending %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Grenze für Note %1$lld ist nicht kleiner als die für Note %2$lld. Trage eine kleinere Grenze ein."
+          }
+        }
+      }
+    },
+    "grading.lookup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte → Note"
+          }
+        }
+      }
+    },
+    "grading.lookup.points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkte"
+          }
+        }
+      }
+    },
+    "grading.lookup.result %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %@"
+          }
+        }
+      }
+    },
+    "grading.lookup.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Punktzahl liegt nicht im Schlüssel. Prüfe Höchstpunktzahl und Punkteschritt."
+          }
+        }
+      }
+    },
+    "grading.distribution" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenspiegel"
+          }
+        }
+      }
+    },
+    "grading.distribution.notSaved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird nicht gespeichert."
+          }
+        }
+      }
+    },
+    "grading.distribution.row %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note %lld"
+          }
+        }
+      }
+    },
+    "grading.distribution.count %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Arbeit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Arbeiten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "grading.distribution.total" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzahl Noten"
+          }
+        }
+      }
+    },
+    "grading.distribution.average" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchschnitt"
+          }
+        }
+      }
+    },
+    "grading.distribution.failing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteil der Noten 5 und 6"
+          }
+        }
+      }
+    },
+    "grading.share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen"
+          }
+        }
+      }
+    },
+    "grading.share.title %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel, %@ Punkte"
+          }
+        }
+      }
+    },
+    "grading.share.line %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: ab %2$@ Punkten"
+          }
+        }
+      }
+    },
+    "grading.share.line.one %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: ab 1 Punkt"
+          }
+        }
+      }
+    },
+    "grading.share.empty %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: –"
+          }
+        }
+      }
+    },
+    "grading.done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "grading.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "grading.close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        }
+      }
+    },
+    "grading.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel entfernen"
+          }
+        }
+      }
+    },
+    "grading.remove.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel entfernen?"
+          }
+        }
+      }
+    },
+    "grading.remove.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Notenschlüssel dieses Leistungsnachweises wird entfernt."
+          }
+        }
+      }
+    },
+    "grading.remove.confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel entfernen"
+          }
+        }
+      }
+    },
+    "grading.remove.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
           }
         }
       }
@@ -6074,6 +6891,50 @@
         }
       }
     },
+    "help.gradingKey.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel"
+          }
+        }
+      }
+    },
+    "help.gradingKey.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Notenschlüssel rechnet die Punkte eines Leistungsnachweises in Noten um."
+          }
+        }
+      }
+    },
+    "help.gradingKey.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notenschlüssel, Punkte, Note, IHK, Notenspiegel, Tendenzen, Kommanoten"
+          }
+        }
+      }
+    },
+    "help.gradingKey.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Notenschlüssel legt fest, ab wie vielen Punkten es welche Note gibt. Du öffnest ihn am Leistungsnachweis in der Planwoche oder ohne Leistungsnachweis als **Notenschlüssel-Rechner** im Jahresplan.\n\n## Eingaben\nTrage die **Höchstpunktzahl** ein und wähle den **Punkteschritt**: ganze, halbe oder viertel Punkte. Darunter steht je Note der Punktbereich. Unter **Punkte → Note** tippst du eine Punktzahl ein und siehst die Note.\n\n## Schemata\n- **IHK**: Note 1 ab 92 Prozent, dann 81, 67, 50 und 30 Prozent.\n- **Linear**: Die Note folgt gleichmäßig dem Anteil der erreichten Punkte.\n- **Bestehensgrenze**: Ab der Grenze gibt es die 4, darüber teilen sich die Noten 1 bis 4 den Rest.\n- **Eigene Grenzen**: Du trägst die fünf Grenzen in Prozent selbst ein.\n- **Oberstufe**: 15 bis 0 Punkte mit den üblichen Grenzen.\n\n## Notenformat\nNoten erscheinen als ganze Noten, mit **Tendenzen** wie 2+ und 2-, als **Zwischennoten** wie 1-2 oder als **Kommanoten** wie 2,3.\n\n## Notenspiegel\nIm **Notenspiegel** zählst du, wie oft jede Note vorkam, und siehst Durchschnitt und Anteil der Noten 5 und 6. Er zählt nur und wird nicht gespeichert; beim nächsten Öffnen ist er leer.\n\n> **Teilen** gibt nur die Schlüsseltabelle weiter, nie den Notenspiegel."
+          }
+        }
+      }
+    },
     "help.workTime.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6201,7 +7062,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Zeitraster sagt Frontstage, wann welche Stunde läuft.\n\n## Wofür du es brauchst\n- Die Marke **Jetzt** in **Heute** hängt daran, welche Stunde gerade läuft.\n- Der Klassenbildschirm zeigt die Uhrzeit der Stunde.\n\n## So trägst du es ein\nÖffne **Einrichten** und dort das **Zeitraster**. Mit **Stunde hinzufügen** legst du die nächste Stunde an, mit **Letzte Stunde entfernen** nimmst du die letzte weg. Trage bei jeder Stunde **Beginn** und **Ende** ein.\n\nDas Ende muss nach dem Beginn liegen, und zwei Stunden dürfen sich nicht überschneiden. Pausen ergeben sich aus den Lücken zwischen den Stunden."
+            "value" : "Das Zeitraster sagt Frontstage, wann welche Stunde läuft.\n\n## Wofür du es brauchst\n- Die Marke **Jetzt** in **Heute** hängt daran, welche Stunde gerade läuft.\n- Der Klassenbildschirm zeigt die Uhrzeit der Stunde.\n\n## So trägst du es ein\nÖffne **Einrichten** und dort das **Zeitraster**. Mit **Stunde hinzufügen** legst du die nächste Stunde an, mit **Letzte Stunde entfernen** nimmst du die letzte weg. Trage bei jeder Stunde **Beginn** und **Ende** ein.\n\nVerschiebst du den **Beginn**, wandert das Ende mit, die Stunde bleibt gleich lang. Mit dem **Ende** machst du sie länger oder kürzer. Stößt eine Stunde dabei an ihre Nachbarin, rückt die Nachbarin so weit wie nötig weiter, die Pause dazwischen entfällt dann. Pausen ergeben sich aus den Lücken zwischen den Stunden."
           }
         }
       }
@@ -6245,7 +7106,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unter **Einrichten** findest du **Unterrichtsfrei**. Dort stehen alle Zeiträume ohne Unterricht.\n\n## Zeitraum eintragen\nTippe auf **Zeitraum hinzufügen**. Gib **Von** und **Bis** ein und eine Bezeichnung, zum Beispiel Herbstferien. Ein einzelner Feiertag ist ein Zeitraum von einem Tag.\n\n## Was mit dem Material geschieht\nLiegt in einem freien Zeitraum zugeordnetes Material, geht es nicht verloren. Es erscheint als **Material ohne Stunde**. Mit **Zuordnen** schiebst du es in eine andere Stunde.\n\nEntfernst du einen Zeitraum wieder, bleibt das Material erhalten.\n\n## Wirkung auf den Jahresplan\nWochen ohne einen einzigen Unterrichtstag zählen nicht als Unterrichtswochen. Der Jahresplan verteilt seine Themen nur auf Unterrichtswochen.\n\n> Die Ferien eines Schuljahrs ergeben sich aus diesen Zeiträumen. Ein eigenes Ferienfeld gibt es nicht."
+            "value" : "Unter **Einrichten** findest du **Unterrichtsfrei**. Dort stehen alle Zeiträume ohne Unterricht.\n\n## Ferien übernehmen\nTippe auf **Ferien übernehmen**. Wähle dein **Bundesland** und das **Schuljahr**. Frontstage holt die Ferien aus dem Ferienkalender und rechnet die gesetzlichen Feiertage dazu. Du siehst vorher, was dazukommt und was ersetzt wird.\n\nÜbernommene Zeiträume tragen den Hinweis **Übernommen**. Übernimmst du erneut, ersetzt Frontstage nur diese. Was du von Hand eingetragen hast, bleibt immer. Entfernst du einen übernommenen Zeitraum, kommt er beim nächsten Übernehmen wieder.\n\n## Zeitraum von Hand\nTippe auf **Zeitraum hinzufügen**, gib **Von**, **Bis** und eine Bezeichnung ein, etwa Studientag.\n\n## Was mit dem Material geschieht\nMaterial in einem freien Zeitraum geht nicht verloren. Es erscheint als **Material ohne Stunde**, mit **Zuordnen** schiebst du es in eine andere Stunde.\n\n> Ferientermine: OpenHolidays API (openholidaysapi.org), Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr."
           }
         }
       }
@@ -6377,7 +7238,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und tippe auf **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Microsoft-Anmeldung\nFür AutoSpeichern bei OneDrive meldest du dich unter **Einrichten** bei **Microsoft** an.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
+            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und tippe auf **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Direkt aus OneDrive\nBist du unter **Einrichten** bei **Microsoft** angemeldet, wählst du Material über **Material hinzufügen** › **Aus OneDrive** direkt aus deinem OneDrive, ohne Ordnerfreigabe und auf jedem Gerät. Die Anmeldung gilt auch für AutoSpeichern.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
           }
         }
       }
@@ -6597,7 +7458,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen und Jahrespläne liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** tippst. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Schüler- und Klassenlisten brauchst du in Frontstage nicht. Der Stundenplan kommt mit Klassenbezeichnungen wie 7a aus."
+            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen, Jahrespläne und Namen im **Sitzplan** liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** tippst und keine Namen zu sehen sind. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Klassenlisten brauchst du nur für den Sitzplan."
           }
         }
       }
@@ -9282,6 +10143,2076 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arbeitszeit gestoppt nach %@."
+          }
+        }
+      }
+    },
+    "setup.schoolYears.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.fromFiles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Dateien"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.consent.allow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
+          }
+        }
+      }
+    },
+    "dayView.directSignInRequired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Material stammt direkt aus OneDrive. Melde dich unter Einrichten › Ablage bei Microsoft an, dann ist es wieder da."
+          }
+        }
+      }
+    },
+    "dayView.empty.nextLesson %@ %lld %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Stunde: %1$@, %2$lld. Stunde · %3$@ %4$@"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.notFound.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner wurde in OneDrive verschoben oder gelöscht. Tippe auf „Zurück“, um einen anderen zu wählen."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.empty.filtered" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Ordner liegen keine PDFs oder Bilder."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive"
+          }
+        }
+      }
+    },
+    "dayView.signIn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichten öffnen"
+          }
+        }
+      }
+    },
+    "dayView.startsIn %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beginnt in %lld Min."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.consent.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit Stiftnotizen neben dem Dokument in OneDrive landen, braucht Frontstage die Erlaubnis zum Schreiben. Ohne sie bleiben die Notizen in der App."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.notFound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner nicht gefunden"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.empty.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Ordner liegen keine Dateien."
+          }
+        }
+      }
+    },
+    "setup.microsoft.directFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angemeldet wählst du Material über „Material hinzufügen“ › „Aus OneDrive“ direkt aus deinem OneDrive, ohne Ordnerfreigabe."
+          }
+        }
+      }
+    },
+    "setup.microsoft.signOut.directWarning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material, das du direkt aus OneDrive gewählt hast, ist nach dem Abmelden nicht verfügbar. Die Zuordnungen bleiben und sind nach der nächsten Anmeldung wieder da."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In OneDrive suchen"
+          }
+        }
+      }
+    },
+    "setup.microsoft.signOut.bothWarning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Datenort ist OneDrive. Nach dem Abmelden gleicht Frontstage nicht mehr ab, bis wieder angemeldet wird, und direkt aus OneDrive gewähltes Material ist nicht verfügbar. Änderungen und Zuordnungen bleiben erhalten."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner ist leer"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.fromOneDrive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus OneDrive"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive antwortet nicht"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.failed.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner ließ sich gerade nicht laden."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.signIn.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich unter Einrichten › Ablage bei Microsoft an."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "oneDrivePicker.offline.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive ist nur mit Internet erreichbar."
+          }
+        }
+      }
+    },
+    "oneDrivePicker.signIn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung nötig"
+          }
+        }
+      }
+    },
+    "holiday.corpusChristi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fronleichnam"
+          }
+        }
+      }
+    },
+    "holidays.preview.coveredNote" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibt, wie du es eingetragen hast."
+          }
+        }
+      }
+    },
+    "holidays.state.BE" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berlin"
+          }
+        }
+      }
+    },
+    "holidays.state" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundesland"
+          }
+        }
+      }
+    },
+    "holiday.assumptionDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mariä Himmelfahrt"
+          }
+        }
+      }
+    },
+    "holidays.apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
+    "holiday.easterMonday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostermontag"
+          }
+        }
+      }
+    },
+    "holidays.state.SN" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sachsen"
+          }
+        }
+      }
+    },
+    "holiday.boxingDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Weihnachtstag"
+          }
+        }
+      }
+    },
+    "holiday.goodFriday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karfreitag"
+          }
+        }
+      }
+    },
+    "holidays.state.SH" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schleswig-Holstein"
+          }
+        }
+      }
+    },
+    "holiday.germanUnityDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag der Deutschen Einheit"
+          }
+        }
+      }
+    },
+    "holidays.state.MV" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mecklenburg-Vorpommern"
+          }
+        }
+      }
+    },
+    "holiday.liberationDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag der Befreiung"
+          }
+        }
+      }
+    },
+    "holiday.epiphany" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heilige Drei Könige"
+          }
+        }
+      }
+    },
+    "holidays.state.HB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bremen"
+          }
+        }
+      }
+    },
+    "holidays.error.network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ferien ließen sich nicht laden. Prüfe die Internetverbindung."
+          }
+        }
+      }
+    },
+    "holidays.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferien übernehmen"
+          }
+        }
+      }
+    },
+    "holiday.repentanceDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buß- und Bettag"
+          }
+        }
+      }
+    },
+    "holidays.error.server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ferienkalender antwortet gerade nicht. Versuche es später noch einmal."
+          }
+        }
+      }
+    },
+    "holiday.pentecostMonday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfingstmontag"
+          }
+        }
+      }
+    },
+    "holidays.error.saveFailed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ferien ließen sich nicht speichern. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "holidays.importedBadge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernommen"
+          }
+        }
+      }
+    },
+    "holidays.ok" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "holidays.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "holidays.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferien übernehmen"
+          }
+        }
+      }
+    },
+    "holiday.newYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neujahr"
+          }
+        }
+      }
+    },
+    "holidays.preview.removals %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird ersetzt (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.state.BY" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bayern"
+          }
+        }
+      }
+    },
+    "holidays.chooseStateHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle dein Bundesland. Dann siehst du die Ferien, bevor du sie übernimmst."
+          }
+        }
+      }
+    },
+    "holiday.pentecostSunday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfingstsonntag"
+          }
+        }
+      }
+    },
+    "holidays.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "holidays.state.ST" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sachsen-Anhalt"
+          }
+        }
+      }
+    },
+    "holiday.easterSunday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostersonntag"
+          }
+        }
+      }
+    },
+    "holiday.allSaintsDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allerheiligen"
+          }
+        }
+      }
+    },
+    "holidays.upToDate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles ist schon übernommen."
+          }
+        }
+      }
+    },
+    "holidays.preview.unchanged %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibt (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schulart"
+          }
+        }
+      }
+    },
+    "holidays.attribution" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferientermine: OpenHolidays API (openholidaysapi.org), Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr."
+          }
+        }
+      }
+    },
+    "holidays.state.TH" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thüringen"
+          }
+        }
+      }
+    },
+    "holidays.state.NW" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nordrhein-Westfalen"
+          }
+        }
+      }
+    },
+    "holidays.state.HH" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hamburg"
+          }
+        }
+      }
+    },
+    "holidays.preview.manualStays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Hand eingetragene Zeiträume bleiben unberührt."
+          }
+        }
+      }
+    },
+    "holidays.state.HE" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hessen"
+          }
+        }
+      }
+    },
+    "holidays.preview.additions %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt dazu (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.state.BB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brandenburg"
+          }
+        }
+      }
+    },
+    "holiday.reformationDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reformationstag"
+          }
+        }
+      }
+    },
+    "holidays.loading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferien werden geladen …"
+          }
+        }
+      }
+    },
+    "holidays.error.saveFailed.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht übernommen"
+          }
+        }
+      }
+    },
+    "holidays.state.RP" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rheinland-Pfalz"
+          }
+        }
+      }
+    },
+    "holidays.noHolidays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Schuljahr gibt es noch keine Ferientermine."
+          }
+        }
+      }
+    },
+    "holidays.preview.covered %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon von Hand eingetragen (%lld)"
+          }
+        }
+      }
+    },
+    "holidays.schoolYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr"
+          }
+        }
+      }
+    },
+    "holiday.worldChildrensDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weltkindertag"
+          }
+        }
+      }
+    },
+    "holidays.state.SL" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saarland"
+          }
+        }
+      }
+    },
+    "holidays.state.BW" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baden-Württemberg"
+          }
+        }
+      }
+    },
+    "holidays.state.NI" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niedersachsen"
+          }
+        }
+      }
+    },
+    "holidays.includePublicHolidays" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesetzliche Feiertage"
+          }
+        }
+      }
+    },
+    "holiday.christmasDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Weihnachtstag"
+          }
+        }
+      }
+    },
+    "holiday.ascensionDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Christi Himmelfahrt"
+          }
+        }
+      }
+    },
+    "holiday.womensDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internationaler Frauentag"
+          }
+        }
+      }
+    },
+    "holidays.manualHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst Ferien auch von Hand eintragen."
+          }
+        }
+      }
+    },
+    "holidays.state.choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählen"
+          }
+        }
+      }
+    },
+    "holiday.labourDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag der Arbeit"
+          }
+        }
+      }
+    },
+    "seating.classes.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier stehen die Klassen deines Stundenplans. Lege zuerst den Stundenplan an."
+          }
+        }
+      }
+    },
+    "seating.students.nameFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 bis 40 Zeichen. Nur so viel, wie du zum Erkennen brauchst."
+          }
+        }
+      }
+    },
+    "seating.students.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Namen. Tippe auf „Namen hinzufügen“."
+          }
+        }
+      }
+    },
+    "seating.students.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "seating.students.count %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Personen"
+          }
+        }
+      }
+    },
+    "seating.students.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person bearbeiten"
+          }
+        }
+      }
+    },
+    "seating.classes.current %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr %@"
+          }
+        }
+      }
+    },
+    "setup.classes.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassen"
+          }
+        }
+      }
+    },
+    "seating.classes.expiredFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage löscht nichts von selbst. Lösche Klassenlisten, die du nicht mehr brauchst."
+          }
+        }
+      }
+    },
+    "seating.notice.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen in Frontstage"
+          }
+        }
+      }
+    },
+    "seating.students.addConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.classes.removeConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenliste löschen?"
+          }
+        }
+      }
+    },
+    "seating.students.gender" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschlecht"
+          }
+        }
+      }
+    },
+    "seating.notice.help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr dazu im Hilfeartikel „Datenschutz“."
+          }
+        }
+      }
+    },
+    "seating.notice.confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstanden"
+          }
+        }
+      }
+    },
+    "seating.done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "seating.notice.location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Namen liegen an deinem Datenort (iCloud oder OneDrive), nicht bei Frontstage."
+          }
+        }
+      }
+    },
+    "seating.notice.school" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gilt die Regelung deiner Schule zu Schülerdaten. Kläre im Zweifel, ob du Namen so speichern darfst."
+          }
+        }
+      }
+    },
+    "seating.classes.removeMessage %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Namen, Sitzregeln und Sitzpläne der %1$@ aus dem Schuljahr %2$@ werden gelöscht."
+          }
+        }
+      }
+    },
+    "seating.classes.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Namen liegen an deinem Datenort, nicht bei Frontstage. Es gilt die Regelung deiner Schule."
+          }
+        }
+      }
+    },
+    "seating.error.save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das hat nicht geklappt. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "seating.notice.minimal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trage nur Anzeigenamen ein, etwa „Max M.“. Frontstage kennt kein Notizfeld und keine Noten zu Personen."
+          }
+        }
+      }
+    },
+    "seating.error.limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Klassenliste hat höchstens 35 Personen. Weitere Namen wurden nicht übernommen."
+          }
+        }
+      }
+    },
+    "seating.students.addFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Zeile je Name. Leere und doppelte Zeilen entfallen. Höchstens 35 Personen je Klasse."
+          }
+        }
+      }
+    },
+    "seating.gender.female" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiblich"
+          }
+        }
+      }
+    },
+    "seating.classes.expired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergangene Schuljahre"
+          }
+        }
+      }
+    },
+    "seating.error.name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Name braucht 1 bis 40 Zeichen. Zu lange Zeilen wurden nicht übernommen."
+          }
+        }
+      }
+    },
+    "seating.classes.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenliste löschen"
+          }
+        }
+      }
+    },
+    "seating.students.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "seating.classes.count %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Person"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Personen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "seating.students.genderFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur für den Wunsch „Junge/Mädchen gemischt“. Ohne Angabe zählt die Person dabei nicht."
+          }
+        }
+      }
+    },
+    "seating.students.namePlaceholder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorname und Anfangsbuchstabe"
+          }
+        }
+      }
+    },
+    "seating.gender.male" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Männlich"
+          }
+        }
+      }
+    },
+    "seating.gender.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Angabe"
+          }
+        }
+      }
+    },
+    "seating.rule.alternateGender" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Junge/Mädchen gemischt"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.preferFront" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möglichst vorne"
+          }
+        }
+      }
+    },
+    "seating.editor.mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsweise"
+          }
+        }
+      }
+    },
+    "seating.editor.person" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person"
+          }
+        }
+      }
+    },
+    "seating.problem.front %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sollen nach vorne, vorne sind %2$lld Plätze."
+          }
+        }
+      }
+    },
+    "seating.editor.hints" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise"
+          }
+        }
+      }
+    },
+    "seating.editor.choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        }
+      }
+    },
+    "seating.problem.noArrangement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Sitzplan möglich. Schalte einzelne Regeln aus und erzeuge noch einmal."
+          }
+        }
+      }
+    },
+    "seating.editor.plan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.rule.front %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: vorne"
+          }
+        }
+      }
+    },
+    "seating.editor.swapHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe einen zweiten Platz an, um zu tauschen. Ein zweiter Tipp auf denselben Platz hebt die Auswahl auf."
+          }
+        }
+      }
+    },
+    "seating.problem.alone %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Einzelplätze verlangt, die Tische geben %2$lld her."
+          }
+        }
+      }
+    },
+    "seating.rule.alone %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: Einzelplatz"
+          }
+        }
+      }
+    },
+    "seating.editor.planName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "seating.cell.seat %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihe %1$lld, Platz %2$lld"
+          }
+        }
+      }
+    },
+    "seating.editor.wishesFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wünsche erfüllt Erzeugen so gut wie möglich, ohne eine Sitzregel zu brechen."
+          }
+        }
+      }
+    },
+    "seating.editor.activate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als aktuellen Sitzplan nutzen"
+          }
+        }
+      }
+    },
+    "seating.rule.preferFront %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: möglichst vorne"
+          }
+        }
+      }
+    },
+    "seating.plans.current" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell"
+          }
+        }
+      }
+    },
+    "seating.problem.tooManyStudents %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Personen, höchstens %2$lld sind möglich."
+          }
+        }
+      }
+    },
+    "seating.problem.blocking %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Sitzplan möglich. Diese Regeln stehen sich im Weg: %@."
+          }
+        }
+      }
+    },
+    "seating.problem.searchLimit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche hat zu lange gedauert. Erzeuge noch einmal oder schalte einzelne Regeln aus."
+          }
+        }
+      }
+    },
+    "seating.plans.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "seating.unknownPerson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
+          }
+        }
+      }
+    },
+    "seating.editor.generate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erzeugen"
+          }
+        }
+      }
+    },
+    "seating.board" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafel"
+          }
+        }
+      }
+    },
+    "seating.editor.mode.layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufbau"
+          }
+        }
+      }
+    },
+    "seating.problem.contradiction %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Regeln schließen sich aus: %@."
+          }
+        }
+      }
+    },
+    "seating.cell.noSeat %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihe %1$lld, Spalte %2$lld, kein Platz"
+          }
+        }
+      }
+    },
+    "seating.editor.addRuleConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.editor.unseatedHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe einen Namen und dann einen Platz an."
+          }
+        }
+      }
+    },
+    "seating.editor.copyLayout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufbau übernehmen"
+          }
+        }
+      }
+    },
+    "seating.editor.addPreferFront" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möglichst vorne hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.editor.rules" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzregeln"
+          }
+        }
+      }
+    },
+    "seating.editor.wishes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wünsche"
+          }
+        }
+      }
+    },
+    "seating.rule.apart %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ nicht neben %2$@"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.front" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorne"
+          }
+        }
+      }
+    },
+    "seating.wish.front %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Person sitzt nicht vorne, obwohl es gewünscht ist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Personen sitzen nicht vorne, obwohl es gewünscht ist."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "seating.editor.removeRule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "seating.editor.roomName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.alone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzelplatz"
+          }
+        }
+      }
+    },
+    "seating.editor.inspector" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeitungsbereich"
+          }
+        }
+      }
+    },
+    "seating.editor.hints.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Sitzregeln sind eingehalten."
+          }
+        }
+      }
+    },
+    "seating.editor.addRule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel hinzufügen"
+          }
+        }
+      }
+    },
+    "seating.plans.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Stunde zeigt „Sitzplan“ den aktuellen Sitzplan der Klasse."
+          }
+        }
+      }
+    },
+    "seating.cell.ruleBroken" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", Sitzregel verletzt"
+          }
+        }
+      }
+    },
+    "seating.problem.tooFewSeats %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Personen, aber nur %2$lld Plätze. Schalte im Aufbau Plätze dazu."
+          }
+        }
+      }
+    },
+    "seating.plans.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzpläne"
+          }
+        }
+      }
+    },
+    "seating.plan.defaultName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.plans.new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.editor.current" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell"
+          }
+        }
+      }
+    },
+    "seating.problem.seatMissing %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den festen Platz gibt es im Aufbau nicht: %@."
+          }
+        }
+      }
+    },
+    "seating.editor.mode.seating" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belegung"
+          }
+        }
+      }
+    },
+    "seating.rule.fixedSeat %@ %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: fester Platz (Reihe %2$lld, Platz %3$lld)"
+          }
+        }
+      }
+    },
+    "seating.ruleKind.apart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht nebeneinander"
+          }
+        }
+      }
+    },
+    "seating.wish.mixed %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Paar nebeneinander ist nicht gemischt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Paare nebeneinander sind nicht gemischt."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "seating.seat.free" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "frei"
+          }
+        }
+      }
+    },
+    "seating.editor.unseated %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Platz (%lld)"
+          }
+        }
+      }
+    },
+    "seating.editor.pin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festhalten"
+          }
+        }
+      }
+    },
+    "seating.editor.unpin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr festhalten"
+          }
+        }
+      }
+    },
+    "seating.editor.otherPerson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht neben"
+          }
+        }
+      }
+    },
+    "seating.editor.violation %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verletzt: %@"
+          }
+        }
+      }
+    },
+    "seating.editor.rulesFooter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzregeln gelten für die ganze Klasse, und jeder erzeugte Sitzplan hält sie ein. Ausgeschaltete Regeln zählen nicht."
+          }
+        }
+      }
+    },
+    "help.seatingPlan.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.sheet.showOnBoard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Smartboard zeigen"
+          }
+        }
+      }
+    },
+    "seating.sheet.classView" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicht der Klasse"
+          }
+        }
+      }
+    },
+    "help.seatingPlan.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan, Klassenliste, Sitzregeln, Wünsche, Tische, Namen"
+          }
+        }
+      }
+    },
+    "seating.sheet.empty %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die %@ gibt es noch keinen aktuellen Sitzplan."
+          }
+        }
+      }
+    },
+    "help.seatingPlan.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn unter **Einrichten › Klassen** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** tippst du zwei Plätze an, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+          }
+        }
+      }
+    },
+    "secondScreen.mode.seatingPlan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "help.seatingPlan.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sitzplan zeigt, wer wo sitzt, und hält deine Sitzregeln ein."
+          }
+        }
+      }
+    },
+    "seating.sheet.emptyHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege ihn unter Einrichten › Klassen an und tippe dort auf „Als aktuellen Sitzplan nutzen“."
+          }
+        }
+      }
+    },
+    "seating.sheet.hideOnBoard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Smartboard ausblenden"
+          }
+        }
+      }
+    },
+    "seating.sheet.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.classes.removeAccessibility %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenliste der %1$@ aus dem Schuljahr %2$@ löschen"
+          }
+        }
+      }
+    },
+    "seating.plans.removeConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan löschen?"
+          }
+        }
+      }
+    },
+    "seating.plans.removeMessage %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wird auf allen Geräten gelöscht. Klassenliste und Sitzregeln bleiben."
           }
         }
       }

@@ -19,10 +19,15 @@ import StoreKit
   @ObservationIgnored private var updatesTask: Task<Void, Never>?
   /// Zählt die gestarteten `refresh()`-Läufe; nur der zuletzt gestartete darf `isUnlocked` setzen.
   @ObservationIgnored private var refreshGeneration = 0
+  /// Fragt, ob diese Fassung aus TestFlight stammt; die schaltet alles ohne Kauf frei (FR-13).
+  @ObservationIgnored private let isTestFlightBuild: @Sendable () async -> Bool
 
   /// `listenForUpdates`: auf `Transaction.updates` hören (Erstattung, Kauf auf anderem Gerät, ausstehende
   /// Käufe). Tests schalten es aus, damit sie nur ihre eigene Sitzung sehen.
-  init(listenForUpdates: Bool) {
+  /// `isTestFlightBuild`: die App übergibt `Unlock.runsFromTestFlight`; Tests lassen den Vorgabewert
+  /// (`false`), weil der Test-Host je nach Signatur ebenfalls in der Sandbox läuft.
+  init(listenForUpdates: Bool, isTestFlightBuild: @escaping @Sendable () async -> Bool = { false }) {
+    self.isTestFlightBuild = isTestFlightBuild
     guard listenForUpdates else { return }
     updatesTask = Task { [weak self] in
       for await result in Transaction.updates {
@@ -40,7 +45,7 @@ import StoreKit
   func refresh() async {
     refreshGeneration += 1
     let generation = refreshGeneration
-    var granted = false
+    var granted = await isTestFlightBuild()
     for await result in Transaction.currentEntitlements {
       switch result {
       case .verified(let transaction):
@@ -66,6 +71,17 @@ import StoreKit
   func restore() async throws {
     try await AppStore.sync()
     await refresh()
+  }
+
+  /// Stammt diese Fassung aus TestFlight? Maßgeblich ist die vom App Store **signierte** App-Transaktion:
+  /// TestFlight läuft in der Sandbox (`.sandbox`), die App-Store-Fassung meldet `.production`, StoreKit-Tests
+  /// in Xcode `.xcode`. Unverifiziert oder nicht abrufbar zählt nie als TestFlight.
+  ///
+  /// Swift-Hinweis: `AppTransaction.shared` ist eine asynchrone, werfende Eigenschaft; `try?` macht einen
+  /// Fehler zu `nil`, und `case .verified(let app)` greift nur bei gültiger App-Store-Signatur.
+  @Sendable nonisolated static func runsFromTestFlight() async -> Bool {
+    guard case .verified(let app) = try? await AppTransaction.shared else { return false }
+    return app.environment == .sandbox
   }
 
   private static func grants(_ transaction: Transaction, isVerified: Bool) -> Bool {

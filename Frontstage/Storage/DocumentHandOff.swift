@@ -35,6 +35,9 @@ struct HandOffAnchor {
   /// Office-Adresse übergeben; nil = keine Antwort innerhalb von `limit`.
   func openOfficeURI(_ uri: String, limit: Duration) async -> Bool?
   func isInstalled(_ app: OfficeApp) -> Bool
+  /// Webadresse einer OneDrive-Datei öffnen (OneDrive-App oder Browser), für direkt gewähltes Material ohne
+  /// Cloud-Dokument (FR-3.5). true = das System hat sie angenommen.
+  func openWebAddress(_ url: URL) async -> Bool
 }
 
 /// Setzt eine Fortsetzung genau einmal fort: Wer zuerst kommt (Antwort oder Frist), gewinnt.
@@ -92,6 +95,10 @@ struct HandOffAnchor {
         return false
       }
     #endif
+  }
+
+  func openWebAddress(_ url: URL) async -> Bool {
+    await openURL(url)
   }
 
   func openOfficeURI(_ uri: String, limit: Duration) async -> Bool? {

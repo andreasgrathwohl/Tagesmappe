@@ -60,6 +60,10 @@ Person (Q-13).
 | Wochenvariante | eine von zwei Fassungen des Stundenplans, die sich wöchentlich abwechseln (A-Woche / B-Woche) | Stundenplan-Quelle | `WeekVariant` |
 | unterrichtsfreier Tag | Ferientag oder Feiertag: an ihm gibt es keine Unterrichtsstunden | Ausfall | `NonTeachingDay` (Zeitraum: `NonTeachingPeriod`) |
 | Ausfall | eine einzelne Unterrichtsstunde, die nicht stattfindet; der Stundenplan-Eintrag bleibt bestehen | unterrichtsfreier Tag | `Cancellation` |
+| Bundesland | eines der 16 Länder der Bundesrepublik; bestimmt die gesetzlichen Feiertage und die Ferientermine; Kennung nach ISO 3166-2 ohne Präfix (`BW`, `BY`, `BE` …) | Land als Staat, Standort der Schule | `GermanState` |
+| gesetzlicher Feiertag | ein durch Landesgesetz im ganzen Bundesland geltender Feiertag, berechnet je Jahr und Bundesland; nur in einzelnen Gemeinden geltende Feiertage zählen nicht | unterrichtsfreier Tag (Oberbegriff, der auch Ferien umfasst) | `PublicHoliday` (Schlüssel: `PublicHolidayKey`) |
+| Ferienkalender | Schulferien je Bundesland und Schuljahr aus der OpenHolidays API (ADR-0023); Übernehmen legt sie zusammen mit den gesetzlichen Feiertagen als unterrichtsfreie Zeiträume an | gesetzlicher Feiertag (berechnet, nicht abgerufen) | `SchoolHoliday`, Übernehmen: `HolidayImport` |
+| übernommener Zeitraum | unterrichtsfreier Zeitraum aus dem Ferienkalender; erneutes Übernehmen ersetzt ihn, von Hand geändert wird er zu einem von Hand eingetragenen | von Hand eingetragener Zeitraum (bleibt beim Übernehmen immer unberührt) | `NonTeachingPeriodOrigin.imported` (von Hand: `.manual`) |
 | Vertretungsstunde | eine zusätzliche, einmalige Unterrichtsstunde, die nicht aus dem Stundenplan stammt (z. B. Vertretung in einer fremden Klasse) | Unterrichtsstunde aus dem Stundenplan | `SubstituteLesson` |
 | Stundenplan-Quelle | woher der Stundenplan kommt: von Hand angelegt oder aus einem Schulverwaltungssystem importiert | Ablage | `TimetableSource` |
 | Zweitbildschirm | der Bildschirm im Klassenraum (z. B. Smartboard über Apple TV), wenn er vom Produkt einen eigenen Inhalt erhält statt des Tablet-Bilds | Bildschirmspiegelung (zeigt dasselbe wie das Tablet) | `SecondScreen` |
@@ -95,6 +99,11 @@ Person (Q-13).
 | Jahresplan | Vorplanung eines Schuljahrs für ein Fach und einen Jahrgang (z. B. Englisch, Jahrgang 8, 2026/27): je Unterrichtswoche Thema, Leistungsnachweise und Notizen; alle Klassen dieses Jahrgangs folgen ihm | Stundenplan (wann welche Klasse Unterricht hat) | `CoursePlan` |
 | Planwoche | der Eintrag eines Jahresplans für eine Unterrichtswoche: Thema und Notizen; ohne Woche „nicht zugeordnet“ | Unterrichtsstunde | `PlanWeek` |
 | Leistungsnachweis | im Jahresplan vorgemerkte Prüfung: Test oder Klassenarbeit, mit Titel, in einer Unterrichtswoche, wahlweise an einem Tag | Ausfall | `Assessment` (`kind`: `test`, `classTest`) |
+| Notenschlüssel | Zuordnung von Punktzahlen zu Noten für einen Leistungsnachweis | Notenspiegel | `GradingKey` |
+| Schema (des Notenschlüssels) | Herkunft der Grenzen: IHK, linear, mit Bestehensgrenze, eigene Grenzen oder Oberstufe (15 Punkte) | Schlüssel (die fertige Zuordnung) | `GradingScheme` (`ihk`, `linear`, `passMark`, `custom`, `upperSecondary`) |
+| Notenformat | wie die Noten des Schlüssels erscheinen: ganze Noten, Tendenzen („2+“), Zwischennoten („1-2“) oder Kommanoten („2,3“) | Schema | `GradeFormat` (`whole`, `tendencies`, `intermediate`, `decimal`) |
+| Notenstufe | eine Zeile des Schlüssels: Note im gewählten Notenformat und Punktbereich | Leistungsnachweis | `GradeBand` |
+| Notenspiegel | Anzahl je Note für eine Arbeit, ohne Namen, nie gespeichert | Notenverwaltung (Out of Scope) | `GradeDistribution` |
 | Erscheinungsbild | wie die App für die Lehrkraft aussieht: Grundton, Akzentfarbe und Hell/Dunkel; ein Standard ist voreingestellt | Gestaltungsbeschluss (DESIGN.md, gilt für alle) | `Theme` |
 | Grundton | Färbung aller neutralen Flächen, Linien und Texte: warm (Standard), System, kühl oder Petrol | Akzentfarbe | `BaseTone` (`warm`, `system`, `cool`, `petrol`) |
 | Akzentfarbe | die eine Farbe für Bedienbares (Material-Ziele, Knöpfe, Auswahl); frei wählbar, mit Kontrastschutz | Signalfarbe (Ausfall, Warnung) | `ThemeAccent` |
@@ -119,6 +128,19 @@ Person (Q-13).
 | Jahreskonto | Arbeitszeit im Schuljahr bis heute minus anteiliges Soll; zeigt, ob Schul- und Ferienwochen sich ausgleichen | Wochensoll | `WorkTimeBalance` |
 | Auswertung | Übersicht über die Arbeitszeit eines Zeitraums (Woche, Monat, Schuljahr) | Jahresplan | `WorkTimeReport` |
 | Schnappschuss der Arbeitszeit | kleiner Auszug (laufende Erfassung, heute, diese Woche, Schnellstart-Tätigkeiten), den die App für Widget und Live-Aktivität ablegt; nie Quelle von Änderungen | Arbeitszeit-Eintrag | `WorkTimeSnapshot` |
+| Klassenliste | die Schülerinnen und Schüler einer Klasse in einem Schuljahr, nur mit Anzeigenamen | Notenverwaltung (Out of Scope) | `[Student]` je `schoolClassText` und `startYear` (`ClassYear`) |
+| Schülerin/Schüler | eine Person der Klassenliste: Anzeigename, wahlweise Geschlecht, Reihenfolge – sonst nichts | Lehrkraft | `Student` |
+| Anzeigename | wie eine Person in der Klassenliste heißt, frei eingegeben, Vorschlag „Vorname und Anfangsbuchstabe“ (1 bis 40 Zeichen) | voller Name | `displayName` |
+| Sitzplan | wer in einem Raumaufbau auf welchem Platz sitzt; aktuell ist der zuletzt aktivierte | Stundenplan | `SeatingPlan` |
+| Raumaufbau | Reihen und Plätze eines Raums, als Raster von vorne (Tafel) nach hinten | Raum als eigener Datensatz (gibt es nicht) | `SeatingLayout` |
+| Platz | eine Zelle des Raumaufbaus, an der jemand sitzen kann | Tisch | `SeatPosition` |
+| Tisch | ein lückenloser waagerechter Lauf von Plätzen in einer Reihe (Länge 1 = Einzeltisch, 2 = Doppeltisch) | Reihe | `SeatingLayout.tables()` |
+| neben | zwei Plätze derselben Reihe in direkt benachbarten Spalten, also am selben Tisch; ein Gang trennt, Vor- und Hintermann sind nicht „neben“ | in der Nähe | `SeatingLayout.neighbors(of:)` |
+| vorne | die erste Reihe, die mindestens einen Platz hat | an der Tafel (Reihe 0, auch ohne Platz) | `SeatingLayout.frontRow` |
+| Einzelplatz | die Plätze neben der Person bleiben frei (Einzeltisch oder Tisch mit freiem Nachbarplatz) | Einzeltisch | `SeatingRule.alone` |
+| Sitzregel | Vorgabe, die ein Sitzplan einhalten muss: fester Platz, vorne, Einzelplatz, nicht nebeneinander | Wunsch | `SeatingRule` (`fixedSeat`, `front`, `alone`, `apart`) |
+| Wunsch | Vorgabe, die ein Sitzplan so gut wie möglich erfüllt: Junge/Mädchen gemischt, möglichst vorne | Sitzregel | `SeatingRule` mit `isWish` (`alternateGender`, `preferFront`) |
+| Erzeugen (Sitzplan) | aus Klassenliste, Raumaufbau, Sitzregeln und Wünschen einen Sitzplan berechnen oder sagen, welche Regel ihn verhindert | Zufällig mischen | `SeatingGenerator` |
 
 ## Constraints
 
@@ -133,13 +155,13 @@ Herkunft: Andreas, 2026-11-13 — die Zielgruppe ist breiter als Lehrkräfte mit
 
 ## Ablauf von Anfang bis Ende
 
-1. Stundenplan einrichten (von Hand oder importieren)
+1. Stundenplan einrichten (von Hand oder importieren); je Klasse wahlweise Klassenliste und Sitzplan (FR-22)
 2. Vorbereiten: Material den Unterrichtsstunden der Woche oder des nächsten Tages zuordnen
 3. Im Unterricht: Tagesansicht öffnen, Unterrichtsstunde wählen
 4. Material öffnen und präsentieren, darin schreiben und zeichnen
 5. Änderungen am Material landen sofort in der Ablage
 6. Vorplanen (vor Schuljahresbeginn und nebenher): je Fach und Jahrgang das Schuljahr in Wochen planen;
-   das Wochenthema und die Leistungsnachweise erscheinen in 2 und 3
+   das Wochenthema und die Leistungsnachweise erscheinen in 2 und 3; ein Leistungsnachweis kann einen Notenschlüssel tragen (FR-21)
 7. Nebenher: Arbeitszeit erfassen (Start/Stopp oder nachtragen); der Unterricht zählt aus dem Stundenplan mit,
    die Auswertung zeigt Woche, Monat und Schuljahr
 
@@ -235,6 +257,24 @@ verweisen immer auf das Original.
 Präzisiert 2026-12-01: Die Folien-Fassung einer Präsentation (FR-6.4) liegt nur im Zwischenspeicher der App,
 nie in der Ablage. „In die Präsentation übernehmen“ (FR-6.6) ändert das Original selbst – nur auf ausdrücklichen
 Tipp, nur durch Hinzufügen von Freihand (ADR-0019); es entsteht keine Kopie.
+
+### FR-3.5 — OneDrive-Material direkt wählen, ohne Ordnerfreigabe [MVP]
+
+Ist die Lehrkraft bei Microsoft angemeldet, wählt sie Material direkt aus ihrem OneDrive, ohne vorher einen Ordner
+freizugeben, und ein zweites Gerät braucht nach der Anmeldung keine Freigabe mehr (ADR-0022). Für iCloud Drive,
+Google Drive und andere Anbieter bleibt die Ordnerfreigabe (ADR-0003). Auch hier entsteht keine Kopie in der Ablage
+(FR-3.4). Vom Nutzer am 2026-12-12 nach dem ersten Test: Was die Ablage will, war nicht zu verstehen; „ich will eher
+2 haben“.
+
+Präzisiert 2026-12-12 (Teilplan 22): Gewählt wird in einer eigenen Auswahl der App („Material hinzufügen › Aus
+OneDrive“): Ordner durchblättern oder im ganzen OneDrive suchen; eine Liste „zuletzt verwendet“ gibt es nicht, weil
+Microsoft sie abgekündigt hat. PDFs und Bilder der kommenden Stunden hält die App über Graph im eigenen
+Zwischenspeicher bereit, nie in der Ablage (NFR-1, FR-3.4); einen älteren Stand zeigt sie nie still. Andere Dateien
+öffnen als Cloud-Dokument (FR-5.1) oder über ihre OneDrive-Webadresse, nie als Kopie. Stiftnotizen landen wie bei
+freigegebenen Ordnern neben dem Dokument (FR-6.1); dafür braucht die App die Zustimmung zu `Files.ReadWrite`, fehlt
+sie, bleiben die Notizen in den App-Daten. Wer sich bei Microsoft abmeldet, behält alle Zuordnungen; direkt gewähltes
+Material ist bis zur nächsten Anmeldung nicht verfügbar, und der Zwischenspeicher wird geleert. Wird eine Datei in
+OneDrive umbenannt oder verschoben, findet die App sie über ihre Kennung und zeigt den neuen Namen.
 
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
@@ -338,9 +378,25 @@ Die Lehrkraft trägt Ferien und Feiertage ein; an diesen Tagen gibt es keine Unt
 Bereits zugeordnetes Material bleibt erhalten und lässt sich auf eine andere Unterrichtsstunde
 verschieben (Q-5).
 
-### FR-7.1 — Ferien und Feiertage aus einem Ferienkalender übernehmen [Later]
+### FR-7.1 — Ferien und Feiertage aus einem Ferienkalender übernehmen [MVP]
 
 Statt von Hand: unterrichtsfreie Tage aus einem Ferienkalender übernehmen (Q-5).
+
+Das Bundesland ist wählbar. Gesetzliche Feiertage werden je Bundesland berechnet (`PublicHoliday`, keine Übernahme
+aus einer Quelle); nur in einzelnen Gemeinden geltende Feiertage (Augsburger Friedensfest, Mariä Himmelfahrt in Teilen
+Bayerns, Fronleichnam in Teilen Sachsens und Thüringens) werden nicht geliefert. Quelle der Ferien offen (Q-62), siehe
+`docs/research/ferien-quellen.md`.
+
+**Geändert 2026-12-12 (ADR-0023, Andreas):** Die Lehrkraft wählt unter „Einrichten › Unterrichtsfrei“ Bundesland und
+Schuljahr (laufendes oder nächstes, je 1. August bis 31. Juli) und übernimmt die Schulferien live aus der OpenHolidays
+API, auf Wunsch zusammen mit den gesetzlichen Feiertagen (Montag bis Freitag, nicht in den Ferien). Vor dem Übernehmen
+zeigt eine Vorschau, was dazukommt, was ersetzt wird und was schon von Hand eingetragen ist. Übernommene Zeiträume sind
+gekennzeichnet (Herkunft „übernommen“). Erneutes Übernehmen ersetzt nur übernommene Zeiträume des gewählten Schuljahrs;
+von Hand eingetragene bleiben immer unberührt. Ändert die Lehrkraft einen übernommenen Zeitraum von Hand, wird er zu
+einem von Hand eingetragenen. Abgerufen wird nur auf Tipp; Bundesland und Schuljahr verlassen dabei das Gerät, keine
+Personendaten. Fällt der Dienst aus oder liefert er keine Ferien, ändert sich nichts, und die Handeingabe nach FR-7
+bleibt (RISK-20). Die Daten stehen unter der ODbL; die Namensnennung steht im Blatt, in der Hilfe und in der
+Datenschutzerklärung. Wunsch der Lehrkraft: Termine nicht jedes Jahr eintippen, keine Tippfehler.
 
 ### FR-8 — Ausfall markieren und Material weiterreichen [MVP]
 
@@ -483,6 +539,15 @@ Geändert 2026-11-16: Hilfe, Hilfecenter, Kurz-Tipps und Rückmeldung (FR-17 bis
 kostenlosen Teil – auch die Hilfeartikel zu bezahlten Funktionen sind ohne Kauf lesbar.
 
 Geändert 2026-11-22: Die Lösung neben dem Blatt (FR-6.3) gehört als Teil der Anzeige zum kostenlosen Kern.
+
+Geändert 2026-12-12: Der Notenschlüssel (FR-21 bis FR-21.4) gehört zum kostenlosen Kern.
+
+Geändert 2026-12-12: Klassenliste und Sitzplan (FR-22 bis FR-22.5, FR-22.7) sind kostenlos; das Zeigen auf dem
+Zweitbildschirm (FR-22.6) gehört zum Einmalkauf.
+
+Geändert 2026-12-12: Eine Fassung aus TestFlight schaltet alles ohne Kauf frei, damit Testende jede Funktion
+prüfen können. Erkannt wird sie an der vom App Store signierten App-Transaktion aus der Sandbox; die Fassung aus
+dem App Store ist davon nicht betroffen. Den Kaufablauf selbst prüft der StoreKit-Test in Xcode.
 
 ### FR-13.1 — Schulmanager-Import ohne Bezahlung und ohne Gewähr [Later]
 
@@ -715,6 +780,9 @@ sind nur noch Name, Anschrift und Kontakt des Anbieters: Der Dienst setzt sie be
 ein (`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`, freiwillig `LEGAL_PHONE`), damit sie nicht im öffentlichen
 Repository stehen. Solange eine Pflichtangabe fehlt, zeigen beide Seiten den Hinweis „Entwurf“ (Q-44).
 
+Seit 2026-12-12: Die Datenschutzerklärung zählt die Klassenlisten mit den Namen für den Sitzplan zu den Daten, die nur
+auf den Geräten und am Datenort der Lehrkraft liegen (FR-22, ADR-0021).
+
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
 Die Lehrkraft erfasst ihre Arbeitszeit in einem eigenen Bereich „Arbeitszeit“, am Tablet und am Mac, und sieht sie
@@ -785,6 +853,174 @@ Wechseln und Starten; abschaltbar.
 Ein gelöschter Eintrag lässt sich zurückholen: über einen Hinweis mit „Rückgängig“ und über ⌘Z. Am Mac löscht die
 Entf-Taste den ausgewählten Eintrag. Eine Rückfrage vor dem Löschen gibt es nicht.
 
+### FR-21 — Notenschlüssel [MVP]
+
+Die Lehrkraft legt an einem Leistungsnachweis (FR-15.2) einen Notenschlüssel an: aus der Höchstpunktzahl und einem
+Schema entsteht eine Tabelle „ab X Punkten Note Y“, die sie am Blatt liest und als Text teilen kann. Dazu gibt es ein
+Feld „Punkte → Note“ und einen Notenspiegel für eine einzelne Arbeit. Kostenlos, Teil des Kerns (FR-13). Wunsch von
+Andreas, 2026-12-08; Einzelregeln delegiert.
+
+**Keine Leistungsdaten zu Personen.** Vorgabe von Andreas, 2026-12-08: „Noten der Schüler dürfen nicht abgespeichert
+werden. Das ist datenschutzrechtlich nicht vereinbar.“ Keine Note, Punktzahl oder Leistungsangabe wird einer Person
+zugeordnet gespeichert – nicht in der Datenbank, im Datenordner, in den Einstellungen, in Protokollen, Rückmeldungen
+oder Exporten, auch nicht vorübergehend auf der Platte. Gespeichert wird nur der Schlüssel, also die Regel, nie ein
+Ergebnis (siehe Out of Scope).
+
+### FR-21.1 — Schemata, Punkteschritt und Rundung [MVP]
+
+Grenze heißt: „ab so viel Prozent der Höchstpunktzahl gibt es diese Note“. Die Schemata:
+
+- `ihk`: 92, 81, 67, 50, 30 Prozent für die Noten 1 bis 5, darunter 6.
+- `linear` (Note = 6 − 5 × Anteil, auf ganze Noten gerundet): 90, 70, 50, 30, 10 Prozent.
+- `passMark` (mit Bestehensgrenze `p` in ganzen Prozent, Vorgabe 50, erlaubt 1 bis 99): Note 4 ab `p`; die Noten 1 bis
+  4 teilen den Bereich von `p` bis 100 Prozent in vier gleiche Stufen, die Noten 5 und 6 den Bereich unter `p` in
+  zwei. Für p = 50: 87,5, 75, 62,5, 50 und 25 Prozent.
+- `upperSecondary` (15 Punkte): 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 33, 27, 20 Prozent für 15 bis 1
+  Punkt, darunter 0 Punkte. Das Notenformat gilt hier nicht.
+- `custom`: fünf eigene Grenzen, Startwert sind die IHK-Grenzen.
+
+Punkteschritt 1, 0,5 oder 0,25 (Vorgabe 0,5). Höchstpunktzahl: mehr als 0, höchstens 1000 Punkte, ein Vielfaches des
+Schritts. Die Mindestpunktzahl einer Note ist die kleinste Punktzahl im Schrittraster, die die Grenze erreicht: Die
+Grenze gilt einschließlich, es wird aufgerundet. Die Bestehensgrenze bei `passMark` ist die vierte Grenze und wird
+nicht gesondert gespeichert. Die App merkt sich gerätelokal Schema und Schritt des zuletzt gespeicherten Schlüssels
+als Vorgabe für den nächsten; das sind keine Personendaten und werden nicht abgeglichen.
+
+### FR-21.2 — Schlüssel am Leistungsnachweis [MVP]
+
+Der Notenschlüssel gehört zum Leistungsnachweis (FR-15.2), nicht zur Klasse: Ein Leistungsnachweis gilt für alle
+Klassen seines Jahrgangs, also auch sein Schlüssel. „Vorjahresplan übernehmen“ (FR-15.4) nimmt den Schlüssel mit.
+Fehlt er, hat der Leistungsnachweis keinen Notenschlüssel; das ist der Normalfall. Beim Zusammenführen doppelter
+Leistungsnachweise (zwei Geräte legen denselben an) bleibt der älteste; hat er keinen Schlüssel und ein
+aufgegebenes Duplikat hat einen, wird dessen Schlüssel übernommen, haben beide einen, gilt der des Behaltenen.
+Der Schlüssel gehört nicht zum fachlichen Schlüssel eines Leistungsnachweises (Woche, Tag, Art, Titel).
+
+### FR-21.3 — Notenformat: ganze Noten, Tendenzen, Zwischennoten, Kommanoten [MVP]
+
+Wunsch von Andreas, 2026-12-08: „Noten sind als wirkliche Kommazahl von 1–6 darstellbar oder mit 1-2, 2+ usw.“ Das
+Notenformat bestimmt, wie die Stufen des Schlüssels heißen; fehlt der Wert oder ist er unbekannt, gilt „ganze Noten“.
+
+- **Ganze Noten:** 1 bis 6.
+- **Tendenzen:** Jede Stufe wird in Drittel geteilt, oben „+“, Mitte ohne Zeichen, unten „-“. Bleibt bei der Teilung
+  ein Rest, bekommt zuerst die Mitte einen Schritt mehr, dann oben. Es gibt kein „1+“ (oben und Mitte der 1 heißen
+  „1“), die 6 bleibt ungeteilt.
+- **Zwischennoten:** Die Stufe jeder Note ab 2 wird in Hälften geteilt. Die obere Hälfte heißt „(Note − 1)-Note“
+  („1-2“, „2-3“ …), die untere „Note“; bei ungerader Schrittzahl hat die obere Hälfte den kleineren Teil. Die 1 bleibt
+  ungeteilt. Reihenfolge: 1, 1-2, 2, 2-3, 3, 3-4, 4, 4-5, 5, 5-6, 6.
+- **Kommanoten:** Eine Nachkommastelle, in Zehnteln gerechnet. Innerhalb der Stufe der Note g wird über die Schritte
+  linear verteilt: Der höchste Punktwert ergibt g − 0,5 (bei Note 1: 1,0), der niedrigste g + 0,4 (bei Note 6: 6,0),
+  kaufmännisch gerundet. Eine Stufe aus einem einzigen Schritt ergibt genau g,0. Jede Kommanote rundet damit auf die
+  ganze Note ihrer Stufe; die Tabelle hat eine Zeile je vorkommender Kommanote.
+
+Kosten: Bei wenigen Schritten je Stufe kommen nicht alle Kommanoten vor (IHK, 40 Punkte, Schritt 0,5: 1,9 fehlt), und
+in breiten Stufen teilen sich mehrere Punktwerte eine Kommanote. Der Notenspiegel zählt in jedem Format nach ganzer
+Note; „1-2“ liegt am oberen Rand der 2 (wie 1,5) und zählt deshalb als 2.
+
+### FR-21.4 — Notenspiegel ohne Namen, nicht gespeichert [MVP]
+
+Der Notenspiegel zählt für eine einzelne Arbeit, wie oft jede Note vorkam, und zeigt Anzahl der Arbeiten,
+Durchschnitt und den Anteil der Noten 5 und 6. Die Lehrkraft tippt die Anzahl je Note ein; Namen und Punktzahlen
+einzelner Schülerinnen und Schüler gibt es nicht. Der Notenspiegel lebt nur im Speicher des offenen Blatts: Er wird
+weder gespeichert noch geteilt noch exportiert, und beim Schließen des Blatts ist er weg. Auch das Feld „Punkte →
+Note“ ist ein Rechner, der nichts behält. Geteilt wird nur die Schlüsseltabelle, nie der Notenspiegel – über „In
+Dateien sichern“ wäre er sonst ein Export von Leistungsdaten.
+
+Verworfen: „Notenspiegel je Klasse speichern“ [Later], die frühere FR-21.5 des Entwurfs. Eine gespeicherte Verteilung
+je Klasse und Arbeit wäre eine Leistungsangabe zu einer Gruppe von höchstens dreißig Personen und damit nach der
+Vorgabe von Andreas datenschutzrechtlich nicht vereinbar; auch ein aggregierter Notenspiegel kommt deshalb nicht auf
+die Platte. Der Preis: Wer einen Notenspiegel später braucht, tippt ihn erneut ein.
+
+### FR-22 — Sitzplan je Klasse [MVP]
+
+Die Lehrkraft legt je Klasse eine Klassenliste mit Anzeigenamen an, zeichnet den Raumaufbau aus Reihen und Tischen und
+legt Sitzregeln und Wünsche fest. Ein Generator erzeugt daraus einen Sitzplan, der alle Sitzregeln einhält und die
+Wünsche so gut wie möglich erfüllt, oder sagt, welche Regel ihn verhindert. Der Sitzplan ist in der Stunde abrufbar und
+lässt sich auf dem Zweitbildschirm zeigen. Wunsch von Andreas, 2026-12-08; Speichern der Namen gemäß ADR-0021
+(Andreas, 2026-12-12), Einzelregeln delegiert. Hauptzweck nach der delegierten Annahme: eine Klasse schnell neu setzen
+und in der Stunde nachsehen, wer wo sitzt, auch in der Vertretung (Q-58).
+
+Die Klassenliste gilt je Klasse und Schuljahr: „8b“ ist im nächsten Schuljahr eine andere Gruppe. Klassen sind kein
+eigener Datensatz, sondern der Klassenname aus dem Stundenplan (ADR-0005), normalisiert verglichen. Das Schuljahr ist
+das eingerichtete, das den Tag enthält (FR-15.1); fehlt es, gilt ab August das laufende Kalenderjahr, davor das vorige.
+Klassenliste, Sitzregeln und Sitzpläne sind kostenlos, das Zeigen auf dem Zweitbildschirm gehört zum Einmalkauf (FR-13).
+
+### FR-22.1 — Klassenliste mit Anzeigenamen [MVP]
+
+Unter „Einrichten › Klassen“ stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen. Je Klasse
+legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
+wahlweise Geschlecht (`female`, `male`, keine Angabe; einziger Zweck ist der Wunsch „Junge/Mädchen gemischt“). Mehrere
+Namen lassen sich auf einmal einfügen, eine Zeile je Name; leere Zeilen und doppelte Zeilen der Eingabe entfallen.
+Höchstens 35 Personen je Klassenliste. Vor der ersten Namenseingabe erscheint einmal ein Hinweis: Die Namen liegen am
+Datenort, die Regelung der Schule gilt, Verweis auf den Hilfeartikel „Datenschutz“ (ADR-0021, E3).
+
+Eine Person hat genau Anzeigename, wahlweise Geschlecht und ihre Reihenfolge – kein Notizfeld, kein Freitext, kein
+Merkmal (siehe FR-22.7). Zwei Geräte, die ohne Verbindung dieselbe Person anlegen, erzeugen zwei Einträge; die
+Lehrkraft löscht einen. Gelöscht wird eine Person samt ihrer Sitzregeln; auf Sitzplänen bleibt ihr Platz leer.
+
+### FR-22.2 — Raumaufbau aus Reihen und Tischen [MVP]
+
+Der Raumaufbau ist ein Raster aus höchstens 10 Reihen und 14 Spalten, Reihe 1 vorne an der Tafel. Jede Zelle ist ein
+Platz oder keiner; Plätze, die in einer Reihe lückenlos nebeneinander liegen, bilden einen Tisch. Ein neuer Sitzplan
+beginnt mit vier Reihen aus je vier Doppeltischen mit Gängen dazwischen. Plätze werden im Editor an- und
+ausgeschaltet; der Aufbau eines anderen Sitzplans der Klasse lässt sich übernehmen. Ein Sitzplan trägt Namen,
+Raumnamen und Aufbau selbst, einen Raum als eigenen Datensatz gibt es nicht.
+
+### FR-22.3 — Sitzregeln und Wünsche [MVP]
+
+Sitzregeln gelten für die Klasse, nicht für einen einzelnen Sitzplan („Max M. nicht neben Tom B.“ gilt auch beim
+nächsten Neusetzen). Jede lässt sich ausschalten, ohne sie zu löschen. Sitzregeln (hart, ein Sitzplan hält sie immer
+ein):
+
+- **fester Platz:** eine Person sitzt immer auf einem bestimmten Platz;
+- **vorne:** eine Person sitzt in der ersten Reihe mit Platz;
+- **Einzelplatz:** die Plätze neben der Person bleiben frei;
+- **nicht nebeneinander:** zwei Personen sitzen nicht nebeneinander.
+
+Wünsche (weich, so gut wie möglich): **Junge/Mädchen gemischt** (keine zwei Personen gleichen angegebenen Geschlechts
+nebeneinander; ohne Angabe zählt nicht) und **möglichst vorne** (je weiter hinten, desto schlechter). Ein Wunsch bricht
+nie eine Sitzregel. Bleibt ein Wunsch unerfüllt, sagt der Editor, wie oft („2 Tische sind nicht gemischt.“).
+
+Unerfüllbares nennt den Grund statt „geht nicht“: zu wenige Plätze, mehr Personen „vorne“ als Plätze vorne („5 sollen
+nach vorne, vorne sind 4 Plätze.“), mehr Einzelplätze als möglich, ein fester Platz, den es im Aufbau nicht gibt, zwei
+Regeln, die sich direkt ausschließen, oder – nach vollständiger Suche – die Regeln, deren Weglassen einen Sitzplan
+ergäbe. Sitzregeln haben keine Begründung und keinen Freitext.
+
+### FR-22.4 — Sitzplan erzeugen, tauschen, festhalten [MVP]
+
+„Erzeugen“ berechnet einen neuen Sitzplan mit neuem Startwert; erneutes Erzeugen ergibt einen anderen, der dieselben
+Regeln einhält. Gleicher Auftrag und gleicher Startwert ergeben auf jedem Gerät denselben Sitzplan. Ist der Auftrag
+unerfüllbar, bleibt der bisherige Sitzplan stehen und der Grund erscheint. Von Hand lassen sich zwei Plätze tauschen
+und Personen ohne Platz setzen; verletzt das eine Sitzregel, zeigt der Editor die Regel an, der Tausch bleibt (die
+Lehrkraft entscheidet). „Festhalten“ legt für die Person auf einem Platz die Sitzregel „fester Platz“ an. Eine Klasse
+kann mehrere Sitzpläne haben (etwa je Raum); aktuell ist der zuletzt aktivierte.
+
+### FR-22.5 — Sitzplan in der Stunde ansehen [MVP]
+
+Aus einer Unterrichtsstunde, deren Klasse eine Klassenliste hat, öffnet „Sitzplan“ den aktuellen Sitzplan der Klasse:
+nur Anzeigenamen an Plätzen, keine Sitzregeln, kein Geschlecht. Ein Umschalter zeigt die Sicht der Klasse (um 180 Grad
+gedreht); andere Sitzpläne der Klasse sind wählbar. Ohne Sitzplan steht eine ruhige Aussage mit dem Weg zu
+„Einrichten › Klassen“.
+
+### FR-22.6 — Sitzplan auf dem Zweitbildschirm zeigen [MVP]
+
+Nur auf ausdrücklichen Tipp („Am Smartboard zeigen“) zeigt der Zweitbildschirm den Sitzplan aus Sicht der Klasse: nur
+Aufbau und Anzeigenamen, nie Regeln oder Geschlecht (ADR-0021, E4). Schließen führt zum Klassenbildschirm, „Dunkel“
+merkt sich den Sitzplan als Rückweg. Gehört zum Klassenbildschirm und damit zum Einmalkauf (FR-13); ohne Kauf erscheint
+das Kaufangebot.
+
+### FR-22.7 — Schutz der Namen [MVP]
+
+Gemäß ADR-0021: Namen stehen nie in Protokollen, Geräteangaben, Widgets, Benachrichtigungen oder Kurzbefehlen. Solange
+eine Oberfläche mit Namen sichtbar ist, bietet die Rückmeldung kein Fensterfoto an (FR-17.4). Sitzregeln und Geschlecht
+erscheinen nur im Editor unter „Einrichten“, weil die Tagesansicht per Bildschirmspiegelung für die Klasse sichtbar sein
+kann (Q-19). Keine Leistungs- oder Verhaltensangaben, kein Notizfeld je Person, keine Begründung an Regeln (Vorgabe von
+Andreas, 2026-12-08). Gelöscht wird nie von selbst; ist das Schuljahr einer Klassenliste vorbei, bietet „Klassen“ das
+Löschen an, und „Klassenliste löschen“ entfernt Personen, Regeln und Sitzpläne dieser Klasse.
+
+### FR-22.8 — Gruppentische, U-Form, Klassenliste ins nächste Schuljahr mitnehmen [Later]
+
+Gruppentische und U-Form lassen sich im Raster zeichnen, aber „neben“ gilt nur waagerecht; ein eigenes Modell dafür,
+und das Mitnehmen einer Klassenliste ins nächste Schuljahr (mit neuem Klassennamen), kommen später.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -803,6 +1039,10 @@ Betreibers; nur E-Mail – keine Übersicht, Anhänge verstreut. Ursprünglicher
 Stundenplan, Zuordnungen und Material liegen ausschließlich bei der Lehrkraft (Gerät, eigene Ablage,
 eigenes Apple-Konto) — das Produkt betreibt keine eigenen Server für Nutzerdaten.
 
+**Ergänzt 2026-12-12 (ADR-0023):** Der Ferienabruf (FR-7.1) fragt auf Tipp der Lehrkraft einen fremden Dienst
+(OpenHolidays API) nach den Ferien eines Bundeslands und Schuljahrs. Dabei gehen Land, Bundesland und Zeitraum hinaus,
+keine Nutzerdaten; der Dienst sieht die IP-Adresse. Er ist kein Server des Produkts.
+
 ### NFR-3 — Unabhängig vom Ablage-Anbieter [MVP]
 
 Das Produkt funktioniert mit jeder Ablage, die das Tablet einbindet, nicht nur mit OneDrive.
@@ -814,18 +1054,19 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 
 ## Lieferstufen
 
-- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.4, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7 (geprüfte Zahl: 77). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-7.1, FR-10, FR-13.1, FR-13.2, FR-6.8.
+- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.5, FR-4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
+  FR-9, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 92). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
 
 - Ersatz für PowerPoint/Keynote beim Präsentieren — die Lehrkraft präsentiert und zeichnet darin weiter.
 - Die Tafel als Notiz-App: Textfelder, Formen und frei eingefügte Bilder gibt es nicht — die Tafel bleibt Stift auf Seite, ergänzt um Kamera, Vorlage und Abdecken (Q-24).
 - Eigene Cloud-Ablage für Material — Material bleibt in der Ablage der Lehrkraft (NFR-2).
-- Schüler-, Eltern- und Verwaltungsfunktionen.
+- Schüler-, Eltern- und Verwaltungsfunktionen. Ausnahme: Anzeigenamen für den Sitzplan (FR-22, ADR-0021).
 - Geteilte Tablets mit mehreren Lehrkräften (An- und Abmelden je Person) — das Tablet ist persönlich (Q-13); siehe ADR-0002.
 - Android-Tablets und Windows, vorerst — siehe ADR-0001.
+- Speichern von Noten oder Leistungen einzelner Schülerinnen und Schüler — datenschutzrechtlich ausgeschlossen (Andreas, 2026-12-08). Auch Notenspiegel werden nicht gespeichert (FR-21.4). Gilt unabhängig vom Sitzplan.
 
 ## Kennzahlen
 
@@ -944,6 +1185,9 @@ Geändert 2026-11-16 (ADR-0015): Rückmeldungen landen bevorzugt im Rückmeldedi
 Umgang gilt dort entsprechend, mit Zustimmung vor dem ersten Senden (FR-17.3), automatischer Löschung nach zwölf
 Monaten und Löschung auf Anfrage (FR-18.2).
 
+Ergänzt 2026-12-12 (FR-22.7, ADR-0021): Solange eine Oberfläche mit Namen von Schülerinnen und Schülern sichtbar ist
+(Klassenliste, Sitzplan-Editor, Sitzplan in der Stunde), bietet die Rückmeldung kein Fensterfoto an.
+
 ### RISK-12 — Betrieb eines eigenen Dienstes
 
 Mit dem Rückmeldedienst (FR-18) betreibt das Produkt erstmals einen Server: Er kann ausfallen, braucht
@@ -994,7 +1238,9 @@ Dienstvereinbarung; iCloud ist ein US-Anbieter, Dienst-iPads stehen oft unter MD
 häufigste Einwand vor der Installation, und das Produkt sagt dazu bisher nichts. Umgang: ein Hilfeartikel
 „Datenschutz an der Schule“ mit Hinweis auf Genehmigung bzw. Dienstvereinbarung, OneDrive des Schulträgers als
 Datenort benennen, ein Muster-Infotext für die Schulleitung. Keine Rechtsberatung; die Lage je Land ist nicht geprüft
-(Q-10). Aus dem Review vom 2026-12-03.
+(Q-10). Aus dem Review vom 2026-12-03. Ergänzt 2026-12-12: Mit dem Sitzplan (FR-22, ADR-0021) kommen Anzeigenamen
+von Schülerinnen und Schülern dazu; der Hilfeartikel „Datenschutz“ nennt das, und vor der ersten Namenseingabe
+erscheint ein Hinweis (RISK-18).
 
 ### RISK-16 — Datenformat nach dem ersten Production-Deploy nur noch erweiterbar
 
@@ -1014,6 +1260,34 @@ können Zuordnungen und Stiftnotizen vergangener Tage keiner berechneten Stunde 
 des Codes, nicht am Gerät belegt. Umgang: vergangene Tage nach dem damals gültigen Plan rechnen oder betroffene
 Zuordnungen bei einer Planänderung ausdrücklich umschlüsseln; bis dahin bekannt und hinnehmbar, weil der Pilot im
 laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
+
+### RISK-18 — Namen Minderjähriger in der App
+
+Mit dem Sitzplan (FR-22) speichert die App erstmals Personendaten Minderjähriger: Anzeigenamen, wahlweise Geschlecht und
+Sitzregeln, abgeglichen über iCloud bzw. OneDrive (ADR-0021). Umgang gemäß ADR-0021: so wenig wie möglich (kein
+Nachname-Feld, kein Notizfeld, keine Begründung an Regeln), Hinweis vor der ersten Namenseingabe, Löschangebot nach dem
+Schuljahr, Namen nie in Protokollen, Geräteangaben, Widgets oder Rückmeldungen (kein Fensterfoto auf Oberflächen mit
+Namen), Regeln und Geschlecht nur im Editor. Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
+sichtbar sein (Q-19), und ein Sitzplan auf dem Smartboard kann fotografiert werden; beides liegt bei der Lehrkraft. Ob
+eine Schule Namen auf privaten Geräten und am gewählten Datenort zulässt, regelt die Schule, nicht die App (RISK-15).
+
+### RISK-19 — Direkt gewähltes OneDrive-Material hängt an Graph und der Zustimmung
+
+Direkt gewähltes Material (FR-3.5) erreicht die App nur über Microsoft Graph. Schulmandanten können die Zustimmung zu
+`Files.ReadWrite` per Richtlinie sperren; dann bleiben Stiftnotizen nur in den App-Daten. Ohne Netz und ohne vorher
+bereitgehaltene Fassung öffnet ein PDF nicht, und iPadOS darf den Zwischenspeicher bei Platzmangel leeren. Schreiben
+zwei Geräte binnen Sekunden in dieselbe Notiz-Datei einer Stunde, kann ein Stand den anderen überschreiben (der Abgleich
+liest vor dem Schreiben neu, sperrt aber nicht). Umgang: Bereithalten beim Zuordnen und beim Öffnen der App, „älterer
+Stand“ nie still zeigen, Ersatz in den App-Daten; am Gerät mit Schulkonto prüfen (AK-101, AK-102).
+
+### RISK-20 — Ferien hängen an einem fremden Dienst
+Die Ferien kommen live aus der OpenHolidays API (ADR-0023), einem kleinen offenen Datenprojekt ohne Zusage zu
+Verfügbarkeit oder Ratenbegrenzung; die Daten pflegt eine Gemeinschaft, ihre Herkunft je Land ist nicht geprüft
+(`docs/research/ferien-quellen.md`). Der Dienst kann ausfallen, seine Schnittstelle ändern oder eingestellt werden,
+und ein Termin kann falsch sein. Umgang: Abruf nur auf Tipp, Vorschau vor jedem Übernehmen, kein Teilübernehmen bei
+Fehlern oder leerer Antwort, übernommene Zeiträume bleiben bei einem Ausfall stehen, jeder Zeitraum lässt sich
+entfernen und von Hand eintragen (FR-7). Kern-Tests halten das Antwortformat fest. Bricht der Dienst dauerhaft weg,
+ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselben Rohdaten, ODbL).
 
 ## Open Questions
 
@@ -1052,7 +1326,14 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - Q-50: Läuft der A/B-Rhythmus (FR-1.1) in den Ferien weiter, oder zählen nur Unterrichtswochen bzw. beginnt er nach den Ferien neu? Bis zur Antwort: kalendarisch durchgehend, korrigierbar über die Bezugswoche; ein Schalter „Ferienwochen zählen nicht“ wäre die naheliegende Erweiterung. Aus dem Review vom 2026-12-03.
 - Q-51: Ist die Arbeitszeit (FR-20) zahlungswürdiger als Klassenbildschirm, Timer und Arbeitsform – gehört sie in den Einmalkauf (FR-13)? Bis zur Antwort: kostenlos wie bisher; entschieden wird mit den Rückmeldungen aus dem Pilot. Aus dem Review vom 2026-12-03.
 - Q-52: Welche fünf bis zehn Lehrkräfte außerhalb des Entwicklers testen die erste TestFlight-Version, und an welchen Geräten (eigenes iPad mit Apple TV, Dienst-iPad unter MDM, Kabel)? Bis zur Antwort: kein Pilot, nur Eigentest. Aus dem Review vom 2026-12-03.
-- Q-53: Wie übernimmt ein Gerät nach dem Update auf eine neue Schemaversion Zusatzfelder, die es jetzt kennt? Bis zur Antwort: Mit der ersten neuen Version (V2) werden beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern zwangsweise neu gelesen und Zusatzfelder verworfen, die das Modell jetzt kennt (ADR-0020, Abschlussprüfung Teilplan 19).
+- ~~Q-53~~: Wie übernimmt ein Gerät nach dem Update auf eine neue Schemaversion Zusatzfelder, die es jetzt kennt? Bis zur Antwort: Mit der ersten neuen Version (V2) werden beim Versionswechsel alle Buch-Einträge mit Zusatzfeldern zwangsweise neu gelesen und Zusatzfelder verworfen, die das Modell jetzt kennt (ADR-0020, Abschlussprüfung Teilplan 19). → answered 2026-12-12: Zusatzfelder werden beim ersten Abgleich nach dem Versionswechsel lokal in den Datensatz übernommen, lokale Werte gewinnen (Teilplan 20, Task 4)
+- Q-54: Entsprechen `linear` und `passMark` (FR-21.1) dem, was Andreas vom Vorbild erwartet? „linear“ heißt je nach Quelle „Note = 6 − 5 × Anteil“ oder „mit Bestehensgrenze (Knick)“; das Vorbild ließ sich ohne Browser nicht prüfen. Bis zur Antwort: beide Schemata, Vorgabe IHK.
+- Q-58: Wofür nutzen Lehrkräfte den Sitzplan vor allem – neu setzen und in der Stunde nachsehen (auch in der Vertretung), oder Namen einer neuen Klasse lernen? Bis zur Antwort gilt die delegierte Annahme „neu setzen und nachsehen“: erstellen unter „Einrichten › Klassen“, ansehen aus der Unterrichtsstunde, zeigen auf dem Zweitbildschirm (FR-22). Stimmt sie nicht, ändern sich Editor und Ansicht, nicht der Generator.
+- Q-55: Lädt ein Gerät am Datenort iCloud nach dem Update Werte nach, die ein neueres Gerät vorher in Felder geschrieben hat, die es noch nicht kannte? Nicht belegt. Bis zur Antwort: Prüfung mit zwei Geräten vor dem ersten Release, das V2 an Geräte mit V1 verteilt.
+- Q-60: Soll die OneDrive-Auswahl (FR-3.5) auch „Mit mir geteilt“ und Teams- oder SharePoint-Bibliotheken zeigen? Bis zur Antwort: nur das eigene OneDrive.
+- Q-61: Soll ein Mac mit OneDrive-Client direkt gewähltes Material aus dem lokalen OneDrive-Ordner lesen, wenn dieser freigegeben ist (offline auch ohne Bereithalten)? Bis zur Antwort: immer über Graph und den Zwischenspeicher.
+- ~~Q-62~~: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber. → answered 2026-12-12: live aus der OpenHolidays API je Bundesland und Schuljahr, übernommene Zeiträume mit Herkunft (Andreas, gegen die Empfehlung „mitgeliefert“; ADR-0023)
+- Q-63: Wie lange bewahrt der Betreiber der OpenHolidays API die Serverprotokolle (IP-Adresse, Zeitpunkt, Anfrage) auf? Seine Datenschutzerklärung nennt die Protokollierung, aber keine Frist. Bis zur Antwort: Abruf nur auf Tipp, Hinweis im Blatt, in der Hilfe und in der Datenschutzerklärung, dass Bundesland und Schuljahr an den Dienst gehen.
 
 ## Abnahmekriterien
 
@@ -1141,6 +1422,25 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - AK-82 (FR-6.6): Aufbau: wie AK-80, auf Folie 2 rot geschrieben. Handlung: „Diese Folie in die Präsentation übernehmen“, bestätigen; die Datei in PowerPoint am Mac öffnen; danach die Stunde der 8a öffnen. Ergebnis: Die Striche sind in PowerPoint an derselben Stelle als Freihand, rot, auswählbar; die Datei öffnet ohne Reparaturdialog; in der Stunde der 8b sind die Striche nicht doppelt; die 8a sieht sie als Teil der Folie. War die Datei zwischendurch am Mac geändert, bleibt diese Änderung erhalten.
 - AK-83 (FR-6.7): Aufbau: Folie 2 mit Sprechernotiz „Frage nach dem Wochenende“; Zweitbildschirm verbunden. Handlung: „Notizen“ einblenden; Bildschirm trennen und spiegeln. Ergebnis: Die Notiz steht am Tablet neben der Folie, nie am Zweitbildschirm; beim Spiegeln ist sie ausgeblendet mit Warnung.
 - AK-84 (FR-6.6): Aufbau: wie AK-82, die Präsentation „Praesentation_8b.pptx“ ist zusätzlich in PowerPoint am Mac geöffnet (AutoSpeichern an); einmal mit Schulkonto, einmal mit persönlichem Konto. Handlung: „Diese Folie in die Präsentation übernehmen“ antippen und die Bestätigung lesen; bestätigen; danach am Mac weiterarbeiten. Zweiter Durchgang: Mac offline, dort Folie 3 ändern, am Tablet übernehmen, Mac wieder online. Ergebnis: Die Bestätigung sagt vor dem Schreiben, die Präsentation in PowerPoint zuerst zu schließen. Lehnt OneDrive ab, meldet die App „gesperrt“ und an der Datei ist nichts geändert. Was PowerPoint am Mac in beiden Durchgängen zeigt (Neu laden, Konfliktdialog, Kopie), steht im Prüfprotokoll und in RISK-14.
+- AK-85 (FR-21, FR-21.1): Aufbau: Leistungsnachweis mit Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Schlüsseltabelle ansehen; Schritt auf 1 stellen. Ergebnis: Note 1 ab 37, 2 ab 32,5, 3 ab 27, 4 ab 20, 5 ab 12, 6 darunter; mit Schritt 1 beginnt die 2 bei 33.
+- AK-86 (FR-21.4): Aufbau: Blatt des Notenschlüssels offen. Handlung: im Notenspiegel 3 / 5 / 8 / 5 / 3 / 0 für die Noten 1 bis 6 eintragen; Blatt schließen und wieder öffnen. Ergebnis: 24 Arbeiten, Durchschnitt 3,00, Anteil der Noten 5 und 6: 12,5 Prozent; nach dem Wiederöffnen ist der Notenspiegel leer, und nirgends sind Notenzahlen gespeichert.
+- AK-87 (FR-21.3): Aufbau: Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Notenformat nacheinander auf „Kommanoten“, „Zwischennoten“ und „Tendenzen“ stellen. Ergebnis: Kommanoten: 40 Punkte 1,0; 37 Punkte 1,4; 36,5 Punkte 1,5; 32,5 Punkte 2,4; 20 Punkte 4,4; 0 Punkte 6,0. Zwischennoten: 35 bis 36,5 Punkte 1-2; 32,5 bis 34,5 Punkte 2. Tendenzen: 35,5 bis 36,5 Punkte 2+.
+- AK-88 (FR-22.3, FR-22.4): Aufbau: Klasse 8b mit 8 Personen, Raumaufbau zwei Reihen mit je zwei Doppeltischen; Sitzregeln „Max M.“ und „Tom B.“ nicht nebeneinander, „Lena K.“ vorne. Handlung: „Erzeugen“; danach erneut „Erzeugen“. Ergebnis: Lena sitzt in der ersten Reihe, Max und Tom an verschiedenen Tischen; der zweite Sitzplan ist ein anderer, dieselben Regeln gelten.
+- AK-89 (FR-22.3): Aufbau: Klasse 8b mit 8 Personen, Raumaufbau zwei Reihen mit je vier Plätzen, fünf Personen mit Sitzregel „vorne“. Handlung: „Erzeugen“. Ergebnis: Meldung „5 sollen nach vorne, vorne sind 4 Plätze.“; kein neuer Sitzplan, der bisherige bleibt.
+- AK-90 (FR-22.5, FR-22.6, FR-22.7): Aufbau: Klasse 8b mit aktuellem Sitzplan und Sitzregeln; Zweitbildschirm verbunden. Handlung: in der Stunde der 8b „Sitzplan“ öffnen; „Sicht der Klasse“; „Am Smartboard zeigen“; ohne Kauf wiederholen. Ergebnis: Namen an Plätzen, keine Regeln, kein Geschlecht; die Sicht der Klasse ist um 180 Grad gedreht; der Zweitbildschirm zeigt den Plan aus Sicht der Klasse mit nur Namen; ohne Kauf erscheint das Kaufangebot; solange der Sitzplan offen ist, bietet die Rückmeldung kein Fensterfoto an.
+- AK-91 (FR-22.7): Aufbau: Klassenliste 8b aus dem Schuljahr 2025/26 mit Sitzregeln und Sitzplan; heute liegt im Schuljahr 2026/27. Handlung: „Einrichten › Klassen“ öffnen, unter „Vergangene Schuljahre“ „Klassenliste löschen“ und bestätigen. Ergebnis: Das Löschen wird angeboten; danach sind Personen, Regeln und Sitzpläne dieser Klasse auf allen Geräten weg; die 8b des laufenden Schuljahrs ist unberührt.
+- AK-92 (FR-22.1, FR-22.2): Aufbau: Stundenplan mit 8b und 9c, keine Klassenliste. Handlung: „Einrichten › Klassen“, 8b, „Max M.“, Leerzeile, „Lena K.“ und noch einmal „Max M.“ als Text einfügen; einen Sitzplan anlegen und im Raster einen Platz ausschalten. Ergebnis: „Klassen“ zeigt 8b und 9c mit 0 Personen; vor der ersten Eingabe erscheint einmal der Hinweis zum Datenschutz; übernommen sind 2 Personen in der Reihenfolge der Eingabe; der neue Sitzplan hat vier Reihen mit je vier Doppeltischen, der ausgeschaltete Platz ist danach keiner mehr.
+- AK-93 (FR-22.4): Aufbau: wie AK-88 nach dem ersten „Erzeugen“. Handlung: Max auf den Platz neben Tom tauschen; danach Lena „festhalten“ und „Erzeugen“. Ergebnis: Nach dem Tausch zeigt der Editor die verletzte Regel „Max M. nicht neben Tom B.“, der Tausch bleibt; nach dem Festhalten gibt es die Regel „fester Platz“ für Lena, und im neuen Sitzplan sitzt sie auf demselben Platz.
+- AK-105 (FR-7.1): Aufbau: Bundesland Sachsen, Jahr 2026. Handlung: gesetzliche Feiertage des Jahres ansehen (nach dem Anschluss der Berechnung an die Oberfläche). Ergebnis: Neujahr 1.1., Karfreitag 3.4., Ostermontag 6.4., 1. Mai, Himmelfahrt 14.5., Pfingstmontag 25.5., 3.10., Reformationstag 31.10., Buß- und Bettag 18.11., 25. und 26.12.; kein Fronleichnam und kein Allerheiligen. Mit Thüringen statt Sachsen: Weltkindertag 20.9. statt Buß- und Bettag. (Bis zum Anschluss prüfen dies die Tests im Kern.)
+- AK-100 (FR-3.5): Aufbau: iPad bei Microsoft angemeldet, kein Ordner freigegeben; in OneDrive liegen `Englisch/Unit 3.pptx` und `Englisch/Vokabeltest 8b.pdf`. Handlung: beide über „Material hinzufügen › Aus OneDrive“ der 2. Stunde 8b zuordnen und in der Tagesansicht öffnen. Ergebnis: Die Präsentation öffnet in der Anzeige oder in PowerPoint, das PDF in der Anzeige. Am zweiten Gerät nach der Anmeldung ebenso, ohne Ordnerfreigabe.
+- AK-101 (FR-3.5, NFR-1): Aufbau: ein direkt gewähltes PDF in der Stunde von morgen. Handlung: App mit Netz öffnen, dann Flugmodus einschalten und das PDF öffnen. Ergebnis: Es öffnet in der Anzeige. Wird die Datei geändert, während das Gerät offline ist, und war das Gerät zuvor mit dem neuen Stand verbunden, zeigt die Kachel „älterer Stand“ und nicht still den alten.
+- AK-102 (FR-3.5, FR-6.1): Handlung: auf ein direkt gewähltes PDF mit dem Stift schreiben und die Anzeige schließen. Ergebnis: Neben der Datei liegen in OneDrive `Vokabeltest 8b.frontstage-notizen/` und `Vokabeltest 8b – Notizen 8b <Datum>.pdf`; das zweite Gerät zeigt die Notizen. Ohne Zustimmung zu `Files.ReadWrite` bleiben die Notizen in der App erhalten.
+- AK-103 (FR-3.5): Handlung: in Einrichten bei Microsoft abmelden. Ergebnis: Die Rückfrage nennt das direkt gewählte Material; danach bleiben die Zuordnungen, das Material ist „nicht verfügbar“ mit Hinweis auf die Anmeldung, der Zwischenspeicher ist leer. Nach erneuter Anmeldung öffnet es wieder.
+- AK-104 (FR-3.5, FR-3.4): Handlung: `Vokabeltest 8b.pdf` in OneDrive in einen anderen Ordner verschieben und umbenennen. Ergebnis: Die Zuordnung öffnet die Datei weiter und zeigt den neuen Namen; in OneDrive ist keine Kopie entstanden.
+- AK-106 (FR-7.1): Aufbau: keine unterrichtsfreien Zeiträume, Netz an. Handlung: Einrichten › Unterrichtsfrei › Ferien übernehmen, Bundesland Sachsen, Schuljahr 2026/27, Gesetzliche Feiertage an; Übernehmen. Ergebnis: Die Vorschau zeigt vor dem Übernehmen Herbst-, Weihnachts-, Winter-, Oster- und Sommerferien mit Datum und den Buß- und Bettag 18.11.2026, aber keinen Feiertag am Wochenende und keinen in den Ferien; nach dem Übernehmen stehen dieselben Zeiträume in der Liste, je mit „Übernommen“, und die Tagesansicht zeigt an diesen Tagen keine Unterrichtsstunden. Blatt und Hilfe nennen „OpenHolidays API“ und „ODbL“.
+- AK-107 (FR-7.1): Aufbau: wie nach AK-106, dazu von Hand „Studientag“ am 9.11.2026; einem Tag in den übernommenen Herbstferien ist Material zugeordnet. Handlung: erneut übernehmen, jetzt mit Thüringen. Ergebnis: Die Vorschau nennt die sächsischen Ferien unter „Wird ersetzt“ und den Studientag nirgends; danach stehen die Thüringer Ferien und Feiertage in der Liste (der Weltkindertag 20.9.2026 fehlt, er ist ein Sonntag), der Studientag unverändert, und das Material ist nicht verloren (als Stunde oder als Material ohne Stunde).
+- AK-108 (FR-7.1): Aufbau: Flugmodus. Handlung: Ferien übernehmen, Bundesland wählen. Ergebnis: Das Blatt meldet, dass die Ferien sich nicht laden ließen, bietet „Erneut versuchen“ und nennt die Handeingabe; „Übernehmen“ ist gesperrt, und an der Liste hat sich nichts geändert. Ein Zeitraum lässt sich weiter von Hand anlegen.
+- AK-109 (FR-7.1): Aufbau: Netz an. Handlung: Bundesland Mecklenburg-Vorpommern, Schuljahr 2026/27; Schulart wechseln. Ergebnis: Das Blatt bietet „Schulart“ an, vorgewählt „Allgemeinbildende Schulen“; mit „Berufliche Schulen“ ändern sich die Termine der Vorschau. Bei Schleswig-Holstein erscheinen nur die Ferien des Landes, nicht die abweichenden Termine einzelner Inseln.
 
 ## Changes
 
@@ -1215,13 +1515,40 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 - 2026-12-04: RISK-16 changed — Grenze des Kappens benannt (Gerät mit falscher Uhr selbst)
 - 2026-12-12: FR-6.6 changed, RISK-14 changed, AK-84 new — Übernehmen warnt in der Bestätigung jedes Mal, die Präsentation in PowerPoint zuerst zu schließen (Konfliktkopien bei am Mac offener Präsentation, Prüfnotiz 2026-12-03; Entscheidung von Andreas, Variante „immer warnen“); Abdeckung angepasst
 - 2026-12-12: Verworfen (FR-6.6): Übernehmen sperren, wenn die Datei in den letzten Minuten geändert wurde (verfehlt eine seit Stunden offene, unveränderte Präsentation und sperrt kurz nach dem Schließen am Mac); schärfere Warnung nur bei jungem Änderungszeitpunkt (Andreas wählte die einfache Variante); offene Sitzung über Graph erkennen (kein Endpunkt dafür, Prüfnotiz)
+- 2026-12-12: FR-21 new — Notenschlüssel am Leistungsnachweis, kostenlos (Wunsch von Andreas, Einzelregeln delegiert, Teilplan 20); Glossar um Notenschlüssel, Schema, Notenformat, Notenstufe, Notenspiegel ergänzt
+- 2026-12-12: FR-21.1 new — Schemata `ihk`, `linear`, `passMark`, `custom`, `upperSecondary`, Punkteschritt und Rundung
+- 2026-12-12: FR-21.2 new — Schlüssel am Leistungsnachweis, wandert mit FR-15.4; FR-13 changed (Notenschlüssel kostenlos)
+- 2026-12-12: FR-21.3 new — Notenformat: ganze Noten, Tendenzen, Zwischennoten, Kommanoten (Wunsch von Andreas)
+- 2026-12-12: FR-21.4 new — Notenspiegel ohne Namen, nur im Speicher; Verworfen: Notenspiegel je Klasse speichern (Leistungsdaten zu Personen, datenschutzrechtlich nicht vereinbar, Andreas) und Teilen des Notenspiegels (wäre ein Export von Leistungsdaten)
+- 2026-12-12: Out of Scope changed — Speichern von Noten oder Leistungen einzelner Schülerinnen und Schüler ausgeschlossen (Andreas, 2026-12-08)
+- 2026-12-12: Q-53 answered — Zusatzfelder werden beim ersten Abgleich nach dem Versionswechsel lokal übernommen, lokale Werte gewinnen (Teilplan 20, Task 4)
+- 2026-12-12: Q-54, Q-55 new — Schemata `linear` und `passMark` gegen das Vorbild; Nachladen von Feldern über iCloud nach dem Update
+- 2026-12-12: FR-21.2 Abdeckung ergänzt (Tests statt AK); Ablauf Schritt 6 nennt den Notenschlüssel
+- 2026-12-12: AK-85 bis AK-87 new — Schlüssel, Notenspiegel, Notenformat; Lieferstufen (82) und Abdeckung angepasst (AK-84 war bereits für FR-6.6 vergeben)
+- 2026-12-12: Verworfen (FR-21): `Decimal` in Kern und Datenformat (Gleitkomma im JSON, Foundation unter Windows weicht ab; stattdessen Viertelpunkte und Hundertstel Prozent als ganze Zahlen), eigenes Feld für die Bestehensgrenze (sie ist die vierte Grenze), eigener Datensatz „Notenschlüssel“ mit Verweis (zusätzliche Abgleichslogik ohne Nutzen), verschachtelter Typ für den Schlüssel (ADR-0020), eine einzige Formel Note = 6 − 5 × Anteil für alle Kommanoten (widerspräche den Grenzen von IHK und Bestehensgrenze)
+- 2026-12-12: FR-13 changed — TestFlight-Fassung schaltet alles ohne Kauf frei (Andreas: Sperre in TestFlight stört; Umsetzung delegiert); Verworfen: Sandbox-Kauf durch Testende (braucht Vertrag und angelegten In-App-Kauf, sonst bleibt alles gesperrt), Freischaltung per Schalter oder Code in der App (umgehbar in der App-Store-Fassung)
+- 2026-12-12: FR-3.5 new — OneDrive-Material direkt wählen, ohne Ordnerfreigabe (ADR-0022, Andreas); Lieferstufen (83), Ablauf und Abdeckung angepasst, AK folgen mit dem Teilplan
+- 2026-12-12: FR-7.1 changed, Glossar Bundesland und gesetzlicher Feiertag new, AK-105 new, Q-62 new — Feiertage werden je Bundesland berechnet (Kern, `PublicHoliday`); Quelle der Ferien offen, siehe docs/research/ferien-quellen.md
+- 2026-12-12: FR-3.5 changed — präzisiert mit Teilplan 22 (Auswahl in der App mit Ordnern und Suche, Bereithalten über Graph im Zwischenspeicher, Öffnen ohne Kopie, Stiftnotizen über Graph mit `Files.ReadWrite`, Abmelden behält Zuordnungen und leert den Zwischenspeicher; Entscheidungen delegiert); AK-100 bis AK-104 new, RISK-19 new, Q-60 und Q-61 new
+- 2026-12-12: Verworfen (FR-3.5): Liste „zuletzt verwendet“ über Graph (`/me/drive/recent` abgekündigt, liefert seit November 2026 nichts), Kopie an eine andere App übergeben (Änderungen landeten in der Kopie; stattdessen OneDrive-Webadresse), Zuordnungen beim Abmelden entfernen (unumkehrbar), Zwischenspeicher beim Abmelden behalten (Dateien eines abgemeldeten Kontos blieben lesbar), Zustimmung zum Schreiben bei jeder Notiz interaktiv erfragen (Unterbrechung im Unterricht)
+- 2026-12-12: Q-62 answered — Ferien live aus der OpenHolidays API (ADR-0023, Andreas); Verworfen: mitgelieferte Daten (Empfehlung der Prüfnotiz; kurzer Vorlauf, jährliches App-Update), KMK-Dateien (keine Schnittstelle, Lizenz nicht belegt), ferien-api.de (Ratenbegrenzung, Datenlizenz unklar), Länder-ICS (16 Formate)
+- 2026-12-12: FR-7.1 changed [Later] → [MVP] — Übernehmen mit Bundesland, Schuljahr und Vorschau; übernommene Zeiträume gekennzeichnet, erneutes Übernehmen ersetzt nur sie (Andreas); Feiertage gleich mit (delegiert); Lieferstufen (84) angepasst
+- 2026-12-12: Glossar Ferienkalender und übernommener Zeitraum new; NFR-2 changed (Ferienabruf bei einem fremden Dienst, keine Nutzerdaten); RISK-20 new; Q-63 new; AK-106 bis AK-109 new, Abdeckung angepasst
+- 2026-12-12: FR-22, FR-22.1 bis FR-22.7 new, FR-22.8 new [Later] — Sitzplan je Klasse mit Klassenliste, Raumaufbau, Sitzregeln, Wünschen, Generator, Ansicht in der Stunde und auf dem Zweitbildschirm (Wunsch von Andreas, Teilplan 21; Namen gemäß ADR-0021, von Andreas am 2026-12-12 angenommen, E1 bis E4 ja; Einzelregeln delegiert); Glossar um Klassenliste, Schülerin/Schüler, Anzeigename, Sitzplan, Raumaufbau, Platz, Tisch, neben, vorne, Einzelplatz, Sitzregel, Wunsch, Erzeugen ergänzt; Ablauf Schritt 1 ergänzt
+- 2026-12-12: FR-13 changed — Klassenliste und Sitzplan kostenlos, Zeigen auf dem Zweitbildschirm im Einmalkauf
+- 2026-12-12: Out of Scope changed — Ausnahme: Anzeigenamen für den Sitzplan (FR-22, ADR-0021)
+- 2026-12-12: RISK-18 new — Namen Minderjähriger in der App; RISK-15 und RISK-11 ergänzt (Namen am Datenort, kein Fensterfoto auf Oberflächen mit Namen)
+- 2026-12-12: AK-88 bis AK-93 new — Sitzplan; Q-58 new — Hauptzweck des Sitzplans (delegierte Annahme); Lieferstufen (90, Later plus FR-22.8) und Abdeckung angepasst
+- 2026-12-12: Verworfen (FR-22): Raum als eigener Datensatz mit Verweis (hängende Verweise, ein geänderter Raum verschöbe alte Sitzpläne), freie Platzierung statt Raster („neben“ wäre nicht eindeutig), Notizfeld je Person und Begründung an Sitzregeln (Noten, Einschätzungen und Gesundheitsangaben rutschten unbemerkt hinein, Vorgabe vom 2026-12-08), Schalter „aktiv“ am Sitzplan (nach dem Abgleich zweier Geräte gäbe es zwei), automatisches Zusammenführen doppelter Personen (bei gleichen Vornamen falsch), sechster Bereich „Klassen“ (sähe nach Schülerverwaltung aus), Zufallstausch mit fester Rundenzahl und fremder Solver für den Generator
+- 2026-12-12: Lieferstufen (92) — Sitzplan (FR-22) mit OneDrive direkt (FR-3.5) und Ferien (FR-7.1, jetzt [MVP]) zusammengeführt; FR-7.1 nicht mehr unter [Later]
+- 2026-12-12: FR-19.1 changed — Datenschutzerklärung der Startseite nennt die Klassenlisten mit den Namen für den Sitzplan bei den Daten, die nur am Datenort liegen (Teilplan 21, Task 11; delegiert). FR-22.7 umgesetzt: kein Fensterfoto auch, solange der Sitzplan am Smartboard steht (Vorschaubild der Smartboard-Leiste)
 
 ## Anhang A — Abdeckung
 
 | Phase | Anforderungen |
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
-| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.4, FR-8, FR-9 |
+| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-2.2 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
 | 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.7, FR-12, FR-12.1 bis FR-12.7 |
@@ -1230,6 +1557,9 @@ laufenden Halbjahr beginnt. Aus dem Review vom 2026-12-03.
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
 | 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.9 |
+| 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
+| 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8 |
+| 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6 |
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
@@ -1248,6 +1578,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-3.2 | AK-7 |
 | FR-3.3 | AK-8 |
 | FR-3.4 | AK-9 |
+| FR-3.5 | AK-100, AK-101, AK-102, AK-103, AK-104 |
 | FR-4 | AK-10 |
 | FR-5 | AK-11 |
 | FR-5.1 | AK-12 |
@@ -1310,7 +1641,22 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-20.7 | AK-77 |
 | FR-20.8 | AK-78 |
 | FR-20.9 | AK-79 |
+| FR-21 | AK-85 |
+| FR-21.1 | AK-85 |
+| FR-21.2 | kein AK; Tests `copierCarriesGradingKey`, `mergerTransfersGradingKey` (Kern), `mergeTransfersGradingKey`, `saveAssessmentKeepsGradingKey` (App, CI) |
+| FR-21.3 | AK-87 |
+| FR-21.4 | AK-86 |
+| FR-22 | AK-88 |
+| FR-22.1 | AK-92 |
+| FR-22.2 | AK-92 |
+| FR-22.3 | AK-88, AK-89 |
+| FR-22.4 | AK-88, AK-93 |
+| FR-22.5 | AK-90 |
+| FR-22.6 | AK-90 |
+| FR-22.7 | AK-90, AK-91 |
+| FR-22.8 | kein AK ([Later]) |
 | FR-7 | AK-14 |
+| FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |
 | FR-9 | AK-16 |
 | NFR-1 | AK-17 |

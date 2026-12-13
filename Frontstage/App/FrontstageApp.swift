@@ -79,6 +79,10 @@ struct FrontstageApp: App {
       previous?()
       MainActor.assumeIsolated { controller?.networkDidBecomeAvailable() }
     }
+    #if DEBUG
+      // Nur mit `-FrontstageDemoData YES`: erfundene Woche in den flüchtigen Speicher (nur für Bildschirmfotos).
+      if DebugLaunch.demoData { DebugLaunch.seed(controller.store) }
+    #endif
     network.start()
     controller.start()
 
@@ -102,6 +106,10 @@ struct FrontstageApp: App {
         )
         // Außen, nicht in `ScopedAppContent`: Zubehör und Umgebung überstehen einen Wechsel des Datenorts.
         .secondScreenEnvironment()
+        #if os(macOS)
+          // Mindestgröße (UI-26): App-Seitenleiste, Listenspalte und Detail müssen nebeneinander passen.
+          .frame(minWidth: Self.minWindowSize.width, minHeight: Self.minWindowSize.height)
+        #endif
         #if os(iOS)
           .registersSecondScreenAccessory()
         #endif
@@ -127,6 +135,10 @@ struct FrontstageApp: App {
     }
     // Ist kein Fenster offen, öffnet eine eingehende Adresse genau dieses Hauptfenster.
     .handlesExternalEvents(matching: ["*"])
+    #if os(macOS)
+      // Swift-Hinweis: `defaultSize` gilt nur für ein neues Fenster; danach zählt die zuletzt gewählte Größe.
+      .defaultSize(width: Self.defaultWindowSize.width, height: Self.defaultWindowSize.height)
+    #endif
     .onChange(of: scenePhase) { _, newPhase in
       switch newPhase {
       case .active:
@@ -142,6 +154,10 @@ struct FrontstageApp: App {
     .commands {
       HelpCommands(support: .shared)
       WorkTimeCommands()
+      #if os(macOS)
+        // Menü „Darstellung“: Bereiche ⌘1 bis ⌘5, Heute ⌘T, Blättern ⌘← ⌘→ (UI-26).
+        NavigationCommands()
+      #endif
     }
     #if os(iOS)
       // Swift-Hinweis: SwiftUI ruft den Block auf, wenn das System die Aufgabe startet; die nächste Aufgabe muss
@@ -152,13 +168,37 @@ struct FrontstageApp: App {
       }
     #endif
     #if os(macOS)
-      // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät.
-      WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled)
+      // Hilfecenter als eigenes Fenster (UI-26); das iPad zeigt es weiter als Blatt in `RootView`.
+      // Swift-Hinweis: `Window` ist eine Szene mit genau einem Fenster; `openWindow(id:)` holt es nach vorn,
+      // statt ein zweites zu öffnen. Das Erscheinungsbild fehlt hier von Haus aus, daher `appTheme` wie in `RootView`.
+      Window("help.menu.helpCenter", id: Self.helpWindowID) {
+        if let dataLocation {
+          HelpWindowContent(support: .shared)
+            .appTheme(store: dataLocation.store, unlock: ClassroomServices.shared.unlock)
+            .fontDesign(.rounded)
+        }
+      }
+      .defaultSize(width: 560, height: 680)
+      // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät. Nur echte Änderungen schreiben: sonst schaukeln sich
+      // Sichtbarkeit der Uhr und `@AppStorage` zu einer Endlosschleife auf (siehe `settingOnlyChanges()`).
+      WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled.settingOnlyChanges())
     #endif
   }
 
   /// Kennung des Hauptfensters (`openWindow(id:)`).
   static let mainWindowID = "main"
+  #if os(macOS)
+    /// Mindestgröße des Hauptfensters am Mac (UI-26): 900 × 560 pt. Breite: App-Seitenleiste (~200, Systemwert) +
+    /// Listenspalte (~260) + Detail für zwei Kacheln (2 × `DayViewLayout.tileMinWidth` 200 + Abstand 8 + Rand
+    /// 2 × `detailPadding` 16 = 440). Höhe: wie die Anzeige als Blatt (560, `DayView`), dazu passen Kopf, Kacheln
+    /// und eine Zeile Kapseln. Am Gerät zu bestätigen (UI-26, Q-64).
+    static let minWindowSize = CGSize(width: 900, height: 560)
+    /// Anfangsgröße (UI-26): 1180 × 760 pt – gut ein Drittel breiter als das Minimum, damit die Detailspalte drei
+    /// Kacheln nebeneinander zeigt, und niedrig genug für den sichtbaren Bereich eines 13-Zoll-Bildschirms.
+    static let defaultWindowSize = CGSize(width: 1180, height: 760)
+  #endif
+  /// Kennung des Hilfefensters am Mac (`openWindow(id:)`).
+  static let helpWindowID = "help"
 
   /// Adresse `frontstage://worktime…` ausführen. Starten und Stoppen laufen über die Befehlszentrale wie im Menü.
   @MainActor private static func perform(_ action: WorkTimeURL.Action) {

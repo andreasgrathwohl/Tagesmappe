@@ -80,4 +80,50 @@ struct SecondScreenSelectionTests {
     s.materialOpened(); s.displayConnected()
     #expect(s.mode == .material)
   }
+
+  @Test("FR-22.6: Sitzplan gezeigt, dann geschlossen – zurück zum Klassenbildschirm")
+  func seatingPlanShownAndClosed() {
+    var s = SecondScreenSelection()
+    s.materialOpened(); s.setBoardAvailable(true)
+    s.seatingPlanShown()
+    #expect(s.mode == .seatingPlan)
+    #expect(s.isSeatingPlanShown)
+    #expect(s.availableModes == [.classScreen, .material, .board, .seatingPlan, .dark])
+    s.seatingPlanClosed()
+    #expect(s.mode == .classScreen)
+    #expect(!s.availableModes.contains(.seatingPlan))
+  }
+
+  @Test("FR-22.6: „Dunkel“ merkt sich den Sitzplan als Rückweg")
+  func seatingPlanSurvivesDark() {
+    var s = SecondScreenSelection()
+    s.seatingPlanShown()
+    s.toggleDark(); #expect(s.mode == .dark)
+    s.toggleDark(); #expect(s.mode == .seatingPlan)
+    // Dunkel, dann neu gezeigt: der Rückweg ist der Sitzplan, der Bildschirm bleibt dunkel.
+    s.select(.classScreen)
+    s.toggleDark()
+    s.seatingPlanShown()
+    #expect(s.mode == .dark)
+    s.toggleDark(); #expect(s.mode == .seatingPlan)
+    // Geschlossen, während dunkel: der Rückweg führt zum Klassenbildschirm.
+    s.toggleDark(); s.seatingPlanClosed()
+    #expect(s.mode == .dark)
+    s.toggleDark(); #expect(s.mode == .classScreen)
+  }
+
+  @Test("FR-22.6: Ohne gezeigten Sitzplan ist er nicht wählbar")
+  func seatingPlanNotSelectableWhenClosed() {
+    var s = SecondScreenSelection()
+    let rejected = s.select(.seatingPlan)
+    #expect(!rejected)
+    #expect(s.mode == .classScreen)
+    s.seatingPlanShown(); s.select(.classScreen)
+    let accepted = s.select(.seatingPlan)
+    #expect(accepted)
+    #expect(s.mode == .seatingPlan)
+    s.seatingPlanClosed()
+    let rejectedAgain = s.select(.seatingPlan)
+    #expect(!rejectedAgain)
+  }
 }

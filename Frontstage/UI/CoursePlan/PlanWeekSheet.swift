@@ -36,6 +36,12 @@ struct PlanWeekSheet: View {
                 editor.removeAssessment(id: assessment.id)
               }
             }
+            // Am Mac ohne Wischgeste: Kontextmenü mit derselben Aktion (UI-26).
+            .contextMenu {
+              Button("coursePlan.assessment.remove", systemImage: "trash", role: .destructive) {
+                editor.removeAssessment(id: assessment.id)
+              }
+            }
           }
           if editor.canAddAssessments {
             Button("coursePlan.assessment.add") {
@@ -77,14 +83,15 @@ struct PlanWeekSheet: View {
   }
 }
 
-/// Zeile eines Leistungsnachweises. Der Entwurf liegt lokal und wird bei jeder Änderung (Art, Titel, Tag)
-/// zurückgeschrieben – so geht ein getippter Titel auch beim Wegwischen des Sheets nicht verloren.
+/// Zeile eines Leistungsnachweises. Der Entwurf liegt lokal und wird bei jeder Änderung (Art, Titel, Tag,
+/// Notenschlüssel) zurückgeschrieben – so geht ein getippter Titel auch beim Wegwischen des Sheets nicht verloren.
 /// Löschen geht per Wischgeste (iOS) und über den Papierkorb-Knopf (auch Mac, wo `swipeActions` fehlt).
 private struct AssessmentRow: View {
   let days: [CalendarDay]
   let onCommit: (Assessment) -> Void
   let onRemove: () -> Void
   @State private var draft: Assessment
+  @State private var showsGradingKey = false
 
   init(
     assessment: Assessment, days: [CalendarDay],
@@ -112,6 +119,14 @@ private struct AssessmentRow: View {
           }
         }
       }
+      // Swift-Hinweis: `.borderless` hält die Knöpfe einer Formularzeile getrennt; ohne ihn löst ein
+      // Tippen irgendwo in der Zeile alle Knöpfe der Zeile aus.
+      Button {
+        showsGradingKey = true
+      } label: {
+        gradingKeyLabel
+      }
+      .buttonStyle(.borderless)
       Button(role: .destructive, action: onRemove) {
         Label("coursePlan.assessment.remove", systemImage: "trash")
       }
@@ -120,5 +135,30 @@ private struct AssessmentRow: View {
     .onChange(of: draft.kind) { onCommit(draft) }
     .onChange(of: draft.title) { onCommit(draft) }
     .onChange(of: draft.day) { onCommit(draft) }
+    .onChange(of: draft.gradingKey) { onCommit(draft) }
+    .sheet(isPresented: $showsGradingKey) {
+      GradingKeySheet(
+        key: draft.gradingKey,
+        onSave: { draft.gradingKey = $0 }, onRemove: removeGradingKey)
+    }
+  }
+
+  /// „Schlüssel entfernen“ gibt es nur, wenn ein Schlüssel gespeichert ist.
+  private var removeGradingKey: (() -> Void)? {
+    guard draft.gradingKey != nil else { return nil }
+    return { draft.gradingKey = nil }
+  }
+
+  /// „Notenschlüssel“ bzw. mit Schlüssel „Notenschlüssel · 40 P.“ (FR-21.2); VoiceOver liest die
+  /// Abkürzung „P.“ nicht gut vor und bekommt „Notenschlüssel, 40 Punkte“.
+  @ViewBuilder private var gradingKeyLabel: some View {
+    if let key = draft.gradingKey {
+      let points = PointsText.text(
+        quarterPoints: key.maxQuarterPoints, decimalSeparator: Locale.current.decimalSeparator ?? ",")
+      Label("grading.assessment.withKey \(points)", systemImage: "list.number")
+        .accessibilityLabel(Text("grading.assessment.withKey.accessibility \(points)"))
+    } else {
+      Label("grading.assessment.button", systemImage: "list.number")
+    }
   }
 }

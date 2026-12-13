@@ -1,36 +1,38 @@
 import FrontstageCore
 import SwiftUI
 
-/// Listenzeile einer Unterrichtsstunde (UI-4, UI-12): oben „8b · Englisch“ (bei Ausfall durchgestrichen) und
-/// rechtsbündig „2. Stunde · 08:35 – 09:20“; darunter die zweite Zeile und am Ende ggf. „Jetzt“.
+/// Listenzeile einer Unterrichtsstunde (UI-4, UI-12, UI-28.1): oben „8b · Englisch“ (bei Ausfall durchgestrichen)
+/// und rechtsbündig „2. Stunde · 08:35 – 09:20“; darunter die zweite Zeile und am Ende ggf. „Jetzt · 23 Min.“.
 /// Ein Element für VoiceOver. Die Auswahlfläche zeichnet die Liste selbst (UI-3).
 struct DayListRow: View {
   let row: LessonRow
   let line: DayRowLine
   let isRunning: Bool
+  /// Restminuten der laufenden Stunde (UI-28.1); `nil` ohne Uhrzeit oder wenn die Stunde nicht läuft.
+  let remainingMinutes: Int?
 
   @Environment(\.themeStyle) private var style
   @ScaledMetric(relativeTo: .body) private var minHeight = DayViewLayout.rowHeight
 
-  init(row: LessonRow, line: DayRowLine, isRunning: Bool) {
+  init(row: LessonRow, line: DayRowLine, isRunning: Bool, remainingMinutes: Int? = nil) {
     self.row = row
     self.line = line
     self.isRunning = isRunning
+    self.remainingMinutes = remainingMinutes
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.sectionSpacing) {
+      HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.rowColumnSpacing) {
         Text(verbatim: "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)")
           .scaledFont(.listTitle)
           .foregroundStyle(style.text)
           .strikethrough(isCancelled)
           .lineLimit(1)
         Spacer(minLength: 0)
-        // monospacedDigit vor scaledFont: Text.monospacedDigit() wirkt auf die Schrift des Textes selbst
+        // Zeiten mittel mit Tabellenziffern (UI-28.2).
         periodTime
-          .monospacedDigit()
-          .scaledFont(.listMeta)
+          .scaledFont(.listMeta, weight: .medium, tabular: true)
           .foregroundStyle(style.text)
           .lineLimit(1)
       }
@@ -38,7 +40,7 @@ struct DayListRow: View {
         secondLine
         Spacer(minLength: 0)
         if isRunning {
-          SignalCapsule(.now).transition(.opacity)
+          SignalCapsule(.now(remainingMinutes: remainingMinutes)).transition(.opacity)
         }
       }
     }
@@ -91,15 +93,15 @@ struct DayGapRow: View {
   }
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.sectionSpacing) {
+    HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.rowColumnSpacing) {
+      // „Keine Stunde“ ist eine Aussage, kein Titel einer Stunde: normales Gewicht (UI-28.2).
       Text("dayView.statement.noLesson")
-        .scaledFont(.listTitle)
+        .scaledFont(.listTitle, weight: .regular)
         .foregroundStyle(style.text)
         .lineLimit(1)
       Spacer(minLength: 0)
       periodTime
-        .monospacedDigit()
-        .scaledFont(.listMeta)
+        .scaledFont(.listMeta, weight: .medium, tabular: true)
         .foregroundStyle(style.text)
         .lineLimit(1)
     }

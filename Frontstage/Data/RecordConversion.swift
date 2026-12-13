@@ -82,13 +82,15 @@ extension NonTeachingPeriodRecord {
     guard let from = CalendarDay(storageText: fromText), let to = CalendarDay(storageText: toText) else {
       return nil
     }
-    return NonTeachingPeriod(from: from, to: to, title: title)
+    return NonTeachingPeriod(from: from, to: to, title: title, origin: NonTeachingPeriodOrigin(raw: originRaw))
   }
 
+  /// Schreibt `nil` für `manual`, damit vorhandene Zeiträume ihre Form im Datenordner behalten.
   func apply(_ period: NonTeachingPeriod) {
     fromText = period.from.storageText
     toText = period.to.storageText
     title = period.title
+    originRaw = period.origin.storedRaw
   }
 
   func snapshot() -> NonTeachingPeriodSnapshot? {

@@ -54,20 +54,41 @@ extension PlanWeekRecord {
 }
 
 extension AssessmentRecord {
-  /// `nil` bei unbekannter Art.
+  /// `nil` bei unbekannter Art. Ein fehlender oder ungültiger Notenschlüssel ergibt `gradingKey == nil`,
+  /// der Leistungsnachweis bleibt lesbar.
   func makeAssessment() -> Assessment? {
     guard let kind = AssessmentKind(rawValue: kindRaw) else { return nil }
     return Assessment(
       id: id, monday: mondayText.flatMap { CalendarDay(storageText: $0) },
       day: dayText.flatMap { CalendarDay(storageText: $0) }, kind: kind, title: title,
-      updatedAt: updatedAt)
+      updatedAt: updatedAt,
+      gradingKey: GradingKey(
+        maxQuarterPoints: gradingMaxQuarterPoints, schemeRaw: gradingSchemeRaw,
+        thresholdsText: gradingThresholdsText, stepRaw: gradingStepRaw, formatRaw: gradingFormatRaw))
   }
 
+  /// Schreibt alle fünf Felder des Notenschlüssels oder leert sie (kein Schlüssel) – aber nur, wenn
+  /// sich der Schlüssel gegenüber dem gespeicherten tatsächlich geändert hat.
   func apply(_ assessment: Assessment) {
     mondayText = assessment.monday?.storageText
     dayText = assessment.day?.storageText
     kindRaw = assessment.kind.rawValue
     title = assessment.title
     updatedAt = assessment.updatedAt
+    // Eine spätere App-Version kann Werte gespeichert haben, die diese Version nicht kennt (neues
+    // Schema, neuer Schritt, neues Format). `makeAssessment()` liest sie als „kein Schlüssel“, `.half`
+    // oder `.whole`. Würden die Felder bei jeder Änderung (etwa am Titel) neu geschrieben, ginge der
+    // Schlüssel der neueren Version still verloren. Deshalb bleiben die Rohfelder unberührt, solange der
+    // Leistungsnachweis denselben Schlüssel trägt, den diese Version aus ihnen liest.
+    let current = GradingKey(
+      maxQuarterPoints: gradingMaxQuarterPoints, schemeRaw: gradingSchemeRaw,
+      thresholdsText: gradingThresholdsText, stepRaw: gradingStepRaw, formatRaw: gradingFormatRaw)
+    guard assessment.gradingKey != current else { return }
+    let key = assessment.gradingKey
+    gradingMaxQuarterPoints = key?.maxQuarterPoints
+    gradingSchemeRaw = key?.scheme.rawValue
+    gradingThresholdsText = key?.thresholdsText
+    gradingStepRaw = key?.step.rawValue
+    gradingFormatRaw = key?.format.rawValue
   }
 }
