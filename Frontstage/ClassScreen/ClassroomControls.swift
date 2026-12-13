@@ -63,10 +63,24 @@ struct ClassroomControls: View {
       Button {
         showOffer = true
       } label: {
-        Label("controls.locked", systemImage: "lock")
-          .fixedSize()
+        lockedLabel
       }
       .sheet(isPresented: $showOffer) { PurchaseOfferView() }
+    }
+  }
+
+  /// Hinweis ohne Kauf: in der Leiste einzeilig, in einer schmalen Spalte (Glasspalte am Mac, 242 pt) umbrechend
+  /// statt abgeschnitten.
+  @ViewBuilder private var lockedLabel: some View {
+    let label = Label("controls.locked", systemImage: "lock")
+    if axis == .vertical {
+      // Swift-Hinweis: `fixedSize(horizontal: false, vertical: true)` lässt die Breite vom Platz bestimmen und gibt
+      // der Höhe so viel, wie die umbrochenen Zeilen brauchen.
+      label
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading)
+    } else {
+      label.fixedSize()
     }
   }
 
@@ -123,19 +137,42 @@ struct ClassroomControls: View {
 
   // MARK: Arbeitsform
 
-  private var workModePicker: some View {
-    HStack(spacing: 8) {
-      heading("workMode.title", systemImage: "person.2")
-      Picker("workMode.title", selection: workModeBinding) {
-        Text("workMode.none").tag(WorkMode?.none)
-        ForEach(WorkMode.allCases, id: \.self) { mode in
-          Text(label(for: mode)).tag(WorkMode?.some(mode))
+  /// Waagerecht: Überschrift und Menü in einer Zeile. Senkrecht wie beim Timer: erst eine Zeile; passt sie nicht
+  /// (Glasspalte am Mac), steht die Überschrift über dem Menü.
+  @ViewBuilder private var workModePicker: some View {
+    if axis == .vertical {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 8) {
+          workModeHeading
+          workModeMenu
+        }
+        VStack(alignment: .leading, spacing: 8) {
+          workModeHeading
+          workModeMenu
         }
       }
-      .labelsHidden()
-      // Ohne `fixedSize()` gibt ein gequetschtes Menü seine Breite her, und „Keine“ bricht je Buchstabe um.
-      .fixedSize()
+    } else {
+      HStack(spacing: 8) {
+        workModeHeading
+        workModeMenu
+      }
     }
+  }
+
+  private var workModeHeading: some View {
+    heading("workMode.title", systemImage: "person.2")
+  }
+
+  private var workModeMenu: some View {
+    Picker("workMode.title", selection: workModeBinding) {
+      Text("workMode.none").tag(WorkMode?.none)
+      ForEach(WorkMode.allCases, id: \.self) { mode in
+        Text(label(for: mode)).tag(WorkMode?.some(mode))
+      }
+    }
+    .labelsHidden()
+    // Ohne `fixedSize()` gibt ein gequetschtes Menü seine Breite her, und „Keine“ bricht je Buchstabe um.
+    .fixedSize()
   }
 
   // MARK: Beschriftung

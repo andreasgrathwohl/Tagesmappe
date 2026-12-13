@@ -129,9 +129,11 @@
     }
 
     /// Ist schon Material am Zweitbildschirm, wählt der Knopf es aus; sonst öffnet er das erste Material der Stunde
-    /// in der Anzeige. Ohne Material gesperrt.
+    /// in der Anzeige. Gesperrt nur, wenn die Stunde kein Material hat und auch keines am Bildschirm offen ist – so ist
+    /// der Knopf nie zugleich gewählt und gesperrt.
     private var materialButton: some View {
-      modeButton(.material, isEnabled: !row.materials.isEmpty) { showMaterial() }
+      let isEnabled = !row.materials.isEmpty || secondScreen.state.isMaterialOpen
+      return modeButton(.material, isEnabled: isEnabled) { showMaterial() }
         // Wie an der Kachel (`MaterialTile`): der Knopf selbst ist der Ort für `actions.open`.
         .background(HandOffAnchorReader { resolved, _ in anchor = resolved })
     }
@@ -191,10 +193,10 @@
     }
 
     /// Gewählt: heller Inhalt auf der deckenden Fläche (die Fensterfarbe kehrt sich im Dunkelmodus mit um);
-    /// gesperrt: blass.
+    /// gesperrt: sekundär wie in der Regieansicht – `.disabled` blasst zusätzlich ab, deshalb nicht noch blasser.
     private func foreground(isSelected: Bool, isEnabled: Bool) -> Color {
       if isSelected { return Color(nsColor: .windowBackgroundColor) }
-      return isEnabled ? Color.primary : Color(nsColor: .tertiaryLabelColor)
+      return isEnabled ? Color.primary : Color.secondary
     }
   }
 #endif
