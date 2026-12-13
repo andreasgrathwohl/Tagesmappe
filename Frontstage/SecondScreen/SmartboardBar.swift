@@ -31,12 +31,14 @@
       // Swift-Hinweis: `GlassEffectContainer` fasst die Glasformen darin zu einer gemeinsam gerenderten Ebene
       // zusammen; `glassEffect(_:in:)` legt das Liquid-Glass-Material in der angegebenen Form hinter den Inhalt.
       GlassEffectContainer(spacing: 16) {
-        HStack(spacing: 16) {
-          preview
-          switcher
-          ClassroomControls()
-          Spacer(minLength: 0)
-          connectionStatus
+        // Swift-Hinweis: `ViewThatFits(in: .horizontal)` misst jede Variante in ihrer natürlichen Breite und zeigt die
+        // erste, die passt; die letzte gilt immer. Ohne das quetscht ein `HStack` bei Platzmangel seine Kinder:
+        // Beschriftungen brechen Buchstabe für Buchstabe um, der Start-Knopf schrumpft zum leeren Balken
+        // (Rückmeldung zu 0.1.1 am iPad).
+        ViewThatFits(in: .horizontal) {
+          singleRow(compact: false)
+          singleRow(compact: true)
+          twoRows
         }
         .padding(.leading, Self.barInset)
         .padding(.trailing, 16)
@@ -47,6 +49,34 @@
       .padding(.bottom, 12)
       .sheet(isPresented: $showHowTo) { ConnectHowToView() }
       .popoverTip(SmartboardBarTip())
+    }
+
+    // MARK: Varianten
+
+    /// Alles in einer Zeile; kompakt mit Symbolen statt Beschriftungen und einem Menü statt der Segmente.
+    private func singleRow(compact: Bool) -> some View {
+      HStack(spacing: compact ? 12 : 16) {
+        preview
+        switcher(compact: compact)
+        ClassroomControls(compact: compact)
+        Spacer(minLength: 0)
+        connectionStatus(compact: compact)
+      }
+    }
+
+    /// Letzte Rückfallstufe für schmale Fenster (Split View, Hochformat): Vorschau links, rechts zwei Zeilen.
+    private var twoRows: some View {
+      HStack(spacing: 12) {
+        preview
+        VStack(alignment: .leading, spacing: 4) {
+          HStack(spacing: 12) {
+            switcher(compact: true)
+            Spacer(minLength: 0)
+            connectionStatus(compact: true)
+          }
+          ClassroomControls(compact: true)
+        }
+      }
     }
 
     // MARK: Vorschaubild
@@ -76,20 +106,29 @@
 
     // MARK: Umschalter
 
-    private var switcher: some View {
-      let available = state.state.availableModes
-      // Der Sitzplan steht nur im Umschalter, solange er gezeigt ist (FR-22.6).
-      let modes = Self.modes.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
-      return Picker("secondScreen.picker", selection: selection) {
-        ForEach(modes, id: \.self) { mode in
+    @ViewBuilder private func switcher(compact: Bool) -> some View {
+      let picker = Picker("secondScreen.picker", selection: selection) {
+        ForEach(switcherModes, id: \.self) { mode in
           Text(mode.titleKey)
             .tag(mode)
-            .disabled(!available.contains(mode))
+            .disabled(!state.state.availableModes.contains(mode))
         }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
-      .frame(maxWidth: 420)
+      if compact {
+        // Ein Menü zeigt nur die aktuelle Wahl und braucht damit ein Viertel der Breite der Segmente.
+        picker.pickerStyle(.menu).fixedSize()
+      } else {
+        // `fixedSize()` hält die Segmente in ihrer natürlichen Breite; passt das nicht, greift die kompakte Variante,
+        // statt dass die Beschriftungen zu „Klass…“ gekürzt werden.
+        picker.pickerStyle(.segmented).fixedSize()
+      }
+    }
+
+    /// Der Sitzplan steht nur im Umschalter, solange er gezeigt ist (FR-22.6).
+    private var switcherModes: [SecondScreenContent] {
+      let available = state.state.availableModes
+      return Self.modes.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
     }
 
     private static let modes: [SecondScreenContent] = [.classScreen, .material, .board, .seatingPlan, .dark]
@@ -100,19 +139,35 @@
 
     // MARK: Verbindungsstand
 
-    @ViewBuilder private var connectionStatus: some View {
+    /// Kompakt nur als Symbol; VoiceOver liest weiter den vollen Text (die Beschriftung des `Label`).
+    @ViewBuilder private func connectionStatus(compact: Bool) -> some View {
       if state.isConnected {
-        Label("secondScreen.connected", systemImage: "tv")
-          .foregroundStyle(.secondary)
+        if compact {
+          Label("secondScreen.connected", systemImage: "tv")
+            .labelStyle(.iconOnly)
+            .foregroundStyle(.secondary)
+        } else {
+          Label("secondScreen.connected", systemImage: "tv")
+            .foregroundStyle(.secondary)
+            .fixedSize()
+        }
       } else {
-        Text("secondScreen.disconnected")
-          .foregroundStyle(.secondary)
+        if compact {
+          Label("secondScreen.disconnected", systemImage: "tv.slash")
+            .labelStyle(.iconOnly)
+            .foregroundStyle(.secondary)
+        } else {
+          Text("secondScreen.disconnected")
+            .foregroundStyle(.secondary)
+            .fixedSize()
+        }
         Button {
           showHowTo = true
         } label: {
           // Die Tippfläche eines Buttons ist sein Label: Rahmen und contentShape gehören deshalb
           // ins Label, damit die Fläche wirklich mindestens 44 pt hoch ist (accessibility.md › Control size).
           Text("secondScreen.howTo")
+            .fixedSize()
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }

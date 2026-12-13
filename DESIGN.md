@@ -1501,3 +1501,4 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - 2026-12-13: UI-29 new — eigene Mac-Oberfläche: Übersicht als Start, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; gewählt von Andreas an drei gerenderten Richtungen
 - 2026-12-13: UI-30 new — iPad: Stundenbühne mit runder Leiste, mit verbundenem Zweitbildschirm die Regieansicht; gewählt von Andreas an drei gerenderten Richtungen; ändert UI-28.4
 - 2026-12-13: UI-29 changed — UI-29.2 zeigt die Bedienung des Zweitbildschirms in der Glasspalte, Q-68 mit Ja beantwortet
+- 2026-12-13: UI-28 changed — UI-28.4 Smartboard-Leiste passt sich der Breite an: erst alles in einer Zeile mit Beschriftungen, dann kompakt (Symbole statt Überschriften, Menü statt Segmente, Verbindungsstand als Symbol), zuletzt zwei Zeilen neben der Vorschau; Anlass: Rückmeldung zu 0.1.1 am iPad, Beschriftungen brachen je Buchstabe um und der Start-Knopf schrumpfte zum leeren Balken
