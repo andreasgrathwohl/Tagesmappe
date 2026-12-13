@@ -139,7 +139,9 @@
           }
         }
         Divider()
-        footer(grid)
+        // Ohne Stunden entfällt der Fuß; der Weg zur nächsten Stunde steht an seiner Stelle, sonst darunter.
+        if grid.total > 0 { footer(grid) }
+        resumeButton
       }
       .themedBackground()
     }
@@ -214,15 +216,25 @@
         if case .nonTeaching = segment { return true }
         return false
       }
-      if grid.periods.isEmpty && !hasArea {
+      // Ein Lesefehler eines Tages ist keine leere Woche: dann bleibt das Raster mit dem Warnsymbol im Spaltenkopf.
+      let hasLoadFailure = model.days.contains { $0.content == .loadFailed }
+      if grid.periods.isEmpty && !hasArea && !hasLoadFailure {
         emptyWeek
       } else {
         weekGrid(grid, width: width)
       }
     }
 
-    /// Woche ohne Stunden und ohne Ferien: ruhige Aussage, sonst der Weg zur nächsten Stunde (UI-13, UI-28.10).
-    @ViewBuilder private var emptyWeek: some View {
+    /// Woche ohne Stunden und ohne Ferien: ruhige Aussage (UI-13); der Weg zur nächsten Stunde steht unter dem Raster.
+    private var emptyWeek: some View {
+      Text("preparation.noLessons")
+        .scaledFont(.listTitle)
+        .foregroundStyle(style.text)
+        .frame(maxWidth: .infinity, minHeight: 160)
+    }
+
+    /// Weg zur nächsten Stunde (UI-28.10), auch in (Teil-)Ferienwochen: blättert zur Woche mit der nächsten Stunde.
+    @ViewBuilder private var resumeButton: some View {
       if let next = model.nextLessonAfterWeek {
         Button {
           page(.trailing) { model.showWeek(containing: next.key.date) }
@@ -231,12 +243,9 @@
             .scaledFont(.listTitle)
         }
         .buttonStyle(CapsuleActionButtonStyle())
-        .frame(maxWidth: .infinity, minHeight: 160)
-      } else {
-        Text("preparation.noLessons")
-          .scaledFont(.listTitle)
-          .foregroundStyle(style.text)
-          .frame(maxWidth: .infinity, minHeight: 160)
+        .padding(.horizontal, Self.padding)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
       }
     }
 
