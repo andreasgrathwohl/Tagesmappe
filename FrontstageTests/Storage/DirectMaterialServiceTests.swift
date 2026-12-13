@@ -123,7 +123,3 @@ import Testing
     #expect(await sut.webAddress(for: reference(id, "Notizen.txt")) == nil)
   }
 }
-
-extension DirectMaterialService.Fetched: Equatable {
-  static func == (a: Self, b: Self) -> Bool { a.url == b.url && a.updated == b.updated }
-}

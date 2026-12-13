@@ -97,7 +97,7 @@ struct DirectMaterialCache: Sendable {
 
   /// Ergebnis eines Zugriffs: die gespeicherte Datei und, falls die Datei in OneDrive umbenannt oder verschoben wurde,
   /// der nachgezogene Verweis (der Aufrufer schreibt ihn an alle Zuordnungen).
-  struct Fetched {
+  struct Fetched: Equatable {
     let url: URL
     let updated: MaterialReference?
   }
