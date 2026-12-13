@@ -4,7 +4,7 @@ import Testing
 
 @testable import Frontstage
 
-/// Laufende Stunde für die Menüleiste (UI-29.5, FR-4.3): Klasse, Restzeit und „Danach“.
+/// Laufende Stunde für die Menüleiste (UI-29.4, FR-4.3): Klasse, Restzeit und „Danach“.
 @MainActor @Suite struct LessonStatusSourceTests {
   private let data: DataStore
 
@@ -74,8 +74,20 @@ import Testing
     #expect(source.current == nil)
   }
 
-  @Test("„Stunde zeigen“ merkt sich die laufende Stunde genau einmal")
-  func stageRequestIsTakenOnce() throws {
+  @Test("Ist die nächste Stunde ausgefallen, gibt es kein „Danach“")
+  func cancelledNextLessonIsNotNext() throws {
+    try seedTuesday()
+    try data.markCancelled(Fixtures.key(.tue17, "10a", "Deutsch"))
+    let source = LessonStatusSource()
+    source.bind(store: data)
+    source.refresh(now: Fixtures.date(.tue17, 10, 0))
+    let current = try #require(source.current)
+    #expect(current.label == "9c")
+    #expect(current.next == nil)
+  }
+
+  @Test("„Stunde zeigen“: Bereichs- und Bühnenwunsch sind getrennt und je genau einmal abholbar")
+  func requestsAreSeparateAndTakenOnce() throws {
     try seedTuesday()
     let source = LessonStatusSource()
     source.bind(store: data)
@@ -83,7 +95,23 @@ import Testing
     let before = source.stageRequestID
     source.requestStage()
     #expect(source.stageRequestID == before + 1)
-    #expect(source.takePendingStage() == Fixtures.key(.tue17, "9c", "Englisch"))
-    #expect(source.takePendingStage() == nil)
+    let today = Fixtures.tue17
+    // Der Bereichswunsch lässt den Bühnenwunsch unberührt (und umgekehrt).
+    #expect(source.takePendingSection())
+    #expect(!source.takePendingSection())
+    #expect(source.takePendingStage(today: today) == Fixtures.key(.tue17, "9c", "Englisch"))
+    #expect(source.takePendingStage(today: today) == nil)
+  }
+
+  @Test("Ein Bühnenwunsch für einen anderen Tag ist veraltet und wird verworfen")
+  func staleStageRequestIsDropped() throws {
+    try seedTuesday()
+    let source = LessonStatusSource()
+    source.bind(store: data)
+    source.refresh(now: Fixtures.date(.tue17, 10, 0))
+    source.requestStage()
+    let otherDay = Fixtures.wed18
+    #expect(source.takePendingStage(today: otherDay) == nil)
+    #expect(source.takePendingStage(today: Fixtures.tue17) == nil)
   }
 }

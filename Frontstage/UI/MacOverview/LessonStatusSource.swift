@@ -2,7 +2,7 @@ import FrontstageCore
 import Foundation
 import Observation
 
-/// Die gerade laufende Unterrichtsstunde für die Menüleiste (UI-29.5, FR-4.3): Klasse, Restzeit und die Stunde danach.
+/// Die gerade laufende Unterrichtsstunde für die Menüleiste (UI-29.4, FR-4.3): Klasse, Restzeit und die Stunde danach.
 ///
 /// Die Menüleiste ist eine eigene Szene neben dem Fenster und kennt weder `AppEnvironment` noch das Modell einer
 /// Ansicht; deshalb gibt es eine gemeinsame Quelle, die der Datenspeicher beim Start (und nach einem Wechsel des
@@ -21,6 +21,9 @@ import Observation
 
   /// Zählt jeden Wunsch „Stunde zeigen“ hoch; Ansichten reagieren darauf (wie `WorkTimeCommandCenter.requestID`).
   private(set) var stageRequestID = 0
+  /// Zwei getrennte Wünsche: Die TabView hält besuchte Bereiche am Leben, also sehen `RootView` und eine versteckte
+  /// `DayView` denselben Zähler. Jeder verbraucht nur seinen eigenen Wunsch und liest oder löscht nie den anderen.
+  private var pendingSection = false
   private var pendingStage: LessonKey?
 
   private var store: DataStore?
@@ -76,16 +79,23 @@ import Observation
   /// Wunsch aus dem Menü der Menüleiste: die Bühne der laufenden Stunde zeigen. Ohne laufende Stunde tut er nichts
   /// (das Menü zeigt den Punkt dann auch nicht).
   func requestStage() {
-    pendingStage = current?.key
+    guard let key = current?.key else { return }
+    pendingSection = true
+    pendingStage = key
     stageRequestID += 1
   }
 
-  /// Ob ein Wunsch offen ist, ohne ihn herzugeben (damit `RootView` nur den Bereich wechselt).
-  var hasPendingStage: Bool { pendingStage != nil }
+  /// Nur `RootView`: gibt den offenen Bereichswunsch genau einmal her („wechsle nach Heute“).
+  func takePendingSection() -> Bool {
+    defer { pendingSection = false }
+    return pendingSection
+  }
 
-  /// Gibt den offenen Wunsch genau einmal her; die Ansicht, die ihn erledigt, ruft das auf.
-  func takePendingStage() -> LessonKey? {
+  /// Nur `DayView`: gibt den offenen Bühnenwunsch genau einmal her. Ein Wunsch für einen anderen Tag als `today` ist
+  /// veraltet (etwa über Nacht liegen geblieben) und wird verworfen, statt später eine alte Bühne zu öffnen.
+  func takePendingStage(today: CalendarDay) -> LessonKey? {
     defer { pendingStage = nil }
-    return pendingStage
+    guard let key = pendingStage, key.date == today else { return nil }
+    return key
   }
 }

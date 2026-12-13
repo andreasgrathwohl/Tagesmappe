@@ -92,7 +92,7 @@ struct FrontstageApp: App {
     // Siri), entsteht kein Fenster, `init` läuft aber trotzdem.
     WorkTimeIntentBridge.shared.storeProvider = { [weak controller] in controller?.store }
     WorkTimeSurfaces.shared.bind(to: controller)
-    // Laufende Stunde in der Menüleiste (UI-29.5): gleicher Zeitpunkt wie die Arbeitszeit; nach einem Wechsel des
+    // Laufende Stunde in der Menüleiste (UI-29.4): gleicher Zeitpunkt wie die Arbeitszeit; nach einem Wechsel des
     // Datenorts bindet `RootView` den neuen Speicher.
     LessonStatusSource.shared.bind(store: controller.store)
     return controller

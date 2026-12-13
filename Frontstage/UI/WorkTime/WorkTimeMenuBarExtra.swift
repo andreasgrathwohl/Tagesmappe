@@ -25,7 +25,7 @@
     }
   }
 
-  /// Beschriftung in der Menüleiste: die Uhr, bei laufender Stunde zusätzlich „9c · 23 Min.“ (UI-29.5).
+  /// Beschriftung in der Menüleiste: die Uhr, bei laufender Stunde zusätzlich „9c · 23 Min.“ (UI-29.4).
   ///
   /// Swift-Hinweis: Die Menüleiste zeichnet das Label als Vorlagenbild in der Systemfarbe; Hintergründe und Farben
   /// einer `View` gehen dabei verloren. Die Kapsel ist deshalb schlichter Text, kein gelb hinterlegtes Feld.
