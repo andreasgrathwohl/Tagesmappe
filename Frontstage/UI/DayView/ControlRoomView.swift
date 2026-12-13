@@ -7,13 +7,20 @@
   /// Klasse sieht, darunter das Material der Stunde und die Knöpfe für den Zweitbildschirm; rechts eine Spalte ruhiger
   /// Kästen: Restzeit, Timer und Arbeitsform, Sitzplan, Danach. Welche Form gilt, entscheidet `LessonDetailMode`.
   ///
-  /// Abweichung von UI-30.3 (Teilplan 25, delegiert): Statt direkt im Live-Bild zu schreiben, öffnet ein Tipp darauf
-  /// die Anzeige (Material, mit Stift) bzw. die Tafel; beide schreiben schon heute live auf den Zweitbildschirm. Statt
-  /// der Seiten- oder Folienleiste steht hier das Material der Stunde.
+  /// Geschrieben wird an der Stelle des Live-Bilds (Q-69, Teilplan 27): Ein Tipp darauf öffnet die Anzeige (Material,
+  /// mit Stift) bzw. die Tafel dort, eingebettet statt als Vollbild (`embedded`); beide schreiben live auf den
+  /// Zweitbildschirm. „Fertig“ zeigt wieder das Live-Bild. Statt der Seiten- oder Folienleiste steht hier das Material
+  /// der Stunde (Teilplan 25, delegiert).
   ///
   /// Swift-Hinweis: `SecondScreenState` ist `@Observable` und kommt über `@Environment` – liest der `body`
   /// `isConnected` oder `content`, zeichnet SwiftUI die Ansicht bei jeder Änderung neu, auch wenn die Änderung aus der
   /// Szene des Zweitbildschirms kommt.
+  /// Was in der Regieansicht an der Stelle des Live-Bilds steht (Q-69): die Anzeige einer Zuordnung oder eine Tafel.
+  enum ControlRoomEmbedded {
+    case viewer(UUID)
+    case board(BoardTarget)
+  }
+
   struct ControlRoomView: View {
     let row: LessonRow
     let day: CalendarDay
@@ -24,8 +31,12 @@
     let openingIDs: Set<UUID>
     let actions: DayRowActions
     let zoomNamespace: Namespace.ID
+    /// Anzeige oder Tafel an der Stelle des Live-Bilds; `nil` = das Live-Bild.
+    let embedded: ControlRoomEmbedded?
     /// Öffnet die Anzeige des gerade gezeigten Materials (mit Stift).
     let onOpenShownMaterial: (UUID) -> Void
+    /// „Fertig“ in der eingebetteten Anzeige oder Tafel.
+    let onCloseEmbedded: () -> Void
 
     @Environment(SecondScreenState.self) private var secondScreen
     @Environment(\.themeStyle) private var style
@@ -53,7 +64,8 @@
 
     init(
       row: LessonRow, day: CalendarDay, next: LessonRow?, moment: LessonMoment?, openingIDs: Set<UUID>,
-      actions: DayRowActions, zoomNamespace: Namespace.ID, onOpenShownMaterial: @escaping (UUID) -> Void
+      actions: DayRowActions, zoomNamespace: Namespace.ID, embedded: ControlRoomEmbedded?,
+      onOpenShownMaterial: @escaping (UUID) -> Void, onCloseEmbedded: @escaping () -> Void
     ) {
       self.row = row
       self.day = day
@@ -62,7 +74,9 @@
       self.openingIDs = openingIDs
       self.actions = actions
       self.zoomNamespace = zoomNamespace
+      self.embedded = embedded
       self.onOpenShownMaterial = onOpenShownMaterial
+      self.onCloseEmbedded = onCloseEmbedded
     }
 
     var body: some View {
@@ -88,7 +102,7 @@
       VStack(alignment: .leading, spacing: 16) {
         classSeesLabel
           .environment(\.colorScheme, .dark)
-        liveImage
+        liveArea
           // Das Live-Bild nimmt allen Platz, der nach Leiste und Knöpfen bleibt.
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .layoutPriority(1)
@@ -121,6 +135,54 @@
           .fixedSize()
       }
       .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Live-Bild oder, solange offen, Anzeige bzw. Tafel an seiner Stelle.
+    @ViewBuilder private var liveArea: some View {
+      if let embedded {
+        embeddedView(embedded)
+      } else {
+        liveImage
+      }
+    }
+
+    /// Anzeige bzw. Tafel im Rahmen des Live-Bilds: gleiches Bildformat, gleicher Radius, gleiche Linie. Sie behält das
+    /// äußere Erscheinungsbild wie das Live-Bild; die dunkle Fläche gilt nur für Überschrift, Streifen und Knöpfe.
+    ///
+    /// Swift-Hinweis: `.environment(\.closePresentation, …)` gibt Anzeige und Tafel den Weg zum Schließen vor; ohne ihn
+    /// riefen sie `dismiss()`, das eingebettet nichts schließt.
+    private func embeddedView(_ embedded: ControlRoomEmbedded) -> some View {
+      let ratio = CGFloat(secondScreen.screenAspectRatio)
+      let shape = RoundedRectangle(cornerRadius: Self.liveRadius, style: .continuous)
+      return Color.clear
+        .aspectRatio(ratio, contentMode: .fit)
+        .overlay {
+          embeddedContent(embedded)
+            .environment(\.closePresentation, closeEmbedded)
+            .environment(\.colorScheme, outerScheme)
+        }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(.white.opacity(0.12)))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Swift-Hinweis: `.id(…)` baut die Ansicht neu, wenn ein anderes Material oder eine andere Tafel kommt – sonst
+    /// behielte `ViewerView` das Modell des vorigen Materials, denn ihr `.task` läuft nur beim ersten Erscheinen.
+    @ViewBuilder private func embeddedContent(_ embedded: ControlRoomEmbedded) -> some View {
+      switch embedded {
+      case .viewer(let linkID):
+        ViewerView(linkID: linkID)
+          .id(linkID)
+      case .board(let target):
+        PaidBoardCover(lessonKey: target.key, mirror: target.mirror)
+          .id(target.id)
+      }
+    }
+
+    /// Schließen über den Aufrufer, als Wert für `closePresentation`.
+    private var closeEmbedded: @MainActor () -> Void {
+      let close = onCloseEmbedded
+      return { close() }
     }
 
     /// Dieselbe Ansicht wie auf dem Bildschirm (kein Bildschirmfoto), so groß wie möglich im Bildformat des
