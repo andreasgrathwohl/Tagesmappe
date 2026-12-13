@@ -115,6 +115,9 @@ struct DayView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Spalten der geteilten Ansicht am iPad: bei regulärer Breite anfangs nur die Stundenbühne (UI-30.1); die
+    /// Liste kommt über den Knopf der Seitenleiste zurück (UI-23). Bei schmaler Breite wirkt der Wert nicht.
+    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
   #endif
 
   @State private var relinkTarget: MaterialRow?
@@ -334,11 +337,21 @@ struct DayView: View {
   }
 
   private var splitView: some View {
-    NavigationSplitView {
-      list
-    } detail: {
-      detail
-    }
+    #if os(iOS)
+      // Swift-Hinweis: Mit `columnVisibility:` bestimmt die Bindung, welche Spalten sichtbar sind; der Knopf der
+      // Seitenleiste in der Werkzeugleiste schreibt sie zurück.
+      NavigationSplitView(columnVisibility: $columnVisibility) {
+        list
+      } detail: {
+        detail
+      }
+    #else
+      NavigationSplitView {
+        list
+      } detail: {
+        detail
+      }
+    #endif
   }
 
   /// Die Stunden des Tages (UI-3, UI-4); darunter nur „Material ohne Stunde“, wenn es welches gibt (UI-13).
@@ -483,6 +496,8 @@ struct DayView: View {
     Group {
       if let state = emptyState {
         emptyView(state)
+      } else if usesStage {
+        stageContent
       } else if let row = model.selectedRow {
         DayLessonDetail(
           row: row, day: model.day, openingIDs: model.openingLinkIDs,
@@ -500,6 +515,51 @@ struct DayView: View {
     .animation(.smooth(duration: 0.2), value: model.selection)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
+
+  /// Stundenbühne statt Liste und Detail: am iPad bei regulärer Breite (UI-30.1); am Mac und bei schmaler Breite
+  /// bleibt das bisherige Detail.
+  private var usesStage: Bool {
+    #if os(iOS)
+      horizontalSizeClass == .regular
+    #else
+      false
+    #endif
+  }
+
+  /// Oben der Tag als Zeitstrahl in Glas (Tippen wählt die Stunde), darunter die Bühne der gewählten Stunde. Ohne
+  /// gewählte Stunde bleibt der Zeitstrahl stehen – die Liste ist anfangs eingeklappt, er ist dann der Weg zur Wahl.
+  @ViewBuilder private var stageContent: some View {
+    #if os(iOS)
+      VStack(alignment: .leading, spacing: DayViewLayout.stageSpacing) {
+        DayTimelineView(
+          rows: dayRows, selected: model.selection, now: model.currentTime,
+          onSelect: { key in model.selection = key })
+        if let row = model.selectedRow {
+          DayLessonDetail(
+            row: row, day: model.day, openingIDs: model.openingLinkIDs,
+            shownLinkID: secondScreen.shownMaterialLinkID,
+            isBoardShown: secondScreen.isBoardShown && secondScreen.boardLessonKey == row.lesson.key,
+            actions: rowActions, zoomNamespace: zoomNamespace, moment: moment(for: row.lesson.key),
+            layout: .stage, next: model.nextRow(after: row.lesson.key)
+          )
+          .id(row.id)
+          .transition(.opacity)
+        } else {
+          emptyView(.selectLesson)
+        }
+      }
+      .padding(.horizontal, DayViewLayout.stageSpacing + 8)
+      .padding(.top, DayViewLayout.stageSpacing)
+    #endif
+  }
+
+  #if os(iOS)
+    /// Zeilen des Tages für den Zeitstrahl; leer, solange der Tag keine hat.
+    private var dayRows: [DayRow] {
+      if case .rows(let rows) = model.content { return rows }
+      return []
+    }
+  #endif
 
   /// Ruhige Aussage statt leerer Fläche (UI-13); dazu, wie es weitergeht (UI-28.10).
   @ViewBuilder private func emptyView(_ state: DayEmptyState) -> some View {
