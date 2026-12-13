@@ -11,7 +11,9 @@ jobs:
     # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
     # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
     runs-on: xcode-27
-    timeout-minutes: 22
+    # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~5 + 14 + 8 + 4 min).
+    # 22 min reichten seit den Mac-Bildschirmfotos (Teilplan 24) auch für einen normalen Lauf nicht mehr sicher.
+    timeout-minutes: 34
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
@@ -44,10 +46,6 @@ jobs:
           UDID=${PICK%% *}
           echo "Gewählt: $PICK"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-          # Früh hochfahren (2026-12-12): Bisher fuhr xcodebuild den Simulator erst nach dem Bau hoch und
-          # wartete darauf 6,5–9 min (Verbindungs-Timeouts zum Simulator), länger als Bau und Tests zusammen.
-          # simctl boot stößt den Start an; die Kern-Tests und der Bau laufen derweil.
-          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
       - name: Core tests
         run: swift test --package-path Packages/FrontstageCore
       - name: Build macOS
@@ -62,7 +60,10 @@ jobs:
         # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
         timeout-minutes: 14
         run: |
-          # Wartet, bis der früh gestartete Simulator vollständig hochgefahren ist.
+          # Simulator ausdrücklich hochfahren und warten, statt das xcodebuild zu überlassen (2026-12-12: dort 6,5–9 min
+          # Verbindungs-Timeouts). Nicht schon vor den Kern-Tests (2026-12-13, Lauf 49161273319): Der hochfahrende
+          # Simulator bremste den Runner so, dass die Kern-Tests 14,5 statt 2 min brauchten und das Job-Limit griff.
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
