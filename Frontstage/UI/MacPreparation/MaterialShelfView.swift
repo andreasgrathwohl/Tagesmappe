@@ -1,0 +1,314 @@
+import FrontstageCore
+
+/// Ruhige Hinweiszeile des OneDrive-Teils im Materialregal statt einer Fehlermeldung (UI-29.3, Review Focus 5):
+/// abgemeldet oder offline. Der Ordnerteil des Regals arbeitet davon unberührt weiter. Plattformneutral, damit der
+/// Test im Testziel (iPad-Simulator) läuft.
+enum MaterialShelfNotice: Equatable {
+  case signedOut
+  case offline
+
+  /// `nil`, wenn der Zustand kein Hinweis ist (Liste, Laden, leer, Fehler mit „Erneut versuchen“).
+  init?(_ state: OneDrivePickerState) {
+    switch state {
+    case .signInRequired: self = .signedOut
+    case .offline: self = .offline
+    case .loading, .entries, .empty, .notFound, .failed: return nil
+    }
+  }
+}
+
+#if os(macOS)
+  import SwiftUI
+
+  /// Materialregal rechts neben dem Wochenraster (UI-29.3, FR-4.3): Glas, 280 pt breit. Oben die Quelle als Menü
+  /// (jede Ordnerfreigabe, „OneDrive“ nur bei Anmeldung bei Microsoft), darunter die Dateien mit Symbol und Name.
+  /// Jede Datei lässt sich auf eine Karte ziehen (`MaterialDrop`); unten der Tipp für Dateien aus dem Finder.
+  ///
+  /// Ordnerdateien werden als URL gezogen und beim Ablegen wie aus dem Finder geprüft
+  /// (`LessonActions.assign(fileURLs:to:)`), OneDrive-Einträge als fertiger Verweis (`assign(references:to:)`).
+  struct MaterialShelfView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.themeStyle) private var style
+    /// Swift-Hinweis: Ein optionaler `@Environment(Typ.self)` liefert `nil` statt abzustürzen, wenn kein Objekt
+    /// eingesetzt ist (etwa in einer Vorschau); so auch in `MaterialTile`.
+    @Environment(StorageService.self) private var storageService: StorageService?
+
+    @State private var source: Source?
+    @State private var files: [URL] = []
+    @State private var listingFailed = false
+    /// Modell des OneDrive-Teils; angelegt beim ersten Wechsel auf „OneDrive“.
+    @State private var oneDrive: OneDrivePickerModel?
+    /// Geöffnete OneDrive-Unterordner, von der Wurzel aus.
+    @State private var oneDriveStack: [OneDriveFolder] = []
+
+    /// Breite des Regals (UI-29.3).
+    static let width: CGFloat = 280
+    /// Eckenradius des Glases, wie die Bühne (UI-29.2).
+    private static let radius: CGFloat = 20
+
+    /// Gewählte Quelle des Regals.
+    private enum Source: Hashable {
+      case grant(UUID)
+      case oneDrive
+    }
+
+    // Swift-Hinweis: Private `@State`-Felder machen den erzeugten Initialisierer privat; deshalb ein eigener.
+    init() {}
+
+    private var storage: any MaterialStorage { environment.storage }
+
+    /// Gewählte Quelle, sonst die erste verfügbare (erste Freigabe, sonst OneDrive bei Anmeldung).
+    private var effectiveSource: Source? {
+      if let source, isAvailable(source) { return source }
+      if let first = storage.grants.first { return .grant(first.id) }
+      return storage.isMicrosoftSignedIn ? .oneDrive : nil
+    }
+
+    private func isAvailable(_ source: Source) -> Bool {
+      switch source {
+      case .grant(let id): storage.grants.contains { $0.id == id }
+      case .oneDrive: storage.isMicrosoftSignedIn
+      }
+    }
+
+    var body: some View {
+      let current = effectiveSource
+      VStack(alignment: .leading, spacing: 0) {
+        header(current)
+          .padding(12)
+        Divider()
+        ScrollView {
+          VStack(alignment: .leading, spacing: 2) {
+            content(current)
+          }
+          .padding(8)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        Divider()
+        Label {
+          Text("shelf.tip")
+        } icon: {
+          Image(systemName: "hand.point.up.left")
+        }
+        .scaledFont(.listMeta)
+        .foregroundStyle(style.text.opacity(0.7))
+        .padding(12)
+      }
+      .frame(width: Self.width)
+      .frame(maxHeight: .infinity)
+      // Swift-Hinweis: `glassEffect(_:in:)` legt Liquid Glass in der Form hinter den Inhalt (wie der Zeitstrahl).
+      .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+      // Swift-Hinweis: `task(id:)` startet neu, sobald sich die Quelle ändert, und bricht die alte Aufgabe ab.
+      .task(id: current) { load(current) }
+    }
+
+    // MARK: Kopf
+
+    private func header(_ current: Source?) -> some View {
+      HStack(spacing: 8) {
+        Text("shelf.title")
+          .scaledFont(.listTitle, weight: .semibold)
+          .foregroundStyle(style.text)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 0)
+        if !storage.grants.isEmpty || storage.isMicrosoftSignedIn {
+          Menu {
+            ForEach(storage.grants) { grant in
+              Button(grant.name) { source = .grant(grant.id) }
+            }
+            if storage.isMicrosoftSignedIn {
+              Button("shelf.source.oneDrive") { source = .oneDrive }
+            }
+          } label: {
+            sourceTitle(current)
+          }
+          .fixedSize()
+        }
+      }
+    }
+
+    @ViewBuilder private func sourceTitle(_ current: Source?) -> some View {
+      switch current {
+      case .grant(let id):
+        Text(verbatim: storage.grants.first { $0.id == id }?.name ?? "")
+      case .oneDrive:
+        Text("shelf.source.oneDrive")
+      case nil:
+        EmptyView()
+      }
+    }
+
+    // MARK: Inhalt
+
+    @ViewBuilder private func content(_ current: Source?) -> some View {
+      switch current {
+      case .grant:
+        folderContent
+      case .oneDrive:
+        oneDriveContent
+      case nil:
+        // Keine Freigabe und nicht angemeldet: der Weg zu OneDrive als ruhige Zeile.
+        notice(Text("shelf.oneDrive.signedOut"), systemImage: "person.crop.circle")
+      }
+    }
+
+    @ViewBuilder private var folderContent: some View {
+      if listingFailed {
+        notice(Text("shelf.folderUnavailable"), systemImage: "exclamationmark.triangle")
+      } else if files.isEmpty {
+        notice(Text("oneDrivePicker.empty"), systemImage: "folder")
+      } else {
+        ForEach(files, id: \.self) { url in
+          let kind = MaterialFileKind(fileExtension: url.pathExtension)
+          row(name: url.lastPathComponent, symbol: Self.symbol(for: kind))
+            // Swift-Hinweis: `.draggable` macht die Zeile zur Quelle eines Ziehvorgangs; der Wert wird erst beim
+            // Ziehen erzeugt. Ablegen auf einer Karte: `dropDestination(for: MaterialDrop.self)` im Wochenraster.
+            .draggable(MaterialDrop.file(url))
+        }
+      }
+    }
+
+    @ViewBuilder private var oneDriveContent: some View {
+      if let oneDrive {
+        let folder = oneDriveStack.last ?? .root
+        VStack(alignment: .leading, spacing: 2) {
+          if let name = folder.name {
+            Button {
+              oneDriveStack.removeLast()
+            } label: {
+              Label(name, systemImage: "chevron.left")
+                .scaledFont(.listMeta, weight: .semibold)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(style.text)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+          }
+          oneDriveState(oneDrive.state(of: folder), model: oneDrive, folder: folder)
+        }
+        .task(id: folder) { await oneDrive.load(folder) }
+      }
+    }
+
+    @ViewBuilder private func oneDriveState(
+      _ state: OneDrivePickerState, model: OneDrivePickerModel, folder: OneDriveFolder
+    ) -> some View {
+      if let shelfNotice = MaterialShelfNotice(state) {
+        switch shelfNotice {
+        case .signedOut: notice(Text("shelf.oneDrive.signedOut"), systemImage: "person.crop.circle")
+        case .offline: notice(Text("shelf.offline"), systemImage: "wifi.slash")
+        }
+      } else {
+        switch state {
+        case .loading:
+          ProgressView()
+            .controlSize(.small)
+            .frame(maxWidth: .infinity, minHeight: 60)
+        case .entries(let entries):
+          ForEach(entries) { entry in
+            oneDriveRow(entry, folder: folder)
+          }
+        case .empty, .notFound:
+          notice(Text("oneDrivePicker.empty"), systemImage: "folder")
+        case .failed, .offline, .signInRequired:
+          VStack(alignment: .leading, spacing: 6) {
+            notice(Text("oneDrivePicker.failed"), systemImage: "exclamationmark.icloud")
+            Button("oneDrivePicker.retry") { Task { await model.load(folder, force: true) } }
+              .padding(.horizontal, 8)
+          }
+        }
+      }
+    }
+
+    @ViewBuilder private func oneDriveRow(_ entry: OneDriveEntry, folder: OneDriveFolder) -> some View {
+      if entry.isFolder {
+        Button {
+          oneDriveStack.append(folder.child(entry.name))
+        } label: {
+          row(name: entry.name, symbol: "folder", disclosure: true)
+        }
+        .buttonStyle(.plain)
+      } else if let reference = entry.directReference {
+        row(name: entry.name, symbol: Self.symbol(for: entry.fileKind))
+          .draggable(MaterialDrop.reference(reference))
+      }
+    }
+
+    // MARK: Bausteine
+
+    private func row(name: String, symbol: String, disclosure: Bool = false) -> some View {
+      HStack(spacing: 8) {
+        Image(systemName: symbol)
+          .frame(width: 20)
+          .accessibilityHidden(true)
+        Text(verbatim: name)
+          .lineLimit(1)
+          .truncationMode(.middle)
+        Spacer(minLength: 0)
+        if disclosure {
+          Image(systemName: "chevron.right")
+            .foregroundStyle(style.text.opacity(0.5))
+            .accessibilityHidden(true)
+        }
+      }
+      .scaledFont(.listMeta)
+      .foregroundStyle(style.text)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 6)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+
+    private func notice(_ text: Text, systemImage: String) -> some View {
+      Label {
+        text
+      } icon: {
+        Image(systemName: systemImage)
+      }
+      .scaledFont(.listMeta)
+      .foregroundStyle(style.text.opacity(0.8))
+      .padding(8)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Laden
+
+    /// Liest die gewählte Quelle: Ordner sofort (eine Ebene), OneDrive über sein Modell (lädt in `oneDriveContent`).
+    private func load(_ current: Source?) {
+      switch current {
+      case .grant(let id):
+        guard let grant = storage.grants.first(where: { $0.id == id }), let storageService else {
+          files = []
+          listingFailed = true
+          return
+        }
+        do {
+          files = try storageService.files(in: grant)
+          listingFailed = false
+        } catch {
+          files = []
+          listingFailed = true
+        }
+      case .oneDrive:
+        if oneDrive == nil {
+          oneDrive = OneDrivePickerModel(storage: storage, kinds: nil)
+        }
+        oneDriveStack = []
+      case nil:
+        files = []
+      }
+    }
+
+    private static func symbol(for kind: MaterialFileKind) -> String {
+      switch kind {
+      case .pdf: "doc.richtext"
+      case .image: "photo"
+      case .presentation: "rectangle.on.rectangle"
+      case .document: "doc.text"
+      case .spreadsheet: "tablecells"
+      case .other: "doc"
+      }
+    }
+  }
+#endif

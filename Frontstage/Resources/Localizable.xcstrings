@@ -12586,6 +12586,66 @@
           }
         }
       }
+    },
+    "shelf.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Materialregal"
+          }
+        }
+      }
+    },
+    "shelf.source.oneDrive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OneDrive"
+          }
+        }
+      }
+    },
+    "shelf.oneDrive.signedOut" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Microsoft anmelden, um OneDrive hier zu sehen."
+          }
+        }
+      }
+    },
+    "shelf.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline – OneDrive ist gerade nicht erreichbar."
+          }
+        }
+      }
+    },
+    "shelf.tip" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei aus dem Finder direkt auf eine Stunde ziehen."
+          }
+        }
+      }
+    },
+    "shelf.folderUnavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner lässt sich gerade nicht lesen."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -147,6 +147,24 @@ enum OpenOutcome {
     grants = grantStore.grants
   }
 
+  /// Dateien einer Freigabe für das Materialregal (UI-29.3, FR-4.3): eine Ebene, nur Dateien, ohne versteckte,
+  /// nach Namen sortiert (wie der Finder: „Blatt 2“ vor „Blatt 10“). Der Zugriff auf die Freigabe ist nur während
+  /// des Auflistens offen; das spätere Zuordnen geht über `reference(forPickedFile:)` und braucht ihn nicht.
+  /// Wirft `StorageReadError.unresolvable`, wenn die Freigabe auf diesem Gerät nicht auflöst, sonst den Lesefehler.
+  ///
+  /// Swift-Hinweis: `.skipsHiddenFiles` lässt Punkt-Dateien weg; `isRegularFileKey` trennt Dateien von Ordnern,
+  /// ohne jede Datei einzeln zu öffnen (der Wert wird beim Auflisten gleich mitgeholt).
+  func files(in grant: FolderGrant) throws -> [URL] {
+    guard let folder = grantStore.resolvedURL(for: grant) else { throw StorageReadError.unresolvable }
+    let accessing = folder.startAccessingSecurityScopedResource()
+    defer { if accessing { folder.stopAccessingSecurityScopedResource() } }
+    let entries = try FileManager.default.contentsOfDirectory(
+      at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+    return entries
+      .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true }
+      .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+  }
+
   // MARK: Zuordnen und Neu verknüpfen
 
   /// Datei aus der Ordnerauswahl → Verweis; `nil` = außerhalb der freigegebenen Ordner.

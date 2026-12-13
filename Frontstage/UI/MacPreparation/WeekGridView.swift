@@ -5,7 +5,7 @@
   /// Vorbereiten am Mac als Wochenraster (UI-29.3, FR-3.6): die Tage als Spalten, die Stunden als Zeilen. Kopf
   /// „KW n“ mit Datumsspanne, darüber die Leistungsnachweise der Woche, unten „17 von 24 Stunden vorbereitet“ mit
   /// Balken. Ein Klick auf eine Karte öffnet die Stunde (`LessonDetailView`) im Navigationsstapel; Dateien aus dem
-  /// Finder lassen sich auf eine Karte ziehen (`MaterialDropTarget`).
+  /// Finder und aus dem Materialregal rechts lassen sich auf eine Karte ziehen (`MaterialDrop`).
   ///
   /// Die Ansicht rechnet nichts selbst: Zellen, Zählung und Ferienflächen kommen aus `WeekGridModel`, die Woche aus
   /// `PreparationViewModel` (wie am iPad).
@@ -126,17 +126,22 @@
       VStack(spacing: 0) {
         // Swift-Hinweis: `GeometryReader` außerhalb der `ScrollView` liefert die verfügbare Breite; innerhalb einer
         // senkrechten `ScrollView` bekäme er keine feste Höhe angeboten.
-        GeometryReader { proxy in
-          PagingContainer(page: model.weekStart, edge: pagingEdge) {
-            ScrollView {
-              VStack(alignment: .leading, spacing: 16) {
-                weekStrip
-                weekBody(grid, width: max(proxy.size.width - 2 * Self.padding, 0))
+        HStack(spacing: 0) {
+          GeometryReader { proxy in
+            PagingContainer(page: model.weekStart, edge: pagingEdge) {
+              ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                  weekStrip
+                  weekBody(grid, width: max(proxy.size.width - 2 * Self.padding, 0))
+                }
+                .padding(Self.padding)
               }
-              .padding(Self.padding)
+              .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
           }
+          // Materialregal rechts (UI-29.3); es blättert nicht mit der Woche.
+          MaterialShelfView()
+            .padding([.vertical, .trailing], Self.padding)
         }
         Divider()
         // Ohne Stunden entfällt der Fuß; der Weg zur nächsten Stunde steht an seiner Stelle, sonst darunter.
@@ -368,7 +373,7 @@
         row: row, isOpen: isOpen, isRunning: isRunning, compact: compact,
         tint: SubjectTint.color(at: SubjectTint.index(for: key.subject.normalized, among: grid.subjects)),
         actions: model.actions, onOpen: { path.append(key) },
-        onError: { notice = PreparationNotice($0) }
+        onNotice: { notice = $0 }
       )
       .contextMenu { lessonMenu(row) }
     }
@@ -430,7 +435,8 @@
     let tint: Color
     let actions: LessonActions
     let onOpen: () -> Void
-    let onError: (AssignError) -> Void
+    /// Hinweis nach einem gescheiterten Ablegen (z. B. Datei außerhalb der Freigaben).
+    let onNotice: (PreparationNotice) -> Void
 
     @Environment(\.themeStyle) private var style
     @State private var isTargeted = false
@@ -463,7 +469,15 @@
       // Swift-Hinweis: `.plain` nimmt dem Knopf den Mac-Standardrahmen; die Fläche zeichnet die Karte selbst.
       .buttonStyle(.plain)
       .accessibilityElement(children: .combine)
-      .modifier(MaterialDropTarget(key: row.lesson.key, actions: actions, onError: onError))
+      // Ablageziel für Dateien aus dem Finder und Material aus dem Regal (`MaterialDrop`, UI-29.3).
+      // Swift-Hinweis: Die Aktion läuft synchron; das asynchrone Zuordnen startet in einem eigenen `Task`
+      // (wie `MaterialDropTarget`). Neu gelesen wird über `store.revision` in `WeekGridView`.
+      .dropDestination(for: MaterialDrop.self, isEnabled: true) { drops, _ in
+        let key = row.lesson.key
+        Task {
+          if let notice = await MaterialDrop.assign(drops, to: key, actions: actions) { onNotice(notice) }
+        }
+      }
       // Swift-Hinweis: `onDropSessionUpdated` meldet jeden Schritt des Ziehens über dem nächstgelegenen Ablageziel
       // darunter; `phase` sagt, ob der Zeiger gerade darüber ist.
       .onDropSessionUpdated { session in
