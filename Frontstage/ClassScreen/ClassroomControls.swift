@@ -73,25 +73,52 @@
 
     // MARK: Timer
 
+    /// Waagerecht (Leiste): Überschrift und Steuerung in einer Zeile. Senkrecht (Spalte der Regieansicht, 360 pt):
+    /// erst eine Zeile; passt sie nicht, steht die Überschrift über Stepper und Steuerung.
+    ///
+    /// Swift-Hinweis: `ViewThatFits(in: .horizontal)` zeigt die erste Variante, die in der angebotenen Breite ihre
+    /// natürliche Größe behält – die Knöpfe haben `fixedSize()` und würden sonst über den Rand laufen.
     @ViewBuilder private var timerControls: some View {
-      @Bindable var session = session
-      HStack(spacing: 8) {
-        heading("timer.title", systemImage: "timer")
-        switch session.timer.state {
-        case .idle:
-          Stepper("timer.minutes \(session.timerMinutes)", value: $session.timerMinutes, in: 1...60)
-            .fixedSize()
-          Button { session.startTimer(minutes: session.timerMinutes, now: .now) } label: {
-            buttonTitle("timer.start", systemImage: "play.fill")
+      if axis == .vertical {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 8) {
+            timerHeading
+            timerSteering
           }
-          .buttonStyle(.borderedProminent)
-        case .running:
-          Button { session.pauseTimer(now: .now) } label: { buttonTitle("timer.pause", systemImage: "pause.fill") }
-          Button(role: .destructive) { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
-        case .paused:
-          Button { session.resumeTimer(now: .now) } label: { buttonTitle("timer.resume", systemImage: "play.fill") }
-          Button(role: .destructive) { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
+          VStack(alignment: .leading, spacing: 8) {
+            timerHeading
+            HStack(spacing: 8) { timerSteering }
+          }
         }
+      } else {
+        HStack(spacing: 8) {
+          timerHeading
+          timerSteering
+        }
+      }
+    }
+
+    private var timerHeading: some View {
+      heading("timer.title", systemImage: "timer")
+    }
+
+    /// Stepper und Start bzw. Pause und Stopp, je nach Zustand des Timers.
+    @ViewBuilder private var timerSteering: some View {
+      @Bindable var session = session
+      switch session.timer.state {
+      case .idle:
+        Stepper("timer.minutes \(session.timerMinutes)", value: $session.timerMinutes, in: 1...60)
+          .fixedSize()
+        Button { session.startTimer(minutes: session.timerMinutes, now: .now) } label: {
+          buttonTitle("timer.start", systemImage: "play.fill")
+        }
+        .buttonStyle(.borderedProminent)
+      case .running:
+        Button { session.pauseTimer(now: .now) } label: { buttonTitle("timer.pause", systemImage: "pause.fill") }
+        Button(role: .destructive) { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
+      case .paused:
+        Button { session.resumeTimer(now: .now) } label: { buttonTitle("timer.resume", systemImage: "play.fill") }
+        Button(role: .destructive) { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
       }
     }
 

@@ -29,6 +29,9 @@
 
     @Environment(SecondScreenState.self) private var secondScreen
     @Environment(\.themeStyle) private var style
+    /// Erscheinungsbild außerhalb der dunklen Fläche: Das Live-Bild folgt ihm, weil auch der Beamer dem System folgt
+    /// (FR-11.5); nur die übrigen Teile der Fläche sind fest dunkel.
+    @Environment(\.colorScheme) private var outerScheme
     /// Blatt „Sitzplan“ (FR-22.5); der Aufrufer hält den Zustand, wie in `DayLessonDetail`.
     @State private var showsSeatingPlan = false
 
@@ -87,21 +90,24 @@
     private var mirror: some View {
       VStack(alignment: .leading, spacing: 16) {
         classSeesLabel
+          .environment(\.colorScheme, .dark)
         liveImage
           // Das Live-Bild nimmt allen Platz, der nach Leiste und Knöpfen bleibt.
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .layoutPriority(1)
         materialStrip
+          .environment(\.colorScheme, .dark)
         modeButtons
+          .environment(\.colorScheme, .dark)
       }
       .padding(20)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(
         RoundedRectangle(cornerRadius: Self.mirrorRadius, style: .continuous).fill(Self.mirrorBackground))
-      // Swift-Hinweis: `.environment(\.colorScheme, .dark)` lässt alles darunter so zeichnen wie im dunklen
-      // Erscheinungsbild – `Color.primary`, Symbole und Kacheln werden hell auf der dunklen Fläche, ohne dass jede
-      // Ansicht eigene Farben bekommt.
-      .environment(\.colorScheme, .dark)
+      // Swift-Hinweis: `.environment(\.colorScheme, .dark)` (oben an Überschrift, Streifen und Knöpfen) lässt alles
+      // darunter so zeichnen wie im dunklen Erscheinungsbild – `Color.primary`, Symbole und Kacheln werden hell auf
+      // der dunklen Fläche, ohne dass jede Ansicht eigene Farben bekommt. Das Live-Bild setzt das äußere Schema
+      // wieder ein, damit es wie der Beamer aussieht.
     }
 
     /// „Das sieht die Klasse“ mit grünem Punkt für die bestehende Verbindung (nicht allein über die Farbe: der Text
@@ -127,11 +133,13 @@
         Button(action: action) { liveImageContent }
           .buttonStyle(.plain)
           .accessibilityLabel(Text("controlRoom.classSees"))
+          .accessibilityValue(Text(secondScreen.content.titleKey))
           .accessibilityHint(Text("controlRoom.tapToWrite"))
       } else {
         liveImageContent
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(Text("controlRoom.classSees"))
+          .accessibilityValue(Text(secondScreen.content.titleKey))
       }
     }
 
@@ -147,6 +155,7 @@
         .overlay {
           GeometryReader { proxy in
             SecondScreenRootView(state: secondScreen)
+              .environment(\.colorScheme, outerScheme)
               .frame(width: Self.virtualWidth, height: Self.virtualWidth / ratio)
               .scaleEffect(proxy.size.width / Self.virtualWidth, anchor: .topLeading)
           }
@@ -200,7 +209,10 @@
     private var modeButtons: some View {
       HStack(spacing: 6) {
         modeButton(.classScreen, isEnabled: true) { secondScreen.select(.classScreen) }
-        modeButton(.board, isEnabled: !isCancelled) { actions.openBoard(row.lesson.key) }
+        modeButton(
+          .board, isEnabled: !isCancelled,
+          isSelected: secondScreen.content == .board && secondScreen.boardLessonKey == row.lesson.key
+        ) { actions.openBoard(row.lesson.key) }
         if secondScreen.state.availableModes.contains(.seatingPlan) {
           modeButton(.seatingPlan, isEnabled: true) { secondScreen.select(.seatingPlan) }
         }
@@ -210,17 +222,17 @@
 
     /// Knopf aus Symbol und kurzem Wort wie in der runden Leiste (UI-30.2); gewählt deckend mit dunklem Inhalt.
     private func modeButton(
-      _ mode: SecondScreenContent, isEnabled: Bool, action: @escaping () -> Void
+      _ mode: SecondScreenContent, isEnabled: Bool, isSelected: Bool? = nil, action: @escaping () -> Void
     ) -> some View {
-      let isSelected = secondScreen.content == mode
+      let isSelected = isSelected ?? (secondScreen.content == mode)
       // „Dunkel“ ist ein Schalter: VoiceOver sagt zusätzlich „Schalter“.
       var traits: AccessibilityTraits = isSelected ? .isSelected : []
       if mode == .dark { traits.insert(.isToggle) }
       return Button(action: action) {
         VStack(spacing: 2) {
-          Image(systemName: mode.controlRoomSymbol)
+          Image(systemName: mode.symbolName)
             .font(.body.weight(.semibold))
-          Text(mode.controlRoomShortTitle)
+          Text(mode.shortTitleKey)
             .font(.caption2.weight(.semibold))
             .fixedSize()
         }
@@ -234,7 +246,7 @@
       }
       .buttonStyle(.plain)
       .disabled(!isEnabled)
-      .accessibilityLabel(Text(mode.controlRoomTitle))
+      .accessibilityLabel(Text(mode.titleKey))
       .accessibilityAddTraits(traits)
     }
 
@@ -243,6 +255,8 @@
     private var column: some View {
       ScrollView {
         VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+          // Quellfehler und Abgleichstand bleiben sichtbar (UI-13, AK-21).
+          SourceStatusBar()
           lessonBox
           box {
             ClassroomControls(compact: false, axis: .vertical)
@@ -345,41 +359,6 @@
         .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
         .accessibilityAddTraits(.isHeader)
-    }
-  }
-
-  extension SecondScreenContent {
-    /// Symbol des Knopfs in der Regieansicht; dieselben wie in der runden Leiste (`SmartboardBar`).
-    fileprivate var controlRoomSymbol: String {
-      switch self {
-      case .classScreen: "person.3"
-      case .material: "rectangle.on.rectangle"
-      case .board: "pencil.tip"
-      case .seatingPlan: "rectangle.grid.3x2"
-      case .dark: "moon.fill"
-      }
-    }
-
-    /// Kurzes Wort unter dem Symbol (Schlüssel der runden Leiste).
-    fileprivate var controlRoomShortTitle: LocalizedStringKey {
-      switch self {
-      case .classScreen: "secondScreen.short.classScreen"
-      case .material: "secondScreen.short.material"
-      case .board: "secondScreen.short.board"
-      case .seatingPlan: "secondScreen.short.seatingPlan"
-      case .dark: "secondScreen.short.dark"
-      }
-    }
-
-    /// Langer Titel für VoiceOver („Klassenbildschirm“ statt „Klasse“).
-    fileprivate var controlRoomTitle: LocalizedStringKey {
-      switch self {
-      case .classScreen: "secondScreen.mode.classScreen"
-      case .material: "secondScreen.mode.material"
-      case .board: "secondScreen.mode.board"
-      case .seatingPlan: "secondScreen.mode.seatingPlan"
-      case .dark: "secondScreen.mode.dark"
-      }
     }
   }
 #endif

@@ -301,7 +301,7 @@
 
   extension SecondScreenContent {
     /// Beschriftung im Menü und Name für VoiceOver.
-    fileprivate var titleKey: LocalizedStringKey {
+    var titleKey: LocalizedStringKey {
       switch self {
       case .classScreen: "secondScreen.mode.classScreen"
       case .material: "secondScreen.mode.material"
@@ -312,7 +312,7 @@
     }
 
     /// Dieselbe Beschriftung als `LocalizedStringResource`, um daraus einen `String` zu bilden.
-    fileprivate var titleResource: LocalizedStringResource {
+    var titleResource: LocalizedStringResource {
       switch self {
       case .classScreen: "secondScreen.mode.classScreen"
       case .material: "secondScreen.mode.material"
@@ -323,7 +323,7 @@
     }
 
     /// Kurzes Wort unter dem Symbol in der runden Leiste (UI-30.2).
-    fileprivate var shortTitleKey: LocalizedStringKey {
+    var shortTitleKey: LocalizedStringKey {
       switch self {
       case .classScreen: "secondScreen.short.classScreen"
       case .material: "secondScreen.short.material"
@@ -334,7 +334,7 @@
     }
 
     /// SF Symbol des Knopfs in der runden Leiste.
-    fileprivate var symbolName: String {
+    var symbolName: String {
       switch self {
       case .classScreen: "person.3"
       case .material: "rectangle.on.rectangle"

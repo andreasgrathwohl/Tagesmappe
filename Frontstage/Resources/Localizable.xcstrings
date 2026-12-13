@@ -12766,6 +12766,16 @@
           }
         }
       }
+    },
+    "controlRoom.showLessons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stunden anzeigen"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

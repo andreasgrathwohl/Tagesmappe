@@ -578,7 +578,13 @@ struct DayView: View {
         .id(row.id)
         .transition(.opacity)
       } else {
-        emptyView(.selectLesson)
+        // Die Liste ist anfangs eingeklappt: ein Knopf öffnet die Seitenleiste zur Wahl der Stunde.
+        ContentUnavailableView {
+          Label("dayView.selectLesson", systemImage: "hand.tap")
+        } actions: {
+          Button("controlRoom.showLessons") { columnVisibility = .all }
+            .buttonStyle(CapsuleActionButtonStyle())
+        }
       }
     #endif
   }
