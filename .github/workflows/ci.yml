@@ -89,11 +89,19 @@ jobs:
           FAILED=0
           for MODE in light dark; do
             xcrun simctl ui "$UDID" appearance "$MODE"
-            for SECTION in dayView preparation coursePlan workTime setup; do
+            # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
+            for SECTION in dayView preparation coursePlan workTime setup controlRoom; do
               NAME="ipad-$MODE-$SECTION"
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
+              START_SECTION="$SECTION"
+              FAKE_ARGS=""
+              if [ "$SECTION" = "controlRoom" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES"
+              fi
               # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
-              if ! xcrun simctl launch "$UDID" "$BID" -FrontstageDemoData YES -FrontstageForceLandscape YES -FrontstageInitialSection "$SECTION"; then
+              # $FAKE_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
+              if ! xcrun simctl launch "$UDID" "$BID" -FrontstageDemoData YES -FrontstageForceLandscape YES -FrontstageInitialSection "$START_SECTION" $FAKE_ARGS; then
                 echo "::warning::$NAME: simctl launch scheitert (Bundle-ID $BID)"
                 FAILED=1
                 break
