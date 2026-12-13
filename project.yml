@@ -135,6 +135,12 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLSchemes: [msauth.$(PRODUCT_BUNDLE_IDENTIFIER)]
           - CFBundleURLSchemes: [frontstage]  # frontstage://worktime… aus dem Widget (FR-20.7)
+        # OneDrive-Verweis beim Ziehen aus dem Materialregal auf eine Stunde (UI-29.3, `MaterialDrop`). Nur am Mac:
+        # Das iPad zieht diesen Typ nie.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.frontstage.material-reference
+            UTTypeDescription: Frontstage-Materialverweis
+            UTTypeConformsTo: [public.data]
     scheme: {}
   FrontstageWidgets-iOS:
     type: app-extension

@@ -35,6 +35,9 @@ struct MaterialPresentation: Equatable {
   private(set) var state = SecondScreenSelection()
   /// Ein externer Bildschirm ist verbunden.
   private(set) var isConnected = false
+  /// Der Bildschirm ist nur gespiegelt (Mac, AirPlay ohne „Als separaten Bildschirm verwenden“): Die Bühne hat
+  /// keinen eigenen Bildschirm. Nur ohne Verbindung bedeutsam.
+  private(set) var isMirroring = false
   /// Bildformat (Breite/Höhe) des verbundenen Bildschirms, Vorgabe 16:9.
   private(set) var screenAspectRatio: Double = 16.0 / 9.0
   /// Das gezeigte Material, solange eines geöffnet ist.
@@ -139,6 +142,12 @@ struct MaterialPresentation: Equatable {
   /// Nur das Bildformat aktualisieren (Drehung, Auflösung). Hebt „Dunkel“ nicht auf und ändert `isConnected` nicht.
   func updateAspectRatio(_ aspectRatio: Double) {
     if aspectRatio.isFinite, aspectRatio > 0 { screenAspectRatio = aspectRatio }
+  }
+
+  /// Meldet, ob ein Bildschirm nur gespiegelt wird (Mac). Schreibt nur bei echter Änderung, damit beobachtende
+  /// Ansichten nicht ohne Grund neu zeichnen.
+  func setMirroring(_ mirroring: Bool) {
+    if isMirroring != mirroring { isMirroring = mirroring }
   }
 
   /// Der Bildschirm wurde getrennt; Zustand und Zeichnungen bleiben für das Wiederverbinden erhalten.

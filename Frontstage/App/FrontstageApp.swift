@@ -92,6 +92,9 @@ struct FrontstageApp: App {
     // Siri), entsteht kein Fenster, `init` läuft aber trotzdem.
     WorkTimeIntentBridge.shared.storeProvider = { [weak controller] in controller?.store }
     WorkTimeSurfaces.shared.bind(to: controller)
+    // Laufende Stunde in der Menüleiste (UI-29.4): gleicher Zeitpunkt wie die Arbeitszeit; nach einem Wechsel des
+    // Datenorts bindet `RootView` den neuen Speicher.
+    LessonStatusSource.shared.bind(store: controller.store)
     return controller
   }
 
@@ -109,6 +112,16 @@ struct FrontstageApp: App {
         #if os(macOS)
           // Mindestgröße (UI-26): App-Seitenleiste, Listenspalte und Detail müssen nebeneinander passen.
           .frame(minWidth: Self.minWindowSize.width, minHeight: Self.minWindowSize.height)
+          // Zweitbildschirm als eigenes Fenster (Teilplan 26); `start()` wirkt nur beim ersten Aufruf.
+          .onAppear {
+            #if DEBUG
+              // Mit `-FrontstageFakeSecondScreen YES` ist der Bildschirm nur vorgetäuscht; ein echter darf das
+              // nicht überschreiben.
+              if !DebugLaunch.fakeSecondScreen { MacExternalDisplayController.shared.start() }
+            #else
+              MacExternalDisplayController.shared.start()
+            #endif
+          }
         #endif
         #if os(iOS)
           .registersSecondScreenAccessory()

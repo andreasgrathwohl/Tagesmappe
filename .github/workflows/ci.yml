@@ -4,6 +4,13 @@ name: CI
 # den Platzhalter-Kennungen aus project.yml.
 on:
   workflow_dispatch:
+    inputs:
+      nur_mac:
+        # Günstiger Lauf (~10 statt ~30 min): nur Kern-Tests, Mac-Bau und Mac-Bildschirmfotos, ohne iPad-Simulator.
+        # Nur für Mac-Fotos nach einem vollen grünen Lauf, nie als Ersatz für ihn.
+        description: "Nur Mac (ohne iPad-Simulator)"
+        type: boolean
+        default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build-and-test:
@@ -11,7 +18,9 @@ jobs:
     # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
     # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
     runs-on: xcode-27
-    timeout-minutes: 22
+    # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~6 + 22 + 8 + 4 min).
+    # 22 min reichten seit den Mac-Bildschirmfotos (Teilplan 24) auch für einen normalen Lauf nicht mehr sicher.
+    timeout-minutes: 44
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
@@ -28,6 +37,7 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen generate
       - name: Pick iPad simulator
+        if: ${{ !inputs.nur_mac }}
         id: sim
         run: |
           # Nur major.minor des SDK; Laufzeit-Schlüssel enden auf iOS-26-0 oder iOS-26-0-1 (Patch-Laufzeit)
@@ -35,6 +45,19 @@ jobs:
           echo "iPhoneSimulator SDK: $SDK"
           DEVICES=$(xcrun simctl list devices available --json)
           PICK=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | to_entries[] | select(.key | test("iOS-" + $sdk + "(-[0-9]+)*$")) | .key as $rt | .value[] | select(.name | startswith("iPad")) | "\(.udid) \($rt) \(.name)"][0] // empty')
+          if [ -z "$PICK" ]; then
+            # 2026-12-13: Das Image hat für iOS 27.1 (= SDK) nur ein „iPhone Duo“. Der Rückfall auf iOS 27.2 kostete beim
+            # ersten Start ~10 min und bremste parallel alles andere (Läufe 49164159611, 49173650311). Deshalb zuerst
+            # ein iPad auf der Laufzeit des SDK anlegen, wenn es diese Laufzeit gibt.
+            RT=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | keys[] | select(test("iOS-" + $sdk + "(-[0-9]+)*$"))][0] // empty')
+            TYPE=$(xcrun simctl list devicetypes --json | jq -r '([.devicetypes[] | select(.name == "iPad (A16)")] + [.devicetypes[] | select(.name | startswith("iPad"))])[0].identifier // empty')
+            if [ -n "$RT" ] && [ -n "$TYPE" ]; then
+              if NEW=$(xcrun simctl create "CI iPad" "$TYPE" "$RT"); then
+                PICK="$NEW $RT CI iPad ($TYPE)"
+                echo "Neu angelegt auf der Laufzeit des SDK: $PICK"
+              fi
+            fi
+          fi
           if [ -z "$PICK" ]; then
             # Rückfall: neueste iOS-Laufzeit mit iPad, Versionen numerisch sortiert
             PICK=$(echo "$DEVICES" | jq -r '[.devices | to_entries[] | select(.key | test("\\.iOS-[0-9-]+$")) | .key as $rt | ($rt | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $ver | .value[] | select(.name | startswith("iPad")) | {ver: $ver, line: "\(.udid) \($rt) \(.name)"}] | sort_by(.ver) | reverse | .[0].line // empty')
@@ -44,10 +67,6 @@ jobs:
           UDID=${PICK%% *}
           echo "Gewählt: $PICK"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-          # Früh hochfahren (2026-12-12): Bisher fuhr xcodebuild den Simulator erst nach dem Bau hoch und
-          # wartete darauf 6,5–9 min (Verbindungs-Timeouts zum Simulator), länger als Bau und Tests zusammen.
-          # simctl boot stößt den Start an; die Kern-Tests und der Bau laufen derweil.
-          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
       - name: Core tests
         run: swift test --package-path Packages/FrontstageCore
       - name: Build macOS
@@ -56,17 +75,21 @@ jobs:
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
         run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac CODE_SIGNING_ALLOWED=NO
       - name: App tests (iPad simulator)
+        if: ${{ !inputs.nur_mac }}
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
-        # Das Limit umfasst den Build für den Simulator (2026-11-20: 7–7,5 min) plus die Tests (~1 min); 8 min
-        # reichten nicht mehr. Hänger fängt schon die Zeitgrenze je Test (120 s) ab. 2026-11-30: 14 min wegen der
-        # Erweiterung (Widget-Ziel, mehr Quellen); der Bau liegt jetzt in DerivedData für die Screenshots.
-        timeout-minutes: 14
+        # Umfasst Start des Simulators, Bau für den Simulator und Tests. Nacheinander, nicht parallel: Ein startender
+        # Simulator bremste alles, was gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min, Paketauflösung 10 min
+        # statt Sekunden). Die Startdauer steht im Log, damit ein langsamer Start erkennbar bleibt.
+        timeout-minutes: 22
         run: |
-          # Wartet, bis der früh gestartete Simulator vollständig hochgefahren ist.
-          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+          UDID="${{ steps.sim.outputs.udid }}"
+          echo "Simulator-Start: $(date -u +%T)"
+          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
+          xcrun simctl bootstatus "$UDID" -b
+          echo "Simulator bereit: $(date -u +%T)"
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPad simulator)
         # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
         # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
@@ -74,7 +97,7 @@ jobs:
         # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
         # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
         # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
-        if: success()
+        if: success() && !inputs.nur_mac
         continue-on-error: true
         timeout-minutes: 8
         run: |
@@ -89,11 +112,19 @@ jobs:
           FAILED=0
           for MODE in light dark; do
             xcrun simctl ui "$UDID" appearance "$MODE"
-            for SECTION in dayView preparation coursePlan workTime setup; do
+            # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
+            for SECTION in dayView preparation coursePlan workTime setup controlRoom; do
               NAME="ipad-$MODE-$SECTION"
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
+              START_SECTION="$SECTION"
+              FAKE_ARGS=""
+              if [ "$SECTION" = "controlRoom" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES"
+              fi
               # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
-              if ! xcrun simctl launch "$UDID" "$BID" -FrontstageDemoData YES -FrontstageForceLandscape YES -FrontstageInitialSection "$SECTION"; then
+              # $FAKE_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
+              if ! xcrun simctl launch "$UDID" "$BID" -FrontstageDemoData YES -FrontstageForceLandscape YES -FrontstageInitialSection "$START_SECTION" $FAKE_ARGS; then
                 echo "::warning::$NAME: simctl launch scheitert (Bundle-ID $BID)"
                 FAILED=1
                 break
@@ -121,7 +152,7 @@ jobs:
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
         if: success() && steps.mac.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: |
           APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
           mkdir -p Screenshots
@@ -141,21 +172,44 @@ jobs:
             break
           }
           SWIFT
+          # Einmal übersetzen statt bei jedem Abfragen neu zu interpretieren: Die Schleife unten fragt bis zu 20-mal.
+          swiftc -O -o "$RUNNER_TEMP/windowid" "$RUNNER_TEMP/windowid.swift"
           FAILED=0
           for MODE in light dark; do
             if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
-            for SECTION in dayView preparation coursePlan workTime setup; do
+            # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
+            # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
+            for SECTION in dayView preparation coursePlan workTime setup stage stageScreen; do
               NAME="mac-$MODE-$SECTION"
-              "$APP/Contents/MacOS/Frontstage" -FrontstageDemoData YES -FrontstageInitialSection "$SECTION" > "$RUNNER_TEMP/mac-app.log" 2>&1 &
+              START_SECTION="$SECTION"
+              EXTRA_ARGS=""
+              if [ "$SECTION" = "stage" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageOpenStage YES"
+              fi
+              if [ "$SECTION" = "stageScreen" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageOpenStage YES -FrontstageFakeSecondScreen YES"
+              fi
+              # $EXTRA_ARGS bewusst ohne Anführungszeichen: Es soll in einzelne Argumente zerfallen.
+              "$APP/Contents/MacOS/Frontstage" -FrontstageDemoData YES -FrontstageInitialSection "$START_SECTION" $EXTRA_ARGS > "$RUNNER_TEMP/mac-app.log" 2>&1 &
               PID=$!
-              sleep 5
+              # Auf das Fenster warten statt fest 5 s (Lauf 49176648773: Heute und Bühne hatten nach 5 s noch kein
+              # Fenster, Arbeitszeit schon). Danach 2 s, damit Daten und Animationen stehen.
+              WID=""
+              for TRY in $(seq 1 20); do
+                sleep 1
+                if ! kill -0 "$PID" 2> /dev/null; then break; fi
+                WID=$("$RUNNER_TEMP/windowid" "$PID" 2> /dev/null || true)
+                if [ -n "$WID" ] && [ "$WID" != "0" ]; then break; fi
+              done
               if ! kill -0 "$PID" 2> /dev/null; then
                 echo "::warning::$NAME: Mac-App ist nach dem Start beendet. Log siehe Screenshots/diagnose-mac.txt"
                 tail -60 "$RUNNER_TEMP/mac-app.log" > Screenshots/diagnose-mac.txt
                 FAILED=1
                 break
               fi
-              WID=$(swift "$RUNNER_TEMP/windowid.swift" "$PID" 2> /dev/null || true)
+              sleep 2
               if [ -n "$WID" ] && [ "$WID" != "0" ]; then
                 screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
               else

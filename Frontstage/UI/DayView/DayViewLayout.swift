@@ -47,4 +47,19 @@ enum DayViewLayout {
   static let selectionRadius: CGFloat = 10
   /// Höhe der Fortschrittslinie der laufenden Stunde (UI-28.1).
   static let progressHeight: CGFloat = 4
+
+  // MARK: Stundenbühne am iPad (UI-30.1)
+
+  /// Eckenradius der deckenden Fläche der Bühne.
+  static let stageRadius: CGFloat = 30
+  /// Thema der Stunde, halbfett; skaliert mit der Schriftgröße des Systems.
+  static let stageTopicSize: CGFloat = 40
+  /// Mindestbreite einer Kachel auf der Bühne: große Vorschaubilder statt vieler kleiner.
+  static let stageTileMinWidth: CGFloat = 300
+  /// Höhe des Vorschaubilds einer Kachel auf der Bühne.
+  static let stagePreviewHeight: CGFloat = 180
+  /// Breite des Akzent-Rahmens um das erste Material (wie die Mac-Bühne, UI-29.2).
+  static let stageFirstTileBorder: CGFloat = 2
+  /// Abstand zwischen Zeitstrahl und Bühne und zum Rand der Detailspalte.
+  static let stageSpacing: CGFloat = 12
 }

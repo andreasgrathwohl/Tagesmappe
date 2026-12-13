@@ -21,6 +21,11 @@ struct DayRowActions {
   var openInPowerPoint: (MaterialRow, HandOffAnchor) -> Void
 }
 
+extension EnvironmentValues {
+  /// Kachel steht auf der Stundenbühne (UI-30.1): `MaterialTile` zeigt dann das größere Vorschaubild.
+  @Entry var isStageTile: Bool = false
+}
+
 /// Detail der gewählten Unterrichtsstunde (UI-3, UI-4, UI-5): Titel, Stunde und Uhrzeit, alle Aussagen,
 /// Thema, Hinweise, das Material in Reihenfolge als Kacheln, die Tafel und die Aktionen der Stunde als Kapseln.
 ///
@@ -37,15 +42,30 @@ struct DayLessonDetail: View {
   /// Jetzt-Moment dieser Stunde (UI-28.1): läuft sie, Kapsel mit Restzeit und Fortschrittslinie; ist sie die
   /// nächste, „beginnt in“. Sonst `nil`.
   let moment: LessonMoment?
+  /// Darstellung: `.standard` wie bisher (Mac, schmale Breite am iPad), `.stage` als Stundenbühne am iPad.
+  let layout: Layout
+  /// Die nächste Stunde des Tages für „Danach“ (nur auf der Bühne); `nil`, wenn keine mehr folgt.
+  let next: LessonRow?
+
+  /// Form der Detailansicht. Die Bühne ist eine zweite Darstellung derselben Ansicht, damit alle Aktionen der
+  /// Stunde (Ausfall, Weitergeben, Sitzplan, Tafel, Zoom-Übergang, Tipps) erhalten bleiben (Teilplan 25).
+  enum Layout {
+    case standard
+    /// Stundenbühne am iPad bei regulärer Breite (UI-30.1, FR-4.4).
+    case stage
+  }
 
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.themeStyle) private var style
   /// Blatt „Sitzplan“ (FR-22.5); hier statt im Knopf, weil `capsules` den Knopf zweimal anlegt.
   @State private var showsSeatingPlan = false
+  /// Thema auf der Bühne, 40 pt halbfett (UI-30.1), skaliert mit der Schriftgröße des Systems.
+  @ScaledMetric(relativeTo: .largeTitle) private var stageTopicSize = DayViewLayout.stageTopicSize
 
   init(
     row: LessonRow, day: CalendarDay, openingIDs: Set<UUID>, shownLinkID: UUID?, isBoardShown: Bool,
-    actions: DayRowActions, zoomNamespace: Namespace.ID, moment: LessonMoment? = nil
+    actions: DayRowActions, zoomNamespace: Namespace.ID, moment: LessonMoment? = nil, layout: Layout = .standard,
+    next: LessonRow? = nil
   ) {
     self.row = row
     self.day = day
@@ -55,9 +75,18 @@ struct DayLessonDetail: View {
     self.actions = actions
     self.zoomNamespace = zoomNamespace
     self.moment = moment
+    self.layout = layout
+    self.next = next
   }
 
   var body: some View {
+    switch layout {
+    case .standard: standardBody
+    case .stage: stageBody
+    }
+  }
+
+  private var standardBody: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
         header
@@ -155,7 +184,8 @@ struct DayLessonDetail: View {
         columns: [
           // Oben bündig: Kacheln mit Vorschaubild sind höher als solche ohne (UI-28.6).
           GridItem(
-            .adaptive(minimum: DayViewLayout.tileMinWidth), spacing: DayViewLayout.tileSpacing, alignment: .top)
+            .adaptive(minimum: layout == .stage ? DayViewLayout.stageTileMinWidth : DayViewLayout.tileMinWidth),
+            spacing: DayViewLayout.tileSpacing, alignment: .top)
         ],
         alignment: .leading, spacing: DayViewLayout.tileSpacing
       ) {
@@ -175,8 +205,151 @@ struct DayLessonDetail: View {
       row: material, isOpening: openingIDs.contains(material.id), isShown: shownLinkID == material.id,
       inLesson: true, actions: actions, zoomNamespace: zoomNamespace
     )
+    // Das erste Material ist das, mit dem die Stunde beginnt: auf der Bühne mit Rahmen im Akzent (UI-30.1).
+    .overlay {
+      if layout == .stage, material.id == row.materials.first?.id {
+        RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous)
+          .strokeBorder(style.accent, lineWidth: DayViewLayout.stageFirstTileBorder)
+          .allowsHitTesting(false)
+      }
+    }
     // Nur an der ersten Kachel, sonst stünden mehrere Hinweise übereinander.
     .popoverTip(material.id == row.materials.first?.id ? MaterialTileTip() : nil)
+  }
+
+  // MARK: Stundenbühne (UI-30.1)
+
+  /// Deckende Fläche (Radius 30) um Kopf, Angaben und Kacheln; Sitzplan und Aktionen oben rechts in der Fläche,
+  /// darunter die großen Kacheln und „Bereitlegen“ und „Danach“ als ruhige Flächen. Der Inhalt scrollt; Zeitstrahl
+  /// und Smartboard-Leiste legt `DayView` darum.
+  private var stageBody: some View {
+    let shape = RoundedRectangle(cornerRadius: DayViewLayout.stageRadius, style: .continuous)
+    return ScrollView {
+      VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
+        stageTopRow
+        tiles
+          // Swift-Hinweis: `.environment(_:_:)` reicht den Wert an alle Ansichten darunter weiter; so liest
+          // `MaterialTile` die größere Vorschau, ohne einen weiteren Parameter durch die Kacheln zu fädeln.
+          .environment(\.isStageTile, true)
+        stageSurfaces
+      }
+      .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
+      .padding(.vertical, DayViewLayout.detailVerticalPadding)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(shape.fill(style.background))
+      .overlay(shape.strokeBorder(style.hairline))
+    }
+    // Außerhalb von `ViewThatFits` (in `stageTopRow`), damit ein Umbruch das offene Blatt nicht schließt.
+    .seatingPlanSheet(isPresented: $showsSeatingPlan, schoolClass: row.lesson.key.schoolClass, day: day)
+  }
+
+  /// Kapsel „Jetzt · noch 23 Min.“ (laufend), das Thema groß, darunter Klasse · Fach · Stunde und Uhrzeit, die
+  /// Aussagen, die Fortschrittslinie und die Leistungsnachweise aus dem Jahresplan. Ohne Thema steht Klasse · Fach
+  /// groß (wie die Mac-Bühne, UI-29.2).
+  private var stageHeader: some View {
+    VStack(alignment: .leading, spacing: DayViewLayout.headerSpacing) {
+      if case .running(let minutes, _) = moment {
+        SignalCapsule(.now(remainingMinutes: minutes), size: .detail)
+      }
+      Text(verbatim: stageTitle)
+        .font(.system(size: stageTopicSize, weight: .semibold))
+        .foregroundStyle(style.text)
+        .strikethrough(isCancelled)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        Text(verbatim: stageMetaPrefix)
+        periodTime
+        if case .startsIn(let minutes) = moment {
+          Text(verbatim: " · ")
+          Text("dayView.startsIn \(minutes)")
+        }
+      }
+      // Zeiten mittel mit Tabellenziffern (UI-28.2); die Zahl wechselt ohne Animation.
+      .scaledFont(.detailMeta, weight: .medium, tabular: true)
+      .foregroundStyle(style.text)
+      .contentTransition(.identity)
+      .accessibilityElement(children: .combine)
+      ForEach(statements, id: \.self) { statement in
+        StatementView(statement, scale: .detailMeta)
+      }
+      if case .running(_, let progress) = moment {
+        LessonProgressLine(progress: progress)
+          .padding(.top, 4)
+      }
+      if let hint = row.planHint {
+        PlanHintLabel(markers: hint.markers)
+          .scaledFont(.detailMeta)
+          .foregroundStyle(style.text)
+      }
+    }
+  }
+
+  /// Thema der Stunde, sonst das geplante Thema aus dem Jahresplan, sonst Klasse · Fach.
+  private var stageTitle: String {
+    row.info.topic ?? row.planHint?.plannedTopic ?? classSubject
+  }
+
+  private var classSubject: String {
+    "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)"
+  }
+
+  /// „8b · Mathematik · “ vor Stunde und Uhrzeit – nur, wenn der Titel das Thema ist (sonst stünde es doppelt).
+  private var stageMetaPrefix: String {
+    stageTitle == classSubject ? "" : "\(classSubject) · "
+  }
+
+  /// Aktionen der Stunde und Sitzplan oben rechts; reicht die Breite nicht, stehen sie untereinander.
+  ///
+  /// Swift-Hinweis: `ViewThatFits` nimmt die erste Variante, die in der Breite ohne Kürzen passt. Es schaltet hier die
+  /// ganze Kopfzeile um: Kopf und Kapseln nebeneinander, sonst die Kapseln unter dem Kopf.
+  private var stageTopRow: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .top, spacing: DayViewLayout.tileSpacing) {
+        stageHeader
+          .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
+          .fixedSize()
+      }
+      VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+        stageHeader
+        HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
+      }
+    }
+  }
+
+  /// „Bereitlegen“, Hausaufgabe und „Danach“ als ruhige Flächen nebeneinander, gleich hoch.
+  ///
+  /// Swift-Hinweis: `.frame(maxHeight: .infinity)` dehnt jede Fläche auf die Höhe der Zeile; damit die Zeile nicht
+  /// selbst unbegrenzt hoch wird, legt `.fixedSize(horizontal: false, vertical: true)` sie auf die Höhe der
+  /// höchsten Fläche fest.
+  @ViewBuilder private var stageSurfaces: some View {
+    if row.info.toPrepare != nil || row.info.homework != nil || next != nil {
+      HStack(alignment: .top, spacing: DayViewLayout.tileSpacing) {
+        if let toPrepare = row.info.toPrepare {
+          quietSurface(Text("dayView.info.toPrepare \(toPrepare)"))
+        }
+        if let homework = row.info.homework {
+          quietSurface(Text("dayView.info.homework \(homework)"))
+        }
+        if let next {
+          quietSurface(Text("stage.next \(next.nextLine)"))
+        }
+      }
+      .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  /// Ruhige Fläche in der Auswahlfarbe, ohne Rahmen und Schatten (UI-5).
+  private func quietSurface(_ text: Text) -> some View {
+    text
+      .scaledFont(.detailMeta)
+      .fixedSize(horizontal: false, vertical: true)
+      .foregroundStyle(style.text)
+      .padding(DayViewLayout.tilePadding)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(
+        RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous).fill(style.selection))
   }
 
   // MARK: Aktionen der Stunde

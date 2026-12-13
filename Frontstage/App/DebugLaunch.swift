@@ -13,6 +13,10 @@
   ///   der erste Werktag ab heute um 10:10 Uhr (Stunde 3), damit die Tagesansicht immer eine laufende Stunde zeigt.
   /// - `-FrontstageForceLandscape YES`: iPad dreht in die Querlage (`simctl` kann nicht drehen).
   /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
+  /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
+  ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
+  /// - `-FrontstageFakeSecondScreen YES`: iPad und Mac tun so, als sei ein Bildschirm mit eigenem Bild verbunden
+  ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
   ///
   /// Swift-Hinweis: Startargumente der Form `-Schlüssel Wert` landen in der Argument-Domäne von
   /// `UserDefaults`; `bool(forKey:)` liest „YES“ als `true`.
@@ -21,6 +25,12 @@
       subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "DebugLaunch")
 
     static var demoData: Bool { UserDefaults.standard.bool(forKey: "FrontstageDemoData") }
+
+    /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
+    static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }
+
+    /// Zweitbildschirm vortäuschen (`-FrontstageFakeSecondScreen YES`); siehe `applyOnAppear()`.
+    static var fakeSecondScreen: Bool { UserDefaults.standard.bool(forKey: "FrontstageFakeSecondScreen") }
 
     /// Erster Werktag ab dem Kalendertag von jetzt (Sa/So → Montag).
     static var demoDay: CalendarDay {
@@ -37,8 +47,9 @@
       return Calendar.current.date(from: parts) ?? Date()
     }
 
-    /// Dreht das iPad in die Querlage, wenn es das Startargument verlangt. Am Mac ohne Wirkung.
+    /// Täuscht auf Wunsch einen Zweitbildschirm vor (iPad und Mac) und dreht das iPad in die Querlage.
     @MainActor static func applyOnAppear() {
+      if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
       #if os(iOS)
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

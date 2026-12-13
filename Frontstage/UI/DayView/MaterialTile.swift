@@ -28,7 +28,11 @@ struct MaterialTile: View {
   @Environment(\.themeStyle) private var style
   @Environment(\.displayScale) private var displayScale
   @ScaledMetric(relativeTo: .title3) private var height = DayViewLayout.tileHeight
-  @ScaledMetric(relativeTo: .title3) private var previewHeight = DayViewLayout.previewHeight
+  @ScaledMetric(relativeTo: .title3) private var standardPreviewHeight = DayViewLayout.previewHeight
+  @ScaledMetric(relativeTo: .title3) private var stagePreviewHeight = DayViewLayout.stagePreviewHeight
+  /// Auf der Stundenbühne (UI-30.1) ist das Vorschaubild höher; setzt `DayLessonDetail` in der Form `.stage`.
+  @Environment(\.isStageTile) private var isStageTile
+  private var previewHeight: CGFloat { isStageTile ? stagePreviewHeight : standardPreviewHeight }
   /// Vorschaubild (UI-28.6); anfangs aus dem Speicher, damit die Kachel beim Blättern nicht flackert.
   @State private var thumbnail: CGImage?
   /// Quick Look hat kein Bild geliefert: Die Kachel fällt auf die Form ohne Bild zurück.

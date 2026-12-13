@@ -8,6 +8,16 @@ struct PaidBoardCover: View {
   var mirror: Bool = true
   @Environment(Unlock.self) private var unlock
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.closePresentation) private var closePresentation
+
+  /// Schließt über die Umgebung, wenn sie einen Weg vorgibt, sonst wie bisher.
+  private func finish() {
+    if let closePresentation {
+      closePresentation()
+    } else {
+      dismiss()
+    }
+  }
 
   var body: some View {
     PaidGate(feature: .board) {
@@ -15,7 +25,7 @@ struct PaidBoardCover: View {
     }
     .overlay(alignment: .topTrailing) {
       if !unlock.isUnlocked {
-        Button("board.done") { dismiss() }
+        Button("board.done") { finish() }
           .frame(minWidth: 44, minHeight: 44)
           .padding()
       }

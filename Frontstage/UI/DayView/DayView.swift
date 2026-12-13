@@ -46,6 +46,16 @@ private struct ViewerTarget: Identifiable {
   let id: UUID
 }
 
+#if os(iOS)
+  /// Gastgeber einer eingebetteten Anzeige oder Tafel (Q-69): die Stunde und der Tag, in deren Regieansicht sie geöffnet
+  /// wurde. Wechselt einer davon, ist es ein anderer Gastgeber – die eingebettete Ansicht schließt, statt dort neu zu
+  /// entstehen.
+  private struct EmbeddedHost: Equatable {
+    let rowID: String
+    let day: CalendarDay
+  }
+#endif
+
 /// Angebot nach „Neu verknüpfen“: Stiftnotizen vom alten Ort mitnehmen (ADR-0011).
 private struct CarryOffer {
   let old: MaterialReference
@@ -53,14 +63,37 @@ private struct CarryOffer {
   let count: Int
 }
 
-/// Legt das View-Modell der Tagesansicht an; es entsteht je Datenort neu (`DataScopedRoot`).
+/// Legt das View-Modell der Tagesansicht an; es entsteht je Datenort neu (`DataScopedRoot`). Am Mac beginnt „Heute“
+/// mit der Übersicht (UI-29.1), die eine Stunde als Stundenbühne öffnet (UI-29.2); am iPad bleibt die Tagesansicht.
 struct DayScreen: View {
   @Environment(AppEnvironment.self) private var environment
+  #if os(macOS)
+    @Environment(DataStore.self) private var dataStore
+  #endif
 
   var body: some View {
-    DayViewHost(environment: environment)
+    #if os(macOS)
+      OverviewHost(environment: environment, workTime: dataStore)
+    #else
+      DayViewHost(environment: environment)
+    #endif
   }
 }
+
+#if os(macOS)
+  /// Hält beide Modelle: die Übersicht für die Kacheln, das Modell der Tagesansicht für Bühne, Blättern und Öffnen.
+  private struct OverviewHost: View {
+    @State private var model: DayViewModel
+    @State private var overview: OverviewModel
+
+    init(environment: AppEnvironment, workTime: any WorkTimeStore) {
+      _model = State(initialValue: DayViewModel(environment: environment))
+      _overview = State(initialValue: OverviewModel(environment: environment, workTime: workTime))
+    }
+
+    var body: some View { DayView(model: model, overview: overview) }
+  }
+#endif
 
 private struct DayViewHost: View {
   @State private var model: DayViewModel
@@ -78,6 +111,11 @@ struct DayView: View {
   /// Swift-Hinweis: `@Bindable` erlaubt `$model.selection` für ein `@Observable`-Objekt, das als `let`
   /// übergeben wird.
   @Bindable var model: DayViewModel
+  #if os(macOS)
+    /// Übersicht am Mac (UI-29.1): Mit ihr zeigt die Ansicht Kacheln und öffnet Stunden als Bühne statt Liste und
+    /// Detail. `nil` = Liste und Detail wie am iPad.
+    var overview: OverviewModel? = nil
+  #endif
 
   @Environment(AppEnvironment.self) private var environment
   @Environment(SecondScreenState.self) private var secondScreen
@@ -87,6 +125,9 @@ struct DayView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Spalten der geteilten Ansicht am iPad: bei regulärer Breite anfangs nur die Stundenbühne (UI-30.1); die
+    /// Liste kommt über den Knopf der Seitenleiste zurück (UI-23). Bei schmaler Breite wirkt der Wert nicht.
+    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
   #endif
 
   @State private var relinkTarget: MaterialRow?
@@ -103,22 +144,63 @@ struct DayView: View {
   @State private var viewerTarget: ViewerTarget?
   /// Stunde, deren Tafel gerade offen ist (Teilplan 07).
   @State private var boardTarget: BoardTarget?
+  #if os(iOS)
+    /// Form der Detailspalte beim Öffnen von Anzeige oder Tafel; `nil`, solange beide zu sind. Solange sie offen sind,
+    /// gilt diese Form weiter, auch wenn der Zweitbildschirm verbunden oder getrennt wird (Teilplan 27): Ein Wechsel des
+    /// Gastgebers (Vollbild ↔ Regieansicht) baute Anzeige bzw. Tafel neu auf.
+    @State private var frozenMode: LessonDetailMode?
+    /// Gastgeber, in dem Anzeige oder Tafel gerade eingebettet offen ist; `nil` = nichts eingebettet (zu oder Vollbild).
+    @State private var embeddedHost: EmbeddedHost?
+  #endif
   /// Anker der zuletzt geöffneten Zeile – für „ohne AutoSpeichern öffnen“ nach der Rückkehr.
   @State private var lastAnchor = HandOffAnchor()
   /// Verbindet die Material-Kachel mit dem Betrachter (Zoom-Übergang, UI-14).
   @Namespace private var zoomNamespace
   /// Richtung des letzten Tageswechsels (UI-28.11).
   @State private var pagingEdge: Edge = .trailing
+  #if os(macOS)
+    /// Die Stundenbühne steht über der Übersicht (UI-29.2).
+    @State private var showsStage = false
+    /// Der Debug-Start (`-FrontstageOpenStage`) öffnet die Bühne nur beim ersten Erscheinen.
+    @State private var didOpenDebugStage = false
+  #endif
 
   var body: some View {
-    NavigationSplitView {
-      list
-    } detail: {
-      detail
-    }
+    root
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
+    // In der Regieansicht entfällt sie, ihre Funktionen stehen dort in der Spalte (UI-30.3).
     #if os(iOS)
-      .safeAreaInset(edge: .bottom, spacing: 0) { SmartboardBar() }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if effectiveMode == .stage {
+          SmartboardBar()
+            .transition(.opacity)
+        }
+      }
+      // Wechsel zwischen Bühne und Regieansicht beim Verbinden und Trennen ohne Handgriff, mit der kurzen
+      // Überblendung aus UI-14 (UI-30.4).
+      .animation(.smooth(duration: 0.2), value: effectiveMode)
+      // Form einfrieren, solange Anzeige oder Tafel offen sind (Teilplan 27): Hier statt an jeder Stelle, die
+      // `viewerTarget` oder `boardTarget` setzt, damit kein Weg zum Öffnen oder Schließen fehlt – auch nicht das
+      // Wegwischen des Vollbilds, das die Bindung auf `nil` setzt.
+      .onChange(of: isPresentingContent) { _, isPresenting in
+        frozenMode = isPresenting ? detailMode : nil
+      }
+      // Gastgeber weg oder gewechselt (andere Stunde, anderer Tag, schmale Breite, keine Stunde gewählt): die
+      // eingebettete Ansicht schließen. Reihenfolge: Schon in der Aktualisierung, in der der Gastgeber wechselt, liefert
+      // `hostsEmbedded` `false` – `controlRoomEmbedded` und die Vollbild-Bindungen geben dann kein Ziel mehr heraus, es
+      // entsteht also keine zweite Instanz. Erst danach leert dieser Handler die Ziele; nur die alte Instanz verschwindet,
+      // ihr `onDisappear` (`model.close()` bzw. Schließen der Tafel) läuft einmal und trifft nichts Neues.
+      .onChange(of: hostsEmbedded) { wasHosted, isHosted in
+        if wasHosted, !isHosted { closeEmbedded() }
+      }
+      // Tab-Wechsel (RootView hält besuchte Tabs am Leben): Die eingebettete Ansicht verschwindet mit, ihr `onDisappear`
+      // schließt Modell bzw. Tafelsitzung. Ziele und Gastgeber müssen dann mit zu, sonst käme sie bei der Rückkehr mit
+      // geschlossenem Modell wieder (Material nicht mehr am Zweitbildschirm, FR-11.8). Sicher für das Vollbild der
+      // Bühne: `closeEmbedded()` tut nur etwas, solange eingebettet ist – und dann gibt es kein Vollbild dieser Ansicht
+      // (`isEmbedded` hält die Bindungen leer); auch Anzeige und Tafel selbst zeigen kein Vollbild, nur Blätter.
+      .onDisappear {
+        if isEmbedded { closeEmbedded() }
+      }
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: environment.store.revision) { model.reload() }
@@ -128,8 +210,8 @@ struct DayView: View {
         \.dayNavigation,
         TimeNavigation(
           previousTitle: "dayView.previous", todayTitle: "dayView.today", nextTitle: "dayView.next",
-          previous: { page(.leading) { model.showPreviousDay() } }, today: { showToday() },
-          next: { page(.trailing) { model.showNextDay() } }))
+          previous: { pageFromMenu(.leading) { model.showPreviousDay() } }, today: { showTodayFromMenu() },
+          next: { pageFromMenu(.trailing) { model.showNextDay() } }))
     #endif
     // Zurück in der App: nach einer Cloud-Übergabe „ohne AutoSpeichern öffnen“ anbieten, Uhrzeit und Tag nachführen.
     .onChange(of: scenePhase) { _, phase in
@@ -200,7 +282,7 @@ struct DayView: View {
       Button("dayView.ok", role: .cancel) {}
     }
     #if os(iOS)
-      .fullScreenCover(item: $viewerTarget) { target in
+      .fullScreenCover(item: viewerCoverTarget) { target in
         ViewerView(linkID: target.id)
           .modifier(ZoomTransition(sourceID: target.id, namespace: zoomNamespace, isEnabled: !reduceMotion))
       }
@@ -239,7 +321,7 @@ struct DayView: View {
     ToolbarItemGroup(placement: pagingPlacement) {
       Button("dayView.previous", systemImage: "chevron.left") { page(.leading) { model.showPreviousDay() } }
         .help("dayView.previous")
-      Button("dayView.today") { showToday() }
+      Button("dayView.today") { showTodayFromMenu() }
       Button("dayView.next", systemImage: "chevron.right") { page(.trailing) { model.showNextDay() } }
         .help("dayView.next")
     }
@@ -259,9 +341,66 @@ struct DayView: View {
     page(today < model.day ? .leading : .trailing) { model.showToday() }
   }
 
-  /// Sprung zu einem späteren Tag, z. B. „Nächste Stunde: …“ (UI-28.10).
+  /// Sprung zu einem späteren Tag, z. B. „Nächste Stunde: …“ (UI-28.10). Am Mac mit Übersicht öffnet er die Bühne
+  /// dieses Tages, denn die Übersicht zeigt immer heute.
   private func show(_ day: CalendarDay) {
     page(day < model.day ? .leading : .trailing) { model.show(day) }
+    #if os(macOS)
+      if overview != nil { showsStage = true }
+    #endif
+  }
+
+  /// Blättern aus dem Menü (⌘←, ⌘→). Am Mac mit Übersicht öffnet es die Bühne des neuen Tages.
+  private func pageFromMenu(_ edge: Edge, _ change: () -> Void) {
+    page(edge, change)
+    #if os(macOS)
+      if overview != nil { showsStage = true }
+    #endif
+  }
+
+  /// „Heute“ aus dem Menü (⌘T). Am Mac mit Übersicht zurück zur Übersicht – sie ist „heute“.
+  private func showTodayFromMenu() {
+    #if os(macOS)
+      if overview != nil {
+        showsStage = false
+        model.showToday()
+        return
+      }
+    #endif
+    showToday()
+  }
+
+  // MARK: Wurzel
+
+  /// Liste und Detail (iPad, Mac ohne Übersicht) oder am Mac die Übersicht mit der Bühne.
+  @ViewBuilder private var root: some View {
+    #if os(macOS)
+      if let overview {
+        overviewRoot(overview)
+      } else {
+        splitView
+      }
+    #else
+      splitView
+    #endif
+  }
+
+  private var splitView: some View {
+    #if os(iOS)
+      // Swift-Hinweis: Mit `columnVisibility:` bestimmt die Bindung, welche Spalten sichtbar sind; der Knopf der
+      // Seitenleiste in der Werkzeugleiste schreibt sie zurück.
+      NavigationSplitView(columnVisibility: $columnVisibility) {
+        list
+      } detail: {
+        detail
+      }
+    #else
+      NavigationSplitView {
+        list
+      } detail: {
+        detail
+      }
+    #endif
   }
 
   /// Die Stunden des Tages (UI-3, UI-4); darunter nur „Material ohne Stunde“, wenn es welches gibt (UI-13).
@@ -270,13 +409,19 @@ struct DayView: View {
       lessonList
     }
     .safeAreaInset(edge: .top, spacing: 0) {
-      SourceStatusBar()
-        .padding(.horizontal)
-        .padding(.bottom, 8)
+      // Mit Bühne sitzen Statusleiste, Titel und Werkzeugleiste an der Detailspalte (sichtbar bei `.detailOnly`);
+      // an beiden Spalten erschienen sie doppelt, sobald die Seitenleiste offen ist.
+      if !usesStage {
+        SourceStatusBar()
+          .padding(.horizontal)
+          .padding(.bottom, 8)
+      }
     }
     .overlay { compactEmptyState }
-    .navigationTitle(Text(dayTitle))
-    .toolbar { toolbar }
+    .navigationTitle(usesStage ? Text(verbatim: "") : Text(dayTitle))
+    .toolbar {
+      if !usesStage { toolbar }
+    }
   }
 
   private var lessonList: some View {
@@ -352,10 +497,15 @@ struct DayView: View {
 
   /// Zustand der Quelle und des Tages zur Renderzeit; `nil`, solange es Zeilen gibt.
   private var emptyState: DayEmptyState? {
+    emptyState(for: model.content)
+  }
+
+  /// Zustand eines Tagesinhalts (auch des heutigen in der Übersicht); `nil` bei Zeilen.
+  private func emptyState(for content: DayContent) -> DayEmptyState? {
     // Mitlesen, damit ein Abgleich vom anderen Gerät (Quelle, Stand) neu zeichnet.
     _ = coordinator.repository.revision
     return DayEmptyState.make(
-      content: model.content,
+      content: content,
       sourceKind: (try? coordinator.repository.timetableSourceKind()) ?? .manual,
       fetchedAt: try? coordinator.repository.sourceFetchedAt(),
       lastError: coordinator.status.lastError,
@@ -394,13 +544,26 @@ struct DayView: View {
     .extendedThemedBackground()
     // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
     // und zwei Präsentationen am selben Knoten stören sich.
-    .boardPresentation($boardTarget)
+    .boardPresentation(boardCoverTarget)
+    // Bei `.detailOnly` ist die Seitenleiste zu: Tageswechsel, „Heute“ und Hilfe gehören dann in die Detailspalte.
+    #if os(iOS)
+      .navigationTitle(usesStage ? Text(dayTitle) : Text(verbatim: ""))
+      .toolbar {
+        if usesStage { toolbar }
+      }
+    #endif
   }
 
   private var detailContent: some View {
     Group {
       if let state = emptyState {
         emptyView(state)
+      } else if usesStage {
+        if effectiveMode == .controlRoom {
+          controlRoomContent
+        } else {
+          stageContent
+        }
       } else if let row = model.selectedRow {
         DayLessonDetail(
           row: row, day: model.day, openingIDs: model.openingLinkIDs,
@@ -418,6 +581,227 @@ struct DayView: View {
     .animation(.smooth(duration: 0.2), value: model.selection)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
+
+  /// Stundenbühne statt Liste und Detail: am iPad bei regulärer Breite (UI-30.1); am Mac und bei schmaler Breite
+  /// bleibt das bisherige Detail.
+  private var usesStage: Bool {
+    #if os(iOS)
+      horizontalSizeClass == .regular
+    #else
+      false
+    #endif
+  }
+
+  /// Bühne oder Regieansicht (UI-30.4): Regieansicht nur bei verbundenem Zweitbildschirm mit eigenem Bild – bei
+  /// reiner Spiegelung meldet `SecondScreenState.isConnected` `false` (FR-6.2) – und nicht bei schmaler Breite. Am Mac
+  /// gibt es keine Regieansicht.
+  private var detailMode: LessonDetailMode {
+    #if os(iOS)
+      LessonDetailMode.make(
+        isSecondScreenConnected: secondScreen.isConnected, isCompactWidth: horizontalSizeClass == .compact)
+    #else
+      .stage
+    #endif
+  }
+
+  /// Wirksame Form: solange Anzeige oder Tafel offen sind, die beim Öffnen gemerkte, sonst `detailMode`
+  /// (Review Focus 1 und 2 in Teilplan 27). Am Mac immer die Bühne.
+  private var effectiveMode: LessonDetailMode {
+    #if os(iOS)
+      frozenMode ?? detailMode
+    #else
+      .stage
+    #endif
+  }
+
+  /// Anzeige oder Tafel ist offen – als Vollbild oder in der Regieansicht.
+  private var isPresentingContent: Bool {
+    viewerTarget != nil || boardTarget != nil
+  }
+
+  /// Ob Anzeige und Tafel in der Regieansicht statt als Vollbild erscheinen (Q-69): nur wenn die Regieansicht wirklich
+  /// steht – wirksame Form `.controlRoom`, reguläre Breite, ein Tag mit Zeilen und eine gewählte Stunde. Sonst bliebe
+  /// die Anzeige unsichtbar, weil `controlRoomContent` dann keine `ControlRoomView` zeigt; sie öffnet dann als Vollbild.
+  private var hostsInControlRoom: Bool {
+    #if os(iOS)
+      effectiveMode == .controlRoom && usesStage && model.selectedRow != nil && emptyState == nil
+    #else
+      false
+    #endif
+  }
+
+  /// Ob gerade etwas eingebettet offen ist (dann nie als Vollbild).
+  private var isEmbedded: Bool {
+    #if os(iOS)
+      embeddedHost != nil
+    #else
+      false
+    #endif
+  }
+
+  /// Ziel des Vollbilds der Anzeige: keins, solange sie in der Regieansicht eingebettet steht.
+  ///
+  /// Swift-Hinweis: Eine selbst gebaute `Binding` liest über `get` und schreibt über `set`. Schließt das Vollbild
+  /// („Fertig“ oder Wegwischen), schreibt SwiftUI `nil` zurück – das landet in `viewerTarget`. Ein `nil`, das
+  /// SwiftUI schreibt, weil `get` hier selbst `nil` liefert (eingebettet), darf die eingebettete Anzeige nicht
+  /// schließen; deshalb die Prüfung im `set`.
+  private var viewerCoverTarget: Binding<ViewerTarget?> {
+    Binding(
+      get: { isEmbedded ? nil : viewerTarget },
+      set: { newValue in
+        if newValue == nil, isEmbedded { return }
+        viewerTarget = newValue
+      })
+  }
+
+  /// Ziel des Vollbilds der Tafel, wie `viewerCoverTarget`. Am Mac unverändert das Blatt.
+  private var boardCoverTarget: Binding<BoardTarget?> {
+    #if os(iOS)
+      Binding(
+        get: { isEmbedded ? nil : boardTarget },
+        set: { newValue in
+          if newValue == nil, isEmbedded { return }
+          boardTarget = newValue
+        })
+    #else
+      $boardTarget
+    #endif
+  }
+
+  /// Öffnet die Anzeige einer Zuordnung. In der Regieansicht wird nie ausgetauscht: Ist dort schon Anzeige oder Tafel
+  /// offen, bleibt der Wunsch ohne Wirkung („Fertig“ zuerst). Als Vollbild wie bisher.
+  private func presentViewer(_ linkID: UUID) {
+    #if os(iOS)
+      guard beginPresenting() else { return }
+    #endif
+    viewerTarget = ViewerTarget(id: linkID)
+  }
+
+  /// Öffnet die Tafel einer Stunde; Regeln wie `presentViewer`.
+  private func presentBoard(_ key: LessonKey) {
+    #if os(iOS)
+      guard beginPresenting() else { return }
+    #endif
+    boardTarget = BoardTarget(key: key)
+  }
+
+  #if os(iOS)
+    /// Gastgeber, den die Regieansicht jetzt böte; `nil`, wenn sie nicht steht.
+    private var currentHost: EmbeddedHost? {
+      guard hostsInControlRoom, let row = model.selectedRow else { return nil }
+      return EmbeddedHost(rowID: row.id, day: model.day)
+    }
+
+    /// Die eingebettete Ansicht steht in genau dem Gastgeber, in dem sie geöffnet wurde.
+    private var hostsEmbedded: Bool {
+      guard let embeddedHost else { return false }
+      return embeddedHost == currentHost
+    }
+
+    /// Vor dem Öffnen: `false` = ignorieren, weil eingebettet schon etwas offen ist. Sonst merkt es sich bei stehender
+    /// Regieansicht den Gastgeber (eingebettet); ohne sie bleibt `embeddedHost` `nil` (Vollbild wie bisher).
+    private func beginPresenting() -> Bool {
+      if embeddedHost != nil { return false }
+      guard let host = currentHost else { return true }
+      if isPresentingContent { return false }
+      embeddedHost = host
+      return true
+    }
+
+    /// Was in der Regieansicht an der Stelle des Live-Bilds steht; `nil` = das Live-Bild. Nur im Gastgeber, in dem es
+    /// geöffnet wurde: Eine neue `ControlRoomView` (andere Stunde, `.id(row.id)`; anderer Tag, `PagingContainer`) bekommt
+    /// `nil` und baut nichts neu auf.
+    private var controlRoomEmbedded: ControlRoomEmbedded? {
+      guard hostsEmbedded else { return nil }
+      if let boardTarget { return .board(boardTarget) }
+      if let viewerTarget { return .viewer(viewerTarget.id) }
+      return nil
+    }
+
+    /// „Fertig“ in der eingebetteten Anzeige oder Tafel, oder ihr Gastgeber ist weg: Ziele leeren;
+    /// `onChange(of: isPresentingContent)` gibt danach die Form frei. Die Anzeige sichert ihre Striche selbst
+    /// (`model.close()` vor „Fertig“ bzw. in `onDisappear`).
+    private func closeEmbedded() {
+      // Ohne Eingebettetes keine Wirkung: Ein Vollbild der Bühne bleibt unberührt.
+      guard embeddedHost != nil else { return }
+      viewerTarget = nil
+      boardTarget = nil
+      embeddedHost = nil
+    }
+  #endif
+
+  /// Regieansicht der gewählten Stunde statt Zeitstrahl und Bühne (UI-30.3). Ohne gewählte Stunde die Aussage wie auf
+  /// der Bühne; die Liste der Stunden bleibt über den Knopf der Seitenleiste erreichbar. Anzeige und Tafel stehen hier
+  /// an der Stelle des Live-Bilds (Q-69). Wird der Bildschirm dabei getrennt, bleibt die Regieansicht bis „Fertig“
+  /// (`frozenMode`).
+  @ViewBuilder private var controlRoomContent: some View {
+    #if os(iOS)
+      if let row = model.selectedRow {
+        ControlRoomView(
+          row: row, day: model.day, next: model.nextRow(after: row.lesson.key), moment: moment(for: row.lesson.key),
+          openingIDs: model.openingLinkIDs, actions: rowActions, zoomNamespace: zoomNamespace,
+          embedded: controlRoomEmbedded, onOpenShownMaterial: { linkID in presentViewer(linkID) },
+          onCloseEmbedded: { closeEmbedded() }
+        )
+        .id(row.id)
+        .transition(.opacity)
+      } else {
+        // Die Liste ist anfangs eingeklappt: ein Knopf öffnet die Seitenleiste zur Wahl der Stunde.
+        ContentUnavailableView {
+          Label("dayView.selectLesson", systemImage: "hand.tap")
+        } actions: {
+          Button("controlRoom.showLessons") { columnVisibility = .all }
+            .buttonStyle(CapsuleActionButtonStyle())
+        }
+      }
+    #endif
+  }
+
+  /// Oben der Tag als Zeitstrahl in Glas (Tippen wählt die Stunde), darunter die Bühne der gewählten Stunde. Ohne
+  /// gewählte Stunde bleibt der Zeitstrahl stehen – die Liste ist anfangs eingeklappt, er ist dann der Weg zur Wahl.
+  @ViewBuilder private var stageContent: some View {
+    #if os(iOS)
+      VStack(alignment: .leading, spacing: DayViewLayout.stageSpacing) {
+        SourceStatusBar()
+        DayTimelineView(
+          rows: dayRows, selected: model.selection, now: model.currentTime,
+          onSelect: { key in model.selection = key })
+        // Material ohne Stunde steht sonst nur in der Seitenleiste: ruhige Zeile, die sie öffnet.
+        if !model.materialsWithoutLesson.isEmpty {
+          Button {
+            columnVisibility = .all
+          } label: {
+            Label("dayView.withoutLesson", systemImage: "tray")
+          }
+          .buttonStyle(.plain)
+          .scaledFont(.detailMeta)
+        }
+        if let row = model.selectedRow {
+          DayLessonDetail(
+            row: row, day: model.day, openingIDs: model.openingLinkIDs,
+            shownLinkID: secondScreen.shownMaterialLinkID,
+            isBoardShown: secondScreen.isBoardShown && secondScreen.boardLessonKey == row.lesson.key,
+            actions: rowActions, zoomNamespace: zoomNamespace, moment: moment(for: row.lesson.key),
+            layout: .stage, next: model.nextRow(after: row.lesson.key)
+          )
+          .id(row.id)
+          .transition(.opacity)
+        } else {
+          emptyView(.selectLesson)
+        }
+      }
+      .padding(.horizontal, DayViewLayout.stageSpacing + 8)
+      .padding(.top, DayViewLayout.stageSpacing)
+    #endif
+  }
+
+  #if os(iOS)
+    /// Zeilen des Tages für den Zeitstrahl; leer, solange der Tag keine hat.
+    private var dayRows: [DayRow] {
+      if case .rows(let rows) = model.content { return rows }
+      return []
+    }
+  #endif
 
   /// Ruhige Aussage statt leerer Fläche (UI-13); dazu, wie es weitergeht (UI-28.10).
   @ViewBuilder private func emptyView(_ state: DayEmptyState) -> some View {
@@ -494,6 +878,128 @@ struct DayView: View {
     return current.moment
   }
 
+  // MARK: Übersicht und Bühne (Mac)
+
+  #if os(macOS)
+    /// Übersicht in einem `NavigationStack`; eine Stunde schiebt die Bühne darüber, der Zurück-Knopf der
+    /// Werkzeugleiste führt zurück (UI-29.1, UI-29.2).
+    ///
+    /// Swift-Hinweis: `navigationDestination(isPresented:)` schiebt die Zielansicht, solange die Bindung `true` ist;
+    /// der Zurück-Knopf setzt sie wieder auf `false`.
+    private func overviewRoot(_ overview: OverviewModel) -> some View {
+      NavigationStack {
+        OverviewView(
+          model: overview, actions: rowActions, openingIDs: model.openingLinkIDs,
+          onOpen: { key in openStage(key) }
+        ) {
+          // Nur ohne Zeilen gefragt (Ferien, kein Unterricht, Fehler); Zeilen ohne „Jetzt“ zeigt die Übersicht selbst.
+          if let state = emptyState(for: overview.content) {
+            emptyView(state)
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .extendedThemedBackground()
+        .navigationTitle(Text(dayTitle))
+        .toolbar {
+          ToolbarItem { HelpButton(topic: .dayView).popoverTip(HelpButtonTip()) }
+        }
+        .navigationDestination(isPresented: $showsStage) { stage }
+      }
+      // Die Übersicht liest nur in `reload()`: beim Erscheinen und bei neuem Stand von diesem oder dem anderen Gerät.
+      .onAppear {
+        overview.reload()
+        #if DEBUG
+          // Bildschirmfotos (`-FrontstageOpenStage YES`): gleich die Bühne der laufenden, sonst der ersten Stunde.
+          if DebugLaunch.openStage, !didOpenDebugStage, let key = overview.focus?.row.lesson.key ?? Self.firstLessonKey(overview.rows) {
+            didOpenDebugStage = true
+            openStage(key)
+          }
+        #endif
+      }
+      .onChange(of: environment.store.revision) { overview.reload() }
+      // „Stunde zeigen“ aus der Menüleiste (UI-29.4): Bühne der laufenden Stunde. `initial: true`, weil der Wunsch auch
+      // einen Bereichswechsel auslöst und diese Ansicht dann erst entsteht.
+      .onChange(of: LessonStatusSource.shared.stageRequestID, initial: true) { _, _ in
+        if let key = LessonStatusSource.shared.takePendingStage(today: environment.today()) {
+          openStage(key)
+        }
+      }
+      // Zurück in der Übersicht: Sie zeigt heute, also auch das Modell der Bühne wieder auf heute.
+      .onChange(of: showsStage) { _, shown in
+        if !shown && model.day != environment.today() { model.showToday() }
+      }
+      // Takt für „Jetzt“ der Übersicht (30 s wie die Tagesansicht).
+      .task {
+        while !Task.isCancelled {
+          try? await Task.sleep(for: .seconds(30))
+          overview.tick()
+        }
+      }
+    }
+
+    /// Öffnet die Bühne einer Stunde von heute.
+    private func openStage(_ key: LessonKey) {
+      if model.day != key.date { model.show(key.date) }
+      model.selection = key
+      showsStage = true
+    }
+
+    /// Die Bühne der gewählten Stunde des angezeigten Tages; ohne Stunde die Aussage des Tages (UI-13).
+    private var stage: some View {
+      Group {
+        if case .rows(let rows) = model.content, let row = model.selectedRow {
+          LessonStageView(
+            row: row, rows: rows, now: stageNow, next: Self.lesson(after: row, in: rows), actions: rowActions,
+            openingIDs: model.openingLinkIDs, onSelect: { key in model.selection = key }
+          )
+          .id(row.id)
+          .transition(.opacity)
+        } else {
+          if let emptyState {
+            emptyView(emptyState)
+          } else {
+            // Am Mac gibt es keine Liste, auf die „selectLesson“ verweisen könnte.
+            ContentUnavailableView("stage.noLesson", systemImage: "hand.tap")
+          }
+        }
+      }
+      // Überblendung beim Stundenwechsel, kurz; sie bleibt auch bei „Bewegung reduzieren“ (UI-14).
+      .animation(.smooth(duration: 0.2), value: model.selection)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .extendedThemedBackground()
+      // Die Tafel hängt an der Bühne, nicht am Wurzelknoten (dort sitzt die Anzeige des Betrachters).
+      .boardPresentation($boardTarget)
+      .navigationTitle(Text(dayTitle))
+      .toolbar { toolbar }
+    }
+
+    /// Uhrzeit für Zeitstrahl und Restzeit, nur am heutigen Tag. `currentMoment` wird mitgelesen, damit der
+    /// Minutentakt des Modells die Bühne neu zeichnet.
+    private var stageNow: TimeOfDay? {
+      _ = model.currentMoment
+      guard model.day == environment.today() else { return nil }
+      return TimeOfDay(environment.now(), calendar: .current)
+    }
+
+    /// Die erste stattfindende Stunde nach `row` in der Reihenfolge der Tageszeilen („Danach“).
+    private static func lesson(after row: LessonRow, in rows: [DayRow]) -> LessonRow? {
+      let lessons = rows.compactMap { dayRow -> LessonRow? in
+        if case .lesson(let lesson) = dayRow { return lesson }
+        return nil
+      }
+      guard let index = lessons.firstIndex(where: { $0.lesson.key == row.lesson.key }) else { return nil }
+      return lessons[(index + 1)...].first { !$0.lesson.isCancelled }
+    }
+
+    /// Erste Stunde des Tages (für den Debug-Start der Bühne).
+    private static func firstLessonKey(_ rows: [DayRow]) -> LessonKey? {
+      for row in rows {
+        if case .lesson(let lesson) = row { return lesson.lesson.key }
+      }
+      return nil
+    }
+  #endif
+
   // MARK: Material
 
   /// Zustand zur Renderzeit aus der Ablage (beobachtet); die Zeile trägt nur den Stand des letzten Lesens.
@@ -532,7 +1038,7 @@ struct DayView: View {
         if model.actions.passOnAll(from: key) == nil { notice = .noNextLesson }
         model.reload()
       },
-      openBoard: { key in boardTarget = BoardTarget(key: key) },
+      openBoard: { key in presentBoard(key) },
       editSolution: { row in solutionTarget = SolutionTarget(linkID: row.id, sheet: row.item.reference) },
       removeSolution: { row in
         if (try? environment.store.setSolution(nil, forLinkID: row.id)) == nil { notice = .solutionSaveFailed }
@@ -565,7 +1071,7 @@ struct DayView: View {
     case .viewer(let item):
       // Eigener Betrachter (Teilplan 06): liest die Datei selbst, ohne Übergabe an eine andere App.
       lastAnchor = anchor
-      viewerTarget = ViewerTarget(id: item.id)
+      presentViewer(item.id)
     case .open(let reference):
       start(reference, row: row, anchor: anchor)
     }
@@ -591,7 +1097,7 @@ struct DayView: View {
     case .showPresentation:
       // Präsentation über die Folien-Fassung (FR-6.4): Die Anzeige holt sie selbst und fällt bei Bedarf zurück.
       if environment.viewerAvailable, let row = currentRow(for: reference) {
-        viewerTarget = ViewerTarget(id: row.id)
+        presentViewer(row.id)
       } else {
         Task { handle(await environment.storage.openInPowerPoint(reference, anchor: lastAnchor), reference) }
       }
@@ -599,7 +1105,7 @@ struct DayView: View {
       // Der Betrachter liest die Datei selbst: Zugriff freigeben, dann anzeigen.
       file.close()
       if environment.viewerAvailable, let row = currentRow(for: reference) {
-        viewerTarget = ViewerTarget(id: row.id)
+        presentViewer(row.id)
       } else {
         // Ohne Betrachter oder ohne Zuordnung zum Verweis: an die zuständige App übergeben.
         Task { handle(await environment.storage.openWithoutAutoSave(reference, anchor: lastAnchor), reference) }

@@ -21,6 +21,7 @@ struct ViewerView: View {
   @Environment(StorageService.self) private var storage
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.closePresentation) private var closePresentation
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
 
@@ -659,9 +660,18 @@ struct ViewerView: View {
     await created.load()
   }
 
+  /// Schließt über die Umgebung, wenn sie einen Weg vorgibt, sonst wie bisher.
+  private func finish() {
+    if let closePresentation {
+      closePresentation()
+    } else {
+      dismiss()
+    }
+  }
+
   private func closeAndDismiss() {
     guard let model else {
-      dismiss()
+      finish()
       return
     }
     guard !isClosing else { return }
@@ -669,7 +679,7 @@ struct ViewerView: View {
     didClose = true
     Task {
       await model.close()
-      dismiss()
+      finish()
     }
   }
 
@@ -690,13 +700,13 @@ struct ViewerView: View {
       isOpeningInPowerPoint = false
       switch outcome {
       case .handedOff, .openedAsCloudDocument, .waitingForDownload:
-        if dismissing { dismiss() }
+        if dismissing { finish() }
       case .showInViewer(let file):
         // Kommt bei Präsentationen nicht vor; der Zugriff wird trotzdem freigegeben.
         file.close()
       case .showPresentation, .unavailable, .failed:
         powerPointFailed = true
-        if dismissing { dismiss() }
+        if dismissing { finish() }
       }
     }
   }

@@ -3,9 +3,11 @@
   import SwiftUI
   import TipKit
 
-  /// Smartboard-Leiste am Tablet (FR-11.4, FR-11.5): Vorschaubild, Umschalter und Verbindungsstand in einer Zeile.
-  /// Seit UI-28.4 ein schwebendes Glas-Bedienelement mit Rand (16 pt seitlich, 12 pt unten) statt eines Bands über
-  /// die volle Breite; die Inhalte laufen darunter durch, die Vorschau hat einen konzentrischen Radius.
+  /// Smartboard-Leiste am Tablet (FR-11.4, FR-11.5): Vorschaubild, Umschalter, Timer und Arbeitsform.
+  /// Seit UI-30.2 die runde Leiste: eine schwebende Glaskapsel (Höhe 76, Radius 38, unten 16 pt Rand), mittig und nur
+  /// so breit wie ihr Inhalt. Links die Vorschau mit Punkt für den Verbindungsstand, dann je ein Knopf aus Symbol und
+  /// kurzem Wort für Material, Tafel, Klasse und Dunkel, nach einem Trenner Timer und Arbeitsform. Vorher (UI-28.4) ein
+  /// Glas-Rechteck über die volle Breite mit Segment-Umschalter.
   ///
   /// Swift-Hinweis: `@Environment(SecondScreenState.self)` holt ein `@Observable`-Objekt aus der Umgebung. Liest
   /// der `body` eine Eigenschaft daraus (hier `isConnected`, `content`), zeichnet SwiftUI die Leiste bei
@@ -14,57 +16,124 @@
     @Environment(SecondScreenState.self) private var state
     @State private var showHowTo = false
 
-    /// Breite des Vorschaubilds in Punkten.
-    private static let previewWidth: CGFloat = 160
-    /// Feste virtuelle Breite, in der der Klassenbildschirm gezeichnet wird; so erscheinen Schriftgrößen im
-    /// selben Verhältnis wie auf dem echten Bildschirm.
-    private static let virtualWidth: CGFloat = 960
-    /// Eckenradius des schwebenden Glases (UI-28.4).
-    private static let barRadius: CGFloat = 26
-    /// Innenabstand des Glases um die Vorschau.
-    private static let barInset: CGFloat = 10
-    /// Konzentrischer Radius der Vorschau: Außenradius minus Innenabstand (HIG „concentric“), hier 16 pt wie die
-    /// Kacheln (UI-10).
-    private static var previewRadius: CGFloat { barRadius - barInset }
+    /// Höhe der Kapsel bei einer Zeile (UI-30.2).
+    private static let barHeight: CGFloat = 76
+    /// Eckenradius der Kapsel: halbe Höhe, damit sie bei einer Zeile eine echte Kapsel ist.
+    private static var barRadius: CGFloat { barHeight / 2 }
+    /// Größe der Vorschau (UI-30.2).
+    private static let previewSize = CGSize(width: 104, height: 58)
+    /// Abstand der Vorschau zum Rand der Kapsel, oben, unten und links gleich: (76 − 58) / 2.
+    private static var barInset: CGFloat { (barHeight - previewSize.height) / 2 }
+    /// Konzentrischer Radius der Vorschau an der linken Seite: Außenradius minus Abstand (HIG „concentric“).
+    private static var previewOuterRadius: CGFloat { barRadius - barInset }
+    /// Radius der Vorschau an der rechten Seite, zu den Knöpfen hin.
+    private static let previewInnerRadius: CGFloat = 12
+    /// Kantenlänge eines Knopfs ohne Wort; zugleich Mindestbreite und -höhe mit Wort (≥ 44 pt, HIG).
+    private static let buttonSize: CGFloat = 58
 
     var body: some View {
       // Swift-Hinweis: `GlassEffectContainer` fasst die Glasformen darin zu einer gemeinsam gerenderten Ebene
       // zusammen; `glassEffect(_:in:)` legt das Liquid-Glass-Material in der angegebenen Form hinter den Inhalt.
       GlassEffectContainer(spacing: 16) {
-        HStack(spacing: 16) {
-          preview
-          switcher
-          ClassroomControls()
-          Spacer(minLength: 0)
-          connectionStatus
+        // Swift-Hinweis: `ViewThatFits(in: .horizontal)` misst jede Variante in ihrer natürlichen Breite und zeigt die
+        // erste, die passt; die letzte gilt immer. Ohne das quetscht ein `HStack` bei Platzmangel seine Kinder:
+        // Beschriftungen brechen Buchstabe für Buchstabe um, der Start-Knopf schrumpft zum leeren Balken
+        // (Rückmeldung zu 0.1.1 am iPad). Reihenfolge nach UI-30.2: erst fallen die Wörter weg, dann die Knöpfe
+        // (Menü wie seit PR #67), zuletzt bricht die Leiste in zwei Zeilen.
+        ViewThatFits(in: .horizontal) {
+          roundRow(labeled: true)
+          roundRow(labeled: false)
+          compactRow
+          twoRows
         }
         .padding(.leading, Self.barInset)
-        .padding(.trailing, 16)
+        .padding(.trailing, 14)
         .padding(.vertical, Self.barInset)
+        .frame(minHeight: Self.barHeight)
+        // Bei einer Zeile (76 pt hoch) ist das abgerundete Rechteck mit Radius 38 genau die Kapsel aus UI-30.2; in
+        // der zweizeiligen Rückfallform bleibt es rund an den Ecken, statt zur Ellipse zu werden.
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.barRadius, style: .continuous))
       }
       .padding(.horizontal, 16)
-      .padding(.bottom, 12)
+      .padding(.bottom, 16)
+      // Die Kapsel ist so breit wie ihr Inhalt; die volle Breite gehört nur dem unsichtbaren Rahmen, der sie mittig hält.
+      .frame(maxWidth: .infinity)
       .sheet(isPresented: $showHowTo) { ConnectHowToView() }
       .popoverTip(SmartboardBarTip())
     }
 
+    // MARK: Varianten
+
+    /// Die runde Leiste: Vorschau, Knöpfe je Inhalt, Trenner, Timer und Arbeitsform; mit oder ohne kurze Wörter.
+    private func roundRow(labeled: Bool) -> some View {
+      HStack(spacing: 6) {
+        preview
+        ForEach(buttonModes, id: \.self) { mode in
+          modeButton(mode, labeled: labeled)
+        }
+        separator
+        ClassroomControls(compact: !labeled)
+        howToButton(labeled: labeled)
+      }
+    }
+
+    /// Rückfallstufe wie seit PR #67: Vorschau, Menü statt der Knöpfe, Symbole statt Überschriften.
+    private var compactRow: some View {
+      HStack(spacing: 12) {
+        preview
+        switcherMenu
+        ClassroomControls(compact: true)
+        connectionStatus
+      }
+    }
+
+    /// Letzte Rückfallstufe für schmale Fenster (Split View, Hochformat): Vorschau links, rechts zwei Zeilen.
+    private var twoRows: some View {
+      HStack(spacing: 12) {
+        preview
+        VStack(alignment: .leading, spacing: 4) {
+          HStack(spacing: 12) {
+            switcherMenu
+            Spacer(minLength: 0)
+            connectionStatus
+          }
+          ClassroomControls(compact: true)
+        }
+      }
+    }
+
     // MARK: Vorschaubild
 
-    /// Dieselbe Ansicht wie auf dem Bildschirm (kein Bildschirmfoto), verkleinert; auch ohne Bildschirm sichtbar.
+    /// Dieselbe Ansicht wie auf dem Bildschirm (kein Bildschirmfoto), verkleinert (`SecondScreenPreview`); auch ohne
+    /// Bildschirm sichtbar. Die feste Fläche 104 × 58 zeigt das ganze Bild (aspect-fit, FR-11.5); weicht das Format des Bildschirms von 16:9 ab, bleibt
+    /// links und rechts bzw. oben und unten ein Rand im Hintergrund – die Lehrkraft sieht, was die Klasse sieht.
     private var preview: some View {
-      let ratio = state.screenAspectRatio
-      let scale = Self.previewWidth / Self.virtualWidth
-      let virtualHeight = Self.virtualWidth / ratio
-      return SecondScreenRootView(state: state)
-        .frame(width: Self.virtualWidth, height: virtualHeight)
-        .scaleEffect(scale, anchor: .topLeading)
-        .frame(width: Self.previewWidth, height: Self.previewWidth / ratio, alignment: .topLeading)
-        .clipShape(RoundedRectangle(cornerRadius: Self.previewRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Self.previewRadius, style: .continuous).strokeBorder(.separator))
+      let size = Self.previewSize
+      // Swift-Hinweis: `UnevenRoundedRectangle` erlaubt je Ecke einen eigenen Radius – links konzentrisch zur Kapsel,
+      // rechts kleiner zu den Knöpfen hin.
+      let shape = UnevenRoundedRectangle(
+        topLeadingRadius: Self.previewOuterRadius,
+        bottomLeadingRadius: Self.previewOuterRadius,
+        bottomTrailingRadius: Self.previewInnerRadius,
+        topTrailingRadius: Self.previewInnerRadius,
+        style: .continuous)
+      return SecondScreenPreview(state: state)
+        .frame(width: size.width, height: size.height)
+        .clipShape(shape)
+        .overlay(shape.stroke(.separator, lineWidth: 1))
+        .overlay(alignment: .topTrailing) { connectionDot }
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(previewAccessibilityLabel)
+    }
+
+    /// Grün bei verbundenem Bildschirm, sonst grau. Nicht allein über die Farbe: Ohne Verbindung steht zusätzlich
+    /// „So verbinden“ in der Leiste, und VoiceOver liest den Stand im Namen der Vorschau.
+    private var connectionDot: some View {
+      Circle()
+        .fill(state.isConnected ? Color.green : Color.gray)
+        .frame(width: 8, height: 8)
+        .padding(7)
     }
 
     private var previewAccessibilityLabel: String {
@@ -74,38 +143,136 @@
       return label + ", " + String(localized: "secondScreen.disconnected")
     }
 
-    // MARK: Umschalter
+    // MARK: Knöpfe je Inhalt
 
-    private var switcher: some View {
+    /// Knöpfe der runden Leiste. Material und Tafel stehen immer da (ohne Material bzw. Tafel deaktiviert), damit die
+    /// Leiste nicht springt; der Sitzplan nur, solange er gezeigt ist (FR-22.6).
+    private var buttonModes: [SecondScreenContent] {
       let available = state.state.availableModes
-      // Der Sitzplan steht nur im Umschalter, solange er gezeigt ist (FR-22.6).
-      let modes = Self.modes.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
-      return Picker("secondScreen.picker", selection: selection) {
-        ForEach(modes, id: \.self) { mode in
-          Text(mode.titleKey)
-            .tag(mode)
-            .disabled(!available.contains(mode))
-        }
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .frame(maxWidth: 420)
+      return Self.buttonOrder.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
     }
 
-    private static let modes: [SecondScreenContent] = [.classScreen, .material, .board, .seatingPlan, .dark]
+    private static let buttonOrder: [SecondScreenContent] = [.material, .board, .classScreen, .seatingPlan, .dark]
+
+    /// Ein Knopf aus Symbol und (wenn Platz ist) kurzem Wort; gewählt deckend in Textfarbe mit hellem Inhalt.
+    private func modeButton(_ mode: SecondScreenContent, labeled: Bool) -> some View {
+      let isSelected = state.content == mode
+      let isAvailable = state.state.availableModes.contains(mode)
+      // „Dunkel“ ist ein Schalter: VoiceOver sagt zusätzlich „Schalter“ (iOS 17+).
+      var traits: AccessibilityTraits = isSelected ? .isSelected : []
+      if mode == .dark { traits.insert(.isToggle) }
+      return Button {
+        choose(mode)
+      } label: {
+        VStack(spacing: 2) {
+          Image(systemName: mode.symbolName)
+            .font(.body.weight(.semibold))
+          if labeled {
+            // `fixedSize()`: Das Wort behält seine natürliche Breite. Passt es nicht, wählt `ViewThatFits` die Form
+            // ohne Wörter, statt dass es umbricht oder gekürzt wird (AK-115).
+            Text(mode.shortTitleKey)
+              .font(.caption2.weight(.semibold))
+              .fixedSize()
+          }
+        }
+        .padding(.horizontal, labeled ? 12 : 0)
+        .frame(minWidth: Self.buttonSize, minHeight: Self.buttonSize)
+        .foregroundStyle(foreground(isSelected: isSelected, isAvailable: isAvailable))
+        .background {
+          if isSelected { Capsule().fill(Color.primary) }
+        }
+        // Die Tippfläche eines Buttons ist sein Label: `contentShape` macht die ganze Kapsel tippbar, nicht nur
+        // Symbol und Wort.
+        .contentShape(Capsule())
+      }
+      .buttonStyle(.plain)
+      .disabled(!isAvailable)
+      // VoiceOver liest den langen Titel („Klassenbildschirm“), nicht das kurze Wort.
+      .accessibilityLabel(Text(mode.titleKey))
+      .accessibilityAddTraits(traits)
+    }
+
+    /// Gewählt: heller Inhalt auf der deckenden Fläche (`systemBackground` kehrt sich im Dunkelmodus mit um);
+    /// nicht verfügbar: blass.
+    private func foreground(isSelected: Bool, isAvailable: Bool) -> Color {
+      if isSelected { return Color(uiColor: .systemBackground) }
+      return isAvailable ? Color.primary : Color(uiColor: .tertiaryLabel)
+    }
+
+    /// „Dunkel“ schaltet um (ein zweiter Tipp führt zum vorigen Inhalt zurück, AK-28); jeder andere Knopf wählt.
+    private func choose(_ mode: SecondScreenContent) {
+      if mode == .dark {
+        state.toggleDark()
+      } else {
+        state.select(mode)
+      }
+    }
+
+    private var separator: some View {
+      Rectangle()
+        .fill(.separator)
+        .frame(width: 1, height: 34)
+        .padding(.horizontal, 4)
+        .accessibilityHidden(true)
+    }
+
+    /// Ohne Verbindung „So verbinden“, mit Wort als Text, ohne Wort als Symbol (VoiceOver liest weiter den Text).
+    @ViewBuilder private func howToButton(labeled: Bool) -> some View {
+      if !state.isConnected {
+        Button {
+          showHowTo = true
+        } label: {
+          Group {
+            if labeled {
+              Text("secondScreen.howTo").fixedSize()
+            } else {
+              Label("secondScreen.howTo", systemImage: "tv.slash").labelStyle(.iconOnly)
+            }
+          }
+          .padding(.horizontal, 8)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
+        }
+      }
+    }
+
+    // MARK: Rückfallformen (PR #67)
+
+    /// Ein Menü zeigt nur die aktuelle Wahl und braucht damit ein Viertel der Breite der Knöpfe.
+    private var switcherMenu: some View {
+      Picker("secondScreen.picker", selection: selection) {
+        ForEach(menuModes, id: \.self) { mode in
+          Text(mode.titleKey)
+            .tag(mode)
+            .disabled(!state.state.availableModes.contains(mode))
+        }
+      }
+      .labelsHidden()
+      .pickerStyle(.menu)
+      .fixedSize()
+    }
+
+    /// Der Sitzplan steht nur im Menü, solange er gezeigt ist (FR-22.6).
+    private var menuModes: [SecondScreenContent] {
+      let available = state.state.availableModes
+      return Self.menuOrder.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
+    }
+
+    private static let menuOrder: [SecondScreenContent] = [.material, .board, .classScreen, .seatingPlan, .dark]
 
     private var selection: Binding<SecondScreenContent> {
       Binding(get: { state.content }, set: { state.select($0) })
     }
 
-    // MARK: Verbindungsstand
-
+    /// Verbindungsstand als Symbol (VoiceOver liest den vollen Text), ohne Verbindung mit „So verbinden“.
     @ViewBuilder private var connectionStatus: some View {
       if state.isConnected {
         Label("secondScreen.connected", systemImage: "tv")
+          .labelStyle(.iconOnly)
           .foregroundStyle(.secondary)
       } else {
-        Text("secondScreen.disconnected")
+        Label("secondScreen.disconnected", systemImage: "tv.slash")
+          .labelStyle(.iconOnly)
           .foregroundStyle(.secondary)
         Button {
           showHowTo = true
@@ -113,33 +280,10 @@
           // Die Tippfläche eines Buttons ist sein Label: Rahmen und contentShape gehören deshalb
           // ins Label, damit die Fläche wirklich mindestens 44 pt hoch ist (accessibility.md › Control size).
           Text("secondScreen.howTo")
+            .fixedSize()
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-      }
-    }
-  }
-
-  extension SecondScreenContent {
-    /// Beschriftung im Umschalter.
-    fileprivate var titleKey: LocalizedStringKey {
-      switch self {
-      case .classScreen: "secondScreen.mode.classScreen"
-      case .material: "secondScreen.mode.material"
-      case .board: "secondScreen.mode.board"
-      case .seatingPlan: "secondScreen.mode.seatingPlan"
-      case .dark: "secondScreen.mode.dark"
-      }
-    }
-
-    /// Dieselbe Beschriftung als `LocalizedStringResource`, um daraus einen `String` zu bilden.
-    fileprivate var titleResource: LocalizedStringResource {
-      switch self {
-      case .classScreen: "secondScreen.mode.classScreen"
-      case .material: "secondScreen.mode.material"
-      case .board: "secondScreen.mode.board"
-      case .seatingPlan: "secondScreen.mode.seatingPlan"
-      case .dark: "secondScreen.mode.dark"
       }
     }
   }
