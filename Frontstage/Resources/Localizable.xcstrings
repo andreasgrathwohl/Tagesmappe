@@ -12216,6 +12216,46 @@
           }
         }
       }
+    },
+    "macOverview.timeline.accessibility" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitstrahl des Tages"
+          }
+        }
+      }
+    },
+    "macOverview.timeline.free" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei"
+          }
+        }
+      }
+    },
+    "macOverview.timeline.now.accessibility %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt, %@"
+          }
+        }
+      }
+    },
+    "macOverview.timeline.cancelled.accessibility" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fällt aus"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

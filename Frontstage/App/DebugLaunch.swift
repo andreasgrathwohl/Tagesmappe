@@ -13,6 +13,8 @@
   ///   der erste Werktag ab heute um 10:10 Uhr (Stunde 3), damit die Tagesansicht immer eine laufende Stunde zeigt.
   /// - `-FrontstageForceLandscape YES`: iPad dreht in die Querlage (`simctl` kann nicht drehen).
   /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
+  /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
+  ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   ///
   /// Swift-Hinweis: Startargumente der Form `-Schlüssel Wert` landen in der Argument-Domäne von
   /// `UserDefaults`; `bool(forKey:)` liest „YES“ als `true`.
@@ -21,6 +23,9 @@
       subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "DebugLaunch")
 
     static var demoData: Bool { UserDefaults.standard.bool(forKey: "FrontstageDemoData") }
+
+    /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
+    static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }
 
     /// Erster Werktag ab dem Kalendertag von jetzt (Sa/So → Montag).
     static var demoDay: CalendarDay {
