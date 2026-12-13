@@ -1298,6 +1298,59 @@ Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
 
 ---
 
+### UI-29 — Mac: Übersicht, Stundenbühne und Wochenraster statt der iPad-Form
+
+- category: navigation
+- Constrained by: UI-2, UI-8, UI-9, UI-11, UI-12, UI-19, UI-26, UI-28
+
+**Entscheidung (Andreas, 2026-12-13, an drei gerenderten Richtungen im HTML-Nachbau):** Der Mac erbt nicht länger die
+Gestaltung des iPads; UI-2 gilt am iPad weiter. Gewählt ist die Kombination „C als Startbildschirm, B für Vorbereiten,
+A für die laufende Stunde“ („passt so“). Die Einzelwerte sind Startpunkte, bestätigt an den Bildschirmfotos des
+Mac-Laufs.
+
+- **UI-29.1 Übersicht (Richtung C).** „Heute“ öffnet am Mac mit einem Kachelgitter (FR-4.1): links über zwei Zeilen
+  die Kachel „Jetzt“ (Klasse · Fach 40 pt halbfett, Thema, Restzeit als Ring in Gelb, darunter das Material als drei
+  große Ziele, das erste im Akzent); rechts „Heute“ (Zeiten in Tabellenziffern, die laufende Stunde mit gelbem Punkt),
+  „Arbeitszeit · diese Woche“ (Summe und Balken Mo–Fr, heute im Akzent), „Noch offen“ (Stunden ohne Material, ein Knopf
+  zu Vorbereiten) und „Bald“ (Tage bis zu den nächsten Ferien). Kacheln Radius 18, Abstand 12. Ohne laufende Stunde
+  zeigt „Jetzt“ die nächste mit „beginnt in …“ (UI-28.1), ohne Unterricht die Aussage des Tages (UI-13).
+- **UI-29.2 Stundenbühne (Richtung A).** Oben der Tag als Zeitstrahl in Glas: Stunden als Blöcke in ihrer Dauer, die
+  gewählte im Akzent, Freistunden schraffiert, die Uhrzeit als gelbe Linie mit Uhrzeit-Marke. Darunter die Bühne
+  (deckend, Radius 20): Kapsel „Jetzt · noch 23 Min.“ (UI-28.1), Thema 34 pt halbfett, Klasse · Fach · Stunde · Raum,
+  Fortschrittslinie, Material als Vorschaubilder in Reihenfolge (UI-28.6), das erste mit Rahmen im Akzent, darunter
+  Hinweis und „Danach“ als ruhige Flächen. Rechts eine Glasspalte (242 pt) mit Sitzplan und Leistungsnachweisen; die
+  Bedienung für den Zweitbildschirm aus dem Mockup bleibt weg, bis Q-68 beantwortet ist.
+- **UI-29.3 Wochenraster (Richtung B).** Vorbereiten zeigt am Mac Mo–Fr als Spalten und die Stunden als Zeilen (FR-3.6).
+  Karten weiß mit Haarlinie, Radius 12, links ein 4 pt breiter Streifen in der Farbe des Fachs; die Farbe wird aus dem
+  Fachnamen fest einer von sechs Tönen zugeordnet, nicht gespeichert. Ohne Material: gestrichelter Rand und „Material
+  fehlt“; unterrichtsfreie Zeiträume als schraffierte gelbe Fläche mit Namen; heute im Akzent, die laufende Stunde mit
+  gelbem Ring. Ziehen über eine Karte färbt sie in der Auswahlfarbe mit „Hier ablegen“. Fuß: „17 von 24 Stunden
+  vorbereitet“ mit Balken. Rechts das Materialregal in Glas (280 pt): Quelle als Pfad, Dateien mit Symbol, Name und wo
+  sie schon verwendet sind.
+- **UI-29.4 Menüleiste.** Während einer Unterrichtsstunde trägt die Uhr der Menüleiste (UI-19) eine gelbe Kapsel
+  „9c · 23 Min.“; ihr Menü nennt Stunde und „Danach“ (FR-4.3).
+- **UI-29.5 Hell und dunkel.** Alle drei Ansichten folgen dem Erscheinungsbild (UI-8, FR-16.2); das Mockup zeigte die
+  Übersicht dunkel, hell steht sie auf Elfenbein. Entschieden nach UI-8, von Andreas delegiert.
+- Die Seitenleiste und ihre Bereiche bleiben (UI-26.1, ⌘1 bis ⌘5); ⌘K-Suche ist Later (FR-3.7).
+
+**Kontext:** Rückmeldung von Andreas am 2026-12-13: „das UI für macOS ist wirklich Müll … ich will Design und
+Funktionalität“. Ist-Zustand: Der Mac zeigt die iPad-Form (Liste und Detail, UI-3) mit dem Mac-Feinschliff aus UI-26.
+Der Mac dient vor allem dem Vorbereiten (FR-3, Q-2), unterrichtet wird am iPad.
+
+**Verworfene Varianten:**
+- *Nur A (Stundenbühne als Hauptansicht):* Vorzug: stärkster Jetzt-Moment. Verworfen, weil am Mac vor allem
+  vorbereitet wird und der Bühne ohne Zweitbildschirm (Q-68) die Hälfte fehlt.
+- *Nur B (Wochenraster als Start):* Vorzug: das Werkzeug fürs Vorbereiten. Verworfen als Start, weil es keinen Blick
+  auf heute gibt.
+- *Nur C (Übersicht):* Vorzug: geringster Aufwand. Verworfen allein, weil Vorbereiten dann die iPad-Form behielte.
+- *Ist-Zustand mit mehr Feinschliff:* von Andreas abgelehnt.
+
+**Konsequenzen:** Drei neue Ansichten nur am Mac (`#if os(macOS)`), Tagesansicht und Vorbereiten am iPad bleiben
+unberührt; der Mac hat damit eine eigene Gestaltungslinie, die bei jeder Änderung an iPad-Ansichten mitgeprüft werden
+muss. Aufwand hoch. Ohne Mac im Haus ist die Sichtprüfung nur über die Bildschirmfotos des CI-Laufs möglich.
+
+**Revisit if:** Andreas sieht die Ansichten am Gerät, oder Q-68 wird beantwortet.
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1340,6 +1393,7 @@ Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
   App-Icon statt `AppIcon.appiconset` eintragen. (2) In der App SF Symbols eine Symbolvorlage exportieren, das
   Icon-Motiv (Stundenblöcke, vorderer Block hervorgehoben) einzeichnen, als Symbol Image Set in `Assets.xcassets`
   importieren und am Reiter „Heute“ (`AppSection`) einsetzen. Bis dahin: bisheriges Icon und Systemsymbol.
+- Q-68: siehe PRD – soll der Mac im Unterricht den Beamer bespielen? Bis dahin zeigt die Stundenbühne (UI-29.2) keine Bedienung für den Zweitbildschirm.
 
 ## Changes
 
@@ -1394,3 +1448,4 @@ Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
 - 2026-12-13: UI-28 changed — „frei“ im Sitzplan bleibt sekundär (Platzhalter statt Rang, kein Inhalt); Leertext im Stundendetail von Vorbereiten ist jetzt die Aussage „Ohne Material“ der Tagesansicht; Jahresplan zeigt Spalte „KW“ und die Wochenzeile kurz „Woche n · Thema“
 - 2026-12-13: UI-28 changed — UI-28.9 nicht gebaut: kein eigenes SF-Symbol als handgeschriebene Vorlage, weil ein fehlerhaftes Symbol-Set den Bau des Asset-Katalogs bricht und sich ohne Mac nicht prüfen lässt
 - 2026-12-13: Q-67 new — App-Icon in Ebenen (Icon Composer) und eigenes Symbol „Heute“ (SF Symbols) legt Andreas an
+- 2026-12-13: UI-29 new — eigene Mac-Oberfläche: Übersicht als Start, Stundenbühne, Wochenraster mit Materialregal, Stunde in der Menüleiste; gewählt von Andreas an drei gerenderten Richtungen

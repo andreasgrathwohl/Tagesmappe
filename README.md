@@ -20,7 +20,9 @@ Stand.
 ## Worum es geht
 
 - **Vorbereiten** am Mac oder iPad: Material den Unterrichtsstunden der Woche oder des nächsten Tages
-  zuordnen – mehrere Dateien je Stunde, Übernehmen für Parallelklassen, Weiterschieben bei Ausfall.
+  zuordnen – mehrere Dateien je Stunde, Übernehmen für Parallelklassen, Weiterschieben bei Ausfall. Am Mac als
+  Wochenraster, Material per Ziehen aus dem Materialregal; „Heute“ startet dort mit einer Übersicht und zeigt die
+  laufende Stunde als Stundenbühne und in der Menüleiste.
 - **Stundenplan** von Hand anlegen; A/B-Wochen, Ferien und Feiertage (je Bundesland übernehmen),
   Ausfall und Vertretungen.
 - **Im Unterricht**: Tagesansicht, ein Tipp öffnet das Material. Mit Microsoft 365 öffnen

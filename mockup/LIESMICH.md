@@ -15,6 +15,7 @@ der Code der App.
 | `smartboard.html` | Zweitbildschirm: Klassenbildschirm im Verlauf der Stunde, Timer, Arbeitsform, Dunkel | FR-6.2, FR-11, FR-11.1 bis FR-11.4 |
 | `tafel.html` | iPad: an die Tafel schreiben, Seiten, Hintergründe, letztes Tafelbild | FR-12, FR-12.1 bis FR-12.4 |
 | `anzeige.html` | iPad: PDF mit Stiftnotizen, daneben was die Klasse sieht | FR-6, FR-6.1, FR-6.2 |
+| `mac-richtungen.html` | Mac: drei Richtungen (Bühne, Woche als Leinwand, Cockpit); gewählt wurde die Kombination (UI-29) | FR-3.6, FR-4.1 bis FR-4.3 |
 
 ## Smartboard-Leiste (FR-11.5) — in allen iPad-Mockups gleich
 
