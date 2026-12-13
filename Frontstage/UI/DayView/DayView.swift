@@ -150,8 +150,17 @@ struct DayView: View {
   var body: some View {
     root
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
+    // In der Regieansicht entfällt sie, ihre Funktionen stehen dort in der Spalte (UI-30.3).
     #if os(iOS)
-      .safeAreaInset(edge: .bottom, spacing: 0) { SmartboardBar() }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if detailMode == .stage {
+          SmartboardBar()
+            .transition(.opacity)
+        }
+      }
+      // Wechsel zwischen Bühne und Regieansicht beim Verbinden und Trennen ohne Handgriff, mit der kurzen
+      // Überblendung aus UI-14 (UI-30.4).
+      .animation(.smooth(duration: 0.2), value: detailMode)
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: environment.store.revision) { model.reload() }
@@ -510,7 +519,11 @@ struct DayView: View {
       if let state = emptyState {
         emptyView(state)
       } else if usesStage {
-        stageContent
+        if detailMode == .controlRoom {
+          controlRoomContent
+        } else {
+          stageContent
+        }
       } else if let row = model.selectedRow {
         DayLessonDetail(
           row: row, day: model.day, openingIDs: model.openingLinkIDs,
@@ -536,6 +549,37 @@ struct DayView: View {
       horizontalSizeClass == .regular
     #else
       false
+    #endif
+  }
+
+  /// Bühne oder Regieansicht (UI-30.4): Regieansicht nur bei verbundenem Zweitbildschirm mit eigenem Bild – bei
+  /// reiner Spiegelung meldet `SecondScreenState.isConnected` `false` (FR-6.2) – und nicht bei schmaler Breite. Am Mac
+  /// gibt es keine Regieansicht.
+  private var detailMode: LessonDetailMode {
+    #if os(iOS)
+      LessonDetailMode.make(
+        isSecondScreenConnected: secondScreen.isConnected, isCompactWidth: horizontalSizeClass == .compact)
+    #else
+      .stage
+    #endif
+  }
+
+  /// Regieansicht der gewählten Stunde statt Zeitstrahl und Bühne (UI-30.3). Ohne gewählte Stunde die Aussage wie auf
+  /// der Bühne; die Liste der Stunden bleibt über den Knopf der Seitenleiste erreichbar. Wird der Bildschirm getrennt,
+  /// wechselt `detailMode` zurück zur Bühne; ein offener Betrachter hängt am Wurzelknoten und bleibt offen.
+  @ViewBuilder private var controlRoomContent: some View {
+    #if os(iOS)
+      if let row = model.selectedRow {
+        ControlRoomView(
+          row: row, day: model.day, next: model.nextRow(after: row.lesson.key), moment: moment(for: row.lesson.key),
+          openingIDs: model.openingLinkIDs, actions: rowActions, zoomNamespace: zoomNamespace,
+          onOpenShownMaterial: { linkID in viewerTarget = ViewerTarget(id: linkID) }
+        )
+        .id(row.id)
+        .transition(.opacity)
+      } else {
+        emptyView(.selectLesson)
+      }
     #endif
   }
 

@@ -12726,6 +12726,46 @@
           }
         }
       }
+    },
+    "controlRoom.classSees" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sieht die Klasse"
+          }
+        }
+      }
+    },
+    "controlRoom.remaining" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restzeit"
+          }
+        }
+      }
+    },
+    "controlRoom.next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach"
+          }
+        }
+      }
+    },
+    "controlRoom.tapToWrite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen, um mit dem Stift zu schreiben"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
