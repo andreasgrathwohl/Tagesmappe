@@ -35,9 +35,6 @@
     /// Blatt „Sitzplan“ (FR-22.5); der Aufrufer hält den Zustand, wie in `DayLessonDetail`.
     @State private var showsSeatingPlan = false
 
-    /// Feste virtuelle Breite, in der das Live-Bild gezeichnet wird (wie die Vorschau der Smartboard-Leiste): Schrift
-    /// und Abstände erscheinen im selben Verhältnis wie auf dem echten Bildschirm.
-    private static let virtualWidth: CGFloat = 960
     /// Eckenradius der dunklen Fläche links (UI-30.3).
     private static let mirrorRadius: CGFloat = 28
     /// Eckenradius des Live-Bilds in der dunklen Fläche.
@@ -144,21 +141,16 @@
     }
 
     /// Swift-Hinweis: `aspectRatio(_:contentMode: .fit)` an einer leeren Fläche ergibt den größten Rahmen im Bildformat,
-    /// der in den angebotenen Platz passt. Der `GeometryReader` im `overlay` liest dessen Breite; das Bild wird in der
-    /// festen virtuellen Breite gezeichnet und mit `scaleEffect` von oben links auf diese Breite verkleinert.
-    /// `scaleEffect` ändert nur die Darstellung, nicht den Platzbedarf – den legt der äußere Rahmen fest.
+    /// der in den angebotenen Platz passt. Darin liegt die Vorschau (`SecondScreenPreview`); weil der Rahmen genau das
+    /// Bildformat hat, füllt sie ihn ohne Rand.
     private var liveImageContent: some View {
       let ratio = CGFloat(secondScreen.screenAspectRatio)
       let shape = RoundedRectangle(cornerRadius: Self.liveRadius, style: .continuous)
       return Color.black
         .aspectRatio(ratio, contentMode: .fit)
         .overlay {
-          GeometryReader { proxy in
-            SecondScreenRootView(state: secondScreen)
-              .environment(\.colorScheme, outerScheme)
-              .frame(width: Self.virtualWidth, height: Self.virtualWidth / ratio)
-              .scaleEffect(proxy.size.width / Self.virtualWidth, anchor: .topLeading)
-          }
+          SecondScreenPreview(state: secondScreen)
+            .environment(\.colorScheme, outerScheme)
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(.white.opacity(0.12)))

@@ -30,9 +30,6 @@
     private static let previewInnerRadius: CGFloat = 12
     /// Kantenlänge eines Knopfs ohne Wort; zugleich Mindestbreite und -höhe mit Wort (≥ 44 pt, HIG).
     private static let buttonSize: CGFloat = 58
-    /// Feste virtuelle Breite, in der der Klassenbildschirm gezeichnet wird; so erscheinen Schriftgrößen im
-    /// selben Verhältnis wie auf dem echten Bildschirm.
-    private static let virtualWidth: CGFloat = 960
 
     var body: some View {
       // Swift-Hinweis: `GlassEffectContainer` fasst die Glasformen darin zu einer gemeinsam gerenderten Ebene
@@ -107,14 +104,11 @@
 
     // MARK: Vorschaubild
 
-    /// Dieselbe Ansicht wie auf dem Bildschirm (kein Bildschirmfoto), verkleinert; auch ohne Bildschirm sichtbar.
-    /// Die feste Fläche 104 × 58 zeigt das ganze Bild (aspect-fit, FR-11.5); weicht das Format des Bildschirms von 16:9 ab, bleibt
+    /// Dieselbe Ansicht wie auf dem Bildschirm (kein Bildschirmfoto), verkleinert (`SecondScreenPreview`); auch ohne
+    /// Bildschirm sichtbar. Die feste Fläche 104 × 58 zeigt das ganze Bild (aspect-fit, FR-11.5); weicht das Format des Bildschirms von 16:9 ab, bleibt
     /// links und rechts bzw. oben und unten ein Rand im Hintergrund – die Lehrkraft sieht, was die Klasse sieht.
     private var preview: some View {
-      let ratio = state.screenAspectRatio
-      let virtualHeight = Self.virtualWidth / ratio
       let size = Self.previewSize
-      let scale = min(size.width / Self.virtualWidth, size.height / virtualHeight)
       // Swift-Hinweis: `UnevenRoundedRectangle` erlaubt je Ecke einen eigenen Radius – links konzentrisch zur Kapsel,
       // rechts kleiner zu den Knöpfen hin.
       let shape = UnevenRoundedRectangle(
@@ -123,13 +117,8 @@
         bottomTrailingRadius: Self.previewInnerRadius,
         topTrailingRadius: Self.previewInnerRadius,
         style: .continuous)
-      return SecondScreenRootView(state: state)
-        .frame(width: Self.virtualWidth, height: virtualHeight)
-        // Swift-Hinweis: `scaleEffect` verkleinert nur die Darstellung, nicht den Platzbedarf im Layout; erst der
-        // äußere `frame` legt die tatsächliche Größe fest und mittelt die verkleinerte Fläche darin.
-        .scaleEffect(scale)
+      return SecondScreenPreview(state: state)
         .frame(width: size.width, height: size.height)
-        .background(Color(uiColor: .secondarySystemBackground))
         .clipShape(shape)
         .overlay(shape.stroke(.separator, lineWidth: 1))
         .overlay(alignment: .topTrailing) { connectionDot }
@@ -295,52 +284,6 @@
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-      }
-    }
-  }
-
-  extension SecondScreenContent {
-    /// Beschriftung im Menü und Name für VoiceOver.
-    var titleKey: LocalizedStringKey {
-      switch self {
-      case .classScreen: "secondScreen.mode.classScreen"
-      case .material: "secondScreen.mode.material"
-      case .board: "secondScreen.mode.board"
-      case .seatingPlan: "secondScreen.mode.seatingPlan"
-      case .dark: "secondScreen.mode.dark"
-      }
-    }
-
-    /// Dieselbe Beschriftung als `LocalizedStringResource`, um daraus einen `String` zu bilden.
-    var titleResource: LocalizedStringResource {
-      switch self {
-      case .classScreen: "secondScreen.mode.classScreen"
-      case .material: "secondScreen.mode.material"
-      case .board: "secondScreen.mode.board"
-      case .seatingPlan: "secondScreen.mode.seatingPlan"
-      case .dark: "secondScreen.mode.dark"
-      }
-    }
-
-    /// Kurzes Wort unter dem Symbol in der runden Leiste (UI-30.2).
-    var shortTitleKey: LocalizedStringKey {
-      switch self {
-      case .classScreen: "secondScreen.short.classScreen"
-      case .material: "secondScreen.short.material"
-      case .board: "secondScreen.short.board"
-      case .seatingPlan: "secondScreen.short.seatingPlan"
-      case .dark: "secondScreen.short.dark"
-      }
-    }
-
-    /// SF Symbol des Knopfs in der runden Leiste.
-    var symbolName: String {
-      switch self {
-      case .classScreen: "person.3"
-      case .material: "rectangle.on.rectangle"
-      case .board: "pencil.tip"
-      case .seatingPlan: "rectangle.grid.3x2"
-      case .dark: "moon.fill"
       }
     }
   }
