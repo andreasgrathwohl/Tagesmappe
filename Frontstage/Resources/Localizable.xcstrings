@@ -12476,6 +12476,26 @@
           }
         }
       }
+    },
+    "overview.now.cancelled" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute fällt der Unterricht aus"
+          }
+        }
+      }
+    },
+    "stage.noLesson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Stunde gewählt"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

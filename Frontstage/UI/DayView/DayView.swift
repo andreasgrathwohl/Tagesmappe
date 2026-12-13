@@ -140,6 +140,8 @@ struct DayView: View {
   #if os(macOS)
     /// Die Stundenbühne steht über der Übersicht (UI-29.2).
     @State private var showsStage = false
+    /// Der Debug-Start (`-FrontstageOpenStage`) öffnet die Bühne nur beim ersten Erscheinen.
+    @State private var didOpenDebugStage = false
   #endif
 
   var body: some View {
@@ -267,7 +269,7 @@ struct DayView: View {
     ToolbarItemGroup(placement: pagingPlacement) {
       Button("dayView.previous", systemImage: "chevron.left") { page(.leading) { model.showPreviousDay() } }
         .help("dayView.previous")
-      Button("dayView.today") { showToday() }
+      Button("dayView.today") { showTodayFromMenu() }
       Button("dayView.next", systemImage: "chevron.right") { page(.trailing) { model.showNextDay() } }
         .help("dayView.next")
     }
@@ -606,7 +608,8 @@ struct DayView: View {
         overview.reload()
         #if DEBUG
           // Bildschirmfotos (`-FrontstageOpenStage YES`): gleich die Bühne der laufenden, sonst der ersten Stunde.
-          if DebugLaunch.openStage, let key = overview.focus?.row.lesson.key ?? Self.firstLessonKey(overview.rows) {
+          if DebugLaunch.openStage, !didOpenDebugStage, let key = overview.focus?.row.lesson.key ?? Self.firstLessonKey(overview.rows) {
+            didOpenDebugStage = true
             openStage(key)
           }
         #endif
@@ -643,7 +646,12 @@ struct DayView: View {
           .id(row.id)
           .transition(.opacity)
         } else {
-          emptyView(emptyState ?? .selectLesson)
+          if let emptyState {
+            emptyView(emptyState)
+          } else {
+            // Am Mac gibt es keine Liste, auf die „selectLesson“ verweisen könnte.
+            ContentUnavailableView("stage.noLesson", systemImage: "hand.tap")
+          }
         }
       }
       // Überblendung beim Stundenwechsel, kurz; sie bleibt auch bei „Bewegung reduzieren“ (UI-14).

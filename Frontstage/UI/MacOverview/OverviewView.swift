@@ -178,7 +178,9 @@ extension EnvironmentValues {
     /// Ohne Fokus: an Tagen mit Stunden „vorbei“ bzw. „ohne Uhrzeit“, sonst die Aussage des Tages (UI-13).
     @ViewBuilder private var noFocus: some View {
       if case .rows = model.content {
-        if hasTimes {
+        if allCancelled {
+          ContentUnavailableView("overview.now.cancelled", systemImage: "calendar.badge.minus")
+        } else if hasTimes {
           ContentUnavailableView("overview.now.done", systemImage: "checkmark.circle")
         } else {
           ContentUnavailableView("overview.now.noTimes", systemImage: "clock")
@@ -186,6 +188,15 @@ extension EnvironmentValues {
       } else {
         statement
       }
+    }
+
+    /// Ob der Tag Stunden hat und alle ausgefallen sind.
+    private var allCancelled: Bool {
+      let lessons = model.rows.compactMap { row -> LessonRow? in
+        if case .lesson(let lessonRow) = row { return lessonRow }
+        return nil
+      }
+      return !lessons.isEmpty && lessons.allSatisfy { $0.lesson.isCancelled }
     }
 
     /// Ob wenigstens eine stattfindende Stunde des Tages eine Glockenzeit hat.
