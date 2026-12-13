@@ -45,4 +45,27 @@ public enum ExternalDisplayChoice {
     let candidates = displays.filter { $0.id != controlID && !$0.isMirrored }
     return candidates.first { !$0.isBuiltin } ?? candidates.first
   }
+
+  /// Wie `pick`, unterscheidet aber zusätzlich Spiegelung von „nichts angeschlossen“.
+  ///
+  /// Ohne Treffer ist der Status `.mirroring`, wenn irgendein Eintrag gespiegelt ist,
+  /// sonst `.none`. Ein eigener, nicht gespiegelter Bildschirm schlägt die Spiegelung.
+  public static func status(
+    of displays: [DisplayCandidate], controlDisplayID: UInt32?
+  ) -> ExternalDisplayStatus {
+    if let external = pick(from: displays, controlDisplayID: controlDisplayID) {
+      return .external(external)
+    }
+    return displays.contains { $0.isMirrored } ? .mirroring : .none
+  }
+}
+
+/// Zustand der externen Anzeige am Mac.
+public enum ExternalDisplayStatus: Equatable, Sendable {
+  /// Ein eigener Bildschirm steht für die Bühne bereit.
+  case external(DisplayCandidate)
+  /// Der Bildschirm ist nur gespiegelt, die Bühne hat keinen eigenen.
+  case mirroring
+  /// Kein weiterer Bildschirm.
+  case none
 }

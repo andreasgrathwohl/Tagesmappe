@@ -60,4 +60,32 @@ struct ExternalDisplayChoiceTests {
     #expect(display(1).aspectRatio == 16.0 / 9.0)
     #expect(display(1, height: 0).aspectRatio == nil)
   }
+
+  @Test("status: gewählter externer")
+  func statusExternal() {
+    let status = ExternalDisplayChoice.status(
+      of: [display(1, builtin: true), display(2)], controlDisplayID: 1)
+    #expect(status == .external(display(2)))
+  }
+
+  @Test("status: nur der gespiegelte Bedienbildschirm ist Spiegelung")
+  func statusMirroring() {
+    let status = ExternalDisplayChoice.status(
+      of: [display(1, builtin: true, mirrored: true)], controlDisplayID: 1)
+    #expect(status == .mirroring)
+  }
+
+  @Test("status: der eigene Bildschirm schlägt die Spiegelung")
+  func statusExternalBeatsMirroring() {
+    let status = ExternalDisplayChoice.status(
+      of: [display(1, builtin: true, mirrored: true), display(2)], controlDisplayID: 1)
+    #expect(status == .external(display(2)))
+  }
+
+  @Test("status: nur ein nicht gespiegelter Bildschirm ist none")
+  func statusNone() {
+    let status = ExternalDisplayChoice.status(
+      of: [display(1, builtin: true)], controlDisplayID: 1)
+    #expect(status == .none)
+  }
 }
