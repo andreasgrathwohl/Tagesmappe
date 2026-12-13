@@ -34,6 +34,9 @@ Wochenraster).
   fallen Mathe und Englisch auf denselben Ton; über die Position sind bis zu sechs Fächer einer Lehrkraft immer
   verschieden. Kosten: Kommt ein neues Fach dazu, können sich Farben verschieben. `index(for:)` (FNV-1a) bleibt
   Rückfall für ein Fach außerhalb der Liste.
+- **Überschneidende Stunden im Zeitstrahl als Spuren** (Ausfall + Vertretung bleiben beide anklickbar; Entscheidung
+  des Koordinators, 2026-12-13): `DayTimeline.Block` trägt `lane`/`laneCount`, die Ansicht teilt die Blockhöhe.
+  Grund: `DayViewModel` legt je Stunde mehrere `.lesson`-Zeilen an; übereinander gezeichnet wäre nur eine anklickbar.
 - **⌘K-Suche nicht in diesem Plan** (FR-3.7 ist Later).
 - **Kein neuer `AppSection`-Fall:** „Heute“ (`.dayView`) zeigt am Mac die Übersicht; so bleiben ⌘1–⌘5
   (`NavigationCommands.swift`) und `AppSection.initial` unverändert.
@@ -84,7 +87,7 @@ Wochenraster).
 
 **Interfaces:**
 - Produces:
-  - `public struct DayTimeline: Equatable, Sendable { public struct Block: Equatable, Sendable { public let index: Int; public let start: Double; public let end: Double }; public let blocks: [Block]; public let nowFraction: Double? }`
+  - `public struct DayTimeline: Equatable, Sendable { public struct Block: Equatable, Sendable { public let index: Int; public let start: Double; public let end: Double; public let lane: Int; public let laneCount: Int }; public let blocks: [Block]; public let nowFraction: Double? }` — Blöcke, deren Spannen sich überschneiden (auch über eine Kette), bilden eine Gruppe: `lane` 0…n-1 in Eingabereihenfolge, `laneCount` = n; sonst `lane 0`, `laneCount 1`. Aneinanderstoßende Blöcke überschneiden sich nicht.
   - `public static func DayTimeline.make(slots: [ClosedRange<TimeOfDay>?], now: TimeOfDay?) -> DayTimeline` — `start`/`end` als Anteil 0…1 der Spanne erste Anfangszeit … letzte Endzeit; `index` = Position in `slots`.
   - `public enum SubjectTint { public static let count = 6; public static func index(for subject: String) -> Int; public static func index(for subject: String, among subjects: [String]) -> Int }` — beide normalisieren getrimmt, klein, NFC (`precomposedStringWithCanonicalMapping`). `index(for:among:)`: Position unter den eindeutigen, alphabetisch sortierten `subjects` % 6; fehlt `subject` darin, gilt `index(for:)` (FNV-1a 32 Bit % 6).
   - `public enum NonTeachingOutlook { public static func next(in periods: [NonTeachingPeriod], after today: CalendarDay) -> (period: NonTeachingPeriod, days: Int)? }`
@@ -97,6 +100,7 @@ Wochenraster).
   - `subjectTintIsStableAndInRange`: `index(for: "Mathe") == index(for: " mathe ")`, alle Werte in `0..<6`, „Mathe“ ≠ „Deutsch“ für die gewählte Hashfunktion (FNV-1a 32 Bit über klein geschriebenen, getrimmten UTF-8-Text, dann `% 6`; „Mathe“ und „Englisch“ kollidieren dort, daher `index(for:among:)`).
   - `tintAmongSubjectsIsDistinct`: Mathe, Englisch, Deutsch, Physik → vier verschiedene Werte.
   - `tintAmongSubjectsIgnoresCaseAndSpace`, `tintUnknownSubjectFallsBack` (Fach außerhalb der Liste = `index(for:)`), `tintNormalizesUnicode` (zerlegtes „ä“ = zusammengesetztes).
+  - `timelineOverlappingSlotsShareLanes` (zwei Slots 9:50–10:35 → Spuren 0 und 1, `laneCount` 2), `timelineSeparateSlotsSingleLane`.
   - `timelineUnsortedSlotsKeepIndex`, `timelineNowAtEndIsOne` (`now` 9:20 → `nowFraction == 1`), `outlookLastHolidayDayIsZero` (heute = letzter Ferientag → `days == 0`).
   - `outlookFindsNextPeriod`: Perioden 22.12.–6.1. und 10.2.–14.2., heute 15.12. → erste, `days == 7`.
   - `outlookTodayInsidePeriodIsZero`: heute 23.12. → erste, `days == 0`.

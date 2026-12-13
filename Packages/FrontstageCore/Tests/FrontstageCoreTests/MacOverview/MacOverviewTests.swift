@@ -20,6 +20,25 @@ struct MacOverviewTests {
     #expect(timeline.nowFraction.map { abs($0 - 45.0 / 95.0) < 1e-9 } == true)
   }
 
+  @Test("Überschneidende Stunden teilen sich die Höhe als Spuren (Ausfall + Vertretung)")
+  func timelineOverlappingSlotsShareLanes() {
+    let timeline = DayTimeline.make(
+      slots: [t(8, 0)...t(8, 45), t(9, 50)...t(10, 35), t(9, 50)...t(10, 35), t(10, 45)...t(11, 30)], now: nil)
+    #expect(timeline.blocks.map(\.index) == [0, 1, 2, 3])
+    #expect(timeline.blocks.map(\.lane) == [0, 0, 1, 0])
+    #expect(timeline.blocks.map(\.laneCount) == [1, 2, 2, 1])
+  }
+
+  @Test("Getrennte und aneinanderstoßende Stunden bleiben je eine Spur")
+  func timelineSeparateSlotsSingleLane() {
+    let timeline = DayTimeline.make(
+      slots: [t(8, 0)...t(8, 45), t(8, 45)...t(9, 30), t(9, 35)...t(10, 20)], now: nil)
+    #expect(timeline.blocks.map(\.lane) == [0, 0, 0])
+    #expect(timeline.blocks.map(\.laneCount) == [1, 1, 1])
+    let untimed = DayTimeline.make(slots: [nil, nil], now: nil)
+    #expect(untimed.blocks.map(\.laneCount) == [1, 1])
+  }
+
   @Test("Ohne Glockenzeiten: gleich breite Blöcke, keine Jetzt-Linie")
   func timelineWithoutTimesUsesEqualBlocks() {
     let timeline = DayTimeline.make(slots: [nil, nil, nil], now: t(8, 0))

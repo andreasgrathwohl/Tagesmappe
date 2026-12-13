@@ -8,13 +8,13 @@
   /// Die Ansicht rechnet nichts selbst: Lage und Breite der Blöcke und der Jetzt-Linie kommen aus `DayTimeline`
   /// (Kern-Paket, getestet). Hat keine Stunde eine Glockenzeit, sind alle Blöcke gleich breit und die Linie fehlt;
   /// hat nur ein Teil der Stunden eine Zeit, fehlen die übrigen im Strahl (sie stehen weiter in der Liste).
+  /// Überschneiden sich Stunden (Ausfall und Vertretung in derselben Stunde), teilen sie sich die Höhe als Spuren
+  /// (`Block.lane`, `Block.laneCount`); jede bleibt anklickbar.
   struct DayTimelineView: View {
     let rows: [DayRow]
     let selected: LessonKey?
     let now: TimeOfDay?
     let onSelect: (LessonKey) -> Void
-
-    @Environment(\.themeStyle) private var style
 
     /// Eckenradius des Glases, wie die Bühne darunter (UI-29.2).
     private static let glassRadius: CGFloat = 20
@@ -26,10 +26,12 @@
     private static let blockHeight: CGFloat = 44
     /// Platz über den Blöcken für die Uhrzeit-Marke.
     private static let markerHeight: CGFloat = 20
-    /// Lücke zwischen zwei aneinanderstoßenden Blöcken.
+    /// Lücke zwischen zwei aneinanderstoßenden Blöcken (und zwischen Spuren); am Rand des Strahls keine.
     private static let gap: CGFloat = 3
-    /// Halbe angenommene Breite der Uhrzeit-Marke; hält sie am Rand ganz im Glas.
-    private static let markerHalfWidth: CGFloat = 24
+
+    @Environment(\.themeStyle) private var style
+    /// Gemessene Breite der Uhrzeit-Marke; hält sie am Rand ganz im Glas, auch bei „10:10 AM“ und großer Schrift.
+    @State private var markerWidth: CGFloat = 0
 
     init(rows: [DayRow], selected: LessonKey?, now: TimeOfDay?, onSelect: @escaping (LessonKey) -> Void) {
       self.rows = rows
@@ -48,10 +50,10 @@
         ZStack(alignment: .topLeading) {
           ForEach(timeline.blocks, id: \.index) { block in
             if rows.indices.contains(block.index) {
-              blockView(rows[block.index])
-                .frame(
-                  width: max(width * (block.end - block.start) - Self.gap, 0), height: Self.blockHeight)
-                .offset(x: width * block.start, y: Self.markerHeight)
+              let frame = Self.frame(of: block, width: width)
+              blockView(rows[block.index], compact: block.laneCount > 1)
+                .frame(width: frame.width, height: frame.height)
+                .offset(x: frame.minX, y: frame.minY)
             }
           }
           if let fraction = timeline.nowFraction, let now {
@@ -70,16 +72,30 @@
 
     // MARK: Blöcke
 
-    @ViewBuilder private func blockView(_ row: DayRow) -> some View {
+    /// Rechteck eines Blocks in Punkten. Die Lücke wird je zur Hälfte von beiden Nachbarn abgezogen, am Rand des
+    /// Strahls (Anteil 0 bzw. 1) nicht – so enden erster und letzter Block bündig. Spuren teilen die Blockhöhe.
+    private static func frame(of block: DayTimeline.Block, width: CGFloat) -> CGRect {
+      let leading: CGFloat = block.start > 0 ? gap / 2 : 0
+      let trailing: CGFloat = block.end < 1 ? gap / 2 : 0
+      let x = width * block.start + leading
+      let w = max(width * (block.end - block.start) - leading - trailing, 0)
+      let lanes = CGFloat(max(block.laneCount, 1))
+      let laneHeight = max((blockHeight - gap * (lanes - 1)) / lanes, 0)
+      let y = markerHeight + CGFloat(block.lane) * (laneHeight + gap)
+      return CGRect(x: x, y: y, width: w, height: laneHeight)
+    }
+
+    /// `compact`: Block teilt sich die Höhe mit anderen Spuren; dann nur eine Textzeile.
+    @ViewBuilder private func blockView(_ row: DayRow, compact: Bool) -> some View {
       switch row {
       case .lesson(let lessonRow):
-        lessonBlock(lessonRow)
+        lessonBlock(lessonRow, compact: compact)
       case .noLesson(let period, let time):
         freeBlock(period: period, time: time)
       }
     }
 
-    private func lessonBlock(_ row: LessonRow) -> some View {
+    private func lessonBlock(_ row: LessonRow, compact: Bool) -> some View {
       let lesson = row.lesson
       let isSelected = lesson.key == selected
       let isCancelled = lesson.isCancelled
@@ -88,10 +104,15 @@
         onSelect(lesson.key)
       } label: {
         VStack(alignment: .leading, spacing: 0) {
-          Text(verbatim: lesson.key.schoolClass.normalized)
-            .scaledFont(.listMeta, weight: .semibold)
-          Text(verbatim: lesson.key.subject.display)
-            .scaledFont(.listMeta)
+          if compact {
+            Text(verbatim: "\(lesson.key.schoolClass.normalized) · \(lesson.key.subject.display)")
+              .scaledFont(.listMeta, weight: .semibold)
+          } else {
+            Text(verbatim: lesson.key.schoolClass.normalized)
+              .scaledFont(.listMeta, weight: .semibold)
+            Text(verbatim: lesson.key.subject.display)
+              .scaledFont(.listMeta)
+          }
         }
         .strikethrough(isCancelled)
         .lineLimit(1)
@@ -130,8 +151,9 @@
 
     /// Gelbe Linie über die Blockhöhe mit der Uhrzeit als Kapsel darüber (UI-29.2; Gelb nur für „jetzt“).
     private func nowLine(at x: CGFloat, width: CGFloat, now: TimeOfDay) -> some View {
-      // Die Marke bleibt ganz im Glas, auch wenn die Linie am Rand steht.
-      let markerX = min(max(x, Self.markerHalfWidth), max(width - Self.markerHalfWidth, Self.markerHalfWidth))
+      // Die Marke bleibt ganz im Glas, auch wenn die Linie am Rand steht: eingeklemmt um ihre halbe gemessene Breite.
+      let half = markerWidth / 2
+      let markerX = min(max(x, half), max(width - half, half))
       let timeText = LessonTimeFormat.time(now, on: day)
       return ZStack(alignment: .topLeading) {
         Rectangle()
@@ -146,6 +168,13 @@
           .padding(.horizontal, 6)
           .padding(.vertical, 1)
           .background(Capsule().fill(SignalCapsule.fill))
+          // Swift-Hinweis: `onGeometryChange` meldet die Breite der Marke, sobald sie sich ändert (andere Uhrzeit,
+          // Schriftgröße); gemessen wird vor `.position`, das die Ansicht sonst auf die volle Fläche aufzieht.
+          .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+          } action: { newWidth in
+            markerWidth = newWidth
+          }
           .position(x: markerX, y: Self.markerHeight / 2 - 1)
       }
       // Die Linie fängt keine Klicks ab; die Blöcke darunter bleiben bedienbar.
