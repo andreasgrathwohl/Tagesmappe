@@ -113,8 +113,16 @@ def test_gif_is_415(client):
     assert post_feedback(client, images=[buffer.getvalue()]).status_code == 415
 
 
-def test_unknown_topic_or_extra_field_is_422(client):
-    assert post_feedback(client, feedback_json(topic="gibtEsNicht")).status_code == 422
+def test_newer_app_topics_are_accepted(client):
+    # Die App ist dem Dienst voraus: Themen, die er noch nicht kennt, dürfen keine Rückmeldung kosten
+    # (Rückmeldung zu 0.1.1: Sitzplan, Notenschlüssel und Arbeitszeit wurden mit 422 abgelehnt).
+    for topic in ("seatingPlan", "gradingKey", "workTime", "kuenftigesThema"):
+        assert post_feedback(client, feedback_json(topic=topic)).status_code == 201
+
+
+def test_malformed_topic_or_extra_field_is_422(client):
+    assert post_feedback(client, feedback_json(topic="kein Thema!")).status_code == 422
+    assert post_feedback(client, feedback_json(topic="x" * 41)).status_code == 422
     assert post_feedback(client, feedback_json(extra="x")).status_code == 422
     assert post_feedback(client, raw_json="kein json").status_code == 422
 

@@ -185,7 +185,7 @@ def test_feedback_in_rejects_unknown_fields():
     with pytest.raises(ValidationError):
         make(extra="x")
     with pytest.raises(ValidationError):
-        make(topic="unbekannt")
+        make(topic="kein Thema")
     with pytest.raises(ValidationError):
         make(text="")
     with pytest.raises(ValidationError):

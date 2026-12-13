@@ -39,30 +39,11 @@ class DeviceInfoIn(BaseModel):
     languageCode: Annotated[str, Field(max_length=8)]  # noqa: N815
 
 
-# Die 21 Rohwerte von HelpTopic (Teilplan 11, Task 1)
-HelpTopic = Literal[
-    "gettingStarted",
-    "dayView",
-    "openingMaterial",
-    "penNotes",
-    "secondScreen",
-    "classScreen",
-    "board",
-    "preparation",
-    "coursePlan",
-    "timetable",
-    "bellSchedule",
-    "nonTeachingDays",
-    "schoolYears",
-    "schulmanager",
-    "storage",
-    "dataLocation",
-    "pairing",
-    "appearance",
-    "purchase",
-    "privacy",
-    "feedback",
-]
+# Rohwert von HelpTopic der App. Bewusst keine feste Liste: Die App bekommt neue Themen schneller als
+# der Dienst ein Update, und eine abgelehnte Rückmeldung ginge verloren (0.1.1: Sitzplan, Notenschlüssel
+# und Arbeitszeit wurden mit 422 abgelehnt).
+# Geprüft wird nur die Form eines Swift-Bezeichners in Kleinbuchstaben-Kamelschreibweise.
+HelpTopic = Annotated[str, Field(pattern=r"^[a-z][A-Za-z]{0,39}$")]
 
 
 class FeedbackIn(BaseModel):
