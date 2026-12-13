@@ -12646,6 +12646,36 @@
           }
         }
       }
+    },
+    "shelf.usage %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
+          }
+        }
+      }
+    },
+    "shelf.usage.more %@ %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@ +%lld"
+          }
+        }
+      }
+    },
+    "shelf.setupHint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner in Einrichten freigeben"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

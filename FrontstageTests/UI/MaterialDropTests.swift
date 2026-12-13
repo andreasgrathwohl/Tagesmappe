@@ -64,3 +64,49 @@ import Testing
     #expect(MaterialShelfNotice(.loading) == nil)
   }
 }
+
+/// „Wo ist die Datei schon verwendet?“ und Pfadzeile des Regals (UI-29.3).
+@Suite struct MaterialUsageTests {
+  private func link(_ day: CalendarDay, _ cls: String, _ subject: String, _ file: String)
+    -> (key: LessonKey, reference: MaterialReference)
+  {
+    (key: Fixtures.key(day, cls, subject), reference: Fixtures.reference(file, .pdf))
+  }
+
+  @Test("Zuordnung je Ort, nach Datum sortiert, dieselbe Stunde nur einmal")
+  func groupsByLocation() {
+    let usage = MaterialUsage.make(links: [
+      link(.wed18, "9c", "Englisch", "Blatt.pdf"),
+      link(.tue17, "8b", "Mathe", "Blatt.pdf"),
+      link(.tue17, "8b", "Mathe", "BLATT.pdf"),  // gleicher Ort, andere Schreibweise
+      link(.tue17, "8b", "Mathe", "Anderes.pdf"),
+    ])
+    let sheet = Fixtures.reference("Blatt.pdf", .pdf).locationKey
+    #expect(usage[sheet] == [Fixtures.key(.tue17, "8b", "Mathe"), Fixtures.key(.wed18, "9c", "Englisch")])
+    #expect(usage.count == 2)
+    #expect(usage[Fixtures.reference("Unbenutzt.pdf", .pdf).locationKey] == nil)
+  }
+
+  @Test("Anzeige: höchstens zwei Namen, Rest als Zahl; gleiche Klasse und Fach zählen einmal")
+  func summaryLimitsNames() {
+    let keys = [
+      Fixtures.key(.tue17, "8b", "Mathe"), Fixtures.key(.wed18, "8b", "Mathe"),
+      Fixtures.key(.wed18, "9c", "Englisch"), Fixtures.key(.thu19, "10a", "Physik"),
+    ]
+    #expect(MaterialUsage.summary(keys) == .init(names: ["8b Mathe", "9c Englisch"], more: 1))
+    #expect(MaterialUsage.summary(Array(keys.prefix(2))) == .init(names: ["8b Mathe"], more: 0))
+    #expect(MaterialUsage.summary([]) == nil)
+  }
+
+  @Test("Fach aus dem Speichertext ist klein geschrieben, die Anzeige nicht")
+  func summaryCapitalizesSubject() throws {
+    let key = try #require(LessonKey(storageText: Fixtures.key(.tue17, "8b", "Englisch").storageText))
+    #expect(MaterialUsage.summary([key])?.names == ["8b Englisch"])
+  }
+
+  @Test("Pfadzeile: Freigabe oder OneDrive mit Unterordnern")
+  func pathText() {
+    #expect(MaterialShelfPath.text(root: "Unterricht", folders: []) == "Unterricht")
+    #expect(MaterialShelfPath.text(root: "OneDrive", folders: ["Mathe", "Q1"]) == "OneDrive › Mathe › Q1")
+  }
+}

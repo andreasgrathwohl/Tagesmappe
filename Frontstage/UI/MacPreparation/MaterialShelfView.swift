@@ -1,4 +1,5 @@
 import FrontstageCore
+import SwiftUI
 
 /// Ruhige Hinweiszeile des OneDrive-Teils im Materialregal statt einer Fehlermeldung (UI-29.3, Review Focus 5):
 /// abgemeldet oder offline. Der Ordnerteil des Regals arbeitet davon unberührt weiter. Plattformneutral, damit der
@@ -18,8 +19,6 @@ enum MaterialShelfNotice: Equatable {
 }
 
 #if os(macOS)
-  import SwiftUI
-
   /// Materialregal rechts neben dem Wochenraster (UI-29.3, FR-4.3): Glas, 280 pt breit. Oben die Quelle als Menü
   /// (jede Ordnerfreigabe, „OneDrive“ nur bei Anmeldung bei Microsoft), darunter die Dateien mit Symbol und Name.
   /// Jede Datei lässt sich auf eine Karte ziehen (`MaterialDrop`); unten der Tipp für Dateien aus dem Finder.
@@ -29,6 +28,8 @@ enum MaterialShelfNotice: Equatable {
   struct MaterialShelfView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.themeStyle) private var style
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.showSetup) private var showSetup
     /// Swift-Hinweis: Ein optionaler `@Environment(Typ.self)` liefert `nil` statt abzustürzen, wenn kein Objekt
     /// eingesetzt ist (etwa in einer Vorschau); so auch in `MaterialTile`.
     @Environment(StorageService.self) private var storageService: StorageService?
@@ -40,6 +41,22 @@ enum MaterialShelfNotice: Equatable {
     @State private var oneDrive: OneDrivePickerModel?
     /// Geöffnete OneDrive-Unterordner, von der Wurzel aus.
     @State private var oneDriveStack: [OneDriveFolder] = []
+    /// Verwendung je Ort (`locationKey`) in den Stunden um die angezeigte Woche (UI-29.3).
+    @State private var usage: [String: [LessonKey]] = [:]
+    /// Zählt Rückkehr in die App; Teil der Aufgaben-Kennung, damit der Ordner neu gelesen wird.
+    @State private var activations = 0
+
+    /// Montag der angezeigten Woche; die Verwendung gilt für diese Woche ± `usageWeeks` Wochen.
+    let weekStart: CalendarDay
+    private static let usageWeeks = 4
+
+    /// Auslöser des Neu-Lesens (Swift-Hinweis: `task(id:)` startet bei jeder Änderung des Werts neu).
+    private struct Refresh: Hashable {
+      let source: Source?
+      let weekStart: CalendarDay
+      let revision: Int
+      let activations: Int
+    }
 
     /// Breite des Regals (UI-29.3).
     static let width: CGFloat = 280
@@ -53,7 +70,7 @@ enum MaterialShelfNotice: Equatable {
     }
 
     // Swift-Hinweis: Private `@State`-Felder machen den erzeugten Initialisierer privat; deshalb ein eigener.
-    init() {}
+    init(weekStart: CalendarDay) { self.weekStart = weekStart }
 
     private var storage: any MaterialStorage { environment.storage }
 
@@ -74,8 +91,11 @@ enum MaterialShelfNotice: Equatable {
     var body: some View {
       let current = effectiveSource
       VStack(alignment: .leading, spacing: 0) {
-        header(current)
-          .padding(12)
+        VStack(alignment: .leading, spacing: 4) {
+          header(current)
+          pathLine(current)
+        }
+        .padding(12)
         Divider()
         ScrollView {
           VStack(alignment: .leading, spacing: 2) {
@@ -100,7 +120,15 @@ enum MaterialShelfNotice: Equatable {
       // Swift-Hinweis: `glassEffect(_:in:)` legt Liquid Glass in der Form hinter den Inhalt (wie der Zeitstrahl).
       .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
       // Swift-Hinweis: `task(id:)` startet neu, sobald sich die Quelle ändert, und bricht die alte Aufgabe ab.
-      .task(id: current) { load(current) }
+      .task(id: current) { selectSource(current) }
+      // Ordner und Verwendung neu lesen: bei Quelle, Woche, Datenänderung (Zuordnen ändert die Verwendung) und
+      // Rückkehr in die App (Ordnerinhalt kann sich geändert haben).
+      .task(id: Refresh(source: current, weekStart: weekStart, revision: environment.store.revision, activations: activations)) {
+        refresh(current)
+      }
+      .onChange(of: scenePhase) { _, phase in
+        if phase == .active { activations += 1 }
+      }
     }
 
     // MARK: Kopf
@@ -128,6 +156,29 @@ enum MaterialShelfNotice: Equatable {
       }
     }
 
+    /// Quelle als Pfad (UI-29.3): Freigabename bzw. „OneDrive › Ordner › Unterordner“, in der Mitte gekürzt (UI-15).
+    @ViewBuilder private func pathLine(_ current: Source?) -> some View {
+      if let current {
+        Text(verbatim: pathText(current))
+          .scaledFont(.listMeta)
+          .foregroundStyle(style.text.opacity(0.7))
+          .lineLimit(1)
+          .truncationMode(.middle)
+          .help(pathText(current))
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+
+    private func pathText(_ current: Source) -> String {
+      switch current {
+      case .grant(let id):
+        MaterialShelfPath.text(root: storage.grants.first { $0.id == id }?.name ?? "", folders: [])
+      case .oneDrive:
+        MaterialShelfPath.text(
+          root: String(localized: "shelf.source.oneDrive"), folders: oneDriveStack.compactMap(\.name))
+      }
+    }
+
     @ViewBuilder private func sourceTitle(_ current: Source?) -> some View {
       switch current {
       case .grant(let id):
@@ -150,6 +201,14 @@ enum MaterialShelfNotice: Equatable {
       case nil:
         // Keine Freigabe und nicht angemeldet: der Weg zu OneDrive als ruhige Zeile.
         notice(Text("shelf.oneDrive.signedOut"), systemImage: "person.crop.circle")
+        Button { showSetup() } label: {
+          Label("shelf.setupHint", systemImage: "folder.badge.plus")
+            .scaledFont(.listMeta)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(style.text)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
       }
     }
 
@@ -161,7 +220,7 @@ enum MaterialShelfNotice: Equatable {
       } else {
         ForEach(files, id: \.self) { url in
           let kind = MaterialFileKind(fileExtension: url.pathExtension)
-          row(name: url.lastPathComponent, symbol: Self.symbol(for: kind))
+          row(name: url.lastPathComponent, symbol: Self.symbol(for: kind), usage: usageText(forFile: url))
             // Swift-Hinweis: `.draggable` macht die Zeile zur Quelle eines Ziehvorgangs; der Wert wird erst beim
             // Ziehen erzeugt. Ablegen auf einer Karte: `dropDestination(for: MaterialDrop.self)` im Wochenraster.
             .draggable(MaterialDrop.file(url))
@@ -230,21 +289,30 @@ enum MaterialShelfNotice: Equatable {
         }
         .buttonStyle(.plain)
       } else if let reference = entry.directReference {
-        row(name: entry.name, symbol: Self.symbol(for: entry.fileKind))
+        row(name: entry.name, symbol: Self.symbol(for: entry.fileKind), usage: usageText(for: reference))
           .draggable(MaterialDrop.reference(reference))
       }
     }
 
     // MARK: Bausteine
 
-    private func row(name: String, symbol: String, disclosure: Bool = false) -> some View {
+    private func row(name: String, symbol: String, disclosure: Bool = false, usage: Text? = nil) -> some View {
       HStack(spacing: 8) {
         Image(systemName: symbol)
           .frame(width: 20)
           .accessibilityHidden(true)
-        Text(verbatim: name)
-          .lineLimit(1)
-          .truncationMode(.middle)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(verbatim: name)
+            .lineLimit(1)
+            .truncationMode(.middle)
+          // Zweite Zeile „in 8b Mathe, 9c Englisch“; nichts, wenn die Datei unbenutzt ist.
+          if let usage {
+            usage
+              .foregroundStyle(style.text.opacity(0.6))
+              .lineLimit(1)
+              .truncationMode(.tail)
+          }
+        }
         Spacer(minLength: 0)
         if disclosure {
           Image(systemName: "chevron.right")
@@ -274,14 +342,25 @@ enum MaterialShelfNotice: Equatable {
 
     // MARK: Laden
 
-    /// Liest die gewählte Quelle: Ordner sofort (eine Ebene), OneDrive über sein Modell (lädt in `oneDriveContent`).
-    private func load(_ current: Source?) {
+    /// Bei Quellenwechsel: OneDrive-Modell anlegen, Ordnerstapel zurücksetzen.
+    private func selectSource(_ current: Source?) {
+      if current == .oneDrive {
+        if oneDrive == nil {
+          oneDrive = OneDrivePickerModel(storage: storage, kinds: nil)
+        }
+        oneDriveStack = []
+      }
+    }
+
+    /// Liest die gewählte Quelle: Ordner sofort (eine Ebene), OneDrive über sein Modell (lädt in `oneDriveContent`);
+    /// dazu einmal je Lauf die Verwendung der Dateien.
+    private func refresh(_ current: Source?) {
       switch current {
       case .grant(let id):
         guard let grant = storage.grants.first(where: { $0.id == id }), let storageService else {
           files = []
           listingFailed = true
-          return
+          break
         }
         do {
           files = try storageService.files(in: grant)
@@ -291,13 +370,34 @@ enum MaterialShelfNotice: Equatable {
           listingFailed = true
         }
       case .oneDrive:
-        if oneDrive == nil {
-          oneDrive = OneDrivePickerModel(storage: storage, kinds: nil)
-        }
-        oneDriveStack = []
+        break
       case nil:
         files = []
       }
+      loadUsage()
+    }
+
+    /// Zuordnungen von Woche − 4 bis Woche + 4 → `locationKey → Stunden`. Ein Lesefehler lässt die Zeilen ohne
+    /// Verwendung, das Regal bleibt benutzbar.
+    private func loadUsage() {
+      let from = weekStart.adding(days: -7 * Self.usageWeeks)
+      let through = weekStart.adding(days: 7 * Self.usageWeeks + 6)
+      let records = (try? environment.store.links(from: from, through: through)) ?? []
+      usage = MaterialUsage.make(
+        links: records.compactMap { record in
+          guard let key = record.lessonKey else { return nil }
+          return (key: key, reference: record.reference)
+        })
+    }
+
+    private func usageText(forFile url: URL) -> Text? {
+      storageService?.reference(forPickedFile: url).flatMap(usageText(for:))
+    }
+
+    private func usageText(for reference: MaterialReference) -> Text? {
+      guard let summary = MaterialUsage.summary(usage[reference.locationKey] ?? []) else { return nil }
+      let names = summary.names.joined(separator: ", ")
+      return summary.more > 0 ? Text("shelf.usage.more \(names) \(summary.more)") : Text("shelf.usage \(names)")
     }
 
     private static func symbol(for kind: MaterialFileKind) -> String {
