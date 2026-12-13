@@ -75,7 +75,7 @@
           modeButton(mode, labeled: labeled)
         }
         separator
-        ClassroomControls(compact: true)
+        ClassroomControls(compact: !labeled)
         howToButton(labeled: labeled)
       }
     }
@@ -108,12 +108,13 @@
     // MARK: Vorschaubild
 
     /// Dieselbe Ansicht wie auf dem Bildschirm (kein Bildschirmfoto), verkleinert; auch ohne Bildschirm sichtbar.
-    /// Füllt die feste Fläche 104 × 58; weicht das Format des Bildschirms von 16:9 ab, wird am Rand beschnitten.
+    /// Die feste Fläche 104 × 58 zeigt das ganze Bild (aspect-fit, FR-11.5); weicht das Format des Bildschirms von 16:9 ab, bleibt
+    /// links und rechts bzw. oben und unten ein Rand im Hintergrund – die Lehrkraft sieht, was die Klasse sieht.
     private var preview: some View {
       let ratio = state.screenAspectRatio
       let virtualHeight = Self.virtualWidth / ratio
       let size = Self.previewSize
-      let scale = max(size.width / Self.virtualWidth, size.height / virtualHeight)
+      let scale = min(size.width / Self.virtualWidth, size.height / virtualHeight)
       // Swift-Hinweis: `UnevenRoundedRectangle` erlaubt je Ecke einen eigenen Radius – links konzentrisch zur Kapsel,
       // rechts kleiner zu den Knöpfen hin.
       let shape = UnevenRoundedRectangle(
@@ -128,6 +129,7 @@
         // äußere `frame` legt die tatsächliche Größe fest und mittelt die verkleinerte Fläche darin.
         .scaleEffect(scale)
         .frame(width: size.width, height: size.height)
+        .background(Color(uiColor: .secondarySystemBackground))
         .clipShape(shape)
         .overlay(shape.stroke(.separator, lineWidth: 1))
         .overlay(alignment: .topTrailing) { connectionDot }
@@ -167,6 +169,9 @@
     private func modeButton(_ mode: SecondScreenContent, labeled: Bool) -> some View {
       let isSelected = state.content == mode
       let isAvailable = state.state.availableModes.contains(mode)
+      // „Dunkel“ ist ein Schalter: VoiceOver sagt zusätzlich „Schalter“ (iOS 17+).
+      var traits: AccessibilityTraits = isSelected ? .isSelected : []
+      if mode == .dark { traits.insert(.isToggle) }
       return Button {
         choose(mode)
       } label: {
@@ -195,7 +200,7 @@
       .disabled(!isAvailable)
       // VoiceOver liest den langen Titel („Klassenbildschirm“), nicht das kurze Wort.
       .accessibilityLabel(Text(mode.titleKey))
-      .accessibilityAddTraits(isSelected ? .isSelected : [])
+      .accessibilityAddTraits(traits)
     }
 
     /// Gewählt: heller Inhalt auf der deckenden Fläche (`systemBackground` kehrt sich im Dunkelmodus mit um);
@@ -264,7 +269,7 @@
       return Self.menuOrder.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
     }
 
-    private static let menuOrder: [SecondScreenContent] = [.classScreen, .material, .board, .seatingPlan, .dark]
+    private static let menuOrder: [SecondScreenContent] = [.material, .board, .classScreen, .seatingPlan, .dark]
 
     private var selection: Binding<SecondScreenContent> {
       Binding(get: { state.content }, set: { state.select($0) })
