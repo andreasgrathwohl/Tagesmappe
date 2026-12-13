@@ -156,8 +156,9 @@ jobs:
           FAILED=0
           for MODE in light dark; do
             if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
-            # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2).
-            for SECTION in dayView preparation coursePlan workTime setup stage; do
+            # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
+            # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
+            for SECTION in dayView preparation coursePlan workTime setup stage stageScreen; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -165,7 +166,11 @@ jobs:
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageOpenStage YES"
               fi
-              # $EXTRA_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
+              if [ "$SECTION" = "stageScreen" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageOpenStage YES -FrontstageFakeSecondScreen YES"
+              fi
+              # $EXTRA_ARGS bewusst ohne Anführungszeichen: Es soll in einzelne Argumente zerfallen.
               "$APP/Contents/MacOS/Frontstage" -FrontstageDemoData YES -FrontstageInitialSection "$START_SECTION" $EXTRA_ARGS > "$RUNNER_TEMP/mac-app.log" 2>&1 &
               PID=$!
               sleep 5

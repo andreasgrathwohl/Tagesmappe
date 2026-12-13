@@ -71,7 +71,7 @@
           hide()
         }
       case .mirroring:
-        // Kein Fenster: Auf einem gespiegelten Bildschirm sähe die Klasse sonst die Bedienung (UI-30.4).
+        // Kein Fenster: Auf einem gespiegelten Bildschirm sähe die Klasse sonst die Bedienung (FR-11.9).
         hide()
         SecondScreenState.shared.setMirroring(true)
       case .none:
