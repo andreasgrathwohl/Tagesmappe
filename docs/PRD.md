@@ -528,6 +528,8 @@ Ist ein Zweitbildschirm verbunden, zeigt das Tablet die geöffnete Unterrichtsst
 Klasse gerade sieht, mit Stift darauf, daneben Restzeit, Timer, Arbeitsform, Sitzplan und was danach kommt. Mit dem
 Verbinden wechselt sie ohne Handgriff dorthin, beim Trennen zurück zur Stundenbühne (FR-4.4). Bei reiner
 Bildschirmspiegelung gibt es keine Regieansicht.
+Geändert 2026-12-13 (Q-69 mit Ja): Material und Tafel öffnen bei verbundenem Zweitbildschirm in der Regieansicht an der
+Stelle des Live-Bilds statt bildschirmfüllend; dort wird mit dem Stift geschrieben, die Klasse sieht die Striche sofort.
 
 ### FR-11.9 — Mac: Zweitbildschirm [MVP]
 
@@ -535,6 +537,9 @@ Ist am Mac ein zweiter Bildschirm angeschlossen oder per AirPlay als erweiterter
 ihn als Zweitbildschirm bespielen wie am iPad: Klassenbildschirm (FR-11, FR-11.7), Material (FR-6.2), Tafel (FR-12),
 Timer, Arbeitsform und Dunkel (FR-11.2 bis FR-11.4). Bedient wird aus der Stundenbühne (FR-4.2) mit Vorschaubild
 (FR-11.5); auf dem Zweitbildschirm erscheint nie Bedienung. Bei Bildschirmspiegelung zeigt der Mac nur sein eigenes Bild.
+Geändert 2026-12-13 (AirPlay als Hauptweg, Andreas: „im Grunde will ich AirPlay als Zweitbildschirm haben und diesen
+bespielen“): Spiegelt der Mac per AirPlay, sagt die Stundenbühne das und führt mit „So verbinden“ zu „Als separaten
+Bildschirm verwenden“; Kabel bleibt der Weg ohne Schulnetz (wie FR-11.6). Das Produkt startet AirPlay nicht selbst (Q-28).
 
 ### FR-12 — Tafel [MVP]
 
@@ -1515,6 +1520,8 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-115 (FR-4.4): Aufbau: iPad quer, Montag 10:12, 9c Englisch läuft mit drei Materialien, kein Bildschirm verbunden. Handlung: die Stunde öffnen. Ergebnis: Oben steht der Tag als Zeitstrahl mit der Uhrzeit in der Stunde von 9c, darunter „noch 23 Min.“ und die drei Materialien als Vorschaubilder in Reihenfolge; die Leiste unten zeigt alle Knöpfe, kein Wort bricht um.
 - AK-116 (FR-11.8): Aufbau: wie AK-115. Handlung: Apple TV per Bildschirmsynchronisierung verbinden, später trennen. Ergebnis: Ohne weiteren Handgriff zeigt das iPad links groß den Klassenbildschirm und rechts Restzeit, Timer, Arbeitsform, Sitzplan und „Danach“; nach dem Trennen steht wieder die Stundenbühne aus AK-115.
 - AK-117 (FR-11.9, FR-4.2): Aufbau: Mac mit zweitem Bildschirm per Kabel, Montag 10:12, 9c Englisch läuft. Handlung: die Stundenbühne öffnen, „Material“ wählen, dann „Dunkel“, dann den Bildschirm abziehen. Ergebnis: Der zweite Bildschirm zeigt erst den Klassenbildschirm von 9c, dann das erste Material, dann Schwarz, nie ein Bedienelement; die Stundenbühne zeigt dasselbe im Vorschaubild; nach dem Abziehen meldet sie „Kein Bildschirm verbunden“.
+- AK-118 (FR-11.8): Aufbau: iPad quer, Apple TV per Bildschirmsynchronisierung verbunden, 9c Englisch läuft mit `Vokabeln Unit 3.pdf`. Handlung: in der Regieansicht das Material antippen, mit dem Stift ein Wort unterstreichen, „Fertig“. Ergebnis: Das Material steht links groß in der Regieansicht statt bildschirmfüllend, rechts bleiben Restzeit, Timer und Arbeitsform; der Strich erscheint sofort auch am Apple TV; nach „Fertig“ steht dort wieder das Live-Bild und am Apple TV der Klassenbildschirm.
+- AK-119 (FR-11.9): Aufbau: Mac, Apple TV per Bildschirmsynchronisierung gespiegelt. Handlung: die Stundenbühne öffnen, „So verbinden“ wählen, den Schritten folgen. Ergebnis: Die Stundenbühne meldet „Bildschirm wird gespiegelt“ statt Bedienung; nach „Als separaten Bildschirm verwenden“ zeigt das Apple TV den Klassenbildschirm von 9c und die Stundenbühne die Bedienung mit Vorschaubild.
 
 ## Changes
 
@@ -1620,6 +1627,8 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-13: AK-113 changed — unterrichtsfreie Zeiträume gelten nur ganztägig (`NonTeachingPeriod`), das Mockup zeigte einen halben Freitag
 - 2026-12-13: FR-4.4, FR-11.8 new — iPad: Stundenbühne und Regieansicht bei verbundenem Zweitbildschirm (UI-30), gewählt von Andreas am iPad-Mockup; Glossar um Regieansicht, Stundenbühne gilt auch am iPad; AK-115, AK-116, Lieferstufen (98) und Abdeckung angepasst
 - 2026-12-13: Q-68 answered — der Mac bespielt den Beamer (Andreas); FR-11.9 new, FR-4.2 changed (Bedienung des Zweitbildschirms in der Stundenbühne); AK-117, Lieferstufen (99) und Abdeckung angepasst
+- 2026-12-13: FR-11.8 changed — Q-69 mit Ja: Material und Tafel öffnen in der Regieansicht, Stift im Live-Bild; AK-118 new
+- 2026-12-13: FR-11.9 changed — AirPlay als Hauptweg (Andreas): Spiegelung am Mac wird erkannt und zu „Als separaten Bildschirm verwenden“ geführt; AK-119 new
 
 ## Anhang A — Abdeckung
 
@@ -1687,8 +1696,8 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-12.3 | AK-33 |
 | FR-12.4 | AK-34 |
 | FR-11.7 | AK-36 |
-| FR-11.8 | AK-116 |
-| FR-11.9 | AK-117 |
+| FR-11.8 | AK-116, AK-118 |
+| FR-11.9 | AK-117, AK-119 |
 | FR-12.5 | AK-37 |
 | FR-12.6 | AK-38 |
 | FR-12.7 | AK-39 |
