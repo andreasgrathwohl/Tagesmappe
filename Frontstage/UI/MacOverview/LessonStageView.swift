@@ -5,11 +5,11 @@
   /// Die Stundenbühne am Mac (UI-29.2, FR-4.2): oben der Tag als Zeitstrahl in Glas, darunter die Bühne der gewählten
   /// Stunde – Kapsel „Jetzt · noch 23 Min.“, Thema groß, Klasse · Fach · Stunde, Fortschrittslinie, das Material als
   /// Kacheln in Reihenfolge (das erste mit Rahmen im Akzent), Hinweis, Hausaufgabe und „Danach“ als ruhige Flächen.
-  /// Rechts eine Glasspalte mit den Aktionen der Stunde, dem Sitzplan und den Leistungsnachweisen.
+  /// Rechts eine Glasspalte: oben die Bedienung des Zweitbildschirms (`SecondScreenPanel`, FR-11.9), darunter die
+  /// Aktionen der Stunde, der Sitzplan und die Leistungsnachweise.
   ///
-  /// Keine Bedienung für den Zweitbildschirm (Q-68): Der Mac bespielt den Beamer nicht, die Kachel „Am Smartboard“
-  /// erscheint deshalb nie. Öffnen, Neu verknüpfen und alle übrigen Aktionen laufen über `DayRowActions` aus `DayView`,
-  /// sodass Meldungen, Betrachter und Blätter dieselben bleiben wie in der Tagesansicht.
+  /// Öffnen, Neu verknüpfen, die Tafel und alle übrigen Aktionen laufen über `DayRowActions` aus `DayView`, sodass
+  /// Meldungen, Betrachter und Blätter dieselben bleiben wie in der Tagesansicht.
   struct LessonStageView: View {
     let row: LessonRow
     let rows: [DayRow]
@@ -227,9 +227,23 @@
 
     // MARK: Glasspalte
 
-    /// Aktionen der Stunde, Sitzplan (nur mit Klassenliste) und Leistungsnachweise aus dem Jahresplan.
+    /// Bedienung des Zweitbildschirms, Aktionen der Stunde, Sitzplan (nur mit Klassenliste) und Leistungsnachweise aus
+    /// dem Jahresplan. Scrollt, wenn das Fenster zu niedrig ist (wie die Spalte der Regieansicht).
     private var side: some View {
+      ScrollView {
+        sideContent
+          .padding(DayViewLayout.tilePadding)
+          .frame(maxWidth: .infinity, alignment: .topLeading)
+      }
+      .scrollIndicators(.hidden)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      // Swift-Hinweis: Glas wie der Zeitstrahl (`glassEffect(_:in:)`), in der Form der Bühne.
+      .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.stageRadius, style: .continuous))
+    }
+
+    private var sideContent: some View {
       VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+        SecondScreenPanel(row: row, actions: actions, showsSeatingPlan: $showsSeatingPlan)
         actionButtons
         SeatingPlanButton(schoolClass: row.lesson.key.schoolClass, day: day, isPresented: $showsSeatingPlan)
         if let markers = row.planHint?.markers, !markers.isEmpty {
@@ -242,12 +256,7 @@
           .foregroundStyle(style.text)
           .padding(.top, 4)
         }
-        Spacer(minLength: 0)
       }
-      .padding(DayViewLayout.tilePadding)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      // Swift-Hinweis: Glas wie der Zeitstrahl (`glassEffect(_:in:)`), in der Form der Bühne.
-      .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.stageRadius, style: .continuous))
     }
 
     /// Ausfall / Ausfall aufheben und Weitergeben, wie die Kapseln in `DayLessonDetail`.
