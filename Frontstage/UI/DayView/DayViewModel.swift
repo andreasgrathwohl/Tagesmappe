@@ -92,6 +92,18 @@ import OSLog
     return TimeOfDay(environment.now(), calendar: .current)
   }
 
+  /// Uhrzeit „jetzt“ für den Zeitstrahl und „Danach“ der Bühne; nur am angezeigten heutigen Tag, sonst `nil`.
+  var currentTime: TimeOfDay? { nowTime }
+
+  /// Die nächste nicht ausgefallene Stunde des Tages nach `key` (für „Danach“); `nil`, wenn keine mehr folgt.
+  /// „Nach“ heißt später in der Zeilenreihenfolge des Tages (Stunde, dann Kern-Reihenfolge), nicht nach der Uhr –
+  /// so geht es auch ohne Glockenzeiten. Freistunden und Ausfälle werden übersprungen.
+  func nextRow(after key: LessonKey) -> LessonRow? {
+    let rows = lessonRows
+    guard let index = rows.firstIndex(where: { $0.lesson.key == key }) else { return nil }
+    return rows[(index + 1)...].first { !$0.lesson.isCancelled }
+  }
+
   private func updateSelection() {
     let lessons = lessons
     let now = nowTime

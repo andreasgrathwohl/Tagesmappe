@@ -15,6 +15,8 @@
   /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
+  /// - `-FrontstageFakeSecondScreen YES`: iPad tut so, als sei ein Bildschirm mit eigenem Bild verbunden
+  ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
   ///
   /// Swift-Hinweis: Startargumente der Form `-Schlüssel Wert` landen in der Argument-Domäne von
   /// `UserDefaults`; `bool(forKey:)` liest „YES“ als `true`.
@@ -26,6 +28,9 @@
 
     /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
     static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }
+
+    /// Zweitbildschirm vortäuschen (`-FrontstageFakeSecondScreen YES`); wirkt nur am iPad, siehe `applyOnAppear()`.
+    static var fakeSecondScreen: Bool { UserDefaults.standard.bool(forKey: "FrontstageFakeSecondScreen") }
 
     /// Erster Werktag ab dem Kalendertag von jetzt (Sa/So → Montag).
     static var demoDay: CalendarDay {
@@ -42,9 +47,10 @@
       return Calendar.current.date(from: parts) ?? Date()
     }
 
-    /// Dreht das iPad in die Querlage, wenn es das Startargument verlangt. Am Mac ohne Wirkung.
+    /// Dreht das iPad in die Querlage und täuscht auf Wunsch einen Zweitbildschirm vor. Am Mac ohne Wirkung.
     @MainActor static func applyOnAppear() {
       #if os(iOS)
+        if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
