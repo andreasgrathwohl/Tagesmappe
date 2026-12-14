@@ -1091,6 +1091,21 @@ Löschen an, und „Klassenliste löschen“ entfernt Personen, Regeln und Sitzp
 Gruppentische und U-Form lassen sich im Raster zeichnen, aber „neben“ gilt nur waagerecht; ein eigenes Modell dafür,
 und das Mitnehmen einer Klassenliste ins nächste Schuljahr (mit neuem Klassennamen), kommen später.
 
+### FR-22.9 — Namen aus einer Datei übernehmen [MVP]
+
+„Namen hinzufügen“ übernimmt Namen auch aus einer Datei: Excel-Arbeitsmappe (`.xlsx`, erstes Blatt), CSV
+(Trennzeichen Semikolon, Komma oder Tabulator) oder Textdatei (ein Name je Zeile), höchstens 5 MB. Die App schlägt
+die Spalten für Vor- und Nachname anhand der Überschrift vor („Vorname“, „Nachname“, „Name“), die Lehrkraft kann sie
+ändern, die Überschriftzeile ab- oder zuschalten und den Anzeigenamen wählen: „Vorname und Anfangsbuchstabe“
+(Vorgabe, „Max M.“), „Vorname und Nachname“ oder „Nur Vorname“. Ohne Nachnamenspalte wird der Name in der Zelle
+zerlegt („Max Mustermann“, „Mustermann, Max“). Eine Vorschau zeigt die Namen; „Übernehmen“ setzt sie in das
+Eingabefeld von „Namen hinzufügen“, wo sie vor dem Hinzufügen noch geändert werden können. Danach gelten die Regeln von
+FR-22.1 (leere und doppelte entfallen, 1 bis 40 Zeichen, höchstens 35 Personen).
+
+Die Datei wird nur gelesen und nicht gespeichert; übernommen werden allein die Anzeigenamen, weitere Spalten (etwa
+Geburtsdatum, Adresse) nie (ADR-0021, FR-22.7). Excel wird ohne Fremdbibliothek gelesen (eigener Leser über den
+vorhandenen ZIP-Leser des Kern-Pakets).
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -1125,7 +1140,7 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 99). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9 (geprüfte Zahl: 100). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1522,6 +1537,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-117 (FR-11.9, FR-4.2): Aufbau: Mac mit zweitem Bildschirm per Kabel, Montag 10:12, 9c Englisch läuft. Handlung: die Stundenbühne öffnen, „Material“ wählen, dann „Dunkel“, dann den Bildschirm abziehen. Ergebnis: Der zweite Bildschirm zeigt erst den Klassenbildschirm von 9c, dann das erste Material, dann Schwarz, nie ein Bedienelement; die Stundenbühne zeigt dasselbe im Vorschaubild; nach dem Abziehen meldet sie „Kein Bildschirm verbunden“.
 - AK-118 (FR-11.8): Aufbau: iPad quer, Apple TV per Bildschirmsynchronisierung verbunden, 9c Englisch läuft mit `Vokabeln Unit 3.pdf`. Handlung: in der Regieansicht das Material antippen, mit dem Stift ein Wort unterstreichen, „Fertig“. Ergebnis: Das Material steht links groß in der Regieansicht statt bildschirmfüllend, rechts bleiben Restzeit, Timer und Arbeitsform; der Strich erscheint sofort auch am Apple TV; nach „Fertig“ steht dort wieder das Live-Bild und am Apple TV der Klassenbildschirm.
 - AK-119 (FR-11.9): Aufbau: Mac, Apple TV per Bildschirmsynchronisierung gespiegelt. Handlung: die Stundenbühne öffnen, „So verbinden“ wählen, den Schritten folgen. Ergebnis: Die Stundenbühne meldet „Bildschirm wird gespiegelt“ statt Bedienung; nach „Als separaten Bildschirm verwenden“ zeigt das Apple TV den Klassenbildschirm von 9c und die Stundenbühne die Bedienung mit Vorschaubild.
+- AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Namen hinzufügen“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
 
 ## Changes
 
@@ -1629,6 +1645,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-13: Q-68 answered — der Mac bespielt den Beamer (Andreas); FR-11.9 new, FR-4.2 changed (Bedienung des Zweitbildschirms in der Stundenbühne); AK-117, Lieferstufen (99) und Abdeckung angepasst
 - 2026-12-13: FR-11.8 changed — Q-69 mit Ja: Material und Tafel öffnen in der Regieansicht, Stift im Live-Bild; AK-118 new
 - 2026-12-13: FR-11.9 changed — AirPlay als Hauptweg (Andreas): Spiegelung am Mac wird erkannt und zu „Als separaten Bildschirm verwenden“ geführt; AK-119 new
+- 2026-12-14: FR-22.9 new [MVP] — Namen aus Excel, CSV oder Textdatei (Wunsch von Andreas; Weg „eigener `.xlsx`-Leser plus CSV und Text“ von Andreas gewählt, verworfen: nur CSV/Text (Umweg über „Speichern unter“) und CoreXLSX (drei Fremdpakete für eine Namensliste)); AK-120 new; Lieferstufen (100) und Abdeckung angepasst
 
 ## Anhang A — Abdeckung
 
@@ -1645,7 +1662,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
 | 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.9 |
 | 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
-| 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8 |
+| 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8, FR-22.9 |
 | 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6 |
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
@@ -1750,6 +1767,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-22.6 | AK-90 |
 | FR-22.7 | AK-90, AK-91 |
 | FR-22.8 | kein AK ([Later]) |
+| FR-22.9 | AK-120 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |

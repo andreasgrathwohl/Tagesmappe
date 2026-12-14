@@ -164,10 +164,15 @@ struct StudentListView: View {
   }
 }
 
-/// Mehrere Namen auf einmal, eine Zeile je Name.
+/// Mehrere Namen auf einmal, eine Zeile je Name; „Aus Datei …“ übernimmt Namen aus Excel, CSV oder Textdatei
+/// (FR-22.9) in das Eingabefeld.
 private struct AddStudentsSheet: View {
   let add: (String) -> Void
   @State private var text = ""
+  @State private var isPickingFile = false
+  @State private var isReading = false
+  @State private var imported: ImportedNameTable?
+  @State private var readFailed = false
   @Environment(\.dismiss) private var dismiss
   /// Höhe des Eingabefelds, etwa acht Zeilen; wächst mit der Schriftgröße des Systems.
   @ScaledMetric(relativeTo: .body) private var editorHeight: CGFloat = 180
@@ -199,8 +204,37 @@ private struct AddStudentsSheet: View {
         } footer: {
           Text("seating.students.addFooter")
         }
+        Section {
+          Button {
+            isPickingFile = true
+          } label: {
+            if isReading {
+              Label {
+                Text("seating.import.reading")
+              } icon: {
+                ProgressView()
+              }
+            } else {
+              Label("seating.import.fromFile", systemImage: "doc.badge.plus")
+            }
+          }
+          .disabled(isReading)
+        } footer: {
+          Text("seating.import.fromFile.footer")
+        }
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("seating.students.add"))
+      .fileImporter(isPresented: $isPickingFile, allowedContentTypes: NameFileReader.contentTypes) { result in
+        guard case .success(let url) = result else { return }
+        read(url)
+      }
+      .sheet(item: $imported) { file in
+        NameImportSheet(table: file.table) { names in append(names) }
+      }
+      .alert(Text("seating.import.error"), isPresented: $readFailed) {
+        Button("dayView.ok", role: .cancel) {}
+      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("seating.cancel") { dismiss() }
@@ -215,6 +249,25 @@ private struct AddStudentsSheet: View {
       }
     }
     .containsPersonalData()
+  }
+
+  private func read(_ url: URL) {
+    isReading = true
+    Task {
+      defer { isReading = false }
+      do {
+        imported = ImportedNameTable(table: try await NameFileReader.read(url))
+      } catch {
+        readFailed = true
+      }
+    }
+  }
+
+  /// Hängt die Namen an das Eingabefeld an, eine Zeile je Name.
+  private func append(_ names: [String]) {
+    guard !names.isEmpty else { return }
+    let current = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    text = ((current.isEmpty ? [] : [current]) + names).joined(separator: "\n")
   }
 }
 
