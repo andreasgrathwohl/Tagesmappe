@@ -50,7 +50,7 @@ Smartboard aus der letzten Reihe lesen). Offen sind noch:
    Dazu am iPad (UI-30, FR-4.4, FR-11.8): Stundenbühne mit runder Leiste, mit verbundenem Zweitbildschirm die
    Regieansicht – Teilplan 25, gebaut. AirPlay als Zweitbildschirm bespielen: Schreiben mit dem Stift in der
    Regieansicht (Q-69 mit Ja, UI-30.3), am Mac Hinweis bei Spiegelung – Teilplan 27, gebaut 2026-12-13 (Branch
-   `feature/zweitbildschirm` mit 24 bis 27). Am Gerät zu prüfen: AK-117 bis AK-119; offen Q-70.
+   `feature/zweitbildschirm` mit 24 bis 27). Am Gerät zu prüfen: AK-117 bis AK-119; Q-70 beantwortet (Knöpfe gesperrt, solange eingebettet).
 5. OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5, ADR-0022, entschieden 2026-12-12 nach der ersten
    TestFlight-Rückmeldung) – Teilplan 22 gebaut auf `feature/onedrive-direkt`, CI-Lauf und Prüfung am Gerät
    (AK-100 bis AK-104, UI-25) ausstehend

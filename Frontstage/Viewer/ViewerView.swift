@@ -203,7 +203,11 @@ struct ViewerView: View {
       banners(for: model)
       sheetAndSolution(model)
       #if os(iOS)
-        SmartboardBar()
+        // Eingebettet in der Regieansicht (Teilplan 27) entfällt die Leiste: Ihre Knöpfe stehen dort in der Spalte
+        // und sind gesperrt, solange die Anzeige offen ist (Q-70).
+        if closePresentation == nil {
+          SmartboardBar()
+        }
       #endif
     }
   }
