@@ -159,6 +159,9 @@ struct DayView: View {
   /// Richtung des letzten Tageswechsels (UI-28.11).
   @State private var pagingEdge: Edge = .trailing
   #if os(macOS)
+    /// Objekte des Datenorts, die die Bühne ausdrücklich mitbekommt (siehe `stage`).
+    @Environment(DataStore.self) private var dataStore
+    @Environment(StorageService.self) private var storage
     /// Die Stundenbühne steht über der Übersicht (UI-29.2).
     @State private var showsStage = false
     /// Der Debug-Start (`-FrontstageOpenStage`) öffnet die Bühne nur beim ersten Erscheinen.
@@ -971,6 +974,13 @@ struct DayView: View {
       .boardPresentation($boardTarget)
       .navigationTitle(Text(dayTitle))
       .toolbar { toolbar }
+      // Absturz beim Öffnen einer Stunde (0.1.2): Am Mac hängt SwiftUI die geschobene Bühne in der TabView mit
+      // Seitenleiste außerhalb von `ScopedAppContent` ein; dort fehlen die Objekte des Datenorts, und das erste
+      // `@Environment(AppEnvironment.self)` bricht ab. Deshalb reicht die Übersicht sie hier ausdrücklich weiter.
+      .environment(environment)
+      .environment(dataStore)
+      .environment(storage)
+      .environment(coordinator)
     }
 
     /// Uhrzeit für Zeitstrahl und Restzeit, nur am heutigen Tag. `currentMoment` wird mitgelesen, damit der
