@@ -264,17 +264,20 @@
 
     /// Klasse, Tafel, Sitzplan (nur solange er gezeigt ist, FR-22.6) und Dunkel. „Tafel“ öffnet die Tafel der Stunde;
     /// die zeigt sich dabei selbst am Bildschirm (Teilplan 07). Material erscheint über die Kacheln darüber.
+    /// Solange Anzeige oder Tafel eingebettet offen sind, sind alle Knöpfe gesperrt (Q-70): Sonst zeigte der
+    /// Bildschirm etwas anderes als das, worauf die Lehrkraft gerade schreibt.
     private var modeButtons: some View {
-      HStack(spacing: 6) {
-        modeButton(.classScreen, isEnabled: true) { secondScreen.select(.classScreen) }
+      let isFree = embedded == nil
+      return HStack(spacing: 6) {
+        modeButton(.classScreen, isEnabled: isFree) { secondScreen.select(.classScreen) }
         modeButton(
-          .board, isEnabled: !isCancelled && embedded == nil,
+          .board, isEnabled: !isCancelled && isFree,
           isSelected: secondScreen.content == .board && secondScreen.boardLessonKey == row.lesson.key
         ) { actions.openBoard(row.lesson.key) }
         if secondScreen.state.availableModes.contains(.seatingPlan) {
-          modeButton(.seatingPlan, isEnabled: true) { secondScreen.select(.seatingPlan) }
+          modeButton(.seatingPlan, isEnabled: isFree) { secondScreen.select(.seatingPlan) }
         }
-        modeButton(.dark, isEnabled: true) { secondScreen.toggleDark() }
+        modeButton(.dark, isEnabled: isFree) { secondScreen.toggleDark() }
       }
     }
 
