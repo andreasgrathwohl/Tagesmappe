@@ -169,17 +169,33 @@ private struct AddStudentsSheet: View {
   let add: (String) -> Void
   @State private var text = ""
   @Environment(\.dismiss) private var dismiss
+  /// Höhe des Eingabefelds, etwa acht Zeilen; wächst mit der Schriftgröße des Systems.
+  @ScaledMetric(relativeTo: .body) private var editorHeight: CGFloat = 180
 
   var body: some View {
     NavigationStack {
       Form {
         Section {
-          TextField("seating.students.namePlaceholder", text: $text, axis: .vertical)
-            .lineLimit(8...20)
+          // Swift-Hinweis: `TextEditor` statt `TextField(axis: .vertical)`: Am Mac löst Return in einem Textfeld die
+          // Standardtaste des Blatts („Hinzufügen“) aus, statt eine neue Zeile zu beginnen. Im `TextEditor` ist Return
+          // ein Zeilenumbruch – eine Zeile je Name.
+          TextEditor(text: $text)
+            .frame(minHeight: editorHeight)
             #if os(iOS)
               .textInputAutocapitalization(.words)
             #endif
             .autocorrectionDisabled()
+            .overlay(alignment: .topLeading) {
+              if text.isEmpty {
+                Text("seating.students.namePlaceholder")
+                  .foregroundStyle(.secondary)
+                  .padding(.top, 8)
+                  .padding(.leading, 5)
+                  .allowsHitTesting(false)
+                  .accessibilityHidden(true)
+              }
+            }
+            .accessibilityLabel(Text("seating.students.add"))
         } footer: {
           Text("seating.students.addFooter")
         }
