@@ -158,13 +158,20 @@ struct WorkTimeView: View {
         .help("workTime.entries.help")
     }
     ToolbarItem {
-      ShareLink(
-        item: WorkTimeCSVFile(export: { [model] in try model.exportCSV() }),
-        preview: SharePreview(Text("workTime.share"))
-      ) {
-        Label("workTime.share", systemImage: "square.and.arrow.up")
-      }
-      .disabled(model.period == nil)
+      // Am iPad erst vorbereiten (mit Rückmeldung), dann teilen; mit `ShareLink` wirkte die App bis zum Dialog
+      // eingefroren. Am Mac bleibt `ShareLink`.
+      #if os(iOS)
+        PreparedShareButton(titleKey: "workTime.share") { [model] in try await model.exportCSVInBackground() }
+          .disabled(model.period == nil)
+      #else
+        ShareLink(
+          item: WorkTimeCSVFile(export: { [model] in try model.exportCSV() }),
+          preview: SharePreview(Text("workTime.share"))
+        ) {
+          Label("workTime.share", systemImage: "square.and.arrow.up")
+        }
+        .disabled(model.period == nil)
+      #endif
       .help("workTime.share")
     }
     ToolbarItem {

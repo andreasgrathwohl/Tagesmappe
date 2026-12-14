@@ -12826,6 +12826,26 @@
           }
         }
       }
+    },
+    "share.preparing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird vorbereitet …"
+          }
+        }
+      }
+    },
+    "share.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei zum Teilen ließ sich nicht erstellen. Bitte erneut versuchen."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

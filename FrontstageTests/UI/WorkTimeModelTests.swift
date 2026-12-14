@@ -246,6 +246,29 @@ import Testing
     #expect(String(decoding: data.dropFirst(3), as: UTF8.self).hasPrefix(WorkTimeCSV.header))
   }
 
+  @Test("CSV im Hintergrund (Teilen am iPad): gleicher Inhalt wie exportCSV, ohne Zeitraum noPeriod")
+  func backgroundExportMatchesSynchronous() async throws {
+    let store = FakeWorkTimeStore()
+    store.entries = [
+      WorkTimeEntry(
+        start: monday(14), end: monday(15, 30), activity: .grading, schoolClassText: "8b", note: "KA 1",
+        createdAt: monday(14))
+    ]
+    let model = makeModel(store, now: monday(18))
+    let direct = try model.exportCSV()
+    let background = try await model.exportCSVInBackground()
+    defer {
+      try? FileManager.default.removeItem(at: direct.deletingLastPathComponent())
+      try? FileManager.default.removeItem(at: background.deletingLastPathComponent())
+    }
+
+    #expect(background.lastPathComponent == direct.lastPathComponent)
+    #expect(try Data(contentsOf: background) == Data(contentsOf: direct))
+
+    model.periodKind = .schoolYear
+    await #expect(throws: WorkTimeExportError.noPeriod) { try await model.exportCSVInBackground() }
+  }
+
   @Test("Zeitraum wechseln: Woche zurück und wieder vor")
   func shiftMovesWeek() {
     let model = makeModel(FakeWorkTimeStore(), now: monday(12))

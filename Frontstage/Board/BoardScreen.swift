@@ -223,14 +223,24 @@ struct BoardScreen: View {
             cameraControl(session)
           }
         #endif
-        // Teilen-Dialog: liest die Seiten und erzeugt das PDF erst, wenn ein Ziel gewählt wird (FR-12.4).
-        ShareLink(
-          item: BoardDrawingPDF(pages: { [session] in session.exportPages }, fileName: pdfFileName(for: session)),
-          preview: SharePreview(Text("board.sharePDF"))
-        ) {
-          Label("board.sharePDF", systemImage: "square.and.arrow.up")
-            .frame(minHeight: 44)
-        }
+        #if os(iOS)
+          // Am iPad erst das PDF erzeugen (Knopf zeigt „Wird vorbereitet …“), dann der Teilen-Dialog (FR-12.4). Die
+          // Seiten samt ungespeicherter Zeichnung werden im Moment des Tippens gelesen.
+          PreparedShareButton(titleKey: "board.sharePDF") { [session] in
+            let file = BoardDrawingPDF(pages: { [session] in session.exportPages }, fileName: pdfFileName(for: session))
+            return try await file.writeTemporaryFileInBackground()
+          }
+          .frame(minHeight: 44)
+        #else
+          // Teilen-Dialog: liest die Seiten und erzeugt das PDF erst, wenn ein Ziel gewählt wird (FR-12.4).
+          ShareLink(
+            item: BoardDrawingPDF(pages: { [session] in session.exportPages }, fileName: pdfFileName(for: session)),
+            preview: SharePreview(Text("board.sharePDF"))
+          ) {
+            Label("board.sharePDF", systemImage: "square.and.arrow.up")
+              .frame(minHeight: 44)
+          }
+        #endif
         // Abdecken: setzt eine ganz deckende Abdeckung, erneutes Tippen hebt sie auf (FR-12.7). Angeboten nur, wo sich
         // die Abdeckung auch schrittweise aufziehen lässt (eigene Tafel am iPad, `BoardCoverHandle`); eine bestehende
         // Abdeckung lässt sich immer entfernen.
