@@ -302,6 +302,27 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee "$RUNNER_TEMP/export-macos.log"
+      - name: Symbole sammeln
+        # App Store Connect bietet die dSYM eines Builds nicht mehr zum Herunterladen an (nur für Bitcode). Ohne sie
+        # bleibt eine Prozess-Stichprobe vom Mac eine Liste von Adressen (2026-12-15). Gesichert wird nur die
+        # DWARF-Datei der App je Plattform, ohne Info.plist: Das Repo ist öffentlich, die Bundle-ID bleibt draußen.
+        if: ${{ !cancelled() }}
+        run: |
+          out="$RUNNER_TEMP/symbols"
+          mkdir -p "$out"
+          for platform in iOS macOS; do
+            dwarf="$RUNNER_TEMP/Frontstage-$platform.xcarchive/dSYMs/Frontstage.app.dSYM/Contents/Resources/DWARF/Frontstage"
+            if [ -f "$dwarf" ]; then cp "$dwarf" "$out/Frontstage-$platform"; else echo "Keine Symbole für $platform."; fi
+          done
+          ls -l "$out"
+      - name: Symbole hochladen
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: Symbols
+          path: ${{ runner.temp }}/symbols
+          if-no-files-found: ignore
+          retention-days: 90
       - name: Logs filtern
         # Nur die eigenen tee-Logs von Archiv und Export; die ausführlichen Export-Protokolle (IDEDistribution*.log)
         # nie, weil sie Anfragen an Apples Dienste samt Token enthalten können. Secret-Werte und JWTs werden
