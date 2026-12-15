@@ -74,18 +74,15 @@ struct SeatingGridView: View {
   /// eingezogen, so bleibt zwischen zwei angrenzenden Tischen ein sichtbarer Spalt. Innerhalb eines Tisches
   /// trennen feine Linien die Plätze.
   ///
-  /// Swift-Hinweis: Die Flächen liegen per `.background(alignment: .topLeading)` hinter dem Reihenblock und werden
-  /// mit `offset` an die aus `Metrics` berechneten Zellrahmen gesetzt; sie nehmen keinen Platz im Layout ein und
+  /// Swift-Hinweis: Die Flächen liegen per `.background(alignment: .topLeading)` hinter dem Reihenblock und sind
+  /// Pfade in den aus `Metrics` berechneten Zellkoordinaten; sie nehmen keinen Platz im Layout ein und
   /// fangen keine Tipps ab (`allowsHitTesting(false)`), die Plätze bleiben die Knöpfe.
   private func tableSurfaces(metrics: Metrics) -> some View {
     let tables = layout.tableList.filter { !$0.seats.isEmpty }
     return ZStack(alignment: .topLeading) {
       ForEach(tables, id: \.self) { table in
-        let rect = surfaceRect(table, metrics: metrics)
-        RoundedRectangle(cornerRadius: 10)
+        surfacePath(table, metrics: metrics)
           .fill(theme.accentTint)
-          .frame(width: rect.width, height: rect.height)
-          .offset(x: rect.minX, y: rect.minY)
       }
       seatDividers(tables, metrics: metrics)
         .fill(theme.hairline)
@@ -109,12 +106,54 @@ struct SeatingGridView: View {
     return CGRect(x: x, y: y, width: width, height: metrics.cellHeight)
   }
 
-  /// Umriss eines Tisches: das Rechteck über alle seine Zellen (samt Abständen dazwischen), eingezogen.
-  private func surfaceRect(_ table: SeatingTable, metrics: Metrics) -> CGRect {
-    let union = table.seats.dropFirst().reduce(cellRect(table.seats[0], metrics: metrics)) { result, seat in
+  /// Ecken der Tischflächen (UI-10), kontinuierlich wie die übrigen Kacheln.
+  private static let tableCornerRadius: CGFloat = 10
+
+  /// Umriss eines Tisches. Füllt er sein Begrenzungsrechteck ganz aus (Einzel-, Doppel-, volle Gruppe), ist er ein
+  /// abgerundetes Rechteck darüber. Sonst (z. B. eine Gruppe, aus der im „Aufbau“ ein Platz entfernt wurde: L oder U)
+  /// die Vereinigung der eingezogenen Zellen und der Brücken zwischen orthogonal benachbarten Plätzen desselben
+  /// Tisches – so deckt die Fläche nie eine Zelle ohne Platz oder einen fremden Tisch.
+  ///
+  /// Swift-Hinweis: `Path.union(_:)` (iOS 17/macOS 14) vereinigt Umrisse geometrisch; anders als mehrere
+  /// übereinandergelegte Füllungen wird eine halbdurchsichtige Tischfarbe an Überlappungen nicht dunkler.
+  private func surfacePath(_ table: SeatingTable, metrics: Metrics) -> Path {
+    let inset = Self.tableInset
+    let radius = Self.tableCornerRadius
+    let rows = Set(table.seats.map(\.row))
+    let columns = Set(table.seats.map(\.column))
+    let bounds = table.seats.dropFirst().reduce(cellRect(table.seats[0], metrics: metrics)) { result, seat in
       result.union(cellRect(seat, metrics: metrics))
     }
-    return union.insetBy(dx: Self.tableInset, dy: Self.tableInset)
+    if table.seats.count == rows.count * columns.count,
+      let minRow = rows.min(), let maxRow = rows.max(), let minColumn = columns.min(), let maxColumn = columns.max(),
+      maxRow - minRow + 1 == rows.count, maxColumn - minColumn + 1 == columns.count
+    {
+      return Path(
+        roundedRect: bounds.insetBy(dx: inset, dy: inset), cornerRadius: radius, style: .continuous)
+    }
+    let seats = Set(table.seats)
+    var shape = Path()
+    for seat in table.seats {
+      let rect = cellRect(seat, metrics: metrics).insetBy(dx: inset, dy: inset)
+      shape = shape.union(Path(roundedRect: rect, cornerRadius: radius, style: .continuous))
+      // Brücke nach rechts: über die volle Höhe, damit die einander zugewandten Ecken eckig zusammenlaufen.
+      if seats.contains(SeatPosition(row: seat.row, column: seat.column + 1)) {
+        let next = cellRect(SeatPosition(row: seat.row, column: seat.column + 1), metrics: metrics)
+          .insetBy(dx: inset, dy: inset)
+        let bridge = CGRect(
+          x: rect.maxX - radius, y: rect.minY, width: next.minX - rect.maxX + 2 * radius, height: rect.height)
+        shape = shape.union(Path(bridge))
+      }
+      // Brücke zur Reihe dahinter (darüber gezeichnet), über die volle Breite.
+      if seats.contains(SeatPosition(row: seat.row + 1, column: seat.column)) {
+        let above = cellRect(SeatPosition(row: seat.row + 1, column: seat.column), metrics: metrics)
+          .insetBy(dx: inset, dy: inset)
+        let bridge = CGRect(
+          x: rect.minX, y: above.maxY - radius, width: rect.width, height: rect.minY - above.maxY + 2 * radius)
+        shape = shape.union(Path(bridge))
+      }
+    }
+    return shape
   }
 
   /// Feine Trennlinien zwischen benachbarten Plätzen desselben Tisches (in der Mitte des Abstands).
