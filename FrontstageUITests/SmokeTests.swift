@@ -75,16 +75,18 @@ final class SmokeTests: XCTestCase {
     }
     tap(app.buttons["U-Form"].firstMatch, "U-Form")
 
-    // Erwartete Platzzahl aus dem Blatt: „20 Plätze für 3 Personen“ unter der Vorschau.
+    // Erwartete Platzzahl aus dem Blatt: „Plätze: 20 · Personen: 3“ unter der Vorschau.
+    let seatCountPrefix = "Plätze: "
     let seatCountText = app.staticTexts
-      .matching(NSPredicate(format: "label CONTAINS %@ AND label ENDSWITH %@", " Plätze für ", " Personen"))
+      .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", seatCountPrefix, " · Personen: "))
       .firstMatch
     if !seatCountText.exists {
       let sheetList = app.collectionViews.containing(.button, identifier: "seating.template.arrangement").firstMatch
       reveal(seatCountText, inFrame: sheetList.frame, in: app)
     }
     XCTAssertTrue(seatCountText.waitForExistence(timeout: Self.timeout), "Platzzahl im Blatt fehlt")
-    let expectedSeats = Int(seatCountText.label.split(separator: " ").first ?? "") ?? 0
+    let expectedSeats =
+      Int(seatCountText.label.dropFirst(seatCountPrefix.count).split(separator: " ").first ?? "") ?? 0
     XCTAssertGreaterThan(expectedSeats, 0, "Platzzahl nicht lesbar: \(seatCountText.label)")
 
     // Ein neuer Sitzplan hat keine Belegung: „Übernehmen“ wirkt ohne Rückfrage. Erschiene sie doch, schlägt das

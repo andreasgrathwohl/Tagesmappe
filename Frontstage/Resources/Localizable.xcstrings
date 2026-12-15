@@ -13032,7 +13032,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld Plätze für %2$lld Personen"
+            "value" : "Plätze: %1$lld · Personen: %2$lld"
           }
         }
       }
@@ -13082,7 +13082,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld feste Plätze gibt es im neuen Aufbau nicht."
+            "value" : "Feste Plätze, die es im neuen Aufbau nicht gibt: %lld."
           }
         }
       }
