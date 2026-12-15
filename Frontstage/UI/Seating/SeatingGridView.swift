@@ -152,6 +152,19 @@ struct SeatingGridView: View {
           x: rect.minX, y: above.maxY - radius, width: rect.width, height: rect.minY - above.maxY + 2 * radius)
         shape = shape.union(Path(bridge))
       }
+      // Kreuzung: Gehören der Platz, sein rechter Nachbar und beide Plätze dahinter zum Tisch, bliebe zwischen den
+      // beiden Brücken ein Loch (Spaltenabstand × Reihenabstand); das Kreuzungsstück schließt es.
+      let right = SeatPosition(row: seat.row, column: seat.column + 1)
+      let above = SeatPosition(row: seat.row + 1, column: seat.column)
+      let aboveRight = SeatPosition(row: seat.row + 1, column: seat.column + 1)
+      if seats.contains(right), seats.contains(above), seats.contains(aboveRight) {
+        let next = cellRect(right, metrics: metrics).insetBy(dx: inset, dy: inset)
+        let upper = cellRect(above, metrics: metrics).insetBy(dx: inset, dy: inset)
+        let crossing = CGRect(
+          x: rect.maxX - radius, y: upper.maxY - radius,
+          width: next.minX - rect.maxX + 2 * radius, height: rect.minY - upper.maxY + 2 * radius)
+        shape = shape.union(Path(crossing))
+      }
     }
     return shape
   }
