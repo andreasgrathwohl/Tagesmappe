@@ -154,12 +154,12 @@ struct SeatingGridView: View {
       }
       // Kreuzung: Gehören der Platz, sein rechter Nachbar und beide Plätze dahinter zum Tisch, bliebe zwischen den
       // beiden Brücken ein Loch (Spaltenabstand × Reihenabstand); das Kreuzungsstück schließt es.
-      let right = SeatPosition(row: seat.row, column: seat.column + 1)
-      let above = SeatPosition(row: seat.row + 1, column: seat.column)
-      let aboveRight = SeatPosition(row: seat.row + 1, column: seat.column + 1)
-      if seats.contains(right), seats.contains(above), seats.contains(aboveRight) {
-        let next = cellRect(right, metrics: metrics).insetBy(dx: inset, dy: inset)
-        let upper = cellRect(above, metrics: metrics).insetBy(dx: inset, dy: inset)
+      let rightSeat = SeatPosition(row: seat.row, column: seat.column + 1)
+      let aboveSeat = SeatPosition(row: seat.row + 1, column: seat.column)
+      let aboveRightSeat = SeatPosition(row: seat.row + 1, column: seat.column + 1)
+      if seats.contains(rightSeat), seats.contains(aboveSeat), seats.contains(aboveRightSeat) {
+        let next = cellRect(rightSeat, metrics: metrics).insetBy(dx: inset, dy: inset)
+        let upper = cellRect(aboveSeat, metrics: metrics).insetBy(dx: inset, dy: inset)
         let crossing = CGRect(
           x: rect.maxX - radius, y: upper.maxY - radius,
           width: next.minX - rect.maxX + 2 * radius, height: rect.minY - upper.maxY + 2 * radius)
