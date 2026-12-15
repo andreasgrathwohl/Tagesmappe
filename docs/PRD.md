@@ -1057,7 +1057,7 @@ ein):
   Wortlaut: „in der ersten Reihe mit Platz“);
 - **Einzelplatz:** die Plätze neben der Person bleiben frei;
 - **nicht nebeneinander:** zwei Personen sitzen nicht „neben“ einander im Sinn von FR-22.10 (am selben Tisch oder
-  ohne Gang aneinander; an den Seiten eines U auch übereinander).
+  ohne Gang aneinander; an den Seiten eines U auch übereinander); ursprünglicher Wortlaut: „zwei Personen sitzen nicht nebeneinander.“).
 
 Wünsche (weich, so gut wie möglich): **Junge/Mädchen gemischt** (keine zwei Personen gleichen angegebenen Geschlechts
 nebeneinander; ohne Angabe zählt nicht) und **möglichst vorne** (je weiter hinten, desto schlechter). Ein Wunsch bricht
@@ -1690,7 +1690,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-13: FR-11.9 changed — AirPlay als Hauptweg (Andreas): Spiegelung am Mac wird erkannt und zu „Als separaten Bildschirm verwenden“ geführt; AK-119 new
 - 2026-12-15: FR-22.10 new — Raumvorlagen (Reihen, U-Form, U mit Tischen im U, Gruppen) und Tische als echte Einheiten, die „neben“ und „vorne“ bestimmen; Wunsch von Andreas („Aktuell gibt es 4 Reihen fest. Das muss definierbar sein.“); Ansatz Raster mit Tischen und Vorlagen, Bearbeitung auch am Mac (Andreas); Glossar um Tischart, Einzeltisch, Doppeltisch, Gruppentisch, Vorlage, Ausrichtung new, Tisch, neben, vorne, Einzelplatz changed
 - 2026-12-15: FR-22.2 changed — Plätze bilden Tische (FR-22.10); der lückenlose waagerechte Lauf gilt nur noch ohne Tischangaben; ein neuer Sitzplan beginnt mit der Vorlage „Reihen“; der ursprüngliche Wortlaut bleibt stehen
-- 2026-12-15: FR-22.3 changed — „vorne“ und „nicht nebeneinander“ gelten im Sinn von FR-22.10 (vordere Reihen, Tischnachbarn auch senkrecht an den Seiten des U); Wortlaut von „vorne“ bleibt stehen
+- 2026-12-15: FR-22.3 changed — „vorne“, „nicht nebeneinander“ und „neben“ gelten im Sinn von FR-22.10 (vordere Reihen, Tischnachbarn auch senkrecht an den Seiten des U); der ursprüngliche Wortlaut von „vorne“ und „nicht nebeneinander“ bleibt stehen
 - 2026-12-15: FR-22.8 changed — Gruppentische und U-Form geliefert (FR-22.10), übrig bleibt das Mitnehmen der Klassenliste ins nächste Schuljahr [Later]; Wortlaut bleibt stehen
 - 2026-12-15: FR-22.11 new — Sitzplan drucken (A4 quer, Schwarz auf Weiß, Systemdruckdialog, Editor und Blatt in der Stunde); Wunsch „ausdrucken“ von Andreas, Auslegung delegiert; Verworfen: nur „Teilen als PDF“, Druck mehrerer Pläne; Glossar Drucken new
 - 2026-12-15: AK-121, AK-122 new — Vorlage U-Form mit Doppeltischen und Regel „nicht nebeneinander“; Drucken; Lieferstufen (101) angepasst. Nummern vor FR-22.9 und AK-120 (PR #78) bewusst übersprungen

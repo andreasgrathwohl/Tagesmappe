@@ -1182,6 +1182,8 @@ ersetzt womöglich Einträge; deshalb ein Blatt mit Vorschau statt eines Knopfs,
 - category: 1
 - Constrained by: FR-22, ADR-0021, UI-11, UI-13, UI-15, UI-16
 
+Stand 2026-12-15: Tische als Flächen, Aussehen offen in Q-71, FR-22.10.
+
 **Entscheidung:** Der Sitzplan-Editor ist eine eigene Seite unter „Einrichten › Klassen › 8b › Sitzpläne“, im Aufbau von
 UI-16: links das **Raster** des Raums, rechts dauerhaft ein **Bearbeitungsbereich** (System-Inspector, `.inspector`).
 
