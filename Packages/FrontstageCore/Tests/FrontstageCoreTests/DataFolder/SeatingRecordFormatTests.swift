@@ -118,6 +118,41 @@ struct SeatingRecordFormatTests {
     #expect(broken.plan(id: B) == nil)
   }
 
+  @Test("ADR-0020: Payload ohne Tischfelder wird gelesen")
+  func testPayloadWithoutNewFieldsDecodes() throws {
+    let data = try DataFolderCoding.encode(envelope(0, .seatingPlan(fullPlan)))
+    let decoded = try DataFolderCoding.decode(data)
+    guard case .seatingPlan(let value) = decoded.payload else { Issue.record("kein Sitzplan"); return }
+    #expect(value.tablesText == nil)
+    #expect(value.frontRows == nil)
+    #expect(value.plan(id: B)?.layout.text == "xx.xx/xx.xx")
+    #expect(value.plan(id: B)?.layout.tablesText == nil)
+  }
+
+  @Test("ADR-0020: Tischangaben überstehen Schreiben und Lesen")
+  func testPayloadRoundTripsTables() throws {
+    let tables = "dh:0.0,0.1;dh:0.3,0.4;dh:1.0,1.1;dh:1.3,1.4"
+    var payload = fullPlan
+    payload.tablesText = tables
+    payload.frontRows = 1
+    let env = envelope(0, .seatingPlan(payload))
+    let decoded = try DataFolderCoding.decode(try DataFolderCoding.encode(env))
+    #expect(decoded == env)
+    guard case .seatingPlan(let value) = decoded.payload else { Issue.record("kein Sitzplan"); return }
+    #expect(value.tablesText == tables)
+    #expect(value.frontRows == 1)
+    let plan = try #require(value.plan(id: B))
+    #expect(plan.layout.tablesText == tables)
+    #expect(plan.layout.frontRows == 1)
+  }
+
+  @Test("ADR-0020: ohne Tischangaben fehlen die Schlüssel im JSON")
+  func testEncodedJSONOmitsNilFields() throws {
+    let keys = try payloadKeys(.seatingPlan(fullPlan))
+    #expect(!keys.contains("tablesText"))
+    #expect(!keys.contains("frontRows"))
+  }
+
   /// Ein Gerät ohne die drei neuen Fälle sieht `Student/`, `SeatingRule/` und `SeatingPlan/` wie jeden
   /// unbekannten Ordner: `RemoteLayout.classify` liefert `nil`, damit nimmt das Bild des Ordners die Dateien nicht
   /// auf, liest sie nicht und entfernt sie nie. Nachgestellt mit einem Ordnernamen, den auch dieses Gerät nicht kennt.

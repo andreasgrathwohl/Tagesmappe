@@ -257,6 +257,8 @@ struct DayLessonDetail: View {
         .strikethrough(isCancelled)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
+        // UI-Rauchtest: Die Stundenbühne ist offen.
+        .accessibilityIdentifier("lesson.stage.title")
       HStack(alignment: .firstTextBaseline, spacing: 0) {
         Text(verbatim: stageMetaPrefix)
         periodTime
@@ -270,6 +272,8 @@ struct DayLessonDetail: View {
       .foregroundStyle(style.text)
       .contentTransition(.identity)
       .accessibilityElement(children: .combine)
+      // UI-Rauchtest: Klasse · Fach der offenen Stunde (steht hier, wenn der Titel das Thema ist).
+      .accessibilityIdentifier("lesson.stage.meta")
       ForEach(statements, id: \.self) { statement in
         StatementView(statement, scale: .detailMeta)
       }

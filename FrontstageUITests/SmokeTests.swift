@@ -1,0 +1,151 @@
+import XCTest
+
+/// UI-Rauchtests (Teilplan 28): Die App startet mit erfundenen Daten im flüchtigen Speicher (`-FrontstageUITestSeed`,
+/// siehe `DebugLaunch` im App-Ziel) und geht die Wege, an denen v0.1.2 abstürzte bzw. hing. Jedes Warten hat 10 s
+/// Frist: Ein Hänger schlägt so fehl, statt den Lauf bis zur Obergrenze von `xcodebuild` aufzuhalten.
+///
+/// Swift-Hinweis: `XCUIApplication` und die Abfragen sind an den Haupt-Actor gebunden; Tests und Hilfen tragen deshalb
+/// `@MainActor` (Swift 6, strikte Nebenläufigkeitsprüfung) – je Methode wie in Apples Vorlage, nicht an der Klasse,
+/// deren Oberklasse `XCTestCase` keinem Actor gehört.
+final class SmokeTests: XCTestCase {
+  private static let timeout: TimeInterval = 10
+
+  override func setUpWithError() throws {
+    continueAfterFailure = false
+    // App-Start auf frisch gebootetem Simulator plus Weg; CI setzt sonst 60 s je Test (Obergrenze dort 120 s).
+    executionTimeAllowance = 120
+  }
+
+  /// „Heute“ → Stunde der 8b → Stundenbühne der 8b.
+  @MainActor func testOpenTodayAndLesson() throws {
+    let app = launchApp()
+
+    // Der Knopf „Heute“ der Tagesansicht (gleich beschriftet wie der Tab, deshalb über die Kennung).
+    tap(app.buttons["dayView.today"].firstMatch, "Heute")
+
+    // Block der 8b im Zeitstrahl; seine Beschriftung beginnt mit „8b · Fach“. Laufend ist um 10:10 die 9c, die Bühne
+    // muss also wirklich wechseln.
+    let lesson = app.buttons
+      .matching(identifier: "timeline.lesson")
+      .matching(NSPredicate(format: "label BEGINSWITH %@", "8b · "))
+      .firstMatch
+    tap(lesson, "Stunde der 8b im Zeitstrahl")
+
+    // Die Bühne zeigt die 8b: im Titel (ohne Thema „8b · Fach“) oder in der Zeile darunter („8b · Fach · Stunde“).
+    let stageShows8b = app.descendants(matching: .any)
+      .matching(
+        NSPredicate(
+          format: "(identifier == %@ OR identifier == %@) AND label CONTAINS %@", "lesson.stage.title",
+          "lesson.stage.meta", "8b · ")
+      )
+      .firstMatch
+    XCTAssertTrue(stageShows8b.waitForExistence(timeout: Self.timeout), "Stundenbühne zeigt nicht die 8b")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
+  /// Einrichten › Klassen › 8b › Neuer Sitzplan → Aufbau → Vorlage … → U-Form → Übernehmen → Raster.
+  @MainActor func testSeatingTemplateApply() throws {
+    // Direkt in „Einrichten“: Die schwebende Tab-Leiste am iPad ist für XCUITest nicht verlässlich ansprechbar.
+    let app = launchApp(section: "setup")
+
+    // Listenzeilen meldet SwiftUI je nach System als Knopf oder als Zelle; deshalb ohne Festlegung auf den Typ.
+    tap(anyElement("Klassen", in: app), "Klassen")
+    tap(anyElement("seating.class.8b", in: app), "Klasse 8b")
+    tap(anyElement("Neuer Sitzplan", in: app), "Neuer Sitzplan")
+    // Segment „Aufbau“ im Kopf des Editors.
+    tap(app.buttons["Aufbau"].firstMatch, "Aufbau")
+
+    // „Vorlage …“ steht am Ende des Bearbeitungsbereichs; bei wenig Höhe dorthin blättern. Der Bereich ist die Liste
+    // mit der Überschrift „Sitzregeln“.
+    let inspector = app.collectionViews
+      .containing(NSPredicate(format: "label ==[c] %@", "Sitzregeln"))
+      .firstMatch
+    XCTAssertTrue(inspector.waitForExistence(timeout: Self.timeout), "Bearbeitungsbereich fehlt")
+    let templateButton = app.buttons["seating.template.open"].firstMatch
+    reveal(templateButton, inFrame: inspector.frame, in: app)
+    tap(templateButton, "Vorlage …")
+
+    // Anordnung als Menü: „U-Form“ wählen.
+    let arrangement = app.buttons["seating.template.arrangement"].firstMatch
+    if arrangement.waitForExistence(timeout: Self.timeout) {
+      arrangement.tap()
+    } else {
+      // Rückfall, falls die Kennung nicht am Knopf des Menüs ankommt: „Anordnung“ (Wert „Reihen“).
+      tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Anordnung")).firstMatch, "Anordnung")
+    }
+    tap(app.buttons["U-Form"].firstMatch, "U-Form")
+
+    // Erwartete Platzzahl aus dem Blatt: „Plätze: 20 · Personen: 3“ unter der Vorschau.
+    let seatCountPrefix = "Plätze: "
+    let seatCountText = app.staticTexts
+      .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", seatCountPrefix, " · Personen: "))
+      .firstMatch
+    if !seatCountText.exists {
+      let sheetList = app.collectionViews.containing(.button, identifier: "seating.template.arrangement").firstMatch
+      reveal(seatCountText, inFrame: sheetList.frame, in: app)
+    }
+    XCTAssertTrue(seatCountText.waitForExistence(timeout: Self.timeout), "Platzzahl im Blatt fehlt")
+    let expectedSeats =
+      Int(seatCountText.label.dropFirst(seatCountPrefix.count).split(separator: " ").first ?? "") ?? 0
+    XCTAssertGreaterThan(expectedSeats, 0, "Platzzahl nicht lesbar: \(seatCountText.label)")
+
+    // Ein neuer Sitzplan hat keine Belegung: „Übernehmen“ wirkt ohne Rückfrage. Erschiene sie doch, schlägt das
+    // Warten auf das Schließen des Blatts fehl.
+    let apply = app.buttons["seating.template.apply"].firstMatch
+    tap(apply, "Übernehmen")
+    XCTAssertTrue(apply.waitForNonExistence(timeout: Self.timeout), "Blatt „Vorlage“ schließt nicht")
+
+    // Raster mit dem neuen Aufbau: jeder Platz ist ein Knopf „Reihe r, Platz p, frei“.
+    let seats = app.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Reihe ", ", frei"))
+    XCTAssertTrue(seats.firstMatch.waitForExistence(timeout: Self.timeout), "Raster zeigt keine Plätze")
+    let deadline = Date().addingTimeInterval(Self.timeout)
+    while seats.count != expectedSeats, Date() < deadline {
+      Thread.sleep(forTimeInterval: 0.5)
+    }
+    XCTAssertEqual(seats.count, expectedSeats, "Raster hat nicht den Aufbau der Vorlage „U-Form“")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
+  // MARK: - Hilfen
+
+  /// Startet die App mit den Testdaten auf Deutsch, wahlweise in einem Bereich (`-FrontstageInitialSection`, siehe
+  /// `RootView`). `-FrontstageUITestSeed` steht zuletzt: Als Argument ohne Wert darf es kein folgendes Paar
+  /// verschlucken.
+  @MainActor private func launchApp(section: String? = nil) -> XCUIApplication {
+    let app = XCUIApplication()
+    var arguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+    if let section { arguments += ["-FrontstageInitialSection", section] }
+    app.launchArguments = arguments + ["-FrontstageUITestSeed"]
+    app.launch()
+    return app
+  }
+
+  /// Wartet bis zu 10 s auf das Element und tippt es an.
+  @MainActor private func tap(
+    _ element: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line
+  ) {
+    XCTAssertTrue(
+      element.waitForExistence(timeout: Self.timeout), "„\(name)“ erscheint nicht", file: file, line: line)
+    element.tap()
+  }
+
+  /// Element mit dieser Kennung oder Beschriftung, gleich welchen Typs.
+  @MainActor private func anyElement(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+  }
+
+  /// Zieht in einer Liste nach oben, bis das Element antippbar ist (höchstens sechsmal). Über Bildschirmpunkte statt
+  /// über ein Element der Liste: Ein Element, das beim Blättern aus dem Bild läuft, ließe sich danach nicht mehr finden.
+  @MainActor private func reveal(_ element: XCUIElement, inFrame frame: CGRect, in app: XCUIApplication) {
+    guard !frame.isEmpty else { return }
+    let origin = app.coordinate(withNormalizedOffset: .zero)
+    let start = origin.withOffset(CGVector(dx: frame.midX, dy: frame.maxY - frame.height * 0.2))
+    let end = origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.2))
+    var attempts = 6
+    while !(element.exists && element.isHittable), attempts > 0 {
+      start.press(forDuration: 0.05, thenDragTo: end)
+      attempts -= 1
+    }
+  }
+}

@@ -132,6 +132,8 @@ struct DayTimelineView: View {
     .buttonStyle(.plain)
     .accessibilityLabel(lessonAccessibilityLabel(lesson))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
+    // UI-Rauchtest: unterscheidet den Block von der gleich beschrifteten Zeile der (eingeklappten) Liste.
+    .accessibilityIdentifier("timeline.lesson")
   }
 
   private func freeBlock(period: Int, time: ClosedRange<TimeOfDay>?) -> some View {

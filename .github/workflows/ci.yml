@@ -20,7 +20,8 @@ jobs:
     runs-on: xcode-27
     # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~6 + 22 + 8 + 4 min).
     # 22 min reichten seit den Mac-Bildschirmfotos (Teilplan 24) auch für einen normalen Lauf nicht mehr sicher.
-    timeout-minutes: 44
+    # 2026-12-15 (Teilplan 28): App-Test-Schritt von 22 auf 32 min, Job entsprechend von 44 auf 54 min.
+    timeout-minutes: 54
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
@@ -80,7 +81,9 @@ jobs:
         # Umfasst Start des Simulators, Bau für den Simulator und Tests. Nacheinander, nicht parallel: Ein startender
         # Simulator bremste alles, was gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min, Paketauflösung 10 min
         # statt Sekunden). Die Startdauer steht im Log, damit ein langsamer Start erkennbar bleibt.
-        timeout-minutes: 22
+        # 32 statt 22 min seit dem UI-Testziel FrontstageUITests (Teilplan 28): Lauf 49554824909 brach nach 22 min
+        # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
+        timeout-minutes: 32
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
           echo "Simulator-Start: $(date -u +%T)"

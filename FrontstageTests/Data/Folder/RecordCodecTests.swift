@@ -180,6 +180,8 @@ import Testing
     seatingPlan.layoutText = "xx.xx/xx.xx"
     seatingPlan.assignmentsText = "1,1=\(student.id.uuidString)"
     seatingPlan.seedText = "18446744073709551615"
+    seatingPlan.tablesText = "dh:0.0,0.1;dh:0.3,0.4;dh:1.0,1.1;dh:1.3,1.4"
+    seatingPlan.frontRows = 1
     seatingPlan.activatedAt = later
     seatingPlan.updatedAt = later
     context.insert(seatingPlan)
@@ -458,6 +460,25 @@ import Testing
     #expect(value.seed == UInt64.max)
     #expect(value.activatedAt == later)
     #expect(value.updatedAt == later)
+    #expect(plan.tablesText == "dh:0.0,0.1;dh:0.3,0.4;dh:1.0,1.1;dh:1.3,1.4")
+    #expect(plan.frontRows == 1)
+    #expect(value.layout.tablesText == plan.tablesText)
+    #expect(value.layout.frontRows == 1)
+  }
+
+  @Test("ADR-0020: Sitzplan ohne Tischfelder wird importiert, die Felder bleiben nil")
+  func seatingPlanWithoutTableFieldsImports() throws {
+    let target = try makeContext()
+    let id = UUID()
+    let payload = SeatingPlanPayload(
+      createdAt: date, schoolClassText: "8b", startYear: 2026, name: "Ohne Tische", roomName: nil,
+      layoutText: "xx.xx/xx.xx", assignmentsText: "", seedText: nil, activatedAt: nil, updatedAt: date)
+    try RecordCodec.upsert(.seatingPlan(payload), id: id, attachmentData: [:], into: target)
+    try target.save()
+    let plan = try #require(try target.fetch(FetchDescriptor<SeatingPlanRecord>()).first)
+    #expect(plan.tablesText == nil)
+    #expect(plan.frontRows == nil)
+    #expect(plan.makePlan()?.layout.text == "xx.xx/xx.xx")
   }
 
   @Test("Laufende Erfassung (ohne Ende) kommt ohne Ende zurück")

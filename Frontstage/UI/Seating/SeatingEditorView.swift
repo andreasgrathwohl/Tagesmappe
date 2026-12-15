@@ -75,6 +75,14 @@ struct SeatingEditorView: View {
         }
       }
       ToolbarItem {
+        // Im Editor wird die Lehrersicht gedruckt (Tafel unten).
+        SeatingPrintButton(jobName: printTitle) {
+          SeatingPrintout.pdfData(
+            title: printTitle, subtitle: SeatingPrintout.subtitle(roomName: model.plan.roomName),
+            layout: model.plan.layout, names: model.seatNames, classView: false)
+        }
+      }
+      ToolbarItem {
         Button("seating.editor.inspector", systemImage: "sidebar.right") { showsInspector.toggle() }
       }
     }
@@ -103,6 +111,10 @@ struct SeatingEditorView: View {
     guard let first else { return }
     showsInspector = true
     AccessibilityNotification.Announcement(first).post()
+  }
+
+  private var printTitle: String {
+    SeatingPrintout.title(className: model.classYear.schoolClass.normalized, planName: model.plan.name)
   }
 
   private var modeBinding: Binding<SeatingEditorModel.Mode> {

@@ -134,12 +134,19 @@ Person (Q-13).
 | Sitzplan | wer in einem Raumaufbau auf welchem Platz sitzt; aktuell ist der zuletzt aktivierte | Stundenplan | `SeatingPlan` |
 | Raumaufbau | Reihen und Plätze eines Raums, als Raster von vorne (Tafel) nach hinten | Raum als eigener Datensatz (gibt es nicht) | `SeatingLayout` |
 | Platz | eine Zelle des Raumaufbaus, an der jemand sitzen kann | Tisch | `SeatPosition` |
-| Tisch | ein lückenloser waagerechter Lauf von Plätzen in einer Reihe (Länge 1 = Einzeltisch, 2 = Doppeltisch) | Reihe | `SeatingLayout.tables()` |
-| neben | zwei Plätze derselben Reihe in direkt benachbarten Spalten, also am selben Tisch; ein Gang trennt, Vor- und Hintermann sind nicht „neben“ | in der Nähe | `SeatingLayout.neighbors(of:)` |
-| vorne | die erste Reihe, die mindestens einen Platz hat | an der Tafel (Reihe 0, auch ohne Platz) | `SeatingLayout.frontRow` |
-| Einzelplatz | die Plätze neben der Person bleiben frei (Einzeltisch oder Tisch mit freiem Nachbarplatz) | Einzeltisch | `SeatingRule.alone` |
+| Tisch | eine zusammengehörige Fläche aus Plätzen mit Art und Ausrichtung; ohne Tischangaben ein lückenloser waagerechter Lauf von Plätzen in einer Reihe | Reihe | `SeatingTable`, `SeatingLayout.tableList` |
+| Tischart | Einzeltisch, Doppeltisch oder Gruppentisch; gilt für den ganzen Aufbau einer Vorlage | Raumart | `TableKind` |
+| Einzeltisch | Tisch mit einem Platz | Einzelplatz | `TableKind.single` |
+| Doppeltisch | Tisch mit zwei Plätzen nebeneinander (an den Seiten des U senkrecht) | Zweiertisch | `TableKind.double` |
+| Gruppentisch | Tisch mit vier Plätzen (2 × 2) oder sechs Plätzen (2 Reihen × 3 Spalten); alle Plätze sind einander Nachbarn | Inseltisch | `TableKind.group` |
+| Vorlage (Raumaufbau) | Anordnung, die Raster und Tische in wenigen Tipps anlegt: Reihen, U-Form, U mit Tischen im U, Gruppen | Raum (als eigener Datensatz) | `SeatingTemplate` |
+| Ausrichtung (Tisch) | waagerecht oder senkrecht im Raster; nur an den Seiten des U senkrecht, sonst wird nichts gedreht | Drehung | `TableOrientation` |
+| neben | zwei Plätze am selben Tisch, die aneinander grenzen (an einem Gruppentisch alle Plätze der Gruppe), oder an verschiedenen Tischen ohne Gang aneinander, in einer Richtung, die der Ausrichtung mindestens eines der Tische entspricht; ein Gang trennt, in Reihen sind Vor- und Hintermann nicht „neben“ | in der Nähe | `SeatingLayout.neighbors(of:)` |
+| vorne | die Reihen bis zur Angabe „vorne bis Reihe n“ des Sitzplans; ohne Angabe die erste Reihe, die mindestens einen Platz hat | an der Tafel (Reihe 0, auch ohne Platz) | `SeatingLayout.frontRows`, `isFront(_:)` |
+| Einzelplatz | die Plätze neben der Person bleiben frei (Tisch mit freiem Nachbarplatz oder ein Einzeltisch ohne Nachbarn) | Einzeltisch | `SeatingRule.alone` |
 | Sitzregel | Vorgabe, die ein Sitzplan einhalten muss: fester Platz, vorne, Einzelplatz, nicht nebeneinander | Wunsch | `SeatingRule` (`fixedSeat`, `front`, `alone`, `apart`) |
 | Wunsch | Vorgabe, die ein Sitzplan so gut wie möglich erfüllt: Junge/Mädchen gemischt, möglichst vorne | Sitzregel | `SeatingRule` mit `isWish` (`alternateGender`, `preferFront`) |
+| Drucken (Sitzplan) | der Sitzplan als eine Seite A4 quer, Schwarz auf Weiß, mit Tafel, Tischflächen und Anzeigenamen, über den Druckdialog des Systems | Teilen als PDF | `SeatingPrintout` |
 | Erzeugen (Sitzplan) | aus Klassenliste, Raumaufbau, Sitzregeln und Wünschen einen Sitzplan berechnen oder sagen, welche Regel ihn verhindert | Zufällig mischen | `SeatingGenerator` |
 | Übersicht | am Mac der Startbildschirm von „Heute“: die laufende oder nächste Unterrichtsstunde groß, daneben der Tag, die Arbeitszeit der Woche, offene Vorbereitung und die nächsten Ferien als Kacheln | Tagesansicht (Liste und Detail, am iPad) | `Overview` |
 | Stundenbühne | am Mac und am iPad eine Unterrichtsstunde groß: Zeitstrahl des Tages, Thema, Restzeit, Material als Vorschaubilder, daneben was zur Klasse gehört | Klassenbildschirm (zeigt die Klasse, nicht die Lehrkraft) | `LessonStage` |
@@ -1029,10 +1036,15 @@ Lehrkraft löscht einen. Gelöscht wird eine Person samt ihrer Sitzregeln; auf S
 ### FR-22.2 — Raumaufbau aus Reihen und Tischen [MVP]
 
 Der Raumaufbau ist ein Raster aus höchstens 10 Reihen und 14 Spalten, Reihe 1 vorne an der Tafel. Jede Zelle ist ein
-Platz oder keiner; Plätze, die in einer Reihe lückenlos nebeneinander liegen, bilden einen Tisch. Ein neuer Sitzplan
-beginnt mit vier Reihen aus je vier Doppeltischen mit Gängen dazwischen. Plätze werden im Editor an- und
-ausgeschaltet; der Aufbau eines anderen Sitzplans der Klasse lässt sich übernehmen. Ein Sitzplan trägt Namen,
+Platz oder keiner. Plätze bilden Tische (FR-22.10); ohne Tischangaben, also in allen Plänen vor der Änderung vom
+2026-12-15, bilden Plätze, die in einer Reihe lückenlos nebeneinander liegen, einen Tisch. Ein neuer Sitzplan
+beginnt mit der Vorlage „Reihen“: vier Reihen aus je vier Doppeltischen mit Gängen dazwischen. Plätze werden im Editor
+an- und ausgeschaltet; der Aufbau eines anderen Sitzplans der Klasse lässt sich übernehmen, ebenso eine Vorlage
+(FR-22.10). Ein Sitzplan trägt Namen,
 Raumnamen und Aufbau selbst, einen Raum als eigenen Datensatz gibt es nicht.
+
+Ursprünglicher Wortlaut (bleibt stehen): „Plätze, die in einer Reihe lückenlos nebeneinander liegen, bilden einen
+Tisch. Ein neuer Sitzplan beginnt mit vier Reihen aus je vier Doppeltischen mit Gängen dazwischen.“
 
 ### FR-22.3 — Sitzregeln und Wünsche [MVP]
 
@@ -1041,9 +1053,11 @@ nächsten Neusetzen). Jede lässt sich ausschalten, ohne sie zu löschen. Sitzre
 ein):
 
 - **fester Platz:** eine Person sitzt immer auf einem bestimmten Platz;
-- **vorne:** eine Person sitzt in der ersten Reihe mit Platz;
+- **vorne:** eine Person sitzt in den vorderen Reihen (FR-22.10; ohne Angabe die erste Reihe mit Platz; ursprünglicher
+  Wortlaut: „in der ersten Reihe mit Platz“);
 - **Einzelplatz:** die Plätze neben der Person bleiben frei;
-- **nicht nebeneinander:** zwei Personen sitzen nicht nebeneinander.
+- **nicht nebeneinander:** zwei Personen sitzen nicht „neben“ einander im Sinn von FR-22.10 (am selben Tisch oder
+  ohne Gang aneinander; an den Seiten eines U auch übereinander); ursprünglicher Wortlaut: „zwei Personen sitzen nicht nebeneinander.“).
 
 Wünsche (weich, so gut wie möglich): **Junge/Mädchen gemischt** (keine zwei Personen gleichen angegebenen Geschlechts
 nebeneinander; ohne Angabe zählt nicht) und **möglichst vorne** (je weiter hinten, desto schlechter). Ein Wunsch bricht
@@ -1088,8 +1102,51 @@ Löschen an, und „Klassenliste löschen“ entfernt Personen, Regeln und Sitzp
 
 ### FR-22.8 — Gruppentische, U-Form, Klassenliste ins nächste Schuljahr mitnehmen [Later]
 
-Gruppentische und U-Form lassen sich im Raster zeichnen, aber „neben“ gilt nur waagerecht; ein eigenes Modell dafür,
-und das Mitnehmen einer Klassenliste ins nächste Schuljahr (mit neuem Klassennamen), kommen später.
+Geändert 2026-12-15: Gruppentische und U-Form sind mit FR-22.10 geliefert; hier bleibt das Mitnehmen einer Klassenliste
+ins nächste Schuljahr (mit neuem Klassennamen), das später kommt. Ursprünglicher Wortlaut (bleibt stehen): Gruppentische
+und U-Form lassen sich im Raster zeichnen, aber „neben“ gilt nur waagerecht; ein eigenes Modell dafür, und das Mitnehmen
+einer Klassenliste ins nächste Schuljahr (mit neuem Klassennamen), kommen später.
+
+### FR-22.10 — Raumvorlagen und Tische [MVP]
+
+Im Modus „Aufbau“ des Editors legt „Vorlage …“ den Raumaufbau in wenigen Tipps an, auf iPad und Mac gleich (Wunsch von
+Andreas, 2026-12-15: „Aktuell gibt es 4 Reihen fest. Das muss definierbar sein.“). Vier Vorlagen mit einstellbaren
+Zahlen: **Reihen** (Reihen, Tische je Reihe), **U-Form** (Tische hinten, Tische je Seite; die Öffnung zeigt zur Tafel),
+**U mit Tischen im U** (wie U-Form, dazu Reihen innen und Tische je Innenreihe) und **Gruppen** (Anzahl Gruppen, Plätze
+je Gruppe: 4 als 2 × 2 oder 6 als 2 Reihen × 3 Spalten). Die Tischart (Einzeltisch oder Doppeltisch; bei Gruppen ist die
+Gruppe der Tisch) gilt für den ganzen Aufbau; an den Seiten des U stehen Doppeltische senkrecht, sonst wird nichts
+gedreht. Das Blatt zeigt eine Vorschau und die Zahl der Plätze im Vergleich zur Klassenliste („32 Plätze für 28
+Personen“); passt eine Vorlage nicht in 10 × 14, sagt es vorher, was höchstens geht, und die Zahlenfelder sind auf
+passende Werte begrenzt. „Übernehmen“ ersetzt den Aufbau; hat der Plan eine Belegung, fragt es vorher, leert sie und
+nennt, wie viele feste Plätze im neuen Aufbau keinen Platz mehr haben (die Sitzregeln bleiben, der Vorabcheck meldet
+sie wie bisher). Danach lassen sich Plätze wie bisher an- und ausschalten; ein neuer Platz wird ein Einzeltisch, ein
+ausgeschalteter Platz verlässt seinen Tisch, zerfällt der Tisch dabei, werden es zwei.
+
+Tische sind echte Einheiten und bestimmen „neben“ und „vorne“. **Neben** sind zwei Plätze am selben Tisch, die
+aneinander grenzen (an einem Gruppentisch alle Plätze der Gruppe), oder an verschiedenen Tischen, die ohne Gang
+aneinander grenzen, in einer Richtung, die der Ausrichtung mindestens eines der Tische entspricht. In Reihen sind
+damit links und rechts Nachbarn, vorne und hinten nicht; an den Seiten des U sind es die Plätze darüber und darunter;
+in der Ecke des U sind der letzte Platz der hinteren Reihe und der erste der Seite Nachbarn. Zwei Einzeltische ohne
+Gang sind Nachbarn (Andreas, 2026-12-15); wer Abstand braucht, schaltet Plätze aus. **Vorne** ist „vorne bis Reihe n“,
+eine Angabe des Sitzplans; Vorlagen setzen sie (Reihen und Gruppen: vorderste Reihe mit Plätzen; U-Formen: aufgerundete
+Hälfte der Seitenlänge, auch Innentische dort; bei „U mit Tischen im U“ zusätzlich die vorderste Innenreihe); ohne
+Angabe gilt die erste Reihe mit Platz. „Möglichst vorne“ wertet weiter den Abstand zur Tafel nach Reihen. Der
+Vorabcheck „Einzelplatz“ rechnet mit einer oberen Schranke je zusammenhängender Nachbarschaft, sagt also nie fälschlich
+„geht nicht“. Die Sicht der Klasse (um 180 Grad gedreht) ist reine Darstellung; „vorne“ und „neben“ gelten am
+ungedrehten Aufbau. Gezeichnet werden Tische als zusammenhängende Flächen im Editor, im Blatt der Stunde und am
+Zweitbildschirm; Plätze bleiben mindestens 44 pt groß. Das Datenformat wächst nur additiv (ADR-0020): `layoutText`
+bleibt gültig und wird weiter geschrieben, die Tischangaben stehen in neuen optionalen Feldern; bestehende Pläne
+verhalten sich unverändert. Aussehen von Vorlagenblatt und Tischflächen: Q-71.
+
+### FR-22.11 — Sitzplan drucken [MVP]
+
+Der Sitzplan lässt sich aus dem Editor und aus dem Blatt in der Stunde drucken, auf iPad und Mac über den Druckdialog
+des Systems: „Drucken …“ im Editor druckt die Lehrersicht, im Blatt der Stunde die gerade gezeigte Sicht (Lehrersicht
+oder Sicht der Klasse). Eine Seite A4 quer, Schwarz auf Weiß, mit Klasse, Namen des Sitzplans, Raum, Datum, Tafel,
+Tischflächen und Anzeigenamen; ohne Sitzregeln und ohne Geschlecht (FR-22.7, ADR-0021). Wunsch von Andreas, 2026-12-15
+(„ausdrucken“), Auslegung delegiert. Verworfen: nur „Teilen als PDF“ (ein Umweg zum Drucker) und der Druck mehrerer
+Pläne auf einmal (kein genannter Bedarf). Der Ausdruck trägt Namen auf Papier; das ist Entscheidung der Lehrkraft und
+liegt außerhalb der App (Q-19, ADR-0021).
 
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
@@ -1125,7 +1182,7 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7 (geprüfte Zahl: 99). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.10, FR-22.11 (geprüfte Zahl: 101). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1522,6 +1579,8 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-117 (FR-11.9, FR-4.2): Aufbau: Mac mit zweitem Bildschirm per Kabel, Montag 10:12, 9c Englisch läuft. Handlung: die Stundenbühne öffnen, „Material“ wählen, dann „Dunkel“, dann den Bildschirm abziehen. Ergebnis: Der zweite Bildschirm zeigt erst den Klassenbildschirm von 9c, dann das erste Material, dann Schwarz, nie ein Bedienelement; die Stundenbühne zeigt dasselbe im Vorschaubild; nach dem Abziehen meldet sie „Kein Bildschirm verbunden“.
 - AK-118 (FR-11.8): Aufbau: iPad quer, Apple TV per Bildschirmsynchronisierung verbunden, 9c Englisch läuft mit `Vokabeln Unit 3.pdf`. Handlung: in der Regieansicht das Material antippen, mit dem Stift ein Wort unterstreichen, „Fertig“. Ergebnis: Das Material steht links groß in der Regieansicht statt bildschirmfüllend, rechts bleiben Restzeit, Timer und Arbeitsform; der Strich erscheint sofort auch am Apple TV; nach „Fertig“ steht dort wieder das Live-Bild und am Apple TV der Klassenbildschirm.
 - AK-119 (FR-11.9): Aufbau: Mac, Apple TV per Bildschirmsynchronisierung gespiegelt. Handlung: die Stundenbühne öffnen, „So verbinden“ wählen, den Schritten folgen. Ergebnis: Die Stundenbühne meldet „Bildschirm wird gespiegelt“ statt Bedienung; nach „Als separaten Bildschirm verwenden“ zeigt das Apple TV den Klassenbildschirm von 9c und die Stundenbühne die Bedienung mit Vorschaubild.
+- AK-121 (FR-22.10, FR-22.3): Aufbau: Klasse 8b mit 12 Personen, Sitzregel „Max M.“ und „Tom B.“ nicht nebeneinander, Sitzplan mit einer bestehenden Belegung. Handlung: „Einrichten › Klassen“ › 8b › Sitzplan › „Aufbau“ › „Vorlage …“ › „U-Form“ mit Doppeltischen, 3 Tischen hinten und 3 je Seite › „Übernehmen“ (Rückfrage bestätigen); danach „Belegung“ › „Erzeugen“. Ergebnis: Das Blatt zeigte vorher die Zahl der Plätze und die Vorschau; nach der Rückfrage ist die Belegung leer; der Raum zeigt ein U aus zusammenhängenden Tischflächen mit senkrechten Seiten, die Öffnung zur Tafel; Max und Tom sitzen weder am selben Tisch noch übereinander oder nebeneinander an der Seite des U; ein anderer Sitzplan der Klasse mit altem Aufbau ist unverändert.
+- AK-122 (FR-22.11): Aufbau: wie AK-121 nach „Erzeugen“; ein Drucker oder „Als PDF sichern“ im Druckdialog. Handlung: im Editor „Drucken …“; dann in der Stunde der 8b „Sitzplan“ › „Sicht der Klasse“ › „Drucken …“. Ergebnis: Der Druckdialog des Systems erscheint, die Vorschau ist nicht leer; eine Seite A4 quer, Schwarz auf Weiß, mit Klasse, Plan, Raum, Datum, Tafel, Tischflächen und Anzeigenamen; keine Sitzregeln, kein Geschlecht; aus dem Editor in Lehrersicht, aus dem Blatt in der gezeigten Sicht.
 
 ## Changes
 
@@ -1629,6 +1688,13 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-13: Q-68 answered — der Mac bespielt den Beamer (Andreas); FR-11.9 new, FR-4.2 changed (Bedienung des Zweitbildschirms in der Stundenbühne); AK-117, Lieferstufen (99) und Abdeckung angepasst
 - 2026-12-13: FR-11.8 changed — Q-69 mit Ja: Material und Tafel öffnen in der Regieansicht, Stift im Live-Bild; AK-118 new
 - 2026-12-13: FR-11.9 changed — AirPlay als Hauptweg (Andreas): Spiegelung am Mac wird erkannt und zu „Als separaten Bildschirm verwenden“ geführt; AK-119 new
+- 2026-12-15: FR-22.10 new — Raumvorlagen (Reihen, U-Form, U mit Tischen im U, Gruppen) und Tische als echte Einheiten, die „neben“ und „vorne“ bestimmen; Wunsch von Andreas („Aktuell gibt es 4 Reihen fest. Das muss definierbar sein.“); Ansatz Raster mit Tischen und Vorlagen, Bearbeitung auch am Mac (Andreas); Glossar um Tischart, Einzeltisch, Doppeltisch, Gruppentisch, Vorlage, Ausrichtung new, Tisch, neben, vorne, Einzelplatz changed
+- 2026-12-15: FR-22.2 changed — Plätze bilden Tische (FR-22.10); der lückenlose waagerechte Lauf gilt nur noch ohne Tischangaben; ein neuer Sitzplan beginnt mit der Vorlage „Reihen“; der ursprüngliche Wortlaut bleibt stehen
+- 2026-12-15: FR-22.3 changed — „vorne“, „nicht nebeneinander“ und „neben“ gelten im Sinn von FR-22.10 (vordere Reihen, Tischnachbarn auch senkrecht an den Seiten des U); der ursprüngliche Wortlaut von „vorne“ und „nicht nebeneinander“ bleibt stehen
+- 2026-12-15: FR-22.8 changed — Gruppentische und U-Form geliefert (FR-22.10), übrig bleibt das Mitnehmen der Klassenliste ins nächste Schuljahr [Later]; Wortlaut bleibt stehen
+- 2026-12-15: FR-22.11 new — Sitzplan drucken (A4 quer, Schwarz auf Weiß, Systemdruckdialog, Editor und Blatt in der Stunde); Wunsch „ausdrucken“ von Andreas, Auslegung delegiert; Verworfen: nur „Teilen als PDF“, Druck mehrerer Pläne; Glossar Drucken new
+- 2026-12-15: AK-121, AK-122 new — Vorlage U-Form mit Doppeltischen und Regel „nicht nebeneinander“; Drucken; Lieferstufen (101) angepasst. Nummern vor FR-22.9 und AK-120 (PR #78) bewusst übersprungen
+- 2026-12-15: Verworfen (FR-22.10): freie Platzierung mit Koordinaten (eigenes Raummodell, Zieh-Editor für zwei Plattformen, Drehen nicht gebraucht); nur Vorlagen ohne Tischmodell (an den Seiten des U gäbe es weiter keine Nachbarn, Sitzregeln dort wirkungslos); Einzeltische immer mit Abstand (kostet die Hälfte der Breite) und ein Schalter in der Vorlage (Bedienung ohne genannten Bedarf); größere Raster als 10 × 14 (ältere App-Versionen lehnten sie ab und verlören den Plan, ADR-0020)
 
 ## Anhang A — Abdeckung
 
@@ -1645,8 +1711,8 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
 | 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.9 |
 | 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
-| 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8 |
-| 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6 |
+| 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8, FR-22.10 |
+| 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6, FR-22.11 |
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
@@ -1744,12 +1810,14 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-22 | AK-88 |
 | FR-22.1 | AK-92 |
 | FR-22.2 | AK-92 |
-| FR-22.3 | AK-88, AK-89 |
+| FR-22.3 | AK-88, AK-89, AK-121 |
 | FR-22.4 | AK-88, AK-93 |
 | FR-22.5 | AK-90 |
 | FR-22.6 | AK-90 |
 | FR-22.7 | AK-90, AK-91 |
 | FR-22.8 | kein AK ([Later]) |
+| FR-22.10 | AK-121 |
+| FR-22.11 | AK-122 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |

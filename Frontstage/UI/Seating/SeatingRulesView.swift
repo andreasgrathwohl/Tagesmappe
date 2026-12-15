@@ -6,6 +6,7 @@ import SwiftUI
 struct SeatingRulesView: View {
   @Bindable var model: SeatingEditorModel
   @State private var addingRule: RuleDraft.Kind?
+  @State private var showsTemplate = false
   @State private var name = ""
   @State private var roomName = ""
   @FocusState private var focusedField: PlanField?
@@ -28,6 +29,9 @@ struct SeatingRulesView: View {
     }
     .sheet(item: $addingRule) { kind in
       AddRuleSheet(model: model, kind: kind)
+    }
+    .sheet(isPresented: $showsTemplate) {
+      SeatingTemplateSheet(model: model)
     }
     .onAppear {
       name = model.plan.name
@@ -183,6 +187,12 @@ struct SeatingRulesView: View {
             Button(other.name) { model.copyLayout(from: other) }
           }
         }
+      }
+      // Vorlage nur im „Aufbau“ (FR-22.10): sie ersetzt den Aufbau.
+      if model.mode == .layout {
+        Button("seating.template.open", systemImage: "square.grid.3x3") { showsTemplate = true }
+          // UI-Rauchtest: Der Text endet auf ein Auslassungszeichen.
+          .accessibilityIdentifier("seating.template.open")
       }
     }
   }

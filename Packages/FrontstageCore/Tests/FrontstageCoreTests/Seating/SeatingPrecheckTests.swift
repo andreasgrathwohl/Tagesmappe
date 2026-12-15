@@ -66,4 +66,27 @@ import Testing
     let rules: [SeatingRule] = [.front(student: A), .apart(A, B)]
     #expect(SeatingGenerator.precheck(request(layout: "xx.xx/xx.xx", count: 8, rules: rules)).isEmpty)
   }
+
+  @Test func frontCountsFrontRows() {
+    let two = SeatingLayout(text: "xxxx/xxxx/xxxx", tablesText: nil, frontRows: 2)!
+    let nine = (1...9).map { SeatingRule.front(student: studentID($0)) }
+    let overbooked = SeatingRequest(layout: two, students: students(12), rules: nine, seed: 1)
+    #expect(SeatingGenerator.precheck(overbooked) == [.frontOverbooked(required: 9, available: 8, rules: nine)])
+    let eight = Array(nine.prefix(8))
+    let fine = SeatingRequest(layout: two, students: students(12), rules: eight, seed: 1)
+    #expect(SeatingGenerator.precheck(fine).isEmpty)
+  }
+
+  @Test func aloneCapacityUpperBound() {
+    let rules: [SeatingRule] = [.alone(student: A), .alone(student: B)]
+    let group = SeatingLayout(text: "xx/xx", tablesText: "gh:0.0,0.1,1.0,1.1", frontRows: nil)!
+    let grouped = SeatingRequest(layout: group, students: students(2), rules: rules, seed: 1)
+    #expect(SeatingGenerator.precheck(grouped) == [.aloneOverbooked(required: 2, available: 1, rules: rules)])
+    // Reihe aus vier Plätzen ohne Tischangaben: wie bisher zwei
+    #expect(SeatingGenerator.precheck(request(layout: "xxxx", count: 2, rules: rules)).isEmpty)
+    let three = rules + [.alone(student: C)]
+    #expect(
+      SeatingGenerator.precheck(request(layout: "xxxx", count: 3, rules: three))
+        == [.aloneOverbooked(required: 3, available: 2, rules: three)])
+  }
 }

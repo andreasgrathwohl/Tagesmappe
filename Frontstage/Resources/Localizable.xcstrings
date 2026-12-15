@@ -12826,6 +12826,286 @@
           }
         }
       }
+    },
+    "seating.template.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage …"
+          }
+        }
+      }
+    },
+    "seating.template.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage"
+          }
+        }
+      }
+    },
+    "seating.template.arrangement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anordnung"
+          }
+        }
+      }
+    },
+    "seating.template.rows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihen"
+          }
+        }
+      }
+    },
+    "seating.template.uShape" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "U-Form"
+          }
+        }
+      }
+    },
+    "seating.template.uShapeInner" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "U-Form mit Tischen im U"
+          }
+        }
+      }
+    },
+    "seating.template.groups" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppen"
+          }
+        }
+      }
+    },
+    "seating.template.kind" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tischart"
+          }
+        }
+      }
+    },
+    "seating.template.kind.single" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzeltische"
+          }
+        }
+      }
+    },
+    "seating.template.kind.double" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doppeltische"
+          }
+        }
+      }
+    },
+    "seating.template.rowCount %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihen: %lld"
+          }
+        }
+      }
+    },
+    "seating.template.tablesPerRow %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tische je Reihe: %lld"
+          }
+        }
+      }
+    },
+    "seating.template.backTables %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tische hinten: %lld"
+          }
+        }
+      }
+    },
+    "seating.template.sideTables %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tische je Seite: %lld"
+          }
+        }
+      }
+    },
+    "seating.template.innerRows %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihen innen: %lld"
+          }
+        }
+      }
+    },
+    "seating.template.innerTablesPerRow %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tische je Innenreihe: %lld"
+          }
+        }
+      }
+    },
+    "seating.template.groupCount %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppen: %lld"
+          }
+        }
+      }
+    },
+    "seating.template.seatsPerGroup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plätze je Gruppe"
+          }
+        }
+      }
+    },
+    "seating.template.preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau"
+          }
+        }
+      }
+    },
+    "seating.template.previewLabel %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau des Aufbaus mit %lld Plätzen"
+          }
+        }
+      }
+    },
+    "seating.template.seatCount %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plätze: %1$lld · Personen: %2$lld"
+          }
+        }
+      }
+    },
+    "seating.template.tooLarge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Aufbau passt nicht in das Raster (höchstens 10 Reihen und 14 Spalten)."
+          }
+        }
+      }
+    },
+    "seating.template.apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
+    "seating.template.confirmTitle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorlage übernehmen?"
+          }
+        }
+      }
+    },
+    "seating.template.clearsAssignments" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Belegung wird geleert."
+          }
+        }
+      }
+    },
+    "seating.template.lostFixedSeats %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feste Plätze, die es im neuen Aufbau nicht gibt: %lld."
+          }
+        }
+      }
+    },
+    "seating.print.button" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drucken …"
+          }
+        }
+      }
+    },
+    "seating.print.preparing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird vorbereitet …"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
