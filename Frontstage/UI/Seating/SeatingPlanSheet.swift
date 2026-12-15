@@ -138,6 +138,15 @@ struct SeatingPlanSheet: View {
             .toggleStyle(.button)
             .help(Text("seating.sheet.classView"))
           }
+          ToolbarItem {
+            // Gedruckt wird die gerade gezeigte Sicht (Lehrersicht oder Sicht der Klasse).
+            SeatingPrintButton(jobName: printTitle(plan)) {
+              let display = shownDisplay(plan)
+              return SeatingPrintout.pdfData(
+                title: printTitle(plan), subtitle: SeatingPrintout.subtitle(roomName: plan.roomName),
+                layout: display.layout, names: display.names, classView: showsClassView)
+            }
+          }
           // Nur am iPad mit verbundenem Bildschirm; der Mac hat keinen Zweitbildschirm (SmartboardBar ist iOS).
           #if os(iOS)
             if secondScreen.isConnected {
@@ -163,9 +172,18 @@ struct SeatingPlanSheet: View {
   }
 
   private func grid(_ plan: SeatingPlan) -> some View {
-    let display = showsClassView ? SeatingDisplay(classViewOf: plan, students: students) : teacherView(plan)
+    let display = shownDisplay(plan)
     return SeatingGridView(layout: display.layout, names: display.names, boardAtTop: showsClassView)
       .padding()
+  }
+
+  /// Die gerade gezeigte Sicht: Lehrersicht oder (gedreht) Sicht der Klasse.
+  private func shownDisplay(_ plan: SeatingPlan) -> SeatingDisplay {
+    showsClassView ? SeatingDisplay(classViewOf: plan, students: students) : teacherView(plan)
+  }
+
+  private func printTitle(_ plan: SeatingPlan) -> String {
+    SeatingPrintout.title(className: displayClass, planName: plan.name)
   }
 
   private func teacherView(_ plan: SeatingPlan) -> SeatingDisplay {

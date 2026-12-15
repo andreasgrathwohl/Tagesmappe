@@ -19,6 +19,9 @@ struct SeatingGridView: View {
   var flagged: Set<SeatPosition> = []
   /// Zweitbildschirm: Namen so groß, wie die Kachel zulässt; „frei“ entfällt.
   var largeNames = false
+  /// Ausdruck (`SeatingPrintout`): Schwarz auf Weiß unabhängig vom Erscheinungsbild, ohne Scrollen (die Druckseite
+  /// gibt die Fläche vor), freie Plätze ohne „frei“.
+  var isPrintout = false
   var onTap: ((SeatPosition) -> Void)?
 
   @Environment(\.themeStyle) private var theme
@@ -33,39 +36,71 @@ struct SeatingGridView: View {
     GeometryReader { proxy in
       let metrics = Metrics(
         layout: layout, size: proxy.size, compactAisles: !showsEmptyCells, boardHeight: boardHeight)
-      // Passt der Raum nicht bei 44 pt je Platz (HIG-Mindestziel), wird gescrollt statt verkleinert.
-      ScrollView([.horizontal, .vertical]) {
-        VStack(spacing: Self.rowSpacing) {
-          if boardAtTop { board }
-          // Hinterste Reihe oben, Reihe 0 unten. Die Tischflächen liegen als Hintergrund hinter den Reihen.
-          VStack(spacing: Self.rowSpacing) {
-            ForEach(Array((0..<layout.rowCount).reversed()), id: \.self) { row in
-              HStack(spacing: Self.seatSpacing) {
-                ForEach(0..<layout.columnCount, id: \.self) { column in
-                  cell(SeatPosition(row: row, column: column), metrics: metrics)
-                    .frame(width: metrics.columnWidths[column], height: metrics.cellHeight)
-                }
-              }
-            }
-          }
-          .background(alignment: .topLeading) { tableSurfaces(metrics: metrics) }
-          if !boardAtTop { board }
+      if isPrintout {
+        // Swift-Hinweis: `ImageRenderer` zeichnet keine Ansichten aus UIKit/AppKit, ein `ScrollView` bliebe leer.
+        // Die Druckseite ist ohnehin so groß gewählt, dass alles hineinpasst (`SeatingPrintout`).
+        rows(metrics: metrics)
+          .frame(width: proxy.size.width, height: proxy.size.height)
+      } else {
+        // Passt der Raum nicht bei 44 pt je Platz (HIG-Mindestziel), wird gescrollt statt verkleinert.
+        ScrollView([.horizontal, .vertical]) {
+          rows(metrics: metrics)
+            .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
         }
-        .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
+        .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
       }
-      .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
     }
   }
 
-  private var boardHeight: CGFloat { largeNames ? 44 : 28 }
+  /// Tafel und Reihen; hinterste Reihe oben, Reihe 0 unten. Die Tischflächen liegen als Hintergrund hinter den Reihen.
+  private func rows(metrics: Metrics) -> some View {
+    VStack(spacing: Self.rowSpacing) {
+      if boardAtTop { board }
+      VStack(spacing: Self.rowSpacing) {
+        ForEach(Array((0..<layout.rowCount).reversed()), id: \.self) { row in
+          HStack(spacing: Self.seatSpacing) {
+            ForEach(0..<layout.columnCount, id: \.self) { column in
+              cell(SeatPosition(row: row, column: column), metrics: metrics)
+                .frame(width: metrics.columnWidths[column], height: metrics.cellHeight)
+            }
+          }
+        }
+      }
+      .background(alignment: .topLeading) { tableSurfaces(metrics: metrics) }
+      if !boardAtTop { board }
+    }
+  }
+
+  // MARK: - Farben (Bildschirm: Erscheinungsbild; Ausdruck: Schwarz auf Weiß)
+
+  private var textColor: Color { isPrintout ? .black : theme.text }
+  private var surfaceColor: Color { isPrintout ? Color(white: 0.9) : theme.accentTint }
+  private var hairlineColor: Color { isPrintout ? Color(white: 0.55) : theme.hairline }
+
+  /// Höhe der Leiste „Tafel“; `SeatingPrintout` rechnet damit die nötige Seitengröße aus.
+  static func boardHeight(largeNames: Bool) -> CGFloat { largeNames ? 44 : 28 }
+
+  /// Platzbedarf des Rasters (ohne Ränder) bei `minimumSeatWidth` je Platz und 44 pt Zellhöhe – für den Ausdruck.
+  static func minimumSize(of layout: SeatingLayout, minimumSeatWidth: CGFloat) -> CGSize {
+    let columns = max(layout.columnCount, 1)
+    let rows = max(layout.rowCount, 1)
+    let seatColumns = Set(layout.seats.map(\.column))
+    let aisles = (0..<columns).filter { !seatColumns.contains($0) }.count
+    let width =
+      minimumSeatWidth * CGFloat(columns - aisles) + aisleWidth * CGFloat(aisles) + seatSpacing * CGFloat(columns - 1)
+    let height = boardHeight(largeNames: false) + (minimumTarget + rowSpacing) * CGFloat(rows)
+    return CGSize(width: width, height: height)
+  }
+
+  private var boardHeight: CGFloat { Self.boardHeight(largeNames: largeNames) }
 
   private var board: some View {
     // Beschriftung in Textfarbe, nicht in Grau (UI-28.2); die Fläche trägt die Haarlinie.
     Text("seating.board")
       .font(largeNames ? .title2.weight(.semibold) : .footnote.weight(.semibold))
-      .foregroundStyle(theme.text)
+      .foregroundStyle(textColor)
       .frame(maxWidth: .infinity, minHeight: boardHeight, maxHeight: boardHeight)
-      .background(theme.hairline.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+      .background(hairlineColor.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
       .accessibilityAddTraits(.isHeader)
   }
 
@@ -82,10 +117,10 @@ struct SeatingGridView: View {
     return ZStack(alignment: .topLeading) {
       ForEach(tables, id: \.self) { table in
         surfacePath(table, metrics: metrics)
-          .fill(theme.accentTint)
+          .fill(surfaceColor)
       }
       seatDividers(tables, metrics: metrics)
-        .fill(theme.hairline)
+        .fill(hairlineColor)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .allowsHitTesting(false)
@@ -231,12 +266,12 @@ struct SeatingGridView: View {
       if let name {
         Text(verbatim: name)
           .font(nameFont(metrics: metrics))
-          .foregroundStyle(theme.text)
+          .foregroundStyle(textColor)
           .lineLimit(1)
           .minimumScaleFactor(0.5)
           .truncationMode(.middle)
           .padding(.horizontal, 4)
-      } else if !largeNames {
+      } else if !largeNames, !isPrintout {
         Text("seating.seat.free")
           .font(.footnote)
           .foregroundStyle(.secondary)
