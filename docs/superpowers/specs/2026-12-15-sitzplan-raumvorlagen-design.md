@@ -186,3 +186,11 @@ Alles hier ist **bestehend**, außer es steht „neu“ dabei.
 - Aufteilung in Aufgaben, Testfälle (Pflicht: alte Pläne ohne Tischangaben verhalten sich byte-gleich wie bisher;
   Nachbarn an U-Seite und U-Ecke; Gruppe 2×2 und 2×3; „vorne“ in U-Form; unpassendes `tablesText` wird ignoriert;
   Drehen mit Tischen; Generator hält „nicht nebeneinander“ an der U-Seite ein).
+
+## Nachtrag: Drucken (Andreas, 2026-12-15)
+
+„Implementiere noch ausdrucken“. Delegierte Auslegung (two-way): Der Sitzplan lässt sich aus dem Editor und aus dem
+Blatt in der Stunde drucken, auf iPad und Mac über den Druckdialog des Systems, eine Seite A4 quer, Schwarz auf Weiß,
+mit Klasse, Planname, Raum, Datum, Tafel, Tischflächen und Anzeigenamen; Lehrersicht oder Sicht der Klasse. Ohne
+Sitzregeln und Geschlecht. Verworfen: nur „Teilen als PDF“ (ein Umweg zum Drucker), Druck mehrerer Pläne auf einmal
+(kein genannter Bedarf).

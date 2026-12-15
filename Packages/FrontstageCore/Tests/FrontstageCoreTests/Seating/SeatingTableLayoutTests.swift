@@ -119,4 +119,26 @@ import Testing
     #expect(built.frontRows == 1)
     #expect(built.rowCount == 2 && built.columnCount == 3)
   }
+
+  @Test func withTablesRejectsInvalidTables() {
+    let base = SeatingLayout(rows: 2, columns: 4)
+    let overlap = base.withTables(
+      [
+        SeatingTable(seats: [seat(0, 0), seat(0, 1)], orientation: .horizontal, kind: .double),
+        SeatingTable(seats: [seat(0, 1), seat(0, 2)], orientation: .horizontal, kind: .double),
+      ], frontRows: nil)
+    #expect(overlap.tablesText == nil)
+    let split = base.withTables(
+      [SeatingTable(seats: [seat(0, 0), seat(0, 2)], orientation: .horizontal, kind: .double)], frontRows: 5)
+    #expect(split.tablesText == nil)
+    #expect(split.frontRows == nil)
+    let empty = base.withTables([SeatingTable(seats: [], orientation: .horizontal, kind: .single)], frontRows: nil)
+    #expect(empty.tablesText == nil)
+  }
+
+  @Test func endsOfOneTableAreNotNeighbors() {
+    let row = tabled("xxx", "dh:0.0,0.1,0.2")
+    #expect(!row.neighbors(of: seat(0, 0)).contains(seat(0, 2)))
+    #expect(row.neighbors(of: seat(0, 1)) == [seat(0, 0), seat(0, 2)])
+  }
 }

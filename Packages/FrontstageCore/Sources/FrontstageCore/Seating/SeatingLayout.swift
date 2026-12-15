@@ -178,7 +178,15 @@ public struct SeatingLayout: Hashable, Sendable {
         copy.cells[seat.row][seat.column] = true
       }
     }
-    copy.explicitTables = Self.sortedTables(tables)
+    // Gleiche Prüfung wie beim Laden: nur gültige Tische (Plätze im Raster, ohne Überlappung, zusammenhängend,
+    // nicht leer) bleiben; sonst Rückfall auf „ohne Tischangaben“.
+    let candidate = Self.sortedTables(tables)
+    copy.explicitTables = candidate
+    if let text = copy.tablesText, let parsed = Self.parseTables(text, cells: copy.cells), parsed == candidate {
+      copy.explicitTables = parsed
+    } else {
+      copy.explicitTables = nil
+    }
     if let frontRows, frontRows >= 1, frontRows <= copy.rowCount { copy.frontRows = frontRows }
     return copy
   }
@@ -262,7 +270,12 @@ public struct SeatingLayout: Hashable, Sendable {
   // MARK: - Tischangaben (intern)
 
   private static func sortedTables(_ tables: [SeatingTable]) -> [SeatingTable] {
-    tables.sorted { ($0.seats.first ?? SeatPosition(row: 0, column: 0)) < ($1.seats.first ?? SeatPosition(row: 0, column: 0)) }
+    // Leere Tische sortieren nach hinten; die Prüfung beim Laden lehnt sie ohnehin ab.
+    tables.sorted {
+      guard let lhs = $0.seats.first else { return false }
+      guard let rhs = $1.seats.first else { return true }
+      return lhs < rhs
+    }
   }
 
   /// Zerlegt Plätze in orthogonal zusammenhängende Teile (Flutfüllung), jeder Teil sortiert.

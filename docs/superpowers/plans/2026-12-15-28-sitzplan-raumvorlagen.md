@@ -205,7 +205,27 @@ Barrierefreiheits-Kennungen (`accessibilityIdentifier`) nur dort ergänzen, wo T
 - [ ] **Step 1:** Ziel, Startargument, Tests anlegen. **Step 2:** `.\scripts\swift-parse.ps1 -Paths FrontstageUITests,Frontstage` → keine Fehler.
 - [ ] **Step 3:** Commit `test(ui): Rauchtests für Heute, Stunde und Sitzplan-Vorlage`.
 
-### Task 9: Dokumente (Rückfluss)
+### Task 9: Sitzplan drucken (App, iPad und Mac)
+
+Wunsch von Andreas (2026-12-15, „implementiere noch ausdrucken“). Delegierte Auslegung: Gedruckt wird der Sitzplan (nicht andere Ansichten).
+
+**Files:**
+- Create: `Frontstage/UI/Seating/SeatingPrintout.swift` (Druckansicht + Erzeugen des PDF), `Frontstage/UI/Seating/SeatingPrintButton.swift` (Knopf, der auf iPad `UIPrintInteractionController`, auf dem Mac `NSPrintOperation` über `PDFDocument.printOperation(for:scalingMode:autoRotate:)` mit dem PDF öffnet)
+- Modify: `Frontstage/UI/Seating/SeatingEditorView.swift` (Toolbar-Knopf „Drucken …“), `Frontstage/UI/Seating/SeatingPlanSheet.swift` (Knopf „Drucken …“), Texte über `scripts/add_strings.py` (`seating.print.*`)
+- Test: `FrontstageTests/UI/SeatingPrintoutTests.swift` (PDF hat genau 1 Seite, Seitengröße A4 quer 842 × 595 pt, nicht leer)
+
+**Interfaces:**
+- Consumes: `SeatingGridView` (nach Task 7 mit Tischflächen), `SeatingLayout.rotated()`.
+- Produces: `struct SeatingPrintout { static func pdfData(title: String, subtitle: String, layout: SeatingLayout, names: [SeatPosition: String], classView: Bool) -> Data }` (`@MainActor`, rendert mit `ImageRenderer` eine Druckansicht in eine PDF-Seite A4 quer).
+
+**Inhalt der Seite:** Titel = Klasse und Planname („8b – Sitzplan“), Untertitel = Raumname (falls vorhanden) und Datum; darunter das Raster mit Tischflächen und Anzeigenamen in Schwarz auf Weiß (unabhängig vom Erscheinungsbild der App), unten „Tafel“ (Lehrersicht) bzw. oben „Tafel“ und gedrehtes Raster (Sicht der Klasse, `classView`). Auf eine Seite skaliert. Im Editor druckt der Knopf die Lehrersicht; im Blatt der Stunde die gerade gezeigte Sicht. Erzeugen des PDF läuft vor dem Öffnen des Druckdialogs; während es läuft ist der Knopf deaktiviert mit `ProgressView` (kein eingefrorener Bildschirm). Keine Sitzregeln, kein Geschlecht auf dem Ausdruck (FR-22.5/FR-22.7). Namen nie loggen.
+
+- [ ] **Step 1:** Test `testPrintoutIsOneA4LandscapePage` schreiben (PDFKit: `PDFDocument(data:)!.pageCount == 1`, `bounds(for: .mediaBox)` = 842 × 595).
+- [ ] **Step 2:** Implementieren, Texte per `add_strings.py`.
+- [ ] **Step 3:** `.\scripts\swift-parse.ps1` → keine Fehler.
+- [ ] **Step 4:** Commit `feat(sitzplan): Sitzplan drucken (iPad und Mac)`.
+
+### Task 10: Dokumente (Rückfluss)
 
 **Files:** `docs/PRD.md`, `DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/release/pruefliste.md` (falls auf `main` vorhanden; sonst Hinweis in der Sitzungsnotiz, dass PR #78 sie bringt), `wiki/` (Seiten mit Sitzplan: `grep -rln "Sitzplan" wiki README.md`), `docs/sessions/2026-12-15.md` (anlegen oder ergänzen).
 
@@ -214,7 +234,9 @@ Barrierefreiheits-Kennungen (`accessibilityIdentifier`) nur dort ergänzen, wo T
 - [ ] **Step 3:** `DESIGN.md`: unter `## Open Questions` `- Q-71: Aussehen des Vorlagenblatts und der Tischflächen im Sitzplan (FR-22.10) – umgesetzt nach UI-24/UI-24.1, Runde über /design:design-runde offen.` und `## Changes`-Zeile. `docs/ARCHITECTURE.md` Abschnitt Sitzplan: Tischangaben, Schema V5, Vorlagen im Kern. Wiki/README nachziehen. Prüfliste Abschnitt Sitzplan: Punkte „[beide] Einrichten › Klassen › 8b › Sitzplan › Aufbau › Vorlage … › U-Form › Übernehmen › U mit Doppeltischen, Seiten senkrecht“ und „Erzeugen mit Regel nicht nebeneinander › an der U-Seite eingehalten“. Sitzungsnotiz: Entscheidungen (Ansatz A, Mac bearbeitbar, Einzeltische Nachbarn, delegierte Festlegungen), verworfene Alternativen, Kosten (Schema V5, CloudKit-Deploy vor Release).
 - [ ] **Step 4:** Commit `docs(sitzplan): FR-22.10, AK-121, Glossar, Q-71, Prüfliste`.
 
-### Task 10: Prüfen, ein CI-Lauf, PR, Merge
+Zusätzlich (Wunsch „ausdrucken“, 2026-12-15): `### FR-22.11 — Sitzplan drucken [MVP]` und `AK-122` (nach Hauptstand-Prüfung), Glossar „Drucken“ → `SeatingPrintout`, Prüflisten-Punkt „[beide] Sitzplan › Drucken › Vorschau mit Tafel, Namen, Tischen; Sicht der Klasse umschaltbar“, Changes-Zeilen.
+
+### Task 11: Prüfen, ein CI-Lauf, PR, Merge
 
 - [ ] **Step 1:** `.\scripts\swift-test.ps1` (alles grün) und `.\scripts\swift-parse.ps1` (keine Fehler); Diff `git diff origin/main --stat` und App-Dateien auf Compilerfehler durchsehen (Typnamen aus Aufgaben 1–6 konsistent, `#if os(iOS)`-Zweige, fehlende `import FrontstageCore`).
 - [ ] **Step 2:** PR öffnen (Titel `feat(sitzplan): Raumvorlagen und echte Tische (FR-22.10)`, Body mit Hinweis „CloudKit-Schema-Deploy vor dem nächsten Release nötig (Schema V5)“ und Prüfliste-Punkten; Body endet mit `🤖 Generated with [Claude Code](https://claude.com/claude-code)`).
