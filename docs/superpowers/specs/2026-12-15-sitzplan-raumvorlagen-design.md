@@ -145,6 +145,40 @@ Andreas hat Ansatz 1 gewählt (2026-12-15), mit Bearbeitung auch am Mac.
 - **Gruppen:** 4 Plätze als 2 × 2, 6 Plätze als 2 Reihen × 3 Spalten.
 - **Sicht der Klasse (gedreht):** reine Darstellung; „vorne“ und „neben“ werden immer am ungedrehten Aufbau bestimmt.
 
+## Fundstellen für den Plan (Cold-Start-Check, 2026-12-15)
+
+Alles hier ist **bestehend**, außer es steht „neu“ dabei.
+
+- Kern: `Packages/FrontstageCore/Sources/FrontstageCore/Seating/SeatingLayout.swift` (`SeatingLayout`, `neighbors(of:)`,
+  `tables()`, `frontRow`, `toggled(at:)`, `rotated()`); Nutzer von `frontRow`/`neighbors`/`tables`:
+  `SeatingGenerator.swift` (Zeilen um `seat.row != layout.frontRow`, `isFront = seats.map { $0.row == layout.frontRow }`),
+  `SeatingPrecheck.swift` (`frontRow`, `aloneAvailable = layout.tables().reduce…`), `SeatingWishes.swift`.
+  Tests: `Packages/FrontstageCore/Tests/FrontstageCoreTests/Seating/*`, `DataFolder/SeatingRecordFormatTests.swift`.
+- Payload: `SeatingPlanPayload` in `Packages/FrontstageCore/Sources/FrontstageCore/DataFolder/SeatingPayloads.swift`
+  (`plan(id:)` baut den `SeatingPlan`). Ältere Versionen merken sich unbekannte Felder (`LedgerEntry.extraPayloadFields`,
+  Q-53) und übernehmen sie nach einem Update (`DataFolderSync.absorbKnownExtras`).
+- Datensatz: `Frontstage/Data/Records/SeatingPlanRecord.swift` (`layoutText`, Umwandlung von/zu `SeatingPlan`);
+  Codec: `Frontstage/Data/Folder/RecordCodec.swift` (`export(_ record: SeatingPlanRecord)`, Import bei
+  `record.layoutText = value.layoutText`). Schema V5 nach der Anleitung im Kopfkommentar von
+  `Frontstage/Data/FrontstageSchema.swift` (V4 einfrieren als `FrontstageSchemaV4.swift`, neu).
+- CloudKit: Neue Felder brauchen vor dem nächsten Release das Schema-Deploy (`scripts/cloudkit_schema.py`,
+  Workflow `cloudkit-schema.yml`, `docs/release/README.md` Abschnitt 7) — als Hinweis im PR, nicht Teil dieses Laufs.
+- Editor: `Frontstage/UI/Seating/SeatingEditorModel.swift` (`defaultLayoutText`, `toggleSeat(at:)`,
+  `copyLayout(from:)`, `restrictArrangement()`), `SeatingEditorView.swift` (Toolbar, Modus-Picker),
+  `SeatingRulesView.swift` (Inspector; im Modus „Aufbau“ steht dort das Menü `seating.editor.copyLayout` — der neue
+  Knopf „Vorlage …“ kommt daneben), `SeatingGridView.swift` (Raster, `Metrics`), `SeatingPlanSheet.swift`,
+  `Frontstage/SecondScreen/SeatingPlanScreenView.swift`.
+- Texte: `python scripts/add_strings.py <json>`; Syntaxprüfung `.\scripts\swift-parse.ps1`, Kern `.\scripts\swift-test.ps1`.
+
+## Ablauf (aus dem Gespräch)
+
+- Umsetzen ohne Zwischenhalt (Andreas: „schreib den Plan und setz ihn um“). Höchstens **ein** CI-Lauf am Ende des
+  Teilplans; danach PR, Merge bei Grün ohne Rückfrage.
+- Im selben Teilplan zusätzlich ein UI-Test-Ziel (XCUITest, neu in `project.yml`) mit Rauchtests: App starten,
+  „Heute“ öffnen, eine Stunde öffnen, Sitzplan-Editor öffnen und eine Vorlage übernehmen — auf iOS-Simulator im
+  bestehenden CI-Schritt. Grund: Die Fehler von v0.1.2 (Absturz, Hänger) hätte so ein Test gefunden; Andreas' Mac von
+  2018 kann Xcode 27/macOS 26 nicht ausführen, also laufen UI-Tests nur in CI.
+
 ## Dem Bauenden überlassen
 
 - Genaues Textformat von `tablesText` und Name der Felder (Bedingungen oben).
