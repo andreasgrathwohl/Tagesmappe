@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Eine gelesene Datei für das Blatt „Namen aus Datei“ (FR-22.9).
 struct ImportedNameTable: Identifiable {
   let id = UUID()
-  let table: NameTable
+  let table: FrontstageCore.NameTable
 }
 
 /// Liest eine gewählte Datei abseits des Haupt-Threads zu einer Tabelle (FR-22.9). Die Datei wird nur gelesen,
@@ -20,7 +20,7 @@ enum NameFileReader {
 
   /// Swift-Hinweis: Eine über den Dateidialog gewählte Datei liegt außerhalb der Sandbox der App; nur zwischen
   /// `startAccessingSecurityScopedResource()` und `stop…` darf die App sie lesen.
-  static func read(_ url: URL) async throws -> NameTable {
+  static func read(_ url: URL) async throws -> FrontstageCore.NameTable {
     try await Task.detached(priority: .userInitiated) {
       let didAccess = url.startAccessingSecurityScopedResource()
       defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
@@ -35,7 +35,7 @@ enum NameFileReader {
 /// erste Zeile eine Überschrift ist und wie der Anzeigename entsteht. „Übernehmen“ gibt die Namen an das Eingabefeld
 /// von „Namen hinzufügen“ – erst dort werden sie hinzugefügt, und die Lehrkraft kann vorher noch ändern.
 struct NameImportSheet: View {
-  let table: NameTable
+  let table: FrontstageCore.NameTable
   let apply: ([String]) -> Void
 
   @State private var firstName: Int
@@ -47,7 +47,7 @@ struct NameImportSheet: View {
   /// So viele Namen zeigt die Vorschau; die Zahl darüber nennt alle.
   private static let previewLimit = 12
 
-  init(table: NameTable, apply: @escaping ([String]) -> Void) {
+  init(table: FrontstageCore.NameTable, apply: @escaping ([String]) -> Void) {
     self.table = table
     self.apply = apply
     let suggested = NameImport.suggestedColumns(for: table)

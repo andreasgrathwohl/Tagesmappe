@@ -74,7 +74,8 @@ jobs:
         id: mac
         continue-on-error: true
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac CODE_SIGNING_ALLOWED=NO
+        # Alle Compilerfehler zeigen wie beim iPad-Bau (2026-12-15: ein Lauf zeigte nur die Fehler eines Stapels).
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
       - name: App tests (iPad simulator)
         if: ${{ !inputs.nur_mac }}
         # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
