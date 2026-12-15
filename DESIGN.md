@@ -1446,6 +1446,7 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - ~~Q-68~~: siehe PRD – soll der Mac im Unterricht den Beamer bespielen? Bis dahin zeigt die Stundenbühne (UI-29.2) keine Bedienung für den Zweitbildschirm. → answered 2026-12-13: Ja, siehe UI-29.2 und FR-11.9.
 - ~~Q-69~~: Soll in der Regieansicht im Live-Bild mit dem Stift geschrieben werden (UI-30.3)? Dafür müssten Betrachter und Tafel als Teil der Regieansicht statt als Vollbild laufen; bis dahin öffnet ein Tipp aufs Live-Bild Anzeige bzw. Tafel. → answered 2026-12-13: Ja (Andreas). Betrachter und Tafel laufen bei verbundenem Zweitbildschirm im Live-Bild der Regieansicht statt als Vollbild; eigener Teilplan 27 nach Teilplan 26.
 - ~~Q-70~~: Sollen in der Regieansicht die Knöpfe Klasse, Sitzplan und Dunkel gesperrt sein, solange Anzeige oder Tafel eingebettet offen sind? Heute bleiben sie aktiv; dann stimmt „Das sieht die Klasse“ kurz nicht, und die Striche sind am Zweitbildschirm nicht zu sehen (Teilplan 27, Review). → answered 2026-12-14: Nein, nicht aktiv (Andreas). Solange Anzeige oder Tafel eingebettet offen sind, sind Klasse, Tafel, Sitzplan und Dunkel gesperrt; die Smartboard-Leiste entfällt in der eingebetteten Anzeige.
+- Q-71: Aussehen des Vorlagenblatts („Vorlage …“), der Tischflächen im Sitzplan und des Ausdrucks (FR-22.10, FR-22.11)? Umgesetzt nach UI-24 und UI-24.1 mit Systemvorgaben und ohne eigenen Beschluss; offen sind Fläche und Trennlinie der Tische (Kontrast hell und dunkel), Abdunkeln belegter Plätze im Aufbau, Vorschau im Blatt und das Druckbild. Bis zur Antwort gilt die gebaute Form; Runde über `/design:design-runde`.
 
 ## Changes
 
@@ -1519,3 +1520,5 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - 2026-12-13: Q-70 new — Modusknöpfe der Regieansicht, solange Anzeige oder Tafel eingebettet offen sind
 - 2026-12-14: Q-70 answered — Modusknöpfe gesperrt, solange Anzeige oder Tafel eingebettet offen sind
 - 2026-12-14: UI-30.3 changed — Eingebettet sind auch Klasse, Sitzplan und Dunkel gesperrt (Q-70), damit der Bildschirm immer zeigt, worauf die Lehrkraft schreibt; die eingebettete Anzeige zeigt keine eigene Smartboard-Leiste, Timer und Arbeitsform stehen in der Spalte
+- 2026-12-15: Q-71 new — Aussehen von Vorlagenblatt, Tischflächen und Ausdruck des Sitzplans (FR-22.10, FR-22.11)
+- 2026-12-15: UI-24 changed — Abweichung im Code: Der Wortlaut „Ein Platz ist eine Kachel“ ist durch zusammenhängende Tischflächen überholt (FR-22.10: Tische sind Einheiten, Doppeltisch = eine Fläche über zwei Plätze, an den Seiten des U senkrecht); im Editor kommt der Knopf „Vorlage …“ im Modus „Aufbau“ dazu. Das Aussehen ist nicht beschlossen, nur nach UI-24 und UI-24.1 gebaut (Q-71); kein neuer Gestaltungsbeschluss
