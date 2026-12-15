@@ -260,6 +260,47 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<StudentRecord>()) == 1)
   }
 
+  @Test("Speicher der Version 4 wird auf Version 5 gehoben, behält Person und Sitzplan; Tischangaben sind nil")
+  func storeOfVersion4MigratesToVersion5() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "frontstage-schema-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "v4.store", directoryHint: .notDirectory)
+
+    // Speicher in Version 4 anlegen; der Container wird am Ende des Bereichs freigegeben.
+    do {
+      let schema = Schema(versionedSchema: FrontstageSchemaV4.self)
+      let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+      let old = try ModelContainer(for: schema, configurations: [configuration])
+      let context = ModelContext(old)
+      let student = FrontstageSchemaV4.StudentRecord()
+      student.displayName = "Max M."
+      student.schoolClassText = "8b"
+      student.startYear = 2026
+      context.insert(student)
+      let plan = FrontstageSchemaV4.SeatingPlanRecord()
+      plan.name = "Ab Herbst"
+      plan.schoolClassText = "8b"
+      plan.startYear = 2026
+      plan.layoutText = "xx.xx/xx.xx"
+      context.insert(plan)
+      try context.save()
+    }
+
+    let reopened = try ModelContainerFactory.makeOneDriveContainer(url: url)
+    let context = ModelContext(reopened)
+    let students = try context.fetch(FetchDescriptor<StudentRecord>())
+    #expect(students.count == 1)
+    #expect(students.first?.displayName == "Max M.")
+    let plans = try context.fetch(FetchDescriptor<SeatingPlanRecord>())
+    #expect(plans.count == 1)
+    #expect(plans.first?.name == "Ab Herbst")
+    #expect(plans.first?.layoutText == "xx.xx/xx.xx")
+    #expect(plans.first?.tablesText == nil)
+    #expect(plans.first?.frontRows == nil)
+  }
+
   @Test("Datenschutz: Eine Person der Klassenliste hat nur Name, Geschlecht und Reihenfolge (ADR-0021)")
   func studentRecordHasOnlyAllowedFields() throws {
     let schema = Schema([StudentRecord.self])
