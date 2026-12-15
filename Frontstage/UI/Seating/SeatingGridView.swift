@@ -6,6 +6,7 @@ import SwiftUI
 /// Gezeichnet wird Reihe 0 (vorne) unten, darunter die Leiste „Tafel“: die Lehrersicht. Für die Sicht der Klasse
 /// bekommt die Ansicht den gedrehten Aufbau (`SeatingLayout.rotated()`) und `boardAtTop`; vorne steht dann oben,
 /// links und rechts sind getauscht. Spalten ohne Platz sind im Belegen schmale Gänge, im „Aufbau“ volle Zellen.
+/// Jeder Tisch (`SeatingLayout.tableList`) ist eine zusammenhängende Fläche hinter seinen Plätzen.
 struct SeatingGridView: View {
   let layout: SeatingLayout
   /// Anzeigename je belegtem Platz (in den Koordinaten von `layout`).
@@ -36,15 +37,18 @@ struct SeatingGridView: View {
       ScrollView([.horizontal, .vertical]) {
         VStack(spacing: Self.rowSpacing) {
           if boardAtTop { board }
-          // Hinterste Reihe oben, Reihe 0 unten.
-          ForEach(Array((0..<layout.rowCount).reversed()), id: \.self) { row in
-            HStack(spacing: Self.seatSpacing) {
-              ForEach(0..<layout.columnCount, id: \.self) { column in
-                cell(SeatPosition(row: row, column: column), metrics: metrics)
-                  .frame(width: metrics.columnWidths[column], height: metrics.cellHeight)
+          // Hinterste Reihe oben, Reihe 0 unten. Die Tischflächen liegen als Hintergrund hinter den Reihen.
+          VStack(spacing: Self.rowSpacing) {
+            ForEach(Array((0..<layout.rowCount).reversed()), id: \.self) { row in
+              HStack(spacing: Self.seatSpacing) {
+                ForEach(0..<layout.columnCount, id: \.self) { column in
+                  cell(SeatPosition(row: row, column: column), metrics: metrics)
+                    .frame(width: metrics.columnWidths[column], height: metrics.cellHeight)
+                }
               }
             }
           }
+          .background(alignment: .topLeading) { tableSurfaces(metrics: metrics) }
           if !boardAtTop { board }
         }
         .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
@@ -63,6 +67,78 @@ struct SeatingGridView: View {
       .frame(maxWidth: .infinity, minHeight: boardHeight, maxHeight: boardHeight)
       .background(theme.hairline.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
       .accessibilityAddTraits(.isHeader)
+  }
+
+  /// Je Tisch eine Fläche in der Tischfarbe (UI-24) hinter seinen Plätzen: Doppeltisch über zwei Zellen, an den
+  /// Seiten eines U senkrecht über zwei Reihen, Gruppe über 2 × 2 bzw. 2 × 3. Jede Fläche ist um `tableInset`
+  /// eingezogen, so bleibt zwischen zwei angrenzenden Tischen ein sichtbarer Spalt. Innerhalb eines Tisches
+  /// trennen feine Linien die Plätze.
+  ///
+  /// Swift-Hinweis: Die Flächen liegen per `.background(alignment: .topLeading)` hinter dem Reihenblock und werden
+  /// mit `offset` an die aus `Metrics` berechneten Zellrahmen gesetzt; sie nehmen keinen Platz im Layout ein und
+  /// fangen keine Tipps ab (`allowsHitTesting(false)`), die Plätze bleiben die Knöpfe.
+  private func tableSurfaces(metrics: Metrics) -> some View {
+    let tables = layout.tableList.filter { !$0.seats.isEmpty }
+    return ZStack(alignment: .topLeading) {
+      ForEach(tables, id: \.self) { table in
+        let rect = surfaceRect(table, metrics: metrics)
+        RoundedRectangle(cornerRadius: 10)
+          .fill(theme.accentTint)
+          .frame(width: rect.width, height: rect.height)
+          .offset(x: rect.minX, y: rect.minY)
+      }
+      seatDividers(tables, metrics: metrics)
+        .fill(theme.hairline)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  /// Einzug jeder Tischfläche je Seite; zusammen mit dem Platzabstand der Spalt zwischen zwei Tischen.
+  private static let tableInset: CGFloat = 1.5
+
+  /// Rahmen einer Zelle im Reihenblock (Ursprung oben links; Reihe 0 steht unten).
+  private func cellRect(_ position: SeatPosition, metrics: Metrics) -> CGRect {
+    let widths = metrics.columnWidths
+    let column = min(max(position.column, 0), max(widths.count - 1, 0))
+    let x = widths.prefix(column).reduce(0, +) + Self.seatSpacing * CGFloat(column)
+    let displayRow = CGFloat(layout.rowCount - 1 - position.row)
+    let y = displayRow * (metrics.cellHeight + Self.rowSpacing)
+    let width = widths.isEmpty ? 0 : widths[column]
+    return CGRect(x: x, y: y, width: width, height: metrics.cellHeight)
+  }
+
+  /// Umriss eines Tisches: das Rechteck über alle seine Zellen (samt Abständen dazwischen), eingezogen.
+  private func surfaceRect(_ table: SeatingTable, metrics: Metrics) -> CGRect {
+    let union = table.seats.dropFirst().reduce(cellRect(table.seats[0], metrics: metrics)) { result, seat in
+      result.union(cellRect(seat, metrics: metrics))
+    }
+    return union.insetBy(dx: Self.tableInset, dy: Self.tableInset)
+  }
+
+  /// Feine Trennlinien zwischen benachbarten Plätzen desselben Tisches (in der Mitte des Abstands).
+  private func seatDividers(_ tables: [SeatingTable], metrics: Metrics) -> Path {
+    let lineWidth: CGFloat = 1
+    let margin: CGFloat = 8
+    var path = Path()
+    for table in tables {
+      let seats = Set(table.seats)
+      for seat in table.seats {
+        let rect = cellRect(seat, metrics: metrics)
+        // Rechts daneben, am selben Tisch: senkrechte Linie.
+        if seats.contains(SeatPosition(row: seat.row, column: seat.column + 1)) {
+          let x = rect.maxX + Self.seatSpacing / 2 - lineWidth / 2
+          path.addRect(CGRect(x: x, y: rect.minY + margin, width: lineWidth, height: max(rect.height - 2 * margin, 0)))
+        }
+        // Eine Reihe weiter hinten (darüber gezeichnet), am selben Tisch: waagerechte Linie.
+        if seats.contains(SeatPosition(row: seat.row + 1, column: seat.column)) {
+          let y = rect.minY - Self.rowSpacing / 2 - lineWidth / 2
+          path.addRect(CGRect(x: rect.minX + margin, y: y, width: max(rect.width - 2 * margin, 0), height: lineWidth))
+        }
+      }
+    }
+    return path
   }
 
   @ViewBuilder
@@ -97,9 +173,9 @@ struct SeatingGridView: View {
   }
 
   private func seatFace(name: String?, isSelected: Bool, position: SeatPosition, metrics: Metrics) -> some View {
+    // Die Fläche zeichnet der Tisch (`tableSurfaces`); der Platz trägt nur Namen, Auswahl und Hinweis.
     ZStack {
-      RoundedRectangle(cornerRadius: 10)
-        .fill(theme.accentTint)
+      Color.clear
       if let name {
         Text(verbatim: name)
           .font(nameFont(metrics: metrics))
