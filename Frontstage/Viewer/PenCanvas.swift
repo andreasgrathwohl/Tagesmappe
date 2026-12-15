@@ -17,6 +17,8 @@
       didSet { if pageSize != oldValue { applyPageDrawing() } }
     }
     private(set) var pageDrawing = PKDrawing()
+    /// Seite des Dokuments, zu der die Fläche gehört (Überlagerung in `PDFCanvasView`); `nil` außerhalb eines PDFs.
+    var pageIndex: Int?
     private var appliedSize: CGSize = .zero
     private var appliedDrawing: PKDrawing?
 

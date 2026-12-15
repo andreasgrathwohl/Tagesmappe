@@ -144,6 +144,7 @@
       canvas.overrideUserInterfaceStyle = .light
       canvas.isUserInteractionEnabled = model.canDraw
       canvas.pageSize = DrawingGeometry.pageSize(of: page)
+      canvas.pageIndex = index
       canvas.delegate = self
       if let stored = model.drawing(forPage: index) { canvas.setPageDrawing(stored) }
       canvases[index] = canvas
@@ -151,6 +152,19 @@
     }
 
     func pdfView(_ view: PDFView, willDisplayOverlayView overlayView: UIView, for page: PDFPage) {
+      // PDFKit legt eine Überlagerung nicht jedes Mal neu an: Beim Zurückblättern (und mit dem Seiten-Controller schon
+      // beim Vorladen) zeigt es die gemerkte wieder, ohne `overlayViewFor` zu rufen. Sie wird deshalb hier erneut
+      // eingetragen und mit dem aktuellen Stand der Seite geladen – sonst schriebe die Lehrkraft auf eine Fläche, deren
+      // Striche weder gespeichert noch am Zweitbildschirm gezeigt würden.
+      if let document = view.document, let canvas = overlayView as? PageCanvasView {
+        let index = document.index(for: page)
+        canvas.pageIndex = index
+        canvas.isUserInteractionEnabled = model.canDraw
+        if canvases[index] !== canvas {
+          canvases[index] = canvas
+          canvas.setPageDrawing(model.drawing(forPage: index) ?? PKDrawing())
+        }
+      }
       activateTools()
     }
 
@@ -167,8 +181,9 @@
 
   extension PDFCanvasView.Coordinator: @preconcurrency PKCanvasViewDelegate {
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
-      guard let canvas = canvasView as? PageCanvasView,
-        let index = canvases.first(where: { $0.value === canvas })?.key,
+      // Die Seite steht an der Zeichenfläche selbst: Eine Suche im Verzeichnis `canvases` fände eine von PDFKit wieder
+      // gezeigte Fläche nicht, und ihre Striche gingen still verloren.
+      guard let canvas = canvasView as? PageCanvasView, let index = canvas.pageIndex,
         let changed = canvas.takeChangedPageDrawing()
       else { return }
       model.drawingChanged(changed, pageIndex: index)
