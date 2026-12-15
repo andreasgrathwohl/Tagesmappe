@@ -27,8 +27,6 @@ struct SeatingRulesView: View {
       wishesSection
       planSection
     }
-    // UI-Rauchtest: Bereich, in dem der Test zu „Vorlage …“ blättert.
-    .accessibilityIdentifier("seating.editor.inspector")
     .sheet(item: $addingRule) { kind in
       AddRuleSheet(model: model, kind: kind)
     }

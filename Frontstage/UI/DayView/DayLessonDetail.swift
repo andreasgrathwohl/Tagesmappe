@@ -272,6 +272,8 @@ struct DayLessonDetail: View {
       .foregroundStyle(style.text)
       .contentTransition(.identity)
       .accessibilityElement(children: .combine)
+      // UI-Rauchtest: Klasse · Fach der offenen Stunde (steht hier, wenn der Titel das Thema ist).
+      .accessibilityIdentifier("lesson.stage.meta")
       ForEach(statements, id: \.self) { statement in
         StatementView(statement, scale: .detailMeta)
       }

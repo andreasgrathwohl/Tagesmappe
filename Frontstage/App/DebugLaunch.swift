@@ -89,7 +89,8 @@
     /// Klassenliste 8b mit drei erfundenen Namen (nur UI-Rauchtests); der Datenschutz-Hinweis gilt als gesehen,
     /// damit kein Blatt den Weg zum Sitzplan versperrt.
     @MainActor private static func seedClassList(_ store: DataStore) throws {
-      UserDefaults.standard.set(true, forKey: ClassListModel.privacyNoticeKey)
+      // Swift-Hinweis: `register(defaults:)` gilt nur für diesen Start und wird nicht gespeichert.
+      UserDefaults.standard.register(defaults: [ClassListModel.privacyNoticeKey: true])
       let startYear = try store.currentStartYear(today: demoDay)
       let classYear = ClassYear(schoolClass: SchoolClass("8b"), startYear: startYear)
       for (index, name) in ["Max M.", "Tom B.", "Lea K."].enumerated() {
