@@ -8,8 +8,25 @@ import Observation
 ///
 /// Datenschutz (ADR-0021): Namen gehen nie in `Logger` oder `print`.
 @MainActor @Observable final class SeatingEditorModel {
-  /// Vier Reihen aus je vier Doppeltischen mit Gängen (FR-22.2).
+  /// Vier Reihen aus je vier Doppeltischen mit Gängen (FR-22.2). Nur noch Rückfall; der Startaufbau kommt aus
+  /// `startLayout`.
   static let defaultLayoutText = "xx.xx.xx.xx/xx.xx.xx.xx/xx.xx.xx.xx/xx.xx.xx.xx"
+
+  /// Startaufbau eines neuen Sitzplans: Vorlage „Reihen“, vier Reihen aus je vier Doppeltischen, mit Tischangaben.
+  static var startLayout: SeatingLayout {
+    SeatingTemplate.rows(rowCount: 4, tablesPerRow: 4).layout(kind: .double)
+      ?? SeatingLayout(text: defaultLayoutText) ?? SeatingLayout(rows: 4, columns: 11)
+  }
+
+  /// Was „Übernehmen“ einer Vorlage am Plan ändert (Rückfrage im Vorlagenblatt).
+  struct TemplateImpact: Equatable {
+    /// Der Plan hat mindestens eine belegte Position; sie wird geleert.
+    let clearsAssignments: Bool
+    /// Eingeschaltete Regeln „fester Platz“, deren Platz es im neuen Aufbau nicht gibt.
+    let fixedSeatsWithoutSeat: Int
+
+    var isEmpty: Bool { !clearsAssignments && fixedSeatsWithoutSeat == 0 }
+  }
 
   enum Mode: Hashable { case seating, layout }
 
@@ -53,7 +70,7 @@ import Observation
       existing
       ?? SeatingPlan(
         name: String(localized: "seating.plan.defaultName"),
-        layout: SeatingLayout(text: Self.defaultLayoutText) ?? SeatingLayout(rows: 4, columns: 11),
+        layout: Self.startLayout,
         updatedAt: now())
     refresh()
   }
@@ -152,6 +169,26 @@ import Observation
   func copyLayout(from other: SeatingPlan) {
     plan.layout = other.layout
     restrictArrangement()
+    persist()
+  }
+
+  /// Folgen von `applyTemplate(_:)` für diesen Plan.
+  func templateImpact(of layout: SeatingLayout) -> TemplateImpact {
+    let lostFixedSeats = rules.filter { stored in
+      guard stored.isEnabled, case .fixedSeat(_, let seat) = stored.rule else { return false }
+      return !layout.hasSeat(at: seat)
+    }.count
+    return TemplateImpact(
+      clearsAssignments: !plan.arrangement.seats.isEmpty, fixedSeatsWithoutSeat: lostFixedSeats)
+  }
+
+  /// Ersetzt den Aufbau durch eine Vorlage und leert die Belegung; Sitzregeln bleiben, wie sie sind (sie gelten für
+  /// die Klasse, FR-22.3). Ein fester Platz ohne Platz im neuen Aufbau meldet der Vorabcheck beim Erzeugen.
+  func applyTemplate(_ layout: SeatingLayout) {
+    clearSelection()
+    problems = []
+    plan.layout = layout
+    plan.arrangement = SeatingArrangement()
     persist()
   }
 

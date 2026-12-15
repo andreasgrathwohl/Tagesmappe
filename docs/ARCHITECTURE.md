@@ -223,7 +223,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Einstellungen der Arbeitszeit | Wochensoll (Minuten), freie Arbeitstage im Jahr, Unterricht aus dem Stundenplan zählen (ja/nein), Änderungszeit | FR-20.3, FR-20.4; ein Datensatz für alle Geräte, doppelte werden zusammengeführt wie das Erscheinungsbild |
 | Schülerin/Schüler | Klasse (Text wie im Stundenplan), `startYear`, Anzeigename, Geschlecht (`female`, `male` oder leer), Position, Änderungszeit | FR-22.1, gemäß ADR-0021; Klassenliste = alle mit derselben Klasse (normalisiert) und demselben `startYear`; höchstens 35; **kein Notizfeld, kein Freitext, kein Merkmal** |
 | Sitzregel | Klasse, `startYear`, Art (`fixedSeat`, `front`, `alone`, `apart`, `alternateGender`, `preferFront`), Kennung der Person, Kennung der zweiten Person (nur `apart`), Reihe und Spalte (nur `fixedSeat`), eingeschaltet, Änderungszeit | FR-22.3; **keine Begründung**; Verweise auf Personen als Kennung, keine Beziehung; eine Regel mit unbekannter Art oder fehlender Angabe wird übergangen |
-| Sitzplan | Klasse, `startYear`, Name, Raumname, Raumaufbau (`layoutText`), Belegung (`assignmentsText`), Startwert (`seedText`), aktiviert am, Änderungszeit | FR-22.2, FR-22.4; aktuell ist der mit dem jüngsten `activatedAt`; Raum ist kein eigener Datensatz |
+| Sitzplan | Klasse, `startYear`, Name, Raumname, Raumaufbau (`layoutText`), Tischangaben (`tablesText`, optional), „vorne bis Reihe n“ (`frontRows`, optional), Belegung (`assignmentsText`), Startwert (`seedText`), aktiviert am, Änderungszeit | FR-22.2, FR-22.4, FR-22.10; aktuell ist der mit dem jüngsten `activatedAt`; Raum ist kein eigener Datensatz |
 
 **Unterrichtsstunden werden nicht gespeichert, sondern berechnet:** aus Stundenplan, Wochenvariante des
 Datums, unterrichtsfreien Zeiträumen und Abweichungen. Gespeichert wird nur, was die Lehrkraft dazu
@@ -251,6 +251,29 @@ Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei
   alle Reihen gleich lang, höchstens 10 Reihen und 14 Spalten (Beispiel `xx.xx.xx/xx.xx.xx`). `assignmentsText` ist
   `Reihe,Spalte=UUID`, getrennt durch `;`, sortiert nach Reihe und Spalte, beide ab 0. Unlesbare Einträge werden beim
   Lesen ausgelassen.
+- **Tische und Vorlagen** (FR-22.10, Teilplan 28): `SeatingTable` (Art `TableKind` = `.single/.double/.group`,
+  Ausrichtung `TableOrientation`, Plätze) und `SeatingLayout.tableList` tragen die Tische. Zwei **neue optionale Felder
+  auf oberster Ebene** von `SeatingPlanPayload` und `SeatingPlanRecord` (beim Schreiben ausgelassen, wenn `nil`):
+  `tablesText` (je Zelle des Rasters eine Tischkennung oder `.`, plus Art und Ausrichtung je Tisch) und `frontRows`
+  („vorne bis Reihe n“). `layoutText` bleibt unverändert gültig und wird weiter geschrieben. **Gültigkeit:**
+  `tablesText` gilt nur, wenn die Zellen mit Tischkennung genau den `x` in `layoutText` entsprechen, `frontRows` nur
+  zwischen 1 und der Reihenzahl; sonst Rückfall auf „ohne Tischangaben“ (lückenlose waagerechte Läufe, erste Reihe mit
+  Platz) – nie Absturz oder Planverlust. Grund: Eine ältere App-Version schreibt den Payload ohne die neuen Felder
+  zurück oder ändert `layoutText` allein. `neighbors(of:)` und `isFront(_:)` kommen aus den Tischen; `SeatingGenerator`,
+  `SeatingPrecheck` und `SeatingWishes` fragen `isFront` statt `frontRow`; der Vorabcheck „Einzelplatz“ rechnet mit
+  einer oberen Schranke je Zusammenhangskomponente. `withTables(_:frontRows:)` und `tablesText` sind die Schreibwege.
+  `SeatingTemplate` (`.rows`, `.uShape`, `.uShapeWithInner`, `.groups`; `layout(kind:)`, `seatCount(kind:)`) sind
+  reine Funktionen im Kern: Vorlage plus Zahlen plus Tischart ergibt Raster, Tische und „vorne“; Unpassendes wird vorher
+  abgewiesen. Schemaversion **V5** trägt die beiden Felder (`FrontstageSchemaV4` ist eingefroren, Migration
+  `MigrationStage.lightweight`, Test V4 → V5). **Vor dem nächsten Release** muss das CloudKit-Schema neu bereitgestellt
+  werden (`scripts/cloudkit_schema.py`, Workflow `cloudkit-schema.yml`, `docs/release/README.md` Abschnitt 7).
+- **Drucken** (FR-22.11): `SeatingPrintout` (`Frontstage/UI/Seating/`) zeichnet den Sitzplan (eine Seite A4 quer, Schwarz
+  auf Weiß, ohne Regeln und Geschlecht); „Drucken …“ im Editor (Lehrersicht) und im Blatt der Stunde (gezeigte Sicht)
+  öffnet den Druckdialog des Systems. macOS braucht dafür die Berechtigung `com.apple.security.print`.
+- **UI-Tests** (Teilplan 28): Das Ziel `FrontstageUITests` (XCUITest) startet die App mit dem DEBUG-Startargument
+  `-FrontstageUITestSeed` und prüft Rauchfälle (Heute → Stunde 8b; Einrichten › Klassen › 8b › neuer Sitzplan › Aufbau ›
+  Vorlage › U-Form › Übernehmen). Sie laufen im bestehenden Testschritt von `ci.yml` und damit auch in `release.yml`:
+  ein roter UI-Test hält ein Release auf.
 - **Generator** (`SeatingGenerator`): Vorprüfung durch Zählen (zu wenige Plätze, „vorne“ und Einzelplatz überbucht,
   fehlender fester Platz, direkte Widersprüche); dann Rücksetzsuche, die am stärksten eingeschränkte Person zuerst;
   dann Tauschsuche, die die Wünsche verbessert, ohne eine Sitzregel zu brechen (höchstens 200 Tausche). Scheitert die
@@ -477,7 +500,7 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
   neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
   Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. V3 trägt die Herkunft
-  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021); jede
+  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10); jede
   Version ist eingefroren, sobald die nächste kommt. Offen bleibt Q-55: ob ein Gerät mit V1 über iCloud Werte
   nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
@@ -951,3 +974,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-12: stundenplan-quellen changed — Abschnitt Ferienkalender (ADR-0023): Ferien live aus der OpenHolidays API, Schnitt Kern/App, Herkunft und Ersetzen, Fremdsystem; daten changed — unterrichtsfreier Zeitraum trägt Herkunft (`originRaw`, FR-7.1)
 - 2026-12-12: daten changed — Sitzplan (FR-22, ADR-0021): Modelle Schülerin/Schüler, Sitzregel, Sitzplan ohne Beziehungen; Abschnitt Sitzplan (Generator im Kern, Determinismus, zwei Textformate, Schuljahr der Klassenliste, Schutz der Namen); Schemaversion 4 (nach dem Ferien-Import, der V3 belegt); anzeige changed — Sitzplan als Inhalt des Zweitbildschirms
 - 2026-12-12: daten changed — Schemaversionen beim Zusammenführen festgehalten: V3 Herkunft am unterrichtsfreien Zeitraum (FR-7.1), V4 Sitzplan (FR-22); der Sitzplan war auf seinem Branch zunächst V3
+- 2026-12-15: daten changed — Sitzplan (FR-22.10, FR-22.11, Teilplan 28): Tische (`SeatingTable`, `TableKind`), Vorlagen im Kern, zwei optionale Felder `tablesText` und `frontRows` auf oberster Ebene, Schemaversion 5 (V4 eingefroren), CloudKit-Schema-Deploy vor dem nächsten Release; Drucken (`SeatingPrintout`, Berechtigung `com.apple.security.print`); UI-Test-Ziel `FrontstageUITests`

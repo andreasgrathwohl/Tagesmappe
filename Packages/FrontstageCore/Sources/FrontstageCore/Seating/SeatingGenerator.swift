@@ -139,7 +139,7 @@ public enum SeatingGenerator {
         return arrangement.seat(of: student) != seat
       case .front(let student):
         guard let seat = arrangement.seat(of: student) else { return true }
-        return seat.row != layout.frontRow
+        return !layout.isFront(seat)
       case .alone(let student):
         guard let seat = arrangement.seat(of: student) else { return false }
         return layout.neighbors(of: seat).contains { arrangement.seats[$0] != nil }
@@ -185,7 +185,7 @@ struct SeatingSearch {
     for (index, student) in students.enumerated() { studentIndex[student.id] = index }
 
     neighbors = seats.map { seat in layout.neighbors(of: seat).compactMap { seatIndex[$0] } }
-    isFront = seats.map { $0.row == layout.frontRow }
+    isFront = seats.map { layout.isFront($0) }
 
     var fixedSeat = [Int?](repeating: nil, count: students.count)
     var mustFront = [Bool](repeating: false, count: students.count)

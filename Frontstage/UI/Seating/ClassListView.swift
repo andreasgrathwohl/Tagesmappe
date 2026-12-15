@@ -57,6 +57,8 @@ struct ClassListView: View {
                 .scaledFont(.listTitle)
             }
           }
+          // UI-Rauchtest: Die Klasse steht auch im Stundenplan anderer Bereiche.
+          .accessibilityIdentifier("seating.class.\(summary.displayClass)")
         }
       } header: {
         Text("seating.classes.current \(Self.yearTitle(model.startYear))")

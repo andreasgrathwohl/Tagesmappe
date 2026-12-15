@@ -26,6 +26,8 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [iPad] Tab-Leiste oben zeigt Heute, Vorbereiten, Jahresplan, Arbeitszeit, Einrichten; jeder Tab öffnet
 - [ ] [Mac] Seitenleiste zeigt dieselben fünf Bereiche; ⌘1 … ⌘5 wechseln, Haken im Menü **Darstellung**
 - [ ] [Mac] **Frisch gestartete App › einmal „Heute“ anklicken** › kein Hänger (Fehler aus v0.1.2)
+- [ ] [Mac] **Arbeitszeit starten** › Menüleiste zeigt Uhr mit „0:00“ › eine Minute warten › „0:01“; dabei durch alle
+      Bereiche klicken › App reagiert sofort (Hänger aus v0.1.2)
 - [ ] [Mac] ⌘T, ⌘←, ⌘→ in Heute und Vorbereiten; in Jahresplan ausgegraut
 - [ ] [beide] App beenden und neu öffnen › letzter Stand ist da, nichts doppelt
 
@@ -189,7 +191,7 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
       Seiten (AK-34)
 - [ ] [beide] **Tafelbild löschen** › Rückfrage › Tafel leer
 
-## 8. Sitzplan (AK-88–90, AK-93)
+## 8. Sitzplan (AK-88–90, AK-93, AK-121, AK-122)
 
 - [ ] [beide] Einrichten › Klassen › `8b` › **Neuer Sitzplan** › Aufbau anlegen, einen Platz ausschalten
 - [ ] [beide] Sitzregeln: „Vorne“, „Nicht nebeneinander“ › **Erzeugen** › Regeln eingehalten; erneut **Erzeugen** ›
@@ -200,6 +202,12 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
       Regeln, kein Geschlecht
 - [ ] [beide] **Sicht der Klasse** › um 180° gedreht; **Am Smartboard zeigen** › Zweitbildschirm zeigt nur Namen
 - [ ] [beide] Sitzplan offen › Rückmeldung bietet kein Fensterfoto an
+- [ ] [beide] Sitzplan › Aufbau › **Vorlage …** › U-Form › **Übernehmen** › U mit Doppeltischen, Seiten senkrecht
+      (AK-121)
+- [ ] [beide] **Erzeugen** mit Regel „nicht nebeneinander“ › an der Seite des U eingehalten (AK-121)
+- [ ] [beide] Sitzplan › **Drucken …** › Vorschau mit Tafel, Namen, Tischen; Sicht der Klasse umschaltbar (AK-122);
+      [iPad] der Dialog erscheint, [Mac] die Vorschau ist nicht leer
+- [ ] [beide] Tischflächen und Trennlinien in Hell und Dunkel gut zu erkennen; belegte Plätze im Aufbau abgedunkelt (Q-71)
 
 ## 9. Jahresplan und Notenschlüssel
 

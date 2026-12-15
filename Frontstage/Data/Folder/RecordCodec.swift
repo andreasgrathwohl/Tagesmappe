@@ -285,7 +285,7 @@ enum RecordCodecError: Error, Equatable {
       createdAt: record.createdAt, schoolClassText: record.schoolClassText, startYear: record.startYear,
       name: record.name, roomName: record.roomName, layoutText: record.layoutText,
       assignmentsText: record.assignmentsText, seedText: record.seedText, activatedAt: record.activatedAt,
-      updatedAt: record.updatedAt)
+      updatedAt: record.updatedAt, tablesText: record.tablesText, frontRows: record.frontRows)
     return ExportedRecord(id: record.id, payload: .seatingPlan(payload), attachmentData: [:])
   }
 
@@ -526,6 +526,8 @@ enum RecordCodecError: Error, Equatable {
       record.layoutText = value.layoutText
       record.assignmentsText = value.assignmentsText
       record.seedText = value.seedText
+      record.tablesText = value.tablesText
+      record.frontRows = value.frontRows
       record.activatedAt = value.activatedAt
       record.updatedAt = value.updatedAt
     }

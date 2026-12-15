@@ -137,10 +137,15 @@ public struct SeatingPlanPayload: Codable, Hashable, Sendable {
   public var seedText: String?
   public var activatedAt: Date?
   public var updatedAt: Date
+  /// Tischangaben des Raumaufbaus (Format siehe `SeatingLayout.tablesText`); fehlt bei Plänen ohne Tische.
+  public var tablesText: String?
+  /// „vorne bis Reihe n“ (`SeatingLayout.frontRows`); `nil` = erste Reihe mit Platz.
+  public var frontRows: Int?
 
   public init(
     createdAt: Date, schoolClassText: String, startYear: Int, name: String, roomName: String?, layoutText: String,
-    assignmentsText: String, seedText: String?, activatedAt: Date?, updatedAt: Date
+    assignmentsText: String, seedText: String?, activatedAt: Date?, updatedAt: Date, tablesText: String? = nil,
+    frontRows: Int? = nil
   ) {
     self.createdAt = createdAt
     self.schoolClassText = schoolClassText
@@ -152,11 +157,13 @@ public struct SeatingPlanPayload: Codable, Hashable, Sendable {
     self.seedText = seedText
     self.activatedAt = activatedAt
     self.updatedAt = updatedAt
+    self.tablesText = tablesText
+    self.frontRows = frontRows
   }
 
   /// Der Sitzplan; `nil`, wenn der Raumaufbau unlesbar ist.
   public func plan(id: UUID) -> SeatingPlan? {
-    guard let layout = SeatingLayout(text: layoutText) else { return nil }
+    guard let layout = SeatingLayout(text: layoutText, tablesText: tablesText, frontRows: frontRows) else { return nil }
     return SeatingPlan(
       id: id, name: name, roomName: roomName, layout: layout, arrangement: SeatingArrangement(text: assignmentsText),
       seed: seedText.flatMap { UInt64($0) }, activatedAt: activatedAt, updatedAt: updatedAt)

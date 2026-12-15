@@ -42,6 +42,27 @@ private func plan(_ name: String, activatedAt: Date?) -> SeatingPlan {
     #expect(stored.arrangement.seats == [SeatPosition(row: 0, column: 1): tom.id])
   }
 
+  @Test("Sitzplan mit U-Tischen: Tischangaben und Vorne-Reihen überstehen Speichern und Lesen")
+  func testSeatingPlanRecordRoundTripsTables() throws {
+    let store = try makeStore()
+    let base = SeatingLayout(text: "xxx/x.x/x.x")!
+    let tables = [
+      SeatingTable(seats: [SeatPosition(row: 0, column: 0), SeatPosition(row: 0, column: 1)], orientation: .horizontal, kind: .double),
+      SeatingTable(seats: [SeatPosition(row: 0, column: 2), SeatPosition(row: 1, column: 2)], orientation: .vertical, kind: .double),
+      SeatingTable(seats: [SeatPosition(row: 1, column: 0), SeatPosition(row: 2, column: 0)], orientation: .vertical, kind: .double),
+      SeatingTable(seats: [SeatPosition(row: 2, column: 2)], orientation: .horizontal, kind: .single),
+    ]
+    let layout = base.withTables(tables, frontRows: 2)
+    var original = plan("U-Form", activatedAt: nil)
+    original.layout = layout
+    try store.saveSeatingPlan(original, classYear: class8b2026)
+
+    let stored = try #require(try store.seatingPlans(of: class8b2026).first)
+    #expect(stored.layout == original.layout)
+    #expect(stored.layout.tablesText != nil)
+    #expect(stored.layout.frontRows == 2)
+  }
+
   @Test("FR-22.7: Klassenliste löschen nimmt Personen, Regeln und Sitzpläne mit, die 9c bleibt")
   func removeClassListRemovesEverything() throws {
     let store = try makeStore()
