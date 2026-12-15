@@ -12827,6 +12827,226 @@
         }
       }
     },
+    "share.preparing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird vorbereitet …"
+          }
+        }
+      }
+    },
+    "share.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei zum Teilen ließ sich nicht erstellen. Bitte erneut versuchen."
+          }
+        }
+      }
+    },
+    "seating.import.fromFile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Datei …"
+          }
+        }
+      }
+    },
+    "seating.import.fromFile.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excel (.xlsx), CSV oder Textdatei. Die Datei wird nur gelesen, nicht gespeichert."
+          }
+        }
+      }
+    },
+    "seating.import.reading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gelesen …"
+          }
+        }
+      }
+    },
+    "seating.import.error" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei ließ sich nicht lesen. Möglich sind Excel-Dateien (.xlsx), CSV- und Textdateien bis 5 MB."
+          }
+        }
+      }
+    },
+    "seating.import.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen aus Datei"
+          }
+        }
+      }
+    },
+    "seating.import.firstName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorname"
+          }
+        }
+      }
+    },
+    "seating.import.lastName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachname"
+          }
+        }
+      }
+    },
+    "seating.import.lastName.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Spalte"
+          }
+        }
+      }
+    },
+    "seating.import.lastName.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Spalte für den Nachnamen wird der Name in der Zelle zerlegt: „Max Mustermann“ und „Mustermann, Max“."
+          }
+        }
+      }
+    },
+    "seating.import.header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erste Zeile ist Überschrift"
+          }
+        }
+      }
+    },
+    "seating.import.format" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigename"
+          }
+        }
+      }
+    },
+    "seating.import.format.initial" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorname und Anfangsbuchstabe"
+          }
+        }
+      }
+    },
+    "seating.import.format.full" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorname und Nachname"
+          }
+        }
+      }
+    },
+    "seating.import.format.first" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Vorname"
+          }
+        }
+      }
+    },
+    "seating.import.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dieser Spalte stehen keine Namen."
+          }
+        }
+      }
+    },
+    "seating.import.more %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "und %lld weitere"
+          }
+        }
+      }
+    },
+    "seating.import.preview %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau · %lld Namen"
+          }
+        }
+      }
+    },
+    "seating.import.overLimit %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens %lld Personen je Klasse: Überzählige Namen werden beim Hinzufügen nicht übernommen."
+          }
+        }
+      }
+    },
+    "seating.import.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Namen kommen in das Eingabefeld. Dort lässt sich vor dem Hinzufügen noch etwas ändern."
+          }
+        }
+      }
+    },
+    "seating.import.apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
     "seating.template.open" : {
       "localizations" : {
         "de" : {

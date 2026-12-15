@@ -84,20 +84,19 @@ struct PreparationScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung von `PreparationScreen`.
 private struct PreparationHost: View {
-  @State private var model: PreparationViewModel
-
-  init(environment: AppEnvironment) {
-    _model = State(initialValue: PreparationViewModel(environment: environment))
-  }
+  let environment: AppEnvironment
 
   /// Am Mac das Wochenraster (UI-29.3, FR-3.6), am iPad unverändert Liste und Detail.
   var body: some View {
-    #if os(macOS)
-      WeekGridView(model: model)
-    #else
-      PreparationView(model: model)
-    #endif
+    ModelHost { PreparationViewModel(environment: environment) } content: { model in
+      #if os(macOS)
+        WeekGridView(model: model)
+      #else
+        PreparationView(model: model)
+      #endif
+    }
   }
 }
 

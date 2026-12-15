@@ -12,18 +12,16 @@ struct CoursePlanScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung von `CoursePlanScreen`.
 private struct CoursePlanHost: View {
-  @State private var model: CoursePlanListModel
-  private let store: DataStore
-
-  init(store: DataStore, today: CalendarDay) {
-    self.store = store
-    _model = State(initialValue: CoursePlanListModel(store: store, today: today))
-  }
+  let store: DataStore
+  let today: CalendarDay
 
   var body: some View {
-    CoursePlanView(model: model, store: store)
-      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-      .onChange(of: store.revision) { model.reload() }
+    ModelHost { CoursePlanListModel(store: store, today: today) } content: { model in
+      CoursePlanView(model: model, store: store)
+        // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+        .onChange(of: store.revision) { model.reload() }
+    }
   }
 }

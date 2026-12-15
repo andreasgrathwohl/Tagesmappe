@@ -247,20 +247,52 @@ enum WorkTimeExportError: Error, Equatable {
   /// Schreibt die CSV des Zeitraums (`Arbeitszeit <Zeitraum>.csv`) in einen frischen Unterordner des temporären
   /// Ordners, damit der Dateiname erhalten bleibt.
   func exportCSV() throws -> URL {
+    let job = try csvJob()
+    return try Self.writeCSV(job)
+  }
+
+  /// Wie `exportCSV()`, rechnet und schreibt die Datei aber abseits des Haupt-Threads – für den Teilen-Knopf am iPad,
+  /// der solange „Wird vorbereitet …“ zeigt. Gelesen wird auf dem Haupt-Thread, nur das Ergebnis wandert hinüber.
+  ///
+  /// Swift-Hinweis: `Task.detached` läuft nicht auf dem Akteur des Aufrufers (hier dem Hauptakteur); `.value` wartet
+  /// auf das Ergebnis, ohne den Haupt-Thread zu blockieren.
+  func exportCSVInBackground() async throws -> URL {
+    let job = try csvJob()
+    return try await Task.detached(priority: .userInitiated) { try Self.writeCSV(job) }.value
+  }
+
+  /// Alles, was die CSV braucht, als unveränderliche Werte (darf den Thread wechseln).
+  struct CSVJob: Sendable {
+    let entries: [WorkTimeEntry]
+    let teaching: [TeachingSession]
+    let range: ClosedRange<CalendarDay>
+    let calendar: Calendar
+    let labels: WorkTimeCSVLabels
+    let fileName: String
+  }
+
+  private func csvJob() throws -> CSVJob {
     guard let period else { throw WorkTimeExportError.noPeriod }
     var titles: [WorkActivity: String] = [:]
     for activity in WorkActivity.allCases { titles[activity] = activity.titleText }
     let labels = WorkTimeCSVLabels(
       activity: titles, timer: String(localized: "workTime.csv.timer"),
       manual: String(localized: "workTime.csv.manual"), timetable: String(localized: "workTime.csv.timetable"))
+    let name = String(localized: "workTime.export.fileName \(Self.fileTitle(period))")
+    let safe = String(name.map { "/:\\".contains($0) ? "-" : $0 })
+    return CSVJob(
+      entries: entries, teaching: teachingSessions, range: period.range, calendar: calendar, labels: labels,
+      fileName: safe + ".csv")
+  }
+
+  /// Rechnet die CSV und schreibt sie in einen frischen Unterordner des temporären Ordners.
+  nonisolated private static func writeCSV(_ job: CSVJob) throws -> URL {
     let data = WorkTimeCSV.make(
-      entries: entries, teaching: teachingSessions, range: period.range, calendar: calendar, labels: labels)
+      entries: job.entries, teaching: job.teaching, range: job.range, calendar: job.calendar, labels: job.labels)
     let folder = FileManager.default.temporaryDirectory
       .appendingPathComponent(UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let name = String(localized: "workTime.export.fileName \(Self.fileTitle(period))")
-    let safe = String(name.map { "/:\\".contains($0) ? "-" : $0 })
-    let url = folder.appendingPathComponent(safe + ".csv")
+    let url = folder.appendingPathComponent(job.fileName)
     try data.write(to: url, options: .atomic)
     return url
   }

@@ -10,14 +10,15 @@ struct TimetableEditorScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct TimetableEditorHost: View {
-  @State private var model: TimetableEditorViewModel
+  let environment: AppEnvironment
 
-  init(environment: AppEnvironment) {
-    _model = State(initialValue: TimetableEditorViewModel(environment: environment))
+  var body: some View {
+    ModelHost { TimetableEditorViewModel(environment: environment) } content: { model in
+      TimetableEditorView(model: model)
+    }
   }
-
-  var body: some View { TimetableEditorView(model: model) }
 }
 
 /// „Einrichten › Stundenplan“ (FR-1, FR-1.1, FR-1.3): Wochenrhythmus, Bezugswoche und das Raster

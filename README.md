@@ -75,7 +75,7 @@ Stand.
 | [DESIGN.md](DESIGN.md) | Gestaltungsbeschlüsse UI-1 bis UI-15 (App-Icon, Tagesansicht, Farben, Schrift, Formen, Sprache); offen: Klassenbildschirm, Tafel, Kaufangebot |
 | [mockup/](mockup/LIESMICH.md) | HTML-Mockups von Tagesansicht, Vorbereiten und Einrichten – Veranschaulichung, kein Beschluss |
 | [CLAUDE.md](CLAUDE.md) | Projektregeln: Bauen, Skills, Dokument-Konvention |
-| [docs/release/](docs/release/README.md) | Verteilen: Apple-Konto, Kennungen, App Store Connect, GitHub-Werte, Tag → TestFlight |
+| [docs/release/](docs/release/README.md) | Verteilen: Apple-Konto, Kennungen, App Store Connect, GitHub-Werte, Tag → TestFlight; [Prüfliste vor jedem Release](docs/release/pruefliste.md) |
 | [wiki/](wiki/Home.md) | Einstieg, Überblick und Wegweiser in die Dokumente |
 
 Maßgeblich sind immer die Dokumente unter `docs/` und `DESIGN.md`; das Wiki verweist nur darauf.

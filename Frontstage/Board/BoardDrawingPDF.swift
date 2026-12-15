@@ -27,6 +27,16 @@ struct BoardDrawingPDF: Transferable, Sendable {
     }
   }
 
+  /// Liest die Seiten auf dem Haupt-Thread und erzeugt das PDF abseits davon (Teilen-Knopf am iPad).
+  ///
+  /// Swift-Hinweis: `Task.detached` läuft nicht auf dem Hauptakteur; das Zeichnen der Seiten blockiert so die
+  /// Oberfläche nicht.
+  @MainActor func writeTemporaryFileInBackground() async throws -> URL {
+    let pages = pages()
+    let file = self
+    return try await Task.detached(priority: .userInitiated) { try file.writeTemporaryFile(pages: pages) }.value
+  }
+
   /// Schreibt das PDF in einen frischen Unterordner des temporären Ordners (damit der Dateiname erhalten bleibt).
   func writeTemporaryFile(pages: [BoardPageSnapshot]) throws -> URL {
     let folder = FileManager.default.temporaryDirectory

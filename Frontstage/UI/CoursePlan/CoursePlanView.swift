@@ -169,24 +169,19 @@ struct CoursePlanView: View {
   }
 }
 
-/// Legt das Modell des gewählten Plans an; es entsteht je Plan neu (`.id(planID)` am Aufrufer).
+/// Legt das Modell des gewählten Plans an: genau einmal je Plan (`ModelHost`, `.id(planID)` am Aufrufer), nicht bei
+/// jeder Auswertung der Liste.
 private struct CoursePlanDetailHost: View {
-  @State private var model: CoursePlanEditorModel
-  private let store: any CoursePlanStore
-  private let onShowEarlierYears: ((UUID) -> Void)?
-  private let planID: UUID
-
-  init(planID: UUID, store: any CoursePlanStore, onShowEarlierYears: ((UUID) -> Void)?) {
-    self.planID = planID
-    self.store = store
-    self.onShowEarlierYears = onShowEarlierYears
-    _model = State(initialValue: CoursePlanEditorModel(planID: planID, store: store))
-  }
+  let planID: UUID
+  let store: any CoursePlanStore
+  let onShowEarlierYears: ((UUID) -> Void)?
 
   var body: some View {
-    CoursePlanDetailView(model: model, planID: planID, onShowEarlierYears: onShowEarlierYears)
-      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-      .onChange(of: store.revision) { model.reload() }
+    ModelHost { CoursePlanEditorModel(planID: planID, store: store) } content: { model in
+      CoursePlanDetailView(model: model, planID: planID, onShowEarlierYears: onShowEarlierYears)
+        // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+        .onChange(of: store.revision) { model.reload() }
+    }
   }
 }
 

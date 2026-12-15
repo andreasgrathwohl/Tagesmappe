@@ -12,14 +12,16 @@ struct StorageSettingsScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct StorageSettingsHost: View {
-  @State private var model: StorageSettingsViewModel
+  let environment: AppEnvironment
+  let account: MicrosoftAccount
 
-  init(environment: AppEnvironment, account: MicrosoftAccount) {
-    _model = State(initialValue: StorageSettingsViewModel(environment: environment, account: account))
+  var body: some View {
+    ModelHost { StorageSettingsViewModel(environment: environment, account: account) } content: { model in
+      StorageSettingsView(model: model)
+    }
   }
-
-  var body: some View { StorageSettingsView(model: model) }
 }
 
 /// „Einrichten › Ablage“ (FR-3): Ordner freigeben, fehlende Freigaben dieses Geräts nachholen,

@@ -11,21 +11,21 @@ struct ClassListScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct ClassListHost: View {
-  @State private var model: ClassListModel
-  private let dataStore: DataStore
-
-  init(dataStore: DataStore, today: CalendarDay) {
-    self.dataStore = dataStore
-    _model = State(
-      initialValue: ClassListModel(
-        store: dataStore, timetableClasses: (try? dataStore.timetableClasses()) ?? [], today: today))
-  }
+  let dataStore: DataStore
+  let today: CalendarDay
 
   var body: some View {
-    ClassListView(model: model, store: dataStore)
-      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-      .onChange(of: dataStore.revision) { model.reload() }
+    ModelHost {
+      ClassListModel(
+        store: dataStore, timetableClasses: (try? dataStore.timetableClasses()) ?? [], today: today)
+    } content: { model in
+      ClassListView(model: model, store: dataStore)
+        // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+        .onChange(of: dataStore.revision) { model.reload() }
+    }
   }
 }
 
