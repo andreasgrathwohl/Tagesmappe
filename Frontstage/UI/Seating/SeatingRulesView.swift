@@ -27,6 +27,8 @@ struct SeatingRulesView: View {
       wishesSection
       planSection
     }
+    // UI-Rauchtest: Bereich, in dem der Test zu „Vorlage …“ blättert.
+    .accessibilityIdentifier("seating.editor.inspector")
     .sheet(item: $addingRule) { kind in
       AddRuleSheet(model: model, kind: kind)
     }
@@ -191,6 +193,8 @@ struct SeatingRulesView: View {
       // Vorlage nur im „Aufbau“ (FR-22.10): sie ersetzt den Aufbau.
       if model.mode == .layout {
         Button("seating.template.open", systemImage: "square.grid.3x3") { showsTemplate = true }
+          // UI-Rauchtest: Der Text endet auf ein Auslassungszeichen.
+          .accessibilityIdentifier("seating.template.open")
       }
     }
   }

@@ -257,6 +257,8 @@ struct DayLessonDetail: View {
         .strikethrough(isCancelled)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
+        // UI-Rauchtest: Die Stundenbühne ist offen.
+        .accessibilityIdentifier("lesson.stage.title")
       HStack(alignment: .firstTextBaseline, spacing: 0) {
         Text(verbatim: stageMetaPrefix)
         periodTime

@@ -34,7 +34,13 @@ struct FrontstageApp: App {
   /// `App.init` läuft auf dem Hauptakteur (`App` ist `@MainActor`), daher darf hier `mainContext` gelesen werden.
   init() {
     // Als Erstes: TipKit muss vor der ersten Tip-Ansicht konfiguriert sein (Zurücksetzen davor).
-    HelpTipsConfiguration.configureAtLaunch()
+    #if DEBUG
+      // UI-Rauchtests (`-FrontstageUITestSeed`): ohne `Tips.configure` erscheinen keine Kurz-Tipps, deren Blasen
+      // sonst über den Knöpfen lägen, die der Test antippt.
+      if !DebugLaunch.uiTestSeed { HelpTipsConfiguration.configureAtLaunch() }
+    #else
+      HelpTipsConfiguration.configureAtLaunch()
+    #endif
     // Die Anmeldung hängt nicht am Datenort und entsteht deshalb einmal, vor dem Controller.
     let account = MicrosoftAccount()
     let network = NetworkMonitor()

@@ -87,6 +87,8 @@ struct SeatingTemplateSheet: View {
         ToolbarItem(placement: .confirmationAction) {
           Button("seating.template.apply") { confirmOrApply() }
             .disabled(draft.layout == nil)
+            // UI-Rauchtest: „Übernehmen“ heißt auch der Knopf der Rückfrage.
+            .accessibilityIdentifier("seating.template.apply")
         }
       }
       .confirmationDialog(
@@ -113,6 +115,8 @@ struct SeatingTemplateSheet: View {
         Text("seating.template.uShapeInner").tag(SeatingTemplateDraft.Arrangement.uShapeInner)
         Text("seating.template.groups").tag(SeatingTemplateDraft.Arrangement.groups)
       }
+      // UI-Rauchtest: öffnet das Menü der Anordnungen.
+      .accessibilityIdentifier("seating.template.arrangement")
       if draft.arrangement != .groups {
         Picker("seating.template.kind", selection: kindBinding) {
           Text("seating.template.kind.single").tag(TableKind.single)

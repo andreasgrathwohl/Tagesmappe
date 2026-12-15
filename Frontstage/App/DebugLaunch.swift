@@ -17,6 +17,10 @@
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   /// - `-FrontstageFakeSecondScreen YES`: iPad und Mac tun so, als sei ein Bildschirm mit eigenem Bild verbunden
   ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
+  /// - `-FrontstageUITestSeed` (ohne Wert): für die UI-Rauchtests (`FrontstageUITests`). Wirkt wie
+  ///   `-FrontstageDemoData YES` (flüchtiger Speicher, erfundene Woche, fester Tag und feste Uhrzeit), dazu die
+  ///   Klassenliste 8b mit drei erfundenen Namen und der Datenschutz-Hinweis der Klassenliste als gesehen. Kurz-Tipps
+  ///   bleiben aus (`FrontstageApp`), damit keine Tipp-Blase über einem Knopf liegt, den der Test antippt.
   ///
   /// Swift-Hinweis: Startargumente der Form `-Schlüssel Wert` landen in der Argument-Domäne von
   /// `UserDefaults`; `bool(forKey:)` liest „YES“ als `true`.
@@ -24,7 +28,11 @@
     private static let logger = Logger(
       subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "DebugLaunch")
 
-    static var demoData: Bool { UserDefaults.standard.bool(forKey: "FrontstageDemoData") }
+    static var demoData: Bool { UserDefaults.standard.bool(forKey: "FrontstageDemoData") || uiTestSeed }
+
+    /// UI-Rauchtests (`-FrontstageUITestSeed`). Swift-Hinweis: Ein Argument ohne Wert landet nicht verlässlich in der
+    /// Argument-Domäne von `UserDefaults`, deshalb hier der Blick in die rohe Argumentliste.
+    static var uiTestSeed: Bool { ProcessInfo.processInfo.arguments.contains("-FrontstageUITestSeed") }
 
     /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
     static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }
@@ -68,6 +76,25 @@
         try seedWorkTime(store)
       } catch {
         logger.error("Beispieldaten unvollständig: \(String(describing: error), privacy: .public)")
+      }
+      guard uiTestSeed else { return }
+      do {
+        try seedClassList(store)
+      } catch {
+        // Nur der Fehler, nie Namen (ADR-0021).
+        logger.error("Klassenliste für UI-Tests unvollständig: \(String(describing: error), privacy: .public)")
+      }
+    }
+
+    /// Klassenliste 8b mit drei erfundenen Namen (nur UI-Rauchtests); der Datenschutz-Hinweis gilt als gesehen,
+    /// damit kein Blatt den Weg zum Sitzplan versperrt.
+    @MainActor private static func seedClassList(_ store: DataStore) throws {
+      UserDefaults.standard.set(true, forKey: ClassListModel.privacyNoticeKey)
+      let startYear = try store.currentStartYear(today: demoDay)
+      let classYear = ClassYear(schoolClass: SchoolClass("8b"), startYear: startYear)
+      for (index, name) in ["Max M.", "Tom B.", "Lea K."].enumerated() {
+        try store.saveStudent(
+          Student(displayName: name, position: index), classYear: classYear, displayClass: "8b")
       }
     }
 

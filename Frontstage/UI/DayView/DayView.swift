@@ -322,6 +322,8 @@ struct DayView: View {
       Button("dayView.previous", systemImage: "chevron.left") { page(.leading) { model.showPreviousDay() } }
         .help("dayView.previous")
       Button("dayView.today") { showTodayFromMenu() }
+        // UI-Rauchtest: „Heute“ heißt auch der Tab.
+        .accessibilityIdentifier("dayView.today")
       Button("dayView.next", systemImage: "chevron.right") { page(.trailing) { model.showNextDay() } }
         .help("dayView.next")
     }

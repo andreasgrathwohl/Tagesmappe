@@ -88,7 +88,9 @@ targets:
           - CFBundleURLSchemes: [msauth.$(PRODUCT_BUNDLE_IDENTIFIER)]
           - CFBundleURLSchemes: [frontstage]  # frontstage://worktime… aus dem Widget (FR-20.7)
         LSApplicationQueriesSchemes: [msauthv2, msauthv3, ms-powerpoint, ms-word, ms-excel]
-    scheme: { testTargets: [FrontstageTests], storeKitConfiguration: Frontstage/Resources/Frontstage.storekit }
+    # UI-Rauchtests im selben `xcodebuild test` wie die App-Tests (ci.yml), kein eigener Lauf.
+    scheme:
+      { testTargets: [FrontstageTests, FrontstageUITests], storeKitConfiguration: Frontstage/Resources/Frontstage.storekit }
   Frontstage-macOS:
     type: application
     platform: macOS
@@ -221,3 +223,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(FRONTSTAGE_BUNDLE_ID).tests
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Frontstage.app/Frontstage"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  FrontstageUITests:
+    # UI-Rauchtests (Teilplan 28): Heute, Stunde, Sitzplan-Vorlage. Die App startet mit `-FrontstageUITestSeed` (nur
+    # Debug-Bau, siehe `DebugLaunch`): flüchtiger Speicher mit erfundenen Daten, kein iCloud, kein Netz.
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FrontstageUITests]
+    dependencies: [{ target: Frontstage-iOS }]
+    configFiles: *localOverrides
+    settings:
+      base:
+        PRODUCT_NAME: FrontstageUITests
+        PRODUCT_MODULE_NAME: FrontstageUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(FRONTSTAGE_BUNDLE_ID).uitests
+        TEST_TARGET_NAME: Frontstage-iOS
+        TARGETED_DEVICE_FAMILY: "2"
