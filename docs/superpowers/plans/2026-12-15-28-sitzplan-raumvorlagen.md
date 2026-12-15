@@ -34,7 +34,7 @@
 
 ---
 
-### Aufgabe 1: Tische im Raumaufbau (Kern)
+### Task 1: Tische im Raumaufbau (Kern)
 
 **Files:**
 - Create: `Packages/FrontstageCore/Sources/FrontstageCore/Seating/SeatingTable.swift`
@@ -74,7 +74,7 @@
 - [ ] **Step 4:** `.\scripts\swift-test.ps1` (ganzes Kernpaket) → alle grün, auch `SeatingLayoutTests`.
 - [ ] **Step 5:** Commit `feat(sitzplan): Tische und „vorne bis Reihe“ im Raumaufbau (FR-22.10)`.
 
-### Aufgabe 2: Generator, Vorabcheck, Wünsche nutzen Tische (Kern)
+### Task 2: Generator, Vorabcheck, Wünsche nutzen Tische (Kern)
 
 **Files:**
 - Modify: `.../Seating/SeatingGenerator.swift`, `.../Seating/SeatingPrecheck.swift`, `.../Seating/SeatingWishes.swift`
@@ -94,7 +94,7 @@
 - [ ] **Step 4:** `.\scripts\swift-test.ps1` → grün.
 - [ ] **Step 5:** Commit `feat(sitzplan): Regeln und Wünsche richten sich nach Tischen`.
 
-### Aufgabe 3: Vorlagen (Kern)
+### Task 3: Vorlagen (Kern)
 
 **Files:**
 - Create: `.../Seating/SeatingTemplate.swift`
@@ -127,7 +127,7 @@
 - [ ] **Step 2:** FAIL. **Step 3:** implementieren. **Step 4:** `.\scripts\swift-test.ps1` grün.
 - [ ] **Step 5:** Commit `feat(sitzplan): Vorlagen Reihen, U-Form, U mit Innentischen, Gruppen`.
 
-### Aufgabe 4: Datenformat im Kern
+### Task 4: Datenformat im Kern
 
 **Files:**
 - Modify: `Packages/FrontstageCore/Sources/FrontstageCore/DataFolder/SeatingPayloads.swift` (`SeatingPlanPayload`)
@@ -140,7 +140,7 @@
 - [ ] **Step 2–4:** FAIL → implementieren → `.\scripts\swift-test.ps1` grün.
 - [ ] **Step 5:** Commit `feat(sitzplan): Tischangaben im Datenformat (ADR-0020, additiv)`.
 
-### Aufgabe 5: Datensatz, Schema V5, Codec (App)
+### Task 5: Datensatz, Schema V5, Codec (App)
 
 **Files:**
 - Modify: `Frontstage/Data/Records/SeatingPlanRecord.swift`, `Frontstage/Data/FrontstageSchema.swift`, `Frontstage/Data/Folder/RecordCodec.swift`
@@ -155,7 +155,7 @@
 - [ ] **Step 3:** `.\scripts\swift-parse.ps1` → keine Fehler.
 - [ ] **Step 4:** Commit `feat(sitzplan): Schema V5 mit Tischangaben am Sitzplan`.
 
-### Aufgabe 6: Vorlage im Editor (App, iPad und Mac)
+### Task 6: Vorlage im Editor (App, iPad und Mac)
 
 **Files:**
 - Create: `Frontstage/UI/Seating/SeatingTemplateSheet.swift`
@@ -177,7 +177,7 @@
 - [ ] **Step 3:** `.\scripts\swift-parse.ps1` → keine Fehler.
 - [ ] **Step 4:** Commit `feat(sitzplan): Vorlagenblatt im Editor (iPad und Mac)`.
 
-### Aufgabe 7: Tische als Flächen zeichnen (App)
+### Task 7: Tische als Flächen zeichnen (App)
 
 **Files:**
 - Modify: `Frontstage/UI/Seating/SeatingGridView.swift` (nur hier; Editor, `SeatingPlanSheet` und `SeatingPlanScreenView` nutzen die Ansicht schon)
@@ -191,7 +191,7 @@ Je Tisch eine gemeinsame Fläche (abgerundetes Rechteck in der bisherigen Tischf
 - [ ] **Step 1:** Implementieren. **Step 2:** `.\scripts\swift-parse.ps1` → keine Fehler.
 - [ ] **Step 3:** Commit `feat(sitzplan): Tische als zusammenhängende Flächen`.
 
-### Aufgabe 8: UI-Rauchtests (App, neues Testziel)
+### Task 8: UI-Rauchtests (App, neues Testziel)
 
 **Files:**
 - Modify: `project.yml` (neues Ziel `FrontstageUITests`, `type: bundle.ui-testing`, Plattform iOS, `TEST_TARGET_NAME: Frontstage-iOS`; im Schema `Frontstage-iOS` unter `test.targets` eintragen), Startcode für eine Testumgebung (bestehende Startargumente siehe `DebugLaunch` — `grep -rn "DebugLaunch" Frontstage`)
@@ -205,7 +205,7 @@ Barrierefreiheits-Kennungen (`accessibilityIdentifier`) nur dort ergänzen, wo T
 - [ ] **Step 1:** Ziel, Startargument, Tests anlegen. **Step 2:** `.\scripts\swift-parse.ps1 -Paths FrontstageUITests,Frontstage` → keine Fehler.
 - [ ] **Step 3:** Commit `test(ui): Rauchtests für Heute, Stunde und Sitzplan-Vorlage`.
 
-### Aufgabe 9: Dokumente (Rückfluss)
+### Task 9: Dokumente (Rückfluss)
 
 **Files:** `docs/PRD.md`, `DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/release/pruefliste.md` (falls auf `main` vorhanden; sonst Hinweis in der Sitzungsnotiz, dass PR #78 sie bringt), `wiki/` (Seiten mit Sitzplan: `grep -rln "Sitzplan" wiki README.md`), `docs/sessions/2026-12-15.md` (anlegen oder ergänzen).
 
@@ -214,7 +214,7 @@ Barrierefreiheits-Kennungen (`accessibilityIdentifier`) nur dort ergänzen, wo T
 - [ ] **Step 3:** `DESIGN.md`: unter `## Open Questions` `- Q-71: Aussehen des Vorlagenblatts und der Tischflächen im Sitzplan (FR-22.10) – umgesetzt nach UI-24/UI-24.1, Runde über /design:design-runde offen.` und `## Changes`-Zeile. `docs/ARCHITECTURE.md` Abschnitt Sitzplan: Tischangaben, Schema V5, Vorlagen im Kern. Wiki/README nachziehen. Prüfliste Abschnitt Sitzplan: Punkte „[beide] Einrichten › Klassen › 8b › Sitzplan › Aufbau › Vorlage … › U-Form › Übernehmen › U mit Doppeltischen, Seiten senkrecht“ und „Erzeugen mit Regel nicht nebeneinander › an der U-Seite eingehalten“. Sitzungsnotiz: Entscheidungen (Ansatz A, Mac bearbeitbar, Einzeltische Nachbarn, delegierte Festlegungen), verworfene Alternativen, Kosten (Schema V5, CloudKit-Deploy vor Release).
 - [ ] **Step 4:** Commit `docs(sitzplan): FR-22.10, AK-121, Glossar, Q-71, Prüfliste`.
 
-### Aufgabe 10: Prüfen, ein CI-Lauf, PR, Merge
+### Task 10: Prüfen, ein CI-Lauf, PR, Merge
 
 - [ ] **Step 1:** `.\scripts\swift-test.ps1` (alles grün) und `.\scripts\swift-parse.ps1` (keine Fehler); Diff `git diff origin/main --stat` und App-Dateien auf Compilerfehler durchsehen (Typnamen aus Aufgaben 1–6 konsistent, `#if os(iOS)`-Zweige, fehlende `import FrontstageCore`).
 - [ ] **Step 2:** PR öffnen (Titel `feat(sitzplan): Raumvorlagen und echte Tische (FR-22.10)`, Body mit Hinweis „CloudKit-Schema-Deploy vor dem nächsten Release nötig (Schema V5)“ und Prüfliste-Punkten; Body endet mit `🤖 Generated with [Claude Code](https://claude.com/claude-code)`).
