@@ -8,9 +8,9 @@ import Observation
 /// Ansicht; deshalb gibt es eine gemeinsame Quelle, die der Datenspeicher beim Start (und nach einem Wechsel des
 /// Datenorts) bindet – wie `WorkTimeSurfaces`. Sie liest nie die Uhr selbst: `refresh(now:)` bekommt den Zeitpunkt.
 ///
-/// Swift-Hinweis: `@Observable` lässt SwiftUI-Ansichten nur auf die Eigenschaften reagieren, die sie wirklich lesen;
-/// ändert `refresh` den Wert nicht, zeichnet sich nichts neu. Der Rückgabetyp von `current` ist ein benanntes Tupel
-/// (`current?.label`), kein eigener Typ.
+/// Swift-Hinweis: `@Observable` lässt SwiftUI-Ansichten nur auf die Eigenschaften reagieren, die sie wirklich lesen –
+/// meldet aber jede Zuweisung, auch mit gleichem Wert. `refresh` schreibt `current` deshalb nur bei einer echten
+/// Änderung. Der Rückgabetyp von `current` ist ein benanntes Tupel (`current?.label`), kein eigener Typ.
 @MainActor @Observable final class LessonStatusSource {
   static let shared = LessonStatusSource()
 
@@ -18,6 +18,20 @@ import Observation
   /// `label` ist die Klasse normalisiert („9c“), `subject` das Fach in Originalschreibweise, `next` „Klasse Fach“ der
   /// nächsten stattfindenden Stunde des Tages.
   private(set) var current: (label: String, remainingMinutes: Int, next: String?, subject: String, key: LessonKey)?
+
+  /// Setzt `current` nur, wenn sich etwas geändert hat (Tupel sind nicht `Equatable`, daher feldweise).
+  private func setCurrent(
+    _ new: (label: String, remainingMinutes: Int, next: String?, subject: String, key: LessonKey)?
+  ) {
+    switch (current, new) {
+    case (nil, nil): return
+    case let (old?, new?)
+    where old.label == new.label && old.remainingMinutes == new.remainingMinutes && old.next == new.next
+      && old.subject == new.subject && old.key == new.key:
+      return
+    default: current = new
+    }
+  }
 
   /// Zählt jeden Wunsch „Stunde zeigen“ hoch; Ansichten reagieren darauf (wie `WorkTimeCommandCenter.requestID`).
   private(set) var stageRequestID = 0
@@ -43,7 +57,7 @@ import Observation
     guard let store,
       let lessons = try? store.lessons(on: CalendarDay(now, calendar: calendar))
     else {
-      current = nil
+      setCurrent(nil)
       return
     }
     let time = TimeOfDay(now, calendar: calendar)
@@ -51,14 +65,14 @@ import Observation
       let remaining = moment.moment.remainingMinutes,
       let lesson = lessons.first(where: { $0.key == moment.key })
     else {
-      current = nil
+      setCurrent(nil)
       return
     }
-    current = (
+    setCurrent((
       label: lesson.key.schoolClass.normalized, remainingMinutes: remaining,
       next: Self.next(after: lesson, in: lessons), subject: lesson.key.subject.display,
       key: lesson.key
-    )
+    ))
   }
 
   /// Nächste stattfindende Stunde mit Uhrzeit, die nach der laufenden beginnt („10a Deutsch“).

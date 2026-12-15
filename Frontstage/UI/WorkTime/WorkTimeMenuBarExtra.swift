@@ -53,6 +53,8 @@
   private struct WorkTimeMenuBarLabel: View {
     let center: WorkTimeCommandCenter
     private let lessonStatus = LessonStatusSource.shared
+    /// Zeitpunkt, zu dem die Dauer zuletzt gerechnet wurde; der Takt unten setzt ihn.
+    @State private var now = Date()
 
     var body: some View {
       HStack(spacing: 4) {
@@ -63,11 +65,15 @@
               Text("menuBar.lesson.accessibility \(lesson.label) \(lesson.remainingMinutes)"))
         }
       }
-      // Takt 30 s wie die Tagesansicht; beim Einblenden sofort rechnen.
-      .task {
+      // Takt höchstens 30 s wie die Tagesansicht, bei laufender Erfassung zur nächsten vollen Minute der Dauer;
+      // beim Einblenden und bei Start oder Ende einer Erfassung sofort rechnen.
+      // Swift-Hinweis: `.task(id:)` bricht die laufende Aufgabe ab und startet neu, sobald sich `id` ändert.
+      .task(id: center.running?.start) {
         while !Task.isCancelled {
-          lessonStatus.refresh(now: Date())
-          try? await Task.sleep(for: .seconds(30))
+          let date = Date()
+          now = date
+          lessonStatus.refresh(now: date)
+          try? await Task.sleep(for: .seconds(Self.secondsUntilNextTick(running: center.running?.start, now: date)))
         }
       }
     }
@@ -94,12 +100,27 @@
       return image
     }
 
+    /// Sekunden bis zum nächsten Takt: höchstens 30, bei laufender Erfassung bis zur nächsten vollen Minute der Dauer.
+    static func secondsUntilNextTick(running start: Date?, now: Date) -> Double {
+      guard let start else { return 30 }
+      let elapsed = max(0, now.timeIntervalSince(start))
+      let untilMinute = 60 - elapsed.truncatingRemainder(dividingBy: 60)
+      return min(30, max(1, untilMinute))
+    }
+
+    /// Laufende Dauer minutengenau als „1:23“ (Stunden:Minuten).
+    static func elapsedText(since start: Date, now: Date) -> String {
+      let minutes = max(0, Int(now.timeIntervalSince(start) / 60))
+      return Duration.seconds(minutes * 60).formatted(.time(pattern: .hourMinute))
+    }
+
     @ViewBuilder private var clock: some View {
       if let running = center.running {
-        // Swift-Hinweis: `Text(timerInterval:countsDown:)` zählt selbst sekundengenau hoch; die Ansicht muss dafür
-        // nicht neu berechnet werden. `Date.distantFuture` als Ende heißt: läuft, bis die Erfassung endet.
+        // Kein `Text(timerInterval:)`: In der Menüleiste fordert SwiftUI damit nach jedem Zeichnen sofort das nächste an,
+        // die App kommt nicht mehr zum Bedienen (Mitschnitt vom 2026-12-15, `MenuBarExtraHost.requestUpdate`, 98 % der
+        // Stichproben). Die Dauer steht deshalb minutengenau als fester Text, der Takt der `.task` rechnet sie neu.
         Label {
-          Text(timerInterval: running.start...Date.distantFuture, countsDown: false)
+          Text(verbatim: Self.elapsedText(since: running.start, now: max(now, running.start)))
             .monospacedDigit()
         } icon: {
           Image(systemName: "clock")
