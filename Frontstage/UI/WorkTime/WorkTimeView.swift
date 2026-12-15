@@ -163,6 +163,7 @@ struct WorkTimeView: View {
       #if os(iOS)
         PreparedShareButton(titleKey: "workTime.share") { [model] in try await model.exportCSVInBackground() }
           .disabled(model.period == nil)
+          .help("workTime.share")
       #else
         ShareLink(
           item: WorkTimeCSVFile(export: { [model] in try model.exportCSV() }),
@@ -171,8 +172,8 @@ struct WorkTimeView: View {
           Label("workTime.share", systemImage: "square.and.arrow.up")
         }
         .disabled(model.period == nil)
+        .help("workTime.share")
       #endif
-      .help("workTime.share")
     }
     ToolbarItem {
       Button("workTime.settings", systemImage: "gearshape") { sheet = .settings }
