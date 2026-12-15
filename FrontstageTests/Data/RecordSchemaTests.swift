@@ -87,11 +87,11 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<TimetableEntryRecord>()) == 0)
   }
 
-  @Test("Container öffnet mit Versionsplan, der Plan kennt vier Versionen")
+  @Test("Container öffnet mit Versionsplan, der Plan kennt fünf Versionen")
   func containerOpensWithMigrationPlan() throws {
     _ = try ModelContainerFactory.makeInMemoryContainer()
-    #expect(FrontstageMigrationPlan.schemas.count == 4)
-    #expect(FrontstageMigrationPlan.stages.count == 3)
+    #expect(FrontstageMigrationPlan.schemas.count == 5)
+    #expect(FrontstageMigrationPlan.stages.count == 4)
   }
 
   @Test("Bestehender Speicher ohne Version öffnet mit dem Versionsplan und behält seine Daten")
@@ -120,7 +120,7 @@ private final class BundleToken {}
 
   @Test("Das aktuelle versionierte Schema nennt alle Modelle der Fabrik")
   func versionedSchemaListsAllModels() {
-    let versioned = Set(FrontstageSchemaV4.models.map { ObjectIdentifier($0) })
+    let versioned = Set(FrontstageSchemaV5.models.map { ObjectIdentifier($0) })
     let all = Set(ModelContainerFactory.modelTypes.map { ObjectIdentifier($0) })
     #expect(versioned == all)
     #expect(!versioned.isEmpty)
@@ -128,9 +128,11 @@ private final class BundleToken {}
     let frozen1 = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
     let frozen2 = Set(FrontstageSchemaV2.models.map { ObjectIdentifier($0) })
     let frozen3 = Set(FrontstageSchemaV3.models.map { ObjectIdentifier($0) })
+    let frozen4 = Set(FrontstageSchemaV4.models.map { ObjectIdentifier($0) })
     #expect(frozen1.count == 15)
     #expect(frozen2.count == 15)
     #expect(frozen3.count == 15)
+    #expect(frozen4.count == 18)
     #expect(all.count == 18)
     #expect(frozen1.isDisjoint(with: all))
     #expect(frozen2.isDisjoint(with: all))
@@ -138,6 +140,14 @@ private final class BundleToken {}
     #expect(frozen1.isDisjoint(with: frozen2))
     #expect(frozen1.isDisjoint(with: frozen3))
     #expect(frozen2.isDisjoint(with: frozen3))
+    #expect(frozen4.isDisjoint(with: all))
+    #expect(frozen4.isDisjoint(with: frozen3))
+  }
+
+  @Test("Die aktuelle Schemaversion ist 5")
+  func testSchemaVersionIs5() {
+    #expect(FrontstageSchema.currentVersionNumber == 5)
+    #expect(FrontstageSchemaV5.versionIdentifier == Schema.Version(5, 0, 0))
   }
 
   @Test("Speicher der Version 1 wird auf Version 2 gehoben und behält den Leistungsnachweis")

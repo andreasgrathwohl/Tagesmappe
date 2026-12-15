@@ -19,6 +19,10 @@ final class SeatingPlanRecord {
   var seedText: String?
   var activatedAt: Date?
   var updatedAt: Date = Date.now
+  /// Tischangaben des Raumaufbaus (Format siehe `SeatingLayout.tablesText`); `nil` = ohne Tischangaben (Schema V5).
+  var tablesText: String?
+  /// „vorne bis Reihe n“ (`SeatingLayout.frontRows`); `nil` = erste Reihe mit Platz (Schema V5).
+  var frontRows: Int?
 
   init() {}
 }
@@ -30,7 +34,7 @@ extension SeatingPlanRecord {
 
   /// `nil`, wenn der Raumaufbau unlesbar ist.
   func makePlan() -> SeatingPlan? {
-    guard let layout = SeatingLayout(text: layoutText) else { return nil }
+    guard let layout = SeatingLayout(text: layoutText, tablesText: tablesText, frontRows: frontRows) else { return nil }
     return SeatingPlan(
       id: id, name: name, roomName: roomName, layout: layout,
       arrangement: SeatingArrangement(text: assignmentsText), seed: seedText.flatMap { UInt64($0) },
@@ -42,6 +46,8 @@ extension SeatingPlanRecord {
     name = plan.name
     roomName = plan.roomName
     layoutText = plan.layout.text
+    tablesText = plan.layout.tablesText
+    frontRows = plan.layout.frontRows
     assignmentsText = plan.arrangement.text
     seedText = plan.seed.map { String($0) }
     activatedAt = plan.activatedAt
