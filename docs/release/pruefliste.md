@@ -1,0 +1,272 @@
+# Prüfliste vor jedem Release
+
+Von Hand am Gerät abhaken, bevor ein Build aus TestFlight an andere geht. Grundlage sind die Abnahmekriterien im
+PRD (`AK-n` in Klammern), ergänzt um Punkte, die früher schon einmal kaputt waren.
+
+**So nutzen:** Für jeden Release die Liste in ein GitHub-Issue „Prüfung vX.Y.Z“ kopieren – dort lassen sich die
+Kästchen anklicken. Was nicht geht, bekommt eine Zeile darunter: `❌ <was passiert ist>`. Was nicht prüfbar war
+(kein Apple TV zur Hand usw.): `– nicht geprüft`, nicht abhaken.
+
+Kennzeichen: **[iPad]**, **[Mac]**, **[beide]** (auf beiden Geräten prüfen). `›` heißt „dann antippen/anklicken“.
+Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“) – keine echten Klassenlisten.
+
+---
+
+## 0. Vorbereitung (einmal je Prüfung)
+
+- [ ] [beide] TestFlight-Build installiert, Versionsnummer notiert: ________
+- [ ] [beide] Dieselbe Apple-ID, gleicher Datenort (Einrichten › Datenort)
+- [ ] Testdaten: Ordner mit einem PDF (3 Seiten), dazu „… – Lösung.pdf“ (2 Seiten), einer `.pptx` (mind. 5 Folien,
+      eine mit Sprechernotiz), einer Excel-, CSV- und Textdatei mit drei erfundenen Namen
+- [ ] Bildschirm zum Spiegeln da? Apple TV ☐ / Kabel (USB-C auf HDMI) ☐ / keiner ☐
+
+## 1. Start und Navigation
+
+- [ ] [beide] Frische Installation starten › ohne Stundenplan öffnet **Einrichten**
+- [ ] [iPad] Tab-Leiste oben zeigt Heute, Vorbereiten, Jahresplan, Arbeitszeit, Einrichten; jeder Tab öffnet
+- [ ] [Mac] Seitenleiste zeigt dieselben fünf Bereiche; ⌘1 … ⌘5 wechseln, Haken im Menü **Darstellung**
+- [ ] [Mac] **Frisch gestartete App › einmal „Heute“ anklicken** › kein Hänger (Fehler aus v0.1.2)
+- [ ] [Mac] ⌘T, ⌘←, ⌘→ in Heute und Vorbereiten; in Jahresplan ausgegraut
+- [ ] [beide] App beenden und neu öffnen › letzter Stand ist da, nichts doppelt
+
+## 2. Einrichten
+
+### Stundenplan (AK-1, AK-2, AK-66, AK-67, AK-68)
+- [ ] [beide] Heute ohne Stundenplan › „Noch kein Stundenplan“ › **Stundenplan einrichten** führt nach Einrichten
+- [ ] [beide] Einrichten › Stundenplan › leeres Feld Di 2. Stunde › Klasse `8b`, Fach Englisch › **Sichern** ›
+      Heute zeigt dienstags „8b Englisch“
+- [ ] [beide] Feld Mo 4. › „9“ tippen › Vorschlag `9c` › Vorschlag Fach › **Sichern und nächste** › Blatt bleibt
+      offen auf Mo 5., Klasse und Fach vorbelegt
+- [ ] [Mac] Im Eintrag Return drücken › sichert (Standardaktion)
+- [ ] [beide] Eintrag öffnen › „Auf andere Tage übernehmen“ Di, Mi, Do › **Übernehmen** › belegter Tag wird
+      genannt und nicht überschrieben
+- [ ] [beide] „Wochenrhythmus“ › A-/B-Woche › Einträge nur für A bzw. B › Tagesansichten zweier Wochen zeigen
+      jeweils die richtige Klasse
+- [ ] [beide] Eintrag › **Stunde löschen** › Rückfrage › weg
+
+### Zeitraster (AK-42)
+- [ ] [beide] Einrichten › Zeitraster › 2. Stunde 8:35–9:20 › Heute zeigt die Zeit an der Stunde
+- [ ] [beide] **Stunde hinzufügen** / **Letzte Stunde entfernen** wirken
+
+### Unterrichtsfrei (AK-14, AK-106–108)
+- [ ] [beide] **Zeitraum hinzufügen** (+) › „Herbstferien“, Von/Bis › **Speichern** › Heute zeigt an diesen
+      Tagen keine Stunden, nur den Namen
+- [ ] [beide] **Ferien übernehmen** › Bundesland, Schuljahr, Gesetzliche Feiertage an › Vorschau zeigt Ferien
+      mit Datum, keine Feiertage am Wochenende › **Übernehmen** › Einträge mit „Übernommen“
+- [ ] [beide] Erneut übernehmen mit anderem Bundesland › Vorschau nennt „Wird ersetzt“; von Hand angelegte
+      Zeiträume bleiben
+- [ ] [beide] Flugmodus › Ferien übernehmen › Fehlermeldung, **Erneut versuchen**, „Übernehmen“ gesperrt
+- [ ] [beide] Blatt nennt „OpenHolidays API“ und „ODbL“
+
+### Schuljahre
+- [ ] [beide] Einrichten › Schuljahre › **Schuljahr hinzufügen** › erster Schultag, 2. Halbjahr, letzter
+      Schultag › **Speichern**; Bearbeiten und Entfernen gehen
+
+### Klassen und Namen (AK-92, AK-120, AK-91)
+- [ ] [beide] Einrichten › Klassen › Klassen aus dem Stundenplan stehen da, je „0 Personen“
+- [ ] [beide] Klasse öffnen › **Namen hinzufügen** (+) › Datenschutzhinweis erscheint einmal › **Verstanden**
+- [ ] [beide] **Mehrere Zeilen** eintippen (Return macht neue Zeile, schließt das Blatt nicht – Fehler aus v0.1.2)
+      › **Hinzufügen** › Personen in Eingabereihenfolge, Leerzeilen und Doppelte ignoriert
+- [ ] [beide] Namen hinzufügen › **Aus Datei …** › Excel-Datei › Spalten Vorname/Nachname richtig vorgeschlagen,
+      Vorschau „Max M.“ › **Übernehmen** › Zeilen im Eingabefeld › **Hinzufügen** › kein Geburtsdatum irgendwo
+- [ ] [beide] Dasselbe mit CSV und mit Textdatei
+- [ ] [beide] „Erste Zeile ist Überschrift“ und „Anzeigename“ umschalten › Vorschau ändert sich
+- [ ] [beide] Person › **Person bearbeiten** › Geschlecht › **Fertig**; Person per Kontextmenü löschen
+
+### Datenort und Koppeln (AK-43, AK-44)
+- [ ] [beide] Einrichten › Datenort › iCloud / OneDrive wechseln › Rückfrage „Datenort wechseln?“
+- [ ] [beide] Bei OneDrive › **Anmelden** › **Jetzt abgleichen**
+- [ ] [Mac] **Gerät koppeln** › QR-Code; [iPad] **Mit anderem Gerät koppeln** › Code scannen › **Übernehmen** ›
+      „Gekoppelt.“, Daten vom Mac erscheinen
+
+### Ablage und Microsoft (AK-100, AK-103)
+- [ ] [beide] Einrichten › Ablage › **Ordner freigeben** › Name › **Freigeben**; **Entfernen** nimmt sie zurück
+- [ ] [beide] **Bei Microsoft anmelden** › gelingt; **Bei Microsoft abmelden** › Rückfrage nennt direkt gewähltes
+      Material › danach Material „nicht verfügbar“, nach erneuter Anmeldung wieder da
+
+### Erscheinungsbild und Kauf (AK-52–54, AK-40)
+- [ ] [beide] Ohne Kauf: Einrichten › Erscheinungsbild gesperrt, Hinweis „Ohne Kauf gilt der Standard.“
+- [ ] [beide] Mit Kauf: Grundton „Kühl“ › App wird kühl, nach Abgleich auch am anderen Gerät
+- [ ] [beide] Hell/Dunkel › „Dunkel“ › nur die App dunkel; „Wie das System“ folgt wieder
+- [ ] [beide] Helle Akzentfarbe wählen › Vorschau zeigt abgedunkelte Fassung, Text lesbar
+- [ ] [beide] **Käufe wiederherstellen** › Kauf ist wieder da
+
+## 3. Vorbereiten und Material
+
+- [ ] [iPad] Vorbereiten › Woche als Liste, Stunde rechts; [Mac] Wochenraster mit Karten und Materialregal
+- [ ] [beide] Vorherige/Nächste Woche/Diese Woche blättern
+- [ ] [beide] Stunde › **Material hinzufügen** › **Aus Dateien** › PDF › Kachel erscheint; Mac und iPad zeigen es
+      nach dem Abgleich (AK-4, AK-5)
+- [ ] [beide] Angemeldet bei Microsoft: **Material hinzufügen › Aus OneDrive** › Datei wählen (AK-100)
+- [ ] [Mac] Datei aus dem Finder auf eine Karte ziehen › „Hier ablegen“ › Karte zählt ein Material mehr (AK-112)
+- [ ] [Mac] Material aus dem Materialregal auf eine Karte ziehen
+- [ ] [beide] Zwei Materialien › Reihenfolge ändern (iPad **Material ordnen**) › Heute zeigt neue Reihenfolge (AK-6)
+- [ ] [beide] Stundenangaben: Thema, Bereitlegen, Hausaufgabe eintragen › Return › gespeichert
+- [ ] [beide] **Für andere Klasse übernehmen …** › Klasse › Stunde › Material steht dort auch (AK-7)
+- [ ] [beide] Material › „Weitere Aktionen“ › **In die nächste Stunde** › steht in der nächsten Stunde der Klasse,
+      nicht mehr hier (AK-8)
+- [ ] [beide] Schalter **Ausfall** › Stunde „Entfällt“; **Material weiterreichen** (AK-15)
+- [ ] [beide] **Vertretungsstunde** (+) › Datum, Stunde, `6c`, Mathe › **Anlegen** › nur an diesem Tag sichtbar (AK-16)
+- [ ] [beide] Unterrichtsfreie Tage in der Woche › Fläche mit Feriennamen statt Karten (AK-113)
+
+## 4. Heute und Stundenbühne
+
+- [ ] [iPad] Heute › laufende Stunde vorgewählt, Zeitstrahl oben, „noch N Min.“, Materialien als Vorschaubilder;
+      Leiste unten zeigt alle Knöpfe, kein Wort bricht um (iPad quer, AK-115)
+- [ ] [iPad] Vorheriger/Nächster Tag/Heute; Seitenleisten-Knopf öffnet die Liste
+- [ ] [Mac] Heute › Übersicht mit „Jetzt“, „Als Nächstes“, „Noch offen“, „Bald“ (AK-110)
+- [ ] [Mac] **Stunde anklicken – mit und ohne Material** › Stundenbühne öffnet, **kein Absturz** (Fehler aus v0.1.2)
+- [ ] [Mac] Stundenbühne › zweites Material anklicken › öffnet; „Danach: …“ steht da (AK-111); Zurück-Knopf
+- [ ] [beide] Kachel gedrückt halten / Rechtsklick › In die nächste Stunde, Zuordnen …, Neu verknüpfen,
+      In PowerPoint öffnen
+- [ ] [beide] Stunde gedrückt halten (iPad) bzw. Bühnenspalte (Mac) › **Ausfall markieren** / **aufheben**
+- [ ] [beide] „Material ohne Stunde“ (nach Ferien-/Ausfalländerung) › **Zuordnen …** › Stunde wählen
+- [ ] [beide] Heute zeigt Leistungsnachweise aus dem Jahresplan an der passenden Stunde (AK-51)
+
+## 5. Anzeige: PDF und Präsentation
+
+- [ ] [beide] PDF-Kachel antippen › öffnet im Betrachter (iPad Vollbild, Mac als Blatt); Seite x von y, blättern
+- [ ] [Mac] Leertaste/→ vor, ← zurück, Esc schließt
+- [ ] [iPad] Mit dem Stift auf Seite 1 schreiben › **Fertig** › erneut öffnen › **Notiz ist noch da** (AK-13)
+- [ ] [iPad] Auf Seite 2 schreiben, zu Seite 1 und zurück blättern, weiterschreiben › schließen, öffnen ›
+      beide Striche da
+- [ ] [iPad] Neben dem PDF liegt der Ordner `<Name>.frontstage-notizen`; Original unverändert (AK-13)
+- [ ] [iPad] Material für andere Klasse übernommen › dort **ohne** die Notiz (AK-22)
+- [ ] [beide] **Lösung hinzufügen …** › Vorschlag „… – Lösung.pdf“ › Kachel „mit Lösung“; Blatt und Lösung
+      nebeneinander, **Seiten koppeln** an/aus wirkt (AK-69)
+- [ ] [iPad] `.pptx` antippen (bei Microsoft angemeldet) › Folien in der App, ausgeblendete Folien fehlen (AK-80)
+- [ ] [iPad] Auf Folie 2 schreiben, zu Folie 3 und **zurück zu Folie 2**, weiterschreiben › schließen › öffnen ›
+      **alle Striche da** (Fehler aus v0.1.2: Striche gingen auf wieder gezeigten Folien verloren)
+- [ ] [iPad] **Notizen** › **Diese Folie in die Präsentation übernehmen …** › bestätigen › in PowerPoint am Mac
+      sind die Striche an derselben Stelle, rot, auswählbar; kein Reparaturdialog (AK-82)
+- [ ] [iPad] **Sprechernotizen zeigen** › Notiz neben der Folie, nie auf dem Zweitbildschirm (AK-83)
+- [ ] [iPad] Flugmodus › Präsentation öffnen › letzte Fassung mit „Stand von …“ (AK-80)
+- [ ] [beide] Material des Tages einmal mit Netz geöffnet › Flugmodus › öffnet in unter 3 s (AK-17, AK-101)
+
+## 6. Zweitbildschirm und Klassenbildschirm
+
+Ohne Bildschirm nur die ersten zwei Punkte prüfen.
+
+- [ ] [iPad] Smartboard-Leiste › **So verbinden** › Anleitung nennt AirPlay-Schritte und Kabel (AK-35)
+- [ ] [Mac] Stundenbühne › Bühnenspalte zeigt „Kein Bildschirm verbunden“ › **So verbinden** › Mac-Anleitung
+- [ ] [iPad] Apple TV per Bildschirmsynchronisierung verbinden › ohne weiteren Handgriff: Regieansicht, links
+      „Das sieht die Klasse“, rechts Restzeit, Timer, Arbeitsform, „Danach“; Apple TV zeigt Klassenbildschirm
+      (AK-116)
+- [ ] [beide] Klassenbildschirm zeigt Klasse, Fach, Uhrzeit, Stundenende, Thema, Bereitlegen – keine Dateinamen,
+      keine anderen Klassen (AK-24, AK-25)
+- [ ] [beide] Knöpfe nacheinander **Klasse**, **Material**, **Tafel**, **Dunkel** › Zweitbildschirm wechselt;
+      Vorschaubild zeigt jedes Mal dasselbe (AK-29, AK-117)
+- [ ] [iPad] Regieansicht › Material antippen › mit dem Stift schreiben › **Strich erscheint sofort am Apple TV**
+      und **im kleinen Vorschaubild** (Fehler aus v0.1.2) › **Fertig** › wieder Klassenbildschirm (AK-118)
+- [ ] [iPad] Dasselbe mit einer `.pptx` (Strich am Apple TV und in der Vorschau)
+- [ ] [beide] **Dunkel** › schwarz › erneut › dieselbe Seite wieder da (AK-28)
+- [ ] [beide] Lösung ist **nie** auf dem Zweitbildschirm zu sehen (AK-69)
+- [ ] [iPad] Statt Zweitbildschirm spiegeln › Lösung und Sprechernotizen ausgeblendet mit Warnung,
+      **Trotzdem zeigen** möglich
+- [ ] [Mac] Gespiegelt › Bühne meldet „Bildschirm wird gespiegelt“ › „Als separaten Bildschirm verwenden“ ›
+      Apple TV zeigt Klassenbildschirm (AK-119)
+- [ ] [beide] Bildschirm trennen › „nicht verbunden“; iPad zurück zur Stundenbühne (AK-116, AK-117)
+- [ ] [beide] Kabel statt AirPlay › verhält sich gleich (AK-35)
+- [ ] [beide] **Timer** 5 Minuten › **Starten** › **Anhalten** › **Weiter** › **Beenden**; Restzeit bleibt bei
+      PDF/Tafel sichtbar; Ablauf gibt Signal (AK-26)
+- [ ] [beide] Arbeitsform **Partnerarbeit** › Symbol und Wort am Klassenbildschirm; **Keine** › weg (AK-27)
+- [ ] [beide] Ohne Kauf: Klasse, Tafel, Timer › Kaufangebot statt Funktion; PDF am Zweitbildschirm geht (AK-40)
+
+## 7. Tafel
+
+- [ ] [beide] **Tafel** in Leiste/Bühnenspalte › öffnet (iPad Vollbild bzw. eingebettet, Mac als Blatt)
+- [ ] [iPad] Mit dem Stift schreiben, einen Strich radieren › Zweitbildschirm zeigt die Seite ohne Bedienelemente
+      (AK-30)
+- [ ] [iPad] **Seite hinzufügen** › Kariert › zurückblättern › Seite 1 unverändert (AK-31)
+- [ ] [iPad] **Hintergrund der Seite** wechseln
+- [ ] [iPad] **Vorlage** › Material der Stunde › Ausschnitt ziehen › **Übernehmen** › neue Seite mit Ausschnitt
+      als Hintergrund, beschreibbar (AK-38)
+- [ ] [iPad] **Kamera** › Heft darunter › **Standbild** › darauf schreiben › nach Neustart noch da (AK-37)
+- [ ] [iPad] **Abdecken** › Abdeckung schrittweise ziehen › Zweitbildschirm zeigt nur den freien Teil (AK-39)
+- [ ] [beide] App beenden, Tafel der Stunde wieder öffnen › beide Seiten da (AK-32)
+- [ ] [beide] **Letztes Tafelbild** › Tafelbild der gleichen Klasse und des gleichen Fachs (AK-33)
+- [ ] [beide] **Als PDF sichern** › iPad zeigt „Wird vorbereitet …“ ohne Einfrieren, dann Teilen; PDF hat alle
+      Seiten (AK-34)
+- [ ] [beide] **Tafelbild löschen** › Rückfrage › Tafel leer
+
+## 8. Sitzplan (AK-88–90, AK-93)
+
+- [ ] [beide] Einrichten › Klassen › `8b` › **Neuer Sitzplan** › Aufbau anlegen, einen Platz ausschalten
+- [ ] [beide] Sitzregeln: „Vorne“, „Nicht nebeneinander“ › **Erzeugen** › Regeln eingehalten; erneut **Erzeugen** ›
+      anderer Plan
+- [ ] [beide] Zu viele „Vorne“ › Meldung, alter Plan bleibt (AK-89)
+- [ ] [beide] Zwei Personen tauschen › verletzte Regel wird angezeigt; **Festhalten** › neuer Plan behält den Platz
+- [ ] [beide] **Als aktuellen Sitzplan nutzen** › in der Stunde der 8b **Sitzplan** › Namen an Plätzen, keine
+      Regeln, kein Geschlecht
+- [ ] [beide] **Sicht der Klasse** › um 180° gedreht; **Am Smartboard zeigen** › Zweitbildschirm zeigt nur Namen
+- [ ] [beide] Sitzplan offen › Rückmeldung bietet kein Fensterfoto an
+
+## 9. Jahresplan und Notenschlüssel
+
+- [ ] [beide] Ohne Schuljahr › Hinweis mit **Schuljahr einrichten**
+- [ ] [beide] **Neuer Jahresplan** › Englisch, Jahrgang 8 › **Anlegen** › Wochen ohne Ferienwochen, beide Halbjahre
+      (AK-45, AK-46)
+- [ ] [beide] Woche öffnen › Thema, Notizen, **Leistungsnachweis hinzufügen** (Klassenarbeit mit Tag, Test ohne Tag)
+      › **Fertig** › steht in der Woche; nach Neustart und auf dem anderen Gerät da (AK-45, AK-47)
+- [ ] [Mac] Woche öffnen › Bearbeiten geht (Mac-Variante bisher nicht geprüft)
+- [ ] [beide] Ferien nachträglich ändern › Einträge unter „nicht zugeordnet“ › **Zuweisen** (AK-47)
+- [ ] [beide] **Frühere Jahre** › Liste neuestes zuerst, nur gleiches Fach und Jahrgang, nicht bearbeitbar (AK-48)
+- [ ] [beide] **Vorjahresplan übernehmen** › Rückfrage › Themen in gleichen Wochen, vorhandene bleiben (AK-49)
+- [ ] [beide] Vorbereiten › Stunde der 8a › Themenvorschlag aus dem Jahresplan › antippen › Thema gesetzt (AK-50)
+- [ ] [beide] **Notenschlüssel-Rechner** › IHK, 40 Punkte, Schritt 0,5 › Note 1 ab 37, 2 ab 32,5 … (AK-85)
+- [ ] [beide] Notenformat Kommanoten/Zwischennoten/Tendenzen umschalten (AK-87)
+- [ ] [beide] Notenspiegel eintragen › Durchschnitt stimmt › schließen, öffnen › **leer**, nichts gespeichert (AK-86)
+- [ ] [beide] **Teilen** › Teilen-Dialog öffnet
+
+## 10. Arbeitszeit
+
+- [ ] [beide] Arbeitszeit › Tätigkeit „Korrektur“ starten › Klasse wählen › läuft; am anderen Gerät nach Abgleich
+      dieselbe Beginnzeit (AK-70)
+- [ ] [beide] **Wechseln zu** › Vor- und Nachbereitung › vorige endet zur Wechselzeit; **Stoppen**
+- [ ] [beide] **Nachtragen** (+) › gestern 20:00, 1 h 30 min › **Sichern** › Tagessumme stimmt; Ende vor Beginn
+      lässt sich nicht sichern (AK-72)
+- [ ] [beide] **Einträge** › Eintrag öffnen, ändern; [iPad] wischen löschen › **Rückgängig**; [Mac] Entf › ⌘Z (AK-79)
+- [ ] [beide] Auswertung Woche/Monat/Schuljahr › Verlauf, Wofür, Wann, Für wen (AK-73–75)
+- [ ] [iPad] **Als CSV teilen** › „Wird vorbereitet …“ sofort sichtbar, **App friert nicht ein**, dann Teilen-Dialog
+      (Fehler aus v0.1.2)
+- [ ] [beide] CSV in Numbers öffnen › Kopfzeile Datum;Beginn;Ende;…, Umlaute korrekt, „2,00“ (AK-76)
+- [ ] [beide] **Einstellungen** › Wochensoll, freie Arbeitstage, Unterricht aus Stundenplan zählen
+- [ ] [Mac] Menü Arbeitszeit › Starten › Korrektur; ⌥⌘. stoppt; ⌥⌘N öffnet Nachtragen; Stoppen ohne laufende
+      Erfassung ausgegraut (AK-78)
+- [ ] [Mac] Menüleisten-Uhr zeigt Dauer; in laufender Stunde „9c · 23 Min.“ › **Stunde zeigen** öffnet die Bühne (AK-114)
+- [ ] [beide] Widget „Arbeitszeit“ › Starten/Stoppen ohne die App zu öffnen (iPad); [iPad] Live-Aktivität auf dem
+      Sperrbildschirm (AK-77)
+- [ ] [iPad] Siri „Arbeitszeit heute“ › nennt Minuten
+
+## 11. Hilfe und Rückmeldung
+
+- [ ] [beide] „?“ in Heute, Vorbereiten, Jahresplan, Einrichten › jeweils passender Artikel (AK-56)
+- [ ] [Mac] Menü Hilfe › Frontstage-Hilfe (⌘?) › Suche „AirPlay“, „ferien“, „xyz“ › passende Treffer bzw.
+      „Keine Treffer“ (AK-57)
+- [ ] [beide] Flugmodus › Hilfe öffnet ohne Netz (AK-55)
+- [ ] [beide] Frische Installation › Kurz-Tipp erscheint einmal; **Kurz-Tipps erneut zeigen** › nach Neustart wieder;
+      **Kurz-Tipps zeigen** aus › keiner (AK-60)
+- [ ] [beide] **Rückmeldung geben** › Hinweis, Text › App beenden › Entwurf noch da (AK-58)
+- [ ] [beide] **Beilegen** (Fensterfoto) › **Schwärzen** und Pfeil zeichnen › höchstens 5 Bilder (AK-59)
+- [ ] [beide] Erstes Senden › Einwilligung mit **Datenschutz**-Link › **Zustimmen und senden** › „Danke! …“ mit
+      Kennung; Rückmeldung erscheint auf der Verwaltungsseite
+- [ ] [beide] Flugmodus › Senden › Entwurf bleibt, **Erneut versuchen** und **Per Mail senden** angeboten
+
+## 12. Abgleich zwischen den Geräten
+
+- [ ] Am Mac Stundenplan-Eintrag und Material anlegen › am iPad nach kurzer Zeit da (AK-4, AK-43)
+- [ ] Am iPad Stiftnotiz auf PDF › am Mac sichtbar
+- [ ] Klassenliste, Sitzplan, Jahresplan, Erscheinungsbild am einen Gerät ändern › am anderen da
+- [ ] Beide Geräte offline ändern, dann online › nichts doppelt, nichts verloren (AK-71)
+
+## 13. Abschluss
+
+- [ ] Keine Absturzberichte in TestFlight für diesen Build
+- [ ] Alle ❌ als Issue angelegt oder im Release-PR genannt
+- [ ] Entscheidung: Build an Tester geben ☐ ja ☐ nein
+
+---
+
+Nicht in dieser Liste, weil nicht von Hand am Gerät prüfbar: Schulmanager-Import (abgeschaltet, ADR-0016),
+Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (AK-64, AK-65), Netzwerkmitschnitt
+(AK-18) und Schlüsselbund-Prüfung (AK-20).

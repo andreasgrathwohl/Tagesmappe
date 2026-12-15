@@ -7,6 +7,8 @@ Wie der Ablauf im Repo gebaut ist, steht in `docs/ARCHITECTURE.md`, Abschnitt �
 Alle Beispiele nutzen Platzhalter. Ersetze `de.beispiel.frontstage` überall durch **deine** Bundle-ID. Echte Werte
 gehören nie ins Repo – nur in GitHub-Variablen/-Secrets oder in `Config/Local.xcconfig` (nicht versioniert).
 
+Vor jedem Release, der an andere geht: die [Prüfliste](pruefliste.md) am Gerät abhaken.
+
 ## Überblick: was du am Ende eingetragen hast
 
 | Wert | Art auf GitHub | Woher | Beispiel (Platzhalter) |
