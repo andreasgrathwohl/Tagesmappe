@@ -154,4 +154,69 @@ private let smallRoom = SeatingPlan(
     #expect(try store.currentSeatingPlan(of: class8b)?.id == model.plan.id)
     #expect(model.otherPlans.map(\.id) == [other.id])
   }
+
+  @Test("FR-22.10: Ein neuer Sitzplan beginnt mit der Vorlage „Reihen“, vier Reihen aus Doppeltischen")
+  func newPlanStartsWithRowsTemplate() throws {
+    let (store, _) = try storeWithStudents()
+    let model = makeModel(store)
+    #expect(model.plan.layout.text == "xx.xx.xx.xx/xx.xx.xx.xx/xx.xx.xx.xx/xx.xx.xx.xx")
+    #expect(model.plan.layout.tablesText != nil)
+    #expect(model.plan.layout == SeatingTemplate.rows(rowCount: 4, tablesPerRow: 4).layout(kind: .double))
+  }
+
+  @Test("FR-22.10: Eine Vorlage ersetzt den Aufbau, leert die Belegung und behält die Regeln")
+  func applyTemplateClearsAssignmentsKeepsRules() throws {
+    let (store, students) = try storeWithStudents()
+    let model = makeModel(store)
+    model.generate()
+    let maxM = students[0].id
+    let tom = students[2].id
+    model.addRule(.apart(maxM, tom))
+    let seat = try #require(model.plan.arrangement.seat(of: maxM))
+    model.pin(seat)
+    let rulesBefore = model.rules
+    #expect(rulesBefore.count == 2)
+    let layout = try #require(SeatingTemplate.groups(groupCount: 4, seatsPerGroup: 4).layout(kind: .double))
+    #expect(model.templateImpact(of: layout).clearsAssignments)
+
+    model.applyTemplate(layout)
+
+    #expect(model.plan.layout == layout)
+    #expect(model.plan.arrangement.seats.isEmpty)
+    #expect(model.unseated.count == 8)
+    #expect(model.rules == rulesBefore)
+    let stored = try #require(try store.seatingPlans(of: class8b).first(where: { $0.id == model.plan.id }))
+    #expect(stored.layout == layout)
+    #expect(stored.arrangement.seats.isEmpty)
+    #expect(try store.rules(of: class8b).count == 2)
+    #expect(model.templateImpact(of: layout).clearsAssignments == false)
+  }
+
+  @Test("FR-22.10: Die Rückfrage zählt feste Plätze, die es im neuen Aufbau nicht gibt")
+  func templateImpactCountsLostFixedSeats() throws {
+    let (store, students) = try storeWithStudents()
+    let model = makeModel(store)
+    let first = SeatPosition(row: 0, column: 0)
+    let second = SeatPosition(row: 3, column: 10)
+    // Beide Plätze gibt es im Startaufbau (vier Reihen Doppeltische, elf Spalten).
+    #expect(model.plan.layout.hasSeat(at: first))
+    #expect(model.plan.layout.hasSeat(at: second))
+    model.addRule(.fixedSeat(student: students[0].id, seat: first))
+    model.addRule(.fixedSeat(student: students[1].id, seat: second))
+    // Ausgeschaltete Regeln zählen nicht.
+    model.addRule(.fixedSeat(student: students[2].id, seat: SeatPosition(row: 3, column: 9)))
+    let disabled = try #require(model.rules.last)
+    model.setRuleEnabled(disabled.id, false)
+
+    let layout = try #require(SeatingTemplate.uShape(backTables: 3, sideTables: 1).layout(kind: .double))
+    let missing = [first, second].filter { !layout.hasSeat(at: $0) }.count
+    // Die Vorlage ist so gewählt, dass genau einer der beiden festen Plätze fehlt.
+    #expect(missing == 1)
+    #expect(!layout.hasSeat(at: SeatPosition(row: 3, column: 9)))
+
+    let impact = model.templateImpact(of: layout)
+    #expect(impact == SeatingEditorModel.TemplateImpact(clearsAssignments: false, fixedSeatsWithoutSeat: missing))
+    #expect(!impact.isEmpty)
+    #expect(model.templateImpact(of: model.plan.layout).isEmpty)
+  }
 }
