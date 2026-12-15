@@ -11,19 +11,17 @@ struct SchoolYearSettingsScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct SchoolYearSettingsHost: View {
-  @State private var model: SchoolYearSettingsModel
-  private let dataStore: DataStore
-
-  init(dataStore: DataStore, today: CalendarDay) {
-    self.dataStore = dataStore
-    _model = State(initialValue: SchoolYearSettingsModel(store: dataStore, today: today))
-  }
+  let dataStore: DataStore
+  let today: CalendarDay
 
   var body: some View {
-    SchoolYearSettingsView(model: model)
-      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-      .onChange(of: dataStore.revision) { model.reload() }
+    ModelHost { SchoolYearSettingsModel(store: dataStore, today: today) } content: { model in
+      SchoolYearSettingsView(model: model)
+        // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+        .onChange(of: dataStore.revision) { model.reload() }
+    }
   }
 }
 

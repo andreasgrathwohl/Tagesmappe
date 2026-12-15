@@ -5,20 +5,23 @@ import SwiftData
 /// Zuordnungen von Material zu Stunden und Stiftnotizen (FR-3, FR-6.1, FR-7, FR-8; ADR-0003, ADR-0011).
 /// Es gibt hier keinen Dateizugriff: Eine Zuordnung ist nur ein Verweis (FR-3.4).
 ///
-/// Swift-Hinweis: Die Mengen sind klein (Zuordnungen im Hunderterbereich), deshalb wird vollständig
-/// geladen und im Speicher gefiltert. Das vermeidet `#Predicate`-Einschränkungen (keine Aufrufe
-/// eigener Methoden, kein Zerlegen von Textformaten) und hält die Sortierung an einer Stelle.
+/// Swift-Hinweis: Gefiltert wird in der Datenbank nur mit einfachem Gleichheitsvergleich auf gespeicherten Feldern
+/// (`#Predicate { $0.lessonKeyText == text }`) – das kann SwiftData sicher übersetzen. Alles Weitere (Bereiche,
+/// Sortierung) bleibt im Speicher an einer Stelle. Vorher wurde jede Abfrage über die ganze Tabelle geladen; die
+/// Tagesübersicht fragt je Stunde, am Mac mit echten Daten trug das zu langen Hängern bei (2026-12-15).
 extension DataStore {
   // MARK: - Lesen
 
   func link(id: UUID) throws -> MaterialLinkRecord? {
-    try allLinks().first { $0.id == id }
+    try modelContext.fetch(FetchDescriptor<MaterialLinkRecord>(predicate: #Predicate { $0.id == id })).first
   }
 
   /// Sortiert nach (position, createdAt, id.uuidString) – löst gleiche Positionen nach Anlagezeit auf.
   func links(for key: LessonKey) throws -> [MaterialLinkRecord] {
     let text = key.storageText
-    return try allLinks().filter { $0.lessonKeyText == text }.sorted(by: Self.linkOrder)
+    return try modelContext.fetch(
+      FetchDescriptor<MaterialLinkRecord>(predicate: #Predicate { $0.lessonKeyText == text })
+    ).sorted(by: Self.linkOrder)
   }
 
   /// Alle Zuordnungen mit dayText in from…through (Woche im Vorbereiten), je Stunde wie `links(for:)` sortiert.
@@ -225,7 +228,8 @@ extension DataStore {
   func orphanedLinks(on day: CalendarDay) throws -> [MaterialLinkRecord] {
     let text = day.storageText
     let existing = Set(try lessons(on: day).map { $0.key.storageText })
-    return try allLinks().filter { $0.dayText == text && !existing.contains($0.lessonKeyText) }
+    return try modelContext.fetch(FetchDescriptor<MaterialLinkRecord>(predicate: #Predicate { $0.dayText == text }))
+      .filter { !existing.contains($0.lessonKeyText) }
       .sorted(by: Self.linkOrder)
   }
 

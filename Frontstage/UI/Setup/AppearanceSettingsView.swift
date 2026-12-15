@@ -12,19 +12,16 @@ struct AppearanceSettingsScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct AppearanceSettingsHost: View {
-  @State private var model: AppearanceSettingsModel
-  private let dataStore: DataStore
-
-  init(dataStore: DataStore) {
-    self.dataStore = dataStore
-    _model = State(initialValue: AppearanceSettingsModel(store: dataStore))
-  }
+  let dataStore: DataStore
 
   var body: some View {
-    AppearanceSettingsView(model: model)
-      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-      .onChange(of: dataStore.revision) { model.reload() }
+    ModelHost { AppearanceSettingsModel(store: dataStore) } content: { model in
+      AppearanceSettingsView(model: model)
+        // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+        .onChange(of: dataStore.revision) { model.reload() }
+    }
   }
 }
 

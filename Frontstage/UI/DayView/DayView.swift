@@ -82,27 +82,27 @@ struct DayScreen: View {
 
 #if os(macOS)
   /// Hält beide Modelle: die Übersicht für die Kacheln, das Modell der Tagesansicht für Bühne, Blättern und Öffnen.
+  /// Beide Modelle entstehen genau einmal (`ModelHost`), nicht bei jeder Auswertung von `DayScreen`.
   private struct OverviewHost: View {
-    @State private var model: DayViewModel
-    @State private var overview: OverviewModel
+    let environment: AppEnvironment
+    let workTime: any WorkTimeStore
 
-    init(environment: AppEnvironment, workTime: any WorkTimeStore) {
-      _model = State(initialValue: DayViewModel(environment: environment))
-      _overview = State(initialValue: OverviewModel(environment: environment, workTime: workTime))
+    var body: some View {
+      ModelHost {
+        (DayViewModel(environment: environment), OverviewModel(environment: environment, workTime: workTime))
+      } content: { models in
+        DayView(model: models.0, overview: models.1)
+      }
     }
-
-    var body: some View { DayView(model: model, overview: overview) }
   }
 #endif
 
 private struct DayViewHost: View {
-  @State private var model: DayViewModel
+  let environment: AppEnvironment
 
-  init(environment: AppEnvironment) {
-    _model = State(initialValue: DayViewModel(environment: environment))
+  var body: some View {
+    ModelHost { DayViewModel(environment: environment) } content: { model in DayView(model: model) }
   }
-
-  var body: some View { DayView(model: model) }
 }
 
 /// Tagesansicht (FR-4, UI-3): links die Liste der Stunden des Tages, rechts die gewählte Stunde mit Material,

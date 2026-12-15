@@ -12,18 +12,16 @@ struct WorkTimeScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung von `WorkTimeScreen`.
 private struct WorkTimeHost: View {
-  @State private var model: WorkTimeModel
-  private let store: DataStore
-
-  init(store: DataStore, now: @escaping @MainActor () -> Date) {
-    self.store = store
-    _model = State(initialValue: WorkTimeModel(store: store, now: now, calendar: .current))
-  }
+  let store: DataStore
+  let now: @MainActor () -> Date
 
   var body: some View {
-    WorkTimeView(model: model)
-      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-      .onChange(of: store.revision) { model.reload() }
+    ModelHost { WorkTimeModel(store: store, now: now, calendar: .current) } content: { model in
+      WorkTimeView(model: model)
+        // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+        .onChange(of: store.revision) { model.reload() }
+    }
   }
 }

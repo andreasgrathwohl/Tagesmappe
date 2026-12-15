@@ -5,8 +5,8 @@ import SwiftData
 /// Stundenangaben und Tafelseiten je Unterrichtsstunde (FR-11.1, FR-12.1, FR-12.2).
 /// Zeichnen, Kamera und Vorlage baut Teilplan 07; hier liegt nur die Ablage.
 ///
-/// Swift-Hinweis: Wie in `DataStore+MaterialLinks` wird vollständig geladen und im Speicher gefiltert
-/// (kleine Mengen), statt `#Predicate` auf einem Textformat zu bauen.
+/// Swift-Hinweis: Wie in `DataStore+MaterialLinks` filtert die Datenbank per Gleichheit auf `lessonKeyText`
+/// (`#Predicate`); sortiert wird im Speicher.
 extension DataStore {
   // MARK: - Stundenangaben (FR-11.1)
 
@@ -34,8 +34,7 @@ extension DataStore {
   /// Sortiert nach (position, createdAt, id).
   func boardPages(for key: LessonKey) throws -> [BoardPageRecord] {
     let text = key.storageText
-    return try modelContext.fetch(FetchDescriptor<BoardPageRecord>())
-      .filter { $0.lessonKeyText == text }
+    return try modelContext.fetch(FetchDescriptor<BoardPageRecord>(predicate: #Predicate { $0.lessonKeyText == text }))
       .sorted {
         if $0.position != $1.position { return $0.position < $1.position }
         if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
@@ -100,8 +99,7 @@ extension DataStore {
   /// Älteste zuerst (createdAt, dann id).
   private func infoRecords(for key: LessonKey) throws -> [LessonInfoRecord] {
     let text = key.storageText
-    return try modelContext.fetch(FetchDescriptor<LessonInfoRecord>())
-      .filter { $0.lessonKeyText == text }
+    return try modelContext.fetch(FetchDescriptor<LessonInfoRecord>(predicate: #Predicate { $0.lessonKeyText == text }))
       .sorted {
         if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
         return $0.id.uuidString < $1.id.uuidString

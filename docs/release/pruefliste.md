@@ -28,6 +28,8 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [Mac] **Frisch gestartete App › einmal „Heute“ anklicken** › kein Hänger (Fehler aus v0.1.2)
 - [ ] [Mac] **Arbeitszeit starten** › Menüleiste zeigt Uhr mit „0:00“ › eine Minute warten › „0:01“; dabei durch alle
       Bereiche klicken › App reagiert sofort (Hänger aus v0.1.2)
+- [ ] [Mac] Mit echten Daten, Arbeitszeit **aus**: frisch starten, je zweimal durch alle Bereiche und durch alle
+      Einrichten-Punkte klicken › jeder Wechsel unter einer Sekunde (Hänger aus v0.1.2, Spindump)
 - [ ] [Mac] ⌘T, ⌘←, ⌘→ in Heute und Vorbereiten; in Jahresplan ausgegraut
 - [ ] [beide] App beenden und neu öffnen › letzter Stand ist da, nichts doppelt
 

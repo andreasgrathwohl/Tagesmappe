@@ -10,14 +10,15 @@ struct NonTeachingPeriodsScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct NonTeachingPeriodsHost: View {
-  @State private var model: NonTeachingPeriodsViewModel
+  let environment: AppEnvironment
 
-  init(environment: AppEnvironment) {
-    _model = State(initialValue: NonTeachingPeriodsViewModel(environment: environment))
+  var body: some View {
+    ModelHost { NonTeachingPeriodsViewModel(environment: environment) } content: { model in
+      NonTeachingPeriodsView(model: model)
+    }
   }
-
-  var body: some View { NonTeachingPeriodsView(model: model) }
 }
 
 /// „Einrichten › Unterrichtsfrei“ (FR-7): Zeiträume, je Zeitraum das Material ohne Stunde mit

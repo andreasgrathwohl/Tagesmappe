@@ -10,14 +10,15 @@ struct BellScheduleEditorScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct BellScheduleEditorHost: View {
-  @State private var model: BellScheduleEditorViewModel
+  let environment: AppEnvironment
 
-  init(environment: AppEnvironment) {
-    _model = State(initialValue: BellScheduleEditorViewModel(environment: environment))
+  var body: some View {
+    ModelHost { BellScheduleEditorViewModel(environment: environment) } content: { model in
+      BellScheduleEditorView(model: model)
+    }
   }
-
-  var body: some View { BellScheduleEditorView(model: model) }
 }
 
 /// „Einrichten › Zeitraster“ (FR-1.2): je Stunde Beginn und Ende. Systemstandard (`List`, `DatePicker`);

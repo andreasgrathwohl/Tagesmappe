@@ -13,19 +13,18 @@ struct SeatingEditorScreen: View {
   }
 }
 
+/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct SeatingEditorHost: View {
-  @State private var model: SeatingEditorModel
-  private let store: any SeatingStore
-
-  init(store: any SeatingStore, classYear: ClassYear, planID: UUID?) {
-    self.store = store
-    _model = State(initialValue: SeatingEditorModel(store: store, classYear: classYear, planID: planID))
-  }
+  let store: any SeatingStore
+  let classYear: ClassYear
+  let planID: UUID?
 
   var body: some View {
-    SeatingEditorView(model: model)
-      // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-      .onChange(of: store.revision) { model.refresh() }
+    ModelHost { SeatingEditorModel(store: store, classYear: classYear, planID: planID) } content: { model in
+      SeatingEditorView(model: model)
+        // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
+        .onChange(of: store.revision) { model.refresh() }
+    }
   }
 }
 
