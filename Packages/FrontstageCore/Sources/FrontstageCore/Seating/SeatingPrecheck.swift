@@ -29,7 +29,6 @@ extension SeatingGenerator {
     let fixedStudents = Set(validFixed.map(\.student))
 
     // Vorne: Personen mit „vorne“ ohne festen Platz, dazu jeder belegte feste Platz in der ersten Reihe.
-    let frontRow = layout.frontRow
     var frontRules: [SeatingRule] = []
     var frontStudents: Set<UUID> = []
     var frontFixedSeats: Set<SeatPosition> = []
@@ -42,7 +41,7 @@ extension SeatingGenerator {
           frontRules.append(rule)
         }
       case .fixedSeat(let student, let seat):
-        if seat.row == frontRow, validFixed.contains(where: { $0.student == student && $0.seat == seat }) {
+        if layout.isFront(seat), validFixed.contains(where: { $0.student == student && $0.seat == seat }) {
           frontFixedSeats.insert(seat)
           frontRules.append(rule)
         }
@@ -50,13 +49,13 @@ extension SeatingGenerator {
         continue
       }
     }
-    let frontAvailable = seats.filter { $0.row == frontRow }.count
+    let frontAvailable = seats.filter { layout.isFront($0) }.count
     let frontRequired = frontStudents.count + frontFixedSeats.count
     if hasFrontRule, frontRequired > frontAvailable {
       problems.append(.frontOverbooked(required: frontRequired, available: frontAvailable, rules: frontRules))
     }
 
-    // Einzelplatz: je Tisch höchstens die Hälfte der Plätze, aufgerundet.
+    // Einzelplatz: obere Schranke je Zusammenhangskomponente des Nachbargraphen.
     var aloneRules: [SeatingRule] = []
     var aloneStudents: Set<UUID> = []
     for rule in hard {
@@ -64,7 +63,7 @@ extension SeatingGenerator {
         aloneRules.append(rule)
       }
     }
-    let aloneAvailable = layout.tables().reduce(0) { $0 + ($1.count + 1) / 2 }
+    let aloneAvailable = aloneCapacity(of: layout)
     if aloneStudents.count > aloneAvailable {
       problems.append(
         .aloneOverbooked(required: aloneStudents.count, available: aloneAvailable, rules: aloneRules))
@@ -72,6 +71,34 @@ extension SeatingGenerator {
 
     problems.append(contentsOf: contradictions(hard: hard, validFixed: validFixed, layout: layout))
     return problems
+  }
+
+  /// Wie viele Personen höchstens allein sitzen können (obere Schranke): je Zusammenhangskomponente des
+  /// Nachbargraphen bei vollständigem Graphen 1, bei Grad höchstens 2 (Pfad oder Ring) `(n + 1) / 2`, sonst `n`.
+  private static func aloneCapacity(of layout: SeatingLayout) -> Int {
+    let neighborsOf = Dictionary(
+      uniqueKeysWithValues: layout.seats.map { seat in (seat, layout.neighbors(of: seat)) })
+    var visited: Set<SeatPosition> = []
+    var total = 0
+    for start in layout.seats where !visited.contains(start) {
+      var component: [SeatPosition] = []
+      var stack = [start]
+      visited.insert(start)
+      while let seat = stack.popLast() {
+        component.append(seat)
+        for next in neighborsOf[seat] ?? [] where visited.insert(next).inserted { stack.append(next) }
+      }
+      let count = component.count
+      let degrees = component.map { (neighborsOf[$0] ?? []).count }
+      if degrees.allSatisfy({ $0 == count - 1 }) {
+        total += 1
+      } else if degrees.allSatisfy({ $0 <= 2 }) {
+        total += (count + 1) / 2
+      } else {
+        total += count
+      }
+    }
+    return total
   }
 
   /// Regeln, die sich direkt ausschließen; je Widerspruch die beteiligten Regeln in der Reihenfolge der Eingabe.
@@ -104,7 +131,7 @@ extension SeatingGenerator {
     for rule in hard {
       switch rule {
       case .front(let student):
-        if let fixed = seatOf[student], fixed.seat.row != layout.frontRow {
+        if let fixed = seatOf[student], !layout.isFront(fixed.seat) {
           found.append(inInputOrder([rule, fixed.rule]))
         }
       case .apart(let first, let second):

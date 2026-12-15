@@ -119,4 +119,27 @@ private let golden42 = [
     let text = seated(SeatingGenerator.generate(classOf28(seed: 42))).arrangement.text
     #expect(text == golden42)
   }
+
+  @Test func apartRespectedOnUShapeSide() {
+    let u = SeatingLayout(
+      text: "..../x..x/x..x/xxxx", tablesText: "dv:1.0,2.0;dv:1.3,2.3;dh:3.0,3.1;dh:3.2,3.3", frontRows: nil)!
+    let rules: [SeatingRule] = [.apart(A, B), .fixedSeat(student: A, seat: seat(1, 0))]
+    for seed in UInt64(1)...20 {
+      let req = SeatingRequest(layout: u, students: students(6), rules: rules, seed: seed)
+      let result = seated(SeatingGenerator.generate(req))
+      #expect(result.arrangement.seat(of: B) != seat(2, 0))
+      #expect(SeatingGenerator.violations(of: result.arrangement, request: req).isEmpty)
+    }
+  }
+
+  @Test func frontUsesFrontRows() {
+    let two = SeatingLayout(text: "xxxx/xxxx/xxxx", tablesText: nil, frontRows: 2)!
+    // acht Personen mit „vorne“ passen nur, wenn beide ersten Reihen zählen
+    let rules = (1...8).map { SeatingRule.front(student: studentID($0)) }
+    for seed in UInt64(1)...20 {
+      let req = SeatingRequest(layout: two, students: students(10), rules: rules, seed: seed)
+      let result = seated(SeatingGenerator.generate(req))
+      for n in 1...8 { #expect((result.arrangement.seat(of: studentID(n))?.row ?? 9) < 2) }
+    }
+  }
 }

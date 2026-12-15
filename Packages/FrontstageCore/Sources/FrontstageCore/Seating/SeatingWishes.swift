@@ -25,7 +25,7 @@ extension SeatingGenerator {
     var reported: Set<UUID> = []
     for rule in rules {
       guard case .preferFront(let student) = rule, reported.insert(student).inserted else { continue }
-      if arrangement.seat(of: student)?.row != layout.frontRow {
+      if !(arrangement.seat(of: student).map { layout.isFront($0) } ?? false) {
         misses.append(.notInFront(student))
       }
     }
@@ -58,10 +58,11 @@ extension SeatingGenerator {
   private static func neighborPairs(of arrangement: SeatingArrangement, layout: SeatingLayout) -> [(UUID, UUID)] {
     var pairs: [(UUID, UUID)] = []
     for seat in layout.seats {
-      let right = SeatPosition(row: seat.row, column: seat.column + 1)
-      guard layout.hasSeat(at: right), let left = arrangement.seats[seat], let other = arrangement.seats[right]
-      else { continue }
-      pairs.append((left, other))
+      guard let left = arrangement.seats[seat] else { continue }
+      // Jedes Paar einmal: vom früheren zum späteren Platz (ohne Tischangaben: von links nach rechts).
+      for other in layout.neighbors(of: seat) where (other.row, other.column) > (seat.row, seat.column) {
+        if let right = arrangement.seats[other] { pairs.append((left, right)) }
+      }
     }
     return pairs
   }
@@ -106,7 +107,8 @@ extension SeatingGenerator {
 private struct WishBoard {
   let seats: [SeatPosition]
   private let ids: [UUID]
-  private let rightNeighbor: [Int?]
+  /// Nachbarplätze mit größerem Index (jedes Paar einmal).
+  private let laterNeighbors: [[Int]]
   private let neighbors: [[Int]]
   private let rowDistance: [Int]
   private let isFront: [Bool]
@@ -131,11 +133,11 @@ private struct WishBoard {
     var studentIndex: [UUID: Int] = [:]
     for (index, id) in ids.enumerated() where studentIndex[id] == nil { studentIndex[id] = index }
 
-    rightNeighbor = seats.map { seatIndex[SeatPosition(row: $0.row, column: $0.column + 1)] }
     neighbors = seats.map { seat in layout.neighbors(of: seat).compactMap { seatIndex[$0] } }
+    laterNeighbors = neighbors.enumerated().map { p, list in list.filter { $0 > p } }
     let front = layout.frontRow ?? 0
     rowDistance = seats.map { max($0.row - front, 0) }
-    isFront = seats.map { $0.row == layout.frontRow }
+    isFront = seats.map { layout.isFront($0) }
 
     var alternate = false
     var preferFront: [Int] = []
@@ -182,11 +184,11 @@ private struct WishBoard {
   func penalty() -> Int {
     var total = 0
     if alternate {
-      for (p, right) in rightNeighbor.enumerated() {
-        guard let q = right, let a = occupant[p], let b = occupant[q], let g = gender[a], g == gender[b] else {
-          continue
+      for (p, later) in laterNeighbors.enumerated() {
+        guard let a = occupant[p], let g = gender[a] else { continue }
+        for q in later {
+          if let b = occupant[q], g == gender[b] { total += SeatingGenerator.sameGenderPenalty }
         }
-        total += SeatingGenerator.sameGenderPenalty
       }
     }
     for s in preferFront {
