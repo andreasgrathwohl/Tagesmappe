@@ -13,6 +13,10 @@
     let model: PreparationViewModel
 
     @Environment(AppEnvironment.self) private var environment
+    /// Objekte des Datenorts, die die geschobene Stunde ausdrücklich mitbekommt (siehe `navigationDestination`).
+    @Environment(DataStore.self) private var dataStore
+    @Environment(StorageService.self) private var storage
+    @Environment(TimetableSourceCoordinator.self) private var coordinator
     @Environment(\.themeStyle) private var style
 
     /// Geöffnete Stunden. Swift-Hinweis: `NavigationStack(path:)` mit einem Feld von Werten; ein angehängter
@@ -52,6 +56,13 @@
           // Neue Identität je Stunde: Felder und Dialoge des Details beginnen frisch (`onDisappear` speichert).
           LessonDetailView(key: key, model: model)
             .id(key.storageText)
+            // Absturz beim Öffnen einer Stunde im Vorbereiten (wie b92c364 an der Bühne der Tagesansicht): Am Mac
+            // hängt SwiftUI das geschobene Ziel in der TabView mit Seitenleiste außerhalb von `ScopedAppContent`
+            // ein; dort fehlen die Objekte des Datenorts, und das erste `@Environment(AppEnvironment.self)` bricht ab.
+            .environment(environment)
+            .environment(dataStore)
+            .environment(storage)
+            .environment(coordinator)
         }
       }
       // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.

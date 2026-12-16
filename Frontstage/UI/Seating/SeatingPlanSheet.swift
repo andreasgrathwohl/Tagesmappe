@@ -160,6 +160,11 @@ struct SeatingPlanSheet: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; das Raster (`GeometryReader`) möchte nichts, das
+    // Blatt fiel auf einen Streifen zusammen (2026-12-16). Deshalb eine Größe wie bei den übrigen Blättern.
+    #if os(macOS)
+      .frame(minWidth: 640, idealWidth: 860, minHeight: 480, idealHeight: 640)
+    #endif
     .seatingPlanConfirmation(host: seatingConfirmationHost)
     .sheet(isPresented: $showsOffer) {
       NavigationStack {
