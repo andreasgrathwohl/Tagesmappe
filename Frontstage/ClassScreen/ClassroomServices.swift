@@ -9,8 +9,11 @@ import Observation
 @MainActor @Observable final class ClassroomServices {
   static let shared: ClassroomServices = {
     let session = LessonSessionState(signal: TimerSignalPlayer())
-    // Stundenwechsel schließt einen gezeigten Sitzplan (FR-22.6): die Namen bleiben nicht vor der nächsten Klasse.
-    session.onLessonChange = { SecondScreenState.shared.runningLessonChanged() }
+    // Endet eine Stunde oder folgt eine andere Klasse, schließt ein gezeigter Sitzplan (FR-22.6): die Namen bleiben
+    // nicht vor der nächsten Klasse stehen.
+    session.onLessonChange = { previous, current in
+      SecondScreenState.shared.runningLessonChanged(from: previous, to: current)
+    }
     return ClassroomServices(
       unlock: Unlock(listenForUpdates: true, isTestFlightBuild: Unlock.runsFromTestFlight), session: session)
   }()

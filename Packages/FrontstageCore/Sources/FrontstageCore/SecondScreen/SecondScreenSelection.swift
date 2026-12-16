@@ -99,12 +99,25 @@ public struct SecondScreenSelection: Sendable, Hashable {
     fallBack(from: .seatingPlan)
   }
 
-  /// Die laufende Unterrichtsstunde hat gewechselt (FR-22.6, RISK-18): Ein gezeigter, abgedunkelter oder angefragter
-  /// Sitzplan gehört zur alten Stunde und schließt wie bei `seatingPlanClosed()` – sonst stünden die Namen der einen
-  /// Klasse vor der nächsten, oder der Rückweg aus „Dunkel“ zeigte sie. Ein erneutes Zeigen fragt wie immer neu
-  /// (ADR-0024). `true`, wenn ein Sitzplan oder eine Anfrage geschlossen wurde; sonst ändert sich nichts.
+  /// Ob ein Wechsel der laufenden Stunde von `previous` zu `current` den Sitzplan beendet (FR-22.6, RISK-18): wenn
+  /// eine laufende Stunde endet (`current == nil`) oder von einer Stunde einer **anderen** Klasse abgelöst wird.
+  /// Er bleibt, wenn eine Stunde aus der Pause heraus beginnt (`previous == nil`) – die Lehrkraft zeigt ihn oft in der
+  /// Pause, damit die Klasse beim Hereinkommen ihre Plätze findet –, und bei einer weiteren Stunde derselben Klasse
+  /// ohne Pause (Doppelstunde, anderer Schlüssel).
+  public static func seatingPlanEnds(from previous: LessonKey?, to current: LessonKey?) -> Bool {
+    guard let previous else { return false }
+    guard let current else { return true }
+    return current.schoolClass != previous.schoolClass
+  }
+
+  /// Die laufende Unterrichtsstunde hat von `previous` zu `current` gewechselt: Beendet das den Sitzplan
+  /// (`seatingPlanEnds(from:to:)`), schließt ein gezeigter, abgedunkelter oder angefragter Sitzplan wie bei
+  /// `seatingPlanClosed()` – sonst stünden die Namen der einen Klasse vor der nächsten, oder der Rückweg aus „Dunkel“
+  /// zeigte sie. Ein erneutes Zeigen fragt wie immer neu (ADR-0024). `true`, wenn ein Sitzplan oder eine Anfrage
+  /// geschlossen wurde; sonst ändert sich nichts.
   @discardableResult
-  public mutating func runningLessonChanged() -> Bool {
+  public mutating func runningLessonChanged(from previous: LessonKey?, to current: LessonKey?) -> Bool {
+    guard Self.seatingPlanEnds(from: previous, to: current) else { return false }
     let holdsSeatingPlan =
       seatingPlanAvailable || seatingPlanRequested || mode == .seatingPlan || modeBeforeDark == .seatingPlan
     guard holdsSeatingPlan else { return false }

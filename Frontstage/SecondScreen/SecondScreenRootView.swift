@@ -5,7 +5,9 @@ import SwiftUI
 struct SecondScreenRootView: View {
   let state: SecondScreenState
   @Environment(DataStore.self) private var store: DataStore?
-  @Environment(LessonSessionState.self) private var session
+  /// Optional wie `store`: Die Ansicht steckt auch als Vorschau in Leiste, Regieansicht und Mac-Bühne und wird in
+  /// Tests gerendert; fehlt das Objekt in der Umgebung, bricht ein nicht optionales `@Environment` zur Laufzeit ab.
+  @Environment(LessonSessionState.self) private var session: LessonSessionState?
 
   var body: some View {
     ZStack {
@@ -21,7 +23,9 @@ struct SecondScreenRootView: View {
 
   /// Meldet die laufende Stunde jede Minute, solange ein Bildschirm verbunden ist – auch bei Sitzplan und „Dunkel“, wo
   /// kein Klassenbildschirm sie meldet. So schließt ein Stundenwechsel den Sitzplan der vorigen Klasse auch dann, wenn
-  /// am Tablet keine Smartboard-Leiste offen ist (FR-22.6).
+  /// am Tablet keine Smartboard-Leiste offen ist (FR-22.6). In der Vorschau (`SecondScreenPreview`) meldet er auch ohne
+  /// verbundenen Bildschirm aus dem Hauptfenster; das schadet nicht: gleiche Quelle (`RunningLesson.key`) wie
+  /// `ClassroomControls`, und dieselbe Stunde erneut zu melden ändert nichts.
   ///
   /// Swift-Hinweis: wie in `ClassroomControls` – `TimelineView(.everyMinute)` zeichnet zu jeder vollen Minute neu,
   /// `.onChange(…, initial: true)` läuft außerhalb des Zeichnens und darf daher Zustand ändern.
@@ -29,7 +33,7 @@ struct SecondScreenRootView: View {
     TimelineView(.everyMinute) { context in
       Color.clear
         .onChange(of: runningKey(at: context.date), initial: true) { _, key in
-          session.lessonDidChange(to: key)
+          session?.lessonDidChange(to: key)
         }
     }
     .accessibilityHidden(true)

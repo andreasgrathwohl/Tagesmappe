@@ -2,18 +2,22 @@
 
 ## Nachzuziehende Dokumentstellen
 
-- **FR-22.6 (PRD), changed:** Wechselt die laufende Unterrichtsstunde, schließt ein gezeigter Sitzplan von selbst
-  (zurück zum Klassenbildschirm, auch als Rückweg aus „Dunkel“); eine offene Anfrage im Dialog verfällt. Erneutes
+- **FR-22.6 (PRD), changed:** Endet die laufende Unterrichtsstunde oder wird sie von einer Stunde einer anderen Klasse
+  abgelöst, schließt ein gezeigter Sitzplan von selbst (zurück zum Klassenbildschirm, auch als Rückweg aus „Dunkel“);
+  eine offene Anfrage im Dialog verfällt. Er bleibt, wenn eine Stunde aus der Pause heraus beginnt (in der Pause
+  gezeigt, damit die Klasse ihre Plätze findet) und bei einer weiteren Stunde derselben Klasse ohne Pause. Erneutes
   Zeigen fragt wie immer neu (ADR-0024). Zusätzlich: „Zeigen“ im Dialog bei „Dunkel“ hebt „Dunkel“ auf (bisher blieb
   der Bildschirm schwarz). Der Satz „„Dunkel“ merkt sich den Sitzplan als Rückweg“ bleibt richtig.
-- **AK-123 / AK-90:** um den Stundenwechsel ergänzen (Sitzplan der 8b schließt, wenn die 9c beginnt).
+- **AK-123 / AK-90:** um den Stundenwechsel ergänzen (in der Pause gezeigter Sitzplan der 8b bleibt beim Beginn der
+  8b-Stunde; er schließt am Ende der Stunde bzw. wenn direkt die 9c folgt; Doppelstunde der 8b: bleibt).
 - **ADR-0024:** Ergänzung als Amends-ADR oder Changes-Zeile nicht nötig für den Kern („jedes Zeigen fragt neu“ bleibt);
   der Satz „Der Rückweg aus „Dunkel“ fragt nicht“ gilt weiter. Wortlaut des Dialogs ist jetzt „am Smartboard“ statt
   „auf dem Klassenbildschirm“ (siehe unten) – ADR-0024 benutzt „Klassenbildschirm“ für den verbundenen Bildschirm; im
   Glossar ist das der Zweitbildschirm. Beim nächsten Durchgang Wortlaut der ADR prüfen (nur Begriff, keine Entscheidung).
-- **ARCHITECTURE, Bereich „anzeige“ (Zweitbildschirm):** `SecondScreenSelection.runningLessonChanged()` (Kern) und
-  `SecondScreenState.runningLessonChanged()`; gemeldet von `LessonSessionState.lessonDidChange(to:)` über
-  `onLessonChange`, verdrahtet in `ClassroomServices.shared`. `SecondScreenRootView` meldet die laufende Stunde selbst
+- **ARCHITECTURE, Bereich „anzeige“ (Zweitbildschirm):** Regel `SecondScreenSelection.seatingPlanEnds(from:to:)` und
+  `runningLessonChanged(from:to:)` (Kern), `SecondScreenState.runningLessonChanged(from:to:)`; gemeldet von
+  `LessonSessionState.lessonDidChange(to:)` über `onLessonChange(previous, current)`, verdrahtet in
+  `ClassroomServices.shared`. `SecondScreenRootView` meldet die laufende Stunde selbst
   jede Minute (`RunningLesson.key`), damit der Wechsel auch bei Sitzplan oder „Dunkel“ ohne offene Smartboard-Leiste
   ankommt.
 - **FR-6.3 / AK-69:** Am Mac greift der Lösungsschutz jetzt auch: Spiegelt der Mac (CGDisplayIsInMirrorSet, gemeldet
@@ -44,11 +48,17 @@
 
 ## Delegierte Entscheidungen (two-way)
 
-1. **Sitzplan endet bei jedem Wechsel der gemeldeten laufenden Stunde, auch beim Übergang in die Pause** (Stunde → keine
-   Stunde) und von der Pause in die nächste Stunde. Begründung: Schutz der Namen hat Vorrang (RISK-18); die Stunde, für
-   die er gezeigt wurde, ist vorbei. Verworfen: nur beim Wechsel zu einer *anderen* laufenden Stunde schließen – ließe
-   den Sitzplan in der Pause stehen, wenn die nächste Klasse hereinkommt. Kosten: Wer in der Pause vor der Stunde den
-   Sitzplan zeigt, muss ihn nach dem Läuten erneut zeigen (mit Dialog).
+1. **Sitzplan endet, wenn eine laufende Stunde endet oder von einer Stunde einer anderen Klasse abgelöst wird**
+   (Entscheidung des Koordinators, two-way): vorher gemeldete Stunde ≠ nil UND (neue Stunde = nil ODER andere
+   `schoolClass`). Er bleibt bei Pause → Stunde und bei Stunde → Stunde derselben Klasse (Doppelstunde ohne Pause).
+   Begründung: Der häufigste Gebrauch ist, den Sitzplan in der Pause vor der Stunde zu zeigen, damit die Klasse beim
+   Hereinkommen ihre Plätze findet; mit dem Klingeln verschwände er sonst genau dann.
+   Verworfen: bei jedem Wechsel der gemeldeten Stunde schließen (erster Stand dieses Branches) – schützt am stärksten,
+   nimmt aber den Sitzplan beim Stundenbeginn weg.
+   Restfall: Ein in der Pause gezeigter Sitzplan einer **anderen** Klasse bleibt beim Beginn der nächsten Stunde stehen,
+   weil der gezeigte Sitzplan seine Klasse nicht kennt (`SeatingDisplay` trägt nur Aufbau und Namen). **Vorlage:**
+   `requestSeatingPlan` könnte die Klasse (`SchoolClass`) mitgeben; dann schlösse ein Stundenbeginn einer anderen Klasse
+   auch diesen Sitzplan.
 2. **Meldeweg:** Rückruf `onLessonChange` an `LessonSessionState` statt einer zweiten Erkennung im Zustand des
    Zweitbildschirms. Verworfen: eigener Minutentakt in `SecondScreenState` – zweite Quelle für „laufende Stunde“.
    Zusätzlich meldet `SecondScreenRootView` die Stunde, weil die bisherigen Melder (Klassenbildschirm, Smartboard-Leiste)

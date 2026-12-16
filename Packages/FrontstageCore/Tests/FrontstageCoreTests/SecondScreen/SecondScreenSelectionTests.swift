@@ -206,7 +206,7 @@ struct SecondScreenSelectionTests {
   func lessonChangeClosesShownSeatingPlan() {
     var s = SecondScreenSelection()
     s.showSeatingPlanConfirmed()
-    let closed = s.runningLessonChanged()
+    let closed = s.runningLessonChanged(from: Self.lesson8b1, to: Self.lesson9c)
     #expect(closed)
     #expect(s.mode == .classScreen)
     #expect(!s.isSeatingPlanShown)
@@ -218,7 +218,7 @@ struct SecondScreenSelectionTests {
     var s = SecondScreenSelection()
     s.showSeatingPlanConfirmed()
     s.toggleDark()
-    s.runningLessonChanged()
+    s.runningLessonChanged(from: Self.lesson8b1, to: Self.lesson9c)
     #expect(s.mode == .dark)
     s.toggleDark()
     #expect(s.mode == .classScreen)
@@ -228,7 +228,7 @@ struct SecondScreenSelectionTests {
   func lessonChangeDropsPendingRequest() {
     var s = SecondScreenSelection()
     s.requestSeatingPlan()
-    let closed = s.runningLessonChanged()
+    let closed = s.runningLessonChanged(from: Self.lesson8b1, to: Self.lesson9c)
     #expect(closed)
     #expect(!s.isSeatingPlanRequestPending)
     let lateConfirm = s.confirmSeatingPlan()
@@ -239,17 +239,68 @@ struct SecondScreenSelectionTests {
   func lessonChangeWithoutSeatingPlanKeepsContent() {
     var s = SecondScreenSelection()
     s.materialOpened()
-    let closed = s.runningLessonChanged()
+    let closed = s.runningLessonChanged(from: Self.lesson8b1, to: Self.lesson9c)
     #expect(!closed)
     #expect(s.mode == .material)
     #expect(s.isMaterialOpen)
+  }
+
+  // MARK: Wann der Stundenwechsel den Sitzplan beendet
+
+  static let lesson8b1 = LessonKey(
+    date: CalendarDay(year: 2026, month: 11, day: 17), schoolClass: SchoolClass("8b"), subject: Subject("Mathe"),
+    ordinal: 1)
+  static let lesson8b2 = LessonKey(
+    date: CalendarDay(year: 2026, month: 11, day: 17), schoolClass: SchoolClass("8b"), subject: Subject("Physik"),
+    ordinal: 1)
+  static let lesson9c = LessonKey(
+    date: CalendarDay(year: 2026, month: 11, day: 17), schoolClass: SchoolClass("9c"), subject: Subject("Mathe"),
+    ordinal: 1)
+
+  @Test("FR-22.6: Stunde → Pause beendet den Sitzplan")
+  func lessonToBreakEnds() {
+    #expect(SecondScreenSelection.seatingPlanEnds(from: Self.lesson8b1, to: nil))
+    var s = SecondScreenSelection()
+    s.showSeatingPlanConfirmed()
+    let closed = s.runningLessonChanged(from: Self.lesson8b1, to: nil)
+    #expect(closed)
+    #expect(s.mode == .classScreen)
+  }
+
+  @Test("FR-22.6: Stunde der 8b → Stunde der 9c beendet den Sitzplan")
+  func otherClassEnds() {
+    #expect(SecondScreenSelection.seatingPlanEnds(from: Self.lesson8b1, to: Self.lesson9c))
+  }
+
+  @Test("FR-22.6: Doppelstunde derselben Klasse ohne Pause – der Sitzplan bleibt")
+  func sameClassKeeps() {
+    #expect(!SecondScreenSelection.seatingPlanEnds(from: Self.lesson8b1, to: Self.lesson8b2))
+    var s = SecondScreenSelection()
+    s.showSeatingPlanConfirmed()
+    let closed = s.runningLessonChanged(from: Self.lesson8b1, to: Self.lesson8b2)
+    #expect(!closed)
+    #expect(s.mode == .seatingPlan)
+    #expect(s.isSeatingPlanShown)
+  }
+
+  @Test("FR-22.6: Pause → Stunde – der in der Pause gezeigte Sitzplan bleibt")
+  func breakToLessonKeeps() {
+    #expect(!SecondScreenSelection.seatingPlanEnds(from: nil, to: Self.lesson8b1))
+    #expect(!SecondScreenSelection.seatingPlanEnds(from: nil, to: nil))
+    var s = SecondScreenSelection()
+    s.showSeatingPlanConfirmed()
+    s.toggleDark()
+    let closed = s.runningLessonChanged(from: nil, to: Self.lesson8b1)
+    #expect(!closed)
+    s.toggleDark()
+    #expect(s.mode == .seatingPlan)
   }
 
   @Test("ADR-0024: Nach dem Stundenwechsel fragt ein erneutes Zeigen wieder")
   func lessonChangeThenShowAsksAgain() {
     var s = SecondScreenSelection()
     s.showSeatingPlanConfirmed()
-    s.runningLessonChanged()
+    s.runningLessonChanged(from: Self.lesson8b1, to: Self.lesson9c)
     s.requestSeatingPlan()
     #expect(s.isSeatingPlanRequestPending)
     #expect(s.mode == .classScreen)

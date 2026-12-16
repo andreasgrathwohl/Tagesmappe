@@ -204,13 +204,39 @@ import Testing
 
   // MARK: Stundenwechsel (FR-22.6)
 
+  private static let lesson8b = LessonKey(
+    date: CalendarDay(year: 2026, month: 11, day: 17), schoolClass: SchoolClass("8b"), subject: Subject("Mathe"),
+    ordinal: 1)
+  private static let lesson8bNext = LessonKey(
+    date: CalendarDay(year: 2026, month: 11, day: 17), schoolClass: SchoolClass("8b"), subject: Subject("Physik"),
+    ordinal: 1)
+  private static let lesson9c = LessonKey(
+    date: CalendarDay(year: 2026, month: 11, day: 17), schoolClass: SchoolClass("9c"), subject: Subject("Mathe"),
+    ordinal: 1)
+
+  @Test("FR-22.6: In der Pause gezeigt, beginnt die Stunde – der Sitzplan bleibt; ebenso bei derselben Klasse")
+  func seatingPlanStaysIntoLessonAndSameClass() {
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.showConfirmed(Self.mia)
+    m.runningLessonChanged(from: nil, to: Self.lesson8b)
+    #expect(m.state.mode == .seatingPlan)
+    m.runningLessonChanged(from: Self.lesson8b, to: Self.lesson8bNext)
+    #expect(m.state.mode == .seatingPlan)
+    #expect(m.seatingDisplay == Self.mia)
+    // Die Stunde endet: jetzt schließt er.
+    m.runningLessonChanged(from: Self.lesson8bNext, to: nil)
+    #expect(m.state.mode == .classScreen)
+    #expect(m.seatingDisplay == nil)
+  }
+
   @Test("FR-22.6: Stundenwechsel schließt den Sitzplan; erneutes Zeigen fragt wieder")
   func lessonChangeClosesSeatingPlan() {
     let m = SecondScreenState()
     let host = UUID()
     m.displayConnected(aspectRatio: 16.0 / 9.0)
     m.showConfirmed(Self.mia, title: "8b – Ab Herbst")
-    m.runningLessonChanged()
+    m.runningLessonChanged(from: Self.lesson8b, to: Self.lesson9c)
     #expect(m.state.mode == .classScreen)
     #expect(m.seatingDisplay == nil)
     #expect(m.seatingTitle == nil)
@@ -226,7 +252,7 @@ import Testing
     m.displayConnected(aspectRatio: 16.0 / 9.0)
     m.showConfirmed(Self.mia)
     m.toggleDark()
-    m.runningLessonChanged()
+    m.runningLessonChanged(from: Self.lesson8b, to: Self.lesson9c)
     #expect(m.state.mode == .dark)
     m.toggleDark()
     #expect(m.state.mode == .classScreen)
@@ -239,7 +265,7 @@ import Testing
     m.displayConnected(aspectRatio: 16.0 / 9.0)
     m.openMaterial(presentation)
     m.requestSeatingPlan(Self.mia, title: "8b", host: UUID())
-    m.runningLessonChanged()
+    m.runningLessonChanged(from: Self.lesson8b, to: Self.lesson9c)
     #expect(m.pendingSeatingPlanRequest == nil)
     m.confirmSeatingPlan()
     #expect(m.state.mode == .material)

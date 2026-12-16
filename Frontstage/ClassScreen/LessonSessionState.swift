@@ -15,9 +15,10 @@ import Observation
   /// Die Unterrichtsstunde, für die `workMode` gilt; `nil`, solange keine läuft.
   private(set) var lessonKey: LessonKey?
 
-  /// Wird gerufen, wenn die gemeldete Unterrichtsstunde wechselt; schließt z. B. einen gezeigten Sitzplan
-  /// (`SecondScreenState.runningLessonChanged()`, FR-22.6). Verdrahtet in `ClassroomServices.shared`.
-  @ObservationIgnored var onLessonChange: (@MainActor () -> Void)?
+  /// Wird gerufen, wenn die gemeldete Unterrichtsstunde wechselt, mit vorheriger und neuer Stunde (`nil` = keine
+  /// läuft); schließt z. B. einen gezeigten Sitzplan (`SecondScreenState.runningLessonChanged(from:to:)`, FR-22.6).
+  /// Verdrahtet in `ClassroomServices.shared`.
+  @ObservationIgnored var onLessonChange: (@MainActor (_ previous: LessonKey?, _ current: LessonKey?) -> Void)?
 
   @ObservationIgnored private let signal: TimerSignalPlayer?
   /// Wartet bis zum Endzeitpunkt und spielt dann das Signal. Erbt den MainActor.
@@ -31,9 +32,10 @@ import Observation
   /// gerufen; der Timer bleibt unberührt. Dieselbe Stunde erneut zu melden ändert nichts.
   func lessonDidChange(to key: LessonKey?) {
     guard key != lessonKey else { return }
+    let previous = lessonKey
     lessonKey = key
     workMode = nil
-    onLessonChange?()
+    onLessonChange?(previous, key)
   }
 
   /// Wählt die Arbeitsform für die laufende Stunde `key`. Meldet die Stunde vorher, damit eine Wahl nicht an einer
