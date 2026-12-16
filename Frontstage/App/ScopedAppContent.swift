@@ -32,6 +32,15 @@ import SwiftUI
   private let sourceCoordinators: SourceCoordinatorHolder
   private var current: ScopedServices?
 
+  /// Die Ordnerfreigaben dieses Geräts, einmal für den ganzen Prozess. Je `RootView` gibt es einen Halter, am Mac also
+  /// einen je Fenster (⌘N). `FolderGrantStore` liest seine Datei nur beim Anlegen und schreibt beim Speichern die
+  /// ganze eigene Liste – zwei Instanzen überschrieben sich gegenseitig die Freigaben. Die Freigaben hängen am
+  /// Gerät, nicht am Datenort; deshalb bleibt die Instanz auch beim Wechsel des Datenorts dieselbe.
+  ///
+  /// Swift-Hinweis: Eine `static let` wird beim ersten Zugriff einmal angelegt; als Mitglied einer `@MainActor`-Klasse
+  /// gehört sie zum Hauptakteur, wie `FolderGrantStore` selbst.
+  private static let sharedGrants = FolderGrantStore()
+
   init(
     account: MicrosoftAccount, network: NetworkMonitor, dataLocation: DataLocationController,
     sourceCoordinators: SourceCoordinatorHolder
@@ -45,7 +54,7 @@ import SwiftUI
   /// Gleicher Store (nach Identität) → gleiche Dienste; anderer Store → neu anlegen.
   func services(for store: DataStore) -> ScopedServices {
     if let current, current.store === store { return current }
-    let grants = FolderGrantStore()
+    let grants = Self.sharedGrants
     let resolver = MaterialResolver(grants: grants)
     let graph = GraphClient(tokens: account.tokenProvider)
     let storage = StorageService(

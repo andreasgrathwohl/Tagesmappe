@@ -28,7 +28,7 @@ struct CopyTargetPicker: View {
         }
         ForEach(classes, id: \.self) { schoolClass in
           NavigationLink(value: schoolClass) {
-            Text(verbatim: schoolClass.normalized).frame(minHeight: 44, alignment: .leading)
+            Text(verbatim: schoolClass.normalized).frame(minHeight: DayViewLayout.rowHeight, alignment: .leading)
           }
         }
       }
@@ -65,7 +65,7 @@ struct CopyTargetPicker: View {
           Text(
             "dayView.assign.lesson \(PreparationFormat.shortDate(lesson.key.date)) \(lesson.period) \(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
           )
-          .frame(minHeight: 44, alignment: .leading)
+          .frame(minHeight: DayViewLayout.rowHeight, alignment: .leading)
         }
       }
     }

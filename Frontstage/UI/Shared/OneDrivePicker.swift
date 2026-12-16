@@ -351,7 +351,7 @@ private struct OneDriveFolderList: View {
         }
       }
       .foregroundStyle(.primary)
-      .frame(minHeight: 44)
+      .frame(minHeight: DayViewLayout.rowHeight)
     }
   }
 

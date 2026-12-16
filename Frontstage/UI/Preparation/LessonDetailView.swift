@@ -40,6 +40,9 @@ struct LessonDetailView: View {
   @State private var solutionTarget: SolutionTarget?
   /// Stunde, deren Tafel gerade offen ist (Teilplan 07).
   @State private var boardTarget: BoardTarget?
+  /// Material, dessen Entfernen gerade bestätigt werden soll. Entfernen löscht die Zuordnung samt Lösung und
+  /// Reihenfolge, und es gibt kein Rückgängig – deshalb erst nach Rückfrage.
+  @State private var removalTarget: MaterialLinkItem?
 
   init(key: LessonKey, model: PreparationViewModel) {
     self.key = key
@@ -151,12 +154,23 @@ struct LessonDetailView: View {
       // Swift-Hinweis: Nur am Mac verfügbar: reagiert auf ⌫/⌦ und „Bearbeiten › Löschen“, solange die Liste den
       // Fokus hat; entfernt das gewählte Material (UI-26).
       .onDeleteCommand {
-        if let id = selectedMaterial, items.contains(where: { $0.id == id }) {
-          actions.remove(linkID: id)
-          selectedMaterial = nil
+        if let id = selectedMaterial, let item = items.first(where: { $0.id == id }) {
+          removalTarget = item
         }
       }
     #endif
+    .confirmationDialog(
+      Text("lesson.remove.confirm \(removalTarget?.reference.displayName ?? "")"),
+      isPresented: Binding(get: { removalTarget != nil }, set: { if !$0 { removalTarget = nil } }),
+      titleVisibility: .visible, presenting: removalTarget
+    ) { item in
+      Button("lesson.remove", role: .destructive) { remove(item) }
+    } message: { item in
+      // Swift-Hinweis: Ausdrücklich `LocalizedStringKey`, sonst nähme `Text` den Ausdruck als wörtlichen `String`.
+      Text(
+        item.solution == nil
+          ? LocalizedStringKey("lesson.remove.message") : LocalizedStringKey("lesson.remove.messageWithSolution"))
+    }
     // Detailspalte: Grund läuft unter die Glasspalte (UI-28.3).
     .themedBackground(extendsUnderSidebar: true)
     .navigationTitle(
@@ -213,7 +227,7 @@ struct LessonDetailView: View {
             editor.topic = planned
             editor.save()
           }
-          .frame(minHeight: 44)
+          .frame(minHeight: DayViewLayout.rowHeight)
         }
       }
     }
@@ -262,7 +276,7 @@ struct LessonDetailView: View {
               }
             }
             Button("lesson.remove", systemImage: "trash", role: .destructive) {
-              actions.remove(linkID: item.id)
+              removalTarget = item
             }
           } label: {
             Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
@@ -270,7 +284,7 @@ struct LessonDetailView: View {
           .accessibilityLabel(Text("lesson.moreActions"))
           .help("lesson.moreActions")
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.rowHeight)
         #if os(macOS)
           .tag(item.id)
         #endif
@@ -278,9 +292,10 @@ struct LessonDetailView: View {
       .onMove { offsets, destination in
         actions.reorder(key, fromOffsets: offsets, toOffset: destination)
       }
+      // Wischen fragt nach wie das Menü; es wird immer nur eine Zeile gewischt.
       .onDelete { offsets in
-        for index in offsets where items.indices.contains(index) {
-          actions.remove(linkID: items[index].id)
+        if let index = offsets.first, items.indices.contains(index) {
+          removalTarget = items[index]
         }
       }
       // Angemeldet: Quelle wählen (UI-25) – „Aus OneDrive“ ohne Ordnerfreigabe (FR-3.5) oder die Dateiauswahl.
@@ -291,10 +306,10 @@ struct LessonDetailView: View {
         } label: {
           Label("preparation.addMaterial", systemImage: "plus")
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.rowHeight)
       } else {
         Button("preparation.addMaterial", systemImage: "plus") { isImporting = true }
-          .frame(minHeight: 44)
+          .frame(minHeight: DayViewLayout.rowHeight)
       }
     }
   }
@@ -303,24 +318,32 @@ struct LessonDetailView: View {
     Section {
       Button("lesson.copyTo", systemImage: "doc.on.doc") { showCopyPicker = true }
         .disabled(!hasMaterial)
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.rowHeight)
       Button("lesson.passOn", systemImage: "arrow.right.circle") {
         if actions.passOnAll(from: key) == nil { notice = .noNextLesson }
         model.reload()
       }
       .disabled(!hasMaterial)
-      .frame(minHeight: 44)
+      .frame(minHeight: DayViewLayout.rowHeight)
       Toggle("lesson.cancel", isOn: cancelBinding(row))
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.rowHeight)
       // Tafelbilder der Stunde ansehen und als PDF sichern; der Export sitzt in `BoardScreen` (Aufgabe 10).
       Button("board.title", systemImage: "pencil.and.scribble") { boardTarget = BoardTarget(key: key, mirror: false) }
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.rowHeight)
       // Nur mit Klassenliste (FR-22.5).
       SeatingPlanButton(schoolClass: key.schoolClass, day: key.date, capsule: false)
     }
   }
 
   // MARK: Aktionen
+
+  /// Entfernt die Zuordnung nach der Rückfrage; die Datei bleibt in der Ablage.
+  private func remove(_ item: MaterialLinkItem) {
+    if !actions.remove(linkID: item.id) { notice = .saveFailed }
+    #if os(macOS)
+      if selectedMaterial == item.id { selectedMaterial = nil }
+    #endif
+  }
 
   private func moveToNext(_ item: MaterialLinkItem) {
     if actions.moveToNextLesson(linkID: item.id) == nil { notice = .noNextLesson }
