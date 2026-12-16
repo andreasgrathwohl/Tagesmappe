@@ -18,6 +18,12 @@ enum OverviewFocus: Equatable {
   }
 }
 
+/// Ein Balken der Kachel „Arbeitszeit · diese Woche“: Wochentag und erfasste Minuten.
+struct OverviewWorkDay: Equatable {
+  let weekday: Weekday
+  let minutes: Int
+}
+
 /// Logik der Mac-Übersicht (UI-29.1, FR-4.1): „Jetzt“ und „Danach“ des heutigen Tages, Stunden der nächsten
 /// Schultage ohne Material, Arbeitszeit der Woche und die nächsten Ferien. Plattformneutral, damit die Tests im
 /// App-Testziel laufen; gezeigt wird sie nur am Mac.
@@ -44,11 +50,13 @@ enum OverviewFocus: Equatable {
   private(set) var nextLesson: LessonRow?
   /// Stunden der nächsten fünf Schultage ab morgen ohne Material, ohne Ausfälle, chronologisch.
   private(set) var openLessons: [LessonRow] = []
-  /// Arbeitszeit Montag bis Freitag der laufenden Woche in Minuten, Summe und Wochensoll aus den Einstellungen.
+  /// Arbeitszeit der laufenden Woche: Balken Montag bis Freitag, Samstag und Sonntag nur, wenn der Stundenplan
+  /// dort Unterricht hat oder Zeit erfasst ist. Die Summe zählt die ganze Woche (Montag bis Sonntag) wie Widget und
+  /// Bereich Arbeitszeit; dazu das Wochensoll aus den Einstellungen.
   ///
   /// Swift-Hinweis: Ein Tupel mit Namen (`(days: …, totalMinutes: …)`) ist ein leichter Werttyp ohne eigene
   /// Deklaration; gelesen wird es wie eine Struktur (`workWeek.totalMinutes`).
-  private(set) var workWeek: (days: [Int], totalMinutes: Int, targetMinutes: Int) = (
+  private(set) var workWeek: (days: [OverviewWorkDay], totalMinutes: Int, targetMinutes: Int) = (
     days: [], totalMinutes: 0, targetMinutes: 0)
   /// Der nächste unterrichtsfreie Zeitraum mit den Tagen bis zu seinem Beginn (0: heute frei); `nil` ohne Ferien.
   private(set) var holiday: (title: String, days: Int)?
@@ -75,7 +83,9 @@ enum OverviewFocus: Equatable {
     holiday = NonTeachingOutlook.next(in: periods, after: today).map {
       (title: $0.period.title, days: $0.days)
     }
-    workWeek = Self.readWorkWeek(store: workTimeStore, now: environment.now)
+    // Ein Lesefehler zeigt nur Montag bis Freitag; die Summe bleibt richtig.
+    let timetableWeekdays = Set(((try? store.timetable())?.entries ?? []).map(\.weekday))
+    workWeek = Self.readWorkWeek(store: workTimeStore, now: environment.now, timetableWeekdays: timetableWeekdays)
     updateFocus()
   }
 
@@ -155,14 +165,23 @@ enum OverviewFocus: Equatable {
 
   /// Liest die Woche über ein frisches `WorkTimeModel` (Zeitraum `.week`, die Woche von heute). Frisch, weil ein
   /// gehaltenes Modell seinen Zeitraum über Mitternacht behielte.
+  ///
+  /// `timetableWeekdays`: Wochentage mit Unterricht im Stundenplan; Samstag oder Sonntag bekommen damit einen Balken.
   private static func readWorkWeek(
-    store: any WorkTimeStore, now: @escaping @MainActor () -> Date
-  ) -> (days: [Int], totalMinutes: Int, targetMinutes: Int) {
+    store: any WorkTimeStore, now: @escaping @MainActor () -> Date, timetableWeekdays: Set<Weekday>
+  ) -> (days: [OverviewWorkDay], totalMinutes: Int, targetMinutes: Int) {
     let model = WorkTimeModel(store: store, now: now, calendar: .current)
-    let days = (model.report?.days ?? [])
-      .filter { $0.day.weekday.rawValue <= Weekday.friday.rawValue }
-      .map(\.totalMinutes)
+    let all = model.report?.days ?? []
+    let days =
+      all
+      .filter { total in
+        let weekday = total.day.weekday
+        return weekday.rawValue <= Weekday.friday.rawValue || timetableWeekdays.contains(weekday)
+          || total.totalMinutes > 0
+      }
+      .map { OverviewWorkDay(weekday: $0.day.weekday, minutes: $0.totalMinutes) }
     return (
-      days: days, totalMinutes: days.reduce(0, +), targetMinutes: model.settings.weeklyTargetMinutes)
+      days: days, totalMinutes: all.map(\.totalMinutes).reduce(0, +),
+      targetMinutes: model.settings.weeklyTargetMinutes)
   }
 }

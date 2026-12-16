@@ -126,8 +126,28 @@ import Testing
   @Test("Arbeitswoche: fünf Werktage, Soll aus den Einstellungen")
   func workWeekHasFiveDays() throws {
     let vm = makeModel()
-    #expect(vm.workWeek.days.count == 5)
-    #expect(vm.workWeek.totalMinutes == vm.workWeek.days.reduce(0, +))
+    #expect(vm.workWeek.days.map(\.weekday) == [.monday, .tuesday, .wednesday, .thursday, .friday])
+    #expect(vm.workWeek.totalMinutes == vm.workWeek.days.map(\.minutes).reduce(0, +))
     #expect(vm.workWeek.targetMinutes == WorkTimeSettings.standard.weeklyTargetMinutes)
+  }
+
+  @Test("Arbeitswoche: Zeit am Samstag zählt in der Summe und bekommt einen Balken")
+  func workWeekCountsSaturdayWork() throws {
+    let saturday = CalendarDay(year: 2026, month: 11, day: 21)
+    try data.saveWorkTimeEntry(
+      WorkTimeEntry(
+        start: Fixtures.date(saturday, 9, 0), end: Fixtures.date(saturday, 11, 0), activity: .preparation,
+        createdAt: Fixtures.date(.tue17, 7, 0)))
+    let vm = makeModel()
+    #expect(vm.workWeek.days.last == OverviewWorkDay(weekday: .saturday, minutes: 120))
+    #expect(vm.workWeek.totalMinutes == 120)
+  }
+
+  @Test("Arbeitswoche: Samstagsunterricht im Stundenplan zeigt den Samstag")
+  func workWeekShowsTimetableSaturday() throws {
+    try Fixtures.seed(data, [Fixtures.entry(.saturday, 1, "8b", "Mathe")])
+    let vm = makeModel()
+    #expect(vm.workWeek.days.map(\.weekday) == [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday])
+    #expect(vm.workWeek.totalMinutes == vm.workWeek.days.map(\.minutes).reduce(0, +))
   }
 }
