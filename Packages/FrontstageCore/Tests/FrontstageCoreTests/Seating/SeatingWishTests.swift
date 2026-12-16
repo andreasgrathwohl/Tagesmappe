@@ -42,6 +42,19 @@ private func classOf35(seed: UInt64, expansionLimit: Int = SeatingGenerator.defa
     }
   }
 
+  @Test("„Vorne bis Reihe 2“: Reihe 2 kostet nichts, Reihe 3 eine Reihe Abstand")
+  func frontPenaltyUsesSameDefinitionAsMiss() {
+    let room = SeatingLayout(text: "xx/xx/xx", tablesText: nil, frontRows: 2)!
+    let req = SeatingRequest(
+      layout: room, students: students(1), rules: [.preferFront(student: A)], seed: 1)
+    let second = SeatingArrangement(seats: [seat(1, 0): A])
+    #expect(SeatingGenerator.wishMisses(of: second, request: req).isEmpty)
+    #expect(SeatingGenerator.wishPenalty(of: second, request: req) == 0)
+    let third = SeatingArrangement(seats: [seat(2, 0): A])
+    #expect(SeatingGenerator.wishMisses(of: third, request: req) == [.notInFront(A)])
+    #expect(SeatingGenerator.wishPenalty(of: third, request: req) == 3)
+  }
+
   @Test func unknownGenderIsNeutral() {
     let req = genderRequest(layout: "xx", genders: [nil, nil], rules: [.alternateGender])
     let arrangement = SeatingArrangement(seats: [seat(0, 0): A, seat(0, 1): B])

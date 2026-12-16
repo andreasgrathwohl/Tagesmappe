@@ -18,9 +18,15 @@ public struct WorkTimeYearTarget: Hashable, Sendable {
 /// Soll und Jahreskonto (FR-20.4).
 public enum WorkTimeBalance {
   /// Bilanzjahr: vom ersten Schultag bis zum gleichen Kalendertag ein Jahr später minus 1 Tag
-  /// (29.2. → 1.3. des Folgejahrs minus 1 Tag).
-  public static func accountingYear(for year: SchoolYear) -> ClosedRange<CalendarDay> {
+  /// (29.2. → 1.3. des Folgejahrs minus 1 Tag). Steht in `followingYears` das nächste Schuljahr (erster Schultag
+  /// im Folgejahr), endet das Bilanzjahr am Tag davor, damit kein Tag in keinem oder in zwei Bilanzjahren liegt.
+  /// Alle Aufrufer eines Vorgangs müssen dieselbe Liste übergeben, sonst passen die Zeiträume nicht zusammen.
+  public static func accountingYear(for year: SchoolYear, followingYears: [SchoolYear] = [])
+    -> ClosedRange<CalendarDay>
+  {
     let first = year.firstDay
+    let next = followingYears.map(\.firstDay).filter { $0.year == first.year + 1 }.min()
+    if let next { return first...next.adding(days: -1) }
     let sameDayNextYear =
       CalendarDay(storageText: String(format: "%04d-%02d-%02d", first.year + 1, first.month, first.day))
       ?? CalendarDay(year: first.year + 1, month: 3, day: 1)
@@ -28,10 +34,10 @@ public enum WorkTimeBalance {
   }
 
   /// Jahressoll: (Werktage − freie Arbeitstage) × Wochensoll / 5, auf ganze Minuten gerundet.
-  public static func yearTarget(for year: SchoolYear, settings: WorkTimeSettings)
-    -> WorkTimeYearTarget
-  {
-    let range = accountingYear(for: year)
+  public static func yearTarget(
+    for year: SchoolYear, settings: WorkTimeSettings, followingYears: [SchoolYear] = []
+  ) -> WorkTimeYearTarget {
+    let range = accountingYear(for: year, followingYears: followingYears)
     let days = workdays(from: range.lowerBound, through: range.upperBound)
     let perDay = Double(settings.weeklyTargetMinutes) / 5
     let net = max(0, days - settings.daysOffPerYear)

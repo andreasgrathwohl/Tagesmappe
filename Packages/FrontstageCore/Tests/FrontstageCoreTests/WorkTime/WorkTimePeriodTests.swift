@@ -39,4 +39,32 @@ struct WorkTimePeriodTests {
     #expect(next.shifted(by: -1, schoolYears: years) == p)
     #expect(p.shifted(by: -1, schoolYears: years) == nil)
   }
+
+  @Test("Nächstes Schuljahr bekannt: das Bilanzjahr endet am Tag davor, ohne Lücke und Überlappung")
+  func periodSchoolYearEndsBeforeNextYear() {
+    for nextStart in [d(2027, 9, 16), d(2027, 9, 9)] {
+      let following = SchoolYear(firstDay: nextStart, secondTermStart: d(2028, 2, 1), lastDay: d(2028, 7, 30))
+      let years = [year(2026), following]
+      let first = WorkTimePeriod.containing(
+        d(2026, 12, 2), kind: .schoolYear, schoolYears: years, endsBeforeNextYear: true)!
+      #expect(first.range == d(2026, 9, 14)...nextStart.adding(days: -1))
+      let next = first.shifted(by: 1, schoolYears: years, endsBeforeNextYear: true)!
+      #expect(next.range.lowerBound == nextStart)
+      #expect(next.shifted(by: -1, schoolYears: years, endsBeforeNextYear: true) == first)
+      let target = WorkTimeBalance.yearTarget(for: years[0], settings: .standard, followingYears: years)
+      #expect(target.lastDay == first.range.upperBound)
+    }
+  }
+
+  @Test("Ohne nächstes Schuljahr und als Vorgabe bleibt es bei zwölf Monaten")
+  func periodSchoolYearKeepsTwelveMonths() {
+    // Eine Lücke von einem Jahr ist kein Folgejahr.
+    let years = [year(2026), year(2028)]
+    let p = WorkTimePeriod.containing(
+      d(2026, 12, 2), kind: .schoolYear, schoolYears: years, endsBeforeNextYear: true)!
+    #expect(p.range == d(2026, 9, 14)...d(2027, 9, 13))
+    #expect(
+      WorkTimeBalance.accountingYear(for: years[0], followingYears: [])
+        == d(2026, 9, 14)...d(2027, 9, 13))
+  }
 }

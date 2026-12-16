@@ -27,21 +27,25 @@ public enum WorkTimeCSV {
     var rows: [(day: Int, minute: Int, fields: [String])] = []
 
     for entry in entries {
-      guard let end = entry.end, end > entry.start else { continue }
-      let day = CalendarDay(entry.start, calendar: calendar)
-      guard range.contains(day) else { continue }
-      let begin = TimeOfDay(entry.start, calendar: calendar)
-      let minutes = Int((end.timeIntervalSince(entry.start) / 60).rounded())
-      rows.append(
-        (
-          day.dayNumber, begin.minutesSinceMidnight,
-          [
-            dateText(day), timeText(begin), timeText(TimeOfDay(end, calendar: calendar)),
-            hoursText(minutes), labels.activity[entry.activity] ?? entry.activity.rawValue,
-            entry.schoolClassText ?? "", entry.subjectText ?? "", entry.note ?? "",
-            entry.origin == .timer ? labels.timer : labels.manual,
-          ]
-        ))
+      guard let end = entry.end else { continue }
+      // Wie im Bericht (`WorkTimeReport`): an Mitternacht geteilt, je Tagesanteil eine Zeile, am Zeitraum
+      // abgeschnitten; ein Anteil unter einer halben Minute entfällt.
+      for slice in WorkTimeSlicer.slices(start: entry.start, end: end, calendar: calendar)
+      where range.contains(slice.day) {
+        let minutes = Int(slice.minutes.rounded())
+        guard minutes > 0 else { continue }
+        let begin = TimeOfDay(slice.start, calendar: calendar)
+        rows.append(
+          (
+            slice.day.dayNumber, begin.minutesSinceMidnight,
+            [
+              dateText(slice.day), timeText(begin), timeText(TimeOfDay(slice.end, calendar: calendar)),
+              hoursText(minutes), labels.activity[entry.activity] ?? entry.activity.rawValue,
+              entry.schoolClass?.normalized ?? "", entry.subjectText ?? "", entry.note ?? "",
+              entry.origin == .timer ? labels.timer : labels.manual,
+            ]
+          ))
+      }
     }
     for session in teaching where range.contains(session.day) {
       rows.append(

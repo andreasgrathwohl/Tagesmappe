@@ -3,7 +3,7 @@ import Foundation
 extension SeatingGenerator {
   /// Fehlbetrag je Nachbarpaar gleichen bekannten Geschlechts (nur mit `alternateGender`).
   static let sameGenderPenalty = 10
-  /// Fehlbetrag je Reihe Abstand zur ersten Reihe für jede Person mit `preferFront`.
+  /// Fehlbetrag je Reihe Abstand zum Bereich „vorne“ für jede Person mit `preferFront`.
   static let rowPenalty = 3
   /// Höchstzahl der Tausche in der Tauschsuche.
   static let swapLimit = 200
@@ -32,8 +32,8 @@ extension SeatingGenerator {
     return misses
   }
 
-  /// 10 je Nachbarpaar gleichen bekannten Geschlechts (nur mit `alternateGender`); 3 je Reihe Abstand zur ersten
-  /// Reihe für jede Person mit `preferFront` (ohne Platz: so viele Reihen, wie der Aufbau hat).
+  /// 10 je Nachbarpaar gleichen bekannten Geschlechts (nur mit `alternateGender`); 3 je Reihe hinter dem Bereich
+  /// „vorne“ (`isFront`) für jede Person mit `preferFront` (ohne Platz: gerechnet wie eine Reihe hinter der letzten).
   public static func wishPenalty(of arrangement: SeatingArrangement, request: SeatingRequest) -> Int {
     let layout = request.layout
     let rules = request.applicableRules
@@ -44,7 +44,7 @@ extension SeatingGenerator {
         if let g = genders[left] ?? nil, let h = genders[right] ?? nil, g == h { penalty += sameGenderPenalty }
       }
     }
-    let front = layout.frontRow ?? 0
+    let front = layout.lastFrontRow
     var counted: Set<UUID> = []
     for rule in rules {
       guard case .preferFront(let student) = rule, counted.insert(student).inserted else { continue }
@@ -135,7 +135,7 @@ private struct WishBoard {
 
     neighbors = seats.map { seat in layout.neighbors(of: seat).compactMap { seatIndex[$0] } }
     laterNeighbors = neighbors.enumerated().map { p, list in list.filter { $0 > p } }
-    let front = layout.frontRow ?? 0
+    let front = layout.lastFrontRow
     rowDistance = seats.map { max($0.row - front, 0) }
     isFront = seats.map { layout.isFront($0) }
 
