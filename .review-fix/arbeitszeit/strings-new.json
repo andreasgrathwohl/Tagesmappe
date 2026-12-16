@@ -1,5 +1,0 @@
-{
-  "feedback.attachments.incomplete": "Ein Bild lässt sich nicht vorbereiten. Entferne es, dann kannst du senden.",
-  "workTime.intent.error.teachingCounted": "Dein Unterricht zählt schon aus dem Stundenplan mit. Wähle eine andere Tätigkeit oder schalte die Zählung in den Einstellungen der Arbeitszeit ab.",
-  "workTime.intent.start.alreadyRunning %@": "%@ läuft schon."
-}
