@@ -211,7 +211,7 @@ extension DataStore {
       try mergeDuplicates()
     } catch {
       Self.mergeLogger.error(
-        "Zusammenführen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+        "Zusammenführen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
   }
 

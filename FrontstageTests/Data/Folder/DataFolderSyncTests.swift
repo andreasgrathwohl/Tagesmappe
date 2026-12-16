@@ -56,6 +56,32 @@ private actor HookedRemote: RemoteDataFolder {
   func ensureModelFolders() async throws { try await inner.ensureModelFolders() }
 }
 
+/// Reicht alles an den Datenordner weiter; das Hochladen auf `failingPath` scheitert dauerhaft mit `error`
+/// (etwa 400 oder 423 „gesperrt“), bis `failUploads(to: nil, …)` es wieder freigibt.
+private actor PathFailingRemote: RemoteDataFolder {
+  private let inner: InMemoryRemoteDataFolder
+  private var failingPath: String?
+  private var error: RemoteDataFolderError = .server(400)
+
+  init(_ inner: InMemoryRemoteDataFolder) { self.inner = inner }
+
+  func failUploads(to path: String?, with error: RemoteDataFolderError) {
+    failingPath = path
+    self.error = error
+  }
+
+  func appFolder() async throws -> AppFolderInfo { try await inner.appFolder() }
+  func delta(link: String?) async throws -> DeltaPage { try await inner.delta(link: link) }
+  func listAll() async throws -> [RemoteItem] { try await inner.listAll() }
+  func download(itemID: String) async throws -> Data { try await inner.download(itemID: itemID) }
+  func upload(_ data: Data, to path: String, ifMatch: String?) async throws -> RemoteFile {
+    if path == failingPath { throw error }
+    return try await inner.upload(data, to: path, ifMatch: ifMatch)
+  }
+  func delete(_ file: RemoteFile) async throws { try await inner.delete(file) }
+  func ensureModelFolders() async throws { try await inner.ensureModelFolders() }
+}
+
 /// Merker, den eine Aufgabe auf dem Hauptakteur setzen darf (eine gefangene `var` dürfte sie nicht ändern).
 @MainActor private final class Flag {
   var isSet = false
@@ -496,6 +522,78 @@ private actor HookedRemote: RemoteDataFolder {
     #expect(await remote.uploadCount == uploads)
     #expect(mac.sync.status.pendingCount == 0)
     #expect(mac.sync.status.phase == .idle)
+  }
+
+  @Test("Ein dauerhaft scheiternder Datensatz (400, 423) hält das Schreiben der übrigen nicht auf")
+  func failingRecordDoesNotBlockOthers() async throws {
+    for code in [400, 423] {
+      let shared = InMemoryRemoteDataFolder()
+      let failing = PathFailingRemote(shared)
+      let mac = try makeDevice("mac", remote: failing, clock: clock)
+      try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
+      try mac.store.assign(reference("Arbeitsblatt.pdf"), to: di8b)
+      let links = try mac.store.links(for: di8b)
+      let blocked = try #require(links.first { $0.displayName == "Vokabeln.pdf" })
+      let other = try #require(links.first { $0.displayName == "Arbeitsblatt.pdf" })
+      let blockedPath = RemoteLayout.recordPath(model: .materialLink, id: blocked.id)
+      await failing.failUploads(to: blockedPath, with: .server(code))
+
+      clock.advance()
+      await mac.sync.runCycle()
+
+      #expect(await shared.content(at: RemoteLayout.recordPath(model: .materialLink, id: other.id)) != nil)
+      #expect(await shared.content(at: blockedPath) == nil)
+      #expect(mac.sync.status.phase == .idle)
+      #expect(mac.sync.status.pendingCount >= 1)
+      #expect(mac.ledger.ledger?.dirtyIDs.contains(blocked.id) == true)
+      #expect(mac.ledger.ledger?.dirtyIDs.contains(other.id) == false)
+
+      // Ist die Störung vorbei, holt der nächste Durchgang den Datensatz nach.
+      await failing.failUploads(to: nil, with: .server(code))
+      clock.advance()
+      await mac.sync.runCycle()
+      #expect(await shared.content(at: blockedPath) != nil)
+      #expect(mac.sync.status.pendingCount == 0)
+    }
+  }
+
+  @Test("Scheiterndes Zusammenführen hält das Schreiben nicht auf; der Status meldet den Fehler")
+  func mergeFailureStillWrites() async throws {
+    struct MergeFailed: Error {}
+    let store = try makeStore()
+    let ledger = LedgerStore(
+      fileURL: FileManager.default.temporaryDirectory.appending(path: "ledger-\(UUID().uuidString).json"))
+    ledger.ledger = SyncLedger(deviceID: "mac", appFolderID: InMemoryRemoteDataFolder.appFolderID)
+    let sync = DataFolderSync(
+      store: store, remote: remote, ledger: ledger, now: { clock.date },
+      saveDebounce: .milliseconds(20), pollInterval: .seconds(3600),
+      mergeDuplicates: { _ in throw MergeFailed() })
+    try store.assign(reference("Vokabeln.pdf"), to: di8b)
+    let id = try #require(try store.links(for: di8b).first).id
+
+    clock.advance()
+    await sync.runCycle()
+
+    #expect(await remote.content(at: RemoteLayout.recordPath(model: .materialLink, id: id)) != nil)
+    #expect(sync.status.phase == .failed)
+    #expect(sync.status.pendingCount == 0)
+    #expect(ledger.ledger?.lastSuccessfulSync != nil)
+  }
+
+  @Test("Neustart nach stop(): Änderungen aus der Zeit dazwischen werden geschrieben")
+  func restartAfterStopWritesChangesMadeWhileStopped() async throws {
+    let mac = try device("mac")
+    mac.sync.start()
+    #expect(await waitUntil { mac.sync.cycleCount >= 1 && !mac.sync.isRunning })
+    await mac.sync.stopAndWait()
+
+    // Ohne Beobachter: Dieses Speichern sammelt der Abgleich nicht.
+    try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
+    mac.sync.start()
+    defer { mac.sync.stop() }
+
+    let written = await waitUntil { await remote.paths.contains { $0.hasPrefix("MaterialLink/") } }
+    #expect(written)
   }
 
   /// Wie bei `SyncMergeTrigger`: Abfrage und Entprellung dürfen einen ohne `stop()` verworfenen Abgleich

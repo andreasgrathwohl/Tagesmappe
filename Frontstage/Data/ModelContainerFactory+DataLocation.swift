@@ -19,6 +19,18 @@ extension ModelContainerFactory {
       for: schema, migrationPlan: FrontstageMigrationPlan.self, configurations: [configuration])
   }
 
+  /// Liefert `makeContainer(for: .iCloud)` einen dauerhaften Speicher? Unter Tests und mit Beispieldaten ist alles
+  /// bewusst flüchtig (dann `true`); sonst braucht es die Container-Kennung. Ohne sie fiele `makeContainer` auf einen
+  /// Speicher im Arbeitsspeicher zurück – richtig für Vorschau und Start, aber kein Ziel für einen Umzug.
+  static var isICloudStoreAvailable: Bool {
+    let underTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    if underTest { return true }
+    #if DEBUG
+      if DebugLaunch.demoData { return true }
+    #endif
+    return cloudKitContainerIdentifier() != nil
+  }
+
   /// Unter Tests: im Speicher wie `makeDefault`; sonst je nach Datenort.
   static func makeContainer(for location: DataLocation) throws -> ModelContainer {
     let underTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil

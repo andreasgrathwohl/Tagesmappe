@@ -2,7 +2,8 @@ import Foundation
 import FrontstageCore
 
 /// Graph-Zugriff auf den App-Ordner (`/me/drive/special/approot`, Berechtigung `Files.ReadWrite`).
-/// Einziger Host: `graph.microsoft.com` (NFR-2); Weiterleitungen beim Herunterladen folgt `URLSession` selbst.
+/// Das Token geht nur an `graph.microsoft.com` (NFR-2): Weiterleitungen (etwa beim Herunterladen zur vorab
+/// berechtigten Download-Adresse) folgt `URLSession` selbst, aber ohne `Authorization` (`RedirectWithoutAuthorization`).
 ///
 /// Swift-Hinweis: Das Token wird pro Anfrage frisch vom `AccessTokenProviding` geholt und nie
 /// gespeichert oder protokolliert.
@@ -112,7 +113,8 @@ struct OneDriveDataClient: RemoteDataFolder {
     while true {
       var request = URLRequest(url: url)
       request.httpMethod = method
-      request.setValue("Bearer \(try await token())", forHTTPHeaderField: "Authorization")
+      // Nach einem 401 ein neues Token erzwingen: Das zwischengespeicherte ist offenbar nicht mehr gültig.
+      request.setValue("Bearer \(try await token(forceRefresh: renewed))", forHTTPHeaderField: "Authorization")
       request.setValue("application/json", forHTTPHeaderField: "Accept")
       for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
       request.httpBody = body
@@ -120,7 +122,8 @@ struct OneDriveDataClient: RemoteDataFolder {
       let data: Data
       let response: URLResponse
       do {
-        (data, response) = try await session.data(for: request)
+        // Swift-Hinweis: Der Delegat gilt nur für diese eine Aufgabe und sieht jede Umleitung, bevor ihr gefolgt wird.
+        (data, response) = try await session.data(for: request, delegate: RedirectWithoutAuthorization())
       } catch let error as URLError where error.code.meansOffline {
         throw RemoteDataFolderError.offline
       }
@@ -128,7 +131,7 @@ struct OneDriveDataClient: RemoteDataFolder {
 
       switch http.statusCode {
       case 401:
-        // Einmal mit neu geholtem Token wiederholen, danach ist eine Anmeldung nötig.
+        // Einmal mit erzwungen erneuertem Token wiederholen, danach ist eine Anmeldung nötig.
         if renewed { throw RemoteDataFolderError.signInRequired }
         renewed = true
       case 410:
@@ -144,9 +147,9 @@ struct OneDriveDataClient: RemoteDataFolder {
     }
   }
 
-  private func token() async throws -> String {
+  private func token(forceRefresh: Bool) async throws -> String {
     do {
-      return try await tokens.accessToken()
+      return try await tokens.accessToken(forceRefresh: forceRefresh)
     } catch MicrosoftAccountError.interactionRequired {
       throw RemoteDataFolderError.signInRequired
     } catch MicrosoftAccountError.offline {
