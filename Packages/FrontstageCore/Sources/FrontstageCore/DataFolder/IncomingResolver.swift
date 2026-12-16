@@ -163,8 +163,9 @@ public enum IncomingResolver {
       var apply = false
       if let entry = ledger.entries[id] {
         if let dirtySince = entry.dirtySince {
-          // Ausstehende lokale Änderung: übernehmen nur, wenn der gelesene Stand später entstand.
-          apply = winner.updatedAt > dirtySince
+          // Ausstehende lokale Änderung: übernehmen nur, wenn der gelesene Stand nach der *letzten* lokalen Änderung
+          // entstand (älteres Buch ohne diesen Zeitpunkt: nach der frühesten).
+          apply = winner.updatedAt > (entry.lastLocalChangeAt ?? dirtySince)
           localWins = !apply
         } else {
           apply = winner.isNewer(than: (entry.updatedAt, entry.deviceID))
