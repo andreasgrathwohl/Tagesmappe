@@ -20,6 +20,11 @@ struct WorkTimeCommands: Commands {
 private struct WorkTimeMenuItems: View {
   let center: WorkTimeCommandCenter
 
+  #if os(macOS)
+    // Swift-Hinweis: Auch Menüinhalte lesen die Umgebung; `openWindow` öffnet eine Szene nach ihrer Kennung.
+    @Environment(\.openWindow) private var openWindow
+  #endif
+
   var body: some View {
     Menu("workTime.menu.start") {
       ForEach(center.startableActivities, id: \.self) { activity in
@@ -38,11 +43,19 @@ private struct WorkTimeMenuItems: View {
       .keyboardShortcut(".", modifiers: [.command, .option])
       .disabled(center.running == nil)
     Divider()
-    Button("workTime.menu.add") { center.request(.addEntry) }
+    Button("workTime.menu.add") { request(.addEntry) }
       .keyboardShortcut("n", modifiers: [.command, .option])
-    Button("workTime.entries.show") { center.request(.showEntries) }
+    Button("workTime.entries.show") { request(.showEntries) }
       .keyboardShortcut("e", modifiers: [.command, .option])
-    Button("workTime.menu.show") { center.request(.showSection) }
+    Button("workTime.menu.show") { request(.showSection) }
       .keyboardShortcut("a", modifiers: [.command, .option])
+  }
+
+  /// Merkt den Wunsch vor; ohne Hauptfenster entsteht eins, sonst bliebe er bis zum nächsten Öffnen liegen.
+  private func request(_ action: WorkTimeCommandCenter.PendingAction) {
+    center.request(action)
+    #if os(macOS)
+      MacWindows.openMainWindowIfNeeded(openWindow)
+    #endif
   }
 }

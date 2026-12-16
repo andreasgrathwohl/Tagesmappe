@@ -29,8 +29,11 @@ enum WindowCapture {
     #else
       // Läuft die Rückmeldung als Blatt, ist `sheetParent` das Fenster darunter – das wird aufgenommen;
       // das Blatt selbst ist ein eigenes Fenster und fehlt in `cacheDisplay`.
-      guard let window = NSApp.mainWindow ?? NSApp.keyWindow else { return nil }
-      let target = window.sheetParent ?? window
+      // Nie die Hilfe: Kommt die Rückmeldung von dort (oder aus dem Menü, während sie vorn ist), zählt das
+      // Hauptfenster.
+      let front = [NSApp.mainWindow, NSApp.keyWindow].compactMap { $0?.sheetParent ?? $0 }
+      guard let target = front.first(where: { $0 !== MacWindows.helpWindow }) ?? MacWindows.mainWindows.first
+      else { return nil }
       guard let view = target.contentView,
         let representation = view.bitmapImageRepForCachingDisplay(in: view.bounds)
       else { return nil }

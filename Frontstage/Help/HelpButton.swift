@@ -23,6 +23,11 @@ struct HelpButton: View {
       showsArticle = true
     } label: {
       Label("help.button", systemImage: "questionmark.circle")
+        #if os(iOS)
+          // Trefferfläche mindestens 44 × 44 pt (HIG); am Mac zielt der Zeiger genauer.
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
+        #endif
     }
     .labelStyle(.iconOnly)
     .accessibilityLabel(Text("help.button.label \(title)"))
@@ -32,6 +37,9 @@ struct HelpButton: View {
         pending = (kind, shown ?? topic)
         showsArticle = false
       }
+      #if os(macOS)
+        .frame(minWidth: 420, idealWidth: 560, minHeight: 480, idealHeight: 640)
+      #endif
     }
     .background { Color.clear.feedbackSheet($session) }
   }
