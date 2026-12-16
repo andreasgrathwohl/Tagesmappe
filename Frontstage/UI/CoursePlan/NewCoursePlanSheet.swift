@@ -2,19 +2,22 @@ import FrontstageCore
 import SwiftUI
 
 /// „Neuer Jahresplan“ (FR-15.2): Fach, Jahrgang und Schuljahr wählen. Die Auswahl stammt aus dem
-/// Stundenplan und aus „Einrichten › Schuljahre“; freie Eingabe gibt es nicht.
+/// Stundenplan und aus „Einrichten › Schuljahre“; freie Eingabe gibt es nicht. Fehlt eine Auswahl, sagt das Blatt,
+/// woher sie kommt; scheitert das Anlegen, bleibt es offen und sagt das.
 struct NewCoursePlanSheet: View {
   let options: (subjects: [Subject], grades: [GradeLevel], startYears: [Int])
-  let onCreate: (Subject, GradeLevel, Int) -> Void
+  /// `false`, wenn das Anlegen scheiterte.
+  let onCreate: (Subject, GradeLevel, Int) -> Bool
 
   @Environment(\.dismiss) private var dismiss
   @State private var subject: Subject?
   @State private var grade: GradeLevel?
   @State private var startYear: Int?
+  @State private var createFailed = false
 
   init(
     options: (subjects: [Subject], grades: [GradeLevel], startYears: [Int]),
-    onCreate: @escaping (Subject, GradeLevel, Int) -> Void
+    onCreate: @escaping (Subject, GradeLevel, Int) -> Bool
   ) {
     self.options = options
     self.onCreate = onCreate
@@ -42,6 +45,16 @@ struct NewCoursePlanSheet: View {
             Text(verbatim: CoursePlanFormat.yearTitle(year)).tag(Optional(year))
           }
         }
+        // Leere Auswahl erklärt sich (UI-13): Fächer und Jahrgänge aus dem Stundenplan, Schuljahre aus Einrichten.
+        if options.subjects.isEmpty || options.grades.isEmpty {
+          Text("coursePlan.new.needsTimetable")
+        }
+        if options.startYears.isEmpty {
+          Text("coursePlan.new.needsSchoolYear")
+        }
+        if createFailed {
+          InlineErrorLabel(Text("coursePlan.error.save"))
+        }
       }
       .navigationTitle(Text("coursePlan.new"))
       #if os(iOS)
@@ -54,8 +67,11 @@ struct NewCoursePlanSheet: View {
         ToolbarItem(placement: .confirmationAction) {
           Button("coursePlan.create") {
             if let subject, let grade, let startYear {
-              onCreate(subject, grade, startYear)
-              dismiss()
+              if onCreate(subject, grade, startYear) {
+                dismiss()
+              } else {
+                createFailed = true
+              }
             }
           }
           .disabled(subject == nil || grade == nil || startYear == nil)

@@ -81,7 +81,7 @@ struct AppearanceSettingsView: View {
           }
         }
         if model.saveFailed {
-          Section { Text("setup.appearance.saveFailed").foregroundStyle(.red) }
+          Section { InlineErrorLabel(Text("setup.appearance.saveFailed")) }
         }
       }
     }

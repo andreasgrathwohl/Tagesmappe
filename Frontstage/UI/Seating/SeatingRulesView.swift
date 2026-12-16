@@ -37,10 +37,25 @@ struct SeatingRulesView: View {
       name = model.plan.name
       roomName = model.plan.roomName ?? ""
     }
-    // Gespeichert wird beim Verlassen eines Felds, mit Return und beim Schließen des Bereichs.
+    // Gespeichert wird beim Verlassen eines Felds, mit Return und beim Schließen des Bereichs. Danach zeigt das Feld
+    // den gespeicherten Stand: Ein leerer Name bleibt der alte, ein zu langer wird gekürzt.
     .onChange(of: focusedField) { previous, _ in
-      if previous == .name { model.rename(name) }
-      if previous == .room { model.setRoomName(roomName) }
+      if previous == .name {
+        model.rename(name)
+        name = model.plan.name
+      }
+      if previous == .room {
+        model.setRoomName(roomName)
+        roomName = model.plan.roomName ?? ""
+      }
+    }
+    // Neuer Stand (etwa vom anderen Gerät), solange das Feld nicht bearbeitet wird: übernehmen, damit das Schließen
+    // des Bereichs ihn nicht mit dem alten Feldinhalt überschreibt.
+    .onChange(of: model.plan.name) { _, stored in
+      if focusedField != .name { name = stored }
+    }
+    .onChange(of: model.plan.roomName) { _, stored in
+      if focusedField != .room { roomName = stored ?? "" }
     }
     .onDisappear {
       model.rename(name)
@@ -249,6 +264,10 @@ private struct AddRuleSheet: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; ein `Form` möchte wenig (vgl. `SeatingPlanSheet`).
+    #if os(macOS)
+      .frame(minWidth: 380, idealWidth: 440, minHeight: 260, idealHeight: 320)
+    #endif
     .containsPersonalData()
   }
 

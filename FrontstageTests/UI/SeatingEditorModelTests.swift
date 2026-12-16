@@ -122,6 +122,25 @@ private let smallRoom = SeatingPlan(
     #expect(model.plan.arrangement.seat(of: mia) == seat)
   }
 
+  @Test("UI-24: Der Grund für „unerfüllbar“ verfällt, sobald sich Sitzregeln oder Aufbau ändern")
+  func problemsExpireWhenInputsChange() throws {
+    let (store, students) = try storeWithStudents(5)
+    let model = makeModel(store)
+    model.copyLayout(from: smallRoom)
+    for student in students { model.addRule(.front(student: student.id)) }
+    model.generate()
+    #expect(!model.problems.isEmpty)
+    let last = try #require(model.rules.last)
+    model.setRuleEnabled(last.id, false)
+    #expect(model.problems.isEmpty)
+    // Erneut unerfüllbar machen, dann den Aufbau ändern.
+    model.setRuleEnabled(last.id, true)
+    model.generate()
+    #expect(!model.problems.isEmpty)
+    model.toggleSeat(at: SeatPosition(row: 2, column: 0))
+    #expect(model.problems.isEmpty)
+  }
+
   @Test("FR-22.3: Eine ausgeschaltete Regel zählt nicht")
   func disabledRuleIsIgnored() throws {
     let (store, students) = try storeWithStudents(5)

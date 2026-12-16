@@ -41,8 +41,7 @@ struct DataLocationSettingsView: View {
       }
 
       if let errorKey = model.errorKey {
-        Text(LocalizedStringKey(errorKey))
-          .foregroundStyle(.red)
+        InlineErrorLabel(Text(LocalizedStringKey(errorKey)))
       }
 
       Button("setup.dataLocation.pair") { model.isShowingPairing = true }

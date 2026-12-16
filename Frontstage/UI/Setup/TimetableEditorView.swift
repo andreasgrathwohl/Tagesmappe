@@ -29,6 +29,7 @@ private struct TimetableEditorHost: View {
 struct TimetableEditorView: View {
   let model: TimetableEditorViewModel
   @Environment(AppEnvironment.self) private var environment
+  @Environment(\.themeStyle) private var theme
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   #endif
@@ -65,6 +66,7 @@ struct TimetableEditorView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button("setup.timetable.add", systemImage: "plus") { selectFirstFreeSlot() }
+          .help(Text("setup.timetable.add"))
       }
       ToolbarItem { HelpButton(topic: .timetable) }
     }
@@ -203,11 +205,12 @@ struct TimetableEditorView: View {
     }
   }
 
-  /// Rahmen um das gewählte Feld, in der Akzentfarbe; Auswahlradius 10 (UI-10).
+  /// Rahmen um das gewählte Feld, in der Akzentfarbe des Erscheinungsbilds (UI-9, FR-16; `Color.accentColor` folgte
+  /// am Mac der Systemakzentfarbe); Auswahlradius 10 (UI-10).
   @ViewBuilder private func selectionRing(_ isSelected: Bool) -> some View {
     if isSelected {
       RoundedRectangle(cornerRadius: 10, style: .continuous)
-        .strokeBorder(Color.accentColor, lineWidth: 3)
+        .strokeBorder(theme.accent, lineWidth: 3)
         .allowsHitTesting(false)
     }
   }

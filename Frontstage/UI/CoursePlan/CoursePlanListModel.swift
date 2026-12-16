@@ -52,12 +52,14 @@ import Observation
     return (subjects, grades, years.map(\.startYear).sorted())
   }
 
-  /// Legt den Plan an und wählt ihn; gibt es den Schlüssel schon, wird der vorhandene gewählt.
-  func create(subject: Subject, grade: GradeLevel, startYear: Int) {
+  /// Legt den Plan an und wählt ihn; gibt es den Schlüssel schon, wird der vorhandene gewählt. `false`, wenn das
+  /// Anlegen scheiterte – das Blatt bleibt dann offen und sagt es, statt lautlos zu schließen.
+  @discardableResult func create(subject: Subject, grade: GradeLevel, startYear: Int) -> Bool {
     let key = CoursePlanKey(subject: subject, gradeLevel: grade, startYear: startYear)
-    guard let id = try? store.createCoursePlan(key) else { return }
+    guard let id = try? store.createCoursePlan(key) else { return false }
     reload()
     selection = id
+    return true
   }
 
   private static func title(for startYear: Int) -> String {

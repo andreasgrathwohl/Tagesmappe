@@ -1,0 +1,16 @@
+{
+  "seating.error.alreadyListed": "Namen, die schon in der Klassenliste stehen, wurden nicht noch einmal übernommen.",
+  "seating.students.removeConfirm": "Person löschen?",
+  "seating.students.removeMessage %@": "„%@“ wird auf allen Geräten gelöscht, samt ihren Sitzregeln. Ihr Platz in den Sitzplänen bleibt leer.",
+  "setup.schoolYears.error.remove": "Das Schuljahr konnte nicht entfernt werden. Versuche es noch einmal.",
+  "setup.schoolYears.removeConfirm": "Schuljahr entfernen?",
+  "setup.schoolYears.removeMessage %@": "Das Schuljahr %@ und seine Jahrgänge von Hand werden entfernt. Die Jahrespläne bleiben, ihre Wochen sind dann aber keinem Schuljahr mehr zugeordnet.",
+  "purchase.restore.succeeded": "Kauf wiederhergestellt. Klassenbildschirm und Tafel sind freigeschaltet.",
+  "purchase.restore.nothingFound": "Unter dieser Apple-ID wurde kein Kauf gefunden. Melde dich mit der Apple-ID an, mit der du gekauft hast, und versuche es noch einmal.",
+  "pairing.working": "Wird gekoppelt …",
+  "coursePlan.assessment.removeConfirm": "Leistungsnachweis entfernen?",
+  "coursePlan.assessment.removeMessage": "Er wird auf allen Geräten entfernt.",
+  "coursePlan.assessment.removeMessageWithKey": "Er wird samt Notenschlüssel auf allen Geräten entfernt.",
+  "coursePlan.new.needsTimetable": "Fächer und Jahrgänge kommen aus dem Stundenplan. Trag dort zuerst deine Stunden ein.",
+  "coursePlan.new.needsSchoolYear": "Schuljahre kommen aus „Einrichten › Schuljahre“. Leg dort zuerst ein Schuljahr an."
+}

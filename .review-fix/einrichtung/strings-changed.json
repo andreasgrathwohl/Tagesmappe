@@ -1,0 +1,20 @@
+{
+  "seating.confirm.title %@": "„%@“ auf dem Zweitbildschirm zeigen?",
+  "seating.confirm.titlePlain": "Sitzplan auf dem Zweitbildschirm zeigen?",
+  "seating.sheet.showOnBoard": "Auf dem Zweitbildschirm zeigen",
+  "seating.sheet.hideOnBoard": "Auf dem Zweitbildschirm ausblenden",
+  "purchase.restore.failed": "Wiederherstellen ist fehlgeschlagen. Prüfe die Internetverbindung und versuche es noch einmal.",
+  "setup.timetable.grid.footer": "Wähle ein Feld, um eine Stunde anzulegen oder zu ändern.",
+  "setup.timetable.selectCell": "Wähle ein Feld, um eine Stunde einzutragen oder zu ändern.",
+  "setup.timetable.error.emptyClass": "Trag eine Klasse ein.",
+  "setup.timetable.error.emptySubject": "Trag ein Fach ein.",
+  "timetableSource.error.tooSoon": "Zu kurz nach der letzten Abfrage. Versuche es später noch einmal.",
+  "timetableSource.error.busy": "Es läuft gerade eine Abfrage. Versuche es danach noch einmal.",
+  "pairing.rejected.libraryMissing": "Am anderen Gerät ist der Abgleich noch nicht fertig. Versuche es gleich noch einmal.",
+  "pairing.noCamera": "Keine Kamera verfügbar. Scanne den Code am anderen Gerät oder wähle den Datenort von Hand.",
+  "setup.dataLocation.error.newerApp": "Der Datenordner stammt aus einer neueren App-Version. Aktualisiere die App.",
+  "seating.students.empty": "Noch keine Namen. Wähle „Namen hinzufügen“.",
+  "seating.editor.swapHint": "Wähle einen zweiten Platz, um zu tauschen. Wählst du denselben Platz noch einmal, hebt das die Auswahl auf.",
+  "seating.editor.unseatedHint": "Wähle einen Namen und dann einen Platz.",
+  "seating.sheet.emptyHint": "Lege ihn unter Einrichten › Klassen an und wähle dort „Als aktuellen Sitzplan nutzen“."
+}

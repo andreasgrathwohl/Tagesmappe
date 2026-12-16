@@ -97,6 +97,7 @@ import Testing
     let model = makeModel()
     model.remove(startYear: 2025)
     #expect(model.years.isEmpty)
+    #expect(model.listErrorKey == nil)
   }
 
   @Test("Ersten Schultag ins nächste Kalenderjahr verschieben: keine Überschneidung mit sich selbst")

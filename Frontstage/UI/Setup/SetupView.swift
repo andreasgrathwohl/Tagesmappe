@@ -14,7 +14,8 @@ struct SetupView: View {
   let dataLocation: DataLocationController
   let account: MicrosoftAccount
   let services: ScopedServicesHolder
-  @State private var restoreFailed = false
+  /// Ergebnis von „Käufe wiederherstellen“; `nil`, solange nichts versucht wurde.
+  @State private var restoreOutcome: RestoreOutcome?
   @State private var feedbackSession: FeedbackSession?
   @Environment(\.feedbackContext) private var feedbackContext
 
@@ -62,16 +63,25 @@ struct SetupView: View {
           Button("purchase.restore") {
             Task {
               do {
-                try await ClassroomServices.shared.unlock.restore()
-                restoreFailed = false
+                let unlock = ClassroomServices.shared.unlock
+                try await unlock.restore()
+                // Rückmeldung in jedem Fall (HIG): freigeschaltet oder kein Kauf unter dieser Apple-ID.
+                restoreOutcome = unlock.isUnlocked ? .restored : .nothingFound
               } catch {
-                restoreFailed = true
+                restoreOutcome = .failed
               }
             }
           }
-          if restoreFailed {
-            Text("purchase.restore.failed")
-              .foregroundStyle(.red)
+          switch restoreOutcome {
+          case .restored:
+            Label("purchase.restore.succeeded", systemImage: "checkmark.circle")
+          case .nothingFound:
+            Label("purchase.restore.nothingFound", systemImage: "info.circle")
+          case .failed:
+            // Wort in Textfarbe, Signalfarbe nur im Symbol (UI-11).
+            InlineErrorLabel(Text("purchase.restore.failed"))
+          case nil:
+            EmptyView()
           }
         } header: {
           HStack {
@@ -109,4 +119,9 @@ struct SetupView: View {
   private func scoped<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
     ScopedAppContent(controller: dataLocation, services: services, content: content)
   }
+}
+
+/// Ergebnis von „Käufe wiederherstellen“ unter „Einrichten › Kauf“.
+private enum RestoreOutcome {
+  case restored, nothingFound, failed
 }

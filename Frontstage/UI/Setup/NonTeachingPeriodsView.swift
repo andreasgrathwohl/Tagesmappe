@@ -57,9 +57,11 @@ struct NonTeachingPeriodsView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button("setup.nonTeaching.add", systemImage: "plus") { isAdding = true }
+          .help(Text("setup.nonTeaching.add"))
       }
       ToolbarItem(placement: .secondaryAction) {
         Button("holidays.open", systemImage: "square.and.arrow.down") { isImporting = true }
+          .help(Text("holidays.open"))
       }
       ToolbarItem { HelpButton(topic: .nonTeachingDays) }
     }
@@ -160,9 +162,9 @@ private struct AddPeriodSheet: View {
         if let error {
           switch error {
           case .fromAfterTo:
-            Text("setup.nonTeaching.error.fromAfterTo").foregroundStyle(.red)
+            InlineErrorLabel(Text("setup.nonTeaching.error.fromAfterTo"))
           case .saveFailed:
-            Text("setup.nonTeaching.error.saveFailed").foregroundStyle(.red)
+            InlineErrorLabel(Text("setup.nonTeaching.error.saveFailed"))
           }
         }
       }
@@ -176,6 +178,10 @@ private struct AddPeriodSheet: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; ein `Form` möchte wenig (vgl. `GradingKeySheet`).
+    #if os(macOS)
+      .frame(minWidth: 380, idealWidth: 440, minHeight: 260, idealHeight: 320)
+    #endif
   }
 
   private func save() {
