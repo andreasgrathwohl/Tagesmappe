@@ -66,11 +66,38 @@ import Testing
         == ["Max Mustermann", "Lena Kurz", "Tom", "Anna Maria Beck"])
   }
 
-  @Test("Doppelte und leere Namen entfallen; fehlt der Vorname, zählt der Nachname")
+  @Test("Doppelte Zeilen und leere Namen entfallen; fehlt der Vorname, zählt der Nachname")
   func duplicatesAndGaps() {
-    let table = NameTable(rows: [["Max", "Mustermann"], ["Max", "Müller"], ["", "Kurz"], ["", ""]])
+    let table = NameTable(
+      rows: [["Max", "Mustermann"], ["Max ", " Mustermann"], ["", "Kurz"], ["", "Kurz"], ["", ""]])
     let columns = NameColumns(firstName: 0, lastName: 1, hasHeader: false)
     #expect(NameImport.displayNames(from: table, columns: columns, format: .firstNameInitial) == ["Max M.", "Kurz"])
+  }
+
+  @Test("Zwei Personen mit gleichem gekürzten Anzeigenamen bleiben beide erhalten")
+  func samePersonsInitialStaysTwice() {
+    let table = NameTable(rows: [["Max", "Mustermann"], ["Max", "Muster"]])
+    let columns = NameColumns(firstName: 0, lastName: 1, hasHeader: false)
+    #expect(NameImport.displayNames(from: table, columns: columns, format: .firstNameInitial) == ["Max M.", "Max M."])
+    #expect(NameImport.displayNames(from: table, columns: columns, format: .firstNameOnly) == ["Max", "Max"])
+  }
+
+  @Test("Textliste „Nachname, Vorname“ bleibt eine Spalte und wird nicht vertauscht")
+  func lastNameCommaFirstNameList() throws {
+    let table = try NameImport.table(from: Data("Mustermann, Max\nBeispiel, Lena\nTom\n".utf8))
+    #expect(table.columnCount == 1)
+    let columns = NameImport.suggestedColumns(for: table)
+    #expect(
+      NameImport.displayNames(from: table, columns: columns, format: .firstNameInitial)
+        == ["Max M.", "Lena B.", "Tom"])
+  }
+
+  @Test("Komma mit Leerzeichen und Überschrift bleibt eine CSV mit zwei Spalten")
+  func commaSpaceWithHeaderStaysCSV() throws {
+    let table = try NameImport.table(from: Data("Nachname, Vorname\nMustermann, Max\n".utf8))
+    let columns = NameImport.suggestedColumns(for: table)
+    #expect(columns == NameColumns(firstName: 1, lastName: 0, hasHeader: true))
+    #expect(NameImport.displayNames(from: table, columns: columns, format: .firstNameInitial) == ["Max M."])
   }
 
   @Test("Zu große Datei und Binärdaten ohne ZIP werden abgewiesen")
