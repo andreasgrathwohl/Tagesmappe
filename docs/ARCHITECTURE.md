@@ -34,7 +34,7 @@ flowchart TB
         Abl["Baustein Ablage<br/>auflösen · öffnen · bereithalten<br/>Area ablage"]
         OD["Baustein OneDrive-Zusatz<br/>nur nach Anmeldung"]
         DOD["Baustein OneDrive-Abgleich<br/>nur bei Datenort OneDrive"]
-        Quel["Stundenplan-Quellen<br/>von Hand · (Schulmanager Online, abgeschaltet) · (WebUntis)<br/>Area stundenplan-quellen"]
+        Quel["Stundenplan-Quellen<br/>von Hand · (Schulmanager Online, abgeschaltet) · (WebUntis)<br/>Ferienkalender · Area stundenplan-quellen"]
     end
 
     iCloud[("Private iCloud-Datenbank<br/>der Lehrkraft")]
@@ -42,6 +42,7 @@ flowchart TB
     Office["PowerPoint, Word, …"]
     Graph["Microsoft Graph"]
     SM["Schulmanager Online<br/>(inoffiziell, abgeschaltet)"]
+    OH["OpenHolidays API<br/>(Schulferien, nur auf Tipp)"]
     Mail["Mail-Programm des Systems<br/>(Rückfall für Rückmeldungen)"]
     subgraph Betreiber["Beim Betreiber (Container hinter Reverse-Proxy mit TLS) — Area dienst"]
         Dienst["Frontstage-Dienst<br/>Annahme /api/v1/feedback · Verwaltungsseite /admin ·<br/>Startseite, Impressum, Datenschutz /"]
@@ -65,6 +66,7 @@ flowchart TB
     OD --> Graph
     OD -- "Office-Adresse, AutoSpeichern" --> Office
     Quel -- "ADR-0004" --> SM
+    Quel -- "ADR-0023" --> OH
     UI -- "Rückmeldung, ADR-0015 (nur ausdrücklich gesendet)" --> Dienst
     UI -- "Rückfall, ADR-0014" --> Mail
     Dienst --> DVol
@@ -73,7 +75,8 @@ flowchart TB
 
 Drei Dinge, die das Bild festhält: Keine Oberfläche spricht ein Fremdsystem direkt an – dazwischen
 liegt immer ein Baustein. Nutzerdaten liegen auf keinem Server des Produkts (NFR-2); nach außen gehen nur
-Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) und Schulmanager (wenn gewählt) – dazu eine Rückmeldung, die
+Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) und, nur beim Übernehmen der Ferien, die OpenHolidays API
+(ADR-0023); die Anbindung an Schulmanager ist abgeschaltet (ADR-0016) – dazu eine Rückmeldung, die
 die Lehrkraft ausdrücklich an den Rückmeldedienst des Betreibers sendet (ADR-0015), ersatzweise über ihr
 Mail-Programm (ADR-0014). Ordnerfreigaben und
 Zugangsdaten verlassen das Gerät nie.
@@ -165,12 +168,14 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   Groß-/Kleinschreibung gefaltet). Ein Test im Kern prüft, dass jedes Thema alle vier Texte hat und dass die
   Artikel nur die neutralen Beispielklassen nennen.
 - Hilfeknöpfe öffnen den Artikel als Blatt an der Stelle, an der sie stehen – auch innerhalb anderer Blätter.
-  Das Hilfecenter steht in Einrichten; das Menü „Hilfe“ (Mac, iPad mit Tastatur) öffnet es als Blatt über
-  der Hauptansicht.
+  Das Hilfecenter steht in Einrichten; das Menü „Hilfe“ öffnet es am iPad mit Tastatur als Blatt über der
+  Hauptansicht, am Mac als eigenes Fenster (UI-26.4).
 - Gemäß ADR-0015 lädt die App eine Rückmeldung zum Rückmeldedienst hoch (Area dienst), wenn die Build-Einstellung
   `FEEDBACK_URL` eine Adresse trägt (Info.plist `FrontstageFeedbackURL`, Schlüssel `FEEDBACK_APP_KEY` →
   `FrontstageFeedbackAppKey`, beide in CI aus Secrets): ein Multipart-Upload mit `URLSession`, Fortschritt, bis zu drei
-  Versuchen bei Netz- und 5xx-Fehlern; vor dem ersten Senden eine einmalige Zustimmung (gemerkt in `UserDefaults`,
+  Versuchen bei Netz- und 5xx-Fehlern (507 wird nicht wiederholt; `Retry-After` gilt, bei mehr als 10 Sekunden gibt die
+  App sofort auf). Wird der Entwurf nach einem Versuch geändert, bekommt er eine neue `clientDraftId` (lokale Datei
+  `attempt.json` neben dem Entwurf); vor dem ersten Senden eine einmalige Zustimmung (gemerkt in `UserDefaults`,
   nicht abgeglichen) mit Link zur Datenschutzseite. Antwortet der Dienst nicht oder fehlt die Adresse, gilt der Weg
   unten.
 - Gemäß ADR-0014 geht eine Rückmeldung als E-Mail über das Mail-Programm des Systems hinaus (iPad
@@ -185,11 +190,28 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   `PKToolPicker` wie auf der Tafel, am Mac – wo es `PKCanvasView` nicht gibt – mit einer eigenen Zeichenfläche,
   die Ziehbewegungen zu `PKStroke` macht. Schwärzen sind deckende Rechtecke über der Zeichnung, nicht
   Marker-Striche (Marker sind durchscheinend). Beim Senden werden Bild, Zeichnung und Schwärzung zu einem JPEG
-  zusammengesetzt.
+  zusammengesetzt; die Vorschau zeigt dasselbe, und gelingt das Zusammensetzen nicht, sind Senden und Teilen gesperrt.
+  Das Hilfefenster zählt nicht als Hauptfenster und wird nie aufgenommen; der Kontext der Rückmeldung sperrt wie die
+  Hauptansicht das Fensterfoto, solange Namen sichtbar sein können (FR-22.7).
+- Am Mac holen die Menüs „Arbeitszeit“ und „Rückmeldung senden“ sowie die Uhr in der Menüleiste ein Hauptfenster
+  hervor, wenn keines zu sehen ist. Die Blätter für Hilfe, Rückmeldung und Zustimmung haben dort eine Mindestgröße.
 - Der Entwurf einer Rückmeldung liegt nur auf dem Gerät im Ordner „Application Support“ der App, ohne Sicherung
   und ohne Abgleich; er ist kein Datensatz des Datenorts.
 - Kurz-Tipps (FR-17.5) laufen über TipKit (`Tips.configure` beim Start; im Testlauf nicht). Zurücksetzen geht nur
   vor `Tips.configure` und wirkt deshalb ab dem nächsten Start.
+
+### Oberflächen am Mac und iPad
+
+- **Übersicht** (`Overview`, `UI/MacOverview/`, FR-4.1): am Mac der Start von „Heute“; Zeitstrahl des Tages,
+  laufende oder nächste Stunde, Kacheln. Sie rechnet aus denselben Stunden wie die Tagesansicht.
+- **Stundenbühne** (`LessonStage`, FR-4.2, FR-4.4): eine Unterrichtsstunde groß, am Mac mit der Glasspalte für den
+  Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste.
+- **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das
+  **Materialregal** (`MaterialShelf`) mit OneDrive und den freigegebenen Ordnern samt Unterordnern. Material wird auf
+  eine Karte gezogen (eigener Datentyp `com.frontstage.material-reference`, nur im macOS-Ziel deklariert) oder über das
+  Kontextmenü zugeordnet.
+- **Regieansicht** (`ControlRoom`, FR-11.8): am iPad bei verbundenem Zweitbildschirm mit eigenem Bild; ersetzt
+  Zeitstrahl, Bühne und Leiste. Anzeige und Tafel laufen dort eingebettet an der Stelle des Live-Bilds (Q-69).
 
 ## Area: daten
 
@@ -279,6 +301,11 @@ Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei
   dann Tauschsuche, die die Wünsche verbessert, ohne eine Sitzregel zu brechen (höchstens 200 Tausche). Scheitert die
   Suche vollständig, wird jede harte Regel einmal weggelassen (je 20 000 Schritte); Regeln, deren Weglassen eine
   Lösung ergibt, sind die verantwortlichen. Suchgrenze 200 000 Schritte.
+- **Wunsch „möglichst vorne“:** gemessen wird der Abstand zur hintersten vorderen Reihe; in allen vorderen Reihen
+  kostet ein Platz nichts.
+- **Namensimport** (FR-22.9): Doppelte erkennt er an Vor- und Nachname, nicht am Anzeigenamen. Eine Textliste, deren
+  erste Zeile „Nachname, Vorname“ ist und deren Zeilen höchstens ein solches Komma haben, liest er als eine Spalte und
+  zerlegt sie.
 - **Determinismus:** Gleicher Auftrag und gleicher Startwert ergeben auf jedem Gerät denselben Sitzplan. Zufall kommt
   aus einem eigenen SplitMix64 mit dem Startwert des Sitzplans (`seedText` als Text, weil JSON-Zahlen über 2^53 nicht
   sicher sind); jede Eingabe wird vorher sortiert (Personen nach Kennung, Plätze nach Reihe und Spalte), weil die
@@ -349,8 +376,12 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
   nichts (RISK-13).
 - **Zeit über Mitternacht** wird nach dem Kalender des Geräts auf die Tage aufgeteilt; die laufende Erfassung zählt
   bis jetzt.
+- **Startprüfung:** Kurzbefehl, Siri, Widget, Adresse und Menü gehen durch `WorkTimeModel.startCheck`.
+- **Liste und Soll-Linie** rechnen wie die Auswertung: Tagessummen über Mitternacht aufgeteilt (die Zeile bleibt am
+  Starttag), Monat und Schuljahr mit einem Soll je Woche, angebrochene Wochen anteilig.
 - **Soll und Jahreskonto** (`WorkTimeBalance`): Bilanzjahr = erster Schultag des Schuljahrs (FR-15.1) bis zum Tag vor
-  demselben Datum ein Jahr später; Jahressoll = Wochensoll / 5 × (Werktage Mo–Fr im Bilanzjahr − freie Arbeitstage);
+  demselben Datum ein Jahr später, höchstens bis zum Tag vor dem ersten Schultag des folgenden eingerichteten
+  Schuljahrs (FR-20.4); Jahressoll = Wochensoll / 5 × (Werktage Mo–Fr im Bilanzjahr − freie Arbeitstage);
   anteiliges Soll eines Zeitraums = Jahressoll × Werktage im Zeitraum / Werktage im Bilanzjahr (außerhalb eines
   Schuljahrs: Wochensoll / 5 je Werktag); Jahreskonto = Ist minus anteiliges Soll bis heute; Ferienausgleich =
   Jahressoll / Zahl der Unterrichtswochen (`TeachingWeekCalculator`, ADR-0013).
@@ -359,7 +390,8 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
   Wochenende, je Klasse, Vor- und Nachbereitung je Unterrichtsstunde, Auffälligkeiten. Die Oberfläche zeichnet mit
   Swift Charts.
 - **CSV** (`WorkTimeCSV`): Semikolon, Dezimalkomma, UTF-8 mit BOM, Zeilenende CRLF; Felder mit Semikolon,
-  Anführungszeichen oder Zeilenumbruch in Anführungszeichen.
+  Anführungszeichen oder Zeilenumbruch in Anführungszeichen. Ein Eintrag über Mitternacht steht mit einer Zeile je Tag,
+  auf den Zeitraum beschnitten; laufende Erfassungen fehlen.
 - **Abgleich:** zwei neue Modelle in beiden Datenorten (gemäß ADR-0012): `SyncModel.workTimeEntry`
   („WorkTimeEntry“) und `.workTimeSettings` („WorkTimeSettings“), angehängt nach `theme`; `RecordPayload`, `RecordCodec`.
   Ein Gerät mit älterer App-Version lässt die Ordner unberührt.
@@ -372,7 +404,8 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
   `frontstage://worktime/start/<Tätigkeit>` bzw. `/stop`, die die App ausführt; Kurzbefehle und Siri laufen dort ohnehin
   in der App. Nach jeder Änderung (auch nach einer Fernänderung im Hintergrund) schreibt
   `WorkTimeSurfaces` den Schnappschuss neu, lädt die Widgets neu und startet, aktualisiert oder beendet die
-  Live-Aktivität. Speicherdatei und Abgleich bleiben unberührt.
+  Live-Aktivität. Speicherdatei und Abgleich bleiben unberührt. An einem neuen Tag wird der
+  Schnappschuss auch bei gleichem Inhalt neu geschrieben.
 - **Mac:** Menü „Arbeitszeit“ (`CommandMenu`, auch Tastaturkürzel am iPad) und `MenuBarExtra` im App-Prozess.
 - **Löschen** wirkt sofort; Rückgängig stellt den Eintrag mit derselben Kennung wieder her (`restoreWorkTimeEntry`).
 
@@ -393,18 +426,29 @@ OneDrive-Abgleich:
   sichtbar als `Apps/Frontstage`). Darin `library.json` (zufällige Bibliothekskennung, Formatversion) und
   je Modell ein Unterordner mit `<Kennung>.json` je Datensatz – Kennung, Änderungszeitpunkt, Gerät,
   Löschmarke, Inhalt. Zeichnungen und Bilder als `<Kennung>.<Feld>.<Prüfsumme>.bin` daneben
-  (inhaltsadressiert: nie überschrieben, also nie im Konflikt; verwaiste erst nach 7 Tagen entfernt).
+  (inhaltsadressiert: nie überschrieben, also nie im Konflikt; verwaiste erst nach 7 Tagen entfernt, und nur, wenn alle
+  Datensatzdateien der Kennung – Original und Kopien – im selben Durchgang gelesen wurden; eine abgelaufene Löschmarke
+  wird ebenfalls erst dann entfernt).
 - Der Baustein spricht nur Graph (`graph.microsoft.com`) über die Anmeldung aus dem Bereich ablage
   (MSAL); Berechtigung `Files.ReadWrite`, erst bei der Wahl von OneDrive angefordert. Er schreibt nur in
   den App-Ordner, nie in Material.
 - Ein Durchgang: Änderungen per Delta-Abfrage auf den App-Ordner holen (bei `410 Gone` neu aufzählen;
   ohne Delta bei Schulkonten: Modellordner auflisten, Q-33), geänderte Dateien laden, je Datensatz gilt
-  der zuletzt geschriebene Stand (eine noch nicht geschriebene lokale Änderung mit ihrem
-  Änderungszeitpunkt), dann dasselbe Zusammenführen wie nach einem iCloud-Abgleich (Nebenläufigkeit
+  der zuletzt geschriebene Stand (eine noch nicht geschriebene lokale Änderung mit dem
+  Zeitpunkt ihrer letzten Änderung; bei gleicher Kennung gilt der erste Treffer, sie werden nicht als Doppelte geführt),
+  dann dasselbe Zusammenführen wie nach einem iCloud-Abgleich (Nebenläufigkeit
   unten), dann lokale Änderungen schreiben (`PUT …:/content` mit `If-Match` auf das bekannte eTag).
 - Auslöser: Start, Wechsel in den Vordergrund, Rückkehr des Netzes, 1 s nach jedem lokalen Speichern
   (nur Schreiben) und alle 60 s im Vordergrund.
-- Was geändert ist, merkt sich ein lokales Buch je Gerät (Prüfsumme und Stand je Datensatz, eTag je
+- Fehler brechen nicht den ganzen Durchgang ab: Scheitert das Zusammenführen, wird das protokolliert, der Durchgang
+  läuft mit Vollscan weiter und endet mit dem Status `failed`; der Zeitpunkt des letzten Abgleichs wird wie beim
+  iCloud-Abgleich trotzdem gesetzt. Beim Schreiben gilt ein Fehler je Datensatz (er bleibt ausstehend); abgebrochen wird
+  nur bei fehlendem Netz, nötiger Anmeldung, Drosselung oder nötigem Neuabgleich. Nach Stopp und Start prüft der erste
+  Durchgang alle Datensätze.
+- Der Client folgt Weiterleitungen ohne Anmeldekopf. Nach einem 401 holt er einmal ein neues Token erzwungen
+  (`accessToken(forceRefresh:)`); erst ein zweites 401 heißt „Anmeldung nötig“.
+- Was geändert ist, merkt sich ein lokales Buch je Gerät (Prüfsumme und Stand je Datensatz, Zeit und Prüfsumme der
+  zuletzt erkannten lokalen Änderung in `LedgerEntry.lastLocalChangeAt`/`lastLocalChangeHash`, eTag je
   Datei, Delta-Link) – nicht abgeglichen, nicht gesichert. Die Records bekommen dafür keine neuen Felder.
 - Löschen schreibt eine Löschmarke (`deleted: true`); Löschmarken älter als 90 Tage entfernt die App.
   Lokal gelöscht wird nur durch eine gelesene Löschmarke, nie weil eine Datei fehlt.
@@ -413,7 +457,11 @@ OneDrive-Abgleich:
 - Wechsel des Datenorts: in der laufenden App; alle Datensätze werden mit Kennung und Anlagezeit in die
   Speicherdatei des neuen Orts übertragen, der Container wird neu gebaut. Liegen im Datenordner schon
   Daten (zweites Gerät), gilt für gemeinsame Datensätze der Stand im Datenordner; nur lokal Vorhandenes
-  wird geschrieben. Der alte Ort bleibt unberührt stehen.
+  wird geschrieben. Der alte Ort bleibt unberührt stehen. Der Wechsel auf iCloud gelingt auch nach einem gescheiterten
+  letzten Abgleich oder mit ausstehenden Änderungen; das hält `lastSwitchLeftPendingChanges` fest (die Oberfläche zeigt
+  es noch nicht, Q-79). Scheitert das Zusammenführen nach der Übernahme, gilt der Wechsel trotzdem; scheitert die
+  Übernahme, kann der iCloud-Speicher teilweise beschrieben sein. Ohne iCloud-Container (`FrontstageCloudKitContainer`)
+  scheitert der Wechsel mit `DataLocationError.moveFailed`.
 - Die App schreibt nur in den Datenordner, nie in Material (FR-3.4); Stiftnotizen neben dem Dokument
   (ADR-0011) laufen über den Zugriff auf das Material, nicht über den Datenort. Einzige Ausnahme: „In die Präsentation
   übernehmen“ (FR-6.6, ADR-0019) fügt auf ausdrücklichen Tipp Freihand in eine Präsentation ein, über Graph.
@@ -430,6 +478,12 @@ Koppeln (FR-14.1), ohne Server:
   öffnet die App den App-Ordner direkt über Graph (keine Ordnerauswahl) und prüft Laufwerk, Ordner und
   `library.json`; passt etwas nicht (anderes Konto, andere Bibliothek), ändert sie nichts und sagt das.
 - Der Code überträgt keinen Zugriff – nur Kennungen, die ohne Anmeldung am selben Konto nichts öffnen.
+
+### Protokolle
+
+Gemäß ADR-0021 stehen Namen und Inhalte nie in Protokollen. `LogSafeError.describe(_:)` gibt von einem Fehler nur den
+Fallnamen eigener Fehlertypen bzw. Domäne und Code aus, nie `userInfo` oder `localizedDescription`. Abgleich und
+Datenort nutzen ihn; weitere Stellen protokollieren Fehler noch vollständig (Q-94).
 
 ### Nebenläufigkeit
 
@@ -506,7 +560,7 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
   im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb so lange keine fremden Änderungen an diesen
   Datensätzen und überschreibt sie bei der nächsten eigenen Änderung. Gekappt wird außerdem auf `now`, das nie vor
-  `dirtySince` liegt; eine Datei mit Zukunftsdatum schlägt deshalb eine ausstehende lokale Änderung. Zeigt der Pilot
+  `dirtySince` und `lastLocalChangeAt` liegt; eine Datei mit Zukunftsdatum schlägt deshalb eine ausstehende lokale Änderung. Zeigt der Pilot
   falsch gehende Uhren, ist das ein Grund, Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufzugreifen.
 
 ## Area: ablage
@@ -525,6 +579,10 @@ Gemäß ADR-0003.
   danach lösen alle Verweise auch dort auf.
 - Löst ein Verweis nicht auf (Datei umbenannt, verschoben, Freigabe fehlt), zeigt die Zuordnung das an
   und bietet Neuverknüpfen an; sie verschwindet nicht.
+- Am Mac teilen sich alle Fenster eine `FolderGrantStore`-Instanz je Prozess, auch über einen Wechsel des Datenorts.
+- Das Materialregal liest eine Ebene einer Ordnerfreigabe selbst (`MaterialShelfListing`, Bookmark mit
+  `.withSecurityScope`, Zugriff nur während des Auflistens), weil `StorageService.files(in:)` nur die oberste Ebene
+  liefert; erneuert werden Bookmarks weiter im `FolderGrantStore`.
 
 ### Öffnen
 
@@ -593,7 +651,8 @@ Online“, später „WebUntis“ (FR-2.1).
 Gemäß ADR-0016 ist „Schulmanager Online“ abgeschaltet: `TimetableSourceKind.isAvailable` ist dafür `false`. Der
 Baustein wird weiter übersetzt und getestet, aber nicht angeboten und nicht abgefragt; Einrichten zeigt die
 Stundenplan-Quelle nicht, solange nur „von Hand“ angeboten wird, und das Hilfethema fehlt. Ein Datenort, der noch
-Schulmanager als Quelle trägt, wird beim Start auf „von Hand“ umgestellt; Zugangsdaten werden aus dem Schlüsselbund
+Schulmanager als Quelle trägt, wird beim Start auf „von Hand“ umgestellt, ebenso bei der nächsten Abfrage, wenn die
+Quelle erst später durch den Abgleich ankommt; Zugangsdaten werden aus dem Schlüsselbund
 gelöscht. Die Abschnitte unten beschreiben den Baustein für den Fall, dass er wieder eingeschaltet wird.
 
 ### Import-Abgleich
@@ -640,6 +699,7 @@ gelöscht. Die Abschnitte unten beschreiben den Baustein für den Fall, dass er 
   Übernehmen desselben Schuljahrs ersetzt (alle übernommenen, die das Fenster überschneiden und nicht wieder kommen);
   von Hand eingetragene bleiben unberührt, auch wenn ein Kandidat dieselben Tage hat (er wird dann nicht angelegt).
   Übernommene Zeiträume werden nicht am Fenster beschnitten: Sommerferien über den 1. August bleiben ein Zeitraum.
+- Bei „Erneut versuchen“ zählt nur der neueste Abruf.
 - Bundesland, Schulart und der Schalter für Feiertage liegen gerätelokal in `UserDefaults` (`holidays.stateRaw`,
   `holidays.groupCode`, `holidays.includePublicHolidays`), nicht am Datenort.
 - **Fremdsystem OpenHolidays API.** Grenze: allein das Blatt „Ferien übernehmen“; fällt der Dienst aus, bleiben alle
@@ -666,20 +726,22 @@ ihn vollständig.
 - Ein Prozess (Uvicorn), ein Image (Python 3.12 slim, Nutzer ohne Root-Rechte), ein Volume `/data` mit
   `frontstage.sqlite3` (WAL) und `attachments/<rückmeldung>/<n>.<png|jpg>`.
 - Einstellungen nur aus Umgebungsvariablen: `APP_KEY`, `ADMIN_PASSWORD_HASH` (Argon2), `SESSION_SECRET`,
-  `RETENTION_DAYS` (365), `DATA_DIR` (`/data`), `PUBLIC_BASE_URL`. Fehlt eine Pflichtangabe, startet der Dienst nicht.
+  `RETENTION_DAYS` (365), `DATA_DIR` (`/data`). Fehlt eine Pflichtangabe, startet der Dienst nicht.
 
 ### Annahme
 
 - `POST /api/v1/feedback`, Multipart: Teil `feedback` (JSON: `clientDraftId` (UUID des Entwurfs), `kind` `idea|issue`, `text` 1–10 000 Zeichen, `topic`
   optional aus der Liste der Hilfethemen, `deviceInfo` optional, `appVersion`), Teile `attachment` 0–5 (PNG oder JPEG,
-  am Inhalt erkannt, je ≤ 8 MB, zusammen ≤ 25 MB). Header `X-Frontstage-App-Key` muss `APP_KEY` gleichen (Vergleich in
+  am Inhalt erkannt, je ≤ 8 MB, zusammen ≤ 25 MB, je ≤ 16 Mio. Bildpunkte; höchstens zwei Anfragen kodieren
+  gleichzeitig Bilder). Header `X-Frontstage-App-Key` muss `APP_KEY` gleichen (Vergleich in
   konstanter Zeit). Antwort 201 mit `id` (UUID) und `reference` (acht Zeichen, für Löschanfragen); kommt dieselbe
   `clientDraftId` erneut (Wiederholung nach verlorener Antwort), 200 mit derselben Antwort, ohne Doppel. Vertrag wörtlich wie
   Teilplan 11 (Entscheidung 16) und Teilplan 12 (Global Constraints).
 - Fehler: 401 ohne/mit falschem Schlüssel, 411 ohne `Content-Length` (sonst wäre die Größengrenze per chunked
   Übertragung umgehbar; die App sendet die Länge immer), 413 bei zu großen oder zu vielen Teilen, 415 bei anderen Bildformaten, 422
-  bei ungültigem JSON, 429 bei Überschreitung der Begrenzung (10 je Minute, 30 je Stunde je Absenderadresse, gelesen aus
-  `X-Forwarded-For` des vertrauten Proxys). Bilder werden vor dem Speichern dekodiert und ohne Metadaten neu
+  bei ungültigem JSON, 429 bei Überschreitung der Begrenzung (10 je Minute, 30 je Stunde je Absender – IPv4-Adresse oder IPv6-/64-Präfix,
+  gelesen aus `X-Forwarded-For` des vertrauten Proxys –, und 200 gespeicherte Rückmeldungen je Stunde über alle
+  Absender; eine Ablehnung an der gemeinsamen Grenze verbraucht kein Kontingent). Bilder werden vor dem Speichern dekodiert und ohne Metadaten neu
   geschrieben (EXIF entfernt).
 - Die Begrenzung lebt im Speicher des Prozesses (ADR-0015, Kosten).
 
@@ -687,12 +749,17 @@ ihn vollständig.
 
 - `/admin`: serverseitig gerendert (Jinja2), Teilaktualisierungen mit htmx, keine Fremd-Skripte. Anmeldung mit
   Passwort gegen `ADMIN_PASSWORD_HASH`; Sitzung als signiertes Cookie (`Secure`, `HttpOnly`, `SameSite=Lax`,
-  acht Stunden); jede ändernde Anfrage trägt ein CSRF-Token; fünf Fehlversuche je Adresse sperren zehn Minuten.
-- Liste mit Filtern (Art, Bearbeitungsstand, Zeitraum), Seiten zu 50; Detail mit Text, Hilfethema, Geräteangaben,
+  acht Stunden, auch serverseitig geprüft); Abmelden, ein neues Passwort und jeder Neustart beenden alle Sitzungen.
+  Jede ändernde Anfrage trägt ein CSRF-Token; fünf Fehlversuche je Absender sperren zehn Minuten. Verwaltungsanfragen
+  höchstens 128 KiB mit `Content-Length`, ohne Multipart (413 bzw. 415).
+- Liste mit Filtern (Art, Bearbeitungsstand, Zeitraum als Kalendertage in Berlin; Daten außerhalb 2000–2999 werden
+  ignoriert, Seitenzahl höchstens 1 000 000), Seiten zu 50; fehlende Bilder nennt die Detailansicht („n von m Bildern
+  fehlen“); Detail mit Text, Hilfethema, Geräteangaben,
   Bildern; Bearbeitungsstand (`FeedbackStatus`), interne Notiz, Löschen mit Rückfrage; Ausfuhr der gefilterten Liste
   als CSV (UTF-8 mit BOM, Semikolon) oder JSON; Bilder nur nach Anmeldung (`/admin/attachments/...`).
 - Sicherheitsheader für alle Seiten: `Content-Security-Policy` ohne Inline-Skripte, `X-Content-Type-Options`,
-  `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`.
+  `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`; bei `COOKIE_SECURE` setzt der Dienst selbst
+  `Strict-Transport-Security: max-age=31536000` (ohne `includeSubDomains`/`preload`).
 
 ### Startseite
 
@@ -751,10 +818,10 @@ Grundlage ist Apples Entwicklerdoku „Presenting content on a connected display
   iOS 27: Fehlt in einem Stand der Weg über das Zubehör (gebaut mit einem Werkzeug ohne die
   iOS-27-Schnittstellen), bekommt die Szene trotzdem den Inhalt des Zweitbildschirms und nie die
   Hauptansicht.
-- Die Szene zeigt genau einen von vier Zuständen (FR-11.5): **Klassenbildschirm** (Ruhezustand,
-  FR-11), **Material** (aktuelle Seite mit Stiftnotizen), **Tafel** (aktuelle Tafelseite, FR-12) oder
-  **Dunkel** (FR-11.4) – immer ohne Bedienelemente. Blättern, Zoomen und Schreiben am Tablet werden
-  dorthin übertragen.
+- Die Szene zeigt genau einen von fünf Zuständen (FR-11.5): **Klassenbildschirm** (Ruhezustand,
+  FR-11), **Material** (aktuelle Seite mit Stiftnotizen), **Tafel** (aktuelle Tafelseite, FR-12), **Sitzplan**
+  (FR-22.6, unten) oder **Dunkel** (FR-11.4) – immer ohne Bedienelemente. Blättern, Zoomen und Schreiben am Tablet werden
+  dorthin übertragen (ob das Zoomen ankommt, ist nicht belegt, Q-93).
 - Der Zustand liegt an einer Stelle („Zustand des Zweitbildschirms“), die beide Szenen beobachten:
   Die Szene auf dem Tablet ändert ihn, die Szene auf dem Zweitbildschirm zeichnet ihn. Das
   Vorschaubild am Tablet (FR-11.5) ist dieselbe Ansicht noch einmal, verkleinert – kein Bildschirmfoto,
@@ -772,8 +839,11 @@ Grundlage ist Apples Entwicklerdoku „Presenting content on a connected display
   App, kein Sprung in das Kontrollzentrum (auch dafür gibt es keine Schnittstelle).
 - Geht die App in den Hintergrund (Material öffnet in PowerPoint, FR-5), endet ihr Einfluss auf den
   Bildschirm; es gilt, was die andere App und das System tun (RISK-5, Q-22).
-- Am Mac regelt das System, ob ein AirPlay-Bildschirm spiegelt oder eigener Bildschirm ist; die App
-  baut dafür nichts Eigenes.
+- Am Mac regelt das System, ob ein AirPlay-Bildschirm spiegelt oder eigener Bildschirm ist. Eine eigene Szene gibt es
+  dort nicht: `MacExternalDisplayController` legt auf dem gewählten externen Bildschirm ein randloses, nicht bedienbares
+  AppKit-Fenster über der Menüleiste an und zeigt darin dieselbe Ansicht wie die Szene am iPad (`NSHostingView`).
+  Externer geht vor eingebautem Bildschirm, gespiegelte nie (FR-11.9). Spiegelung erkennt die App über
+  `CGDisplayIsInMirrorSet` (`SecondScreenState.isMirroring`).
 
 Nicht belegt und am Gerät zu prüfen: das Verhalten über AirPlay im Schulnetz (Verzögerung beim
 Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wechsel.
@@ -809,6 +879,11 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
   `confirmSeatingPlan()` um; `SecondScreenState` nimmt neue Sitzpläne nur über `requestSeatingPlan(_:title:host:)` an,
   das erneute Wählen über `select(.seatingPlan, confirmationHost:)`, beides nur bei verbundenem Bildschirm. Den Dialog
   zeigt die anfragende Ansicht selbst (`seatingPlanConfirmation(host:)`), damit er in der obersten Darstellung steht.
+  Der Sitzplan schließt, wenn die laufende Stunde endet oder von einer Stunde einer anderen Klasse abgelöst wird
+  (FR-22.6): `SecondScreenSelection.seatingPlanEnds(from:to:)` und `runningLessonChanged(from:to:)` im Kern,
+  `SecondScreenState.runningLessonChanged(from:to:)` in der App. Gemeldet wird der Wechsel von
+  `LessonSessionState.lessonDidChange(to:)` (verdrahtet in `ClassroomServices.shared`) und jede Minute von
+  `SecondScreenRootView`, damit er auch bei Sitzplan oder „Dunkel“ ankommt. „Zeigen“ hebt „Dunkel“ auf.
 
 ### Tafel
 
@@ -851,8 +926,11 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
   Darstellung ohne Zeichenfläche. Sie gelangt nie in den Zustand des Zweitbildschirms; der kennt nur das Material.
 - Den Vorschlag aus dem Ordner trifft eine reine Namensregel im Kern-Paket; die App liefert nur die Namen der Dateien
   neben dem Blatt.
-- Spiegelt das System das Tablet-Bild, ohne dass die App eine eigene Szene für den Bildschirm hat, meldet UIKit das
-  über den Aufnahmezustand der Szene; dann blendet die Anzeige die Lösung aus.
+- Spiegelt das System das Bild, ohne dass die App einen eigenen Zweitbildschirm hat, blendet die Anzeige die Lösung
+  (und die Sprechernotizen) aus, mit „Trotzdem zeigen“ (UI-17; ob die Anforderung das vorsieht: Q-73). Am iPad meldet
+  UIKit die Spiegelung über den Aufnahmezustand der Szene, am Mac `SecondScreenState.isMirroring`.
+- Der Vorschlag findet das Lösungswort am Anfang oder am Ende des Namens, beides auch dann, wenn das Blatt selbst mit
+  einem Lösungswort beginnt.
 
 ### Präsentationen in der Anzeige
 
@@ -865,7 +943,8 @@ Gemäß ADR-0019 (FR-6.4 bis FR-6.7). Reine Logik im Kern (`Presentation/`), mit
   Berechtigung `Files.Read` wie für Material. Scheitert es, entscheidet `OpenRouter` für die bisherige Übergabe.
 - **Struktur:** aus der lokalen PPTX (über den Zugriff auf das Material) gelesen: `ppt/presentation.xml` (`p:sldIdLst`,
   `p:sldSz`), Beziehungen zu den Folien, `show="0"` je Folie, Text der Sprechernotizen (`notesSlide`). ZIP/OPC liest der
-  Kern selbst (Inflate in Swift), damit kein Fremdbaustein nötig ist.
+  Kern selbst (Inflate in Swift), damit kein Fremdbaustein nötig ist. Je entpacktem Eintrag gilt eine feste
+  Obergrenze von 256 MB (`Inflate.maxEntrySize`), darüber ein Fehler.
 - **Seite → Folie:** Seitenzahl = Folien → 1:1; = sichtbare Folien → nur sichtbare; sonst nach Seitenzahl mit Hinweis.
 - **Notiz-Anker:** `PenNotePage.slideID` (optional). Lesen: mit Kennung → Seite der Folie; ohne → Index. Schreiben:
   Index und Kennung. Notizen zu fehlenden Folien bleiben in der Notiz-Datei.
@@ -901,7 +980,10 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
   Systems); gespeichert beim Absetzen des Stifts mit kurzer Verzögerung und sicher beim Schließen
   (AK-13). Der Abgleich zwischen Geräten läuft über den Ablage-Anbieter, unabhängig vom Datenort.
 - „In die nächste Stunde schieben“ und Weiterreichen bei Ausfall benennen die Stunden-Datei und das PDF
-  auf den neuen Schlüssel um. „Für <Klasse> übernehmen“ legt nichts an (FR-6.1, AK-22). Wird die letzte
+  auf den neuen Schlüssel um. Der Kern (`PenNoteRelocation`) kann dabei nur die Dateien des betroffenen Dokuments
+  bewegen: gleichnamige Dateien eines Nachbardokuments mit anderer Endung bleiben liegen (Ausweichnamen am Namen,
+  Standardnamen über das Feld `document`, als Eingabe `ownedLessonFiles`), und ist der Standardname der Zielstunde
+  belegt, nimmt er den Ausweichnamen. Der App-Aufrufer reicht diese Angaben noch nicht durch (Q-92). „Für <Klasse> übernehmen“ legt nichts an (FR-6.1, AK-22). Wird die letzte
   Zuordnung eines Dokuments zu einer Stunde gelöscht, bleiben Notiz-Datei und PDF erhalten – sie
   gehören der Lehrkraft, nicht der App.
 - Ist der Ordner des Dokuments nicht beschreibbar, liegen die Notizen der Stunde ersatzweise im
@@ -916,7 +998,8 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - Seitengröße weicht ab oder Seite fehlt (Dokument ersetzt oder umgebaut): Notiz bleibt sichtbar mit
   Hinweis auf eine frühere Fassung, wird nie stillschweigend verworfen.
 - Neu verknüpfen: Die App sucht Notiz-Ordner und PDFs am alten Ort und bietet an, sie neben die neue
-  Datei zu verschieben.
+  Datei zu verschieben. Liegt die neue Datei gleichen Namens in einem anderen Ordner, wandern die Notizen mit; der Kern
+  braucht dafür die Angabe `sameDocumentFolder`, die der App-Aufrufer noch nicht durchreicht (Q-92).
 
 ---
 
@@ -929,6 +1012,13 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - Q-33: Funktioniert die Delta-Abfrage auf dem App-Ordner (`/me/drive/special/approot/delta`) bei Schul- und Arbeitskonten (OneDrive for Business), oder nur bei privaten Konten? (Gefunden beim Planen von Teilplan 08; die Graph-Referenz nennt Delta nur am Wurzelordner, die Seite zum App-Ordner auch am App-Ordner. Rückfall: Modellordner auflisten. Prüfung am Gerät.) Stand 2026-11-14: Microsoft nennt den App-Ordner ausdrücklich auch für OneDrive for work or school und führt `special/approot/delta` als Operation, die Delta-Referenz zeigt für Arbeitskonten aber nur Routen am Wurzelordner; weiter unbelegt, Rückfall bleibt (`docs/research/2026-11-14-onedrive-schulkonten.md`).
 - Q-34: Dürfen Lehrkräfte selbst `Files.ReadWrite` für Frontstage zustimmen, oder verlangen Schulträger (Entra-ID-Mandanten) eine Administratorzustimmung? (Gefunden beim Planen von Teilplan 08; ohne Zustimmung bleibt nur iCloud als Datenort.) Stand 2026-11-14: hängt vom Mandanten ab; `Files.ReadWrite` braucht laut Microsoft keine Administratorzustimmung, viele Schulträger schränken die Nutzerzustimmung aber ein (nur verifizierte Herausgeber, nur als gering eingestufte Berechtigungen). Voraussetzung für Schulen ist eine Herausgeberverifizierung bei Microsoft; die Schul-IT kann per Admin-Zustimmungs-Link freigeben (`docs/research/2026-11-14-onedrive-schulkonten.md`). Stand 2026-12-12: Entra meldet für die Frontstage-Registrierung selbst, dass Endbenutzer neu registrierten mehrinstanzenfähigen Apps ohne verifizierten Herausgeber nicht zustimmen können; bis zur Verifizierung brauchen Schulkonten also die Freigabe der Schul-IT (`docs/release/README.md`, Abschnitte 5 und 9). Offen bleibt, ob mit Verifizierung jeder Mandant die Zustimmung erlaubt.
 - Q-18: Öffnet PowerPoint auf iPadOS ein OneDrive-Dokument über die Office-Adresse mit AutoSpeichern, so wie am Mac? (Prüfung auf einem echten iPad nötig; siehe RISK-2.)
+- Q-88: ADR-0012 sagt „Schreiben außerhalb des App-Ordners verbietet sich die App selbst“; ADR-0019 und ADR-0022 erlauben Schreiben in die Präsentation und neben das Dokument, ohne `Amends: ADR-0012`, und der Code tut es (`GraphPenNoteFiles`, `InkCommitService`). — Empfehlung: neue ADR mit `Amends: ADR-0012`, die beide Ausnahmen nennt (one-way, ADR-0012).
+- Q-89: ADR-0002 trägt `superseded by ADR-0010`, seine iCloud-Regeln gelten aber weiter (ADR-0010: „ADR-0002 unverändert“, ADR-0020 ergänzt es). — Empfehlung: die weitergeltenden Regeln in einer neuen ADR mit `Amends: ADR-0012` ausdrücklich festhalten; bis dahin gelten sie wie hier beschrieben.
+- Q-90: Nach jeder Fernänderung liest der Vollscan alle Zeichnungen und Bilder auf dem Hauptthread. — Empfehlung: den Scan auf die angewandten und gelöschten Kennungen begrenzen und Anhänge erst beim Schreiben laden.
+- Q-91: `BoardHistory` kennt keine Stundennummer; liegt am selben Tag eine Vertretung vor einer regulären Stunde desselben Fachs, gilt sie für „Letztes Tafelbild“ als die spätere. — Empfehlung: die App gibt je Schlüssel die Stunde mit, verglichen wird (Tag, Stunde); die Identität der Stunde bleibt.
+- Q-92: Die App reicht `ownedLessonFiles` und `sameDocumentFolder` noch nicht an den Kern durch; beim Schieben und Neu verknüpfen wirkt deshalb das bisherige Verhalten. — Empfehlung: anschließen, sobald die Angaben an der Aufrufstelle sicher vorliegen.
+- Q-93: Zoomen am iPad kommt am Zweitbildschirm vermutlich nicht an (`PDFDisplayView` ruft bei `autoScales` nur `go(to:on:)`; nicht am Gerät belegt). — Empfehlung: am Gerät prüfen, dann den Maßstab übertragen oder die Beschreibung oben auf Blättern und Schreiben beschränken.
+- Q-94: An weiteren Stellen (unter anderem Klassenliste, Tagesansicht, Arbeitszeit) werden Fehler vollständig und öffentlich protokolliert. — Empfehlung: alle auf `LogSafeError.describe(_:)` umstellen.
 
 ## Changes
 
@@ -980,3 +1070,5 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-12: daten changed — Schemaversionen beim Zusammenführen festgehalten: V3 Herkunft am unterrichtsfreien Zeitraum (FR-7.1), V4 Sitzplan (FR-22); der Sitzplan war auf seinem Branch zunächst V3
 - 2026-12-15: daten changed — Sitzplan (FR-22.10, FR-22.11, Teilplan 28): Tische (`SeatingTable`, `TableKind`), Vorlagen im Kern, zwei optionale Felder `tablesText` und `frontRows` auf oberster Ebene, Schemaversion 5 (V4 eingefroren), CloudKit-Schema-Deploy vor dem nächsten Release; Drucken (`SeatingPrintout`, Berechtigung `com.apple.security.print`); UI-Test-Ziel `FrontstageUITests`
 - 2026-12-16: anzeige changed — Sitzplan am Zweitbildschirm nur nach Bestätigung im Dialog (ADR-0024): Anfrage im Kern, Dialog je anfragender Ansicht
+- 2026-12-16: plattform, daten, ablage, stundenplan-quellen, dienst, anzeige changed — Rückfluss der Behebung nach dem Review vom 2026-12-16 (Sitzungsnotiz): Hilfefenster und Rückmeldung; Abschnitt Oberflächen am Mac und iPad; Abgleich und Datenort bei Fehlern; Protokolle; Namensimport, Bilanzjahr, CSV; Materialregal; OpenHolidays im Überblick; Grenzen und Sitzungen des Dienstes; fünf Zustände des Zweitbildschirms, Mac-Zweitbildschirm, Sitzplan beim Stundenwechsel
+- 2026-12-16: Q-88 bis Q-94 new

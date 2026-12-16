@@ -962,6 +962,9 @@ gilt auf allen Geräten. Mit einem Schuljahr (FR-15.1) zeigt die App das Jahresk
 heute), das Wochensoll umgerechnet auf Unterrichtswochen („in Schulwochen entspricht dein Soll … je Woche“) und eine
 Hochrechnung aufs Schuljahr. Ohne Schuljahr gibt es Woche und Monat und einen Hinweis, wie das Jahreskonto entsteht.
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Das Bilanzjahr endet spätestens am Tag vor dem ersten Schultag des
+folgenden eingerichteten Schuljahrs, damit kein Tag in zwei Jahreskonten zählt.
+
 ### FR-20.5 — Auswertung: wie viel, wofür, wann, für wen [MVP]
 
 Die Übersicht zeigt für Woche, Monat oder Schuljahr: Ist, Soll und Abweichung, Jahreskonto und Durchschnitt je
@@ -1843,7 +1846,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-16: AK-123 new — Dialog vor jedem Zeigen des Sitzplans, Abbrechen, erneutes Wählen, Abstecken
 - 2026-12-16: Q-72 new — Blatt „Sitzplan“ bei Bildschirmspiegelung
 - 2026-12-16: RISK-18 changed — Verweis auf ADR-0024 und Q-72
-- 2026-12-16: FR-1.3, FR-3, FR-3.6, FR-6.3, FR-7, FR-8, FR-13, FR-14, FR-15.1, FR-15.2, FR-17.1, FR-17.3, FR-17.4, FR-18, FR-18.1, FR-20.3, FR-20.6, FR-20.7, FR-22.1, FR-22.3, FR-22.7, FR-22.9, NFR-4 changed — Rückfluss der Behebung nach dem Review vom 2026-12-16 (Sitzungsnotiz)
+- 2026-12-16: FR-1.3, FR-3, FR-3.6, FR-6.3, FR-7, FR-8, FR-13, FR-14, FR-15.1, FR-15.2, FR-17.1, FR-17.3, FR-17.4, FR-18, FR-18.1, FR-20.3, FR-20.4, FR-20.6, FR-20.7, FR-22.1, FR-22.3, FR-22.7, FR-22.9, NFR-4 changed — Rückfluss der Behebung nach dem Review vom 2026-12-16 (Sitzungsnotiz)
 - 2026-12-16: FR-22.6 changed — der gezeigte Sitzplan schließt, wenn die laufende Stunde endet oder eine andere Klasse beginnt; Verworfen: bei jedem Stundenwechsel schließen
 - 2026-12-16: FR-22.10 changed — „möglichst vorne“ misst zur hintersten vorderen Reihe
 - 2026-12-16: AK-18, AK-20, AK-45, AK-56, AK-61, AK-62, AK-90, AK-92, AK-123 changed — an ADR-0016, ADR-0023, ADR-0024 und die Review-Behebung angeglichen
