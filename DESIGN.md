@@ -156,6 +156,10 @@ stecken im Kontextmenü. Vorbereiten und Jahresplan nutzen bereits Liste und Det
 **Revisit if:** Am Gerät zeigt sich, dass im Unterricht häufig Material außerhalb der gewählten Stunde geöffnet
 wird, oder die automatische Wahl der laufenden Stunde stört beim Vorausschauen.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Die Aussage einer Stunde in der Liste folgt der Rangfolge Ausfall, „Material nicht verfügbar“,
+Vertretung, „ohne Material“, Thema. Uhrzeit und Datum prüft die Ansicht sofort beim Erscheinen; ein neuer Kalendertag
+führt auch ohne Szenenwechsel zurück auf heute.
+
 ---
 
 ### UI-4 — Die Tagesansicht ist kompakt: Systemdichte mit festen Zeilen
@@ -429,6 +433,8 @@ als Ersatz für SF Rounded).
 **Revisit if:** Am Gerät wirkt Petrol auf dem warmen Grund trüb, oder Lehrkräfte verwechseln getönte Material-Ziele
 mit nicht bedienbaren Flächen.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Der Auswahlrahmen im Stundenplan-Raster steht im Akzent des Erscheinungsbilds.
+
 ---
 
 ### UI-10 — Formen bleiben beim Ist-Zustand: Kacheln 16, Auswahl 10, Knöpfe als Kapsel
@@ -507,6 +513,9 @@ dunkel.
 
 **Revisit if:** Am Gerät wird ein Ausfall oder fehlendes Material im Unterricht übersehen.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Fehler in allen Formularen und „Nicht gesichert“ an der Tafel stehen als Symbol in der Signalfarbe mit
+dem Wort in Textfarbe (`InlineErrorLabel`); ebenso „Text zu lang“ mit Warnsymbol.
+
 ---
 
 ### UI-12 — „Jetzt“ und „Am Smartboard“: zwei gelbe Kapseln auf zwei Objekten
@@ -574,6 +583,9 @@ Schritt.
 - Am Gerät bestätigen (UI-2).
 
 **Revisit if:** Lehrkräfte vermissen am Gerät einen Überblick über den Tag.
+
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* An leeren Tagen (Ferien, keine Stunden, Fehler) stehen am iPad Stand der Quelle und die Zeile
+„Material ohne Stunde“ über der Aussage. Ein Ladefehler ohne Daten bietet „Erneut abfragen“.
 
 ---
 
@@ -645,6 +657,9 @@ formatiert Uhrzeiten heute von Hand (`PeriodHeader` in `Frontstage/UI/DayView/Da
 
 **Revisit if:** Testerinnen empfinden „du“ als unpassend.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Ein Tag ohne Unterricht heißt „Keine Stunden an diesem Tag“ (vorher „Kein Unterricht“). Die
+Mac-Texte fordern mit „du“ und Verb auf („Wähle …“) statt im Infinitiv.
+
 ---
 
 ### UI-16 — Stundenplan-Editor: Raster links, fester Bearbeitungsbereich rechts, kein Blatt
@@ -711,6 +726,9 @@ werden; die Lehrkraft vergleicht Blatt und Lösung Zeile für Zeile, daher gleic
 **Revisit if:** Am Gerät zeigt sich, dass halbe Breite zum Schreiben nicht reicht (dann verschiebbare Trennlinie oder
 schmalere Lösung prüfen).
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Die Erkennung der Spiegelung und „Trotzdem zeigen“ gibt es auch am Mac, für Lösung und
+Sprechernotizen. Ob die Anforderung das Einblenden vorsieht, ist offen (Q-73 im PRD).
+
 ---
 
 ### UI-18 — Arbeitszeit: Uhr oben, Auswertung darunter, ein Zeitraum für alles
@@ -750,6 +768,11 @@ nach oben, weil sie die häufigste Handlung ist (mehrmals täglich), die Auswert
 
 **Revisit if:** Die Uhr wird vor allem aus anderen Bereichen heraus gebraucht (dann FR-20.7 vorziehen) oder die
 Seite wird am iPad hochkant unübersichtlich.
+
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Die Ansicht lädt bei Tageswechsel und Rückkehr neu; wer die laufende Periode sah, sieht die neue.
+In der Liste sind die Tagessummen über Mitternacht aufgeteilt wie in der Auswertung; die Zeile bleibt am Starttag, der
+Folgetag kann eine Summe ohne Zeile haben. Die Soll-Linie rechnet wie die Kacheln. „Wann“ beginnt früher, wenn vor
+6 Uhr gearbeitet wurde.
 
 ---
 
@@ -889,6 +912,9 @@ mit Kommanoten wird am iPad hochkant zu lang.
 - Punkteschritt als Segment, bei Bedienungshilfen-Schriftgrößen als Menü; am Mac öffnet das Blatt in 480 × 640 pt.
 - VoiceOver liest je Tabellenzeile einen Satz („Note 2, 32,5 bis 36,5 Punkte“), Felder mit Einheit, im Notenspiegel
   „Note 2“ mit dem Wert „5 Arbeiten“.
+
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Einen Leistungsnachweis zu entfernen fragt nach; solange das Blatt offen ist, behalten die Zeilen
+ihre Plätze.
 
 ### UI-22 — Zeitraster: Beginn verschiebt die Stunde, Ende ändert die Dauer, Nachbarn weichen aus
 
@@ -1050,6 +1076,12 @@ Symbolknöpfen; Blättern links, ändernde Aktionen rechts in der Werkzeugleiste
 **Revisit if:** Mac-Bildschirmfotos zeigen eine andere Dichte, Fenstergröße oder Hover-Stärke; oder „Einrichten“ zieht in
 die Einstellungen (⌘,) um, dann entfällt der fünfte Bereich im Menü (UI-23).
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Zu UI-26.1: Solange in Vorbereiten eine Stunde geöffnet ist, sind „Woche zurück/vor“ und „Diese
+Woche“ grau; Q-65 bleibt offen. Zu UI-26.3: Material entfernen (Menü, Wischen, ⌫) fragt nach; „Ausfall aufheben“ gibt es
+nur für von Hand markierte Ausfälle. Zu UI-26.5: Die Mindestbreite des Detailbereichs ist 460 pt (vorher gerechnet mit
+440); die Rechnung deckt Übersicht und Wochenraster mit Regal nicht ab (Q-102). Blätter haben am Mac feste
+Größenbereiche; das Tafel-Blatt mindestens 720 × 480 (Wunsch 900 × 620). Zu UI-26.6: Symbolknöpfe tragen `.help`.
+
 ---
 
 ### UI-28 — Glas und Jetzt-Moment: Die laufende Stunde tritt nach vorn, Glas trägt die Bedienung
@@ -1141,6 +1173,10 @@ trüb wirkt.
 - UI-28.11 umgesetzt: Tag, Woche und Jahresplan-Woche schieben in Pfeilrichtung (bei „Bewegung reduzieren“
   Überblendung); Uhr und Kennzahlen der Arbeitszeit mit Zahlenübergang.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Zu UI-28.2 und UI-28.7: Die Zeile „Frühere Jahre“ folgt der gemeinsamen Zeilengrammatik,
+Spaltenbreiten wachsen mit der Schrift. Zu UI-28.8: Zeilen in Stundendetail, Zuordnen, Übernehmen und OneDrive-Auswahl
+haben die Zeilenhöhe der Plattform (Mac 32, iPad 44 pt).
+
 ### UI-27 — Ferien übernehmen: Blatt aus „Unterrichtsfrei“, Auswahl oben, Vorschau darunter
 - category: 1
 - Constrained by: UI-13, UI-15, FR-7, FR-7.1, ADR-0023
@@ -1176,6 +1212,8 @@ ersetzt womöglich Einträge; deshalb ein Blatt mit Vorschau statt eines Knopfs,
 - Zwei Knöpfe in der Leiste von „Unterrichtsfrei“ statt einem.
 - Am Mac und am iPad dasselbe Blatt; am Mac öffnet es in fester Größe.
 **Revisit if:** Lehrkräfte suchen das Übernehmen beim Schuljahr oder übersehen „Übernommen“ in der Liste.
+
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* „Erneut versuchen“ zeigt nur das Ergebnis des neuesten Abrufs.
 
 ### UI-24 — Sitzplan-Editor: Raster links, Bearbeitungsbereich rechts, Tausch mit zwei Tipps
 
@@ -1249,6 +1287,9 @@ keinen Sitzplan, öffnet sich der Bereich mit dem Hinweis, und VoiceOver spricht
 zusätzlich über das Kontextmenü, „Sitzplan löschen“ fragt nach. Offen für die Prüfung am Gerät: Dynamic Type in den
 Plätzen (Namen bleiben einzeilig und werden kleiner) und der Kontrast belegter Plätze im „Aufbau“.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Planname und Raum zeigen nach dem Sichern den gesicherten Stand (gekürzt, leer wird zum alten) und
+übernehmen den Stand eines anderen Geräts, solange nicht getippt wird.
+
 ### UI-24.1 — Sitzplan in der Stunde als Blatt; am Smartboard Sicht der Klasse mit großen Namen
 
 - category: 1
@@ -1297,6 +1338,13 @@ statt eines Knopfs „Sitzplan anlegen“: Ein Knopf öffnete aus der Stunde her
 gehören nicht in eine Ansicht, die die Klasse sehen kann (FR-22.7, Q-19). Die Kapsel erscheint nur, wenn die Klasse im
 Schuljahr der Stunde eine Klassenliste hat. Kein Fensterfoto auch, solange der Sitzplan am Smartboard steht, weil das
 Vorschaubild der Smartboard-Leiste ihn im Fenster zeigt.
+
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Wie ADR-0024 festlegt, erscheint der Sitzplan am Zweitbildschirm erst nach dem Dialog „… am
+Smartboard zeigen?“ (FR-22.6) – anders als Material und Tafel; der Satz „wie bei Material und Tafel (UI-12)“ gilt für
+die Markierung, nicht für das Zeigen. Solange ein Sitzplan gezeigt ist oder hinter „Dunkel“ wartet, hat die
+Smartboard-Leiste „Schließen“ (`xmark`, VoiceOver „Sitzplan schließen“) nach den Inhaltsknöpfen, kompakt als Symbol
+neben dem Menü. In Regieansicht und Mac-Bühne gibt es den Knopf noch nicht. Er schließt außerdem beim Stundenwechsel
+(FR-22.6).
 
 ---
 
@@ -1356,6 +1404,16 @@ muss. Aufwand hoch. Ohne Mac im Haus ist die Sichtprüfung nur über die Bildsch
 
 **Revisit if:** Andreas sieht die Ansichten am Gerät, oder Q-68 wird beantwortet.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Zu UI-29.1: Jede offene Stunde unter „Noch offen“ ist anklickbar und öffnet ihre Stundenbühne (Q-74
+im PRD). Die Wochensumme der Arbeitszeit zählt Montag bis Sonntag; Balken Montag bis Freitag, Samstag und Sonntag dazu,
+wenn der Stundenplan dort Stunden hat oder Zeit erfasst ist. „Jetzt“ und Bühne markieren „Am Smartboard“ wie das iPad.
+Zu UI-29.2: Überschneidende Stunden im Zeitstrahl behalten je Spur die volle Blockhöhe (44 pt); ausgefallene tragen
+`xmark.circle`, nur das Symbol in Signalfarbe (auch am iPad). Das Feld heißt „Bereitlegen“ (vorher „Hinweis“).
+Zu UI-29.1 und UI-29.3: Kacheln und Karten zeigen das Ausfall-Symbol, VoiceOver sagt „fällt aus“ bzw. „läuft jetzt“.
+Zu UI-29.3: Eine Karte zeigt das Thema, sonst das geplante Thema aus dem Jahresplan, ohne Material einzeilig unter
+„Material fehlt“; Klasse und Fach als Tooltip. Das Regal öffnet Unterordner („‹ Name“ zurück, Pfad
+„Freigabe › Ordner“), jede Datei hat im Kontextmenü „Zuordnen …“ und ihren Namen als Tooltip.
+
 ### UI-30 — iPad: Stundenbühne mit schwebender Leiste; mit Zweitbildschirm die Regieansicht
 
 - category: navigation
@@ -1403,6 +1461,12 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 
 **Revisit if:** Andreas sieht die Ansichten am Gerät, oder der Wechsel beim Verbinden stört im Unterricht.
 
+*Geändert 2026-12-16 (Review-Behebung, delegiert):* Zu UI-30.1: An leeren Tagen stehen Stand der Quelle und „Material ohne Stunde“ über der Aussage
+(UI-13). Zu UI-30.2: Der gewählte Knopf der runden Leiste hat Fläche und Inhalt nach den Rollen aus UI-8 (Text- und
+Grundfarbe des Themas) statt der Systemfarben; das ersetzt „deckend primary“ vom 2026-12-13. Die Timer-Knöpfe sind am
+iPad mindestens 44 × 44 pt, „Beenden“ ist nicht destruktiv. „Standbild“ ohne Kamerabild sagt „Noch kein
+Kamerabild …“.
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1418,7 +1482,7 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - Q-19: Die Tagesansicht ist während des Unterrichts per Bildschirmspiegelung für die Klasse sichtbar. Was darf dort stehen, was nicht (z. B. Material anderer Klassen, Lösungen, Namen von Dateien wie „KA 1 9b“)? — eingegrenzt 2026-11-13 durch FR-6.2: Mit Zweitbildschirm sieht die Klasse die Tagesansicht nicht. Offen bleibt die Frage für reine Bildschirmspiegelung (z. B. beim Wechsel zu einer anderen App, RISK-5). Ergänzt 2026-11-22: Für die Lösung (FR-6.3) beantwortet – bei erkannter Spiegelung ausgeblendet, mit Warnung und „Trotzdem zeigen“ (UI-17).
 - ~~Q-21~~: Was zeigt der Zweitbildschirm, solange kein Material geöffnet ist (FR-6.2) – eine leere Fläche, Klasse und Fach der laufenden Unterrichtsstunde, die Uhrzeit, etwas anderes? → answered 2026-11-13: den Klassenbildschirm mit Klasse, Fach, Uhrzeit, Stundenende, Thema, Hinweis, Timer und Arbeitsform (FR-11, FR-11.1 bis FR-11.3). Wie er aussieht, ist wie jede Kategorie hier offen.
 - Q-37: Wie zeigt sich der Klassenbildschirm auf Distanz (FR-11 bis FR-11.3)? Offen seit Teilplan 07, gebaut mit Systemvorgaben: Schriftgrößen (Systemstile, aus dem Klassenraum vermutlich zu klein), Farben, Symbole der Arbeitsform (`person`, `person.2`, `person.3`), Material der Timer-Karte, Timer-Signal (Platzhalter Sinus 880 Hz, dreimal), Wortlaut.
-- Q-38: Wie sieht die Tafel aus (FR-12 bis FR-12.7)? Offen seit Teilplan 07, gebaut mit Systemvorgaben: Breite (220 pt) und Reihenfolge der Seitenleiste, Seitenvorschauen statt Nummern, Farbe und Abstand der Linien und Karos, Farbe der Abdeckung (Platzhalter Schwarz; die Systemhintergrundfarbe wäre auf der weißen Seite am Tablet unsichtbar), Farbe der Streifen neben der Seite am Zweitbildschirm (Platzhalter Schwarz), Wortlaut „Letztes Tafelbild“.
+- Q-38: Wie sieht die Tafel aus (FR-12 bis FR-12.7)? Offen seit Teilplan 07, gebaut mit Systemvorgaben: Breite (220 pt) und Reihenfolge der Seitenleiste, Seitenvorschauen statt Nummern, Farbe und Abstand der Linien und Karos, Farbe der Abdeckung (Platzhalter Schwarz; die Systemhintergrundfarbe wäre auf der weißen Seite am Tablet unsichtbar), Farbe der Streifen neben der Seite am Zweitbildschirm (Platzhalter Schwarz), Wortlaut „Letztes Tafelbild“. Ergänzt 2026-12-16 (Review, HIG iPad 10): Die feste Breite der Seitenleiste gilt auch eingebettet in der Regieansicht und in Split View.
 - Q-39: Wie sieht das Kaufangebot aus (FR-13)? Offen seit Teilplan 07: Wortlaut (Platzhalter) und Anordnung von Titel, Hinweis, Produktansicht und „Käufe wiederherstellen“.
 - ~~Q-41~~: Rot („Entfällt“) und Orange („Material nicht verfügbar“) erreichen als kleiner Text auf dem hellen warmen Grund nur 3,35:1 bzw. 2,07:1 (Ziel 4,5:1). Dunklere Signaltöne für hell (z. B. Rot `#C4271D`, Orange `#B25C00`), Signal nur im Symbol und Text in Textfarbe, oder Signal als getönte Fläche? Gehört zu Runde 8 (Zustände). Gefunden in Runde 6. → answered 2026-11-15: Signalfarbe nur im Symbol (≥ 3:1), Wort in Textfarbe (UI-11).
 - Q-46: Wie sieht die Startseite aus (FR-19)? Sie ist eine neue Oberfläche außerhalb der Referenz aus UI-2 (Web, Modus Persuade statt Operate). Bis zur Antwort: Die Gestaltung entsteht beim Bau (Teilplan 13) mit dem Skill `design-taste-frontend`, von Andreas delegiert; Darstellungen der App folgen UI-6 bis UI-12 (warmer Grundton, Petrol-Akzent, Rundschrift als Ersatz für SF Rounded). Das Ergebnis wird danach hier als Beschluss festgehalten oder in einer Design-Runde bestätigt.
@@ -1449,12 +1513,22 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - ~~Q-69~~: Soll in der Regieansicht im Live-Bild mit dem Stift geschrieben werden (UI-30.3)? Dafür müssten Betrachter und Tafel als Teil der Regieansicht statt als Vollbild laufen; bis dahin öffnet ein Tipp aufs Live-Bild Anzeige bzw. Tafel. → answered 2026-12-13: Ja (Andreas). Betrachter und Tafel laufen bei verbundenem Zweitbildschirm im Live-Bild der Regieansicht statt als Vollbild; eigener Teilplan 27 nach Teilplan 26.
 - ~~Q-70~~: Sollen in der Regieansicht die Knöpfe Klasse, Sitzplan und Dunkel gesperrt sein, solange Anzeige oder Tafel eingebettet offen sind? Heute bleiben sie aktiv; dann stimmt „Das sieht die Klasse“ kurz nicht, und die Striche sind am Zweitbildschirm nicht zu sehen (Teilplan 27, Review). → answered 2026-12-14: Nein, nicht aktiv (Andreas). Solange Anzeige oder Tafel eingebettet offen sind, sind Klasse, Tafel, Sitzplan und Dunkel gesperrt; die Smartboard-Leiste entfällt in der eingebetteten Anzeige.
 - Q-71: Aussehen des Vorlagenblatts („Vorlage …“), der Tischflächen im Sitzplan und des Ausdrucks (FR-22.10, FR-22.11)? Umgesetzt nach UI-24 und UI-24.1 mit Systemvorgaben und ohne eigenen Beschluss; offen sind Fläche und Trennlinie der Tische (Kontrast hell und dunkel), Abdunkeln belegter Plätze im Aufbau, Vorschau im Blatt und das Druckbild. Bis zur Antwort gilt die gebaute Form; Runde über `/design:design-runde`.
+- Q-95: Soll ein Start über die Adresse `frontstage://worktime…` (Mac-Widget) eine Rückfrage bekommen? — Empfehlung: so lassen (ADR-0018, UI-19); wer mehr Schutz will, braucht einen neuen Beschluss.
+- Q-96: Der Satz des Kurzbefehls („Starte …“) steht fest auf Deutsch. — Empfehlung: erst mit einer zweiten Sprache umstellen.
+- Q-97: „Tafel“ öffnen hebt „Dunkel“ am Zweitbildschirm auf, Material öffnen nicht. — Empfehlung: beide gleich behandeln, „Dunkel“ bleibt, bis die Lehrkraft es aufhebt.
+- Q-98: Bekommt der Mac eine eigene Einstellungs-Szene (⌘,), und wird dort bzw. in den Arbeitszeit-Einstellungen einheitlich sofort übernommen statt „Sichern“? — Empfehlung: ja, gemeinsam entscheiden.
+- Q-99: Am Mac Anzeige (und Tafel) als eigenes Fenster statt Blatt, und die Stunde im Wochenraster als Inspector statt als nachgeschobene Seite? — Empfehlung: eigenes Fenster zuerst; Inspector mit der Überarbeitung des Wochenrasters.
+- Q-100: Mac-Verhalten: Widerrufen (⌘Z) über die Arbeitszeit hinaus, fehlende Menübefehle, gemerkter Fensterzustand, Rückmeldungsblatt nur im auslösenden Fenster statt in jedem? — Empfehlung: Rückmeldungsblatt je Fenster zuerst, die übrigen als ein Paket.
+- Q-101: Welche Formularstile gelten am Mac? — Empfehlung: in einer Design-Runde entscheiden.
+- Q-102: Übersicht bei kleiner Fensterhöhe und Wochenraster bei Mindestbreite: scrollen, Regal ausblendbar oder größere Mindestgröße? — Empfehlung: scrollende Variante der Übersicht, Regal ausblendbar, 900 × 560 bleibt; Mindestbreite neu rechnen.
+- Q-103: Grautöne über Deckkraft (hell 4,45:1 bzw. 4,20:1), Glas auf Inhalt und der Fachton Petrol gleich dem Akzent (UI-28.7, UI-29.2, UI-29.3)? — Empfehlung: eine Design-Runde.
+- Q-104: Hover-Rückmeldung an Karten und Zeilen und Tastaturfokus für die Zeilen des Materialregals? — Empfehlung: beides, zuerst der Tastaturfokus.
 
 ## Changes
 
 - 2026-11-13: DESIGN.md new — leer angelegt, alle Kategorien offen
 - 2026-11-13: Q-19 changed, Q-21 new — Zweitbildschirm (FR-6.2) grenzt Q-19 ein und wirft die Frage nach seinem Ruhezustand auf
-- 2026-11-13: Q-21 removed — beantwortet durch FR-11 (Klassenbildschirm)
+- 2026-11-13: Q-21 answered — beantwortet durch FR-11 (Klassenbildschirm)
 - 2026-11-13: UI-1 new — App-Icon „Heute“, gewählt aus sechs Entwürfen
 - 2026-11-13: UI-1 changed — Produktname „Frontstage“ statt „Pult“; Icon bleibt, Quelldateien umbenannt nach `design/icon/frontstage-app-icon*.svg`
 - 2026-11-14: Q-37, Q-38, Q-39 new — Gestaltungslücken aus Teilplan 07 (Klassenbildschirm, Tafel, Kaufangebot), gebaut mit Systemvorgaben; die Prüfung nach `apple-design` steht noch aus
@@ -1524,3 +1598,7 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 - 2026-12-14: UI-30.3 changed — Eingebettet sind auch Klasse, Sitzplan und Dunkel gesperrt (Q-70), damit der Bildschirm immer zeigt, worauf die Lehrkraft schreibt; die eingebettete Anzeige zeigt keine eigene Smartboard-Leiste, Timer und Arbeitsform stehen in der Spalte
 - 2026-12-15: Q-71 new — Aussehen von Vorlagenblatt, Tischflächen und Ausdruck des Sitzplans (FR-22.10, FR-22.11)
 - 2026-12-15: UI-24 changed — Abweichung im Code: Der Wortlaut „Ein Platz ist eine Kachel“ ist durch zusammenhängende Tischflächen überholt (FR-22.10: Tische sind Einheiten, Doppeltisch = eine Fläche über zwei Plätze, an den Seiten des U senkrecht); im Editor kommt der Knopf „Vorlage …“ im Modus „Aufbau“ dazu. Das Aussehen ist nicht beschlossen, nur nach UI-24 und UI-24.1 gebaut (Q-71); kein neuer Gestaltungsbeschluss
+- 2026-12-16: UI-3, UI-9, UI-11, UI-13, UI-15, UI-17, UI-18, UI-21, UI-24, UI-24.1, UI-26, UI-27, UI-28, UI-29, UI-30 changed — Rückfluss der Behebung nach dem Review vom 2026-12-16; die einzelnen Änderungen stehen am jeweiligen Beschluss (Sitzungsnotiz)
+- 2026-12-16: Q-21 changed — Die Zeile vom 2026-11-13 sagte „removed“; die Frage ist beantwortet, nicht entfernt
+- 2026-12-16: Q-38 changed — HIG iPad 10 ergänzt
+- 2026-12-16: Q-95 bis Q-104 new
