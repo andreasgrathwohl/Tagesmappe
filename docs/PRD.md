@@ -687,7 +687,8 @@ Datenorts nimmt alle Daten mit. Die App schreibt dabei nur in diesen Datenordner
 (FR-3.4). Vom Nutzer: „Nicht jeder nutzt iCloud, daher soll es auswählbar sein“ (ADR-0010).
 
 Ergänzt 2026-12-16 (Review-Behebung, delegiert): Der Wechsel auf iCloud gelingt auch, wenn der letzte Abgleich mit
-OneDrive gescheitert ist oder Änderungen noch ausstehen; die App merkt sich das. Was ein Wechsel des Datenorts an
+OneDrive gescheitert ist oder Änderungen noch ausstehen; die App sagt dann, dass nicht alle Änderungen OneDrive erreicht
+haben. Was ein Wechsel des Datenorts an
 Gelöschtem zurückbringen kann, ist offen (Q-78, Q-79).
 
 ### FR-14.1 — Geräte per QR-Code koppeln [MVP]
@@ -1597,7 +1598,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - Q-76: `Blatt.pdf` und `Blatt.png` im selben Ordner erhalten für dieselbe Stunde denselben Notiz-PDF-Namen (Lücke in ADR-0011). — Empfehlung: bei gleichem Grundnamen die Dateiendung in den Namen aufnehmen, als Ergänzung zu ADR-0011 (Dateien der Lehrkraft, one-way).
 - Q-77: Zwei Personen mit gleichem Anzeigenamen (etwa zweimal „Max M.“ aus dem Import) werden beim Hinzufügen wieder zu einer, wenn die Lehrkraft keine ändert (FR-22.1, AK-92). — Empfehlung: nur diese Namen beim Import länger abkürzen und im Eingabefeld zeigen.
 - Q-78: Zurück von iCloud auf OneDrive setzt auf den Stand des Datenordners zurück; in iCloud Geändertes geht verloren, Gelöschtes kehrt zurück. — Empfehlung: beim Wiederbeitritt nach Änderungszeitpunkt entscheiden und vor dem Zurückholen Gelöschtem fragen (Ergänzung zu ADR-0012).
-- Q-79: Der Wechsel auf iCloud holt zurück, was ein anderes Gerät dort inzwischen gelöscht hat, und die Oberfläche sagt bisher nicht, dass beim Wechsel Änderungen ausstanden. — Empfehlung: jetzt beides beim Wechsel ansagen; Löschmarken für iCloud erst später (Modelländerung, one-way).
+- Q-79: Der Wechsel auf iCloud holt zurück, was ein anderes Gerät dort inzwischen gelöscht hat; angesagt wird nur, dass Änderungen OneDrive nicht erreicht haben. — Empfehlung: beim Wechsel auch das Zurückkehren ansagen; Löschmarken für iCloud erst später (Modelländerung, one-way).
 - Q-80: Legen zwei Geräte ohne Verbindung Klassenliste, Sitzregel oder Sitzplan an, entstehen Doppelte ohne Regel zum Zusammenführen. — Empfehlung: je Modell einen fachlichen Schlüssel festlegen (Klassenliste: Klasse und Schuljahr; Sitzplan: dazu der Raum) und zusammenführen wie beim Erscheinungsbild.
 - Q-81: Darf eine Wiederholung mit derselben Entwurfskennung fehlende Bilder nachtragen? — Empfehlung: ja, nur wenn Dateien fehlen, die Wiederholung alle Bilder bringt und die Rückmeldung höchstens 24 Stunden alt ist; geänderter Text wird nicht übernommen.
 - Q-82: Wie lange werden Sicherungen des Rückmeldedienstes aufbewahrt, und was sagt der Datenschutztext dazu? Dazu: Er sagt „IP-Adresse höchstens einen Tag“, real sind es bis etwa 25 Stunden. — Empfehlung: höchstens 30 Tage, im Datenschutztext genannt, sobald die Sicherung so eingerichtet ist; „höchstens etwa einen Tag“.

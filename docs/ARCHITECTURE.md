@@ -458,8 +458,8 @@ OneDrive-Abgleich:
   Speicherdatei des neuen Orts übertragen, der Container wird neu gebaut. Liegen im Datenordner schon
   Daten (zweites Gerät), gilt für gemeinsame Datensätze der Stand im Datenordner; nur lokal Vorhandenes
   wird geschrieben. Der alte Ort bleibt unberührt stehen. Der Wechsel auf iCloud gelingt auch nach einem gescheiterten
-  letzten Abgleich oder mit ausstehenden Änderungen; das hält `lastSwitchLeftPendingChanges` fest (die Oberfläche zeigt
-  es noch nicht, Q-79). Scheitert das Zusammenführen nach der Übernahme, gilt der Wechsel trotzdem; scheitert die
+  letzten Abgleich oder mit ausstehenden Änderungen; das hält `lastSwitchLeftPendingChanges` fest, und Einrichten › Datenort
+  sowie das Koppeln sagen es. Scheitert das Zusammenführen nach der Übernahme, gilt der Wechsel trotzdem; scheitert die
   Übernahme, kann der iCloud-Speicher teilweise beschrieben sein. Ohne iCloud-Container (`FrontstageCloudKitContainer`)
   scheitert der Wechsel mit `DataLocationError.moveFailed`.
 - Die App schreibt nur in den Datenordner, nie in Material (FR-3.4); Stiftnotizen neben dem Dokument
@@ -482,8 +482,8 @@ Koppeln (FR-14.1), ohne Server:
 ### Protokolle
 
 Gemäß ADR-0021 stehen Namen und Inhalte nie in Protokollen. `LogSafeError.describe(_:)` gibt von einem Fehler nur den
-Fallnamen eigener Fehlertypen bzw. Domäne und Code aus, nie `userInfo` oder `localizedDescription`. Abgleich und
-Datenort nutzen ihn; weitere Stellen protokollieren Fehler noch vollständig (Q-94).
+Fallnamen eigener Fehlertypen bzw. Domäne und Code aus, nie `userInfo` oder `localizedDescription`. Die App protokolliert
+Fehler nur so.
 
 ### Nebenläufigkeit
 
@@ -1018,7 +1018,7 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - Q-91: `BoardHistory` kennt keine Stundennummer; liegt am selben Tag eine Vertretung vor einer regulären Stunde desselben Fachs, gilt sie für „Letztes Tafelbild“ als die spätere. — Empfehlung: die App gibt je Schlüssel die Stunde mit, verglichen wird (Tag, Stunde); die Identität der Stunde bleibt.
 - Q-92: Die App reicht `ownedLessonFiles` und `sameDocumentFolder` noch nicht an den Kern durch; beim Schieben und Neu verknüpfen wirkt deshalb das bisherige Verhalten. — Empfehlung: anschließen, sobald die Angaben an der Aufrufstelle sicher vorliegen.
 - Q-93: Zoomen am iPad kommt am Zweitbildschirm vermutlich nicht an (`PDFDisplayView` ruft bei `autoScales` nur `go(to:on:)`; nicht am Gerät belegt). — Empfehlung: am Gerät prüfen, dann den Maßstab übertragen oder die Beschreibung oben auf Blättern und Schreiben beschränken.
-- Q-94: An weiteren Stellen (unter anderem Klassenliste, Tagesansicht, Arbeitszeit) werden Fehler vollständig und öffentlich protokolliert. — Empfehlung: alle auf `LogSafeError.describe(_:)` umstellen.
+- ~~Q-94~~: An weiteren Stellen (unter anderem Klassenliste, Tagesansicht, Arbeitszeit) werden Fehler vollständig und öffentlich protokolliert. — Empfehlung: alle auf `LogSafeError.describe(_:)` umstellen. → answered 2026-12-16: umgesetzt beim Zusammenführen der Behebung.
 
 ## Changes
 
@@ -1072,3 +1072,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-16: anzeige changed — Sitzplan am Zweitbildschirm nur nach Bestätigung im Dialog (ADR-0024): Anfrage im Kern, Dialog je anfragender Ansicht
 - 2026-12-16: plattform, daten, ablage, stundenplan-quellen, dienst, anzeige changed — Rückfluss der Behebung nach dem Review vom 2026-12-16 (Sitzungsnotiz): Hilfefenster und Rückmeldung; Abschnitt Oberflächen am Mac und iPad; Abgleich und Datenort bei Fehlern; Protokolle; Namensimport, Bilanzjahr, CSV; Materialregal; OpenHolidays im Überblick; Grenzen und Sitzungen des Dienstes; fünf Zustände des Zweitbildschirms, Mac-Zweitbildschirm, Sitzplan beim Stundenwechsel
 - 2026-12-16: Q-88 bis Q-94 new
+- 2026-12-16: Q-94 answered — alle Fehlerprotokolle über `LogSafeError.describe`
