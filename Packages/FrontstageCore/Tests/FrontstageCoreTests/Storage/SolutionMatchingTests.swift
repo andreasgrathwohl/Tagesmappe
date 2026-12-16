@@ -47,4 +47,12 @@ struct SolutionMatchingTests {
           "Lösungsweg AB Bruchrechnen.pdf",
         ]) == nil)
   }
+
+  @Test("Blattname beginnt mit einem Lösungswort, Lösungswort der Lösung steht am Ende")
+  func sheetStartingWithSolutionWord() {
+    #expect(
+      SolutionMatching.bestCandidate(
+        forSheetNamed: "Key words Unit 3.pdf", among: ["Key words Unit 3 Lösung.pdf", "Key words Unit 4 Lösung.pdf"])
+        == "Key words Unit 3 Lösung.pdf")
+  }
 }
