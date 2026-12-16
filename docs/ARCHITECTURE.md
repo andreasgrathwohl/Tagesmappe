@@ -805,6 +805,10 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
   auf ausdrücklichen Tipp und nur mit Kauf (sonst neutrale Fläche). Der Zweitbildschirm bekommt nur `SeatingDisplay`
   gereicht: den Raumaufbau, schon in die Sicht der Klasse gedreht, und Anzeigenamen je Platz – nie Regeln, Geschlecht
   oder Kennungen. Schließen führt zum Klassenbildschirm, „Dunkel“ merkt sich den Sitzplan als Rückweg.
+  Gemäß ADR-0024 ist jedes Zeigen eine Anfrage: `SecondScreenSelection` (Kern) hält sie offen und schaltet erst mit
+  `confirmSeatingPlan()` um; `SecondScreenState` nimmt neue Sitzpläne nur über `requestSeatingPlan(_:title:host:)` an,
+  das erneute Wählen über `select(.seatingPlan, confirmationHost:)`, beides nur bei verbundenem Bildschirm. Den Dialog
+  zeigt die anfragende Ansicht selbst (`seatingPlanConfirmation(host:)`), damit er in der obersten Darstellung steht.
 
 ### Tafel
 
@@ -975,3 +979,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-12: daten changed — Sitzplan (FR-22, ADR-0021): Modelle Schülerin/Schüler, Sitzregel, Sitzplan ohne Beziehungen; Abschnitt Sitzplan (Generator im Kern, Determinismus, zwei Textformate, Schuljahr der Klassenliste, Schutz der Namen); Schemaversion 4 (nach dem Ferien-Import, der V3 belegt); anzeige changed — Sitzplan als Inhalt des Zweitbildschirms
 - 2026-12-12: daten changed — Schemaversionen beim Zusammenführen festgehalten: V3 Herkunft am unterrichtsfreien Zeitraum (FR-7.1), V4 Sitzplan (FR-22); der Sitzplan war auf seinem Branch zunächst V3
 - 2026-12-15: daten changed — Sitzplan (FR-22.10, FR-22.11, Teilplan 28): Tische (`SeatingTable`, `TableKind`), Vorlagen im Kern, zwei optionale Felder `tablesText` und `frontRows` auf oberster Ebene, Schemaversion 5 (V4 eingefroren), CloudKit-Schema-Deploy vor dem nächsten Release; Drucken (`SeatingPrintout`, Berechtigung `com.apple.security.print`); UI-Test-Ziel `FrontstageUITests`
+- 2026-12-16: anzeige changed — Sitzplan am Zweitbildschirm nur nach Bestätigung im Dialog (ADR-0024): Anfrage im Kern, Dialog je anfragender Ansicht

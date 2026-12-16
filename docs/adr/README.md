@@ -64,3 +64,7 @@ Ergänzt 2026-12-12: ADR-0023 (Ferien live aus der OpenHolidays API, übernommen
 und **`accepted`**: Entscheidung von Andreas, gegen die Empfehlung „mitgeliefert“ der Prüfnotiz
 `docs/research/ferien-quellen.md`. Die Freigabe oben gilt fort. Offen und im PRD geführt: Q-63 (Aufbewahrung der
 Serverprotokolle bei OpenHolidays).
+
+Ergänzt 2026-12-16: ADR-0024 (Sitzplan mit Namen nur nach Bestätigung im Dialog auf dem Klassenbildschirm,
+`Amends: ADR-0021`) ist `two-way` und `accepted`: Vorgabe von Andreas vom 2026-12-16 zu E4. Offen und im PRD geführt:
+Q-72 (Blatt „Sitzplan“ bei Bildschirmspiegelung).

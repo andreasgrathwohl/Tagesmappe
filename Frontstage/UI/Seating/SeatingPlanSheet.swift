@@ -85,6 +85,8 @@ struct SeatingPlanSheet: View {
   @State private var selectedPlanID: UUID?
   @State private var showsClassView = false
   @State private var showsOffer = false
+  /// Kennung für den Bestätigungsdialog (`seatingPlanConfirmation`, ADR-0024); er steht im Blatt, nicht dahinter.
+  @State private var seatingConfirmationHost = UUID()
   @Environment(\.dismiss) private var dismiss
   @Environment(Unlock.self) private var unlock
   @Environment(SecondScreenState.self) private var secondScreen
@@ -158,6 +160,7 @@ struct SeatingPlanSheet: View {
         }
       }
     }
+    .seatingPlanConfirmation(host: seatingConfirmationHost)
     .sheet(isPresented: $showsOffer) {
       NavigationStack {
         PaidGate(feature: .classScreen) { EmptyView() }
@@ -211,7 +214,10 @@ struct SeatingPlanSheet: View {
     } else {
       Button("seating.sheet.showOnBoard", systemImage: "rectangle.on.rectangle") {
         if unlock.isUnlocked {
-          secondScreen.showSeatingPlan(SeatingDisplay(classViewOf: plan, students: students))
+          // Erst der Dialog bringt die Namen an den Bildschirm (ADR-0024).
+          secondScreen.requestSeatingPlan(
+            SeatingDisplay(classViewOf: plan, students: students), title: printTitle(plan),
+            host: seatingConfirmationHost)
         } else {
           showsOffer = true
         }

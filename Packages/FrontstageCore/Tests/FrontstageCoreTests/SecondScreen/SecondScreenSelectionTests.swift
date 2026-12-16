@@ -85,7 +85,7 @@ struct SecondScreenSelectionTests {
   func seatingPlanShownAndClosed() {
     var s = SecondScreenSelection()
     s.materialOpened(); s.setBoardAvailable(true)
-    s.seatingPlanShown()
+    s.showSeatingPlanConfirmed()
     #expect(s.mode == .seatingPlan)
     #expect(s.isSeatingPlanShown)
     #expect(s.availableModes == [.classScreen, .material, .board, .seatingPlan, .dark])
@@ -97,13 +97,13 @@ struct SecondScreenSelectionTests {
   @Test("FR-22.6: „Dunkel“ merkt sich den Sitzplan als Rückweg")
   func seatingPlanSurvivesDark() {
     var s = SecondScreenSelection()
-    s.seatingPlanShown()
+    s.showSeatingPlanConfirmed()
     s.toggleDark(); #expect(s.mode == .dark)
     s.toggleDark(); #expect(s.mode == .seatingPlan)
     // Dunkel, dann neu gezeigt: der Rückweg ist der Sitzplan, der Bildschirm bleibt dunkel.
     s.select(.classScreen)
     s.toggleDark()
-    s.seatingPlanShown()
+    s.showSeatingPlanConfirmed()
     #expect(s.mode == .dark)
     s.toggleDark(); #expect(s.mode == .seatingPlan)
     // Geschlossen, während dunkel: der Rückweg führt zum Klassenbildschirm.
@@ -118,12 +118,93 @@ struct SecondScreenSelectionTests {
     let rejected = s.select(.seatingPlan)
     #expect(!rejected)
     #expect(s.mode == .classScreen)
-    s.seatingPlanShown(); s.select(.classScreen)
+    s.showSeatingPlanConfirmed(); s.select(.classScreen)
     let accepted = s.select(.seatingPlan)
     #expect(accepted)
+    // Angenommen heißt nur angefragt: Erst die Bestätigung zeigt ihn (ADR-0024).
+    #expect(s.mode == .classScreen)
+    s.confirmSeatingPlan()
     #expect(s.mode == .seatingPlan)
     s.seatingPlanClosed()
     let rejectedAgain = s.select(.seatingPlan)
     #expect(!rejectedAgain)
+  }
+
+  @Test("ADR-0024: Die Anfrage zeigt den Sitzplan erst nach Bestätigung")
+  func seatingPlanRequiresConfirmation() {
+    var s = SecondScreenSelection()
+    s.requestSeatingPlan()
+    #expect(s.isSeatingPlanRequestPending)
+    #expect(s.mode == .classScreen)
+    #expect(!s.availableModes.contains(.seatingPlan))
+    let confirmed = s.confirmSeatingPlan()
+    #expect(confirmed)
+    #expect(!s.isSeatingPlanRequestPending)
+    #expect(s.mode == .seatingPlan)
+  }
+
+  @Test("ADR-0024: Abbrechen lässt den Bildschirm, wie er ist; eine spätere Bestätigung bewirkt nichts")
+  func cancelledRequestChangesNothing() {
+    var s = SecondScreenSelection()
+    s.materialOpened()
+    s.requestSeatingPlan()
+    s.cancelSeatingPlanRequest()
+    #expect(!s.isSeatingPlanRequestPending)
+    #expect(s.mode == .material)
+    let lateConfirm = s.confirmSeatingPlan()
+    #expect(!lateConfirm)
+    #expect(s.mode == .material)
+    #expect(!s.isSeatingPlanShown)
+  }
+
+  @Test("ADR-0024: Jedes erneute Zeigen fragt wieder; die Bestätigung wird nicht gemerkt")
+  func everySelectionAsksAgain() {
+    var s = SecondScreenSelection()
+    s.showSeatingPlanConfirmed()
+    s.select(.classScreen)
+    s.select(.seatingPlan)
+    #expect(s.isSeatingPlanRequestPending)
+    #expect(s.mode == .classScreen)
+    s.cancelSeatingPlanRequest()
+    s.select(.seatingPlan)
+    #expect(s.isSeatingPlanRequestPending)
+    s.confirmSeatingPlan()
+    #expect(s.mode == .seatingPlan)
+    // Steht er schon, fragt die Wahl nicht noch einmal.
+    s.select(.seatingPlan)
+    #expect(!s.isSeatingPlanRequestPending)
+  }
+
+  @Test("ADR-0024: Eine andere Wahl oder das Schließen lässt eine offene Anfrage verfallen")
+  func otherSelectionDropsRequest() {
+    var s = SecondScreenSelection()
+    s.requestSeatingPlan()
+    s.select(.classScreen)
+    #expect(!s.isSeatingPlanRequestPending)
+    let staleConfirm = s.confirmSeatingPlan()
+    #expect(!staleConfirm)
+    s.requestSeatingPlan()
+    s.seatingPlanClosed()
+    #expect(!s.isSeatingPlanRequestPending)
+    #expect(s.mode == .classScreen)
+  }
+
+  @Test("ADR-0024: Bestätigt, während der Bildschirm dunkel ist – der Rückweg ist der Sitzplan")
+  func confirmWhileDark() {
+    var s = SecondScreenSelection()
+    s.toggleDark()
+    s.requestSeatingPlan()
+    s.confirmSeatingPlan()
+    #expect(s.mode == .dark)
+    s.toggleDark()
+    #expect(s.mode == .seatingPlan)
+  }
+}
+
+private extension SecondScreenSelection {
+  /// Anfrage und Bestätigung in einem Schritt – der Weg „Am Smartboard zeigen“ → „Zeigen“.
+  mutating func showSeatingPlanConfirmed() {
+    requestSeatingPlan()
+    confirmSeatingPlan()
   }
 }

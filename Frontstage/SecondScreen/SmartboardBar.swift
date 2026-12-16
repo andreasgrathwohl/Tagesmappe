@@ -15,6 +15,8 @@
   struct SmartboardBar: View {
     @Environment(SecondScreenState.self) private var state
     @State private var showHowTo = false
+    /// Kennung für den Bestätigungsdialog des Sitzplans (`seatingPlanConfirmation`, ADR-0024).
+    @State private var seatingConfirmationHost = UUID()
 
     /// Höhe der Kapsel bei einer Zeile (UI-30.2).
     private static let barHeight: CGFloat = 76
@@ -60,6 +62,7 @@
       .frame(maxWidth: .infinity)
       .sheet(isPresented: $showHowTo) { ConnectHowToView() }
       .popoverTip(SmartboardBarTip())
+      .seatingPlanConfirmation(host: seatingConfirmationHost)
     }
 
     // MARK: Varianten
@@ -204,7 +207,7 @@
       if mode == .dark {
         state.toggleDark()
       } else {
-        state.select(mode)
+        state.select(mode, confirmationHost: seatingConfirmationHost)
       }
     }
 
@@ -261,7 +264,7 @@
     private static let menuOrder: [SecondScreenContent] = [.material, .board, .classScreen, .seatingPlan, .dark]
 
     private var selection: Binding<SecondScreenContent> {
-      Binding(get: { state.content }, set: { state.select($0) })
+      Binding(get: { state.content }, set: { state.select($0, confirmationHost: seatingConfirmationHost) })
     }
 
     /// Verbindungsstand als Symbol (VoiceOver liest den vollen Text), ohne Verbindung mit „So verbinden“.
