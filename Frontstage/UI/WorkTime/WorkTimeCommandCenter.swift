@@ -63,9 +63,24 @@ import Observation
       startable: WorkTimeModel.startableActivities(countsTeaching: settings.countsTeaching))
   }
 
-  /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel).
+  /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Läuft sie schon, geschieht nichts;
+  /// Unterricht, der aus dem Stundenplan zählt (etwa über eine Adresse), zeigt stattdessen den Bereich.
   func start(_ activity: WorkActivity) {
     guard let store else { return }
+    let settings = (try? store.workTimeSettings()) ?? .standard
+    switch WorkTimeModel.startCheck(
+      activity, schoolClassText: nil, running: try? store.runningWorkTimeEntry(),
+      countsTeaching: settings.countsTeaching)
+    {
+    case .allowed: break
+    case .alreadyRunning:
+      refresh()
+      return
+    case .teachingCounted:
+      Self.logger.notice("Start abgelehnt: Unterricht zählt aus dem Stundenplan")
+      request(.showSection)
+      return
+    }
     do {
       _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: now())
     } catch {

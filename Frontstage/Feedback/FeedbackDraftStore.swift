@@ -27,6 +27,7 @@ final class FeedbackDraftStore {
   }
 
   private var draftURL: URL { directory.appending(path: "draft.json", directoryHint: .notDirectory) }
+  private var attemptURL: URL { directory.appending(path: "attempt.json", directoryHint: .notDirectory) }
   private func imageURL(_ id: UUID) -> URL {
     directory.appending(path: "\(id.uuidString).jpg", directoryHint: .notDirectory)
   }
@@ -44,6 +45,18 @@ final class FeedbackDraftStore {
   func save(_ draft: FeedbackDraft) throws {
     try ensureDirectory()
     try JSONEncoder().encode(draft).write(to: draftURL, options: .atomic)
+  }
+
+  /// Die Fassung des letzten Sendeversuchs; `discard()` entfernt sie mit. Misslingt das Schreiben, fehlt nur
+  /// der Vergleich beim nächsten Versuch.
+  func saveAttempt(_ draft: FeedbackDraft) {
+    try? ensureDirectory()
+    try? JSONEncoder().encode(draft).write(to: attemptURL, options: .atomic)
+  }
+
+  func loadAttempt() -> FeedbackDraft? {
+    guard let data = try? Data(contentsOf: attemptURL) else { return nil }
+    return try? JSONDecoder().decode(FeedbackDraft.self, from: data)
   }
 
   func storeImage(_ jpeg: Data, for id: UUID) throws {

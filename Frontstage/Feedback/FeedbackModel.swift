@@ -13,6 +13,11 @@ enum FeedbackUploadState: Equatable {
   case failed(FeedbackUploadError)
 }
 
+/// Ein Bild lässt sich nicht so zusammensetzen, wie die Lehrkraft es bearbeitet hat.
+enum FeedbackAttachmentError: Error, Equatable {
+  case incomplete
+}
+
 /// Zustand der Rückmeldung (FR-17.3, FR-17.4): Entwurf, Bilder, Weg und Hochladen. Die Ansicht liest nur
 /// von hier und ruft Methoden auf; Speichern, Bildaufbereitung und Versandweg sind Sache dieses Modells.
 ///
@@ -23,6 +28,10 @@ enum FeedbackUploadState: Equatable {
   private(set) var draft: FeedbackDraft
   private(set) var uploadState: FeedbackUploadState = .idle
   private(set) var saveFailed = false
+  /// Mindestens ein Bild würde fehlen oder ohne seine Bearbeitung mitgehen; dann wird nichts gesendet.
+  private(set) var attachmentsIncomplete = false
+  /// Steigt mit jeder Bearbeitung eines Bilds, damit die Vorschau auch bei nur neuen Strichen neu entsteht.
+  private(set) var markupRevision = 0
   /// Gemerkt im Modell, weil `UserDefaults` nicht beobachtbar ist; sonst bliebe die Ansicht nach
   /// `giveConsent()` stehen.
   private var consentGiven: Bool
@@ -149,7 +158,21 @@ enum FeedbackUploadState: Equatable {
     }
     draft.attachments[index].redactions = redactions
     draft.attachments[index].hasMarkup = hasStrokes
+    markupRevision += 1
+    // Neue Striche ändern den Entwurf nicht immer; nach einem Sendeversuch zählt das trotzdem als neue Fassung.
+    if context.store.loadAttempt()?.id == draft.id { renewDraftID() }
     persist()
+    checkAttachments()
+  }
+
+  /// Bild für die Vorschau-Kachel, so wie es gesendet würde. Ein geschwärztes Bild, das sich nicht zusammensetzen
+  /// lässt, liefert `nil` – nie das Original (RISK-11).
+  func previewData(for attachment: FeedbackAttachment) -> Data? {
+    guard let original = imageData(for: attachment.id) else { return nil }
+    guard attachment.hasMarkup || !attachment.redactions.isEmpty else { return original }
+    let flattened = FeedbackImageEncoder.flattened(
+      imageData: original, markup: markup(for: attachment.id), redactions: attachment.redactions)
+    return flattened ?? (attachment.redactions.isEmpty ? original : nil)
   }
 
   /// Bilder mit eingerechneter Zeichnung und Schwärzung, in der Reihenfolge des Entwurfs. Fehlt die Datei,
@@ -157,26 +180,46 @@ enum FeedbackUploadState: Equatable {
   /// es keine Schwärzung trägt; ein geschwärztes Bild entfällt dann ganz – nie ungeschwärzt (RISK-11,
   /// Entscheidung 7).
   func flattenedAttachments() -> [(fileName: String, data: Data)] {
+    composedAttachments().items
+  }
+
+  /// Prüft, ob alle Bilder so mitgehen, wie sie bearbeitet wurden, und merkt das Ergebnis in
+  /// `attachmentsIncomplete`.
+  @discardableResult
+  func checkAttachments() -> Bool {
+    let complete = composedAttachments().isComplete
+    attachmentsIncomplete = !complete
+    return complete
+  }
+
+  /// Die zusammengesetzten Bilder und ob dabei nichts verloren ging (Bild, Zeichnung oder Schwärzung).
+  private func composedAttachments() -> (items: [(fileName: String, data: Data)], isComplete: Bool) {
     var result: [(fileName: String, data: Data)] = []
+    var isComplete = true
     for attachment in draft.attachments {
-      guard let original = imageData(for: attachment.id) else { continue }
+      guard let original = imageData(for: attachment.id) else {
+        isComplete = false
+        continue
+      }
       let data: Data
       if attachment.hasMarkup || !attachment.redactions.isEmpty {
+        let drawing = markup(for: attachment.id)
+        if attachment.hasMarkup && drawing == nil { isComplete = false }
         let flattened = FeedbackImageEncoder.flattened(
-          imageData: original, markup: markup(for: attachment.id), redactions: attachment.redactions)
+          imageData: original, markup: drawing, redactions: attachment.redactions)
         if let flattened {
           data = flattened
-        } else if attachment.redactions.isEmpty {
-          data = original
         } else {
-          continue
+          isComplete = false
+          guard attachment.redactions.isEmpty else { continue }
+          data = original
         }
       } else {
         data = original
       }
       result.append((FeedbackAttachmentPolicy.fileName(index: result.count), data))
     }
-    return result
+    return (result, isComplete)
   }
 
   // MARK: Ausgabe
@@ -189,11 +232,14 @@ enum FeedbackUploadState: Equatable {
   /// Schreibt die zusammengesetzten Bilder nach `tmp/Feedback-<uuid>/Bildschirmfoto-n.jpg`.
   func shareFiles() throws -> [URL] {
     removeShareFiles()
+    let composed = composedAttachments()
+    attachmentsIncomplete = !composed.isComplete
+    guard composed.isComplete else { throw FeedbackAttachmentError.incomplete }
     let directory = FileManager.default.temporaryDirectory
       .appending(path: "Feedback-\(UUID().uuidString)", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     shareDirectory = directory
-    return try flattenedAttachments().map { item in
+    return try composed.items.map { item in
       let url = directory.appending(path: item.fileName, directoryHint: .notDirectory)
       try item.data.write(to: url, options: .atomic)
       return url
@@ -207,12 +253,23 @@ enum FeedbackUploadState: Equatable {
   func upload() async {
     guard case .upload(let endpoint) = route, let appKey = context.appKey, consentGiven else { return }
     if case .uploading = uploadState { return }
+    let composed = composedAttachments()
+    attachmentsIncomplete = !composed.isComplete
+    guard composed.isComplete else { return }
     uploadState = .uploading(progress: 0)
+
+    // Der Dienst beantwortet eine schon bekannte Kennung mit der alten Quittung. Wurde der Entwurf seit dem
+    // letzten Versuch geändert, bekommt er deshalb eine neue; unverändert bleibt sie (keine Dublette).
+    if let attempted = context.store.loadAttempt(), attempted.id == draft.id, attempted != draft {
+      renewDraftID()
+      persist()
+    }
+    context.store.saveAttempt(draft)
 
     let info = context.deviceInfo()
     let payload = FeedbackUploadPayload(
       draftID: draft.id, draft: draft, deviceInfo: info, appVersion: "\(info.appVersion) (\(info.build))")
-    let attachments = flattenedAttachments()
+    let attachments = composed.items
     do throws(FeedbackUploadError) {
       let receipt = try await context.uploader.upload(
         payload: payload, attachments: attachments, to: endpoint, appKey: appKey,
@@ -269,6 +326,16 @@ enum FeedbackUploadState: Equatable {
     removeShareFiles()
     draft = FeedbackDraft(kind: draft.kind, topic: draft.topic)
     saveFailed = false
+    attachmentsIncomplete = false
+  }
+
+  /// Derselbe Inhalt unter neuer Kennung. `FeedbackDraft.id` ist unveränderlich, darum entsteht ein neuer Wert.
+  private func renewDraftID() {
+    var renewed = FeedbackDraft(kind: draft.kind, topic: draft.topic)
+    renewed.text = draft.text
+    renewed.includesDeviceInfo = draft.includesDeviceInfo
+    renewed.attachments = draft.attachments
+    draft = renewed
   }
 
   private func removeShareFiles() {

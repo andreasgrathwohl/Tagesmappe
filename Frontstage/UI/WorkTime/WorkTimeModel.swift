@@ -8,6 +8,15 @@ enum WorkTimeExportError: Error, Equatable {
   case noPeriod
 }
 
+/// Ob ein Start von außen (Kurzbefehl, Siri, Widget, Adresse, Menü) etwas tun darf.
+enum WorkTimeStartCheck: Equatable {
+  case allowed
+  /// Dieselbe Tätigkeit läuft schon; ein neuer Start zerlegte den Eintrag nur.
+  case alreadyRunning
+  /// Unterricht zählt aus dem Stundenplan; ein Eintrag zählte ihn doppelt (FR-20.3, AK-73).
+  case teachingCounted
+}
+
 /// Logik des Bereichs „Arbeitszeit“ (FR-20, UI-18): Uhr, Zeitraum, Auswertung, Einträge und Einstellungen.
 /// Liest alles über `WorkTimeStore`; die Rechnungen stecken im Kern (`WorkTimeReport`, `WorkTimeBalance`).
 @MainActor @Observable final class WorkTimeModel {
@@ -38,13 +47,16 @@ enum WorkTimeExportError: Error, Equatable {
   private(set) var settings: WorkTimeSettings = .standard
   /// Soll im Zeitraum bis heute (anteilig); künftige Tage zählen nicht.
   private(set) var periodTargetMinutes: Int = 0
+  /// Jahressoll des Bilanzjahrs, in dem der gezeigte Zeitraum beginnt (Soll-Linie im Verlauf); `nil` ohne Schuljahr.
+  private(set) var periodYearTarget: WorkTimeYearTarget?
   /// Jahreskonto (Ist minus anteiliges Soll im laufenden Bilanzjahr); `nil` ohne Schuljahr.
   private(set) var yearBalanceMinutes: Int?
   /// Soll einer Unterrichtswoche (Ferienausgleich); `nil` ohne Schuljahr.
   private(set) var teachingWeekTargetMinutes: Int?
   /// Hochrechnung auf das Bilanzjahr; `nil` ohne Schuljahr oder vor dem ersten Werktag.
   private(set) var projectionMinutes: Int?
-  /// Alle Einträge nach Tagen (des Beginns), der jüngste Tag zuerst; Minuten = Summe der Dauern.
+  /// Alle Einträge nach Tagen (des Beginns), der jüngste Tag zuerst. Die Minuten teilen Einträge über Mitternacht
+  /// wie die Auswertung auf beide Tage; ein Tag kann so eine Summe ohne eigenen Eintrag haben.
   private(set) var entriesByDay: [(day: CalendarDay, entries: [WorkTimeEntry], minutes: Int)] = []
   /// Alle Einträge, nach Beginn absteigend (für den Überschneidungs-Hinweis im Blatt).
   private(set) var entries: [WorkTimeEntry] = []
@@ -59,6 +71,8 @@ enum WorkTimeExportError: Error, Equatable {
   private var kind: WorkTimePeriodKind = .week
   private var years: [SchoolYear] = []
   private var teachingSessions: [TeachingSession] = []
+  /// „Heute“ beim letzten Lesen; erkennt den Tageswechsel.
+  private var loadedDay: CalendarDay?
 
   init(
     store: any WorkTimeStore, now: @escaping @MainActor () -> Date = { Date() },
@@ -81,6 +95,18 @@ enum WorkTimeExportError: Error, Equatable {
   /// Gemeinsame Regel für Uhr-Karte, Menü und Menüleiste (AK-73).
   nonisolated static func startableActivities(countsTeaching: Bool) -> [WorkActivity] {
     countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
+  }
+
+  /// Gemeinsame Prüfung für alle Starts ohne Uhr-Karte. Eine genannte, andere Klasse ist ein echter Wechsel.
+  nonisolated static func startCheck(
+    _ activity: WorkActivity, schoolClassText: String?, running: WorkTimeEntry?, countsTeaching: Bool
+  ) -> WorkTimeStartCheck {
+    guard startableActivities(countsTeaching: countsTeaching).contains(activity) else { return .teachingCounted }
+    if let running, running.activity == activity {
+      let schoolClass = cleaned(schoolClassText)
+      if schoolClass == nil || schoolClass == running.schoolClassText { return .alreadyRunning }
+    }
+    return .allowed
   }
 
   /// Heute in der Zeitzone des Kalenders.
@@ -107,6 +133,15 @@ enum WorkTimeExportError: Error, Equatable {
     // Schon wieder da (⌘Z oder anderes Gerät): Der Hinweis hat nichts mehr anzubieten.
     if let deleted = lastDeleted, entries.contains(where: { $0.id == deleted.id }) { lastDeleted = nil }
     // Menü und Menüleisten-Uhr bekommen ihren Stand von `WorkTimeSurfaces` (gebunden beim App-Start), nicht von hier.
+
+    // Neuer Tag seit dem letzten Lesen: Wer den damals laufenden Zeitraum ansah, sieht jetzt den heutigen; wer
+    // zurückgeblättert hat, bleibt dort.
+    if let last = loadedDay, last != today, let shown = period, shown.range.contains(last),
+      !shown.range.contains(today)
+    {
+      period = nil
+    }
+    loadedDay = today
 
     // Zeitraum: beim ersten Mal oder nach einem Wechsel der Art der, der heute enthält; ein Schuljahr, das es
     // nicht mehr gibt, fällt ebenfalls darauf zurück.
@@ -145,7 +180,9 @@ enum WorkTimeExportError: Error, Equatable {
       periodTargetMinutes = WorkTimeBalance.targetMinutes(
         from: period.range.lowerBound, through: min(period.range.upperBound, today), year: yearTarget,
         settings: settings)
+      periodYearTarget = yearTarget
     } else {
+      periodYearTarget = nil
       teachingSessions = []
       report = nil
       periodTargetMinutes = 0
@@ -363,10 +400,17 @@ enum WorkTimeExportError: Error, Equatable {
     -> [(day: CalendarDay, entries: [WorkTimeEntry], minutes: Int)]
   {
     let byDay = Dictionary(grouping: entries) { CalendarDay($0.start, calendar: calendar) }
-    return byDay.keys.sorted(by: >).map { day in
+    // Tagessummen aus denselben Scheiben und derselben Rundung wie `WorkTimeReport`.
+    var minutes: [CalendarDay: Int] = [:]
+    for entry in entries {
+      for slice in WorkTimeSlicer.slices(start: entry.start, end: entry.end ?? now, calendar: calendar) {
+        let rounded = Int(slice.minutes.rounded())
+        if rounded > 0 { minutes[slice.day, default: 0] += rounded }
+      }
+    }
+    return Set(byDay.keys).union(minutes.keys).sorted(by: >).map { day in
       let items = (byDay[day] ?? []).sorted { $0.start > $1.start }
-      let seconds = items.reduce(0.0) { $0 + $1.duration(now: now) }
-      return (day: day, entries: items, minutes: Int((seconds / 60).rounded()))
+      return (day: day, entries: items, minutes: minutes[day] ?? 0)
     }
   }
 }

@@ -1,3 +1,4 @@
+import Combine
 import FrontstageCore
 import SwiftUI
 
@@ -17,11 +18,21 @@ private struct WorkTimeHost: View {
   let store: DataStore
   let now: @MainActor () -> Date
 
+  @Environment(\.scenePhase) private var scenePhase
+
   var body: some View {
     ModelHost { WorkTimeModel(store: store, now: now, calendar: .current) } content: { model in
       WorkTimeView(model: model)
         // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
         .onChange(of: store.revision) { model.reload() }
+        // Zurück im Vordergrund oder Tageswechsel bei offenem Fenster: „heute“ und die Woche neu rechnen.
+        .onChange(of: scenePhase) { _, phase in
+          if phase == .active { model.reload() }
+        }
+        // Swift-Hinweis: Die Meldung kommt auf einem beliebigen Thread; `receive(on:)` holt sie auf den Hauptthread.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) {
+          _ in model.reload()
+        }
     }
   }
 }

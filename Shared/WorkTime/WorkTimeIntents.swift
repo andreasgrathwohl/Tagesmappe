@@ -40,8 +40,13 @@ struct StartWorkTimeIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
       let started = activity.workActivity
-      try await WorkTimeIntentBridge.shared.start(started, schoolClassText: schoolClass)
-      return .result(dialog: "workTime.intent.start.dialog \(started.shortTitleText)")
+      let didStart = try await WorkTimeIntentBridge.shared.start(started, schoolClassText: schoolClass)
+      // Swift-Hinweis: Beide Zweige müssen denselben Ergebnistyp liefern, deshalb wählt nur der Text.
+      let dialog: IntentDialog =
+        didStart
+        ? "workTime.intent.start.dialog \(started.shortTitleText)"
+        : "workTime.intent.start.alreadyRunning \(started.shortTitleText)"
+      return .result(dialog: dialog)
     }
   #else
     // Swift-Hinweis: Die Kopie in der Erweiterung schreibt nicht; damit Kurzbefehle, Siri und Spotlight sie nicht

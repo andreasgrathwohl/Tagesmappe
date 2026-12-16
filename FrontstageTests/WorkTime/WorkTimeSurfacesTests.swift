@@ -107,6 +107,24 @@ import Testing
     #expect(reloadsAfterRestart == 0)
   }
 
+  @Test("Neuer Tag mit gleichem Inhalt: Schnappschuss wird neu geschrieben")
+  func surfacesRewriteOnNewDay() throws {
+    let store = try makeStore()
+    let group = WorkTimeSurfaceFixtures.makeGroup()
+    var current = WorkTimeSurfaceFixtures.t0
+    var reloads = 0
+    let surfaces = WorkTimeSurfaces(
+      appGroup: group, liveActivities: FakeLiveActivities(), reloadWidgets: { reloads += 1 }, now: { current },
+      calendar: .current, commandCenter: WorkTimeCommandCenter())
+
+    surfaces.bind(store: store)
+    #expect(reloads == 1)
+    current = current.addingTimeInterval(24 * 60 * 60)
+    surfaces.refresh()
+    #expect(reloads == 2)
+    #expect(group.readSnapshot()?.updatedAt == current)
+  }
+
   @Test("Ohne App-Gruppe wird nichts geschrieben und nichts geworfen")
   func surfacesWithoutGroup() async throws {
     let store = try makeStore()

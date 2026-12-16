@@ -35,6 +35,22 @@ struct SourceCoordinatorHolderTests {
     #expect(holder.coordinator(for: second) === b)
   }
 
+  @Test("Kommt später eine abgeschaltete Quelle an, stellt die Abfrage auf von Hand")
+  func refreshRetiresUnavailableSource() async throws {
+    let store = try makeStore()
+    let suite = "holder-tests-\(UUID().uuidString)"
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("holder-tests-\(UUID().uuidString)")
+    let coordinator = TimetableSourceCoordinator(
+      repository: store, makeSource: { _ in ManualTimetableSource() }, credentials: InMemoryCredentialStore(),
+      statusStore: SourceStatusStore(defaults: UserDefaults(suiteName: suite)!),
+      pendingStore: PendingImportStore(directory: directory), isAvailable: { $0.isAvailable })
+    try store.setTimetableSourceKind(.schulmanager)
+
+    await coordinator.refresh(.appBecameActive)
+
+    #expect(try store.timetableSourceKind() == .manual)
+  }
+
   @Test("Nach Wechsel des Datenorts liest der Koordinator den neuen Stundenplan")
   func coordinatorFollowsStore() throws {
     let holder = makeHolder()

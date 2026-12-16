@@ -6,7 +6,7 @@ enum FeedbackUploadError: Error, Equatable {
   case rejected(statusCode: Int)
   /// 429.
   case rateLimited
-  /// Netz oder 5xx nach allen Versuchen.
+  /// Netz oder 5xx nach allen Versuchen, ein voller Speicher (507) oder eine lange `Retry-After`-Zeit.
   case unavailable
   case invalidResponse
 }
@@ -32,10 +32,14 @@ final class FeedbackUploader: Sendable {
 
   private enum Outcome {
     case receipt(FeedbackUploadReceipt)
-    case status(Int)
+    /// `retryAfter`: Sekunden aus dem Antwortkopf `Retry-After`, falls genannt.
+    case status(Int, retryAfter: Double?)
     case network
     case invalid
   }
+
+  /// Längere Wartezeiten sitzt die App nicht aus; die Lehrkraft versucht es später erneut.
+  private static let maxRetryAfter: Double = 10
 
   func upload(
     payload: FeedbackUploadPayload, attachments: [(fileName: String, data: Data)], to endpoint: FeedbackServiceEndpoint,
@@ -52,21 +56,27 @@ final class FeedbackUploader: Sendable {
     request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
     for attempt in 0..<FeedbackRetryPolicy.maxAttempts {
+      var requestedWait: Double = 0
       switch await send(request, body: body, progress: progress) {
       case .receipt(let receipt):
         progress(1)
         return receipt
       case .invalid:
         throw .invalidResponse
-      case .status(let code):
+      case .status(let code, let retryAfter):
         if code == 429 { throw .rateLimited }
+        // Voller Speicher ist in Sekunden nicht behoben.
+        if code == 507 { throw .unavailable }
         guard FeedbackRetryPolicy.shouldRetry(statusCode: code) else { throw .rejected(statusCode: code) }
+        requestedWait = retryAfter ?? 0
+        if requestedWait > Self.maxRetryAfter { throw .unavailable }
       case .network:
         // Ein abgebrochener Auftrag wird nicht wiederholt.
         if Task.isCancelled { throw .unavailable }
       }
       if attempt + 1 < FeedbackRetryPolicy.maxAttempts {
-        await sleep(FeedbackRetryPolicy.delays[min(attempt, FeedbackRetryPolicy.delays.count - 1)])
+        let delay = FeedbackRetryPolicy.delays[min(attempt, FeedbackRetryPolicy.delays.count - 1)]
+        await sleep(max(delay, requestedWait))
       }
     }
     throw .unavailable
@@ -77,7 +87,10 @@ final class FeedbackUploader: Sendable {
       let (data, response) = try await session.upload(
         for: request, from: body, delegate: ProgressDelegate(progress: progress))
       guard let http = response as? HTTPURLResponse else { return .invalid }
-      guard http.statusCode == 200 || http.statusCode == 201 else { return .status(http.statusCode) }
+      guard http.statusCode == 200 || http.statusCode == 201 else {
+        let retryAfter = http.value(forHTTPHeaderField: "Retry-After").flatMap { Double($0) }
+        return .status(http.statusCode, retryAfter: retryAfter)
+      }
       guard let receipt = try? JSONDecoder().decode(FeedbackUploadReceipt.self, from: data) else { return .invalid }
       return .receipt(receipt)
     } catch {

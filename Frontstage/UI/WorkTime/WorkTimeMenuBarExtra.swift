@@ -151,9 +151,10 @@
         let title = "\(lesson.label) \(lesson.subject)"
         Text("menuBar.lesson.running \(title) \(lesson.remainingMinutes)")
         if let next = lesson.next { Text("menuBar.lesson.next \(next)") }
-        // Wie „Arbeitszeit zeigen“: Hauptfenster nach vorn oder neu öffnen, dann Heute mit der Bühne der Stunde.
+        // Wie „Arbeitszeit zeigen“: Hauptfenster nach vorn oder neu öffnen, dann Heute mit der Bühne der Stunde. Ein neues
+        // Fenster erledigt den Wunsch beim Erscheinen (`RootView`, `initial: true`).
         Button("menuBar.lesson.show") {
-          showMainWindow()
+          MacWindows.openMainWindowIfNeeded(openWindow)
           lessonStatus.requestStage()
         }
         Divider()
@@ -174,25 +175,9 @@
       Divider()
       // Gleicher Wortlaut wie im Menü „Arbeitszeit“ („zeigen“, nicht „öffnen“).
       Button("workTime.menu.show") {
-        showMainWindow()
+        MacWindows.openMainWindowIfNeeded(openWindow)
         center.request(.showSection)
       }
-    }
-
-    /// Holt die App nach vorn und öffnet das Hauptfenster, falls keines sichtbar ist.
-    @MainActor private func showMainWindow() {
-      // Swift-Hinweis: `NSApp` ist die laufende `NSApplication`; `activate()` (macOS 14) holt die App nach vorn,
-      // sonst bliebe das Fenster hinter der gerade aktiven App.
-      NSApp.activate()
-      // Hauptfenster geschlossen (die App läuft für die Uhr weiter): neu öffnen. Ein `WindowGroup` öffnet bei
-      // jedem Aufruf ein weiteres Fenster, deshalb nur, wenn keines sichtbar ist. Das neue Fenster erledigt den
-      // Wunsch beim Erscheinen (`RootView`, `initial: true`).
-      if !Self.hasVisibleMainWindow { openWindow(id: FrontstageApp.mainWindowID) }
-    }
-
-    /// Ein sichtbares Fenster, das Hauptfenster werden kann (das Menü der Uhr selbst kann es nicht).
-    @MainActor private static var hasVisibleMainWindow: Bool {
-      NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
     }
 
     @ViewBuilder private func activityButtons(excluding current: WorkActivity?) -> some View {

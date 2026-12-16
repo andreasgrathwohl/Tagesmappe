@@ -34,11 +34,13 @@
           }
         } compactLeading: {
           Image(systemName: activity.systemImage)
+            .accessibilityLabel(Text(activity.title))
         } compactTrailing: {
           WorkTimeRunningTimer(start: context.state.start)
             .frame(maxWidth: 56)
         } minimal: {
           Image(systemName: "clock")
+            .accessibilityLabel(Text("workTime.widget.title"))
         }
       }
     }

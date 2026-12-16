@@ -150,7 +150,8 @@ struct WorkTimeMediumView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .lineLimit(2)
-            .minimumScaleFactor(0.8)
+            // 12 pt × 0,92 bleibt über 11 pt (HIG).
+            .minimumScaleFactor(0.92)
           }
         }
       }
@@ -365,7 +366,8 @@ struct WorkTimeCapsule: ViewModifier {
     return content
       .font(.caption.weight(.semibold))
       .lineLimit(1)
-      .minimumScaleFactor(0.75)
+      // 12 pt × 0,92 bleibt über 11 pt (HIG).
+      .minimumScaleFactor(0.92)
       .padding(.horizontal, 8)
       .padding(.vertical, 10)
       .frame(maxWidth: .infinity)

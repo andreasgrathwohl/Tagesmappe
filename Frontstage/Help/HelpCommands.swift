@@ -16,7 +16,14 @@ struct HelpCommands: Commands {
     CommandGroup(replacing: .help) {
       Button("help.menu.helpCenter") { showHelpCenter() }
         .keyboardShortcut("?", modifiers: .command)
-      Button("help.menu.feedback") { support.startFeedback() }
+      Button("help.menu.feedback") {
+        // Erst die Sitzung (die Aufnahme soll den jetzigen Stand zeigen), dann – am Mac ohne Hauptfenster – ein
+        // Fenster, damit das Blatt sofort erscheint und nicht erst beim nächsten Öffnen.
+        support.startFeedback()
+        #if os(macOS)
+          MacWindows.openMainWindowIfNeeded(openWindow)
+        #endif
+      }
     }
   }
 

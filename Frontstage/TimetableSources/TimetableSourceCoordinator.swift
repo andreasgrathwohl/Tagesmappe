@@ -44,6 +44,7 @@ struct ImportPreview: Equatable {
   private let pendingStore: PendingImportStore
   private let calendar: Calendar
   private let now: () -> Date
+  private let isAvailable: (TimetableSourceKind) -> Bool
 
   /// Fragt die Quelle für heute und die folgenden 27 Tage (vier Wochen) ab.
   private static let fetchSpanDays = 27
@@ -55,7 +56,8 @@ struct ImportPreview: Equatable {
     makeSource: @escaping (TimetableSourceKind) -> any TimetableSource,
     credentials: any CredentialStore,
     statusStore: SourceStatusStore, pendingStore: PendingImportStore,
-    calendar: Calendar = .current, now: @escaping () -> Date = Date.init
+    calendar: Calendar = .current, now: @escaping () -> Date = Date.init,
+    isAvailable: @escaping (TimetableSourceKind) -> Bool = { _ in true }
   ) {
     self.repository = repository
     self.makeSource = makeSource
@@ -64,6 +66,7 @@ struct ImportPreview: Equatable {
     self.pendingStore = pendingStore
     self.calendar = calendar
     self.now = now
+    self.isAvailable = isAvailable
     status = statusStore.load()
     // Eine gemerkte Vorschau gilt nur noch, wenn das andere Gerät nicht schon neuer abgefragt hat und sie
     // gegen den heutigen Stand noch etwas zu zeigen hat.
@@ -96,6 +99,13 @@ struct ImportPreview: Equatable {
       existing = try repository.timetable()
     } catch {
       return recordFailure(.unexpectedResponse("Datenspeicher nicht lesbar"))
+    }
+    // Eine nicht mehr angebotene Quelle kann auch erst später über den Abgleich ankommen (ADR-0016): dann hier
+    // auf „von Hand“ stellen und ungenutzte Zugangsdaten dieses Geräts löschen.
+    guard isAvailable(kind) else {
+      try? credentials.delete()
+      try? switchSource(to: .manual)
+      return
     }
     guard SourceRefreshGate.evaluate(kind: kind, hasCredentials: hasStoredCredentials()) == .ready
     else { return }
