@@ -25,6 +25,9 @@
 
     @ObservationIgnored private let host: CaptureHost
     @ObservationIgnored private var multitaskingBlocked = false
+    /// Das Livebild ist gewollt (zwischen `start()` und `stop()`). Bilder, die nach `stop()` noch unterwegs sind,
+    /// werden damit verworfen und tauchen beim nächsten Start nicht als altes Bild auf.
+    @ObservationIgnored private var isRunning = false
 
     init() {
       let host = CaptureHost()
@@ -50,6 +53,7 @@
       }
       refreshAvailability()
       guard availability == .available else { return }
+      isRunning = true
       await host.start(position: position)
     }
 
@@ -57,6 +61,7 @@
     /// Hinweis „in geteilter Ansicht nicht verfügbar“ sichtbar bleibt; `start()` und das Ende der
     /// Unterbrechung räumen ihn ab.
     func stop() {
+      isRunning = false
       host.stop()
       latestFrame = nil
       refreshAvailability()
@@ -84,6 +89,7 @@
     // MARK: Zustand
 
     private func receive(_ image: CGImage) {
+      guard isRunning else { return }
       latestFrame = image
     }
 
