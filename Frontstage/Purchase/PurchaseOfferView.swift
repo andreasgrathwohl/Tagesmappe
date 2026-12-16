@@ -5,7 +5,30 @@ import SwiftUI
 /// (Gestaltungskategorie „Wortlaut“ offen).
 struct PurchaseOfferView: View {
   @Environment(Unlock.self) private var unlock
-  @State private var restoreFailed = false
+  @Environment(\.themeStyle) private var style
+  /// Ergebnis von „Käufe wiederherstellen“; `nil`, solange nichts versucht wurde.
+  @State private var restoreOutcome: RestoreOutcome?
+
+  /// Rückmeldung nach „Käufe wiederherstellen“ – auch bei Erfolg, damit klar ist, ob jetzt freigeschaltet ist.
+  private enum RestoreOutcome {
+    case unlocked, nothingFound, failed
+
+    var messageKey: LocalizedStringKey {
+      switch self {
+      case .unlocked: "purchase.restore.unlocked"
+      case .nothingFound: "purchase.restore.nothingFound"
+      case .failed: "purchase.restore.failed"
+      }
+    }
+
+    var systemImage: String {
+      switch self {
+      case .unlocked: "checkmark.circle"
+      case .nothingFound: "info.circle"
+      case .failed: "exclamationmark.triangle"
+      }
+    }
+  }
 
   var body: some View {
     VStack(spacing: 16) {
@@ -27,15 +50,17 @@ struct PurchaseOfferView: View {
         Task {
           do {
             try await unlock.restore()
-            restoreFailed = false
+            restoreOutcome = unlock.isUnlocked ? .unlocked : .nothingFound
           } catch {
-            restoreFailed = true
+            restoreOutcome = .failed
           }
         }
       }
-      if restoreFailed {
-        Text("purchase.restore.failed")
-          .foregroundStyle(.red)
+      // Wie die Hinweise der Statusleiste: Symbol plus Text in Textfarbe, nicht nur über Rot (UI-11).
+      if let restoreOutcome {
+        Label(restoreOutcome.messageKey, systemImage: restoreOutcome.systemImage)
+          .foregroundStyle(style.text)
+          .multilineTextAlignment(.center)
       }
     }
     .padding()

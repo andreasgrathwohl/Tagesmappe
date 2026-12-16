@@ -65,8 +65,18 @@ struct SolutionPicking: ViewModifier {
         titleVisibility: .visible, presenting: suggestion
       ) { offer in
         Button("solution.suggestion.use") { save(offer.solution, for: offer.target) }
-        Button("solution.suggestion.other") { importTarget = offer.target }
-        Button("dayView.cancel", role: .cancel) {}
+        Button("solution.suggestion.other") {
+          // Die Dateiauswahl erst öffnen, wenn der Dialog abgebaut ist: Eine Präsentation, die startet, während die
+          // vorige noch schließt, erscheint mitunter gar nicht. Die kurze Pause schadet auch dann nicht, wenn das
+          // System beides sauber hintereinander zeigt.
+          let next = offer.target
+          Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            importTarget = next
+          }
+        }
+        // Neutraler Abbruch: `dayView.cancel` heißt „Ausfall markieren“ und gehört zur Stunde.
+        Button("common.cancel", role: .cancel) {}
       }
       .background {
         Color.clear

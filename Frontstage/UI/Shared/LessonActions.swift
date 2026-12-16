@@ -141,11 +141,14 @@ enum AssignError: Error, Equatable {
   }
 
   /// Entfernt eine Zuordnung (die Datei selbst bleibt unberührt).
-  func remove(linkID: UUID) {
+  /// Entfernt eine Zuordnung; `false`, wenn das Speichern scheiterte (die Ansicht meldet es dann).
+  @discardableResult func remove(linkID: UUID) -> Bool {
     do {
       try store.removeLink(id: linkID)
+      return true
     } catch {
       Self.logger.error("Entfernen gescheitert: \(String(describing: error), privacy: .public)")
+      return false
     }
   }
 }

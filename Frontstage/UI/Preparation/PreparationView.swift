@@ -255,12 +255,16 @@ struct PreparationView: View {
     }
   }
 
-  /// Kontextmenü einer Stundenzeile: dieselben Aktionen wie im Detail und in der Leiste (UI-26).
+  /// Kontextmenü einer Stundenzeile: dieselben Aktionen wie im Detail und in der Leiste (UI-26). Wie in der
+  /// Tagesansicht: Ein Ausfall aus der Stundenplan-Quelle lässt sich nicht aufheben (FR-8) – dann bleibt der Eintrag weg.
   @ViewBuilder private func lessonMenu(_ lesson: LessonRow) -> some View {
     let key = lesson.lesson.key
-    if case .cancelled = lesson.status {
-      Button("dayView.uncancel", systemImage: "arrow.uturn.backward") { setCancelled(false, key: key) }
-    } else {
+    switch lesson.status {
+    case .cancelled(let origin):
+      if origin == .manual {
+        Button("dayView.uncancel", systemImage: "arrow.uturn.backward") { setCancelled(false, key: key) }
+      }
+    case .regular, .substitute:
       Button("dayView.cancel", systemImage: "xmark.circle") { setCancelled(true, key: key) }
     }
     if !lesson.materials.isEmpty {

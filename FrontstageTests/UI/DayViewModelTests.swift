@@ -258,6 +258,16 @@ import Testing
     #expect(vm.assignableLessons().map(\.key.date) == [Fixtures.tue17])
   }
 
+  @Test("FR-7: In der Vergangenheit geblättert, beginnen die Zuordnungsziele trotzdem heute")
+  func assignableLessonsNeverInThePast() throws {
+    try Fixtures.seed(data, [Fixtures.entry(.tuesday, 2, "8b", "Englisch")])
+    let vm = makeModel(day: Fixtures.tue24)
+    vm.day = Fixtures.tue17
+    vm.reload()
+    // Heute ist Di 24.11.: Der 17.11. liegt zurück und ist kein Ziel mehr.
+    #expect(vm.assignableLessons(days: 7).map(\.key.date) == [Fixtures.tue24])
+  }
+
   @Test("Ohne Stundenplan: leerer Tag ohne Absturz")
   func emptyDayWithoutTimetable() {
     let vm = makeModel()

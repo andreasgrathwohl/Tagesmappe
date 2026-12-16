@@ -1,0 +1,9 @@
+{
+  "common.cancel": "Abbrechen",
+  "dayView.openWithoutAutoSave.keep": "Mit AutoSpeichern weiter",
+  "lesson.remove.confirm %@": "„%@“ aus dieser Stunde entfernen?",
+  "lesson.remove.message": "Die Datei bleibt in der Ablage. Die Zuordnung zur Stunde lässt sich nicht wiederherstellen.",
+  "lesson.remove.messageWithSolution": "Die Datei bleibt in der Ablage. Zuordnung und eingetragene Lösung lassen sich nicht wiederherstellen.",
+  "purchase.restore.unlocked": "Klassenbildschirm und Tafel sind freigeschaltet.",
+  "purchase.restore.nothingFound": "Kein früherer Kauf gefunden. Melde dich mit der Apple-ID an, mit der du gekauft hast, und versuch es erneut."
+}

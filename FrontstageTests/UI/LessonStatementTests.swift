@@ -40,15 +40,20 @@ import Testing
     #expect(LessonStatement.substitute.labelKey == "dayView.substitute")
   }
 
-  @Test("Liste: Ausfall vor Vertretung vor Material vor Thema")
+  @Test("Liste: Ausfall vor „nicht verfügbar“ vor Vertretung vor „ohne Material“ vor Thema")
   func listLinePriority() {
     let unavailable = material(.unavailable(.fileMissing))
     #expect(
       row(status: .cancelled(.manual), materials: [unavailable], topic: "T")
         .listLine(availability: stored) == .statement(.cancellation))
+    // Eine Vertretung verdeckt fehlendes Material nicht (UI-3).
     #expect(
       row(status: .substitute, materials: [unavailable], topic: "T")
+        .listLine(availability: stored) == .statement(.materialUnavailable))
+    #expect(
+      row(status: .substitute, materials: [material()], topic: "T")
         .listLine(availability: stored) == .statement(.substitute))
+    #expect(row(status: .substitute).listLine(availability: stored) == .statement(.substitute))
     #expect(
       row(materials: [unavailable], topic: "T").listLine(availability: stored)
         == .statement(.materialUnavailable))
