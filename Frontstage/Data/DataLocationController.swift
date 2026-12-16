@@ -34,7 +34,9 @@ extension MicrosoftAccount: DataLocationAccount {}
 ///
 /// Genau ein `ModelContainer` ist zur Zeit aktiv. Ein Wechsel baut Container, Store und Dienste neu auf und
 /// erhöht `generation`; `DataScopedRoot` zeichnet daraufhin alles darunter mit `.id(generation)` neu.
-/// Scheitert ein Schritt, bevor `settings.location` gesetzt ist, bleibt alles beim alten Datenort.
+/// Scheitert ein Schritt, bevor `settings.location` gesetzt ist, bleibt alles beim alten Datenort. Beim Wechsel auf
+/// iCloud gilt das für die Einstellungen und den OneDrive-Speicher; in den iCloud-Speicher sind die Datensätze dann
+/// womöglich schon geschrieben (nach Kennung eingefügt, nichts gelöscht).
 @MainActor @Observable final class DataLocationController {
   private(set) var location: DataLocation
   private(set) var container: ModelContainer
@@ -44,6 +46,10 @@ extension MicrosoftAccount: DataLocationAccount {}
   /// Steigt bei jedem Wechsel; die Oberfläche baut sich darauf neu auf.
   private(set) var generation: Int = 0
   private(set) var isMoving: Bool = false
+  /// Nach dem letzten gelungenen Wechsel auf iCloud: Der letzte Abgleich mit OneDrive war gescheitert oder ließ
+  /// Änderungen ausstehend. Die Daten sind vollständig in iCloud, im Datenordner fehlen sie aber; ein späteres
+  /// Zurückwechseln auf OneDrive setzt auf den Ordnerstand zurück. Die Oberfläche kann darauf hinweisen.
+  private(set) var lastSwitchLeftPendingChanges: Bool = false
 
   var dataFolder: DataFolder? { settings.dataFolder }
 
@@ -52,6 +58,8 @@ extension MicrosoftAccount: DataLocationAccount {}
   @ObservationIgnored private let makeContainer: @MainActor (DataLocation) throws -> ModelContainer
   @ObservationIgnored private let makeRemote: @MainActor () -> any RemoteDataFolder
   @ObservationIgnored private let removeOneDriveStore: @MainActor () throws -> Void
+  /// `false`: `makeContainer(.iCloud)` lieferte nur einen flüchtigen Speicher (keine iCloud-Kennung).
+  @ObservationIgnored private let canUseICloud: @MainActor () -> Bool
   @ObservationIgnored private let ledgerStore: LedgerStore
   @ObservationIgnored private let deviceID: String
   @ObservationIgnored private var trigger: SyncMergeTrigger?
@@ -68,13 +76,15 @@ extension MicrosoftAccount: DataLocationAccount {}
     ledgerStore: LedgerStore = .init(), deviceID: String = DeviceIdentity.current(),
     removeOneDriveStore: @escaping @MainActor () throws -> Void = {
       try ModelContainerFactory.removeOneDriveStore()
-    }
+    },
+    canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable }
   ) throws {
     self.settings = settings
     self.account = account
     self.makeContainer = makeContainer
     self.makeRemote = makeRemote
     self.removeOneDriveStore = removeOneDriveStore
+    self.canUseICloud = canUseICloud
     self.ledgerStore = ledgerStore
     self.deviceID = deviceID
 
@@ -127,7 +137,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     do {
       return try await moveToOneDrive(anchor: anchor, expected: expected)
     } catch {
-      Self.logger.error("Wechsel auf OneDrive gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Wechsel auf OneDrive gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       throw Self.map(error)
     }
   }
@@ -221,16 +231,28 @@ extension MicrosoftAccount: DataLocationAccount {}
   // MARK: - Wechsel auf iCloud
 
   /// Nimmt die Daten mit zurück nach iCloud. Der Datenordner in OneDrive bleibt unberührt.
+  /// Ist der letzte Abgleich gescheitert oder bleibt etwas ausstehend, gelingt der Wechsel trotzdem;
+  /// `lastSwitchLeftPendingChanges` hält das fest.
   func switchToICloud() async throws {
     guard !isMoving else { throw DataLocationError.moveFailed }
     guard location == .oneDrive else { return }
+    // Ohne iCloud-Kennung entstünde nur ein Speicher im Arbeitsspeicher: Die Daten wären beim nächsten Start fort.
+    guard canUseICloud() else {
+      Self.logger.error("Wechsel auf iCloud nicht möglich: kein iCloud-Container eingerichtet")
+      throw DataLocationError.moveFailed
+    }
     isMoving = true
     defer { isMoving = false }
     do {
+      var leftPending = false
       if let sync = folderSync {
         // Ausstehende Änderungen noch hinaus; offline geht es trotzdem weiter (Hinweis im Status des Abgleichs).
         // `runCycle()` wartet auch einen schon laufenden Durchgang (Abfrage, Entprellung) samt Wiederholung ab.
         await sync.runCycle()
+        // Gescheitert (offline, Anmeldung …) oder nicht alles geschrieben: Der Datenordner hinkt hinterher.
+        leftPending =
+          sync.status.phase != .idle || sync.status.pendingCount > 0
+          || ledgerStore.ledger?.dirtyIDs.isEmpty == false
         // Danach darf der alte Abgleich nichts mehr schreiben: Ein später fertig werdender Durchgang legte
         // sonst das Buch nach `remove()` neu an und überschriebe beim Zurückwechseln das Buch des Beitritts.
         await sync.stopAndWait()
@@ -241,7 +263,10 @@ extension MicrosoftAccount: DataLocationAccount {}
       let newContainer = try makeContainer(.iCloud)
       let newStore = DataStore(modelContext: newContainer.mainContext)
       try Self.apply(records, to: newStore)  // nach Kennung einfügen oder überschreiben, nichts löschen
-      try newStore.mergeDuplicates()
+      // Die Daten sind gespeichert; ein scheiterndes Zusammenführen lässt den Wechsel nicht scheitern (sonst bliebe
+      // der Datenort OneDrive, obwohl der iCloud-Speicher schon verändert ist). Der `SyncMergeTrigger` führt beim
+      // Start und nach jeder Fernänderung erneut zusammen.
+      newStore.mergeDuplicatesLoggingFailure()
 
       ledgerStore.remove()
       settings.dataFolder = nil
@@ -254,12 +279,13 @@ extension MicrosoftAccount: DataLocationAccount {}
       folderSync = nil
       let newTrigger = SyncMergeTrigger(store: newStore)
       trigger = newTrigger
+      lastSwitchLeftPendingChanges = leftPending
       generation += 1
       newTrigger.start()
     } catch {
       // Es bleibt bei OneDrive: den angehaltenen Abgleich wieder anlaufen lassen.
       if location == .oneDrive { folderSync?.start() }
-      Self.logger.error("Wechsel auf iCloud gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Wechsel auf iCloud gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       throw Self.map(error)
     }
   }
