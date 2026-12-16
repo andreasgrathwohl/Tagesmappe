@@ -65,6 +65,11 @@ und **`accepted`**: Entscheidung von Andreas, gegen die Empfehlung „mitgeliefe
 `docs/research/ferien-quellen.md`. Die Freigabe oben gilt fort. Offen und im PRD geführt: Q-63 (Aufbewahrung der
 Serverprotokolle bei OpenHolidays).
 
-Ergänzt 2026-12-16: ADR-0024 (Sitzplan mit Namen nur nach Bestätigung im Dialog auf dem Klassenbildschirm,
+Ergänzt 2026-12-16: ADR-0024 (Sitzplan mit Namen nur nach Bestätigung im Dialog am Zweitbildschirm,
 `Amends: ADR-0021`) ist `two-way` und `accepted`: Vorgabe von Andreas vom 2026-12-16 zu E4. Offen und im PRD geführt:
 Q-72 (Blatt „Sitzplan“ bei Bildschirmspiegelung).
+
+Ergänzt 2026-12-16: Zwei Hinweise zum Lesen, ohne eine ADR umzuschreiben. ADR-0024 nennt den Bildschirm, den sie meint,
+„Klassenbildschirm“; nach dem Glossar ist das der Zweitbildschirm (der Klassenbildschirm ist einer seiner Inhalte). Ihr
+Frontmatter sagt `area: daten`, beschrieben ist sie im Architecture Doc unter `anzeige`. ADR-0002 trägt
+`superseded by ADR-0010`; die iCloud-Regeln daraus gelten weiter (ADR-0010, ADR-0020; offen als Q-89).

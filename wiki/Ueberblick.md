@@ -10,8 +10,8 @@ zusammen. Das kostet Zeit und Ruhe vor der Klasse – besonders, wenn das Schuln
 ## Die Idee
 
 Material wird **vorher** den Stunden des Stundenplans zugeordnet. Im Unterricht zeigt das iPad nur
-**den heutigen Tag**; ein Tipp öffnet das Material in der gewohnten App, gezeigt wird wie bisher –
-etwa per Apple TV auf dem Smartboard.
+**den heutigen Tag**; ein Tipp öffnet das Material – PDFs, Bilder und Präsentationen aus OneDrive zeigt die App
+selbst, anderes die gewohnte App –, gezeigt wird wie bisher, etwa per Apple TV auf dem Smartboard.
 
 ```
 Mac oder iPad (Vorbereiten)                iPad (Unterricht)
@@ -58,8 +58,8 @@ Unter „Einrichten › Klassen“ legt die Lehrkraft je Klasse und Schuljahr ei
 auch die Plätze darüber und darunter „neben“ einander. Sitzregeln (vorne, Einzelplatz, nicht nebeneinander,
 fester Platz) hält jeder erzeugte Sitzplan ein; Wünsche wie „Junge/Mädchen gemischt“ so gut wie möglich. Passen die
 Regeln nicht zum Raum, sagt die App, woran es liegt, statt still einen Plan zu liefern. In der Stunde öffnet ein Tipp
-den aktuellen Sitzplan zum Nachsehen, auch aus Sicht der Klasse, und „Drucken …“ gibt ihn auf einer Seite A4 aus; mit Einmalkauf erscheint er am Smartboard – nur mit
-Namen, nie mit Regeln. Die Namen liegen nur am Datenort der Lehrkraft; es gibt kein Notizfeld und keine Noten zu
+den aktuellen Sitzplan zum Nachsehen, auch aus Sicht der Klasse, und „Drucken …“ gibt ihn auf einer Seite A4 aus; mit Einmalkauf erscheint er am Smartboard – nach
+Bestätigung im Dialog, nur mit Namen, nie mit Regeln, und bis die Stunde endet. Die Namen liegen nur am Datenort der Lehrkraft; es gibt kein Notizfeld und keine Noten zu
 Personen (ADR-0021).
 
 ## Arbeitszeit
@@ -74,9 +74,9 @@ Die Daten bleiben im eigenen Datenort; die Schule sieht nur, was die Lehrkraft s
 
 ## Am Smartboard
 
-Das Smartboard ist ein Zweitbildschirm: Es zeigt nie die Tagesansicht, sondern genau eines von vier
+Das Smartboard ist ein Zweitbildschirm: Es zeigt nie die Tagesansicht, sondern genau eines von fünf
 Dingen – den Klassenbildschirm (Klasse, Fach, Uhrzeit, Thema, Timer, Arbeitsform), das geöffnete
-Material, die Tafel oder nichts (dunkel). Umgeschaltet wird am iPad, das immer zeigt, was die Klasse
+Material, die Tafel, den Sitzplan oder nichts (dunkel). Umgeschaltet wird am iPad, das immer zeigt, was die Klasse
 gerade sieht. Was an die Tafel geschrieben wird, bleibt als Tafelbild bei der Unterrichtsstunde.
 Hängt an einem Arbeitsblatt eine Lösung, zeigt das iPad sie neben dem Blatt; aufs Smartboard kommt sie nie,
 und wird das iPad-Bild nur gespiegelt, blendet die App sie aus.

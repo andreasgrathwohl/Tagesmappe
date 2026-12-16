@@ -7,8 +7,8 @@ bleibt in der eigenen Ablage (iCloud Drive, OneDrive, Google Drive, …) und ist
 Stand.
 
 > **Stand:** Umsetzung. Anforderungen und Architektur sind freigegeben (`docs/PRD.md`, `docs/ARCHITECTURE.md`);
-> dreiundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–23 sind umgesetzt (`docs/superpowers/plans/`),
-> zuletzt Absichern und Datenformat (18, 19), der Notenschlüssel (20), der Sitzplan (21), OneDrive direkt (22) und der Ferien-Import (23): SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im
+> vierundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–28 sind umgesetzt (`docs/superpowers/plans/`),
+> zuletzt Absichern und Datenformat (18, 19), der Notenschlüssel (20), der Sitzplan (21), OneDrive direkt (22), der Ferien-Import (23), Mac-Oberfläche, iPad-Bühne und Zweitbildschirm (24 bis 27) und die Raumvorlagen (28): SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im
 > Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
 > Die Verteilung zu TestFlight läuft (`docs/release/README.md`), der erste Build 0.1.0 (11) liegt seit 2026-12-12 in TestFlight. Offen sind Prüfungen auf
 > echten Geräten, die Gestaltungsrunden und die Anbieterangaben in Impressum und Datenschutz (Q-44). Die Schulmanager-Anbindung ist abgeschaltet, bis ihre Zulässigkeit geklärt ist (ADR-0016). Unter `mockup/` liegen HTML-Mockups.
@@ -46,7 +46,7 @@ Stand.
 - **Sitzplan**: je Klasse eine Klassenliste mit Anzeigenamen und mehrere Sitzpläne auf einem Raster aus Tischen; Vorlagen für Reihen, U-Form und Gruppentische legen den Raum
   in wenigen Tipps an, auf iPad und Mac, und der Sitzplan lässt sich drucken;
   Sitzregeln (vorne, Einzelplatz, nicht nebeneinander, fester Platz) hält jeder erzeugte Sitzplan ein, Wünsche so gut
-  wie möglich. In der Stunde ein Tipp zum Nachsehen, auch aus Sicht der Klasse, und auf Wunsch am Smartboard. Kein
+  wie möglich. In der Stunde ein Tipp zum Nachsehen, auch aus Sicht der Klasse, und auf Wunsch, nach Bestätigung, am Smartboard. Kein
   Notizfeld, keine Noten zu Personen; die Namen liegen nur am Datenort der Lehrkraft (ADR-0021).
 - **Arbeitszeit**: mit einem Tipp starten und stoppen – am iPad oder am Mac, das andere Gerät sieht und stoppt
   dieselbe Erfassung; nachtragen und korrigieren. Der Unterricht zählt automatisch aus dem Stundenplan mit. Die
@@ -72,7 +72,7 @@ Stand.
 | [docs/PRD.md](docs/PRD.md) | Was, für wen, warum: Glossar, Anforderungen, Lieferstufen, Risiken, offene Fragen, Abnahmekriterien |
 | [docs/adr/](docs/adr/) | Architekturentscheidungen, je Entscheidung eine Datei |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Wie gebaut wird, je Bereich: Bausteinbild, Datenmodell, Abgleich, Dateizugriff, Stundenplan-Quellen, Anzeige |
-| [DESIGN.md](DESIGN.md) | Gestaltungsbeschlüsse UI-1 bis UI-15 (App-Icon, Tagesansicht, Farben, Schrift, Formen, Sprache); offen: Klassenbildschirm, Tafel, Kaufangebot |
+| [DESIGN.md](DESIGN.md) | Gestaltungsbeschlüsse UI-1 bis UI-30 (App-Icon, Tagesansicht, Farben, Schrift, Formen, Sprache, Mac- und iPad-Oberflächen); offen u. a.: Klassenbildschirm, Tafel, Kaufangebot |
 | [mockup/](mockup/LIESMICH.md) | HTML-Mockups von Tagesansicht, Vorbereiten und Einrichten – Veranschaulichung, kein Beschluss |
 | [CLAUDE.md](CLAUDE.md) | Projektregeln: Bauen, Skills, Dokument-Konvention |
 | [docs/release/](docs/release/README.md) | Verteilen: Apple-Konto, Kennungen, App Store Connect, GitHub-Werte, Tag → TestFlight; [Prüfliste vor jedem Release](docs/release/pruefliste.md) |

@@ -73,7 +73,7 @@ KLASSENBILDSCHIRM UND TAFEL – PER EINMALKAUF
 Ein einziger Kauf schaltet alles dauerhaft auf all deinen Geräten frei. Kein Abo.
 
 DEINE DATEN BLEIBEN BEI DIR
-Kein Frontstage-Konto, keine Werbung, kein Tracking. Stundenplan, Zuordnungen und Material liegen in deinem iCloud oder deinem OneDrive – nicht auf unseren Servern. iPad und Mac gleichen sich darüber ab.
+Kein Frontstage-Konto, keine Werbung, kein Tracking. Stundenplan und Zuordnungen liegen in deinem iCloud oder deinem OneDrive, dein Material bleibt in deiner Ablage – nichts davon auf unseren Servern. iPad und Mac gleichen sich darüber ab.
 
 HILFE, WENN DU SIE BRAUCHST
 Ein Fragezeichen an jedem Bildschirm erklärt, was du gerade siehst – auch ohne Internet. Ideen und Hinweise schickst du direkt aus der App, mit Bildschirmfoto zum Markieren und Schwärzen.
