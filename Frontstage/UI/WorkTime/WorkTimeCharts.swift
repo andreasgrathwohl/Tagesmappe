@@ -24,7 +24,8 @@ struct WorkTimeReportSections: View {
           if report.totalMinutes == 0 {
             WorkTimeEmptyLine(kind: period.kind)
           } else {
-            WorkTimeHistoryChart(report: report, period: period, settings: model.settings)
+            WorkTimeHistoryChart(
+              report: report, period: period, settings: model.settings, yearTarget: model.periodYearTarget)
           }
         }
         WorkTimeSection(title: "workTime.section.activities") {
@@ -90,13 +91,17 @@ private struct WorkTimeEmptyLine: View {
 // MARK: - Verlauf
 
 /// Verlauf: Woche → Balken je Tag, Monat und Schuljahr → Balken je Kalenderwoche; gestapelt nach Tätigkeit, mit
-/// Linie für das Tages- bzw. Wochensoll. Ferienwochen sind im Schuljahr hinterlegt.
+/// Linie für das Tages- bzw. Wochensoll. Ferienwochen sind im Schuljahr hinterlegt. Das Soll kommt aus derselben
+/// Kern-Rechnung wie die Kacheln; angeschnittene Wochen am Rand zählen nur ihre Tage im Zeitraum.
 private struct WorkTimeHistoryChart: View {
   let report: WorkTimeReport
   let period: WorkTimePeriod
   let settings: WorkTimeSettings
+  let yearTarget: WorkTimeYearTarget?
 
   @Environment(\.themeStyle) private var style
+  /// Derselbe Kalender, mit dem das Diagramm die Wochenbalken bündelt (Wochenbeginn der Region).
+  @Environment(\.calendar) private var calendar
   /// Höhe wächst mit der Schriftgröße, damit Achsentexte nicht überlappen (HIG-Gutachten I-8).
   @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 240
 
@@ -149,13 +154,37 @@ private struct WorkTimeHistoryChart: View {
     WorkTimeFormat.date(day).formatted(.dateTime.weekday(.abbreviated).day())
   }
 
-  /// Tages- bzw. Wochensoll in Minuten (gerundet, nicht abgeschnitten).
-  private var targetMinutes: Int {
-    byDay ? Int((Double(settings.weeklyTargetMinutes) / 5).rounded()) : settings.weeklyTargetMinutes
+  private func targetMinutes(from: CalendarDay, through: CalendarDay) -> Int {
+    WorkTimeBalance.targetMinutes(from: from, through: through, year: yearTarget, settings: settings)
   }
 
-  /// Tages- bzw. Wochensoll in Stunden.
-  private var targetHours: Double { Double(targetMinutes) / 60 }
+  /// Tagessoll der Wochenansicht: ein Fünftel des Solls dieser Woche.
+  private var dayTargetMinutes: Int {
+    let week = targetMinutes(from: period.range.lowerBound, through: period.range.upperBound)
+    return Int((Double(week) / 5).rounded())
+  }
+
+  /// Soll-Stück über einem Wochenbalken.
+  private struct WeekTarget {
+    let start: Date
+    let end: Date
+    let minutes: Int
+    var hours: Double { Double(minutes) / 60 }
+  }
+
+  private var weekTargets: [WeekTarget] {
+    guard !byDay else { return [] }
+    return report.weeks.compactMap { week in
+      let from = max(week.monday, period.range.lowerBound)
+      let through = min(week.monday.adding(days: 6), period.range.upperBound)
+      guard from <= through,
+        let bar = calendar.dateInterval(of: .weekOfYear, for: WorkTimeFormat.date(week.monday))
+      else { return nil }
+      let minutes = targetMinutes(from: from, through: through)
+      guard minutes > 0 else { return nil }
+      return WeekTarget(start: bar.start, end: bar.end, minutes: minutes)
+    }
+  }
 
   /// Ferienwochen im Schuljahr (Montag als Datum).
   private var holidayWeeks: [Date] {
@@ -168,7 +197,8 @@ private struct WorkTimeHistoryChart: View {
       byDay
       ? report.days.map { Double($0.totalMinutes) / 60 }
       : report.weeks.map { Double($0.totalMinutes) / 60 }
-    return max(totals.max() ?? 0, targetHours) * 1.1
+    let target = byDay ? Double(dayTargetMinutes) / 60 : weekTargets.map(\.hours).max() ?? 0
+    return max(totals.max() ?? 0, target) * 1.1
   }
 
   /// Tätigkeiten, die im Zeitraum vorkommen, in fester Reihenfolge – Farbe folgt der Tätigkeit, nie dem Rang.
@@ -181,6 +211,7 @@ private struct WorkTimeHistoryChart: View {
     let xLabel: LocalizedStringKey = byDay ? "workTime.chart.day" : "workTime.chart.week"
     let targetKey: LocalizedStringKey = byDay ? "workTime.chart.dayTarget" : "workTime.chart.weekTarget"
     let holidayWeeks = self.holidayWeeks
+    let weekTargets = self.weekTargets
     VStack(alignment: .leading, spacing: 6) {
       Chart {
         ForEach(holidayWeeks, id: \.self) { monday in
@@ -203,15 +234,36 @@ private struct WorkTimeHistoryChart: View {
           .accessibilityLabel(Text(verbatim: "\(piece.label), \(piece.activity.titleText)"))
           .accessibilityValue(Text(verbatim: WorkTimeFormat.duration(minutes: piece.minutes)))
         }
-        RuleMark(y: .value("workTime.chart.target", targetHours))
-          .foregroundStyle(style.text)
-          .lineStyle(StrokeStyle(lineWidth: 1))
-          .annotation(position: .top, alignment: .leading) {
-            Text(targetKey)
-              .scaledFont(.listMeta)
+        if byDay {
+          RuleMark(y: .value("workTime.chart.target", Double(dayTargetMinutes) / 60))
+            .foregroundStyle(style.text)
+            .lineStyle(StrokeStyle(lineWidth: 1))
+            .annotation(position: .top, alignment: .leading) {
+              Text(targetKey)
+                .scaledFont(.listMeta)
+            }
+            .accessibilityLabel(Text(targetKey))
+            .accessibilityValue(Text(verbatim: WorkTimeFormat.duration(minutes: dayTargetMinutes)))
+        } else {
+          ForEach(Array(weekTargets.enumerated()), id: \.offset) { index, target in
+            RuleMark(
+              xStart: .value("workTime.chart.week", target.start), xEnd: .value("workTime.chart.week", target.end),
+              y: .value("workTime.chart.target", target.hours)
+            )
+            .foregroundStyle(style.text)
+            .lineStyle(StrokeStyle(lineWidth: 1))
+            .annotation(position: .top, alignment: .leading) {
+              if index == 0 {
+                Text(targetKey)
+                  .scaledFont(.listMeta)
+              }
+            }
+            .accessibilityLabel(Text(targetKey))
+            .accessibilityValue(Text(verbatim: WorkTimeFormat.duration(minutes: target.minutes)))
+            // VoiceOver nennt das Soll nur, wenn es sich ändert, nicht in jeder Woche.
+            .accessibilityHidden(index > 0 && target.minutes == weekTargets[index - 1].minutes)
           }
-          .accessibilityLabel(Text(targetKey))
-          .accessibilityValue(Text(verbatim: WorkTimeFormat.duration(minutes: targetMinutes)))
+        }
       }
       .chartForegroundStyleScale(domain: present.map(\.titleText), range: present.map { $0.color(style) })
       .chartLegend(position: .bottom, alignment: .leading)
@@ -288,7 +340,7 @@ private struct WorkTimeActivityChart: View {
 
 // MARK: - Wann
 
-/// Wann: Raster Wochentag × Stunde (6–23 Uhr), Farbstärke = Minuten (ein Farbton, sequenziell); darunter Anteil
+/// Wann: Raster Wochentag × Stunde (6–23 Uhr, bei früherer Arbeit entsprechend ab früher), Farbstärke = Minuten (ein Farbton, sequenziell); darunter Anteil
 /// abends (ab 18 Uhr, Mo–Fr) und am Wochenende.
 private struct WorkTimeHeatmapChart: View {
   let report: WorkTimeReport
@@ -303,13 +355,14 @@ private struct WorkTimeHeatmapChart: View {
     let minutes: Int
   }
 
-  private static let hours = Array(6...23)
+  /// Ab 6 Uhr; liegt Arbeit davor, beginnt das Raster bei ihrer ersten Stunde.
+  private var hours: [Int] { Array(min(6, report.heatmap.map(\.hour).min() ?? 6)...23) }
 
   private var cells: [Cell] {
     var minutes: [String: Int] = [:]
     for cell in report.heatmap { minutes["\(cell.weekday.rawValue)-\(cell.hour)"] = cell.minutes }
     return Weekday.allCases.flatMap { weekday in
-      Self.hours.map { hour in
+      hours.map { hour in
         Cell(weekday: weekday, hour: hour, minutes: minutes["\(weekday.rawValue)-\(hour)"] ?? 0)
       }
     }
@@ -368,10 +421,11 @@ private struct WorkTimeHeatmapChart: View {
       // Swift-Hinweis: Closures statt `map(Self.weekdayText)`: Ein unangewandter, an den Main Actor gebundener
       // statischer Methodenwert als Argument des nicht isolierten `map` ist ein Grenzfall der Isolationsprüfung.
       .chartXScale(domain: Weekday.allCases.map { Self.weekdayText($0) })
-      .chartYScale(domain: Self.hours.map { Self.hourText($0) })
+      .chartYScale(domain: hours.map { Self.hourText($0) })
       .chartYAxisLabel("workTime.chart.hourAxis")
       .chartLegend(.hidden)
-      .frame(height: chartHeight)
+      // Zeilenhöhe bleibt gleich, auch wenn das Raster früher beginnt (18 Zeilen = 6 bis 23 Uhr).
+      .frame(height: chartHeight * CGFloat(hours.count) / 18)
       Text("workTime.chart.heatLegend")
         .scaledFont(.listMeta)
       Text("workTime.evening \(share(report.eveningMinutes))")
