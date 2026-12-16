@@ -55,6 +55,13 @@ struct PreparationDay: Identifiable, Hashable {
   /// Montag der heutigen Woche – Richtung für „Diese Woche“ (UI-28.11).
   var weekStartForToday: CalendarDay { environment.today().mondayOfWeek }
 
+  /// Vorbelegtes Datum für eine neue Vertretungsstunde (FR-9): in der laufenden Woche heute, sonst der Montag der
+  /// angezeigten Woche. Sonst stünde mittwochs der Montag im Blatt und die Vertretung landete am falschen Tag.
+  var substituteDefaultDay: CalendarDay {
+    let today = environment.today()
+    return today.mondayOfWeek == weekStart ? today : weekStart
+  }
+
   /// Springt in die Woche, die `day` enthält (UI-28.10).
   func showWeek(containing day: CalendarDay) {
     weekStart = day.mondayOfWeek

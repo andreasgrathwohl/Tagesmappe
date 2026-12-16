@@ -69,9 +69,13 @@ extension LessonRow {
     return result
   }
 
-  /// Eine Zeile für die Liste (UI-3, UI-4): erste Aussage, sonst Thema, sonst nichts.
+  /// Eine Zeile für die Liste (UI-3, UI-4): die wichtigste Aussage, sonst Thema, sonst nichts. Aussagen mit
+  /// Signalfarbe gehen vor (Ausfall, dann „nicht verfügbar“): Eine Vertretung darf ein fehlendes Material nicht
+  /// verdecken, sonst fehlte in Liste und Woche jeder Hinweis darauf (UI-3, „Wiederkehrende Fallen“).
   func listLine(availability: (MaterialRow) -> MaterialAvailability?) -> DayRowLine {
-    if let first = statements(availability: availability).first { return .statement(first) }
+    let all = statements(availability: availability)
+    let order: [LessonStatement] = [.cancellation, .materialUnavailable, .substitute, .lessonWithoutMaterial]
+    if let first = order.first(where: { all.contains($0) }) { return .statement(first) }
     if let topic = info.topic { return .topic(topic) }
     return .none
   }
