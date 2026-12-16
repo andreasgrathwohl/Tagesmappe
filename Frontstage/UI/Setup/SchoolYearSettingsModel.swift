@@ -19,6 +19,8 @@ import Observation
   private(set) var issueKey: String?
   /// Titel des überschneidenden Schuljahrs für `setup.schoolYears.error.overlap %@`.
   private(set) var issueOverlapTitle: String?
+  /// Schlüssel einer Meldung zur Liste (etwa ein gescheitertes Entfernen); `nil` ohne Meldung.
+  private(set) var listErrorKey: String?
   /// Startjahr, unter dem der Entwurf bisher gespeichert war; `nil` bei einem neuen Schuljahr.
   private var editingStartYear: Int?
 
@@ -99,9 +101,15 @@ import Observation
     clearIssue()
   }
 
-  /// Entfernt nur das Schuljahr; seine Jahrespläne bleiben erhalten.
+  /// Entfernt nur das Schuljahr; seine Jahrespläne bleiben erhalten. Scheitert es, nennt `listErrorKey` das,
+  /// statt still nichts zu tun.
   func remove(startYear: Int) {
-    try? store.removeSchoolYear(startYear: startYear)
+    listErrorKey = nil
+    do {
+      try store.removeSchoolYear(startYear: startYear)
+    } catch {
+      listErrorKey = "setup.schoolYears.error.remove"
+    }
     reload()
   }
 

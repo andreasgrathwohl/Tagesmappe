@@ -142,7 +142,7 @@ enum TimetableEditError: Error, Equatable {
     // Unverändert gesichert: nichts schreiben. Sonst würde `replaceEntry` einen Eintrag aus der Quelle als
     // „von Hand geändert“ markieren, und die nächste Import-Vorschau zeigte einen Konflikt (AK-3).
     if let old, entry == old { return }
-    if entry != old, allEntries.contains(entry) { throw .duplicate }
+    if entry != old, allEntries.contains(where: { $0 != old && Self.overlaps($0, entry) }) { throw .duplicate }
     do {
       if let old {
         try environment.store.replaceEntry(old, with: entry)
@@ -153,6 +153,16 @@ enum TimetableEditError: Error, Equatable {
       throw .saveFailed
     }
     reload()
+  }
+
+  /// Dieselbe Stunde (Tag, Stunde, Klasse, Fach) in Wochenvarianten, die sich überschneiden: „beide Wochen“ (`nil`)
+  /// überschneidet sich mit A und mit B, A und B nicht miteinander. Sonst gäbe es die Stunde in einer Woche doppelt.
+  static func overlaps(_ lhs: TimetableEntry, _ rhs: TimetableEntry) -> Bool {
+    guard lhs.weekday == rhs.weekday, lhs.period == rhs.period, lhs.schoolClass == rhs.schoolClass,
+      lhs.subject == rhs.subject
+    else { return false }
+    guard let left = lhs.weekVariant, let right = rhs.weekVariant else { return true }
+    return left == right
   }
 
   func delete(_ entry: TimetableEntry) {

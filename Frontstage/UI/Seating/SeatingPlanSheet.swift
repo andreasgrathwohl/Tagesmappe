@@ -154,7 +154,6 @@ struct SeatingPlanSheet: View {
           if secondScreen.isConnected {
             ToolbarItem {
               smartboardButton(plan)
-                .help(Text(secondScreen.isSeatingPlanShown ? "seating.sheet.hideOnBoard" : "seating.sheet.showOnBoard"))
             }
           }
         }
@@ -219,6 +218,7 @@ struct SeatingPlanSheet: View {
   @ViewBuilder private func smartboardButton(_ plan: SeatingPlan) -> some View {
     if secondScreen.isSeatingPlanShown {
       Button("seating.sheet.hideOnBoard", systemImage: "rectangle.slash") { secondScreen.closeSeatingPlan() }
+        .help(Text("seating.sheet.hideOnBoard"))
     } else {
       Button("seating.sheet.showOnBoard", systemImage: "rectangle.on.rectangle") {
         if unlock.isUnlocked {
@@ -230,6 +230,7 @@ struct SeatingPlanSheet: View {
           showsOffer = true
         }
       }
+      .help(Text("seating.sheet.showOnBoard"))
     }
   }
 }
