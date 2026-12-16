@@ -39,6 +39,17 @@ struct ClassListView: View {
 
   var body: some View {
     List {
+      // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11), wie in der Klassenliste einer Klasse;
+      // sonst scheiterte etwa „Klassenliste löschen“ lautlos.
+      if let key = model.errorKey {
+        Section {
+          Label {
+            Text(LocalizedStringKey(key))
+          } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.unavailableSymbol)
+          }
+        }
+      }
       Section {
         if model.current.isEmpty {
           // Ruhige Aussage statt leerer Fläche (UI-13).
@@ -105,9 +116,11 @@ struct ClassListView: View {
       presenting: pendingRemoval
     ) { summary in
       Button("seating.classes.remove", role: .destructive) {
+        // Namen vor dem Löschen merken: Der Zweitbildschirm hält einen Schnappschuss; zeigt er Namen dieser Klasse,
+        // endet die Anzeige. Ein Sitzplan einer anderen Klasse bleibt stehen.
+        let names = Set(model.students(of: summary.classYear).map(\.displayName))
         model.removeClassList(summary.classYear)
-        // Der Zweitbildschirm hält einen Schnappschuss der Namen; nach dem Löschen zeigt er sie nicht weiter.
-        if SecondScreenState.shared.seatingDisplay != nil { SecondScreenState.shared.closeSeatingPlan() }
+        SecondScreenState.shared.closeSeatingPlan(ifShowingAnyOf: names)
       }
     } message: { summary in
       Text(
@@ -122,5 +135,16 @@ struct ClassListView: View {
   /// „2026/27“.
   static func yearTitle(_ startYear: Int) -> String {
     "\(startYear)/\(String(format: "%02d", (startYear + 1) % 100))"
+  }
+}
+
+extension SecondScreenState {
+  /// Datenschutz (ADR-0021, ADR-0024): Der Zweitbildschirm hält einen Schnappschuss der Namen. Wird eine Person
+  /// gelöscht oder umbenannt, ein Sitzplan oder eine Klassenliste gelöscht, endet die Anzeige, sobald sie einen der
+  /// betroffenen Namen zeigt. Lieber einmal zu oft schließen (gleicher Name in anderer Klasse) als einen gelöschten
+  /// Namen vor der Klasse stehen lassen.
+  func closeSeatingPlan(ifShowingAnyOf names: Set<String>) {
+    guard let shown = seatingDisplay, !names.isEmpty else { return }
+    if shown.names.values.contains(where: { names.contains($0) }) { closeSeatingPlan() }
   }
 }

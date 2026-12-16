@@ -42,7 +42,8 @@ import Observation
   /// Verletzte Sitzregeln unter den Personen mit Platz, nach jeder Änderung neu.
   private(set) var violations: [SeatingRule] = []
   private(set) var unmetWishes: [SeatingWishMiss] = []
-  /// Ergebnis des letzten Erzeugens; leer, wenn es einen Sitzplan gab.
+  /// Ergebnis des letzten Erzeugens; leer, wenn es einen Sitzplan gab. Ändert sich danach, was das Erzeugen
+  /// bestimmt (Aufbau oder Sitzregeln), verfällt es: Der alte Grund stimmte womöglich nicht mehr (UI-24).
   private(set) var problems: [SeatingProblem] = []
   /// Schlüssel einer Meldung (`Localizable.xcstrings`); `nil` ohne Meldung.
   private(set) var errorKey: String?
@@ -161,12 +162,14 @@ import Observation
 
   /// Platz an oder aus; eine Person auf einem entfernten Platz ist danach „ohne Platz“.
   func toggleSeat(at position: SeatPosition) {
+    problems = []
     plan.layout = plan.layout.toggled(at: position)
     restrictArrangement()
     persist()
   }
 
   func copyLayout(from other: SeatingPlan) {
+    problems = []
     plan.layout = other.layout
     restrictArrangement()
     persist()
@@ -272,6 +275,7 @@ import Observation
   }
 
   func removeRule(_ id: UUID) {
+    problems = []
     do {
       try store.removeRule(id: id)
     } catch {
@@ -413,6 +417,7 @@ import Observation
   }
 
   private func save(_ rule: StoredSeatingRule) {
+    problems = []
     errorKey = nil
     do {
       try store.saveRule(rule, classYear: classYear)

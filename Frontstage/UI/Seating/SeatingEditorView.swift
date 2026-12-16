@@ -62,7 +62,8 @@ struct SeatingEditorView: View {
           model.generate()
           revealHints()
         }
-          .disabled(model.students.isEmpty)
+        .help(Text("seating.editor.generate"))
+        .disabled(model.students.isEmpty)
       }
       ToolbarItem {
         if model.isCurrent {
@@ -83,6 +84,7 @@ struct SeatingEditorView: View {
       }
       ToolbarItem {
         Button("seating.editor.inspector", systemImage: "sidebar.right") { showsInspector.toggle() }
+          .help(Text("seating.editor.inspector"))
       }
     }
     .inspector(isPresented: $showsInspector) {

@@ -45,6 +45,17 @@ private func freshDefaults() -> UserDefaults {
     #expect(model.students(of: class8b).map(\.displayName) == ["Max M.", "Lena K.", "Tom B."])
   }
 
+  @Test("FR-22.1: Namen, die schon in der Liste stehen, kommen nicht doppelt dazu, mit Hinweis")
+  func addStudentsSkipsAlreadyListed() {
+    let model = makeModel()
+    model.addStudents(fromText: "Max M.\nLena K.", to: class8b)
+    // Dieselbe Eingabe noch einmal (etwa dieselbe Datei zweimal übernommen), dazu ein neuer Name.
+    let added = model.addStudents(fromText: "Max M.\n Lena K. \nTom B.", to: class8b)
+    #expect(added == 1)
+    #expect(model.errorKey == "seating.error.alreadyListed")
+    #expect(model.students(of: class8b).map(\.displayName) == ["Max M.", "Lena K.", "Tom B."])
+  }
+
   @Test("FR-22.1: Bei 35 Personen ist Schluss, mit Meldung")
   func limitIsEnforced() throws {
     let store = FakeSeatingStore()

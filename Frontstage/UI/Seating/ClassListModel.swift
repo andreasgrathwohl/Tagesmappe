@@ -73,13 +73,18 @@ import Observation
   }
 
   /// Eine Zeile je Name; leere Zeilen und Doppelte in der Eingabe entfallen, zu lange Namen auch (Meldung
-  /// `seating.error.name`). Bei 35 Personen ist Schluss (Meldung `seating.error.limit`). Liefert die Zahl der
-  /// Übernommenen.
+  /// `seating.error.name`). Namen, die schon in der Klassenliste stehen, entfallen ebenfalls, mit Hinweis
+  /// (`seating.error.alreadyListed`): Dieselbe Datei zweimal übernommen verdoppelt sonst die ganze Klasse. Bei 35
+  /// Personen ist Schluss (Meldung `seating.error.limit`). Liefert die Zahl der Übernommenen.
   @discardableResult func addStudents(fromText text: String, to classYear: ClassYear) -> Int {
     errorKey = nil
+    let existing = students(of: classYear)
+    // Vorhandene Namen gleich normalisiert wie die Eingabe (Kern: `Student.normalizedName`).
+    let listed = Set(existing.map { Student.normalizedName($0.displayName) ?? $0.displayName })
     var seen = Set<String>()
     var names: [String] = []
     var hadInvalid = false
+    var hadListed = false
     for line in text.components(separatedBy: .newlines) {
       let trimmed = line.trimmingCharacters(in: .whitespaces)
       guard !trimmed.isEmpty else { continue }
@@ -87,9 +92,12 @@ import Observation
         hadInvalid = true
         continue
       }
+      if listed.contains(name) {
+        hadListed = true
+        continue
+      }
       if seen.insert(name).inserted { names.append(name) }
     }
-    let existing = students(of: classYear)
     var nextPosition = (existing.map(\.position).max() ?? -1) + 1
     var added = 0
     for name in names {
@@ -108,6 +116,7 @@ import Observation
       }
     }
     if errorKey == nil, hadInvalid { errorKey = "seating.error.name" }
+    if errorKey == nil, hadListed { errorKey = "seating.error.alreadyListed" }
     reload()
     return added
   }

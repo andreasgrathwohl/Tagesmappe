@@ -149,14 +149,14 @@ struct SeatingPlanSheet: View {
                 layout: display.layout, names: display.names, classView: showsClassView)
             }
           }
-          // Nur am iPad mit verbundenem Bildschirm; der Mac hat keinen Zweitbildschirm (SmartboardBar ist iOS).
-          #if os(iOS)
-            if secondScreen.isConnected {
-              ToolbarItem {
-                smartboardButton(plan)
-              }
+          // Nur mit verbundenem Zweitbildschirm, auf iPad und Mac (FR-11.9, FR-22.6); am Mac meldet
+          // `MacExternalDisplayController` die Verbindung. Der Weg führt immer über den Dialog (ADR-0024).
+          if secondScreen.isConnected {
+            ToolbarItem {
+              smartboardButton(plan)
+                .help(Text(secondScreen.isSeatingPlanShown ? "seating.sheet.hideOnBoard" : "seating.sheet.showOnBoard"))
             }
-          #endif
+          }
         }
       }
     }
@@ -175,6 +175,9 @@ struct SeatingPlanSheet: View {
             }
           }
       }
+      #if os(macOS)
+        .frame(minWidth: 420, idealWidth: 480, minHeight: 420, idealHeight: 520)
+      #endif
     }
     .containsPersonalData()
   }
