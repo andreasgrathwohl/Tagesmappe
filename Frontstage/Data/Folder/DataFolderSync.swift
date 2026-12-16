@@ -44,6 +44,9 @@ private struct SavedIdentifiers: Sendable {
   @ObservationIgnored private let now: @MainActor () -> Date
   @ObservationIgnored private let saveDebounce: Duration
   @ObservationIgnored private let pollInterval: Duration
+  /// Schritt 6; `true`, wenn der Plan des `SyncMerger` etwas geändert hat. Austauschbar nur für Tests
+  /// (ein scheiterndes Zusammenführen lässt sich mit einem echten Speicher nicht herbeiführen).
+  @ObservationIgnored private let mergeDuplicates: @MainActor (DataStore) throws -> Bool
 
   @ObservationIgnored private var observer: NSObjectProtocol?
   @ObservationIgnored private var pollTask: Task<Void, Never>?
@@ -78,7 +81,8 @@ private struct SavedIdentifiers: Sendable {
   init(
     store: DataStore, remote: any RemoteDataFolder, ledger: LedgerStore,
     now: @escaping @MainActor () -> Date = { .now },
-    saveDebounce: Duration = .seconds(1), pollInterval: Duration = .seconds(60)
+    saveDebounce: Duration = .seconds(1), pollInterval: Duration = .seconds(60),
+    mergeDuplicates: @escaping @MainActor (DataStore) throws -> Bool = { try !$0.mergeDuplicates().isEmpty }
   ) {
     self.store = store
     self.remote = remote
@@ -86,6 +90,7 @@ private struct SavedIdentifiers: Sendable {
     self.now = now
     self.saveDebounce = saveDebounce
     self.pollInterval = pollInterval
+    self.mergeDuplicates = mergeDuplicates
   }
 
   // MARK: - Auslöser
@@ -97,6 +102,9 @@ private struct SavedIdentifiers: Sendable {
   func start() {
     isStopped = false
     if observer == nil {
+      // Ohne Beobachter (vor dem ersten Start oder nach `stop()`) wurde kein Speichern gesammelt: Änderungen aus
+      // dieser Zeit kennt nur ein voller Scan. Der erste Durchgang nach dem Start prüft deshalb wieder alles.
+      didInitialScan = false
       observer = NotificationCenter.default.addObserver(
         forName: ModelContext.didSave, object: store.modelContext, queue: .main
       ) { [weak self] notification in
@@ -278,6 +286,7 @@ private struct SavedIdentifiers: Sendable {
     var resolution = IncomingResolution()
     var waiting = Set<UUID>()
     var forceFullScan = false
+    var mergeFailed = false
     do {
       if !writeOnly {
         // 1. Delta abholen (bzw. auflisten).
@@ -301,13 +310,23 @@ private struct SavedIdentifiers: Sendable {
         lastWaitingCount = waiting.count
         lastNewerFormatCount = resolution.newerFormatCount
         // 6. Doppelte zusammenführen.
-        let plan = try store.mergeDuplicates()
         // Nach eigenen Änderungen durch Anwenden oder Zusammenführen ist die Menge der gesammelten Kennungen
         // womöglich veraltet (gelöschte Datensätze): dann wird alles geprüft.
-        // Hinweis: `plan` ist nur der `SyncMerger`-Plan. Ein Zusammenführen, das allein Jahrespläne betrifft
+        // Hinweis: `mergeDuplicates` meldet nur den `SyncMerger`-Plan. Ein Zusammenführen, das allein Jahrespläne betrifft
         // (`CoursePlanMerger`) oder das Erscheinungsbild (`ThemeMerger`), sieht diese Zeile nicht; die gelöschten Datensätze erfasst dann der
         // Speicher-Beobachter über `changedIDs`. Wer `mergeDuplicates()` ändert, muss das mitbedenken.
-        forceFullScan = !resolution.apply.isEmpty || !plan.isEmpty
+        do {
+          let merged = try mergeDuplicates(store)
+          forceFullScan = !resolution.apply.isEmpty || merged
+        } catch {
+          // Wie beim `SyncMergeTrigger`: protokollieren und weiterschreiben, statt den ganzen Abgleich anzuhalten;
+          // der nächste Durchgang führt erneut zusammen. `mergeDuplicates()` verändert vor dem Speichern nichts
+          // und verwirft beim Scheitern des Speicherns alles (`saveAndBump`): Der Kontext ist hier unverändert.
+          // Vorsichtshalber wird trotzdem alles geprüft; der Status meldet den Fehler am Ende des Durchgangs.
+          Self.logger.error("Zusammenführen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
+          mergeFailed = true
+          forceFullScan = true
+        }
       }
       // 7. Lokale Änderungen erfassen.
       try captureLocalChanges(&ledger, now: cycleNow, forceFull: forceFullScan)
@@ -338,7 +357,7 @@ private struct SavedIdentifiers: Sendable {
           ledger.seenETags[file.path] = nil
           if case .preconditionFailed = error { continue }  // zwischenzeitlich geändert
           Self.logger.notice(
-            "Entfernen verschoben: \(file.path, privacy: .public) – \(String(describing: error), privacy: .public)")
+            "Entfernen verschoben: \(file.path, privacy: .public) – \(LogSafeError.describe(error), privacy: .public)")
           // Ohne Netz, ohne Anmeldung oder gedrosselt scheitern auch alle weiteren: aufhören, nicht abbrechen.
           if Self.isInfrastructure(error) { break }
         } catch {
@@ -348,10 +367,12 @@ private struct SavedIdentifiers: Sendable {
       }
       try checkStopped()
       // 10. Erfolg.
+      // Gelesen und geschrieben ist; nur ein gescheitertes Zusammenführen (Schritt 6) meldet der Status als Fehler.
       ledger.lastSuccessfulSync = now()
       persist(ledger)
       status = DataFolderSyncStatus(
-        phase: .idle, lastSuccess: ledger.lastSuccessfulSync, pendingCount: ledger.dirtyIDs.count,
+        phase: mergeFailed ? .failed : .idle, lastSuccess: ledger.lastSuccessfulSync,
+        pendingCount: ledger.dirtyIDs.count,
         waitingCount: lastWaitingCount, newerFormatCount: lastNewerFormatCount)
       return conflict
     } catch {
@@ -373,7 +394,7 @@ private struct SavedIdentifiers: Sendable {
     case .signInRequired?: phase = .signInRequired
     default: phase = .failed
     }
-    Self.logger.error("Abgleich fehlgeschlagen: \(String(describing: error), privacy: .public)")
+    Self.logger.error("Abgleich fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     status.phase = phase
     status.pendingCount = pending
   }
@@ -676,6 +697,7 @@ private struct SavedIdentifiers: Sendable {
         ledger: ledger, payloads: payloads, excluding: waiting.union(rewriteIDs), now: now)
 
     var conflict = false
+    var failedWrites = 0
     var writtenIDs = Set<UUID>()
     var uploadedAttachments = Set<String>()
     // Einmal je Durchgang statt je Datensatz und Anhang (`file(at:)` baut die ganze Liste neu).
@@ -726,7 +748,20 @@ private struct SavedIdentifiers: Sendable {
         writtenIDs.insert(envelope.id)
       } catch RemoteDataFolderError.preconditionFailed {
         conflict = true  // 412: nicht überschreiben, der nächste Durchgang liest und entscheidet
+      } catch let error as RemoteDataFolderError where Self.isInfrastructure(error) || error == .resyncRequired {
+        // Ohne Netz, ohne Anmeldung, gedrosselt oder Neuaufzählung nötig: Auch alle weiteren scheitern.
+        // Das Buch mit den bisher geschriebenen Datensätzen bleibt erhalten (der Aufrufer speichert es).
+        throw error
+      } catch {
+        // Nur dieser Datensatz (z. B. 400, 423 gesperrt, nicht kodierbar): Er bleibt ausstehend und wird im
+        // nächsten Durchgang erneut versucht; die übrigen werden trotzdem geschrieben (wie das Entfernen in Schritt 9).
+        failedWrites += 1
+        Self.logger.notice(
+          "Schreiben verschoben (\(envelope.model.rawValue, privacy: .public)): \(LogSafeError.describe(error), privacy: .public)")
       }
+    }
+    if failedWrites > 0 {
+      Self.logger.notice("\(failedWrites) Datensätze nicht geschrieben; sie bleiben ausstehend")
     }
     persist(ledger)
     return (conflict, rewriteIDs.subtracting(writtenIDs))
