@@ -67,6 +67,10 @@ public enum IncomingResolver {
       var reads: [(read: ReadFile, isCopy: Bool)] = []
       var attachments: [(file: RemoteFile, hash: String)] = []
       var hasRecordFile = false
+      /// Datensatzdateien (Original oder Kopie) im Bild des Ordners, die in diesem Durchgang nicht gelesen wurden –
+      /// etwa das Original mit bekanntem eTag neben einer neuen Konfliktkopie. Ihre Anhang-Hashes kennt der Resolver
+      /// nicht; deshalb darf dann kein Anhang als verwaist oder abgelaufen gelten.
+      var hasUnreadRecordFile = false
     }
     var groups: [UUID: Group] = [:]
 
@@ -80,10 +84,12 @@ public enum IncomingResolver {
         continue
       }
     }
+    let readPaths = Set(read.map(\.file.path))
     for file in remoteFiles {
       switch RemoteLayout.classify(path: file.path) {
       case .record(let model, let id), .conflictCopy(let model, let id):
         groups[id, default: Group(model: model)].hasRecordFile = true
+        if !readPaths.contains(file.path) { groups[id, default: Group(model: model)].hasUnreadRecordFile = true }
       case .attachment(let model, let id, _, let hash):
         groups[id, default: Group(model: model)].attachments.append((file, hash))
       case .attachmentCopy:
@@ -133,7 +139,9 @@ public enum IncomingResolver {
         continue
       }
 
-      // 3. Gewinner = neueste Hülle; bei Gleichstand das Original (steht zuerst).
+      // 3. Gewinner = neueste Hülle; bei Gleichstand das Original (steht zuerst). Ein ungelesenes Original ist schon
+      //    gesehen, sein Stand steht also im Buch: Schritt 4 vergleicht den Gewinner damit, eine ältere Kopie wird
+      //    deshalb weder übernommen noch ins Original zurückgeschrieben.
       let ordered = decoded.sorted { !$0.isCopy && $1.isCopy }
       guard var best = ordered.first else { continue }
       for candidate in ordered.dropFirst()
@@ -155,8 +163,9 @@ public enum IncomingResolver {
       var apply = false
       if let entry = ledger.entries[id] {
         if let dirtySince = entry.dirtySince {
-          // Ausstehende lokale Änderung: übernehmen nur, wenn der gelesene Stand später entstand.
-          apply = winner.updatedAt > dirtySince
+          // Ausstehende lokale Änderung: übernehmen nur, wenn der gelesene Stand nach der *letzten* lokalen Änderung
+          // entstand (älteres Buch ohne diesen Zeitpunkt: nach der frühesten).
+          apply = winner.updatedAt > (entry.lastLocalChangeAt ?? dirtySince)
           localWins = !apply
         } else {
           apply = winner.isNewer(than: (entry.updatedAt, entry.deviceID))
@@ -172,8 +181,14 @@ public enum IncomingResolver {
       if best.isCopy && !localWins { rewriteList.append(winner) }
       for item in ordered where item.isCopy { remove(item.file) }
 
-      // 6. Abgelaufene Löschmarke im Original: Original und alle Anhänge der Kennung entfernen.
+      // 6. Abgelaufene Löschmarke im Original: Original und alle Anhänge der Kennung entfernen. Liegt noch eine
+      //    ungelesene Datensatzdatei der Kennung im Ordner, wartet das bis zum nächsten Durchgang (Original nicht als
+      //    gesehen merken, damit es erneut gelesen wird).
       if let original = ordered.first(where: { !$0.isCopy }), original.envelope.deleted,
+        !best.isCopy, !localWins, original.envelope.updatedAt < now - tombstoneLifetime, group.hasUnreadRecordFile
+      {
+        // nichts entfernen, nichts als gesehen merken
+      } else if let original = ordered.first(where: { !$0.isCopy }), original.envelope.deleted,
         !best.isCopy, !localWins, original.envelope.updatedAt < now - tombstoneLifetime
       {
         remove(original.file)
@@ -183,7 +198,9 @@ public enum IncomingResolver {
         result.seenFiles.append(original.file)
       }
 
-      // 7. Verwaiste Anhänge: Hash in keinem bekannten Stand der Kennung und älter als die Schonfrist.
+      // 7. Verwaiste Anhänge: Hash in keinem bekannten Stand der Kennung und älter als die Schonfrist. Bekannt sind
+      //    die Stände nur, wenn alle Datensatzdateien der Kennung in diesem Durchgang gelesen wurden.
+      if group.hasUnreadRecordFile { continue }
       let knownHashes = Set(decoded.flatMap { $0.envelope.payload?.attachments.values.map(\.hash) ?? [] })
       for attachment in group.attachments
       where !knownHashes.contains(attachment.hash) && attachment.file.lastModified < now - orphanAttachmentGrace {

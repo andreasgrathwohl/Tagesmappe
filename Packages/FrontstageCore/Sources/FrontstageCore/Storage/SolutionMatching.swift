@@ -22,7 +22,7 @@ public enum SolutionMatching {
     let candidates = names.filter { name in
       let kind = MaterialFileKind(fileExtension: (name as NSString).pathExtension)
       guard kind.opensInViewer, fold(name) != sheetFolded else { return false }
-      return remainder(of: words(of: stem(of: name))) == sheetWords
+      return remainders(of: words(of: stem(of: name))).contains(sheetWords)
     }
     return candidates.min { lhs, rhs in
       let lhsPDF = isPDF(lhs)
@@ -33,11 +33,15 @@ public enum SolutionMatching {
     }
   }
 
-  /// Die Wörter ohne ein Lösungswort am Anfang oder Ende; `nil`, wenn keines dort steht.
-  private static func remainder(of words: [String]) -> [String]? {
-    if let first = words.first, solutionWords.contains(first), words.count > 1 { return Array(words.dropFirst()) }
-    if let last = words.last, solutionWords.contains(last), words.count > 1 { return Array(words.dropLast()) }
-    return nil
+  /// Die Wörter ohne ein Lösungswort am Anfang und – getrennt geprüft – ohne eines am Ende; leer, wenn keines dort
+  /// steht. Beide Kandidaten zählen: Beginnt schon der Blattname mit einem Lösungswort („Key words Unit 3“), steht
+  /// das Lösungswort der Lösung am Ende („Key words Unit 3 Lösung“).
+  private static func remainders(of words: [String]) -> [[String]] {
+    guard words.count > 1 else { return [] }
+    var result: [[String]] = []
+    if let first = words.first, solutionWords.contains(first) { result.append(Array(words.dropFirst())) }
+    if let last = words.last, solutionWords.contains(last) { result.append(Array(words.dropLast())) }
+    return result
   }
 
   private static func isPDF(_ name: String) -> Bool {

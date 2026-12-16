@@ -15,8 +15,12 @@ public struct LocalRecordState: Hashable, Sendable {
 
 /// Reine Planung des Abgleichs: was lokal neu ist, was geschrieben und was gelesen werden muss.
 public enum DataFolderPlanner {
-  /// `changed`: geprüfte Datensätze (Prüfsumme ≠ Buch → `dirtySince = now`). `liveIDs`: alle lokalen Kennungen;
+  /// `changed`: geprüfte Datensätze (Prüfsumme ≠ Buch → ausstehend). `liveIDs`: alle lokalen Kennungen;
   /// im Buch bekannte, nicht gelöschte, die fehlen → Löschmarke ausstehend. `nil` = keine Löschprüfung.
+  ///
+  /// `dirtySince` hält die früheste ungeschriebene Änderung, `lastLocalChangeAt` die letzte. Ein weiterhin
+  /// ungeschriebener Datensatz erscheint bei jedem Prüfen erneut mit „Prüfsumme ≠ Buch“; als *weitere* Änderung zählt
+  /// er nur, wenn seine Prüfsumme von `lastLocalChangeHash` abweicht – sonst bliebe der Zeitpunkt nicht stehen.
   public static func markLocalChanges(
     changed: [LocalRecordState], liveIDs: Set<UUID>?, ledger: SyncLedger, now: Date
   ) -> SyncLedger {
@@ -25,21 +29,37 @@ public enum DataFolderPlanner {
       if var entry = result.entries[state.id] {
         // Gleiche Prüfsumme und nicht gelöscht: nichts zu tun.
         if !entry.deleted, entry.payloadHash == state.payloadHash { continue }
+        if entry.dirtySince != nil, !entry.deleted {
+          if entry.lastLocalChangeAt == nil {
+            // Älteres Buch oder Beitritt (`dirtySince = .distantPast`): Der Zeitpunkt der letzten Änderung ist
+            // unbekannt. Prüfsumme merken, Zeitpunkt nicht vorschieben – beim Beitritt gewinnt der Ordner.
+            entry.lastLocalChangeAt = entry.dirtySince
+            entry.lastLocalChangeHash = state.payloadHash
+            result.entries[state.id] = entry
+            continue
+          }
+          // Schon ausstehend und seitdem unverändert: nichts.
+          if entry.lastLocalChangeHash == state.payloadHash { continue }
+        }
         entry.model = state.model
         entry.deleted = false
-        entry.dirtySince = entry.dirtySince ?? now  // früheste ungeschriebene Änderung zählt
+        entry.dirtySince = entry.dirtySince ?? now  // früheste ungeschriebene Änderung bleibt
+        entry.lastLocalChangeAt = now  // letzte ungeschriebene Änderung zählt beim Vergleich (IncomingResolver)
+        entry.lastLocalChangeHash = state.payloadHash
         result.entries[state.id] = entry
       } else {
         // Neu: Stand „nie geschrieben“, bis `recordWritten` ihn setzt.
         result.entries[state.id] = LedgerEntry(
           model: state.model, payloadHash: nil, updatedAt: .distantPast, deviceID: ledger.deviceID,
-          deleted: false, dirtySince: now)
+          deleted: false, dirtySince: now, lastLocalChangeAt: now, lastLocalChangeHash: state.payloadHash)
       }
     }
     if let liveIDs {
       for (id, var entry) in result.entries where !entry.deleted && !liveIDs.contains(id) {
         entry.deleted = true
         entry.dirtySince = entry.dirtySince ?? now
+        entry.lastLocalChangeAt = now
+        entry.lastLocalChangeHash = nil
         result.entries[id] = entry
       }
     }

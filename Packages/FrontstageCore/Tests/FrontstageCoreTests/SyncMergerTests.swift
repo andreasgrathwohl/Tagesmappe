@@ -161,6 +161,36 @@ struct SyncMergerTests {
     #expect(SyncMerger.plan(for: snapshot).deletions == [id(7)])
   }
 
+  @Test("Doppelte Kennung bei Stiftnotizen: kein Absturz, keine Selbstzuordnung, nichts gelöscht")
+  func duplicateNoteIDsDoNotCrashOrDelete() {
+    let snapshot = SyncSnapshot(
+      links: [link(1, t1)],
+      penNotes: [
+        note(4, link: 1, page: 0, created: t1, updated: t1),
+        note(4, link: 1, page: 0, created: t2, updated: t3),
+      ])
+    let plan = SyncMerger.plan(for: snapshot)
+    #expect(plan.deletions.isEmpty)
+    #expect(plan.penNoteDrawingSources.isEmpty)
+    #expect(plan.isEmpty)
+  }
+
+  @Test("Doppelte Kennung bei Zuordnungen: behaltene landet nie in den Löschungen")
+  func duplicateLinkIDsAreNotDeleted() {
+    let plan = SyncMerger.plan(for: SyncSnapshot(links: [link(1, t1), link(1, t2), link(2, t3)]))
+    #expect(plan.deletions == [id(2)])
+    #expect(!plan.deletions.contains(id(1)))
+  }
+
+  @Test("Doppelte Kennung bei Stundenangaben: nichts gelöscht")
+  func duplicateLessonInfoIDsAreNotDeleted() {
+    let snapshot = SyncSnapshot(lessonInfos: [
+      LessonInfoSnapshot(id: id(1), lessonKeyText: "k", createdAt: t1, fieldUpdatedAt: [.topic: t1]),
+      LessonInfoSnapshot(id: id(1), lessonKeyText: "k", createdAt: t2, fieldUpdatedAt: [.topic: t2]),
+    ])
+    #expect(SyncMerger.plan(for: snapshot).deletions.isEmpty)
+  }
+
   @Test("Bereinigter Bestand ergibt leeren Plan")
   func cleanSnapshotYieldsEmptyPlan() {
     let snapshot = SyncSnapshot(

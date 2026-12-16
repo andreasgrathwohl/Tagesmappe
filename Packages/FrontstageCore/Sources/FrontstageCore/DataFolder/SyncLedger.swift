@@ -9,15 +9,24 @@ public struct LedgerEntry: Codable, Hashable, Sendable {
   public var updatedAt: Date
   public var deviceID: String
   public var deleted: Bool
-  /// Lokale Änderung, noch nicht geschrieben.
+  /// Lokale Änderung, noch nicht geschrieben: Zeitpunkt der frühesten erkannten. Markiert den Eintrag als ausstehend.
   public var dirtySince: Date?
+  /// Zeitpunkt der letzten erkannten, noch nicht geschriebenen lokalen Änderung. Mit ihm vergleicht `IncomingResolver`
+  /// einen gelesenen Stand („zuletzt geschriebener Stand gilt“); fehlt er (älteres Buch, Beitritt), gilt `dirtySince`.
+  /// Swift-Hinweis: Das synthetisierte `Codable` liest optionale Eigenschaften mit `decodeIfPresent` – ein älteres Buch
+  /// ohne den Schlüssel bleibt lesbar.
+  public var lastLocalChangeAt: Date?
+  /// Prüfsumme des zuletzt als geändert erkannten lokalen Stands (`nil` bei ausstehender Löschmarke). Nur damit erkennt
+  /// `DataFolderPlanner.markLocalChanges` eine *weitere* Änderung eines schon ausstehenden Datensatzes, ohne den
+  /// Zeitpunkt bei jedem Prüfen vorzuschieben.
+  public var lastLocalChangeHash: String?
   /// Zuletzt gelesene oder geschriebene unbekannte Felder des Inhalts (`RecordEnvelope.extraPayloadFields`);
   /// gehen mit der nächsten ausgehenden Hülle wieder hinaus (ADR-0020). Fehlt in älteren Büchern → `nil`.
   public var extraPayloadFields: Data?
 
   public init(
     model: SyncModel, payloadHash: String?, updatedAt: Date, deviceID: String, deleted: Bool, dirtySince: Date?,
-    extraPayloadFields: Data? = nil
+    extraPayloadFields: Data? = nil, lastLocalChangeAt: Date? = nil, lastLocalChangeHash: String? = nil
   ) {
     self.model = model
     self.payloadHash = payloadHash
@@ -26,6 +35,8 @@ public struct LedgerEntry: Codable, Hashable, Sendable {
     self.deleted = deleted
     self.dirtySince = dirtySince
     self.extraPayloadFields = extraPayloadFields
+    self.lastLocalChangeAt = lastLocalChangeAt
+    self.lastLocalChangeHash = lastLocalChangeHash
   }
 }
 

@@ -263,6 +263,53 @@ struct IncomingResolverTests {
     #expect(result.removeFiles.isEmpty)
   }
 
+  @Test("Nur Konfliktkopie gelesen, Original ungelesen: alter Anhang des Originals bleibt")
+  func unreadOriginalKeepsItsAttachments() {
+    let original = recordFile(1, model: .penNote)
+    let copy = copyFile(1, model: .penNote)
+    let old = now.timeIntervalSince1970 - IncomingResolver.orphanAttachmentGrace - 10
+    let originalDrawing = file("PenNote/\(id(1).uuidString).drawing.old.bin", modified: old)
+    let copyDrawing = file("PenNote/\(id(1).uuidString).drawing.abc.bin", modified: old)
+    var book = ledger(withFiles: [original, copy, originalDrawing, copyDrawing])
+    book.entries[id(1)] = LedgerEntry(
+      model: .penNote, payloadHash: "h", updatedAt: t(10), deviceID: "device-A", deleted: false, dirtySince: nil)
+    // Das Original hat ein bekanntes eTag und wird nicht gelesen; nur die neue Kopie.
+    let result = IncomingResolver.resolve(
+      read: [decoded(copy, envelope(1, at: 20, device: "device-B", model: .penNote, payload: note(hash: "abc")))],
+      ledger: book, now: now)
+    #expect(!result.removeFiles.map(\.path).contains(originalDrawing.path))
+    #expect(result.removeFiles.map(\.path) == [copy.path])
+    #expect(result.apply.map(\.updatedAt) == [t(20)])
+    #expect(result.rewriteCanonical.map(\.updatedAt) == [t(20)])
+  }
+
+  @Test("Ältere Konfliktkopie gegen ungelesenes, neueres Original: nichts übernommen, nichts zurückgeschrieben")
+  func olderCopyLosesAgainstUnreadOriginal() {
+    let original = recordFile(1)
+    let copy = copyFile(1)
+    var book = ledger(withFiles: [original, copy])
+    setEntry(&book, 1, at: 20)
+    let result = IncomingResolver.resolve(
+      read: [decoded(copy, envelope(1, at: 10, device: "device-B"))], ledger: book, now: now)
+    #expect(result.apply.isEmpty)
+    #expect(result.rewriteCanonical.isEmpty)
+    #expect(result.removeFiles.map(\.path) == [copy.path])
+  }
+
+  @Test("Abgelaufene Löschmarke wartet, solange eine Datensatzdatei der Kennung ungelesen ist")
+  func expiredTombstoneWaitsForUnreadCopy() {
+    let original = recordFile(1, model: .penNote)
+    let copy = copyFile(1, model: .penNote)
+    let attachment = file("PenNote/\(id(1).uuidString).drawing.abc.bin")
+    let book = ledger(withFiles: [original, copy, attachment])
+    let old = now.timeIntervalSince1970 - IncomingResolver.tombstoneLifetime - 10
+    let result = IncomingResolver.resolve(
+      read: [decoded(original, envelope(1, at: old, deleted: true, model: .penNote))], ledger: book, now: now)
+    #expect(result.removeFiles.isEmpty)
+    #expect(result.forgetIDs.isEmpty)
+    #expect(result.seenFiles.isEmpty)
+  }
+
   @Test("Anhang-Kopie ohne Hash-Schema wird immer entfernt")
   func attachmentCopyIsAlwaysRemoved() {
     let stray = file("PenNote/\(id(1).uuidString)-Kopie.bin", modified: now.timeIntervalSince1970)
