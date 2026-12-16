@@ -26,8 +26,8 @@ etwas hier von `docs/` oder `DESIGN.md` ab, gilt das Dokument; das Wiki wird im 
 | Ebene | Status |
 |---|---|
 | PRD | ready (2026-11-13) |
-| ADRs | ready (2026-11-13) – ADR-0001 bis ADR-0019 beschlossen; ADR-0002 abgelöst durch ADR-0010, diese durch ADR-0012; ADR-0006 abgelöst durch ADR-0011 |
+| ADRs | ready (2026-11-13) – ADR-0001 bis ADR-0024 beschlossen; ADR-0002 abgelöst durch ADR-0010 (seine iCloud-Regeln gelten weiter), diese durch ADR-0012; ADR-0006 abgelöst durch ADR-0011 |
 | Architecture Doc | ready (2026-11-13) – alle sechs Bereiche ausgearbeitet (plattform, daten, ablage, stundenplan-quellen, dienst, anzeige); am Gerät zu prüfen: Q-18, Q-22 |
-| UI Spec (`DESIGN.md`) | draft – Beschlüsse UI-1 bis UI-20, offene Fragen unter Open Questions |
-| Umsetzung | Teilpläne 01–17 umgesetzt; Verteilung zu TestFlight vorbereitet, erster Lauf steht aus |
+| UI Spec (`DESIGN.md`) | draft – Beschlüsse UI-1 bis UI-30, offene Fragen unter Open Questions |
+| Umsetzung | Teilpläne 01–28 umgesetzt; Build 0.1.0 (11) seit 2026-12-12 in TestFlight |
 | Mockups | [mockup/](../mockup/LIESMICH.md) – Veranschaulichung von Tagesansicht, Vorbereiten und Einrichten, kein Gestaltungsbeschluss |

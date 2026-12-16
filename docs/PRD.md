@@ -50,26 +50,33 @@ Person (Q-13).
 | Stundenplan | die wiederkehrende Wochenstruktur einer Lehrkraft: welche Klasse in welchem Fach an welchem Wochentag in welcher Stunde | Tagesansicht | `Timetable` |
 | Stundenplan-Eintrag | ein Feld im Stundenplan, z. B. „Dienstag, 2. Stunde, 8b, Englisch“ | Unterrichtsstunde | `TimetableEntry` |
 | Unterrichtsstunde | ein konkreter Stundenplan-Eintrag an einem bestimmten Datum, z. B. „Di 17.11., 2. Stunde, 8b“ — Material wird Unterrichtsstunden zugeordnet | Stundenplan-Eintrag | `Lesson` |
-| Material | eine Datei aus der Ablage der Lehrkraft (z. B. Präsentation, Dokument, PDF, Bild), die einer Unterrichtsstunde zugeordnet ist | Ablage | `Material` |
+| Schlüssel der Unterrichtsstunde | woran eine Unterrichtsstunde wiedererkannt wird (ADR-0005) | Stundenplan-Eintrag | `LessonKey` |
+| Stundenangaben | Thema, „Bereitlegen“ und Hausaufgabe einer Unterrichtsstunde (FR-11.1) | Stundenplan-Eintrag | `LessonInfo` |
+| Klasse | die Klasse, wie ihr Name im Stundenplan steht, normalisiert verglichen; kein eigener Datensatz (ADR-0005) | Jahrgang | `SchoolClass` |
+| Fach | das Unterrichtsfach eines Stundenplan-Eintrags | Arbeitsform | `Subject` |
+| Abweichung | was für ein bestimmtes Datum vom Stundenplan abweicht: Ausfall oder Vertretungsstunde | Stundenplan-Eintrag (gilt jede Woche) | `ScheduleChange` |
+| Material | eine Datei aus der Ablage der Lehrkraft (z. B. Präsentation, Dokument, PDF, Bild), die einer Unterrichtsstunde zugeordnet ist | Ablage | `MaterialReference` |
 | Zuordnung | der Verweis einer Unterrichtsstunde auf ein Material in der Ablage — nie eine Kopie der Datei | Material | `MaterialLink` |
 | Ablage | der Cloud-Speicher, in dem die Lehrkraft ihr Material hält (z. B. iCloud Drive, OneDrive, Google Drive, Schul-Nextcloud) | Material | `Storage` |
+| Ordnerfreigabe | die Erlaubnis, die die Lehrkraft der App für einen Ordner ihrer Ablage gibt (ADR-0003) | Datenordner | `FolderGrant` |
 | Vorbereiten | Material den Unterrichtsstunden kommender Tage zuordnen | Präsentieren | `Preparation` |
 | Tagesansicht | die Ansicht im Unterricht: alle Unterrichtsstunden eines Tages mit ihrem Material | Stundenplan | `DayView` |
 | Präsentieren | Material über die Technik im Klassenraum zeigen (z. B. iPad per Apple TV auf Smartboard) | Öffnen | `present` |
 | Zeitraster | Beginn und Ende jeder Stunde des Schultags (z. B. 2. Stunde 8:35–9:20); gilt für den ganzen Stundenplan | Stundenplan | `BellSchedule` |
 | Wochenvariante | eine von zwei Fassungen des Stundenplans, die sich wöchentlich abwechseln (A-Woche / B-Woche) | Stundenplan-Quelle | `WeekVariant` |
-| unterrichtsfreier Tag | Ferientag oder Feiertag: an ihm gibt es keine Unterrichtsstunden | Ausfall | `NonTeachingDay` (Zeitraum: `NonTeachingPeriod`) |
-| Ausfall | eine einzelne Unterrichtsstunde, die nicht stattfindet; der Stundenplan-Eintrag bleibt bestehen | unterrichtsfreier Tag | `Cancellation` |
+| unterrichtsfreier Tag | Ferientag oder Feiertag: an ihm gibt es keine Unterrichtsstunden | Ausfall | `NonTeachingPeriod` (Zeitraum; ein einzelner Tag hat keinen eigenen Typ) |
+| Ausfall | eine einzelne Unterrichtsstunde, die nicht stattfindet; der Stundenplan-Eintrag bleibt bestehen | unterrichtsfreier Tag | `ScheduleChange.cancellation` |
 | Bundesland | eines der 16 Länder der Bundesrepublik; bestimmt die gesetzlichen Feiertage und die Ferientermine; Kennung nach ISO 3166-2 ohne Präfix (`BW`, `BY`, `BE` …) | Land als Staat, Standort der Schule | `GermanState` |
 | gesetzlicher Feiertag | ein durch Landesgesetz im ganzen Bundesland geltender Feiertag, berechnet je Jahr und Bundesland; nur in einzelnen Gemeinden geltende Feiertage zählen nicht | unterrichtsfreier Tag (Oberbegriff, der auch Ferien umfasst) | `PublicHoliday` (Schlüssel: `PublicHolidayKey`) |
 | Ferienkalender | Schulferien je Bundesland und Schuljahr aus der OpenHolidays API (ADR-0023); Übernehmen legt sie zusammen mit den gesetzlichen Feiertagen als unterrichtsfreie Zeiträume an | gesetzlicher Feiertag (berechnet, nicht abgerufen) | `SchoolHoliday`, Übernehmen: `HolidayImport` |
 | übernommener Zeitraum | unterrichtsfreier Zeitraum aus dem Ferienkalender; erneutes Übernehmen ersetzt ihn, von Hand geändert wird er zu einem von Hand eingetragenen | von Hand eingetragener Zeitraum (bleibt beim Übernehmen immer unberührt) | `NonTeachingPeriodOrigin.imported` (von Hand: `.manual`) |
-| Vertretungsstunde | eine zusätzliche, einmalige Unterrichtsstunde, die nicht aus dem Stundenplan stammt (z. B. Vertretung in einer fremden Klasse) | Unterrichtsstunde aus dem Stundenplan | `SubstituteLesson` |
+| Vertretungsstunde | eine zusätzliche, einmalige Unterrichtsstunde, die nicht aus dem Stundenplan stammt (z. B. Vertretung in einer fremden Klasse) | Unterrichtsstunde aus dem Stundenplan | `ScheduleChange.substituteLesson` |
 | Stundenplan-Quelle | woher der Stundenplan kommt: von Hand angelegt oder aus einem Schulverwaltungssystem importiert | Ablage | `TimetableSource` |
-| Zweitbildschirm | der Bildschirm im Klassenraum (z. B. Smartboard über Apple TV), wenn er vom Produkt einen eigenen Inhalt erhält statt des Tablet-Bilds | Bildschirmspiegelung (zeigt dasselbe wie das Tablet) | `SecondScreen` |
+| Zweitbildschirm | der Bildschirm im Klassenraum (z. B. Smartboard über Apple TV), wenn er vom Produkt einen eigenen Inhalt erhält statt des Tablet-Bilds. „Zweitbildschirm“ ist der Begriff der Dokumente und des Codes; die Oberfläche sagt „Smartboard“ | Bildschirmspiegelung (zeigt dasselbe wie das Tablet) | `SecondScreen` |
 | Klassenbildschirm | was der Zweitbildschirm zeigt, solange weder Material noch Tafel gezeigt wird: ein für die Klasse bestimmter Bildschirm zur laufenden Unterrichtsstunde | Tagesansicht (nur für die Lehrkraft) | `ClassScreen` |
 | Tafel | eine leere Seite im Produkt, auf die die Lehrkraft mit dem Stift schreibt und die der Zweitbildschirm zeigt | Material (eine Datei aus der Ablage) | `Board` |
-| Tafelbild | was in einer Unterrichtsstunde auf die Tafel geschrieben wurde, alle Seiten zusammen; gehört zur Unterrichtsstunde und bleibt erhalten | Stiftnotiz (liegt auf einem Material) | `BoardDrawing` |
+| Tafelbild | was in einer Unterrichtsstunde auf die Tafel geschrieben wurde, alle Seiten zusammen; gehört zur Unterrichtsstunde und bleibt erhalten | Stiftnotiz (liegt auf einem Material) | Seiten: `BoardPageRecord`; als PDF: `BoardDrawingPDF` |
+| Tafelseite | eine Seite eines Tafelbilds mit Hintergrund und Strichen | Folie, Seite eines PDFs | `BoardPageRecord` |
 | Stiftnotiz | was die Lehrkraft in der Anzeige des Produkts mit dem Stift auf ein PDF oder Bild schreibt oder zeichnet; gehört zu einer Zuordnung, nicht zur Datei | Zeichnungen in einer Präsentation (die gehören zur Datei und landen in der Ablage) | `PenNote` |
 | Notiz-Datei | der Ordner `<Name>.frontstage-notizen` neben einem Dokument; enthält je Unterrichtsstunde die Stiftnotizen in einer Form, die Frontstage weiter bearbeiten kann | Material | `PenNoteFile` |
 | Notiz-PDF | lesbare Fassung eines Dokuments mit den Stiftnotizen einer Unterrichtsstunde, neben dem Dokument | Material (das Original bleibt unverändert) | `PenNotePDF` |
@@ -78,9 +85,9 @@ Person (Q-13).
 | Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
 | Sprechernotiz | der Notiztext einer Folie aus der Präsentation; nur die Lehrkraft sieht ihn neben der Folie | Stiftnotiz | `SpeakerNote` |
 | In die Präsentation übernehmen | Stiftnotizen einer Stunde als PowerPoint-Freihand dauerhaft in die Präsentation schreiben | Notiz-PDF (lässt das Original unverändert) | `InkCommit` |
-| Stand | Zeitpunkt, zu dem der Stundenplan zuletzt aus der Stundenplan-Quelle geholt wurde; die Tagesansicht zeigt ihn | Datum einer Unterrichtsstunde | `sourceFetchedAt` |
+| Stand | Zeitpunkt, zu dem der Stundenplan zuletzt aus der Stundenplan-Quelle geholt wurde; die Tagesansicht zeigt ihn | Datum einer Unterrichtsstunde; „Stand“ einer Datei (ihre Fassung, FR-3.5, FR-6.4) | `sourceFetchedAt` |
 | Arbeitsform | wie die Klasse gerade arbeitet: Einzelarbeit, Partnerarbeit oder Gruppenarbeit | Fach | `WorkMode` (`individual`, `pairs`, `groups`) |
-| Vorlage | Seite oder Ausschnitt aus Material oder Ablage als Hintergrund einer Tafelseite | Material (bleibt unverändert in der Ablage) | `BoardBackground.image`, erzeugt von `TemplateRenderer` |
+| Vorlage (Tafelhintergrund) | Seite oder Ausschnitt aus Material oder Ablage als Hintergrund einer Tafelseite | Material (bleibt unverändert in der Ablage) | `BoardBackground.image`, erzeugt von `TemplateRenderer` |
 | Standbild | eingefrorenes Bild der Tablet-Kamera als Hintergrund einer Tafelseite | Material | `BoardBackground.image`, erzeugt von `CameraFeed` |
 | Bereithalten | Material der kommenden Unterrichtsstunden vorab auf das Gerät laden | Kopieren (es entsteht keine zweite Datei) | `prefetch` |
 | Neu verknüpfen | einen Verweis, der nicht mehr auflöst, auf die Datei in der Ablage zurückführen | Zuordnen | `relink` |
@@ -130,7 +137,7 @@ Person (Q-13).
 | Schnappschuss der Arbeitszeit | kleiner Auszug (laufende Erfassung, heute, diese Woche, Schnellstart-Tätigkeiten), den die App für Widget und Live-Aktivität ablegt; nie Quelle von Änderungen | Arbeitszeit-Eintrag | `WorkTimeSnapshot` |
 | Klassenliste | die Schülerinnen und Schüler einer Klasse in einem Schuljahr, nur mit Anzeigenamen | Notenverwaltung (Out of Scope) | `[Student]` je `schoolClassText` und `startYear` (`ClassYear`) |
 | Schülerin/Schüler | eine Person der Klassenliste: Anzeigename, wahlweise Geschlecht, Reihenfolge – sonst nichts | Lehrkraft | `Student` |
-| Anzeigename | wie eine Person in der Klassenliste heißt, frei eingegeben, Vorschlag „Vorname und Anfangsbuchstabe“ (1 bis 40 Zeichen) | voller Name | `displayName` |
+| Anzeigename | wie eine Person in der Klassenliste heißt, frei eingegeben, Vorschlag „Vorname und Anfangsbuchstabe“ (1 bis 40 Zeichen); darf auch „Vorname und Nachname“ sein (FR-22.9) | eigene Felder für Vor- und Nachname (gibt es nicht) | `displayName` |
 | Sitzplan | wer in einem Raumaufbau auf welchem Platz sitzt; aktuell ist der zuletzt aktivierte | Stundenplan | `SeatingPlan` |
 | Raumaufbau | Reihen und Plätze eines Raums, als Raster von vorne (Tafel) nach hinten | Raum als eigener Datensatz (gibt es nicht) | `SeatingLayout` |
 | Platz | eine Zelle des Raumaufbaus, an der jemand sitzen kann | Tisch | `SeatPosition` |
@@ -207,6 +214,10 @@ Geändert 2026-11-20: Eine gesicherte Stunde lässt sich auf andere Wochentage �
 und Woche); belegte Felder bleiben unverändert und werden genannt. Hat der Stundenplan noch keinen Eintrag, zeigt die
 Tagesansicht statt „keine Stunde“ den Hinweis „Noch kein Stundenplan“ mit einem Knopf nach Einrichten (Ferien gehen vor).
 
+Geändert 2026-12-16 (Review-Behebung, delegiert): Ein Eintrag gilt beim Sichern auch dann als doppelt, wenn sich die
+Wochenvarianten überschneiden („beide“ und A oder B im selben Feld, gleiche Klasse und gleiches Fach); A und B
+nebeneinander bleiben erlaubt.
+
 ### FR-2 — Stundenplan aus Schulmanager Online importieren [Later]
 
 Die Lehrkraft kann ihren Stundenplan alternativ aus Schulmanager Online übernehmen. Schulmanager
@@ -233,6 +244,9 @@ die Lehrkraft bis dahin als Abweichung von Hand ein.
 Die Lehrkraft ordnet Material aus ihrer Ablage den Unterrichtsstunden der kommenden Tage zu — für
 die Woche oder für morgen. Vom Nutzer genannt: „am Mac vorbereiten für die Woche oder morgen“.
 Vorbereiten geht am Mac und am Tablet; ein Mac ist nicht Voraussetzung (Q-2).
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Material aus einer Stunde zu entfernen – Menü, Wischen oder ⌫ – fragt
+vorher nach und nennt dabei eine angehängte Lösung.
 
 ### FR-3.1 — Mehrere Materialien in fester Reihenfolge [MVP]
 
@@ -298,6 +312,10 @@ Lehrkraft zieht Material daraus auf eine Karte, ebenso eine Datei aus dem Finder
 kopiert nie (FR-3.4). Ein Klick auf eine Karte öffnet die Unterrichtsstunde zum Bearbeiten wie bisher. Am iPad bleibt
 Vorbereiten unverändert. Wunsch von Andreas am 2026-12-13 nach drei gerenderten Richtungen („C als Startbildschirm, B
 für Vorbereiten, A für die laufende Stunde“ – „passt so“), Gestaltung UI-29.
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Das Materialregal zeigt bei freigegebenen Ordnern auch die
+Unterordner zum Hineingehen. Jede Datei lässt sich über ihr Kontextmenü „Zuordnen …“ auch ohne Ziehen einer Stunde
+der Woche zuordnen.
 
 ### FR-3.7 — Mac: Suche über Material, Klassen und Themen [Later]
 
@@ -392,6 +410,11 @@ Anzeige (FR-13). Für Material in einer anderen App (FR-5) gibt es keine Lösung
 ein dokument sehen, es gibt aber auch noch ein lösungs dokument, welches der lehrer gleichzeitig offen hat, so
 eine art splitscreen.“
 
+Geändert 2026-12-16 (Review-Behebung, delegiert): Das Lösungswort darf am Anfang oder am Ende des Dateinamens stehen;
+beides wird geprüft, auch wenn der Name des Blatts selbst mit einem Lösungswort beginnt. Am Mac gilt der Schutz wie am
+iPad: Bei Bildschirmspiegelung und ohne eigenen Zweitbildschirm sind Lösung und Sprechernotizen ausgeblendet. Ob die
+Lehrkraft sie trotzdem einblenden darf, ist offen (Q-73).
+
 ### FR-6.4 — Präsentationen in der Anzeige zeigen [MVP]
 
 Eine PowerPoint-Präsentation aus OneDrive öffnet per Tipp in der Anzeige (FR-6) statt in PowerPoint – mit Stift,
@@ -436,6 +459,9 @@ Die Lehrkraft trägt Ferien und Feiertage ein; an diesen Tagen gibt es keine Unt
 Bereits zugeordnetes Material bleibt erhalten und lässt sich auf eine andere Unterrichtsstunde
 verschieben (Q-5).
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): „Zuordnen …“ bietet dabei die Unterrichtsstunden der nächsten
+14 Tage ab dem gezeigten Tag an, nie vor heute.
+
 ### FR-7.1 — Ferien und Feiertage aus einem Ferienkalender übernehmen [MVP]
 
 Statt von Hand: unterrichtsfreie Tage aus einem Ferienkalender übernehmen (Q-5).
@@ -460,6 +486,8 @@ Datenschutzerklärung. Wunsch der Lehrkraft: Termine nicht jedes Jahr eintippen,
 
 Die Lehrkraft markiert eine Unterrichtsstunde als Ausfall. Ihr Material lässt sich mit einem Tipp in
 die nächste Unterrichtsstunde derselben Klasse verschieben (Q-5).
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): „Ausfall aufheben“ gibt es nur für von Hand markierte Ausfälle.
 
 ### FR-9 — Vertretungsstunde anlegen [MVP]
 
@@ -626,6 +654,9 @@ Geändert 2026-12-12: Eine Fassung aus TestFlight schaltet alles ohne Kauf frei,
 prüfen können. Erkannt wird sie an der vom App Store signierten App-Transaktion aus der Sandbox; die Fassung aus
 dem App Store ist davon nicht betroffen. Den Kaufablauf selbst prüft der StoreKit-Test in Xcode.
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): „Käufe wiederherstellen“ sagt, was herauskam (freigeschaltet oder kein
+Kauf gefunden), bei einem Fehler mit dem nächsten Schritt.
+
 ### FR-13.1 — Schulmanager-Import ohne Bezahlung und ohne Gewähr [Later]
 
 Der Import aus Schulmanager Online (FR-2, FR-2.2) gehört immer zum kostenlosen Teil und wird in der
@@ -654,6 +685,11 @@ in einem Ordner ihrer Ablage (z. B. OneDrive, Google Drive, Schul-Nextcloud, iCl
 Datenorten funktionieren Vorbereiten am Mac und Unterrichten am iPad gleich. Ein späterer Wechsel des
 Datenorts nimmt alle Daten mit. Die App schreibt dabei nur in diesen Datenordner, nie in Material
 (FR-3.4). Vom Nutzer: „Nicht jeder nutzt iCloud, daher soll es auswählbar sein“ (ADR-0010).
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Der Wechsel auf iCloud gelingt auch, wenn der letzte Abgleich mit
+OneDrive gescheitert ist oder Änderungen noch ausstehen; die App sagt dann, dass nicht alle Änderungen OneDrive erreicht
+haben. Was ein Wechsel des Datenorts an
+Gelöschtem zurückbringen kann, ist offen (Q-78, Q-79).
 
 ### FR-14.1 — Geräte per QR-Code koppeln [MVP]
 
@@ -687,6 +723,9 @@ Jahresplan zeigt nur Unterrichtswochen – Kalenderwochen mit mindestens einem U
 Freitag, nicht unterrichtsfrei) –, gezählt ab Beginn des Schuljahrs und je dem ersten oder zweiten
 Halbjahr zugeordnet; eine Woche gehört zum Halbjahr ihres ersten Unterrichtstags.
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Ein Schuljahr zu entfernen fragt nach und meldet, wenn es nicht
+gelingt.
+
 ### FR-15.2 — Planwochen mit Thema, Leistungsnachweisen und Notizen [MVP]
 
 Je Unterrichtswoche trägt die Lehrkraft ein Thema, beliebig viele Leistungsnachweise (Art Test oder
@@ -695,6 +734,10 @@ Jahresplan. Die Wochen erscheinen nach Halbjahren getrennt. Ändern sich die Dat
 unterrichtsfreien Tage so, dass eine Woche mit Einträgen keine Unterrichtswoche mehr ist, gehen die
 Einträge nicht verloren, sondern stehen am Ende unter „nicht zugeordnet“ und lassen sich einer Woche
 zuweisen.
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Einen Leistungsnachweis zu entfernen fragt nach und nennt einen
+vorhandenen Notenschlüssel. Ein Titel wird beim Verlassen des Felds, mit der Eingabetaste und beim Schließen
+gesichert, nicht bei jedem Tastendruck. Einen ganzen Jahresplan zu löschen ist offen (Q-84).
 
 ### FR-15.3 — Rückblick auf frühere Schuljahre [MVP]
 
@@ -766,6 +809,9 @@ PDF und Bild mit Stift, Smartboard verbinden, Klassenbildschirm und Kauf. Ein Hi
 genau zu diesem Bereich, mit verwandten Themen und „Rückmeldung geben“. VoiceOver nennt ihn „Hilfe zu
 <Thema>“; die Artikel folgen der Textgröße des Systems.
 
+Ergänzt 2026-12-16: Solange nur „von Hand“ angeboten wird (ADR-0016), gibt es den Eintrag „Stundenplan-Quelle“ und
+seinen Hilfeknopf nicht.
+
 ### FR-17.2 — Hilfecenter: alle Artikel, durchsuchbar, ohne Netz [MVP]
 
 In Einrichten › Hilfe und Rückmeldung stehen alle Hilfeartikel nach Bereichen geordnet, mit einer Suche über
@@ -792,6 +838,11 @@ gesendet. Ist kein Dienst hinterlegt oder ist er nicht erreichbar, bleibt der We
 oben. Der Entwurf bleibt bis zum erfolgreichen Senden auf dem Gerät. Vom Nutzer: „ist es möglich diese funktion in
 einen container auszulagern?“
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Wird ein Entwurf nach einem Sendeversuch geändert, sendet die App ihn
+als neue Rückmeldung. Kostet: War der erste Versuch doch angekommen, liegen zwei Einträge beim Dienst. Verworfen: der
+Dienst überschreibt den vorhandenen Eintrag (Vertragsänderung). Scheitert das Hochladen, steht das im Formular, ohne
+zusätzlichen Dialog. Ein vorhandener Entwurf ohne Hilfethema übernimmt das Thema des neuen Aufrufs, seine Art bleibt.
+
 ### FR-17.4 — Bildschirmfotos mit Zeichnung [MVP]
 
 Beim Start einer Rückmeldung nimmt die App das aktuelle Fenster auf – ohne das Hilfe- oder
@@ -801,6 +852,9 @@ Bilder kommen aus der Mediathek, höchstens fünf insgesamt. Auf jedes Bild kann
 Radierer) und Stellen schwärzen; Geschwärztes ist im gesendeten Bild vollständig verdeckt. Ein Hinweis
 erinnert daran, dass Bildschirmfotos Klassen-, Datei- und Personennamen zeigen können (RISK-11). Der
 Zweitbildschirm wird nie aufgenommen.
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Die Vorschau zeigt Zeichnung und Schwärzung. Lässt sich ein Bild nicht
+zusammensetzen, sind Senden und Teilen gesperrt, mit Hinweis; kein Bild fällt still weg.
 
 ### FR-17.5 — Kurz-Tipps beim ersten Gebrauch [MVP]
 
@@ -817,6 +871,10 @@ ein gemeinsamer App-Schlüssel als einfache Sperre gegen Fremdeinsendungen und e
 Reverse-Proxy mit TLS. Vom Nutzer am 2026-11-16: „ist es möglich diese funktion in einen container auszulagern? dann
 eine admin page und landing page dazu zu bauen“.
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Je Bild höchstens 16 Mio. Bildpunkte. „Je Absenderadresse“ heißt je
+IPv4-Adresse oder IPv6-/64-Präfix. Zusätzlich nimmt der Dienst über alle Absender höchstens 200 Rückmeldungen je Stunde
+an; gezählt wird nur Gespeichertes, eine Ablehnung an dieser Grenze verbraucht kein Kontingent des Absenders.
+
 ### FR-18.1 — Verwaltungsseite [MVP]
 
 Die Entwickler melden sich mit einem Passwort an und sehen alle Rückmeldungen als Liste, filterbar nach Art,
@@ -824,6 +882,10 @@ Bearbeitungsstand und Zeitraum, neueste zuerst. Eine Rückmeldung zeigt Text, Hi
 Bildschirmfotos mit Zeichnung und Schwärzung, so wie sie gesendet wurden. Sie setzen den Bearbeitungsstand (neu, in
 Arbeit, erledigt, verworfen), schreiben eine interne Notiz, führen die gefilterte Liste als CSV oder JSON aus und
 löschen einzelne Rückmeldungen samt Bildern.
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Die Anmeldung gilt 8 Stunden, vom Dienst geprüft; Abmelden, ein neues
+Passwort und jeder Neustart des Dienstes beenden alle Sitzungen. „Von“ und „Bis“ im Filter sind Kalendertage in
+Berlin. Fehlen zu einer Rückmeldung Bilder, sagt ihre Ansicht „n von m Bildern fehlen“.
 
 ### FR-18.2 — Aufbewahrung und Löschen [MVP]
 
@@ -891,12 +953,18 @@ Dauer aus dem Zeitraster (FR-1.2, sonst 45 Minuten), ohne Ausfälle (FR-8), mit 
 unterrichtsfreien Tagen (FR-7). Abschaltbar; eingeschaltet bietet die Erfassung die Tätigkeit Unterricht nicht an,
 damit nichts doppelt zählt.
 
+Ergänzt 2026-12-16 (Review-Behebung): Ob Unterricht gestartet werden darf, prüfen Kurzbefehl, Siri, Widget, Adresse und
+Menü gleich wie die App; zählt er aus dem Stundenplan, wird er abgelehnt.
+
 ### FR-20.4 — Soll und Jahreskonto mit Ferienausgleich [MVP]
 
 Die Lehrkraft stellt ihr Wochensoll und ihre freien Arbeitstage im Jahr (Urlaub und Feiertage auf Mo–Fr) ein; beides
 gilt auf allen Geräten. Mit einem Schuljahr (FR-15.1) zeigt die App das Jahreskonto (Ist minus anteiliges Soll bis
 heute), das Wochensoll umgerechnet auf Unterrichtswochen („in Schulwochen entspricht dein Soll … je Woche“) und eine
 Hochrechnung aufs Schuljahr. Ohne Schuljahr gibt es Woche und Monat und einen Hinweis, wie das Jahreskonto entsteht.
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Das Bilanzjahr endet spätestens am Tag vor dem ersten Schultag des
+folgenden eingerichteten Schuljahrs, damit kein Tag in zwei Jahreskonten zählt.
 
 ### FR-20.5 — Auswertung: wie viel, wofür, wann, für wen [MVP]
 
@@ -911,6 +979,10 @@ Korrekturspitze in Wochen mit Leistungsnachweisen, FR-15.2).
 Die Einträge eines Zeitraums samt Unterrichtszeit lassen sich als CSV teilen, die ein deutsches Excel und Numbers
 ohne Umweg öffnen (Semikolon, Dezimalkomma). Nur auf Tipp der Lehrkraft.
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Ein Eintrag über Mitternacht steht in der CSV mit einer Zeile je Tag,
+auf den Zeitraum beschnitten; die Klasse ist in allen Zeilen gleich geschrieben. Laufende Erfassungen fehlen wie
+bisher.
+
 ### FR-20.7 — Erfassen ohne die App zu öffnen [MVP]
 
 Start, Stopp und Wechsel über ein Widget (iPad und Mac, mit laufender Dauer und Schnellstart), eine Live-Aktivität auf
@@ -918,6 +990,9 @@ dem Sperrbildschirm des iPads und Kurzbefehle bzw. Siri („Starte Korrektur in 
 „Arbeitszeit heute“). Jede Änderung landet wie ein Tipp in der App im Datenort und erreicht das andere Gerät über den
 Abgleich. Wunsch von Andreas, 2026-11-30 („bauen“); Einzelregeln delegiert, siehe
 `docs/superpowers/specs/2026-11-30-arbeitszeit-ausbau-design.md`.
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Läuft die gewählte Tätigkeit schon, beginnt nichts Neues („… läuft
+schon“); eine andere Klasse ist ein Wechsel.
 
 ### FR-20.8 — Mac: Menü, Tastenkürzel und Uhr in der Menüleiste [MVP]
 
@@ -1033,6 +1108,10 @@ Eine Person hat genau Anzeigename, wahlweise Geschlecht und ihre Reihenfolge –
 Merkmal (siehe FR-22.7). Zwei Geräte, die ohne Verbindung dieselbe Person anlegen, erzeugen zwei Einträge; die
 Lehrkraft löscht einen. Gelöscht wird eine Person samt ihrer Sitzregeln; auf Sitzplänen bleibt ihr Platz leer.
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Beim Hinzufügen entfallen auch Namen, die schon in der Liste stehen,
+mit einem Hinweis. Eine Person zu löschen fragt nach („samt Sitzregeln, ihr Platz bleibt leer“). Gleiche
+Anzeigenamen zweier Personen: Q-77.
+
 ### FR-22.2 — Raumaufbau aus Reihen und Tischen [MVP]
 
 Der Raumaufbau ist ein Raster aus höchstens 10 Reihen und 14 Spalten, Reihe 1 vorne an der Tafel. Jede Zelle ist ein
@@ -1068,6 +1147,9 @@ nach vorne, vorne sind 4 Plätze.“), mehr Einzelplätze als möglich, ein fest
 Regeln, die sich direkt ausschließen, oder – nach vollständiger Suche – die Regeln, deren Weglassen einen Sitzplan
 ergäbe. Sitzregeln haben keine Begründung und keinen Freitext.
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Der Grund „unerfüllbar“ verschwindet, sobald sich Aufbau oder Regeln
+ändern.
+
 ### FR-22.4 — Sitzplan erzeugen, tauschen, festhalten [MVP]
 
 „Erzeugen“ berechnet einen neuen Sitzplan mit neuem Startwert; erneutes Erzeugen ergibt einen anderen, der dieselben
@@ -1096,6 +1178,13 @@ Klasse und Sitzplan nennt und sagt, dass die Klasse die Namen sieht; „Abbreche
 gilt für jedes Zeigen, auch für das erneute Wählen in Leiste, Regieansicht und Stundenbühne; gespeichert wird keine
 Zustimmung. Nur mit verbundenem Zweitbildschirm (ADR-0024, Vorgabe von Andreas vom 2026-12-16).
 
+Geändert 2026-12-16 (Review-Behebung, delegiert): Der gezeigte Sitzplan schließt von selbst, wenn die laufende
+Unterrichtsstunde endet oder eine Stunde einer anderen Klasse beginnt: Der Zweitbildschirm geht zum Klassenbildschirm,
+auch als Rückweg aus „Dunkel“, und eine offene Anfrage verfällt. Er bleibt von der Pause in die Stunde und in eine
+weitere Stunde derselben Klasse ohne Pause; jedes neue Zeigen fragt wieder. „Zeigen“ im Dialog hebt „Dunkel“ auf.
+Verworfen: bei jedem Stundenwechsel schließen – das schlösse den gerade bestätigten Plan, wenn die Lehrkraft ihn in der
+Pause öffnet. Offen bleibt, dass der Plan seine Klasse nicht kennt (Q-83).
+
 ### FR-22.7 — Schutz der Namen [MVP]
 
 Gemäß ADR-0021: Namen stehen nie in Protokollen, Geräteangaben, Widgets, Benachrichtigungen oder Kurzbefehlen. Solange
@@ -1104,6 +1193,10 @@ erscheinen nur im Editor unter „Einrichten“, weil die Tagesansicht per Bilds
 kann (Q-19). Keine Leistungs- oder Verhaltensangaben, kein Notizfeld je Person, keine Begründung an Regeln (Vorgabe von
 Andreas, 2026-12-08). Gelöscht wird nie von selbst; ist das Schuljahr einer Klassenliste vorbei, bietet „Klassen“ das
 Löschen an, und „Klassenliste löschen“ entfernt Personen, Regeln und Sitzpläne dieser Klasse.
+
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Löschen und Umbenennen einer Person, Löschen eines Sitzplans und
+„Klassenliste löschen“ beenden die Anzeige auf dem Zweitbildschirm, wenn sie einen betroffenen Namen zeigt; eine
+andere Anzeige bleibt. Scheitert das Löschen einer Klassenliste, meldet die App das.
 
 ### FR-22.8 — Gruppentische, U-Form, Klassenliste ins nächste Schuljahr mitnehmen [Later]
 
@@ -1135,7 +1228,8 @@ in der Ecke des U sind der letzte Platz der hinteren Reihe und der erste der Sei
 Gang sind Nachbarn (Andreas, 2026-12-15); wer Abstand braucht, schaltet Plätze aus. **Vorne** ist „vorne bis Reihe n“,
 eine Angabe des Sitzplans; Vorlagen setzen sie (Reihen und Gruppen: vorderste Reihe mit Plätzen; U-Formen: aufgerundete
 Hälfte der Seitenlänge, auch Innentische dort; bei „U mit Tischen im U“ zusätzlich die vorderste Innenreihe); ohne
-Angabe gilt die erste Reihe mit Platz. „Möglichst vorne“ wertet weiter den Abstand zur Tafel nach Reihen. Der
+Angabe gilt die erste Reihe mit Platz. „Möglichst vorne“ wertet den Abstand nach Reihen zur hintersten vorderen Reihe; in allen vorderen Reihen kostet ein
+Platz nichts (geändert 2026-12-16; ursprünglicher Wortlaut: „wertet weiter den Abstand zur Tafel nach Reihen.“). Der
 Vorabcheck „Einzelplatz“ rechnet mit einer oberen Schranke je zusammenhängender Nachbarschaft, sagt also nie fälschlich
 „geht nicht“. Die Sicht der Klasse (um 180 Grad gedreht) ist reine Darstellung; „vorne“ und „neben“ gelten am
 ungedrehten Aufbau. Gezeichnet werden Tische als zusammenhängende Flächen im Editor, im Blatt der Stunde und am
@@ -1168,6 +1262,11 @@ Die Datei wird nur gelesen und nicht gespeichert; übernommen werden allein die 
 Geburtsdatum, Adresse) nie (ADR-0021, FR-22.7). Excel wird ohne Fremdbibliothek gelesen (eigener Leser über den
 vorhandenen ZIP-Leser des Kern-Pakets).
 
+Ergänzt 2026-12-16 (Review-Behebung, delegiert): Zwei Personen aus der Datei gelten nur dann als doppelt, wenn Vor- und
+Nachname gleich sind, nicht schon bei gleichem Anzeigenamen. Eine Textdatei, deren erste Zeile „Nachname, Vorname“
+ist (Komma mit Leerzeichen, keine Überschrift) und deren Zeilen höchstens ein solches Komma haben, wird als eine Spalte
+gelesen und zerlegt.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -1199,6 +1298,9 @@ Das Produkt funktioniert mit jeder Ablage, die das Tablet einbindet, nicht nur m
 Zugangsdaten für eine Stundenplan-Quelle (z. B. Schulmanager) werden nur im sicheren Speicher des
 Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 
+Ergänzt 2026-12-16: Solange keine Stundenplan-Quelle mit Zugangsdaten angeboten wird (ADR-0016), gibt es nichts zu
+speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
+
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
@@ -1207,7 +1309,10 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 
 ## Out of Scope
 
-- Ersatz für PowerPoint/Keynote beim Präsentieren — die Lehrkraft präsentiert und zeichnet darin weiter.
+- Ersatz für PowerPoint beim Bearbeiten — Folien, Animationen, Übergänge und Videos bleiben PowerPoints Sache; die Anzeige
+  zeigt Präsentationen aus OneDrive selbst (FR-6.4). Keynote wird nicht ersetzt. Geändert 2026-12-16; ursprünglicher
+  Wortlaut (bleibt stehen): „Ersatz für PowerPoint/Keynote beim Präsentieren — die Lehrkraft präsentiert und zeichnet
+  darin weiter.“
 - Die Tafel als Notiz-App: Textfelder, Formen und frei eingefügte Bilder gibt es nicht — die Tafel bleibt Stift auf Seite, ergänzt um Kamera, Vorlage und Abdecken (Q-24).
 - Eigene Cloud-Ablage für Material — Material bleibt in der Ablage der Lehrkraft (NFR-2).
 - Schüler-, Eltern- und Verwaltungsfunktionen. Ausnahme: Anzeigenamen für den Sitzplan (FR-22, ADR-0021).
@@ -1335,6 +1440,9 @@ Monaten und Löschung auf Anfrage (FR-18.2).
 Ergänzt 2026-12-12 (FR-22.7, ADR-0021): Solange eine Oberfläche mit Namen von Schülerinnen und Schülern sichtbar ist
 (Klassenliste, Sitzplan-Editor, Sitzplan in der Stunde), bietet die Rückmeldung kein Fensterfoto an.
 
+Ergänzt 2026-12-16: Sicherungskopien des Dienstes enthalten gelöschte Rückmeldungen weiter; die Frist dafür ist offen
+(Q-82).
+
 ### RISK-12 — Betrieb eines eigenen Dienstes
 
 Mit dem Rückmeldedienst (FR-18) betreibt das Produkt erstmals einen Server: Er kann ausfallen, braucht
@@ -1397,7 +1505,7 @@ Datenordners (ADR-0012) kennt bisher nur Version 1. Ohne Versionsplan für das S
 beiden Wege verlieren oder den Start verhindern (heute endet ein nicht zu öffnender Datenspeicher in einem Absturz bei
 jedem Start). Umgang: vor dem ersten TestFlight-Lauf mit Production-Schema einen Versionsplan festlegen (ADR), nur
 additive optionale Felder, unbekannte Felder im Datenordner beim Zurückschreiben erhalten, ein Test „alte Version
-liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Umgesetzt mit Teilplan 19 (ADR-0020). Aus dem Review vom 2026-12-03. Grenzen des Umgesetzten (Abschlussprüfung Teilplan 19): Das Kappen von Zeitstempeln wirkt nur beim Lesen fremder Dateien; ein Gerät mit falscher Uhr hat im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb lange keine fremden Änderungen an diesen Datensätzen und überschreibt sie bei seiner nächsten Änderung. Gekappt wird auf `now`, das nie vor `dirtySince` liegt, sodass eine Datei mit Zukunftsdatum eine ausstehende lokale Änderung schlägt. Hinnehmbar bis zum Pilot; zeigt er falsch gehende Uhren, wird Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufgegriffen. Außerdem bleiben nur Schlüssel der obersten Ebene von `payload` erhalten (siehe `docs/ARCHITECTURE.md`, Datenformat erweitern).
+liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Umgesetzt mit Teilplan 19 (ADR-0020). Aus dem Review vom 2026-12-03. Grenzen des Umgesetzten (Abschlussprüfung Teilplan 19): Das Kappen von Zeitstempeln wirkt nur beim Lesen fremder Dateien; ein Gerät mit falscher Uhr hat im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb lange keine fremden Änderungen an diesen Datensätzen und überschreibt sie bei seiner nächsten Änderung. Gekappt wird auf `now`, das nie vor `dirtySince` und vor dem Zeitpunkt der letzten lokalen Änderung liegt (ergänzt 2026-12-16), sodass eine Datei mit Zukunftsdatum eine ausstehende lokale Änderung schlägt. Hinnehmbar bis zum Pilot; zeigt er falsch gehende Uhren, wird Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufgegriffen. Außerdem bleiben nur Schlüssel der obersten Ebene von `payload` erhalten (siehe `docs/ARCHITECTURE.md`, Datenformat erweitern).
 
 ### RISK-17 — Zuordnungen früherer Tage folgen dem heutigen Stundenplan
 
@@ -1453,7 +1561,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - ~~Q-30~~: Was kostet der Einmalkauf? Vorschlag: 14,99–19,99 €; zum Vergleich ein Lehrer-Planer im App Store für 9,99 € einmalig. → answered 2026-11-13: Spanne 14,99–19,99 € bestätigt; der genaue Preis wird beim Anlegen des App-Store-Eintrags gewählt.
 - Q-10: Zielmarkt — nur deutschsprachige Schulen, oder international?
 - ~~Q-11~~: Gehören Android-Tablets und Windows dazu? → answered 2026-11-13: vorerst nein — Andreas stimmte einer nativen Apple-App für iPad und Mac zu, mit der Folge, dass Android-Tablets vorerst wegfallen (wird als ADR festgehalten).
-- Q-12: Woran wird Erfolg gemessen, ohne eigene Server?
+- Q-12: Woran wird Erfolg gemessen, ohne eigene Server? Stand 2026-12-16: Der Rückmeldedienst (ADR-0015) ist ein eigener Server, misst aber keine Nutzung; die Frage bleibt.
 - Q-16: Liefert die inoffizielle Schulmanager-Schnittstelle für Lehrerkonten den Stundenplan und die Vertretungen? (Bisher nur für Eltern-/Schülerkonten belegt; Prüfung mit einem echten Lehrerkonto nötig.) → referred to docs/adr/0004-schulmanager-als-austauschbarer-importbaustein.md Stand 2026-11-13: Andreas stellt sein eigenes Lehrerkonto für die Prüfung bereit (erste Aufgabe von Teilplan 05; Zugangsdaten nur lokal).
 - ~~Q-13~~: Ist das Tablet persönlich, oder teilen sich Lehrkräfte Geräte? (Wer gilt dann als handelnde Person?) → answered 2026-11-13: persönlich — ein Tablet gehört einer Lehrkraft; handelnde Person ist immer die Besitzerin bzw. der Besitzer des Geräts. Keine Mehrbenutzer-Anmeldung auf einem Gerät.
 - ~~Q-20~~: Woran hängt eine Stiftnotiz – an der Datei (jede Unterrichtsstunde sieht dieselben Notizen) oder an der Zuordnung (jede Unterrichtsstunde hat eigene)? → answered 2026-11-13: an der Zuordnung, je Unterrichtsstunde (FR-6.1).
@@ -1484,6 +1592,21 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - Q-63: Wie lange bewahrt der Betreiber der OpenHolidays API die Serverprotokolle (IP-Adresse, Zeitpunkt, Anfrage) auf? Seine Datenschutzerklärung nennt die Protokollierung, aber keine Frist. Bis zur Antwort: Abruf nur auf Tipp, Hinweis im Blatt, in der Hilfe und in der Datenschutzerklärung, dass Bundesland und Schuljahr an den Dienst gehen.
 - ~~Q-68~~: Soll der Mac im Unterricht den Beamer bespielen – Klassenbildschirm, Timer und Arbeitsform wie am iPad (FR-11), gesteuert aus der Stundenbühne? Bis zur Antwort zeigt die Stundenbühne keine Bedienung für den Zweitbildschirm (FR-4.2). → answered 2026-12-13: Ja (Andreas). Neu FR-11.9; FR-4.2 zeigt die Bedienung.
 - Q-72: Spiegelt das iPad seinen Bildschirm (kein zweiter Bildschirm), sieht die Klasse das Blatt „Sitzplan“ in der Stunde selbst – mit Namen und ohne Dialog (ADR-0024). Soll das Blatt bei Spiegelung warnen oder die Namen ausblenden? Bis zur Antwort zeigt es die Namen wie bisher; die Spiegelung liegt bei der Lehrkraft (RISK-18).
+- Q-73: Darf die Lehrkraft bei erkannter Spiegelung Lösung und Sprechernotizen trotzdem einblenden? FR-6.3, FR-6.7 und AK-69 sagen „ausgeblendet, mit Warnung“; UI-17 und der Code bieten am iPad und Mac „Trotzdem zeigen“. — Empfehlung: FR-6.3 und FR-6.7 um „Trotzdem zeigen“ ergänzen (nicht jede erkannte Spiegelung ist für die Klasse sichtbar; die Lehrkraft entscheidet je Öffnen).
+- Q-74: FR-4.1 sagt, ein Klick auf eine offene Stunde öffnet sie in Vorbereiten; gebaut ist, dass er die Stundenbühne öffnet und „In der Woche öffnen“ nach Vorbereiten führt, ohne die Stunde aufzuschlagen. — Empfehlung: den Sprung zur Stunde in Vorbereiten nachbauen; FR-4.1 bleibt.
+- Q-75: Eine unbekannte Dateiart in `MaterialLinkPayload.solution` macht den ganzen Datensatz für ältere App-Versionen unlesbar. — Empfehlung: `MaterialFileKind` tolerant lesen und neue Arten in ein neues Feld auf oberster Ebene schreiben (Datenformat, one-way, ADR-0020).
+- Q-76: `Blatt.pdf` und `Blatt.png` im selben Ordner erhalten für dieselbe Stunde denselben Notiz-PDF-Namen (Lücke in ADR-0011). — Empfehlung: bei gleichem Grundnamen die Dateiendung in den Namen aufnehmen, als Ergänzung zu ADR-0011 (Dateien der Lehrkraft, one-way).
+- Q-77: Zwei Personen mit gleichem Anzeigenamen (etwa zweimal „Max M.“ aus dem Import) werden beim Hinzufügen wieder zu einer, wenn die Lehrkraft keine ändert (FR-22.1, AK-92). — Empfehlung: nur diese Namen beim Import länger abkürzen und im Eingabefeld zeigen.
+- Q-78: Zurück von iCloud auf OneDrive setzt auf den Stand des Datenordners zurück; in iCloud Geändertes geht verloren, Gelöschtes kehrt zurück. — Empfehlung: beim Wiederbeitritt nach Änderungszeitpunkt entscheiden und vor dem Zurückholen Gelöschtem fragen (Ergänzung zu ADR-0012).
+- Q-79: Der Wechsel auf iCloud holt zurück, was ein anderes Gerät dort inzwischen gelöscht hat; angesagt wird nur, dass Änderungen OneDrive nicht erreicht haben. — Empfehlung: beim Wechsel auch das Zurückkehren ansagen; Löschmarken für iCloud erst später (Modelländerung, one-way).
+- Q-80: Legen zwei Geräte ohne Verbindung Klassenliste, Sitzregel oder Sitzplan an, entstehen Doppelte ohne Regel zum Zusammenführen. — Empfehlung: je Modell einen fachlichen Schlüssel festlegen (Klassenliste: Klasse und Schuljahr; Sitzplan: dazu der Raum) und zusammenführen wie beim Erscheinungsbild.
+- Q-81: Darf eine Wiederholung mit derselben Entwurfskennung fehlende Bilder nachtragen? — Empfehlung: ja, nur wenn Dateien fehlen, die Wiederholung alle Bilder bringt und die Rückmeldung höchstens 24 Stunden alt ist; geänderter Text wird nicht übernommen.
+- Q-82: Wie lange werden Sicherungen des Rückmeldedienstes aufbewahrt, und was sagt der Datenschutztext dazu? Dazu: Er sagt „IP-Adresse höchstens einen Tag“, real sind es bis etwa 25 Stunden. — Empfehlung: höchstens 30 Tage, im Datenschutztext genannt, sobald die Sicherung so eingerichtet ist; „höchstens etwa einen Tag“.
+- Q-83: Der Sitzplan am Zweitbildschirm kennt seine Klasse nicht; zeigt die Lehrkraft in der Pause den Plan einer anderen als der folgenden Klasse, greift das Schließen beim Stundenbeginn (FR-22.6) nur über die laufende Stunde. — Empfehlung: die Anfrage gibt die Klasse mit, und der Plan schließt, sobald eine andere Klasse beginnt.
+- Q-84: Soll sich ein ganzer Jahresplan löschen lassen? Dafür fehlt die Funktion im Datenspeicher. — Empfehlung: ja, mit Rückfrage, die Wochen und Leistungsnachweise nennt.
+- Q-85: Das Widget „Heute“ zählt beendete Unterrichtsstunden erst, wenn die App läuft. — Empfehlung: der Schnappschuss trägt die Endzeiten der heutigen Stunden, das Widget legt je Ende einen Zeitleisten-Eintrag an.
+- Q-86: Bei Bildmaterial bestimmt iPad die Seitengröße aus Pixeln, der Mac aus der Auflösungsangabe; Stiftnotizen könnten am Mac verschoben liegen (plausibel, nicht am Gerät belegt). — Empfehlung: am Gerät mit einem 300-dpi-Bild prüfen und die Seitengröße auf beiden aus den Pixelmaßen ableiten (berührt Notiz-Dateien).
+- Q-87: Schreiben zwei Geräte auf verschiedenen Seiten, fehlen im Notiz-PDF des zuletzt schließenden Geräts die Seiten des anderen, weil es aus dem lokalen Stand entsteht. — Empfehlung: das Notiz-PDF aus dem zusammengeführten Stand der Notiz-Datei erzeugen (Dateien der Lehrkraft).
 
 ## Abnahmekriterien
 
@@ -1532,10 +1655,10 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-15 (FR-8): Aufbau: Di 8b mit Material, nächste 8b-Stunde Do. Handlung: Di als Ausfall markieren, Material weiterreichen. Ergebnis: Di als Ausfall erkennbar, Material am Do.
 - AK-16 (FR-9): Handlung: Vertretungsstunde „Mi 4. Stunde 6c Mathe“ anlegen, Material zuordnen. Ergebnis: erscheint in der Tagesansicht am Mittwoch, nur an diesem Datum.
 - AK-17 (NFR-1): Aufbau: Material des Tages wurde morgens im WLAN geöffnet bzw. bereitgehalten; danach WLAN aus. Handlung: Material antippen. Ergebnis: es öffnet in unter 3 Sekunden.
-- AK-18 (NFR-2): Aufbau: Netzwerkmitschnitt während Einrichten, Vorbereiten und Unterricht. Ergebnis: keine Verbindung zu Servern des Produkts; nur Ablage-Anbieter, Apple, Microsoft (bei FR-5.1) und Schulmanager (bei FR-2). Geändert 2026-11-16 (ADR-0015): außer beim ausdrücklichen Senden einer Rückmeldung (FR-17.3) – dann genau eine Verbindung zum Rückmeldedienst.
+- AK-18 (NFR-2): Aufbau: Netzwerkmitschnitt während Einrichten, Vorbereiten und Unterricht. Ergebnis: keine Verbindung zu Servern des Produkts; nur Ablage-Anbieter, Apple, Microsoft (bei FR-5.1) und Schulmanager (bei FR-2). Geändert 2026-11-16 (ADR-0015): außer beim ausdrücklichen Senden einer Rückmeldung (FR-17.3) – dann genau eine Verbindung zum Rückmeldedienst. Geändert 2026-12-16 (FR-7.1, ADR-0023): beim Übernehmen der Ferien zusätzlich die OpenHolidays API.
 - AK-19 (NFR-3): Aufbau: je ein Material aus iCloud Drive, OneDrive und Google Drive. Handlung: zuordnen und öffnen. Ergebnis: alle drei öffnen.
-- AK-20 (NFR-4): Aufbau: Schulmanager-Import eingerichtet. Handlung: Gerätespeicher und Ablage nach dem Passwort durchsuchen. Ergebnis: nur im sicheren Speicher des Geräts (Schlüsselbund) gefunden.
-- AK-45 (FR-15): Aufbau: Stundenplan mit „Di 2. Stunde 8a Englisch“ und „Do 3. Stunde 8b Englisch“; Schuljahr 2026/27 eingerichtet. Handlung: Jahresplan „Englisch, Jahrgang 8, 2026/27“ anlegen und in Woche 1 das Thema „Unit 1 – Back to school“ eintragen; App beenden und neu öffnen; am zweiten Gerät öffnen. Ergebnis: Es gibt genau einen Jahresplan für Englisch 8 – er gilt für 8a und 8b; das Thema steht nach dem Neustart und nach dem Abgleich auf dem zweiten Gerät in Woche 1. Eine Klasse „EF“ im Stundenplan erscheint in Einrichten ohne Jahrgang und lässt sich auf 11 setzen.
+- AK-20 (NFR-4): Aufbau: Schulmanager-Import eingerichtet. Handlung: Gerätespeicher und Ablage nach dem Passwort durchsuchen. Ergebnis: nur im sicheren Speicher des Geräts (Schlüsselbund) gefunden. Ruht seit 2026-12-16, solange der Schulmanager-Import abgeschaltet ist (ADR-0016).
+- AK-45 (FR-15): Aufbau: Stundenplan mit „Di 2. Stunde 8a Englisch“ und „Do 3. Stunde 8b Englisch“; Schuljahr 2026/27 eingerichtet. Handlung: Jahresplan „Englisch, Jahrgang 8, 2026/27“ anlegen und in Woche 1 das Thema „Unit 1 – Back to school“ eintragen; App beenden und neu öffnen; am zweiten Gerät öffnen. Ergebnis: Es gibt genau einen Jahresplan für Englisch 8 – er gilt für 8a und 8b; das Thema steht nach dem Neustart und nach dem Abgleich auf dem zweiten Gerät in Woche 1. Eine Klasse „EF“ im Stundenplan erscheint in Einrichten ohne Jahrgang und lässt sich auf 11 setzen. Geändert 2026-12-16: Der Klassenname wird beim Eintrag unter „Jahrgang von Hand“ kleingeschrieben verglichen („ef“).
 - AK-46 (FR-15.1): Aufbau: unterrichtsfreie Zeiträume Herbstferien 2.–6.11.2026 und Weihnachtsferien 23.12.2026–9.1.2027. Handlung: Schuljahr 2026/27 mit erstem Schultag Mo 14.9.2026, Beginn des zweiten Halbjahrs Mo 1.2.2027 und letztem Schultag Mi 28.7.2027 anlegen; Jahresplan öffnen. Ergebnis: 43 Unterrichtswochen, 17 im ersten und 26 im zweiten Halbjahr; Woche 1 ist die KW 38 (14.9.2026); KW 45, KW 53 und KW 1 fehlen; KW 52 (Unterricht am 21. und 22.12.) ist Woche 14; Woche 18 ist die erste des zweiten Halbjahrs (KW 5, 1.2.2027).
 - AK-47 (FR-15.2): Aufbau: Jahresplan Englisch 8, 2026/27 wie AK-46. Handlung: in Woche 8 (KW 46) Thema „Unit 2 – Past tense“, Klassenarbeit „KA 1“ am Di 10.11.2026, Test „Vokabeltest Unit 2“ ohne Tag und die Notiz „8b: Hörverstehen nachholen“ eintragen; Jahresnotiz „Lektüre im 2. Halbjahr“; danach den Herbstferien den 9.–13.11.2026 hinzufügen. Ergebnis: Alle Einträge stehen erst in Woche 8; nach der Ferienänderung ist KW 46 keine Unterrichtswoche mehr, Thema, Notiz und beide Leistungsnachweise stehen unter „nicht zugeordnet“ und lassen sich der neuen Woche 8 zuweisen; die Jahresnotiz bleibt.
 - AK-48 (FR-15.3): Aufbau: Jahrespläne Englisch 8 für 2024/25 und 2025/26 und Englisch 7 für 2025/26, je mit Themen. Handlung: Jahresplan Englisch 8, 2026/27 öffnen und „Frühere Jahre“ wählen; dann beide früheren nebeneinander zeigen. Ergebnis: Die Liste zeigt 2025/26 und 2024/25 (neuestes zuerst), nicht Englisch 7; nebeneinander stehen die Themen Woche für Woche auf gleicher Zeile; dort lässt sich nichts bearbeiten.
@@ -1546,12 +1669,12 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-53 (FR-16.1): Aufbau: Kauf vorhanden, Grundton warm. Handlung: als Akzentfarbe ein helles Gelb (#FFF3A0) wählen. Ergebnis: Die Vorschau zeigt eine abgedunkelte Fassung; Material-Namen auf ihrer Tönung haben hell und dunkel mindestens 4,5:1; „Entfällt“ und „Material nicht verfügbar“ behalten ihre Farbe.
 - AK-54 (FR-16.2): Aufbau: Kauf vorhanden, iPad im hellen Modus. Handlung: in der App „Dunkel“ wählen. Ergebnis: Die App erscheint dunkel, andere Apps bleiben hell; mit „Wie das System“ folgt sie wieder dem iPad.
 - AK-55 (FR-17): Aufbau: kein Kauf, iPad im Flugmodus. Handlung: in der Tagesansicht das Fragezeichen antippen; im Hilfecenter den Artikel „Tafel“ öffnen; „Rückmeldung geben“ antippen. Ergebnis: Beide Artikel erscheinen ohne Netz und ohne Kaufangebot; die Rückmeldung lässt sich ohne Kauf schreiben.
-- AK-56 (FR-17.1): Aufbau: frische Installation, VoiceOver an. Handlung: auf Heute, Vorbereiten, Jahresplan und Einrichten sowie in Einrichten › Datenort, Ablage und Stundenplan-Quelle jeweils das Fragezeichen ansteuern und antippen. Ergebnis: VoiceOver sagt jeweils „Hilfe zu <Thema>“; jeder Knopf öffnet den Artikel zu genau diesem Bereich, mit verwandten Themen und „Rückmeldung geben“.
+- AK-56 (FR-17.1): Aufbau: frische Installation, VoiceOver an. Handlung: auf Heute, Vorbereiten, Jahresplan und Einrichten sowie in Einrichten › Datenort, Ablage und Stundenplan-Quelle jeweils das Fragezeichen ansteuern und antippen. Ergebnis: VoiceOver sagt jeweils „Hilfe zu <Thema>“; jeder Knopf öffnet den Artikel zu genau diesem Bereich, mit verwandten Themen und „Rückmeldung geben“. Geändert 2026-12-16 (ADR-0016): ohne „Stundenplan-Quelle“, solange der Eintrag nicht angeboten wird.
 - AK-57 (FR-17.2): Aufbau: Mac. Handlung: Menü Hilfe › Frontstage-Hilfe (⌘?); nacheinander „AirPlay“, „ferien“, „ubernehmen“ und „xyz“ suchen. Ergebnis: Das Hilfecenter öffnet sich; „AirPlay“ zeigt „Smartboard verbinden“ als ersten Treffer, „ferien“ zeigt „Ferien und Feiertage“ als ersten Treffer, „ubernehmen“ findet „Vorbereiten“ (Für Klasse übernehmen) und „Jahresplan“ (Vorjahresplan übernehmen); „xyz“ zeigt „Keine Treffer“.
 - AK-58 (FR-17.3): Aufbau: Mail-Konto eingerichtet, Empfangsadresse hinterlegt. Handlung: Rückmeldung öffnen, „Hinweis“ wählen, „Tafel speichert nicht“ schreiben; App beenden und neu öffnen; Rückmeldung erneut öffnen, Geräteangaben einschalten, Senden. Ergebnis: Nach dem Neustart steht der Entwurf noch da; das Mail-Fenster zeigt die Empfangsadresse, den Betreff „Frontstage – Hinweis: Tafel speichert nicht“, den Text und Geräteangaben ohne Gerätenamen; nach dem Senden ist der Entwurf leer. Ohne Mail-Konto stehen „Teilen“ und „Text kopieren“ statt „Senden“ zur Wahl. Geändert 2026-11-16 (ADR-0015): Mit hinterlegtem Rückmeldedienst wird hochgeladen statt gemailt – vor dem ersten Senden erscheint einmal der Hinweis mit Link zur Datenschutzseite; nach „Zustimmen und senden“ zeigt die App den Fortschritt und danach eine Kennung; die Rückmeldung erscheint auf der Verwaltungsseite mit Text und Geräteangaben; ist der Dienst nicht erreichbar, bleibt der Entwurf, und die App bietet „Erneut versuchen“ sowie Mail bzw. Teilen an.
 - AK-59 (FR-17.4): Aufbau: Tagesansicht mit der Stunde „8b Englisch“. Handlung: Fragezeichen › „Rückmeldung geben“; „Beilegen“ tippen; das erste Bild öffnen, „8b“ schwärzen und einen Pfeil zeichnen; aus der Mediathek Fotos hinzufügen, bis es nicht mehr geht; eines entfernen. Ergebnis: Das erste Bild zeigt die Tagesansicht ohne Hilfefenster; im gesendeten Bild ist „8b“ vollständig schwarz und der Pfeil sichtbar; mehr als fünf Bilder lassen sich nicht hinzufügen; das entfernte Bild fehlt in der Mail.
-- AK-61 (FR-18): Aufbau: laufender Container mit leerem Volume. Handlung: per Skript eine gültige Rückmeldung mit zwei Bildern senden; eine ohne App-Schlüssel; eine mit sechs Bildern; eine mit einem 9-MB-Bild; elf Rückmeldungen in einer Minute von derselben Adresse; den Container neu starten. Ergebnis: Die gültige wird mit Kennung bestätigt und ist nach dem Neustart samt Bildern noch da; ohne Schlüssel 401, sechs Bilder und 9 MB 413; die elfte Einsendung 429 mit Angabe, wann es wieder geht; in der Datenbank steht keine IP-Adresse.
-- AK-62 (FR-18.1): Aufbau: Dienst mit fünf Rückmeldungen (drei Hinweise, zwei Ideen, eine mit Bild). Handlung: Verwaltungsseite ohne Anmeldung öffnen; mit falschem, dann richtigem Passwort anmelden; nach „Hinweis“ filtern; die mit Bild öffnen, Stand „in Arbeit“ und eine Notiz setzen; als CSV ausführen; eine Rückmeldung löschen; abmelden. Ergebnis: Ohne Anmeldung nur die Anmeldeseite; falsches Passwort abgelehnt; der Filter zeigt drei; das Bild erscheint mit Zeichnung und Schwärzung; Stand und Notiz bleiben nach Neuladen; die CSV hat eine Kopfzeile und fünf Zeilen; nach dem Löschen fehlt die Rückmeldung samt Bilddatei im Volume; nach dem Abmelden führt die Liste zur Anmeldung.
+- AK-61 (FR-18): Aufbau: laufender Container mit leerem Volume. Handlung: per Skript eine gültige Rückmeldung mit zwei Bildern senden; eine ohne App-Schlüssel; eine mit sechs Bildern; eine mit einem 9-MB-Bild; elf Rückmeldungen in einer Minute von derselben Adresse; den Container neu starten. Ergebnis: Die gültige wird mit Kennung bestätigt und ist nach dem Neustart samt Bildern noch da; ohne Schlüssel 401, sechs Bilder und 9 MB 413; die elfte Einsendung 429 mit Angabe, wann es wieder geht; in der Datenbank steht keine IP-Adresse. Ergänzt 2026-12-16: „dieselbe Adresse“ ist eine IPv4-Adresse oder ein IPv6-/64-Präfix; nach 200 gespeicherten Rückmeldungen in einer Stunde wird auch von neuen Absendern keine angenommen.
+- AK-62 (FR-18.1): Aufbau: Dienst mit fünf Rückmeldungen (drei Hinweise, zwei Ideen, eine mit Bild). Handlung: Verwaltungsseite ohne Anmeldung öffnen; mit falschem, dann richtigem Passwort anmelden; nach „Hinweis“ filtern; die mit Bild öffnen, Stand „in Arbeit“ und eine Notiz setzen; als CSV ausführen; eine Rückmeldung löschen; abmelden. Ergebnis: Ohne Anmeldung nur die Anmeldeseite; falsches Passwort abgelehnt; der Filter zeigt drei; das Bild erscheint mit Zeichnung und Schwärzung; Stand und Notiz bleiben nach Neuladen; die CSV hat eine Kopfzeile und fünf Zeilen; nach dem Löschen fehlt die Rückmeldung samt Bilddatei im Volume; nach dem Abmelden führt die Liste zur Anmeldung. Ergänzt 2026-12-16: Nach 8 Stunden oder einem Neustart des Dienstes führt jede Seite zur Anmeldung.
 - AK-63 (FR-18.2): Aufbau: Dienst mit `RETENTION_DAYS=365`, eine Rückmeldung vom 2025-11-15 und eine vom 2026-11-15. Handlung: Aufräumlauf am 2026-11-16 auslösen. Ergebnis: Die ältere ist samt Bildern gelöscht, die jüngere bleibt.
 - AK-64 (FR-19): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: von oben nach unten scrollen. Ergebnis: Der erste Bildschirm sagt, was Frontstage ist und für wen (App, Lehrkräfte, iPad, Smartboard); es gibt „Was ist Frontstage?“, drei Schritte und „Das brauchst du“. Ein Schultag ist in mindestens fünf Stationen erkennbar (Morgen, Smartboard, Tafel, Vorplanen, Erscheinungsbild), jeweils mit einer Darstellung der App; Kostenlos und Einmalkauf sind benannt; der Ladeknopf ist da; nirgends steht ein Personenname; die Seite lädt nichts von fremden Servern (auch keine Schriften) und setzt kein Cookie; keine waagerechte Scrollleiste.
 - AK-65 (FR-19.1): Aufbau: Startseite und App mit hinterlegtem Rückmeldedienst. Handlung: Impressum und Datenschutz öffnen; in der App vor dem ersten Senden den Link „Datenschutz“ antippen. Ergebnis: Beide Seiten sind erreichbar; die Datenschutzseite nennt Zweck, Inhalt, die Frist von zwölf Monaten und den Weg zur Löschung; der Link aus der App führt dorthin. Sind `LEGAL_NAME`, `LEGAL_ADDRESS` und `LEGAL_EMAIL` gesetzt, stehen sie auf beiden Seiten und der Hinweis „Entwurf“ fehlt; sonst steht er da.
@@ -1577,9 +1700,9 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-87 (FR-21.3): Aufbau: Schema IHK, 40 Punkte, Schritt 0,5. Handlung: Notenformat nacheinander auf „Kommanoten“, „Zwischennoten“ und „Tendenzen“ stellen. Ergebnis: Kommanoten: 40 Punkte 1,0; 37 Punkte 1,4; 36,5 Punkte 1,5; 32,5 Punkte 2,4; 20 Punkte 4,4; 0 Punkte 6,0. Zwischennoten: 35 bis 36,5 Punkte 1-2; 32,5 bis 34,5 Punkte 2. Tendenzen: 35,5 bis 36,5 Punkte 2+.
 - AK-88 (FR-22.3, FR-22.4): Aufbau: Klasse 8b mit 8 Personen, Raumaufbau zwei Reihen mit je zwei Doppeltischen; Sitzregeln „Max M.“ und „Tom B.“ nicht nebeneinander, „Lena K.“ vorne. Handlung: „Erzeugen“; danach erneut „Erzeugen“. Ergebnis: Lena sitzt in der ersten Reihe, Max und Tom an verschiedenen Tischen; der zweite Sitzplan ist ein anderer, dieselben Regeln gelten.
 - AK-89 (FR-22.3): Aufbau: Klasse 8b mit 8 Personen, Raumaufbau zwei Reihen mit je vier Plätzen, fünf Personen mit Sitzregel „vorne“. Handlung: „Erzeugen“. Ergebnis: Meldung „5 sollen nach vorne, vorne sind 4 Plätze.“; kein neuer Sitzplan, der bisherige bleibt.
-- AK-90 (FR-22.5, FR-22.6, FR-22.7): Aufbau: Klasse 8b mit aktuellem Sitzplan und Sitzregeln; Zweitbildschirm verbunden. Handlung: in der Stunde der 8b „Sitzplan“ öffnen; „Sicht der Klasse“; „Am Smartboard zeigen“; ohne Kauf wiederholen. Ergebnis: Namen an Plätzen, keine Regeln, kein Geschlecht; die Sicht der Klasse ist um 180 Grad gedreht; der Zweitbildschirm zeigt den Plan aus Sicht der Klasse mit nur Namen; ohne Kauf erscheint das Kaufangebot; solange der Sitzplan offen ist, bietet die Rückmeldung kein Fensterfoto an.
+- AK-90 (FR-22.5, FR-22.6, FR-22.7): Aufbau: Klasse 8b mit aktuellem Sitzplan und Sitzregeln; Zweitbildschirm verbunden. Handlung: in der Stunde der 8b „Sitzplan“ öffnen; „Sicht der Klasse“; „Am Smartboard zeigen“; ohne Kauf wiederholen. Ergebnis: Namen an Plätzen, keine Regeln, kein Geschlecht; die Sicht der Klasse ist um 180 Grad gedreht; der Zweitbildschirm zeigt den Plan aus Sicht der Klasse mit nur Namen; ohne Kauf erscheint das Kaufangebot; solange der Sitzplan offen ist, bietet die Rückmeldung kein Fensterfoto an. Geändert 2026-12-16 (ADR-0024): „Am Smartboard zeigen“ fragt im Dialog; der Plan erscheint erst nach „Zeigen“.
 - AK-91 (FR-22.7): Aufbau: Klassenliste 8b aus dem Schuljahr 2025/26 mit Sitzregeln und Sitzplan; heute liegt im Schuljahr 2026/27. Handlung: „Einrichten › Klassen“ öffnen, unter „Vergangene Schuljahre“ „Klassenliste löschen“ und bestätigen. Ergebnis: Das Löschen wird angeboten; danach sind Personen, Regeln und Sitzpläne dieser Klasse auf allen Geräten weg; die 8b des laufenden Schuljahrs ist unberührt.
-- AK-92 (FR-22.1, FR-22.2): Aufbau: Stundenplan mit 8b und 9c, keine Klassenliste. Handlung: „Einrichten › Klassen“, 8b, „Max M.“, Leerzeile, „Lena K.“ und noch einmal „Max M.“ als Text einfügen; einen Sitzplan anlegen und im Raster einen Platz ausschalten. Ergebnis: „Klassen“ zeigt 8b und 9c mit 0 Personen; vor der ersten Eingabe erscheint einmal der Hinweis zum Datenschutz; übernommen sind 2 Personen in der Reihenfolge der Eingabe; der neue Sitzplan hat vier Reihen mit je vier Doppeltischen, der ausgeschaltete Platz ist danach keiner mehr.
+- AK-92 (FR-22.1, FR-22.2): Aufbau: Stundenplan mit 8b und 9c, keine Klassenliste. Handlung: „Einrichten › Klassen“, 8b, „Max M.“, Leerzeile, „Lena K.“ und noch einmal „Max M.“ als Text einfügen; einen Sitzplan anlegen und im Raster einen Platz ausschalten. Ergebnis: „Klassen“ zeigt 8b und 9c mit 0 Personen; vor der ersten Eingabe erscheint einmal der Hinweis zum Datenschutz; übernommen sind 2 Personen in der Reihenfolge der Eingabe; der neue Sitzplan hat vier Reihen mit je vier Doppeltischen, der ausgeschaltete Platz ist danach keiner mehr. Ergänzt 2026-12-16: Erneutes Hinzufügen von „Max M.“ legt niemanden an und sagt, dass der Name schon in der Liste steht.
 - AK-93 (FR-22.4): Aufbau: wie AK-88 nach dem ersten „Erzeugen“. Handlung: Max auf den Platz neben Tom tauschen; danach Lena „festhalten“ und „Erzeugen“. Ergebnis: Nach dem Tausch zeigt der Editor die verletzte Regel „Max M. nicht neben Tom B.“, der Tausch bleibt; nach dem Festhalten gibt es die Regel „fester Platz“ für Lena, und im neuen Sitzplan sitzt sie auf demselben Platz.
 - AK-105 (FR-7.1): Aufbau: Bundesland Sachsen, Jahr 2026. Handlung: gesetzliche Feiertage des Jahres ansehen (nach dem Anschluss der Berechnung an die Oberfläche). Ergebnis: Neujahr 1.1., Karfreitag 3.4., Ostermontag 6.4., 1. Mai, Himmelfahrt 14.5., Pfingstmontag 25.5., 3.10., Reformationstag 31.10., Buß- und Bettag 18.11., 25. und 26.12.; kein Fronleichnam und kein Allerheiligen. Mit Thüringen statt Sachsen: Weltkindertag 20.9. statt Buß- und Bettag. (Bis zum Anschluss prüfen dies die Tests im Kern.)
 - AK-100 (FR-3.5): Aufbau: iPad bei Microsoft angemeldet, kein Ordner freigegeben; in OneDrive liegen `Englisch/Unit 3.pptx` und `Englisch/Vokabeltest 8b.pdf`. Handlung: beide über „Material hinzufügen › Aus OneDrive“ der 2. Stunde 8b zuordnen und in der Tagesansicht öffnen. Ergebnis: Die Präsentation öffnet in der Anzeige oder in PowerPoint, das PDF in der Anzeige. Am zweiten Gerät nach der Anmeldung ebenso, ohne Ordnerfreigabe.
@@ -1604,7 +1727,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Namen hinzufügen“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
 - AK-121 (FR-22.10, FR-22.3): Aufbau: Klasse 8b mit 12 Personen, Sitzregel „Max M.“ und „Tom B.“ nicht nebeneinander, Sitzplan mit einer bestehenden Belegung. Handlung: „Einrichten › Klassen“ › 8b › Sitzplan › „Aufbau“ › „Vorlage …“ › „U-Form“ mit Doppeltischen, 3 Tischen hinten und 3 je Seite › „Übernehmen“ (Rückfrage bestätigen); danach „Belegung“ › „Erzeugen“. Ergebnis: Das Blatt zeigte vorher die Zahl der Plätze und die Vorschau; nach der Rückfrage ist die Belegung leer; der Raum zeigt ein U aus zusammenhängenden Tischflächen mit senkrechten Seiten, die Öffnung zur Tafel; Max und Tom sitzen weder am selben Tisch noch übereinander oder nebeneinander an der Seite des U; ein anderer Sitzplan der Klasse mit altem Aufbau ist unverändert.
 - AK-122 (FR-22.11): Aufbau: wie AK-121 nach „Erzeugen“; ein Drucker oder „Als PDF sichern“ im Druckdialog. Handlung: im Editor „Drucken …“; dann in der Stunde der 8b „Sitzplan“ › „Sicht der Klasse“ › „Drucken …“. Ergebnis: Der Druckdialog des Systems erscheint, die Vorschau ist nicht leer; eine Seite A4 quer, Schwarz auf Weiß, mit Klasse, Plan, Raum, Datum, Tafel, Tischflächen und Anzeigenamen; keine Sitzregeln, kein Geschlecht; aus dem Editor in Lehrersicht, aus dem Blatt in der gezeigten Sicht.
-- AK-123 (FR-22.6): Aufbau: wie AK-90, Zweitbildschirm verbunden. Handlung: im Blatt „Sitzplan“ „Am Smartboard zeigen“, im Dialog „Abbrechen“; noch einmal und „Zeigen“; dann in der Leiste (iPad) bzw. der Bedienung der Stundenbühne (Mac) „Klasse“ und wieder „Sitzplan“; danach den Bildschirm abstecken, während der Dialog offen ist. Ergebnis: Vor jedem Zeigen erscheint der Dialog mit Klasse und Sitzplan und dem Hinweis, dass die Klasse die Namen sieht; nach „Abbrechen“ zeigt der Zweitbildschirm unverändert den Klassenbildschirm; erst „Zeigen“ bringt den Sitzplan; das erneute Wählen fragt wieder; nach dem Abstecken erscheint nichts. Ohne verbundenen Bildschirm gibt es keinen Dialog und keinen Sitzplan.
+- AK-123 (FR-22.6): Aufbau: wie AK-90, Zweitbildschirm verbunden. Handlung: im Blatt „Sitzplan“ „Am Smartboard zeigen“, im Dialog „Abbrechen“; noch einmal und „Zeigen“; dann in der Leiste (iPad) bzw. der Bedienung der Stundenbühne (Mac) „Klasse“ und wieder „Sitzplan“; danach den Bildschirm abstecken, während der Dialog offen ist. Ergebnis: Vor jedem Zeigen erscheint der Dialog mit Klasse und Sitzplan und dem Hinweis, dass die Klasse die Namen sieht; nach „Abbrechen“ zeigt der Zweitbildschirm unverändert den Klassenbildschirm; erst „Zeigen“ bringt den Sitzplan; das erneute Wählen fragt wieder; nach dem Abstecken erscheint nichts. Ohne verbundenen Bildschirm gibt es keinen Dialog und keinen Sitzplan. Ergänzt 2026-12-16: Bei gezeigtem Sitzplan die laufende Stunde enden lassen – der Zweitbildschirm zeigt den Klassenbildschirm; in eine Doppelstunde derselben Klasse ohne Pause bleibt der Plan stehen.
 
 ## Changes
 
@@ -1724,6 +1847,14 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-16: AK-123 new — Dialog vor jedem Zeigen des Sitzplans, Abbrechen, erneutes Wählen, Abstecken
 - 2026-12-16: Q-72 new — Blatt „Sitzplan“ bei Bildschirmspiegelung
 - 2026-12-16: RISK-18 changed — Verweis auf ADR-0024 und Q-72
+- 2026-12-16: FR-1.3, FR-3, FR-3.6, FR-6.3, FR-7, FR-8, FR-13, FR-14, FR-15.1, FR-15.2, FR-17.1, FR-17.3, FR-17.4, FR-18, FR-18.1, FR-20.3, FR-20.4, FR-20.6, FR-20.7, FR-22.1, FR-22.3, FR-22.7, FR-22.9, NFR-4 changed — Rückfluss der Behebung nach dem Review vom 2026-12-16 (Sitzungsnotiz)
+- 2026-12-16: FR-22.6 changed — der gezeigte Sitzplan schließt, wenn die laufende Stunde endet oder eine andere Klasse beginnt; Verworfen: bei jedem Stundenwechsel schließen
+- 2026-12-16: FR-22.10 changed — „möglichst vorne“ misst zur hintersten vorderen Reihe
+- 2026-12-16: AK-18, AK-20, AK-45, AK-56, AK-61, AK-62, AK-90, AK-92, AK-123 changed — an ADR-0016, ADR-0023, ADR-0024 und die Review-Behebung angeglichen
+- 2026-12-16: Out of Scope changed — PowerPoint wird beim Bearbeiten nicht ersetzt; das Präsentieren übernimmt FR-6.4
+- 2026-12-16: Glossar changed — Schlüssel der Unterrichtsstunde, Stundenangaben, Klasse, Fach, Abweichung, Ordnerfreigabe, Tafelseite new; Spalte „Im Code“ an den Code angeglichen (Material, unterrichtsfreier Tag, Ausfall, Vertretungsstunde, Tafelbild); „Vorlage“ heißt „Vorlage (Tafelhintergrund)“; Zweitbildschirm (Oberfläche: „Smartboard“), Anzeigename, Stand präzisiert. Verworfen: Oberfläche auf „Zweitbildschirm“ umstellen (die Lehrkraft kennt das Gerät als Smartboard)
+- 2026-12-16: RISK-11, RISK-16 changed — Sicherungskopien; Zeitpunkt der letzten lokalen Änderung
+- 2026-12-16: Q-73 bis Q-87 new — Fragen aus Review und Behebung
 
 ## Anhang A — Abdeckung
 
