@@ -72,6 +72,12 @@ private struct AttachmentThumbnail: View {
 
   @State private var image: Image?
 
+  /// Swift-Hinweis: `.task(id:)` startet neu, sobald sich der `Equatable`-Wert ändert.
+  private struct Key: Equatable {
+    let attachment: FeedbackAttachment
+    let revision: Int
+  }
+
   var body: some View {
     Group {
       if let image {
@@ -82,10 +88,10 @@ private struct AttachmentThumbnail: View {
       }
     }
     .frame(height: height)
-    // Geschwärzte Bereiche und Zeichnung sind nur in der Vorschau des Editors sichtbar; die Kachel zeigt das
-    // Original, markiert aber „bearbeitet“.
-    .task(id: attachment.id) {
-      guard let data = model.imageData(for: attachment.id) else { return }
+    // Die Kachel zeigt das Bild so, wie es gesendet wird: mit Zeichnung und Schwärzung (RISK-11).
+    .task(id: Key(attachment: attachment, revision: model.markupRevision)) {
+      image = nil
+      guard let data = model.previewData(for: attachment) else { return }
       #if os(iOS)
         if let ui = UIImage(data: data) { image = Image(uiImage: ui) }
       #else

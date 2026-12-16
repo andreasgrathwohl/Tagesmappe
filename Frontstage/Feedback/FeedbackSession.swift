@@ -47,7 +47,11 @@ struct FeedbackContext: Sendable {
       deviceInfo: {
         DeviceInfoCollector.collect(dataLocation: .iCloud, theme: .standard, isUnlocked: false)
       },
-      capture: { WindowCapture.captureMainWindow() })
+      // Dieselbe Sperre wie in `RootView`: Die Vorgabe gilt, solange die Wurzelansicht noch nicht erschienen ist
+      // (Menü „Hilfe“ am Mac), und auch dann darf kein Foto mit Namen entstehen (FR-22.7, ADR-0021).
+      capture: PersonalDataVisibility.shared.guarding {
+        SecondScreenState.shared.content == .seatingPlan ? nil : WindowCapture.captureMainWindow()
+      })
   }
 }
 
@@ -70,7 +74,9 @@ enum FeedbackStarter {
   /// auf Tipp (FR-17.4).
   static func start(kind: FeedbackKind, topic: HelpTopic?, context: FeedbackContext) -> FeedbackSession {
     let image = context.capture()
-    let draft = context.store.load() ?? FeedbackDraft(kind: kind, topic: topic)
+    var draft = context.store.load() ?? FeedbackDraft(kind: kind, topic: topic)
+    // Ein begonnener Entwurf behält Art und Thema; hat er noch keines, gilt das Thema des jetzigen Aufrufs.
+    if draft.topic == nil { draft.topic = topic }
     let model = FeedbackModel(draft: draft, context: context)
     if let image { model.offerWindowCapture(image) }
     return FeedbackSession(id: model.draft.id, model: model)
@@ -83,6 +89,9 @@ extension View {
     sheet(item: session) { session in
       FeedbackView(model: session.model)
         .fontDesign(.rounded)
+        #if os(macOS)
+          .frame(minWidth: 460, idealWidth: 520, minHeight: 520, idealHeight: 640)
+        #endif
     }
   }
 }

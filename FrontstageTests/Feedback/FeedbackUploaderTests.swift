@@ -128,6 +128,49 @@ private final class Recorder<Value: Sendable>: @unchecked Sendable {
     #expect(server.requests.count == 1)
   }
 
+  @Test("Lange Retry-After-Zeit: kein zweiter Versuch")
+  func givesUpOnLongRetryAfter() async {
+    let server = StubURLProtocol.Server.responding { _ in
+      .response(status: 503, headers: ["Retry-After": "30"], body: "")
+    }
+    let sleeps = Recorder<Double>()
+    do throws(FeedbackUploadError) {
+      _ = try await upload(server, sleeps: sleeps)
+      Issue.record("Erwartet: unavailable")
+    } catch {
+      #expect(error == .unavailable)
+    }
+    #expect(server.requests.count == 1)
+    #expect(sleeps.all.isEmpty)
+  }
+
+  @Test("Kurze Retry-After-Zeit wird abgewartet")
+  func waitsForShortRetryAfter() async {
+    let server = StubURLProtocol.Server.responding { _ in
+      .response(status: 503, headers: ["Retry-After": "2"], body: "")
+    }
+    let sleeps = Recorder<Double>()
+    do throws(FeedbackUploadError) {
+      _ = try await upload(server, sleeps: sleeps)
+      Issue.record("Erwartet: unavailable")
+    } catch {
+      #expect(error == .unavailable)
+    }
+    #expect(sleeps.all == [2, 4])
+  }
+
+  @Test("507 → sofort unavailable, ein Versuch")
+  func doesNotRetryInsufficientStorage() async {
+    let server = StubURLProtocol.Server { _ in (507, "") }
+    do throws(FeedbackUploadError) {
+      _ = try await upload(server)
+      Issue.record("Erwartet: unavailable")
+    } catch {
+      #expect(error == .unavailable)
+    }
+    #expect(server.requests.count == 1)
+  }
+
   @Test("Fortschritt endet bei 1")
   func reportsProgress() async throws {
     let server = StubURLProtocol.Server { _ in (201, receiptBody) }
