@@ -84,7 +84,7 @@ import Observation
     do {
       _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: now())
     } catch {
-      Self.logger.error("Starten fehlgeschlagen: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Starten fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }
@@ -95,7 +95,7 @@ import Observation
     do {
       try store.stopWork(at: now())
     } catch {
-      Self.logger.error("Stoppen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Stoppen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }
@@ -116,7 +116,7 @@ import Observation
     do {
       try store.restoreWorkTimeEntry(entry)
     } catch {
-      Self.logger.error("Wiederherstellen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Wiederherstellen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }

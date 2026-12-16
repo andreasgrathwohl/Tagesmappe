@@ -66,7 +66,7 @@ enum AssignError: Error, Equatable {
       do {
         created.append(try store.assignItem(reference, to: key, at: nil))
       } catch {
-        Self.logger.error("Zuordnen gescheitert: \(String(describing: error), privacy: .public)")
+        Self.logger.error("Zuordnen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
         failure = .saveFailed
         break
       }
@@ -88,7 +88,7 @@ enum AssignError: Error, Equatable {
       do {
         created.append(try store.assignItem(reference, to: key, at: nil))
       } catch {
-        Self.logger.error("Zuordnen gescheitert: \(String(describing: error), privacy: .public)")
+        Self.logger.error("Zuordnen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
         failure = .saveFailed
         break
       }
@@ -115,7 +115,7 @@ enum AssignError: Error, Equatable {
     do {
       try store.moveLinks(in: key, fromOffsets: fromOffsets, toOffset: toOffset)
     } catch {
-      Self.logger.error("Umordnen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Umordnen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
     }
   }
 
@@ -147,7 +147,7 @@ enum AssignError: Error, Equatable {
       try store.removeLink(id: linkID)
       return true
     } catch {
-      Self.logger.error("Entfernen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Entfernen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return false
     }
   }
@@ -161,7 +161,7 @@ extension LessonActions {
     do {
       return try store.selectableClasses(excluding: key.schoolClass)
     } catch {
-      Self.logger.error("Klassenliste gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Klassenliste gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return []
     }
   }
@@ -172,7 +172,7 @@ extension LessonActions {
     do {
       return try store.candidateLessons(for: schoolClass, from: key.date, maxDays: 28)
     } catch {
-      Self.logger.error("Zielstunden gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Zielstunden gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return []
     }
   }
@@ -184,7 +184,7 @@ extension LessonActions {
     do {
       return try store.copyMaterialLinks(from: key, to: target)
     } catch {
-      Self.logger.error("Übernehmen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Übernehmen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return 0
     }
   }
@@ -202,7 +202,7 @@ extension LessonActions {
       }
       return target
     } catch {
-      Self.logger.error("Schieben gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Schieben gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return nil
     }
   }
@@ -217,7 +217,7 @@ extension LessonActions {
       penNotes.linksMoved(items.map { PenNoteMove(reference: $0.reference, from: key, to: target) })
       return target
     } catch {
-      Self.logger.error("Weiterreichen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Weiterreichen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return nil
     }
   }
@@ -232,7 +232,7 @@ extension LessonActions {
         penNotes.linksMoved([PenNoteMove(reference: before.reference, from: old, to: key)])
       }
     } catch {
-      Self.logger.error("Zuordnen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Zuordnen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
     }
   }
 }
@@ -277,7 +277,7 @@ extension LessonActions {
       if try store.removeCancellation(key) { return .changed }
       return .blockedBySource
     } catch {
-      Self.logger.error("Ausfall ändern gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Ausfall ändern gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return .unchanged
     }
   }
@@ -295,7 +295,7 @@ extension LessonActions {
         date: date, period: period, schoolClass: schoolClass, subject: subject)
       return key == nil ? .notShown : .added
     } catch {
-      Self.logger.error("Vertretung anlegen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Vertretung anlegen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return .failed
     }
   }
@@ -310,7 +310,7 @@ extension LessonActions {
       return try store.removeSubstituteLesson(
         date: date, period: period, schoolClass: schoolClass, subject: subject)
     } catch {
-      Self.logger.error("Vertretung entfernen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Vertretung entfernen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return false
     }
   }

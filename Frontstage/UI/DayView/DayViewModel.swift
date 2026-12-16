@@ -237,7 +237,7 @@ import OSLog
       }
       return (.rows(rows), orphans)
     } catch {
-      logger.error("Tag laden gescheitert: \(String(describing: error), privacy: .public)")
+      logger.error("Tag laden gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return (.loadFailed, [])
     }
   }

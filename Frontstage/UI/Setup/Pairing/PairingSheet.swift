@@ -130,6 +130,12 @@ struct PairingSheet: View {
     case .done:
       VStack(spacing: 16) {
         Text("pairing.done")
+        if model.switchLeftPendingChanges {
+          // Hinweis, kein Fehler: Der Wechsel ist gelungen (A7). Wie die Statuszeile des Datenorts.
+          Text("setup.dataLocation.switchLeftPending")
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.secondary)
+        }
         Button("pairing.close") { dismiss() }
       }
     case .rejected(let verdict):

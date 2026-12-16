@@ -44,6 +44,11 @@ struct DataLocationSettingsView: View {
         InlineErrorLabel(Text(LocalizedStringKey(errorKey)))
       }
 
+      // Hinweis nach gelungenem Wechsel, kein Fehler – wie die Statuszeile des Abgleichs.
+      if let noticeKey = model.noticeKey {
+        Text(LocalizedStringKey(noticeKey)).foregroundStyle(.secondary)
+      }
+
       Button("setup.dataLocation.pair") { model.isShowingPairing = true }
         .disabled(model.isMoving)
       .background(AnchorReader(holder: holder).frame(width: 0, height: 0))

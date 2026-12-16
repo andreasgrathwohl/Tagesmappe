@@ -94,7 +94,7 @@ struct BoardScreen: View {
         do {
           try session?.close()
         } catch {
-          Self.logger.fault("Tafel beim Schließen nicht gespeichert: \(String(describing: error), privacy: .public)")
+          Self.logger.fault("Tafel beim Schließen nicht gespeichert: \(LogSafeError.describe(error), privacy: .public)")
         }
       }
     }

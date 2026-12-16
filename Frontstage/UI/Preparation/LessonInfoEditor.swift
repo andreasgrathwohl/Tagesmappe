@@ -71,7 +71,7 @@ import OSLog
         for: key)
       baseline = snapshot
     } catch {
-      Self.logger.error("Stundenangaben speichern gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Stundenangaben speichern gescheitert: \(LogSafeError.describe(error), privacy: .public)")
     }
   }
 }

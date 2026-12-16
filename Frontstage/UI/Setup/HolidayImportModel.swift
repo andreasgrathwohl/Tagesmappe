@@ -148,7 +148,7 @@ import Observation
       phase = .loaded
     } catch {
       if Task.isCancelled || generation != loadGeneration { return }
-      Self.logger.error("Ferien laden gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Ferien laden gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       fetched = []
       fetchedFor = nil
       phase = .failed(error)
@@ -163,7 +163,7 @@ import Observation
       try environment.store.applyHolidayImport(plan)
       return true
     } catch {
-      Self.logger.error("Ferien übernehmen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Ferien übernehmen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       saveFailed = true
       return false
     }

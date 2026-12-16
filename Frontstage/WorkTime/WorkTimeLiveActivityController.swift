@@ -65,7 +65,7 @@
             content: ActivityContent(state: state, staleDate: nil), pushType: nil)
         } catch {
           Self.logger.notice(
-            "Live-Aktivität nicht gestartet: \(String(describing: error), privacy: .public)")
+            "Live-Aktivität nicht gestartet: \(LogSafeError.describe(error), privacy: .public)")
         }
       }
       for activity in activities where activity.id != matching?.id {

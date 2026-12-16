@@ -62,7 +62,7 @@
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
-          logger.error("Querlage nicht möglich: \(String(describing: error), privacy: .public)")
+          logger.error("Querlage nicht möglich: \(LogSafeError.describe(error), privacy: .public)")
         }
       #endif
     }
@@ -75,14 +75,14 @@
         try seedCoursePlans(store)
         try seedWorkTime(store)
       } catch {
-        logger.error("Beispieldaten unvollständig: \(String(describing: error), privacy: .public)")
+        logger.error("Beispieldaten unvollständig: \(LogSafeError.describe(error), privacy: .public)")
       }
       guard uiTestSeed else { return }
       do {
         try seedClassList(store)
       } catch {
         // Nur der Fehler, nie Namen (ADR-0021).
-        logger.error("Klassenliste für UI-Tests unvollständig: \(String(describing: error), privacy: .public)")
+        logger.error("Klassenliste für UI-Tests unvollständig: \(LogSafeError.describe(error), privacy: .public)")
       }
     }
 

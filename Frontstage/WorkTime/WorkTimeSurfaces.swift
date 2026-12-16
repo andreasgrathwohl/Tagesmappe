@@ -169,7 +169,7 @@ protocol LiveActivityPresenting: AnyObject {
       teaching = []
     }
     let year = WorkTimeModel.schoolYear(containing: today, in: years).map {
-      WorkTimeBalance.yearTarget(for: $0, settings: settings)
+      WorkTimeBalance.yearTarget(for: $0, settings: settings, followingYears: years)
     }
     return WorkTimeSnapshot.make(
       entries: entries, teaching: teaching, settings: settings, year: year, now: current, calendar: calendar)

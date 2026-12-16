@@ -74,7 +74,7 @@ struct FrontstageApp: App {
     } catch {
       // Für die Fehlersuche am Gerät (Konsole bzw. `log collect`); die Oberfläche zeigt nur die Fehleransicht.
       logger.fault(
-        "Datenspeicher beim Start nicht geöffnet (\(String(describing: initialLocation), privacy: .public)): \(String(describing: error), privacy: .public)"
+        "Datenspeicher beim Start nicht geöffnet (\(String(describing: initialLocation), privacy: .public)): \(LogSafeError.describe(error), privacy: .public)"
       )
       return nil
     }

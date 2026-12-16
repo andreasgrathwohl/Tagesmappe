@@ -63,7 +63,8 @@ struct ClassroomControls: View {
       Button {
         showOffer = true
       } label: {
-        lockedLabel
+        // Wie die Timer-Knöpfe: am iPad mindestens 44 × 44 pt Trefferfläche (HIG-iPad 3).
+        lockedLabel.minimumHitArea()
       }
       .sheet(isPresented: $showOffer) { PurchaseOfferView() }
     }

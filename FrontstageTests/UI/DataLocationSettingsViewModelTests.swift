@@ -21,6 +21,7 @@ import Testing
   private(set) var oneDriveCalls = 0
   private(set) var iCloudCalls = 0
   private(set) var syncNowCalls = 0
+  var lastSwitchLeftPendingChanges = false
 
   func switchToOneDrive(anchor: AuthPresentationAnchor, expected: PairingPayload?) async throws
     -> PairingVerdict

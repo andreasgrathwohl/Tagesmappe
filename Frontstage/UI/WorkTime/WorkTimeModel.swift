@@ -114,7 +114,7 @@ enum WorkTimeStartCheck: Equatable {
 
   /// Ob es in Richtung `steps` einen weiteren Zeitraum gibt (Schuljahr: nur vorhandene).
   func canShift(by steps: Int) -> Bool {
-    period?.shifted(by: steps, schoolYears: years) != nil
+    period?.shifted(by: steps, schoolYears: years, endsBeforeNextYear: true) != nil
   }
 
   // MARK: - Lesen
@@ -147,11 +147,11 @@ enum WorkTimeStartCheck: Equatable {
     // nicht mehr gibt, fällt ebenfalls darauf zurück.
     if let existing = period, existing.kind == kind,
       existing.kind != .schoolYear
-        || years.contains(where: { WorkTimeBalance.accountingYear(for: $0) == existing.range })
+        || years.contains(where: { WorkTimeBalance.accountingYear(for: $0, followingYears: years) == existing.range })
     {
       period = existing
     } else {
-      period = WorkTimePeriod.containing(today, kind: kind, schoolYears: years)
+      period = WorkTimePeriod.containing(today, kind: kind, schoolYears: years, endsBeforeNextYear: true)
     }
 
     let timetable = settings.countsTeaching ? (try? store.timetable()) : nil
@@ -175,7 +175,7 @@ enum WorkTimeStartCheck: Equatable {
       teachingSessions = sessions(period.range)
       report = makeReport(period.range, teaching: teachingSessions)
       let yearTarget = schoolYear(containing: period.range.lowerBound).map {
-        WorkTimeBalance.yearTarget(for: $0, settings: settings)
+        WorkTimeBalance.yearTarget(for: $0, settings: settings, followingYears: years)
       }
       periodTargetMinutes = WorkTimeBalance.targetMinutes(
         from: period.range.lowerBound, through: min(period.range.upperBound, today), year: yearTarget,
@@ -190,7 +190,7 @@ enum WorkTimeStartCheck: Equatable {
 
     // Jahreskonto, Ferienausgleich und Hochrechnung: immer das Bilanzjahr, das heute enthält.
     if let year = schoolYear(containing: today) {
-      let target = WorkTimeBalance.yearTarget(for: year, settings: settings)
+      let target = WorkTimeBalance.yearTarget(for: year, settings: settings, followingYears: years)
       let range = target.firstDay...target.lastDay
       let actual: Int
       if let period, period.range == range, let report {
@@ -217,7 +217,7 @@ enum WorkTimeStartCheck: Equatable {
 
   /// Einen Zeitraum vor (`+1`) oder zurück (`-1`); ohne weiteren Zeitraum bleibt der jetzige.
   func shift(by steps: Int) {
-    guard let next = period?.shifted(by: steps, schoolYears: years) else { return }
+    guard let next = period?.shifted(by: steps, schoolYears: years, endsBeforeNextYear: true) else { return }
     period = next
     reload()
   }
@@ -370,10 +370,11 @@ enum WorkTimeStartCheck: Equatable {
   }
 
   /// Gemeinsam mit `WorkTimeSurfaces` (Schnappschuss): Schuljahr, dessen Bilanzjahr `day` enthält.
+  /// Das Bilanzjahr endet vor dem nächsten Schuljahr aus `years` – dieselbe Liste wie bei Zeitraum und Soll (F4).
   nonisolated static func schoolYear(containing day: CalendarDay, in years: [SchoolYear]) -> SchoolYear? {
     let sorted = years.sorted { $0.firstDay < $1.firstDay }
     return sorted.first { $0.contains(day) }
-      ?? sorted.first { WorkTimeBalance.accountingYear(for: $0).contains(day) }
+      ?? sorted.first { WorkTimeBalance.accountingYear(for: $0, followingYears: years).contains(day) }
   }
 
   /// Gemeinsam mit `WorkTimeSurfaces` (Schnappschuss): Unterrichtsstunden in `range` bis `now`; ohne Stundenplan

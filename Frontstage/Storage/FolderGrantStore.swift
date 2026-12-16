@@ -23,8 +23,9 @@ import FrontstageCore
 
   // MARK: Bookmark-Optionen je Plattform
 
-  // Lesen und Schreiben: Neben dem Dokument entstehen Notiz-Datei und Notiz-PDF (ADR-0011, Teilplan 06),
-  // im Datenordner der Ablage die App-Daten (ADR-0010, Teilplan 08). Ein nur lesendes Bookmark ließe sich
+  // Lesen und Schreiben: Neben dem Dokument entstehen Notiz-Datei und Notiz-PDF (ADR-0011, Teilplan 06).
+  // (Ursprünglich auch für den Datenordner in der Ablage nach ADR-0010; seit ADR-0012 läuft der Datenort
+  // OneDrive über Microsoft Graph, nicht über eine Freigabe.) Ein nur lesendes Bookmark ließe sich
   // später nicht hochstufen – jede Lehrkraft müsste alle Ordner neu freigeben. Dass die App nie eine
   // Material-Datei verändert (FR-3.4), sichert der Code: Die Ablage bietet für Material nur lesende Wege
   // (`ScopedFile`, `StorageService.withFileURL` mit `.withoutChanges`), keinen Schreibaufruf.
