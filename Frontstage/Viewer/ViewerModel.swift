@@ -318,9 +318,24 @@ enum InkCommitScope: Equatable, Sendable {
     notesRevision += 1
   }
 
-  /// Seitenwechsel oder neuer Ausschnitt; die Notizen der verlassenen Seite werden zuerst geschrieben.
+  /// Ziel eines Seitenwechsels, der noch auf das Schreiben der Notizen wartet; `nil` ohne offenen Wechsel.
+  @ObservationIgnored private var pendingPageIndex: Int?
+  /// Zählt die Wechsel; nur der jüngste wird nach dem Schreiben übernommen.
+  @ObservationIgnored private var pageChangeGeneration = 0
+
+  /// Die Seite, von der „Weiter“ und „Zurück“ aus rechnen: Ein noch laufender Wechsel zählt schon, sonst gingen zwei
+  /// schnelle Tipps auf dasselbe Ziel (Review 2026-12-16, Befund 13).
+  var navigationPageIndex: Int { pendingPageIndex ?? pageIndex }
+
+  /// Seitenwechsel oder neuer Ausschnitt; die Notizen der verlassenen Seite werden zuerst geschrieben. Kommt während
+  /// des Schreibens ein jüngerer Wechsel, gilt nur dieser.
   func pageChanged(to pageIndex: Int, visibleRect: CGRect?) async {
+    pageChangeGeneration += 1
+    let generation = pageChangeGeneration
+    pendingPageIndex = pageIndex
     await notes.flush()
+    guard generation == pageChangeGeneration else { return }
+    pendingPageIndex = nil
     self.pageIndex = pageIndex
     secondScreen.showPage(pageIndex, visibleRect: visibleRect)
   }
@@ -524,6 +539,9 @@ enum InkCommitScope: Equatable, Sendable {
     // Eine gescheiterte Anzeige hat nichts geöffnet und nimmt deshalb auch nichts weg (z. B. die Tafel).
     guard presentsOnSecondScreen else { return }
     presentsOnSecondScreen = false
+    // Das Schließen läuft erst nach dem Schreiben der Notizen zu Ende. Zeigt der Bildschirm inzwischen das Material
+    // einer anderen Anzeige, gehört er dieser: nichts wegnehmen (Review 2026-12-16, Befund 7).
+    guard secondScreen.material?.linkID == linkID else { return }
     secondScreen.closeMaterial()
     secondScreen.setBoardLesson(nil)
   }

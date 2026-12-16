@@ -183,6 +183,18 @@ struct SeatingPlanRequest: Equatable {
     state.seatingPlanClosed()
   }
 
+  /// Die laufende Unterrichtsstunde hat von `previous` zu `current` gewechselt (gemeldet von
+  /// `LessonSessionState.lessonDidChange(to:)`). Endet eine Stunde oder folgt eine andere Klasse
+  /// (`SecondScreenSelection.seatingPlanEnds(from:to:)`), schließt ein gezeigter, abgedunkelter oder angefragter
+  /// Sitzplan wie bei `closeSeatingPlan()` – die Namen der einen Klasse bleiben nicht vor der nächsten stehen (FR-22.6,
+  /// RISK-18). Beginnt eine Stunde aus der Pause oder folgt dieselbe Klasse, bleibt er. Erneutes Zeigen fragt wieder
+  /// (ADR-0024).
+  func runningLessonChanged(from previous: LessonKey?, to current: LessonKey?) {
+    guard SecondScreenSelection.seatingPlanEnds(from: previous, to: current) else { return }
+    let hadSeatingPlan = state.runningLessonChanged(from: previous, to: current)
+    if hadSeatingPlan || seatingDisplay != nil || seatingRequest != nil { closeSeatingPlan() }
+  }
+
   private func dropSeatingRequest() {
     seatingRequest = nil
     requestedSeatingDisplay = nil

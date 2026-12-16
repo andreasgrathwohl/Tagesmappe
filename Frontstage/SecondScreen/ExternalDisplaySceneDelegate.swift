@@ -21,8 +21,9 @@
         rootView: SecondScreenRootView(state: .shared).secondScreenEnvironment())
       window.makeKeyAndVisible()
       self.window = window
-      guard let ratio = aspectRatio(of: windowScene) else { return }
-      SecondScreenState.shared.displayConnected(aspectRatio: ratio)
+      // Auch ohne gültige Größe gilt der Bildschirm als verbunden: Das Fenster ist sichtbar. Ein Bildformat ≤ 0 lässt
+      // `displayConnected` beim bisherigen (Vorgabe 16:9); `didUpdate` reicht das echte Format nach.
+      SecondScreenState.shared.displayConnected(aspectRatio: aspectRatio(of: windowScene) ?? 0)
     }
 
     @MainActor func sceneDidDisconnect(_ scene: UIScene) {

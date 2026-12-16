@@ -87,6 +87,8 @@ enum BoardSessionError: Error, Equatable {
     ownRecords = []
     mode = .own(key)
     cover = nil
+    // Eine neue Sitzung beginnt ohne Livebild; ein verspäteter Kamerastart der vorigen darf nicht nachwirken.
+    isCameraLive = false
     reloadSnapshots()
     show(pageAt: 0)
     isMirrored = mirror

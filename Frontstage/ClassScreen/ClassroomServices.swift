@@ -7,8 +7,16 @@ import Observation
 /// (`.onChange(of: dataLocation.generation, initial: true)`), nach jedem Wechsel des Datenorts erneut.
 /// `Unlock` und `LessonSessionState` hängen nicht am Datenort und bleiben.
 @MainActor @Observable final class ClassroomServices {
-  static let shared = ClassroomServices(
-    unlock: Unlock(listenForUpdates: true, isTestFlightBuild: Unlock.runsFromTestFlight), session: LessonSessionState(signal: TimerSignalPlayer()))
+  static let shared: ClassroomServices = {
+    let session = LessonSessionState(signal: TimerSignalPlayer())
+    // Endet eine Stunde oder folgt eine andere Klasse, schließt ein gezeigter Sitzplan (FR-22.6): die Namen bleiben
+    // nicht vor der nächsten Klasse stehen.
+    session.onLessonChange = { previous, current in
+      SecondScreenState.shared.runningLessonChanged(from: previous, to: current)
+    }
+    return ClassroomServices(
+      unlock: Unlock(listenForUpdates: true, isTestFlightBuild: Unlock.runsFromTestFlight), session: session)
+  }()
 
   let unlock: Unlock
   let session: LessonSessionState

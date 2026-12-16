@@ -51,7 +51,10 @@ extension View {
       return fullScreenCover(item: target) { target in PaidBoardCover(lessonKey: target.key, mirror: target.mirror) }
     #else
       return sheet(item: target) { target in
-        PaidBoardCover(lessonKey: target.key, mirror: target.mirror).frame(minWidth: 900, minHeight: 620)
+        // Mindestmaße unter dem kleinsten Fenster (900 × 560, `FrontstageApp.minWindowSize`), Wunschgröße wie bisher;
+        // Muster wie `SeatingPlanSheet` und `GradingKeySheet`.
+        PaidBoardCover(lessonKey: target.key, mirror: target.mirror)
+          .frame(minWidth: 720, idealWidth: 900, minHeight: 480, idealHeight: 620)
       }
     #endif
   }

@@ -14,6 +14,9 @@
   /// Änderung von selbst neu – so erscheint der Verbindungsstand ohne Zutun (AK-35).
   struct SmartboardBar: View {
     @Environment(SecondScreenState.self) private var state
+    @Environment(\.themeStyle) private var style
+    /// Die geteilte Tafel-Sitzung (`classroomEnvironment()`); `nil` nur kurz beim Start.
+    @Environment(BoardSession.self) private var board: BoardSession?
     @State private var showHowTo = false
     /// Kennung für den Bestätigungsdialog des Sitzplans (`seatingPlanConfirmation`, ADR-0024).
     @State private var seatingConfirmationHost = UUID()
@@ -74,6 +77,7 @@
         ForEach(buttonModes, id: \.self) { mode in
           modeButton(mode, labeled: labeled)
         }
+        closeSeatingPlanButton(labeled: labeled)
         separator
         ClassroomControls(compact: !labeled)
         howToButton(labeled: labeled)
@@ -85,6 +89,7 @@
       HStack(spacing: 12) {
         preview
         switcherMenu
+        closeSeatingPlanButton(labeled: false)
         ClassroomControls(compact: true)
         connectionStatus
       }
@@ -97,6 +102,7 @@
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 12) {
             switcherMenu
+            closeSeatingPlanButton(labeled: false)
             Spacer(minLength: 0)
             connectionStatus
           }
@@ -182,7 +188,7 @@
         .frame(minWidth: Self.buttonSize, minHeight: Self.buttonSize)
         .foregroundStyle(foreground(isSelected: isSelected, isAvailable: isAvailable))
         .background {
-          if isSelected { Capsule().fill(Color.primary) }
+          if isSelected { Capsule().fill(style.text) }
         }
         // Die Tippfläche eines Buttons ist sein Label: `contentShape` macht die ganze Kapsel tippbar, nicht nur
         // Symbol und Wort.
@@ -195,19 +201,57 @@
       .accessibilityAddTraits(traits)
     }
 
-    /// Gewählt: heller Inhalt auf der deckenden Fläche (`systemBackground` kehrt sich im Dunkelmodus mit um);
-    /// nicht verfügbar: blass.
+    /// Gewählt: Inhalt im Grundton auf der deckenden Fläche in Textfarbe (UI-8; beide kehren sich im Dunkelmodus mit
+    /// um); nicht verfügbar: blass.
     private func foreground(isSelected: Bool, isAvailable: Bool) -> Color {
-      if isSelected { return Color(uiColor: .systemBackground) }
+      if isSelected { return style.background }
       return isAvailable ? Color.primary : Color(uiColor: .tertiaryLabel)
     }
 
     /// „Dunkel“ schaltet um (ein zweiter Tipp führt zum vorigen Inhalt zurück, AK-28); jeder andere Knopf wählt.
+    ///
+    /// „Tafel“ aus der Anzeige heraus: Die Anzeige macht die Tafel ihrer Stunde nur wählbar, die Tafel-Sitzung ist dabei
+    /// zu. Ohne offene Sitzung zeigte der Bildschirm eine leere Fläche; deshalb öffnet der Knopf sie hier wie Regieansicht
+    /// und Stundenbühne (`BoardSession.open`, zeigt sich selbst am Bildschirm). Review 2026-12-16, Befund 5.
     private func choose(_ mode: SecondScreenContent) {
       if mode == .dark {
         state.toggleDark()
+      } else if mode == .board, let board, board.mode == .closed, let key = state.boardLessonKey {
+        do {
+          try board.open(key)
+        } catch {
+          // Scheitert das Öffnen, bleibt der Bildschirm, wie er ist, statt eine leere Fläche zu zeigen.
+          return
+        }
       } else {
         state.select(mode, confirmationHost: seatingConfirmationHost)
+      }
+    }
+
+    /// „Schließen“ für den Sitzplan (UI-24.1): führt zum Klassenbildschirm. Nur, solange ein Sitzplan gezeigt ist oder
+    /// hinter „Dunkel“ als Rückweg wartet – wie der Knopf „Sitzplan“ selbst. Ein erneutes Zeigen braucht dann wieder
+    /// „Am Smartboard zeigen“ mit Dialog (ADR-0024).
+    @ViewBuilder private func closeSeatingPlanButton(labeled: Bool) -> some View {
+      if state.state.availableModes.contains(.seatingPlan) {
+        Button {
+          state.closeSeatingPlan()
+        } label: {
+          VStack(spacing: 2) {
+            Image(systemName: "xmark")
+              .font(.body.weight(.semibold))
+            if labeled {
+              Text("secondScreen.short.close")
+                .font(.caption2.weight(.semibold))
+                .fixedSize()
+            }
+          }
+          .padding(.horizontal, labeled ? 12 : 0)
+          .frame(minWidth: Self.buttonSize, minHeight: Self.buttonSize)
+          .foregroundStyle(Color.primary)
+          .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("secondScreen.closeSeatingPlan"))
       }
     }
 
@@ -264,7 +308,7 @@
     private static let menuOrder: [SecondScreenContent] = [.material, .board, .classScreen, .seatingPlan, .dark]
 
     private var selection: Binding<SecondScreenContent> {
-      Binding(get: { state.content }, set: { state.select($0, confirmationHost: seatingConfirmationHost) })
+      Binding(get: { state.content }, set: { choose($0) })
     }
 
     /// Verbindungsstand als Symbol (VoiceOver liest den vollen Text), ohne Verbindung mit „So verbinden“.
