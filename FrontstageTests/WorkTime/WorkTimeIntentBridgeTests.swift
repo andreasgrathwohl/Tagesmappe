@@ -50,6 +50,27 @@ import Testing
     #expect(try setup.store.runningWorkTimeEntry()?.schoolClassText == nil)
   }
 
+  @Test("Dieselbe Tätigkeit zweimal: ein Eintrag; andere Klasse: Wechsel")
+  func bridgeStartTwice() async throws {
+    let setup = try makeSetup()
+    #expect(try await setup.bridge.start(.grading, schoolClassText: "8b"))
+    #expect(try await setup.bridge.start(.grading, schoolClassText: nil) == false)
+    #expect(try await setup.bridge.start(.grading, schoolClassText: " 8b ") == false)
+    #expect(try setup.store.workTimeEntries().count == 1)
+    #expect(try await setup.bridge.start(.grading, schoolClassText: "9c"))
+    #expect(try setup.store.workTimeEntries().count == 2)
+  }
+
+  @Test("AK-73: Unterricht ist nicht startbar, solange er aus dem Stundenplan zählt")
+  func bridgeRejectsCountedTeaching() async throws {
+    let setup = try makeSetup()
+    #expect(try setup.store.workTimeSettings().countsTeaching)
+    await #expect(throws: WorkTimeIntentBridge.BridgeError.teachingCounted) {
+      _ = try await setup.bridge.start(.teaching, schoolClassText: nil)
+    }
+    #expect(try setup.store.runningWorkTimeEntry() == nil)
+  }
+
   @Test("Stoppen ohne laufende Erfassung meldet nil und schreibt nichts; sonst die Dauer in Minuten")
   func bridgeStopWithoutRunningReturnsNil() async throws {
     let setup = try makeSetup()

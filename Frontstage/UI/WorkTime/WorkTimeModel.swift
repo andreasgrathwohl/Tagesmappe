@@ -8,6 +8,15 @@ enum WorkTimeExportError: Error, Equatable {
   case noPeriod
 }
 
+/// Ob ein Start von außen (Kurzbefehl, Siri, Widget, Adresse, Menü) etwas tun darf.
+enum WorkTimeStartCheck: Equatable {
+  case allowed
+  /// Dieselbe Tätigkeit läuft schon; ein neuer Start zerlegte den Eintrag nur.
+  case alreadyRunning
+  /// Unterricht zählt aus dem Stundenplan; ein Eintrag zählte ihn doppelt (FR-20.3, AK-73).
+  case teachingCounted
+}
+
 /// Logik des Bereichs „Arbeitszeit“ (FR-20, UI-18): Uhr, Zeitraum, Auswertung, Einträge und Einstellungen.
 /// Liest alles über `WorkTimeStore`; die Rechnungen stecken im Kern (`WorkTimeReport`, `WorkTimeBalance`).
 @MainActor @Observable final class WorkTimeModel {
@@ -81,6 +90,18 @@ enum WorkTimeExportError: Error, Equatable {
   /// Gemeinsame Regel für Uhr-Karte, Menü und Menüleiste (AK-73).
   nonisolated static func startableActivities(countsTeaching: Bool) -> [WorkActivity] {
     countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
+  }
+
+  /// Gemeinsame Prüfung für alle Starts ohne Uhr-Karte. Eine genannte, andere Klasse ist ein echter Wechsel.
+  nonisolated static func startCheck(
+    _ activity: WorkActivity, schoolClassText: String?, running: WorkTimeEntry?, countsTeaching: Bool
+  ) -> WorkTimeStartCheck {
+    guard startableActivities(countsTeaching: countsTeaching).contains(activity) else { return .teachingCounted }
+    if let running, running.activity == activity {
+      let schoolClass = cleaned(schoolClassText)
+      if schoolClass == nil || schoolClass == running.schoolClassText { return .alreadyRunning }
+    }
+    return .allowed
   }
 
   /// Heute in der Zeitzone des Kalenders.

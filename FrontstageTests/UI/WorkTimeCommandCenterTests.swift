@@ -58,6 +58,20 @@ import Testing
     #expect(center.running == nil)
   }
 
+  @Test("Laufende Tätigkeit erneut und gezählter Unterricht starten nichts")
+  func startIgnoresRunningAndCountedTeaching() throws {
+    let store = FakeWorkTimeStore()
+    let center = makeCenter(store)
+    center.start(.grading)
+    let first = try #require(center.running)
+
+    center.start(.grading)
+    center.start(.teaching)
+    #expect(store.entries.count == 1)
+    #expect(center.running?.id == first.id)
+    #expect(center.pendingAction == .showSection)
+  }
+
   @Test("Ein Wunsch aus dem Menü steht bereit, bis die Oberfläche ihn erledigt")
   func requestSetsPendingAction() {
     let center = WorkTimeCommandCenter()
