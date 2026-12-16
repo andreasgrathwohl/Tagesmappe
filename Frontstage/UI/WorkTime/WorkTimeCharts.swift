@@ -340,7 +340,8 @@ private struct WorkTimeActivityChart: View {
 
 // MARK: - Wann
 
-/// Wann: Raster Wochentag × Stunde (6–23 Uhr, bei früherer Arbeit entsprechend ab früher), Farbstärke = Minuten (ein Farbton, sequenziell); darunter Anteil
+/// Wann: Raster Wochentag × Stunde (6–23 Uhr, bei früherer Arbeit ab ihrer ersten Stunde), Farbstärke = Minuten (ein Farbton,
+/// sequenziell); darunter Anteil
 /// abends (ab 18 Uhr, Mo–Fr) und am Wochenende.
 private struct WorkTimeHeatmapChart: View {
   let report: WorkTimeReport
