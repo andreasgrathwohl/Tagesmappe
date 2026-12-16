@@ -70,8 +70,11 @@ public struct WorkTimeSnapshot: Codable, Hashable, Sendable {
       }
     }
 
-    // Bei mehreren laufenden (vor dem Abgleich möglich) gilt die zuletzt gestartete.
-    let runningEntry = entries.filter { $0.isRunning }.max { $0.start < $1.start }
+    // Bei mehreren laufenden (vor dem Abgleich möglich) gilt die zuletzt gestartete; bei gleichem Beginn
+    // dieselbe Ordnung wie in der App (ADR-0017): Anlagezeit, dann Kennung.
+    let runningEntry = entries.filter { $0.isRunning }.max {
+      ($0.start, $0.createdAt, $0.id.uuidString) < ($1.start, $1.createdAt, $1.id.uuidString)
+    }
     let running = runningEntry.map {
       Running(
         id: $0.id, activityRaw: $0.activity.rawValue, start: $0.start,
