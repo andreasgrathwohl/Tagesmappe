@@ -106,7 +106,8 @@ import Testing
     #expect(Mirror(reflecting: display).children.compactMap { $0.label } == ["layout", "names"])
 
     let m = SecondScreenState()
-    m.showSeatingPlan(display)
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.showConfirmed(display)
     #expect(m.state.mode == .seatingPlan)
     #expect(m.seatingDisplay == display)
     m.closeSeatingPlan()
@@ -119,12 +120,94 @@ import Testing
     let display = SeatingDisplay(layout: SeatingLayout(text: "xx")!, names: [SeatPosition(row: 0, column: 0): "Mia S."])
     let m = SecondScreenState()
     m.displayConnected(aspectRatio: 16.0 / 9.0)
-    m.showSeatingPlan(display)
+    m.showConfirmed(display)
     #expect(m.isSeatingPlanShown)
     m.displayDisconnected()
     #expect(m.seatingDisplay == nil)
     m.displayConnected(aspectRatio: 16.0 / 9.0)
     #expect(!m.isSeatingPlanShown)
     #expect(m.state.mode == .classScreen)
+  }
+
+  // MARK: Bestätigungsdialog (ADR-0024)
+
+  private static let mia = SeatingDisplay(
+    layout: SeatingLayout(text: "xx")!, names: [SeatPosition(row: 0, column: 0): "Mia S."])
+
+  @Test("ADR-0024: Ohne Bestätigung schaltet die Anfrage nicht auf den Sitzplan, mit Bestätigung schon")
+  func requestNeedsConfirmation() {
+    let m = SecondScreenState()
+    let host = UUID()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.requestSeatingPlan(Self.mia, title: "8b – Ab Herbst", host: host)
+    #expect(m.state.mode == .classScreen)
+    #expect(m.seatingDisplay == nil)
+    #expect(m.pendingSeatingPlanRequest == SeatingPlanRequest(host: host, title: "8b – Ab Herbst"))
+    m.confirmSeatingPlan()
+    #expect(m.state.mode == .seatingPlan)
+    #expect(m.seatingDisplay == Self.mia)
+    #expect(m.pendingSeatingPlanRequest == nil)
+  }
+
+  @Test("ADR-0024: Abbrechen lässt den Bildschirm, wie er ist")
+  func cancelKeepsScreen() {
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.requestSeatingPlan(Self.mia, title: "8b", host: UUID())
+    m.cancelSeatingPlanRequest()
+    #expect(m.pendingSeatingPlanRequest == nil)
+    m.confirmSeatingPlan()
+    #expect(m.state.mode == .classScreen)
+    #expect(m.seatingDisplay == nil)
+  }
+
+  @Test("ADR-0024: Nur auf dem Klassenbildschirm – ohne Verbindung keine Anfrage")
+  func noRequestWithoutDisplay() {
+    let m = SecondScreenState()
+    m.requestSeatingPlan(Self.mia, title: "8b", host: UUID())
+    #expect(m.pendingSeatingPlanRequest == nil)
+    m.confirmSeatingPlan()
+    #expect(m.state.mode == .classScreen)
+    #expect(m.seatingDisplay == nil)
+  }
+
+  @Test("ADR-0024: Abstecken während des Dialogs lässt die Anfrage verfallen")
+  func disconnectDropsRequest() {
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.requestSeatingPlan(Self.mia, title: "8b", host: UUID())
+    m.displayDisconnected()
+    #expect(m.pendingSeatingPlanRequest == nil)
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.confirmSeatingPlan()
+    #expect(m.state.mode == .classScreen)
+  }
+
+  @Test("ADR-0024: Erneutes Wählen fragt wieder, nur mit Dialog-Kennung, und nennt den Sitzplan")
+  func reselectAsksAgain() {
+    let m = SecondScreenState()
+    let host = UUID()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.showConfirmed(Self.mia, title: "8b – Ab Herbst")
+    m.select(.classScreen)
+    // Ohne Kennung kann niemand bestätigen: nichts geschieht.
+    m.select(.seatingPlan)
+    #expect(m.pendingSeatingPlanRequest == nil)
+    #expect(m.state.mode == .classScreen)
+    m.select(.seatingPlan, confirmationHost: host)
+    #expect(m.pendingSeatingPlanRequest == SeatingPlanRequest(host: host, title: "8b – Ab Herbst"))
+    #expect(m.state.mode == .classScreen)
+    m.confirmSeatingPlan()
+    #expect(m.state.mode == .seatingPlan)
+    #expect(m.seatingDisplay == Self.mia)
+  }
+}
+
+private extension SecondScreenState {
+  /// Anfrage und Bestätigung in einem Schritt – „Am Smartboard zeigen“ → „Zeigen“.
+  func showConfirmed(_ display: SeatingDisplay, title: String = "8b") {
+    let host = UUID()
+    requestSeatingPlan(display, title: title, host: host)
+    confirmSeatingPlan()
   }
 }

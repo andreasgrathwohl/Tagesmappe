@@ -12094,6 +12094,56 @@
         }
       }
     },
+    "seating.confirm.title %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ auf dem Klassenbildschirm zeigen?"
+          }
+        }
+      }
+    },
+    "seating.confirm.titlePlain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan auf dem Klassenbildschirm zeigen?"
+          }
+        }
+      }
+    },
+    "seating.confirm.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Klasse sieht dann die Namen an den Plätzen."
+          }
+        }
+      }
+    },
+    "seating.confirm.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigen"
+          }
+        }
+      }
+    },
+    "seating.confirm.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
     "seating.sheet.classView" : {
       "localizations" : {
         "de" : {
@@ -12131,7 +12181,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn unter **Einrichten › Klassen** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** tippst du zwei Plätze an, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn unter **Einrichten › Klassen** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** tippst du zwei Plätze an, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
           }
         }
       }

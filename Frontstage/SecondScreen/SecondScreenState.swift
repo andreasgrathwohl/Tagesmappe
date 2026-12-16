@@ -21,6 +21,14 @@ struct MaterialPresentation: Equatable {
   var drawings: [Int: PKDrawing]
 }
 
+/// Eine Anfrage, einen Sitzplan am Zweitbildschirm zu zeigen, die auf die Bestätigung im Dialog wartet (ADR-0024).
+struct SeatingPlanRequest: Equatable {
+  /// Die Ansicht, die angefragt hat und den Dialog zeigt (`seatingPlanConfirmation(host:)`).
+  let host: UUID
+  /// Klasse und Name des Sitzplans für den Dialog, etwa „8b – Ab Herbst“.
+  let title: String
+}
+
 /// Gemeinsamer, flüchtiger Zustand beider Szenen (Hauptfenster und Zweitbildschirm).
 ///
 /// `@Observable` (Framework Observation) macht jede gespeicherte Eigenschaft beobachtbar: Liest eine
@@ -46,6 +54,12 @@ struct MaterialPresentation: Equatable {
   private(set) var boardLessonKey: LessonKey?
   /// Der gezeigte Sitzplan, schon in der Sicht der Klasse; nur Aufbau und Anzeigenamen (FR-22.6, ADR-0021).
   private(set) var seatingDisplay: SeatingDisplay?
+  /// Klasse und Name des gezeigten Sitzplans, für den Dialog beim erneuten Zeigen.
+  private(set) var seatingTitle: String?
+  /// Angefragt, aber noch nicht bestätigt (ADR-0024); gilt nur, solange der Kern die Anfrage offen hält.
+  private var seatingRequest: SeatingPlanRequest?
+  /// Der Sitzplan einer neuen Anfrage; erst die Bestätigung macht ihn zu `seatingDisplay`.
+  private var requestedSeatingDisplay: SeatingDisplay?
 
   init() {}
 
@@ -63,9 +77,27 @@ struct MaterialPresentation: Equatable {
   /// Ein Sitzplan steht gerade am verbundenen Zweitbildschirm.
   var isSeatingPlanShown: Bool { isConnected && content == .seatingPlan }
 
+  /// Die offene Anfrage, einen Sitzplan zu zeigen; `nil`, solange keine auf Bestätigung wartet.
+  var pendingSeatingPlanRequest: SeatingPlanRequest? {
+    state.isSeatingPlanRequestPending ? seatingRequest : nil
+  }
+
   /// Wählt einen Inhalt; nicht verfügbare Inhalte werden ignoriert.
-  func select(_ mode: SecondScreenContent) {
+  ///
+  /// Der Sitzplan erscheint nie auf diesem Weg allein (ADR-0024): Seine Wahl wird zur Anfrage, die die Ansicht `host`
+  /// im Dialog bestätigen lässt. Ohne `host` kann niemand bestätigen, dann geschieht nichts.
+  func select(_ mode: SecondScreenContent, confirmationHost host: UUID? = nil) {
+    if mode == .seatingPlan {
+      guard let host, isConnected else { return }
+      state.select(.seatingPlan)
+      if state.isSeatingPlanRequestPending {
+        requestedSeatingDisplay = nil
+        seatingRequest = SeatingPlanRequest(host: host, title: seatingTitle ?? "")
+      }
+      return
+    }
     state.select(mode)
+    dropSeatingRequest()
   }
 
   /// „Dunkel“ ein- oder ausschalten (FR-11.4).
@@ -107,17 +139,53 @@ struct MaterialPresentation: Equatable {
     material?.drawings[pageIndex] = drawing
   }
 
-  /// Zeigt einen Sitzplan, nur auf ausdrücklichen Tipp („Am Smartboard zeigen“, FR-22.6). Ein schon gezeigter
-  /// wird ersetzt.
-  func showSeatingPlan(_ display: SeatingDisplay) {
-    seatingDisplay = display
-    state.seatingPlanShown()
+  /// Fragt an, einen Sitzplan zu zeigen („Am Smartboard zeigen“, FR-22.6). Gezeigt wird er erst nach der Bestätigung
+  /// im Dialog der Ansicht `host` (`confirmSeatingPlan()`, ADR-0024), und nur an einem verbundenen Zweitbildschirm –
+  /// ohne Verbindung geschieht nichts. Ein schon gezeigter wird nach der Bestätigung ersetzt.
+  func requestSeatingPlan(_ display: SeatingDisplay, title: String, host: UUID) {
+    guard isConnected else { return }
+    requestedSeatingDisplay = display
+    seatingRequest = SeatingPlanRequest(host: host, title: title)
+    state.requestSeatingPlan()
   }
 
-  /// Schließt den Sitzplan; der Bildschirm zeigt wieder den Klassenbildschirm.
+  /// Der Dialog wurde bestätigt: Der angefragte Sitzplan erscheint. Für dieses eine Mal; gemerkt wird nichts, das
+  /// nächste Zeigen fragt wieder. Ohne offene Anfrage oder ohne Verbindung wirkungslos.
+  func confirmSeatingPlan() {
+    guard let request = pendingSeatingPlanRequest, isConnected else {
+      cancelSeatingPlanRequest()
+      return
+    }
+    if let requestedSeatingDisplay {
+      seatingDisplay = requestedSeatingDisplay
+      seatingTitle = request.title
+    }
+    // Ein erneutes Zeigen ohne gespeicherten Sitzplan gibt es nicht: Schließen nimmt die Wahl weg.
+    guard seatingDisplay != nil else {
+      cancelSeatingPlanRequest()
+      return
+    }
+    dropSeatingRequest()
+    state.confirmSeatingPlan()
+  }
+
+  /// Der Dialog wurde abgebrochen: Der Bildschirm bleibt, wie er ist.
+  func cancelSeatingPlanRequest() {
+    state.cancelSeatingPlanRequest()
+    dropSeatingRequest()
+  }
+
+  /// Schließt den Sitzplan; der Bildschirm zeigt wieder den Klassenbildschirm. Eine offene Anfrage verfällt.
   func closeSeatingPlan() {
     seatingDisplay = nil
+    seatingTitle = nil
+    dropSeatingRequest()
     state.seatingPlanClosed()
+  }
+
+  private func dropSeatingRequest() {
+    seatingRequest = nil
+    requestedSeatingDisplay = nil
   }
 
   /// Die Stunde, deren Tafel gezeigt werden kann (Teilplan 07); `nil` nimmt die Tafel weg.
@@ -156,5 +224,7 @@ struct MaterialPresentation: Equatable {
     // Namen erscheinen nur auf ausdrücklichen Tipp (ADR-0021, E4): Nach dem Abstecken zeigt ein späteres Verbinden
     // keinen Sitzplan von früher, womöglich vor einer anderen Klasse.
     if seatingDisplay != nil || content == .seatingPlan { closeSeatingPlan() }
+    // Eine offene Anfrage gilt nicht für einen späteren Bildschirm (ADR-0024).
+    if state.isSeatingPlanRequestPending { cancelSeatingPlanRequest() }
   }
 }

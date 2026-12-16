@@ -27,6 +27,8 @@
     @State private var anchor = HandOffAnchor()
     /// Popover „So verbinden“ ist offen.
     @State private var showsHowTo = false
+    /// Kennung für den Bestätigungsdialog des Sitzplans (`seatingPlanConfirmation`, ADR-0024).
+    @State private var seatingConfirmationHost = UUID()
 
     /// Eckenradius des Vorschaubilds.
     private static let previewRadius: CGFloat = 10
@@ -46,11 +48,14 @@
     }
 
     var body: some View {
-      if secondScreen.isConnected {
-        connected
-      } else {
-        disconnected
+      Group {
+        if secondScreen.isConnected {
+          connected
+        } else {
+          disconnected
+        }
       }
+      .seatingPlanConfirmation(host: seatingConfirmationHost)
     }
 
     private var isCancelled: Bool {
@@ -142,7 +147,9 @@
         materialButton
         boardButton
         if secondScreen.state.availableModes.contains(.seatingPlan) {
-          modeButton(.seatingPlan, isEnabled: true) { secondScreen.select(.seatingPlan) }
+          modeButton(.seatingPlan, isEnabled: true) {
+            secondScreen.select(.seatingPlan, confirmationHost: seatingConfirmationHost)
+          }
         }
         modeButton(.dark, isEnabled: true) { secondScreen.toggleDark() }
       }

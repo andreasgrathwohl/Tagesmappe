@@ -45,6 +45,8 @@
     @Environment(\.colorScheme) private var outerScheme
     /// Blatt „Sitzplan“ (FR-22.5); der Aufrufer hält den Zustand, wie in `DayLessonDetail`.
     @State private var showsSeatingPlan = false
+    /// Kennung für den Bestätigungsdialog des Sitzplans (`seatingPlanConfirmation`, ADR-0024).
+    @State private var seatingConfirmationHost = UUID()
 
     /// Eckenradius der dunklen Fläche links (UI-30.3).
     private static let mirrorRadius: CGFloat = 28
@@ -88,6 +90,7 @@
       .padding(.horizontal, DayViewLayout.stageSpacing + 8)
       .padding(.vertical, DayViewLayout.stageSpacing)
       .seatingPlanSheet(isPresented: $showsSeatingPlan, schoolClass: row.lesson.key.schoolClass, day: day)
+      .seatingPlanConfirmation(host: seatingConfirmationHost)
     }
 
     private var isCancelled: Bool {
@@ -275,7 +278,9 @@
           isSelected: secondScreen.content == .board && secondScreen.boardLessonKey == row.lesson.key
         ) { actions.openBoard(row.lesson.key) }
         if secondScreen.state.availableModes.contains(.seatingPlan) {
-          modeButton(.seatingPlan, isEnabled: isFree) { secondScreen.select(.seatingPlan) }
+          modeButton(.seatingPlan, isEnabled: isFree) {
+            secondScreen.select(.seatingPlan, confirmationHost: seatingConfirmationHost)
+          }
         }
         modeButton(.dark, isEnabled: isFree) { secondScreen.toggleDark() }
       }

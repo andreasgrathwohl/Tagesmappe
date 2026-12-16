@@ -27,6 +27,8 @@ public struct SecondScreenSelection: Sendable, Hashable {
   private var materialAvailable = false
   private var boardAvailable = false
   private var seatingPlanAvailable = false
+  /// Eine Anfrage, den Sitzplan zu zeigen, wartet auf die Bestätigung im Dialog (ADR-0024).
+  private var seatingPlanRequested = false
 
   public init() {}
 
@@ -36,6 +38,8 @@ public struct SecondScreenSelection: Sendable, Hashable {
   public var isBoardAvailable: Bool { boardAvailable }
   /// Ein Sitzplan ist gezeigt worden und noch nicht geschlossen, damit wählbar.
   public var isSeatingPlanShown: Bool { seatingPlanAvailable }
+  /// Der Sitzplan soll erscheinen, der Dialog ist aber noch nicht bestätigt (ADR-0024). Bis dahin ändert sich nichts.
+  public var isSeatingPlanRequestPending: Bool { seatingPlanRequested }
 
   /// Wählbare Inhalte in fester Reihenfolge: Klassenbildschirm, Material, Tafel, Sitzplan, Dunkel.
   public var availableModes: [SecondScreenContent] {
@@ -61,16 +65,33 @@ public struct SecondScreenSelection: Sendable, Hashable {
     fallBack(from: .material)
   }
 
-  /// Der Sitzplan wurde ausdrücklich gezeigt („Am Smartboard zeigen“, FR-22.6): er erscheint, außer der Bildschirm
-  /// ist dunkel – dann zeigt der Rückweg aus „Dunkel“ den Sitzplan. Wie `materialOpened()`.
-  public mutating func seatingPlanShown() {
+  /// Ein Sitzplan soll gezeigt werden („Am Smartboard zeigen“, FR-22.6). Es ändert sich noch nichts: Erst
+  /// `confirmSeatingPlan()` nach der Bestätigung im Dialog zeigt ihn (ADR-0024). Jede Anfrage braucht ihre eigene
+  /// Bestätigung; gespeichert wird sie nicht.
+  public mutating func requestSeatingPlan() {
+    seatingPlanRequested = true
+  }
+
+  /// Der Dialog wurde bestätigt: Der Sitzplan erscheint, außer der Bildschirm ist dunkel – dann zeigt der Rückweg aus
+  /// „Dunkel“ den Sitzplan (wie `materialOpened()`). Ohne offene Anfrage wirkungslos; `false` dann.
+  @discardableResult
+  public mutating func confirmSeatingPlan() -> Bool {
+    guard seatingPlanRequested else { return false }
+    seatingPlanRequested = false
     seatingPlanAvailable = true
     if mode == .dark { modeBeforeDark = .seatingPlan } else { mode = .seatingPlan }
+    return true
+  }
+
+  /// Der Dialog wurde abgebrochen: Die Anfrage verfällt, der Bildschirm bleibt, wie er ist.
+  public mutating func cancelSeatingPlanRequest() {
+    seatingPlanRequested = false
   }
 
   /// Der Sitzplan wurde geschlossen: zurück zum Klassenbildschirm. Ist der Bildschirm dunkel, bleibt er es; nur
-  /// der Rückweg ändert sich. Wie `materialClosed()`.
+  /// der Rückweg ändert sich. Wie `materialClosed()`. Eine offene Anfrage verfällt.
   public mutating func seatingPlanClosed() {
+    seatingPlanRequested = false
     seatingPlanAvailable = false
     fallBack(from: .seatingPlan)
   }
@@ -93,9 +114,18 @@ public struct SecondScreenSelection: Sendable, Hashable {
 
   /// Wählt einen Inhalt. `false` und unveränderter Zustand, wenn er nicht verfügbar ist.
   /// `.dark` verhält sich wie ein Einschalten; ein heller Inhalt hebt „Dunkel“ auf.
+  ///
+  /// Der Sitzplan wird nicht sofort gewählt, sondern angefragt (`requestSeatingPlan()`, ADR-0024): Auch ein schon
+  /// einmal gezeigter erscheint erst nach erneuter Bestätigung. Steht er schon, bleibt alles, wie es ist. Jede andere
+  /// Wahl lässt eine offene Anfrage verfallen.
   @discardableResult
   public mutating func select(_ content: SecondScreenContent) -> Bool {
     guard availableModes.contains(content) else { return false }
+    if content == .seatingPlan {
+      if mode != .seatingPlan { requestSeatingPlan() }
+      return true
+    }
+    seatingPlanRequested = false
     if content == .dark {
       if mode != .dark { toggleDark() }
     } else {

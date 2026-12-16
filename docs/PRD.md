@@ -1091,6 +1091,11 @@ Aufbau und Anzeigenamen, nie Regeln oder Geschlecht (ADR-0021, E4). Schließen f
 merkt sich den Sitzplan als Rückweg. Gehört zum Klassenbildschirm und damit zum Einmalkauf (FR-13); ohne Kauf erscheint
 das Kaufangebot.
 
+Geändert 2026-12-16: Der Tipp ist nur eine Anfrage. Der Sitzplan erscheint erst, wenn ein Dialog bestätigt ist, der
+Klasse und Sitzplan nennt und sagt, dass die Klasse die Namen sieht; „Abbrechen“ lässt den Bildschirm, wie er ist. Das
+gilt für jedes Zeigen, auch für das erneute Wählen in Leiste, Regieansicht und Stundenbühne; gespeichert wird keine
+Zustimmung. Nur mit verbundenem Zweitbildschirm (ADR-0024, Vorgabe von Andreas vom 2026-12-16).
+
 ### FR-22.7 — Schutz der Namen [MVP]
 
 Gemäß ADR-0021: Namen stehen nie in Protokollen, Geräteangaben, Widgets, Benachrichtigungen oder Kurzbefehlen. Solange
@@ -1410,7 +1415,8 @@ Sitzregeln, abgeglichen über iCloud bzw. OneDrive (ADR-0021). Umgang gemäß AD
 Nachname-Feld, kein Notizfeld, keine Begründung an Regeln), Hinweis vor der ersten Namenseingabe, Löschangebot nach dem
 Schuljahr, Namen nie in Protokollen, Geräteangaben, Widgets oder Rückmeldungen (kein Fensterfoto auf Oberflächen mit
 Namen), Regeln und Geschlecht nur im Editor. Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
-sichtbar sein (Q-19), und ein Sitzplan auf dem Smartboard kann fotografiert werden; beides liegt bei der Lehrkraft. Ob
+sichtbar sein (Q-19; für das Blatt „Sitzplan“ Q-72), und ein Sitzplan auf dem Smartboard kann fotografiert werden; beides
+liegt bei der Lehrkraft. Den Sitzplan zeigt der Zweitbildschirm erst nach Bestätigung im Dialog (ADR-0024). Ob
 eine Schule Namen auf privaten Geräten und am gewählten Datenort zulässt, regelt die Schule, nicht die App (RISK-15).
 
 ### RISK-19 — Direkt gewähltes OneDrive-Material hängt an Graph und der Zustimmung
@@ -1477,6 +1483,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - ~~Q-62~~: Aus welcher Quelle kommen die Ferientermine (FR-7.1)? Zur Wahl stehen KMK-Dateien, OpenHolidays, mitgelieferte Daten oder eigene Pflege; Vergleich und Empfehlung in `docs/research/ferien-quellen.md`. Die Entscheidung ist one-way (Datenmodell, Abruf) und liegt beim Produktinhaber. → answered 2026-12-12: live aus der OpenHolidays API je Bundesland und Schuljahr, übernommene Zeiträume mit Herkunft (Andreas, gegen die Empfehlung „mitgeliefert“; ADR-0023)
 - Q-63: Wie lange bewahrt der Betreiber der OpenHolidays API die Serverprotokolle (IP-Adresse, Zeitpunkt, Anfrage) auf? Seine Datenschutzerklärung nennt die Protokollierung, aber keine Frist. Bis zur Antwort: Abruf nur auf Tipp, Hinweis im Blatt, in der Hilfe und in der Datenschutzerklärung, dass Bundesland und Schuljahr an den Dienst gehen.
 - ~~Q-68~~: Soll der Mac im Unterricht den Beamer bespielen – Klassenbildschirm, Timer und Arbeitsform wie am iPad (FR-11), gesteuert aus der Stundenbühne? Bis zur Antwort zeigt die Stundenbühne keine Bedienung für den Zweitbildschirm (FR-4.2). → answered 2026-12-13: Ja (Andreas). Neu FR-11.9; FR-4.2 zeigt die Bedienung.
+- Q-72: Spiegelt das iPad seinen Bildschirm (kein zweiter Bildschirm), sieht die Klasse das Blatt „Sitzplan“ in der Stunde selbst – mit Namen und ohne Dialog (ADR-0024). Soll das Blatt bei Spiegelung warnen oder die Namen ausblenden? Bis zur Antwort zeigt es die Namen wie bisher; die Spiegelung liegt bei der Lehrkraft (RISK-18).
 
 ## Abnahmekriterien
 
@@ -1597,6 +1604,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Namen hinzufügen“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
 - AK-121 (FR-22.10, FR-22.3): Aufbau: Klasse 8b mit 12 Personen, Sitzregel „Max M.“ und „Tom B.“ nicht nebeneinander, Sitzplan mit einer bestehenden Belegung. Handlung: „Einrichten › Klassen“ › 8b › Sitzplan › „Aufbau“ › „Vorlage …“ › „U-Form“ mit Doppeltischen, 3 Tischen hinten und 3 je Seite › „Übernehmen“ (Rückfrage bestätigen); danach „Belegung“ › „Erzeugen“. Ergebnis: Das Blatt zeigte vorher die Zahl der Plätze und die Vorschau; nach der Rückfrage ist die Belegung leer; der Raum zeigt ein U aus zusammenhängenden Tischflächen mit senkrechten Seiten, die Öffnung zur Tafel; Max und Tom sitzen weder am selben Tisch noch übereinander oder nebeneinander an der Seite des U; ein anderer Sitzplan der Klasse mit altem Aufbau ist unverändert.
 - AK-122 (FR-22.11): Aufbau: wie AK-121 nach „Erzeugen“; ein Drucker oder „Als PDF sichern“ im Druckdialog. Handlung: im Editor „Drucken …“; dann in der Stunde der 8b „Sitzplan“ › „Sicht der Klasse“ › „Drucken …“. Ergebnis: Der Druckdialog des Systems erscheint, die Vorschau ist nicht leer; eine Seite A4 quer, Schwarz auf Weiß, mit Klasse, Plan, Raum, Datum, Tafel, Tischflächen und Anzeigenamen; keine Sitzregeln, kein Geschlecht; aus dem Editor in Lehrersicht, aus dem Blatt in der gezeigten Sicht.
+- AK-123 (FR-22.6): Aufbau: wie AK-90, Zweitbildschirm verbunden. Handlung: im Blatt „Sitzplan“ „Am Smartboard zeigen“, im Dialog „Abbrechen“; noch einmal und „Zeigen“; dann in der Leiste (iPad) bzw. der Bedienung der Stundenbühne (Mac) „Klasse“ und wieder „Sitzplan“; danach den Bildschirm abstecken, während der Dialog offen ist. Ergebnis: Vor jedem Zeigen erscheint der Dialog mit Klasse und Sitzplan und dem Hinweis, dass die Klasse die Namen sieht; nach „Abbrechen“ zeigt der Zweitbildschirm unverändert den Klassenbildschirm; erst „Zeigen“ bringt den Sitzplan; das erneute Wählen fragt wieder; nach dem Abstecken erscheint nichts. Ohne verbundenen Bildschirm gibt es keinen Dialog und keinen Sitzplan.
 
 ## Changes
 
@@ -1712,6 +1720,10 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-15: FR-22.11 new — Sitzplan drucken (A4 quer, Schwarz auf Weiß, Systemdruckdialog, Editor und Blatt in der Stunde); Wunsch „ausdrucken“ von Andreas, Auslegung delegiert; Verworfen: nur „Teilen als PDF“, Druck mehrerer Pläne; Glossar Drucken new
 - 2026-12-15: AK-121, AK-122 new — Vorlage U-Form mit Doppeltischen und Regel „nicht nebeneinander“; Drucken; Lieferstufen (101) angepasst. Nummern vor FR-22.9 und AK-120 (PR #78) bewusst übersprungen
 - 2026-12-15: Verworfen (FR-22.10): freie Platzierung mit Koordinaten (eigenes Raummodell, Zieh-Editor für zwei Plattformen, Drehen nicht gebraucht); nur Vorlagen ohne Tischmodell (an den Seiten des U gäbe es weiter keine Nachbarn, Sitzregeln dort wirkungslos); Einzeltische immer mit Abstand (kostet die Hälfte der Breite) und ein Schalter in der Vorlage (Bedienung ohne genannten Bedarf); größere Raster als 10 × 14 (ältere App-Versionen lehnten sie ab und verlören den Plan, ADR-0020)
+- 2026-12-16: FR-22.6 changed — Sitzplan erst nach Bestätigung im Dialog, bei jedem Zeigen, nur mit verbundenem Zweitbildschirm (ADR-0024, Vorgabe von Andreas); Verworfen: Dialog je Aufrufstelle, gespeicherte Zustimmung
+- 2026-12-16: AK-123 new — Dialog vor jedem Zeigen des Sitzplans, Abbrechen, erneutes Wählen, Abstecken
+- 2026-12-16: Q-72 new — Blatt „Sitzplan“ bei Bildschirmspiegelung
+- 2026-12-16: RISK-18 changed — Verweis auf ADR-0024 und Q-72
 
 ## Anhang A — Abdeckung
 
@@ -1830,7 +1842,7 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-22.3 | AK-88, AK-89, AK-121 |
 | FR-22.4 | AK-88, AK-93 |
 | FR-22.5 | AK-90 |
-| FR-22.6 | AK-90 |
+| FR-22.6 | AK-90, AK-123 |
 | FR-22.7 | AK-90, AK-91 |
 | FR-22.8 | kein AK ([Later]) |
 | FR-22.9 | AK-120 |

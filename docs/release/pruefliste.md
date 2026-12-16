@@ -202,7 +202,7 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [beide] Zwei Personen tauschen › verletzte Regel wird angezeigt; **Festhalten** › neuer Plan behält den Platz
 - [ ] [beide] **Als aktuellen Sitzplan nutzen** › in der Stunde der 8b **Sitzplan** › Namen an Plätzen, keine
       Regeln, kein Geschlecht
-- [ ] [beide] **Sicht der Klasse** › um 180° gedreht; **Am Smartboard zeigen** › Zweitbildschirm zeigt nur Namen
+- [ ] [beide] **Sicht der Klasse** › um 180° gedreht; **Am Smartboard zeigen** › Dialog nennt Klasse und Plan; **Abbrechen** › nichts ändert sich; erneut, **Zeigen** › Zweitbildschirm zeigt nur Namen; über Leiste bzw. Stundenbühne erneut wählen › fragt wieder (AK-123)
 - [ ] [beide] Sitzplan offen › Rückmeldung bietet kein Fensterfoto an
 - [ ] [beide] Sitzplan › Aufbau › **Vorlage …** › U-Form › **Übernehmen** › U mit Doppeltischen, Seiten senkrecht
       (AK-121)
