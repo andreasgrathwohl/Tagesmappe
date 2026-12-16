@@ -35,6 +35,21 @@ import Testing
     #expect(s.lessonKey == b)
   }
 
+  @Test("Stundenwechsel meldet sich genau einmal je Wechsel (FR-22.6: schließt den Sitzplan)")
+  func lessonChangeCallsHook() {
+    let s = LessonSessionState(signal: nil)
+    // Swift-Hinweis: Ein `@MainActor`-Zähler als Klasse statt einer `var`: Der Rückruf ist als `@MainActor`-Funktion
+    // `Sendable`, und eine eingefangene veränderliche `var` wäre dort unter Swift 6 nicht erlaubt.
+    let calls = CallCounter()
+    s.onLessonChange = { calls.value += 1 }
+    s.lessonDidChange(to: a)
+    s.lessonDidChange(to: a)
+    #expect(calls.value == 1)
+    s.lessonDidChange(to: b)
+    s.lessonDidChange(to: nil)
+    #expect(calls.value == 3)
+  }
+
   @Test("Zuletzt verwendete Timerdauer ist geteilt, Vorgabe 5 Minuten (FR-11.2)")
   func timerMinutesDefault() {
     let s = LessonSessionState(signal: nil)
@@ -69,4 +84,9 @@ import Testing
     let buffer = try #require(TimerSignalPlayer.makeSignalBuffer())
     #expect(buffer.frameLength == AVAudioFrameCount(3 * 13_230 + 2 * 8_820))
   }
+}
+
+/// Zählt Aufrufe eines Rückrufs; nur auf dem Haupt-Thread.
+@MainActor private final class CallCounter {
+  var value = 0
 }

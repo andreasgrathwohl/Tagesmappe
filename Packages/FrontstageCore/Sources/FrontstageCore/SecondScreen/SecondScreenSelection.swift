@@ -72,14 +72,17 @@ public struct SecondScreenSelection: Sendable, Hashable {
     seatingPlanRequested = true
   }
 
-  /// Der Dialog wurde bestätigt: Der Sitzplan erscheint, außer der Bildschirm ist dunkel – dann zeigt der Rückweg aus
-  /// „Dunkel“ den Sitzplan (wie `materialOpened()`). Ohne offene Anfrage wirkungslos; `false` dann.
+  /// Der Dialog wurde bestätigt: Der Sitzplan erscheint – auch wenn der Bildschirm dunkel ist. „Zeigen“ ist eine
+  /// ausdrückliche Wahl wie jeder andere helle Knopf der Leiste (`select(_:)`), keine Folge eines Öffnens; sonst
+  /// bliebe der Bildschirm nach „Zeigen“ schwarz, und ein erneuter Tipp fragte nur wieder (Review 2026-12-16).
+  /// Ohne offene Anfrage wirkungslos; `false` dann.
   @discardableResult
   public mutating func confirmSeatingPlan() -> Bool {
     guard seatingPlanRequested else { return false }
     seatingPlanRequested = false
     seatingPlanAvailable = true
-    if mode == .dark { modeBeforeDark = .seatingPlan } else { mode = .seatingPlan }
+    mode = .seatingPlan
+    modeBeforeDark = .seatingPlan
     return true
   }
 
@@ -94,6 +97,19 @@ public struct SecondScreenSelection: Sendable, Hashable {
     seatingPlanRequested = false
     seatingPlanAvailable = false
     fallBack(from: .seatingPlan)
+  }
+
+  /// Die laufende Unterrichtsstunde hat gewechselt (FR-22.6, RISK-18): Ein gezeigter, abgedunkelter oder angefragter
+  /// Sitzplan gehört zur alten Stunde und schließt wie bei `seatingPlanClosed()` – sonst stünden die Namen der einen
+  /// Klasse vor der nächsten, oder der Rückweg aus „Dunkel“ zeigte sie. Ein erneutes Zeigen fragt wie immer neu
+  /// (ADR-0024). `true`, wenn ein Sitzplan oder eine Anfrage geschlossen wurde; sonst ändert sich nichts.
+  @discardableResult
+  public mutating func runningLessonChanged() -> Bool {
+    let holdsSeatingPlan =
+      seatingPlanAvailable || seatingPlanRequested || mode == .seatingPlan || modeBeforeDark == .seatingPlan
+    guard holdsSeatingPlan else { return false }
+    seatingPlanClosed()
+    return true
   }
 
   /// Die Tafel ist verfügbar oder nicht mehr; fällt sie weg, zeigt der Bildschirm den Klassenbildschirm.

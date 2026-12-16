@@ -201,6 +201,50 @@ import Testing
     #expect(m.state.mode == .seatingPlan)
     #expect(m.seatingDisplay == Self.mia)
   }
+
+  // MARK: Stundenwechsel (FR-22.6)
+
+  @Test("FR-22.6: Stundenwechsel schließt den Sitzplan; erneutes Zeigen fragt wieder")
+  func lessonChangeClosesSeatingPlan() {
+    let m = SecondScreenState()
+    let host = UUID()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.showConfirmed(Self.mia, title: "8b – Ab Herbst")
+    m.runningLessonChanged()
+    #expect(m.state.mode == .classScreen)
+    #expect(m.seatingDisplay == nil)
+    #expect(m.seatingTitle == nil)
+    #expect(!m.state.availableModes.contains(.seatingPlan))
+    // Ohne gespeicherten Sitzplan gibt es nichts erneut zu zeigen: die Wahl ist weg.
+    m.select(.seatingPlan, confirmationHost: host)
+    #expect(m.pendingSeatingPlanRequest == nil)
+  }
+
+  @Test("FR-22.6: Stundenwechsel bei „Dunkel“ – der Rückweg zeigt nicht den alten Sitzplan")
+  func lessonChangeWhileDark() {
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.showConfirmed(Self.mia)
+    m.toggleDark()
+    m.runningLessonChanged()
+    #expect(m.state.mode == .dark)
+    m.toggleDark()
+    #expect(m.state.mode == .classScreen)
+    #expect(m.seatingDisplay == nil)
+  }
+
+  @Test("FR-22.6: Stundenwechsel lässt eine offene Anfrage verfallen, Material bleibt")
+  func lessonChangeDropsRequestKeepsMaterial() {
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.openMaterial(presentation)
+    m.requestSeatingPlan(Self.mia, title: "8b", host: UUID())
+    m.runningLessonChanged()
+    #expect(m.pendingSeatingPlanRequest == nil)
+    m.confirmSeatingPlan()
+    #expect(m.state.mode == .material)
+    #expect(m.seatingDisplay == nil)
+  }
 }
 
 private extension SecondScreenState {

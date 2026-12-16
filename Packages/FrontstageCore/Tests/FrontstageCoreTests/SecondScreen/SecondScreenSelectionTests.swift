@@ -100,12 +100,11 @@ struct SecondScreenSelectionTests {
     s.showSeatingPlanConfirmed()
     s.toggleDark(); #expect(s.mode == .dark)
     s.toggleDark(); #expect(s.mode == .seatingPlan)
-    // Dunkel, dann neu gezeigt: der Rückweg ist der Sitzplan, der Bildschirm bleibt dunkel.
+    // Dunkel, dann neu gezeigt und bestätigt: „Zeigen“ hebt „Dunkel“ auf (Review 2026-12-16, Befund 9).
     s.select(.classScreen)
     s.toggleDark()
     s.showSeatingPlanConfirmed()
-    #expect(s.mode == .dark)
-    s.toggleDark(); #expect(s.mode == .seatingPlan)
+    #expect(s.mode == .seatingPlan)
     // Geschlossen, während dunkel: der Rückweg führt zum Klassenbildschirm.
     s.toggleDark(); s.seatingPlanClosed()
     #expect(s.mode == .dark)
@@ -189,15 +188,71 @@ struct SecondScreenSelectionTests {
     #expect(s.mode == .classScreen)
   }
 
-  @Test("ADR-0024: Bestätigt, während der Bildschirm dunkel ist – der Rückweg ist der Sitzplan")
+  @Test("ADR-0024: Bestätigt, während der Bildschirm dunkel ist – „Zeigen“ hebt „Dunkel“ auf wie jede helle Wahl")
   func confirmWhileDark() {
     var s = SecondScreenSelection()
     s.toggleDark()
     s.requestSeatingPlan()
     s.confirmSeatingPlan()
-    #expect(s.mode == .dark)
+    #expect(s.mode == .seatingPlan)
+    // „Dunkel“ und zurück führt wieder zum Sitzplan, ohne neue Frage.
+    s.toggleDark()
     s.toggleDark()
     #expect(s.mode == .seatingPlan)
+    #expect(!s.isSeatingPlanRequestPending)
+  }
+
+  @Test("FR-22.6: Stundenwechsel schließt einen gezeigten Sitzplan, zurück zum Klassenbildschirm")
+  func lessonChangeClosesShownSeatingPlan() {
+    var s = SecondScreenSelection()
+    s.showSeatingPlanConfirmed()
+    let closed = s.runningLessonChanged()
+    #expect(closed)
+    #expect(s.mode == .classScreen)
+    #expect(!s.isSeatingPlanShown)
+    #expect(!s.availableModes.contains(.seatingPlan))
+  }
+
+  @Test("FR-22.6: Stundenwechsel bei „Dunkel“ – der Rückweg zeigt nicht mehr den Sitzplan der alten Klasse")
+  func lessonChangeWhileDarkDropsSeatingPlanReturn() {
+    var s = SecondScreenSelection()
+    s.showSeatingPlanConfirmed()
+    s.toggleDark()
+    s.runningLessonChanged()
+    #expect(s.mode == .dark)
+    s.toggleDark()
+    #expect(s.mode == .classScreen)
+  }
+
+  @Test("FR-22.6: Stundenwechsel lässt eine offene Anfrage verfallen")
+  func lessonChangeDropsPendingRequest() {
+    var s = SecondScreenSelection()
+    s.requestSeatingPlan()
+    let closed = s.runningLessonChanged()
+    #expect(closed)
+    #expect(!s.isSeatingPlanRequestPending)
+    let lateConfirm = s.confirmSeatingPlan()
+    #expect(!lateConfirm)
+  }
+
+  @Test("FR-22.6: Ohne Sitzplan ändert der Stundenwechsel nichts")
+  func lessonChangeWithoutSeatingPlanKeepsContent() {
+    var s = SecondScreenSelection()
+    s.materialOpened()
+    let closed = s.runningLessonChanged()
+    #expect(!closed)
+    #expect(s.mode == .material)
+    #expect(s.isMaterialOpen)
+  }
+
+  @Test("ADR-0024: Nach dem Stundenwechsel fragt ein erneutes Zeigen wieder")
+  func lessonChangeThenShowAsksAgain() {
+    var s = SecondScreenSelection()
+    s.showSeatingPlanConfirmed()
+    s.runningLessonChanged()
+    s.requestSeatingPlan()
+    #expect(s.isSeatingPlanRequestPending)
+    #expect(s.mode == .classScreen)
   }
 }
 
