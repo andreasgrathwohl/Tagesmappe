@@ -140,8 +140,8 @@ enum AssignError: Error, Equatable {
     try await penNotes.moveNotes(from: old, to: new)
   }
 
-  /// Entfernt eine Zuordnung (die Datei selbst bleibt unberührt).
-  /// Entfernt eine Zuordnung; `false`, wenn das Speichern scheiterte (die Ansicht meldet es dann).
+  /// Entfernt eine Zuordnung (die Datei selbst bleibt unberührt); `false`, wenn das Speichern scheiterte (die
+  /// Ansicht meldet es dann).
   @discardableResult func remove(linkID: UUID) -> Bool {
     do {
       try store.removeLink(id: linkID)

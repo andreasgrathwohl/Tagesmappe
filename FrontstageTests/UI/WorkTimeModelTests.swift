@@ -241,7 +241,9 @@ import Testing
 
   @Test("Tageswechsel: die laufende Woche springt mit, eine zurückgeblätterte bleibt")
   func reloadFollowsNewDay() {
-    final class Clock { var now: Date = .distantPast }
+    // Swift-Hinweis: `@MainActor` macht die Uhr `Sendable`; nur so darf sie der `@MainActor`-Rückruf `now` unter
+    // Swift 6 einfangen (wie `Clock` in `DayViewSelectionTests`).
+    @MainActor final class Clock { var now: Date = .distantPast }
     let clock = Clock()
     clock.now = monday(12)
     let model = WorkTimeModel(store: FakeWorkTimeStore(), now: { clock.now }, calendar: calendar)
