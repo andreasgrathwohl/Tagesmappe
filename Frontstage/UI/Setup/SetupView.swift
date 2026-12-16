@@ -74,7 +74,7 @@ struct SetupView: View {
           }
           switch restoreOutcome {
           case .restored:
-            Label("purchase.restore.succeeded", systemImage: "checkmark.circle")
+            Label("purchase.restore.unlocked", systemImage: "checkmark.circle")
           case .nothingFound:
             Label("purchase.restore.nothingFound", systemImage: "info.circle")
           case .failed:

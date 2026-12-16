@@ -36,7 +36,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wechsle den Tag oder öffne die App neu. Bleibt es dabei, hilft die Rückmeldung."
+            "value" : "Frag den Tag erneut ab. Hilft das nicht, öffne die App neu; bleibt es dabei, hilft die Rückmeldung."
           }
         }
       }
@@ -576,7 +576,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Timer und Arbeitsform freischalten"
+            "value" : "Klassenbildschirm und Tafel freischalten"
           }
         }
       }
@@ -846,7 +846,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu kurz nach der letzten Abfrage. Bitte später erneut versuchen."
+            "value" : "Zu kurz nach der letzten Abfrage. Versuche es später noch einmal."
           }
         }
       }
@@ -856,7 +856,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es läuft gerade eine Abfrage. Bitte danach erneut versuchen."
+            "value" : "Es läuft gerade eine Abfrage. Versuche es danach noch einmal."
           }
         }
       }
@@ -996,7 +996,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Kamera verfügbar. Den Code am anderen Gerät scannen oder den Datenort von Hand wählen."
+            "value" : "Keine Kamera verfügbar. Scanne den Code am anderen Gerät oder wähle den Datenort von Hand."
           }
         }
       }
@@ -1026,7 +1026,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Am anderen Gerät ist der Abgleich noch nicht fertig. Bitte gleich noch einmal."
+            "value" : "Am anderen Gerät ist der Abgleich noch nicht fertig. Versuche es gleich noch einmal."
           }
         }
       }
@@ -1156,7 +1156,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Datenordner stammt aus einer neueren App-Version. Bitte die App aktualisieren."
+            "value" : "Der Datenordner stammt aus einer neueren App-Version. Aktualisiere die App."
           }
         }
       }
@@ -2298,7 +2298,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Unterricht"
+            "value" : "Keine Stunden an diesem Tag"
           }
         }
       }
@@ -2988,7 +2988,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippen auf ein Feld legt eine Stunde an oder ändert sie."
+            "value" : "Wähle ein Feld, um eine Stunde anzulegen oder zu ändern."
           }
         }
       }
@@ -3178,7 +3178,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe ein Feld an, um eine Stunde einzutragen oder zu ändern."
+            "value" : "Wähle ein Feld, um eine Stunde einzutragen oder zu ändern."
           }
         }
       }
@@ -3368,7 +3368,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bitte eine Klasse eintragen."
+            "value" : "Trag eine Klasse ein."
           }
         }
       }
@@ -3378,7 +3378,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bitte ein Fach eintragen."
+            "value" : "Trag ein Fach ein."
           }
         }
       }
@@ -4688,7 +4688,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiederherstellen ist fehlgeschlagen."
+            "value" : "Wiederherstellen ist fehlgeschlagen. Prüfe die Internetverbindung und versuche es noch einmal."
           }
         }
       }
@@ -6578,7 +6578,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Heute** siehst du deine Stunden des Tages als Liste, rechts daneben die Einzelheiten der gewählten Stunde.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Tippe auf ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
+            "value" : "In **Heute** siehst du deine Stunden des Tages als Liste, rechts daneben die Einzelheiten der gewählten Stunde.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Wähle ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
           }
         }
       }
@@ -6622,7 +6622,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe in **Heute** auf ein Material. Frontstage öffnet es in der App, die für diesen Dateityp zuständig ist, zum Beispiel Word für ein Dokument.\n\n## Präsentationen\nPräsentationen aus OneDrive zeigt Frontstage selbst, so wie PowerPoint sie darstellt. Dafür brauchst du ein Microsoft-Konto; die Folien lädt Frontstage beim Bereithalten vorab. Möchtest du die Präsentation bearbeiten, halte die Kachel gedrückt und wähle **In PowerPoint öffnen**. Ohne Netz und ohne geladene Folien öffnet sie wie gewohnt in PowerPoint.\n\n## AutoSpeichern bei OneDrive\nLiegt die Datei in OneDrive und du hast Microsoft 365, speichert PowerPoint deine Änderungen automatisch. Das nennt sich AutoSpeichern. Möchtest du das nicht, wähle **Ohne AutoSpeichern öffnen**.\n\n## Wenn Material nicht verfügbar ist\n- Die Datei kann in der Cloud liegen und noch nicht auf dem Gerät sein. Stelle sie in der Dateien-App bereit, am besten schon vor dem Unterricht.\n- Wurde die Datei verschoben oder umbenannt, wähle **Neu verknüpfen** und suche sie neu aus.\n- Liegt sie in keinem freigegebenen Ordner, hilft **Ordner freigeben**.\n\n> Notizen zu einer Stunde gehen beim Neu verknüpfen nicht verloren. Frontstage fragt, ob sie mitkommen sollen."
+            "value" : "Wähle in **Heute** ein Material. Frontstage öffnet es in der App, die für diesen Dateityp zuständig ist, zum Beispiel Word für ein Dokument.\n\n## Präsentationen\nPräsentationen aus OneDrive zeigt Frontstage selbst, so wie PowerPoint sie darstellt. Dafür brauchst du ein Microsoft-Konto; die Folien lädt Frontstage beim Bereithalten vorab. Möchtest du die Präsentation bearbeiten, halte die Kachel gedrückt und wähle **In PowerPoint öffnen**. Ohne Netz und ohne geladene Folien öffnet sie wie gewohnt in PowerPoint.\n\n## AutoSpeichern bei OneDrive\nLiegt die Datei in OneDrive und du hast Microsoft 365, speichert PowerPoint deine Änderungen automatisch. Das nennt sich AutoSpeichern. Möchtest du das nicht, wähle **Ohne AutoSpeichern öffnen**.\n\n## Wenn Material nicht verfügbar ist\n- Die Datei kann in der Cloud liegen und noch nicht auf dem Gerät sein. Stelle sie in der Dateien-App bereit, am besten schon vor dem Unterricht.\n- Wurde die Datei verschoben oder umbenannt, wähle **Neu verknüpfen** und suche sie neu aus.\n- Liegt sie in keinem freigegebenen Ordner, hilft **Ordner freigeben**.\n\n> Notizen zu einer Stunde gehen beim Neu verknüpfen nicht verloren. Frontstage fragt, ob sie mitkommen sollen."
           }
         }
       }
@@ -6754,7 +6754,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Wähle die Dauer und tippe auf **Starten**. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zum Einmalkauf. Siehe den Artikel „Kauf“. Ohne Kauf bleibt die Kontrollleiste gesperrt."
+            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Wähle die Dauer und dann **Starten**. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zum Einmalkauf. Siehe den Artikel „Kauf“. Ohne Kauf bleibt die Kontrollleiste gesperrt."
           }
         }
       }
@@ -6842,7 +6842,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Vorbereiten** planst du die Woche. Wähle oben die Woche, links siehst du die Stunden.\n\n## Material zuordnen\nTippe bei einer Stunde auf **Material hinzufügen** und wähle die Datei. Am Mac ziehst du sie auch direkt auf die Stunde. Die Reihenfolge ändern kannst du durch Verschieben.\n\n## Schneller vorbereiten\n- **Für andere Klasse übernehmen** kopiert die Zuordnung, zum Beispiel von 8a für 8b.\n- **In die nächste Stunde** schiebt Material in die nächste Stunde derselben Klasse und desselben Fachs.\n- Für eine **Vertretungsstunde** wählst du Datum, Stunde, Klasse und Fach.\n- Steht im Jahresplan ein Thema, schlägt Frontstage es vor. **Als Thema übernehmen** trägt es ein.\n\n> Zuordnen kopiert nie eine Datei. Das Material bleibt in der Ablage."
+            "value" : "In **Vorbereiten** planst du die Woche. Wähle oben die Woche. Am iPad stehen die Stunden links als Liste, am Mac als Wochenraster mit dem Material-Regal daneben.\n\n## Material zuordnen\nWähle bei einer Stunde **Material hinzufügen** und dann die Datei. Am Mac ziehst du sie auch direkt aus dem Regal auf die Karte der Stunde. Die Reihenfolge ändern kannst du durch Verschieben.\n\n## Schneller vorbereiten\n- **Für andere Klasse übernehmen** kopiert die Zuordnung, zum Beispiel von 8a für 8b.\n- **In die nächste Stunde** schiebt Material in die nächste Stunde derselben Klasse und desselben Fachs.\n- Für eine **Vertretungsstunde** wählst du Datum, Stunde, Klasse und Fach.\n- Steht im Jahresplan ein Thema, schlägt Frontstage es vor. **Als Thema übernehmen** trägt es ein.\n\n> Zuordnen kopiert nie eine Datei. Das Material bleibt in der Ablage."
           }
         }
       }
@@ -6974,7 +6974,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Tippe auf eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Tippe im Hinweis auf **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- Am iPad erscheint die laufende Erfassung als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Wähle im Hinweis **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- Am iPad erscheint die laufende Erfassung als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -7018,7 +7018,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Stundenplan besteht aus Einträgen. Jeder Eintrag hat Tag, Stunde, Klasse und Fach.\n\n## Von Hand eintragen\nÖffne **Einrichten** und dort den **Stundenplan**. Tippe im Raster auf ein Feld. Rechts trägst du dann die Stunde ein oder änderst sie, zum Beispiel 9c, Deutsch, dienstags in der 3. Stunde. Ist das Fenster schmal, erscheint der Bereich als Blatt.\n\n## Schneller eintragen\nUnter **Klasse** und **Fach** stehen Klassen und Fächer, die du schon eingetragen hast. Tippe einen Vorschlag an, statt ihn zu schreiben. Mit **Sichern und nächste** springst du gleich zum nächsten freien Feld. Klasse und Fach bleiben stehen, so ist eine Doppelstunde nur ein Tipp.\n\nSteht eine Stunde an mehreren Tagen gleich im Plan, öffne sie und wähle unter **Auf andere Tage übernehmen** die Tage. Belegte Felder bleiben, wie sie sind.\n\n## A- und B-Woche\nUnter **Wochenrhythmus** wählst du **Jede Woche gleich** oder **A-/B-Woche im Wechsel**. Mit der Ansicht schaltest du zwischen **A-Woche**, **B-Woche** und **Beide Wochen** um. Lege fest, an welchem Tag eine A-Woche liegt.\n\n> Änderungen gelten ab sofort. Material, das schon zugeordnet ist, bleibt bei der Stunde."
+            "value" : "Der Stundenplan besteht aus Einträgen. Jeder Eintrag hat Tag, Stunde, Klasse und Fach.\n\n## Von Hand eintragen\nÖffne **Einrichten** und dort den **Stundenplan**. Wähle im Raster ein Feld. Rechts trägst du dann die Stunde ein oder änderst sie, zum Beispiel 9c, Deutsch, dienstags in der 3. Stunde. Ist das Fenster schmal, erscheint der Bereich als Blatt.\n\n## Schneller eintragen\nUnter **Klasse** und **Fach** stehen Klassen und Fächer, die du schon eingetragen hast. Wähle einen Vorschlag, statt ihn zu schreiben. Mit **Sichern und nächste** springst du gleich zum nächsten freien Feld. Klasse und Fach bleiben stehen, so ist eine Doppelstunde nur ein Tipp.\n\nSteht eine Stunde an mehreren Tagen gleich im Plan, öffne sie und wähle unter **Auf andere Tage übernehmen** die Tage. Belegte Felder bleiben, wie sie sind.\n\n## A- und B-Woche\nUnter **Wochenrhythmus** wählst du **Jede Woche gleich** oder **A-/B-Woche im Wechsel**. Mit der Ansicht schaltest du zwischen **A-Woche**, **B-Woche** und **Beide Wochen** um. Lege fest, an welchem Tag eine A-Woche liegt.\n\n> Änderungen gelten ab sofort. Material, das schon zugeordnet ist, bleibt bei der Stunde."
           }
         }
       }
@@ -7106,7 +7106,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unter **Einrichten** findest du **Unterrichtsfrei**. Dort stehen alle Zeiträume ohne Unterricht.\n\n## Ferien übernehmen\nTippe auf **Ferien übernehmen**. Wähle dein **Bundesland** und das **Schuljahr**. Frontstage holt die Ferien aus dem Ferienkalender und rechnet die gesetzlichen Feiertage dazu. Du siehst vorher, was dazukommt und was ersetzt wird.\n\nÜbernommene Zeiträume tragen den Hinweis **Übernommen**. Übernimmst du erneut, ersetzt Frontstage nur diese. Was du von Hand eingetragen hast, bleibt immer. Entfernst du einen übernommenen Zeitraum, kommt er beim nächsten Übernehmen wieder.\n\n## Zeitraum von Hand\nTippe auf **Zeitraum hinzufügen**, gib **Von**, **Bis** und eine Bezeichnung ein, etwa Studientag.\n\n## Was mit dem Material geschieht\nMaterial in einem freien Zeitraum geht nicht verloren. Es erscheint als **Material ohne Stunde**, mit **Zuordnen** schiebst du es in eine andere Stunde.\n\n> Ferientermine: OpenHolidays API (openholidaysapi.org), Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr."
+            "value" : "Unter **Einrichten** findest du **Unterrichtsfrei**. Dort stehen alle Zeiträume ohne Unterricht.\n\n## Ferien übernehmen\nWähle **Ferien übernehmen**. Wähle dein **Bundesland** und das **Schuljahr**. Frontstage holt die Ferien aus dem Ferienkalender und rechnet die gesetzlichen Feiertage dazu. Du siehst vorher, was dazukommt und was ersetzt wird.\n\nÜbernommene Zeiträume tragen den Hinweis **Übernommen**. Übernimmst du erneut, ersetzt Frontstage nur diese. Was du von Hand eingetragen hast, bleibt immer. Entfernst du einen übernommenen Zeitraum, kommt er beim nächsten Übernehmen wieder.\n\n## Zeitraum von Hand\nWähle **Zeitraum hinzufügen**, gib **Von**, **Bis** und eine Bezeichnung ein, etwa Studientag.\n\n## Was mit dem Material geschieht\nMaterial in einem freien Zeitraum geht nicht verloren. Es erscheint als **Material ohne Stunde**, mit **Zuordnen** schiebst du es in eine andere Stunde.\n\n> Ferientermine: OpenHolidays API (openholidaysapi.org), Datenbanklizenz ODbL. Abgefragt werden nur Bundesland und Schuljahr."
           }
         }
       }
@@ -7238,7 +7238,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und tippe auf **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Direkt aus OneDrive\nBist du unter **Einrichten** bei **Microsoft** angemeldet, wählst du Material über **Material hinzufügen** › **Aus OneDrive** direkt aus deinem OneDrive, ohne Ordnerfreigabe und auf jedem Gerät. Die Anmeldung gilt auch für AutoSpeichern.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
+            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und wähle **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Direkt aus OneDrive\nBist du unter **Einrichten** bei **Microsoft** angemeldet, wählst du Material über **Material hinzufügen** › **Aus OneDrive** direkt aus deinem OneDrive, ohne Ordnerfreigabe und auf jedem Gerät. Die Anmeldung gilt auch für AutoSpeichern.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
           }
         }
       }
@@ -7458,7 +7458,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen, Jahrespläne und Namen im **Sitzplan** liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** tippst und keine Namen zu sehen sind. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Klassenlisten brauchst du nur für den Sitzplan."
+            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen, Jahrespläne und Namen im **Sitzplan** liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** wählst und keine Namen zu sehen sind. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Klassenlisten brauchst du nur für den Sitzplan."
           }
         }
       }
@@ -8312,7 +8312,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tipp eine andere Stunde an, um sie anzusehen. „Heute“ bringt dich zurück."
+            "value" : "Wähle eine andere Stunde, um sie anzusehen. „Heute“ bringt dich zurück."
           }
         }
       }
@@ -10202,7 +10202,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Ordner wurde in OneDrive verschoben oder gelöscht. Tippe auf „Zurück“, um einen anderen zu wählen."
+            "value" : "Der Ordner wurde in OneDrive verschoben oder gelöscht. Geh mit „Zurück“ zu einem anderen Ordner."
           }
         }
       }
@@ -11082,7 +11082,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch keine Namen. Tippe auf „Namen hinzufügen“."
+            "value" : "Noch keine Namen. Wähle „Namen hinzufügen“."
           }
         }
       }
@@ -11524,7 +11524,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe einen zweiten Platz an, um zu tauschen. Ein zweiter Tipp auf denselben Platz hebt die Auswahl auf."
+            "value" : "Wähle einen zweiten Platz, um zu tauschen. Wählst du denselben Platz noch einmal, hebt das die Auswahl auf."
           }
         }
       }
@@ -11724,7 +11724,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe einen Namen und dann einen Platz an."
+            "value" : "Wähle einen Namen und dann einen Platz."
           }
         }
       }
@@ -12099,7 +12099,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ auf dem Klassenbildschirm zeigen?"
+            "value" : "„%@“ am Smartboard zeigen?"
           }
         }
       }
@@ -12109,7 +12109,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitzplan auf dem Klassenbildschirm zeigen?"
+            "value" : "Sitzplan am Smartboard zeigen?"
           }
         }
       }
@@ -12181,7 +12181,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn unter **Einrichten › Klassen** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** tippst du zwei Plätze an, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn unter **Einrichten › Klassen** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
           }
         }
       }
@@ -12212,7 +12212,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lege ihn unter Einrichten › Klassen an und tippe dort auf „Als aktuellen Sitzplan nutzen“."
+            "value" : "Lege ihn unter Einrichten › Klassen an und wähle dort „Als aktuellen Sitzplan nutzen“."
           }
         }
       }
@@ -12503,16 +12503,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hausaufgabe"
-          }
-        }
-      }
-    },
-    "stage.hint" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hinweis"
           }
         }
       }
@@ -13373,6 +13363,266 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wird vorbereitet …"
+          }
+        }
+      }
+    },
+    "secondScreen.short.close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        }
+      }
+    },
+    "secondScreen.closeSeatingPlan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan schließen"
+          }
+        }
+      }
+    },
+    "board.camera.noFrame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Kamerabild. Warte einen Moment und tippe dann erneut auf „Standbild“."
+          }
+        }
+      }
+    },
+    "setup.dataLocation.switchLeftPending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht alle Änderungen haben OneDrive erreicht. In iCloud sind alle Daten vorhanden; wechselst du später zurück zu OneDrive, gilt dort der ältere Stand im Ordner."
+          }
+        }
+      }
+    },
+    "feedback.attachments.incomplete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bild lässt sich nicht vorbereiten. Entferne es, dann kannst du senden."
+          }
+        }
+      }
+    },
+    "workTime.intent.error.teachingCounted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Unterricht zählt schon aus dem Stundenplan mit. Wähle eine andere Tätigkeit oder schalte die Zählung in den Einstellungen der Arbeitszeit ab."
+          }
+        }
+      }
+    },
+    "workTime.intent.start.alreadyRunning %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ läuft schon."
+          }
+        }
+      }
+    },
+    "seating.error.alreadyListed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen, die schon in der Klassenliste stehen, wurden nicht noch einmal übernommen."
+          }
+        }
+      }
+    },
+    "seating.students.removeConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person löschen?"
+          }
+        }
+      }
+    },
+    "seating.students.removeMessage %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wird auf allen Geräten gelöscht, samt ihren Sitzregeln. Ihr Platz in den Sitzplänen bleibt leer."
+          }
+        }
+      }
+    },
+    "setup.schoolYears.error.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Schuljahr konnte nicht entfernt werden. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "setup.schoolYears.removeConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahr entfernen?"
+          }
+        }
+      }
+    },
+    "setup.schoolYears.removeMessage %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Schuljahr %@ und seine Jahrgänge von Hand werden entfernt. Die Jahrespläne bleiben, ihre Wochen sind dann aber keinem Schuljahr mehr zugeordnet."
+          }
+        }
+      }
+    },
+    "purchase.restore.nothingFound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter dieser Apple-ID wurde kein Kauf gefunden. Melde dich mit der Apple-ID an, mit der du gekauft hast, und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "pairing.working" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gekoppelt …"
+          }
+        }
+      }
+    },
+    "coursePlan.assessment.removeConfirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leistungsnachweis entfernen?"
+          }
+        }
+      }
+    },
+    "coursePlan.assessment.removeMessage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er wird auf allen Geräten entfernt."
+          }
+        }
+      }
+    },
+    "coursePlan.assessment.removeMessageWithKey" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er wird samt Notenschlüssel auf allen Geräten entfernt."
+          }
+        }
+      }
+    },
+    "coursePlan.new.needsTimetable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fächer und Jahrgänge kommen aus dem Stundenplan. Trag dort zuerst deine Stunden ein."
+          }
+        }
+      }
+    },
+    "coursePlan.new.needsSchoolYear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schuljahre kommen aus „Einrichten › Schuljahre“. Leg dort zuerst ein Schuljahr an."
+          }
+        }
+      }
+    },
+    "common.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "dayView.openWithoutAutoSave.keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit AutoSpeichern weiter"
+          }
+        }
+      }
+    },
+    "lesson.remove.confirm %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ aus dieser Stunde entfernen?"
+          }
+        }
+      }
+    },
+    "lesson.remove.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei bleibt in der Ablage. Die Zuordnung zur Stunde lässt sich nicht wiederherstellen."
+          }
+        }
+      }
+    },
+    "lesson.remove.messageWithSolution" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei bleibt in der Ablage. Zuordnung und eingetragene Lösung lassen sich nicht wiederherstellen."
+          }
+        }
+      }
+    },
+    "purchase.restore.unlocked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenbildschirm und Tafel sind freigeschaltet."
           }
         }
       }
