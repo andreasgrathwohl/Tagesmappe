@@ -63,3 +63,37 @@
 - **A9 Fehlerfall `.moveFailed` wiederverwendet** (delegiert): Ein neuer Fall hätte den vollständigen `switch` in
   `DataLocationSettingsViewModel.errorKey(for:)` gebrochen. Prüfung über eine einspritzbare Funktion `canUseICloud`
   (Vorgabe `ModelContainerFactory.isICloudStoreAvailable`); Tests und Beispieldaten gelten als verfügbar.
+
+## Vorlage (nicht geändert, Entscheidung offen)
+
+- **A7, Folge 1 – Zurückwechseln auf OneDrive setzt auf den Ordnerstand zurück und belebt dort Gelöschtes.** Beim
+  Beitreten gewinnt der Ordner (`DataFolderJoin`, lokale Stände mit `.distantPast`); in iCloud Geändertes oder
+  Gelöschtes geht so verloren bzw. kehrt zurück. Empfehlung: beim Beitreten eines Ordners, dem dieses Gerät schon
+  angehörte, lokale Stände mit ihrem echten `updatedAt` gegen die Dateien entscheiden lassen (wie im laufenden
+  Abgleich), und für lokal fehlende Kennungen, die im Ordner leben, vorher fragen statt still zu beleben. Aufwand
+  mittel (Kern `DataFolderJoin` + Controller + Tests), Risiko mittel (Nutzerdaten; one-way-nah, braucht ADR-Nachtrag
+  zu ADR-0012).
+- **A7, Folge 2 – Wechsel auf iCloud belebt in iCloud zwischenzeitlich Gelöschtes.** `apply` fügt nach Kennung ein und
+  löscht nichts; was ein anderes Gerät in iCloud gelöscht hat, während dieses auf OneDrive war, kommt zurück.
+  Empfehlung: kurzfristig dokumentieren (Hilfetext beim Wechsel); mittelfristig Löschmarken (wie im Datenordner) auch
+  für iCloud – das ist eine Modelländerung (one-way, ADR-0020), deshalb hier nicht angefasst. Aufwand hoch, Risiko
+  mittel.
+- **A10 (a) – Vollscan nach jeder Fernänderung liest alle Zeichnungen und Bilder auf dem Hauptthread.** Empfehlung:
+  `forceFullScan` nach `applyIncoming` auf die angewandten/gelöschten Kennungen begrenzen (`changedIDs` um
+  `resolution.apply`-IDs und die Löschungen des Zusammenführens erweitern; `mergeDuplicates` müsste dazu die
+  gelöschten Kennungen aller Merger zurückgeben) und `RecordCodec.exportAll` für den Prüfsummenvergleich ohne
+  `attachmentData` laufen lassen (Anhänge erst beim Schreiben laden). Aufwand mittel, Risiko mittel (eine übersehene
+  Kennung würde nicht geschrieben – Tests für jeden Merger nötig).
+- **A10 (b) – Keine Regel gegen Duplikate für Klassenliste, Sitzregel, Sitzplan von zwei Geräten.** Empfehlung: je
+  Modell einen natürlichen Schlüssel festlegen (Klassenliste: Klasse; Sitzplan/Sitzregel: Klasse + Raum bzw. Klasse)
+  und im Kern einen Merger nach dem Muster `ThemeMerger` (ältester bleibt, Inhalt des zuletzt geänderten) ergänzen,
+  in `mergeDuplicates()` einhängen. Für Schüler einer zusammengeführten Klassenliste zusätzlich die Zuordnungen im
+  Sitzplan umhängen. Aufwand mittel bis hoch, Risiko mittel (falscher Schlüssel führt Getrenntes zusammen; vorher
+  Glossar/PRD klären, welcher Schlüssel fachlich gilt).
+- **A3 außerhalb meines Bereichs:** Dieselbe Form `String(describing: error), privacy: .public` steht noch in
+  `Frontstage/App/DebugLaunch.swift`, `App/FrontstageApp.swift:77`, `Board/BoardScreen.swift:95`,
+  `UI/DayView/DayViewModel.swift`, `UI/Preparation/LessonInfoEditor.swift`, `UI/Setup/HolidayImportModel.swift`,
+  `UI/Setup/NonTeachingPeriodsViewModel.swift`, `UI/Shared/LessonActions.swift` (12 Stellen, u. a. „Klassenliste
+  gescheitert“), `UI/WorkTime/WorkTimeCommandCenter.swift`, `Viewer/SolutionPaneModel.swift`,
+  `WorkTime/WorkTimeLiveActivityController.swift`. Empfehlung: alle auf `LogSafeError.describe(error)` umstellen
+  (mechanisch, Risiko gering), sobald die Branches zusammengeführt sind.
