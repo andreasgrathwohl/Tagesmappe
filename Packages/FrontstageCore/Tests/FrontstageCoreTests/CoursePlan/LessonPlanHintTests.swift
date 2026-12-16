@@ -82,6 +82,25 @@ import Testing
         plans: [english8With(kaOn: d(2026, 11, 10))]) == nil)
   }
 
+  @Test("Gleiches updatedAt: Hinweis und Planansicht wählen dieselbe Planwoche")
+  func tieMatchesPlanLayouter() {
+    let base = english8With(kaOn: nil)
+    let monday = d(2026, 11, 9)
+    let stamp = Date(timeIntervalSince1970: 0)
+    func week(_ position: Int, _ topic: String) -> PlanWeek {
+      PlanWeek(
+        id: UUID(), monday: monday, position: position, topic: topic, notes: nil, updatedAt: stamp)
+    }
+    let first = week(1, "Thema A")
+    let second = week(2, "Thema B")
+    for weeks in [[first, second], [second, first]] {
+      let plan = CoursePlanSnapshotEntry(id: base.id, key: base.key, planWeeks: weeks, assessments: [])
+      let hint = LessonPlanHinter.hint(
+        for: lesson(d(2026, 11, 10), "8a", "Englisch"), schoolYears: [year2026()], plans: [plan])
+      #expect(hint?.plannedTopic == "Thema A")
+    }
+  }
+
   @Test("Leistungsnachweise der Woche für Vorbereiten")
   func weekAssessments() {
     let result = LessonPlanHinter.assessments(

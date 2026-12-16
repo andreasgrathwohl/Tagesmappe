@@ -78,9 +78,9 @@ public enum LessonPlanHinter {
     else { return nil }
 
     let monday = date.mondayOfWeek
-    // Bei mehreren Planwochen mit diesem Montag gewinnt die zuletzt geänderte.
+    // Bei mehreren Planwochen mit diesem Montag gilt dieselbe Regel wie in der Planansicht.
     let planWeek = plan.planWeeks.filter { $0.monday == monday }
-      .max(by: { $0.updatedAt < $1.updatedAt })
+      .max(by: { PlanLayouter.wins($1, over: $0) })
     let topic = planWeek?.topic
 
     var onDay: [AssessmentMarker] = []

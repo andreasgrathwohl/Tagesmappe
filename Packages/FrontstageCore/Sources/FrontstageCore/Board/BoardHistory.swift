@@ -5,6 +5,10 @@ public enum BoardHistory {
   /// Schlüssel der letzten früheren Stunde derselben Klasse und desselben Fachs, von der es
   /// Tafelseiten gibt. „Früher“ ist streng früher nach (Tag, laufende Nummer): In einer
   /// Doppelstunde findet die zweite Stunde die erste desselben Tages. `nil`, wenn es keine gibt.
+  ///
+  /// Bekannte Einschränkung: Die laufende Nummer ist keine Zeitfolge, weil Vertretungen hinten nummeriert werden
+  /// (ADR-0005). Liegt am selben Tag eine Vertretung desselben Fachs vor einer regulären Stunde, gilt sie hier als
+  /// die spätere. Die Schlüssel allein tragen keine Stundennummer.
   public static func previousLessonKey(before key: LessonKey, among keysWithPages: [LessonKey])
     -> LessonKey?
   {
