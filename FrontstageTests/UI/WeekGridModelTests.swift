@@ -143,4 +143,17 @@ import Testing
     #expect(try #require(lesson(grid.cell(day: .tue17, period: 3))).isRunning)
     #expect(try #require(lesson(grid.cell(day: .tue17, period: 2))).isRunning == false)
   }
+
+  @Test("Zuordnen zu: die stattfindenden Stunden der Woche, ohne Ausfall, nach Tag und Stunde")
+  func assignTargetsSkipCancelled() throws {
+    try Fixtures.seed(
+      data,
+      [
+        Fixtures.entry(.wednesday, 1, "8b", "Mathe"), Fixtures.entry(.tuesday, 3, "9c", "Englisch"),
+        Fixtures.entry(.tuesday, 2, "10a", "Deutsch"),
+      ])
+    try data.markCancelled(Fixtures.key(.tue17, "10a", "Deutsch"))
+    let targets = WeekGridModel.assignTargets(in: weekDays())
+    #expect(targets.map(\.key) == [Fixtures.key(.tue17, "9c", "Englisch"), Fixtures.key(.wed18, "8b", "Mathe")])
+  }
 }

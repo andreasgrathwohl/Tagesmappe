@@ -157,7 +157,9 @@
             }
           }
           // Materialregal rechts (UI-29.3); es blättert nicht mit der Woche.
-          MaterialShelfView(weekStart: model.weekStart)
+          MaterialShelfView(
+            weekStart: model.weekStart, assignTargets: WeekGridModel.assignTargets(in: model.days),
+            actions: model.actions, onNotice: { notice = $0 })
             .padding([.vertical, .trailing], Self.padding)
         }
         Divider()

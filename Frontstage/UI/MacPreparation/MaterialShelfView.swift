@@ -21,7 +21,9 @@ enum MaterialShelfNotice: Equatable {
 #if os(macOS)
   /// Materialregal rechts neben dem Wochenraster (UI-29.3, FR-4.3): Glas, 280 pt breit. Oben die Quelle als Menü
   /// (jede Ordnerfreigabe, „OneDrive“ nur bei Anmeldung bei Microsoft), darunter die Dateien mit Symbol und Name.
-  /// Jede Datei lässt sich auf eine Karte ziehen (`MaterialDrop`); unten der Tipp für Dateien aus dem Finder.
+  /// Jede Datei lässt sich auf eine Karte ziehen (`MaterialDrop`) oder ohne Ziehen über ihr Kontextmenü „Zuordnen zu“
+  /// einer Stunde der angezeigten Woche zuordnen (Tastatur, VoiceOver); unten der Tipp für Dateien aus dem Finder.
+  /// Unterordner einer Freigabe öffnen sich wie die Ordner von OneDrive (`MaterialShelfListing`).
   ///
   /// Ordnerdateien werden als URL gezogen und beim Ablegen wie aus dem Finder geprüft
   /// (`LessonActions.assign(fileURLs:to:)`), OneDrive-Einträge als fertiger Verweis (`assign(references:to:)`).
@@ -36,6 +38,10 @@ enum MaterialShelfNotice: Equatable {
 
     @State private var source: Source?
     @State private var files: [URL] = []
+    /// Unterordner der gerade gezeigten Ebene einer Freigabe.
+    @State private var folders: [String] = []
+    /// Geöffnete Unterordner der Freigabe, von ihrer Wurzel aus.
+    @State private var folderPath: [String] = []
     @State private var listingFailed = false
     /// Modell des OneDrive-Teils; angelegt beim ersten Wechsel auf „OneDrive“.
     @State private var oneDrive: OneDrivePickerModel?
@@ -48,11 +54,18 @@ enum MaterialShelfNotice: Equatable {
 
     /// Montag der angezeigten Woche; die Verwendung gilt für diese Woche ± `usageWeeks` Wochen.
     let weekStart: CalendarDay
+    /// Stattfindende Stunden der angezeigten Woche: Ziele im Kontextmenü „Zuordnen zu“.
+    let assignTargets: [Lesson]
+    /// Zuordnen wie beim Ablegen auf einer Karte (`MaterialDrop.assign`).
+    let actions: LessonActions
+    /// Hinweis nach gescheitertem Zuordnen (z. B. Datei außerhalb der Freigaben), wie beim Ablegen.
+    let onNotice: (PreparationNotice) -> Void
     private static let usageWeeks = 4
 
     /// Auslöser des Neu-Lesens (Swift-Hinweis: `task(id:)` startet bei jeder Änderung des Werts neu).
     private struct Refresh: Hashable {
       let source: Source?
+      let folderPath: [String]
       let weekStart: CalendarDay
       let revision: Int
       let activations: Int
@@ -70,7 +83,15 @@ enum MaterialShelfNotice: Equatable {
     }
 
     // Swift-Hinweis: Private `@State`-Felder machen den erzeugten Initialisierer privat; deshalb ein eigener.
-    init(weekStart: CalendarDay) { self.weekStart = weekStart }
+    init(
+      weekStart: CalendarDay, assignTargets: [Lesson], actions: LessonActions,
+      onNotice: @escaping (PreparationNotice) -> Void
+    ) {
+      self.weekStart = weekStart
+      self.assignTargets = assignTargets
+      self.actions = actions
+      self.onNotice = onNotice
+    }
 
     private var storage: any MaterialStorage { environment.storage }
 
@@ -123,7 +144,7 @@ enum MaterialShelfNotice: Equatable {
       .task(id: current) { selectSource(current) }
       // Ordner und Verwendung neu lesen: bei Quelle, Woche, Datenänderung (Zuordnen ändert die Verwendung) und
       // Rückkehr in die App (Ordnerinhalt kann sich geändert haben).
-      .task(id: Refresh(source: current, weekStart: weekStart, revision: environment.store.revision, activations: activations)) {
+      .task(id: Refresh(source: current, folderPath: folderPath, weekStart: weekStart, revision: environment.store.revision, activations: activations)) {
         refresh(current)
       }
       .onChange(of: scenePhase) { _, phase in
@@ -172,7 +193,7 @@ enum MaterialShelfNotice: Equatable {
     private func pathText(_ current: Source) -> String {
       switch current {
       case .grant(let id):
-        MaterialShelfPath.text(root: storage.grants.first { $0.id == id }?.name ?? "", folders: [])
+        MaterialShelfPath.text(root: storage.grants.first { $0.id == id }?.name ?? "", folders: folderPath)
       case .oneDrive:
         MaterialShelfPath.text(
           root: String(localized: "shelf.source.oneDrive"), folders: oneDriveStack.compactMap(\.name))
@@ -213,18 +234,68 @@ enum MaterialShelfNotice: Equatable {
     }
 
     @ViewBuilder private var folderContent: some View {
+      // Zurück aus einem Unterordner, wie bei OneDrive; auch nach einem Lesefehler (Ordner inzwischen weg).
+      if let name = folderPath.last {
+        Button {
+          folderPath.removeLast()
+        } label: {
+          Label(name, systemImage: "chevron.left")
+            .scaledFont(.listMeta, weight: .semibold)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(style.text)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+      }
       if listingFailed {
         notice(Text("shelf.folderUnavailable"), systemImage: "exclamationmark.triangle")
-      } else if files.isEmpty {
+      } else if files.isEmpty && folders.isEmpty {
         notice(Text("oneDrivePicker.empty"), systemImage: "folder")
       } else {
+        ForEach(folders, id: \.self) { name in
+          Button {
+            folderPath.append(name)
+          } label: {
+            row(name: name, symbol: "folder", disclosure: true)
+          }
+          .buttonStyle(.plain)
+        }
         ForEach(files, id: \.self) { url in
           let kind = MaterialFileKind(fileExtension: url.pathExtension)
           row(name: url.lastPathComponent, symbol: Self.symbol(for: kind), usage: usageText(forFile: url))
             // Swift-Hinweis: `.draggable` macht die Zeile zur Quelle eines Ziehvorgangs; der Wert wird erst beim
             // Ziehen erzeugt. Ablegen auf einer Karte: `dropDestination(for: MaterialDrop.self)` im Wochenraster.
             .draggable(MaterialDrop.file(url))
+            .contextMenu { assignMenu(MaterialDrop.file(url)) }
         }
+      }
+    }
+
+    /// Zuordnen ohne Ziehen (HIG „Drag and drop“: eine zweite Möglichkeit anbieten): ein Untermenü mit den
+    /// stattfindenden Stunden der angezeigten Woche. Ordnet wie das Ablegen auf einer Karte zu.
+    ///
+    /// Swift-Hinweis: Ein `Menu` innerhalb von `contextMenu` erscheint als Untermenü.
+    @ViewBuilder private func assignMenu(_ drop: MaterialDrop) -> some View {
+      Menu("dayView.assign") {
+        if assignTargets.isEmpty {
+          Text("preparation.noLessons")
+        }
+        ForEach(assignTargets, id: \.key) { lesson in
+          Button {
+            assign(drop, to: lesson.key)
+          } label: {
+            Text(
+              "dayView.assign.lesson \(PreparationFormat.shortDate(lesson.key.date)) \(lesson.period) \(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
+            )
+          }
+        }
+      }
+    }
+
+    /// Ordnet wie das Ablegen auf einer Karte zu; neu gelesen wird über `store.revision`.
+    private func assign(_ drop: MaterialDrop, to key: LessonKey) {
+      Task {
+        if let notice = await MaterialDrop.assign([drop], to: key, actions: actions) { onNotice(notice) }
       }
     }
 
@@ -291,6 +362,7 @@ enum MaterialShelfNotice: Equatable {
       } else if let reference = entry.directReference {
         row(name: entry.name, symbol: Self.symbol(for: entry.fileKind), usage: usageText(for: reference))
           .draggable(MaterialDrop.reference(reference))
+          .contextMenu { assignMenu(MaterialDrop.reference(reference)) }
       }
     }
 
@@ -326,6 +398,10 @@ enum MaterialShelfNotice: Equatable {
       .padding(.vertical, 6)
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
+      // Ganzer Name als Tooltip: In der schmalen Spalte wird er in der Mitte gekürzt.
+      .help(name)
+      // VoiceOver liest Name und Verwendung („in 8b Mathe“) zusammen.
+      .accessibilityElement(children: .combine)
     }
 
     private func notice(_ text: Text, systemImage: String) -> some View {
@@ -344,6 +420,7 @@ enum MaterialShelfNotice: Equatable {
 
     /// Bei Quellenwechsel: OneDrive-Modell anlegen, Ordnerstapel zurücksetzen.
     private func selectSource(_ current: Source?) {
+      folderPath = []
       if current == .oneDrive {
         if oneDrive == nil {
           oneDrive = OneDrivePickerModel(storage: storage, kinds: nil)
@@ -352,27 +429,32 @@ enum MaterialShelfNotice: Equatable {
       }
     }
 
-    /// Liest die gewählte Quelle: Ordner sofort (eine Ebene), OneDrive über sein Modell (lädt in `oneDriveContent`);
-    /// dazu einmal je Lauf die Verwendung der Dateien.
+    /// Liest die gewählte Quelle: Ordner sofort (die geöffnete Ebene), OneDrive über sein Modell (lädt in
+    /// `oneDriveContent`); dazu einmal je Lauf die Verwendung der Dateien.
     private func refresh(_ current: Source?) {
       switch current {
       case .grant(let id):
-        guard let grant = storage.grants.first(where: { $0.id == id }), let storageService else {
+        guard let grant = storage.grants.first(where: { $0.id == id }) else {
           files = []
+          folders = []
           listingFailed = true
           break
         }
         do {
-          files = try storageService.files(in: grant)
+          let listing = try MaterialShelfListing.read(grant: grant, folders: folderPath)
+          files = listing.files
+          folders = listing.folders
           listingFailed = false
         } catch {
           files = []
+          folders = []
           listingFailed = true
         }
       case .oneDrive:
         break
       case nil:
         files = []
+        folders = []
       }
       loadUsage()
     }
