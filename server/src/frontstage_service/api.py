@@ -18,6 +18,7 @@ from .attachments import AttachmentStore
 from .deps import AttachmentStoreDep, LimiterDep, RepositoryDep, SettingsDep
 from .images import MAX_IMAGE_BYTES, ImageRejected, clean_image
 from .models import FeedbackIn, FeedbackRecord, Receipt
+from .ratelimit import client_key
 from .repository import FeedbackRepository
 
 router = APIRouter(prefix="/api/v1", tags=["feedback"])
@@ -39,6 +40,10 @@ def _disk_low(data_dir: Path) -> bool:
 
 def _error(status_code: int, detail: str, headers: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=status_code, headers=headers)
+
+
+def _too_many(wait: int) -> JSONResponse:
+    return _error(429, "Zu viele Anfragen.", {"Retry-After": str(wait)})
 
 
 def _receipt(record: FeedbackRecord, status_code: int) -> JSONResponse:
@@ -97,14 +102,18 @@ async def receive_feedback(
         return _error(401, "Ungültiger Schlüssel.")
 
     # 2. Begrenzung je Absender (nach dem Schlüssel: falsche Schlüssel verbrauchen kein Kontingent)
-    client_host = request.client.host if request.client else "unknown"
-    wait = limiter.check(client_host)
+    sender = client_key(request.client.host if request.client else "unknown")
+    wait = limiter.check(sender)
     if wait is not None:
-        return _error(429, "Zu viele Anfragen.", {"Retry-After": str(wait)})
-    # Über alle Absender: viele Adressen zusammen dürfen den Speicher nicht füllen (Review 2026-12-03)
-    wait = request.app.state.global_limiter.check("*")
+        return _too_many(wait)
+    # Über alle Absender: viele Adressen zusammen dürfen den Speicher nicht füllen (Review 2026-12-03).
+    # Hier nur nachsehen (spart das Lesen des Rumpfs); gezählt wird erst unmittelbar vor dem Speichern,
+    # damit Abgelehntes die Annahme nicht für alle sperrt.
+    global_limiter = request.app.state.global_limiter
+    wait = global_limiter.blocked_for("*")
     if wait is not None:
-        return _error(429, "Zu viele Anfragen.", {"Retry-After": str(wait)})
+        limiter.forget_latest(sender)
+        return _too_many(wait)
     if _disk_low(settings.data_dir):
         logger.warning("Annahme abgelehnt: weniger als %d Bytes frei", MIN_FREE_BYTES)
         return _error(507, "Speicher voll.")
@@ -161,15 +170,23 @@ async def receive_feedback(
             raw_images.append(data)
         cleaned: list[tuple[bytes, Literal["png", "jpg"]]] = []
         try:
-            for data in raw_images:
-                # Pillow rechnet CPU-lastig: nicht im Ereignisschleifen-Thread
-                cleaned.append(await run_in_threadpool(clean_image, data))
+            # asyncio.Semaphore: ``async with`` wartet, ohne die Ereignisschleife zu blockieren
+            async with request.app.state.image_slots:
+                for data in raw_images:
+                    # Pillow rechnet CPU-lastig: nicht im Ereignisschleifen-Thread
+                    cleaned.append(await run_in_threadpool(clean_image, data))
         except ImageRejected as exc:
             return _error(exc.status_code, exc.reason)
 
         # 7. Eine Transaktion; Bilder erst nach COMMIT veröffentlichen. SQLite und bis zu 25 MiB
         #    Dateiarbeit im Threadpool, damit die Ereignisschleife (auch /healthz) frei bleibt.
+        wait = global_limiter.check("*")
+        if wait is not None:
+            limiter.forget_latest(sender)
+            return _too_many(wait)
         outcome = await run_in_threadpool(_store, repository, store, feedback, cleaned)
+        if outcome is None or outcome[1] != 201:  # nichts Neues gespeichert: zählt nicht
+            global_limiter.forget_latest("*")
         if outcome is None:
             return _error(503, "Vorübergehend nicht verfügbar.", {"Retry-After": "30"})
         record, status_code = outcome

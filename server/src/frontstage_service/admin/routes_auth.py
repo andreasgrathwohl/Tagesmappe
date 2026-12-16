@@ -7,7 +7,15 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ..deps import SettingsDep
-from .auth import LOGIN_PATH, is_logged_in, safe_next, verify_password
+from ..ratelimit import client_key
+from .auth import (
+    LOGIN_PATH,
+    end_session,
+    is_logged_in,
+    safe_next,
+    start_session,
+    verify_password,
+)
 from .csrf import csrf_token, require_csrf
 from .templating import templates
 
@@ -43,7 +51,7 @@ def login(
     next: Annotated[str, Form()] = "",
 ) -> Response:
     limiter = request.app.state.login_limiter
-    host = request.client.host if request.client else "unknown"
+    host = client_key(request.client.host if request.client else "unknown")
     next_path = safe_next(next)
 
     # Zählen vor der Prüfung, sonst kommen gleichzeitige Anfragen alle an der Sperre vorbei;
@@ -65,16 +73,14 @@ def login(
     limiter.forget_latest(host)
 
     # Neue Sitzung: alte Werte (auch das Vor-Anmelde-Token) verwerfen
-    request.session.clear()
-    request.session["admin"] = True
-    request.session["login_at"] = request.app.state.clock().isoformat()
+    start_session(request)
     csrf_token(request)
     return RedirectResponse(next_path, status_code=303)
 
 
 @router.post("/logout", dependencies=[Depends(require_csrf)])
 def logout(request: Request) -> Response:
-    request.session.clear()
+    end_session(request)
     return RedirectResponse(LOGIN_PATH, status_code=303)
 
 

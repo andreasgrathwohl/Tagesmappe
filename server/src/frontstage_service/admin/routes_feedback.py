@@ -5,14 +5,13 @@ from math import ceil
 from typing import Annotated
 from urllib.parse import urlencode
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from ..deps import AttachmentStoreDep, RepositoryDep
 from ..models import FeedbackFilter, FeedbackKind, FeedbackRecord, FeedbackStatus
-from ..repository import MAX_NOTE_LENGTH, FeedbackRepository
+from ..repository import BERLIN, MAX_NOTE_LENGTH, FeedbackRepository
 from .auth import AdminSessionDep
 from .csrf import csrf_token, require_csrf
 from .export import to_csv, to_json
@@ -22,8 +21,9 @@ from .templating import templates
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 PAGE_SIZE = 50
+# Höchste angenommene Seitenzahl; riesige Werte sprengen sonst den Zahlenbereich von SQLite
+MAX_PAGE = 1_000_000
 PREVIEW_LENGTH = 100
-BERLIN = ZoneInfo("Europe/Berlin")
 NO_STORE = {"Cache-Control": "no-store"}
 
 KIND_LABELS = {FeedbackKind.idea: "Idee", FeedbackKind.issue: "Hinweis"}
@@ -102,7 +102,7 @@ def _uuid_or_404(value: str) -> UUID:
 
 def _page_number(value: str | None) -> int:
     try:
-        return max(1, int(value)) if value else 1
+        return min(MAX_PAGE, max(1, int(value))) if value else 1
     except ValueError:
         return 1
 
@@ -228,14 +228,17 @@ def feedback_detail(
     saved: str | None = None,
 ) -> Response:
     record = _record_or_404(repository, feedback_id)
+    positions = [int(p.stem) for p in store.paths(record.id)]
     context = {
         "csrf_token": csrf_token(request),
         "logged_in": True,
         "record": record,
+        # Beim Veröffentlichen verlorene Bilder sonst unsichtbar (api.py, _store)
+        "missing": max(0, record.attachment_count - len(positions)),
         "received": _local(record.received_at).strftime("%d.%m.%Y, %H:%M Uhr"),
         "kind": KIND_LABELS[record.kind],
         "status_labels": {k.value: v for k, v in STATUS_LABELS.items()},
-        "positions": [int(p.stem) for p in store.paths(record.id)],
+        "positions": positions,
         "device_info": _device_rows(record.device_info),
         "max_note": MAX_NOTE_LENGTH,
         "saved": saved if saved in ("status", "note") else None,

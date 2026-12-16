@@ -21,9 +21,11 @@ def _status_or_none(value: str | None) -> FeedbackStatus | None:
 
 def _date_or_none(value: str | None) -> date | None:
     try:
-        return date.fromisoformat(value) if value else None
+        day = date.fromisoformat(value) if value else None
     except ValueError:
         return None
+    # Außerhalb liefe die Umrechnung der Tagesgrenzen über; wie ein ungültiges Datum behandeln
+    return day if day is not None and 2000 <= day.year <= 2999 else None
 
 
 def parse_filter(

@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import logging
 import mimetypes
+import secrets
 import sqlite3
 import threading
 from collections.abc import AsyncIterator, Callable
@@ -15,6 +16,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from .admin.auth import SESSION_LIFETIME
+from .admin.body_limit import AdminBodyLimitMiddleware
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_feedback import router as admin_feedback_router
 from .admin.templating import STATIC_DIR
@@ -47,16 +50,19 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
 
     def run_purge() -> None:
         """Blockierend: läuft im Thread, nie in der Ereignisschleife."""
-        count = purge_expired(
-            app.state.repository,
-            app.state.attachment_store,
-            now=clock(),
-            retention_days=settings.retention_days,
-        )
-        if count:
-            logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
-        app.state.limiter.sweep()
-        app.state.login_limiter.sweep()
+        try:
+            count = purge_expired(
+                app.state.repository,
+                app.state.attachment_store,
+                now=clock(),
+                retention_days=settings.retention_days,
+            )
+            if count:
+                logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
+        finally:
+            # Die Adressen der Absender verfallen auch dann, wenn das Aufräumen scheitert
+            app.state.limiter.sweep()
+            app.state.login_limiter.sweep()
 
     async def run_purge_safely() -> None:
         # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft)
@@ -96,17 +102,23 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.limiter = SlidingWindowLimiter([(10, timedelta(minutes=1)), (30, timedelta(hours=1))], clock)
     # Über alle Absender zusammen (Schlüssel "*"); darum ohne Aufräumen in der Schleife.
     app.state.global_limiter = SlidingWindowLimiter([(200, timedelta(hours=1))], clock)
+    # Höchstens zwei Anfragen kodieren gleichzeitig Bilder (Speicher, siehe images.py).
+    app.state.image_slots = asyncio.Semaphore(2)
+    # Sitzungen der Verwaltung gelten nur zu dieser Kennung; Abmelden und Neustart erneuern sie (auth.py).
+    app.state.session_generation = secrets.token_hex(16)
     # Anmeldung: 5 Fehlversuche je Adresse sperren 10 Minuten (AK-62)
     app.state.login_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
     # Höchstens zwei Passwortprüfungen gleichzeitig (Speicher, siehe admin/routes_auth.py).
     app.state.login_slots = threading.BoundedSemaphore(2)
-    app.add_middleware(SecurityHeadersMiddleware, noindex=settings.noindex)
+    # Zuerst angemeldet, also innen: Die Ablehnung trägt trotzdem die Sicherheitsheader.
+    app.add_middleware(AdminBodyLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, noindex=settings.noindex, hsts=settings.cookie_secure)
     # Sitzung der Verwaltung (Entscheidung 8); HttpOnly setzt Starlette immer
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.session_secret,
         session_cookie="frontstage_admin",
-        max_age=28_800,
+        max_age=int(SESSION_LIFETIME.total_seconds()),
         # Lax statt Strict: Strict ließ das Cookie bei Links aus Mails weg und meldete den Betreiber ab.
         # Zustandsändernde Anfragen schützt weiterhin das CSRF-Token.
         same_site="lax",

@@ -33,8 +33,9 @@ services:
       - frontstage-data:/data
     environment:
       TZ: Europe/Berlin
-      PUBLIC_BASE_URL: https://frontstage.grathwohl.dev  # seit 2026-12-02; teach.grathwohl.dev ist abgeschaltet
       COOKIE_SECURE: "true"
+      # Aufbewahrung in Tagen; wer sie ändert, muss den Datenschutztext („zwölf Monate“) anpassen
+      RETENTION_DAYS: ${RETENTION_DAYS:-365}
       # Suchmaschinen aussperren (X-Robots-Tag und robots.txt); zum Öffnen auf "false" setzen
       NOINDEX: "true"
       # Anbieterangaben für Impressum und Datenschutz (Q-44): als Variablen des Stacks setzen, nie im Repository.

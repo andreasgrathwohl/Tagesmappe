@@ -4,11 +4,30 @@ Jede App legt ihre Begrenzer in ``create_app`` an (``app.state``), nie auf Modul
 Zugriffe kommen aus der Ereignisschleife, dem Threadpool (Anmeldung) und dem Aufräumlauf: daher die Sperre.
 """
 
+import ipaddress
 import threading
 from collections import defaultdict, deque
 from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 from math import ceil
+
+
+def client_key(host: str) -> str:
+    """Schlüssel eines Absenders für die Begrenzer.
+
+    IPv6 wird auf das /64-Präfix gekürzt: Ein Anschluss hat beliebig viele Adressen darin. IPv4 (auch in
+    IPv6-Schreibweise) bleibt je Adresse; alles andere bleibt unverändert.
+    """
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if isinstance(address, ipaddress.IPv4Address):
+        return host
+    if address.ipv4_mapped is not None:
+        return str(address.ipv4_mapped)
+    # int() lässt eine Zonenangabe (%eth0) weg
+    return str(ipaddress.IPv6Network((int(address), 64), strict=False))
 
 
 class SlidingWindowLimiter:

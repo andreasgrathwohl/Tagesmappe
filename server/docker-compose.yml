@@ -19,6 +19,20 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    # Härtung wie im Stack (deploy/docker-compose.yml). Bewusst anders: veröffentlichter Port für den Proxy
+    # auf dem Host statt Tunnel; COOKIE_SECURE, NOINDEX und RETENTION_DAYS kommen aus .env
+    # (COOKIE_SECURE=false nur für einen Test über http://localhost ohne Proxy).
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 networks:
   # Festes Teilnetz, damit die Gateway-Adresse (TRUSTED_PROXIES oben) vorab bekannt ist.

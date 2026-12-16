@@ -8,6 +8,7 @@ from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from .models import FeedbackFilter, FeedbackIn, FeedbackKind, FeedbackRecord, FeedbackStatus
 
@@ -15,6 +16,8 @@ from .models import FeedbackFilter, FeedbackIn, FeedbackKind, FeedbackRecord, Fe
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 REFERENCE_LENGTH = 8
 MAX_NOTE_LENGTH = 5_000
+# Zeitzone der Verwaltung: Anzeige und die Kalendertage der Filter „Von/Bis“
+BERLIN = ZoneInfo("Europe/Berlin")
 
 
 def _to_iso(value: datetime) -> str:
@@ -27,7 +30,8 @@ def _from_iso(value: str) -> datetime:
 
 
 def _day_start(day: date) -> datetime:
-    return datetime.combine(day, time.min, tzinfo=UTC)
+    """Mitternacht in Berlin; _to_iso rechnet nach UTC um (Sommerzeit inbegriffen)."""
+    return datetime.combine(day, time.min, tzinfo=BERLIN)
 
 
 def _record(row: sqlite3.Row) -> FeedbackRecord:
