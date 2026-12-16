@@ -29,9 +29,12 @@
   {% endif %}
 </section>
 
-{% if positions %}
+{% if positions or missing %}
 <section aria-labelledby="h-images">
   <h2 id="h-images">Bilder</h2>
+  {% if missing %}
+  <p class="muted" role="note">{{ missing }} von {{ record.attachment_count }} Bildern fehlen.</p>
+  {% endif %}
   <ul class="images">
     {% for n in positions %}
     <li>

@@ -11,7 +11,10 @@ from typing import Literal
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
-MAX_IMAGE_PIXELS = 40_000_000
+# Die App verkleinert auf höchstens 2048 px Kantenlänge (rund 4 Mio. Bildpunkte). 16 Mio. lässt Reserve
+# (auch ein unverkleinertes 12-MP-Foto passt) und hält das Dekodieren samt Kopien beim Drehen und
+# Umwandeln weit unter dem Speicherlimit des Containers (512 MB).
+MAX_IMAGE_PIXELS = 16_000_000
 
 # Pillow warnt oberhalb dieser Grenze und bricht erst bei dem Doppelten ab – wir prüfen selbst scharf.
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS

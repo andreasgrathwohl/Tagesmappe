@@ -26,9 +26,11 @@ LANDING_CSP = (
 class SecurityHeadersMiddleware:
     """Reine ASGI-Middleware (kein BaseHTTPMiddleware), damit Streaming unberührt bleibt."""
 
-    def __init__(self, app: ASGIApp, *, noindex: bool = False) -> None:
+    def __init__(self, app: ASGIApp, *, noindex: bool = False, hsts: bool = False) -> None:
         self.app = app
         self.noindex = noindex
+        # Nur im Betrieb hinter TLS (COOKIE_SECURE an): sonst sperrte der Browser http://localhost aus.
+        self.hsts = hsts
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -44,6 +46,8 @@ class SecurityHeadersMiddleware:
                 headers = MutableHeaders(scope=message)
                 for name, value in HEADERS.items():
                     headers[name] = value
+                if self.hsts:
+                    headers["Strict-Transport-Security"] = "max-age=31536000"
                 if self.noindex:
                     headers["X-Robots-Tag"] = "noindex, nofollow"
                 if is_admin:
