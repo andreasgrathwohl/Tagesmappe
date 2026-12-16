@@ -39,6 +39,8 @@ extension EnvironmentValues {
 
     @Environment(\.themeStyle) private var style
     @Environment(\.showPreparation) private var showPreparation
+    /// Was am Klassenbildschirm steht: Markierung „Am Smartboard“ an den Materialien, wie in der Tagesansicht.
+    @Environment(SecondScreenState.self) private var secondScreen
     /// Klasse · Fach in „Jetzt“: 40 pt halbfett (UI-29.1), skaliert mit der Schriftgröße des Systems.
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 40
     /// Große Zahl in „Arbeitszeit“ und „Bald“.
@@ -160,7 +162,8 @@ extension EnvironmentValues {
         ) {
           ForEach(materials) { material in
             MaterialTile(
-              row: material, isOpening: openingIDs.contains(material.id), isShown: false, inLesson: true,
+              row: material, isOpening: openingIDs.contains(material.id),
+              isShown: secondScreen.shownMaterialLinkID == material.id, inLesson: true,
               actions: actions
             )
             .overlay {
@@ -323,24 +326,25 @@ extension EnvironmentValues {
       .modifier(OverviewTile())
     }
 
-    /// Balken Mo–Fr, heute im Akzent (UI-29.1). Höhe relativ zum längsten Tag, mindestens zum Tagessoll.
-    private func weekBars(_ days: [Int], target: Int) -> some View {
-      let maximum = max(days.max() ?? 0, target / 5, 1)
-      let todayIndex = model.today.weekday.rawValue - 1
+    /// Balken Mo–Fr (Samstag und Sonntag nur mit Unterricht oder erfasster Zeit, `OverviewModel.workWeek`), heute im
+    /// Akzent (UI-29.1). Höhe relativ zum längsten Tag, mindestens zum Tagessoll.
+    private func weekBars(_ days: [OverviewWorkDay], target: Int) -> some View {
+      let maximum = max(days.map(\.minutes).max() ?? 0, target / 5, 1)
       let symbols = Calendar.current.shortStandaloneWeekdaySymbols
       return GeometryReader { proxy in
         let labelHeight: CGFloat = 16
         let barArea = max(proxy.size.height - labelHeight, 0)
         HStack(alignment: .bottom, spacing: 8) {
-          ForEach(0..<5, id: \.self) { index in
-            let minutes = index < days.count ? days[index] : 0
-            // `shortStandaloneWeekdaySymbols` beginnt mit Sonntag; Montag steht an Stelle 1.
-            let symbol = symbols.indices.contains(index + 1) ? symbols[index + 1] : ""
+          ForEach(days, id: \.weekday) { day in
+            // `shortStandaloneWeekdaySymbols` beginnt mit Sonntag (Stelle 0); Montag (rawValue 1) steht an Stelle 1,
+            // Sonntag (rawValue 7) über den Rest der Division an Stelle 0.
+            let symbolIndex = day.weekday.rawValue % 7
+            let symbol = symbols.indices.contains(symbolIndex) ? symbols[symbolIndex] : ""
             VStack(spacing: 2) {
               Spacer(minLength: 0)
               RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(index == todayIndex ? style.accent : style.text.opacity(0.25))
-                .frame(height: max(barArea * CGFloat(minutes) / CGFloat(maximum), 2))
+                .fill(day.weekday == model.today.weekday ? style.accent : style.text.opacity(0.25))
+                .frame(height: max(barArea * CGFloat(day.minutes) / CGFloat(maximum), 2))
               Text(verbatim: symbol)
                 .scaledFont(.listMeta)
                 .foregroundStyle(style.text)
@@ -348,7 +352,7 @@ extension EnvironmentValues {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(symbol), \(WorkTimeFormat.duration(minutes: minutes))"))
+            .accessibilityLabel(Text(verbatim: "\(symbol), \(WorkTimeFormat.duration(minutes: day.minutes))"))
           }
         }
       }
