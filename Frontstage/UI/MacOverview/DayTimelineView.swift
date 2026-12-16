@@ -7,8 +7,9 @@ import SwiftUI
 /// Die Ansicht rechnet nichts selbst: Lage und Breite der Blöcke und der Jetzt-Linie kommen aus `DayTimeline`
 /// (Kern-Paket, getestet). Hat keine Stunde eine Glockenzeit, sind alle Blöcke gleich breit und die Linie fehlt;
 /// hat nur ein Teil der Stunden eine Zeit, fehlen die übrigen im Strahl (sie stehen weiter in der Liste).
-/// Überschneiden sich Stunden (Ausfall und Vertretung in derselben Stunde), teilen sie sich die Höhe als Spuren
-/// (`Block.lane`, `Block.laneCount`); jede bleibt anklickbar.
+/// Überschneiden sich Stunden (Ausfall und Vertretung in derselben Stunde), liegen sie als Spuren übereinander
+/// (`Block.lane`, `Block.laneCount`); jede Spur behält die volle Blockhöhe, der Strahl wird dafür höher. So bleibt
+/// jede Stunde gut anklickbar und ihr Text lesbar.
 ///
 /// Läuft am Mac und am iPad (Teilplan 25): die Blockhöhe von 44 pt ist zugleich das Mindest-Tippziel am iPad.
 struct DayTimelineView: View {
@@ -43,6 +44,8 @@ struct DayTimelineView: View {
 
   var body: some View {
     let timeline = DayTimeline.make(slots: rows.map(\.timelineSlot), now: now)
+    // Höhe der Blockfläche: eine Blockhöhe je Spur der Stunde mit den meisten Spuren.
+    let stripHeight = Self.stripHeight(lanes: timeline.blocks.map(\.laneCount).max() ?? 1)
     // Swift-Hinweis: `GeometryReader` gibt die tatsächlich verfügbare Breite heraus; daraus werden die Anteile
     // 0…1 aus `DayTimeline` in Punkte umgerechnet. `.offset` verschiebt nur die Zeichnung, nicht das Layout –
     // alle Blöcke liegen deshalb im `ZStack` übereinander bei x = 0 und werden an ihre Stelle geschoben.
@@ -52,17 +55,17 @@ struct DayTimelineView: View {
         ForEach(timeline.blocks, id: \.index) { block in
           if rows.indices.contains(block.index) {
             let frame = Self.frame(of: block, width: width)
-            blockView(rows[block.index], compact: block.laneCount > 1)
+            blockView(rows[block.index])
               .frame(width: frame.width, height: frame.height)
               .offset(x: frame.minX, y: frame.minY)
           }
         }
         if let fraction = timeline.nowFraction, let now {
-          nowLine(at: width * fraction, width: width, now: now)
+          nowLine(at: width * fraction, width: width, now: now, stripHeight: stripHeight)
         }
       }
     }
-    .frame(height: Self.markerHeight + Self.blockHeight)
+    .frame(height: Self.markerHeight + stripHeight)
     .padding(Self.inset)
     // Swift-Hinweis: `glassEffect(_:in:)` legt Liquid Glass in der angegebenen Form hinter den Inhalt (wie
     // `SmartboardBar`); `.contain` lässt VoiceOver die Blöcke einzeln ansteuern, unter einem gemeinsamen Namen.
@@ -74,29 +77,33 @@ struct DayTimelineView: View {
   // MARK: Blöcke
 
   /// Rechteck eines Blocks in Punkten. Die Lücke wird je zur Hälfte von beiden Nachbarn abgezogen, am Rand des
-  /// Strahls (Anteil 0 bzw. 1) nicht – so enden erster und letzter Block bündig. Spuren teilen die Blockhöhe.
+  /// Strahls (Anteil 0 bzw. 1) nicht – so enden erster und letzter Block bündig. Jede Spur ist eine volle
+  /// Blockhöhe hoch; Spuren liegen mit einer Lücke untereinander.
   private static func frame(of block: DayTimeline.Block, width: CGFloat) -> CGRect {
     let leading: CGFloat = block.start > 0 ? gap / 2 : 0
     let trailing: CGFloat = block.end < 1 ? gap / 2 : 0
     let x = width * block.start + leading
     let w = max(width * (block.end - block.start) - leading - trailing, 0)
-    let lanes = CGFloat(max(block.laneCount, 1))
-    let laneHeight = max((blockHeight - gap * (lanes - 1)) / lanes, 0)
-    let y = markerHeight + CGFloat(block.lane) * (laneHeight + gap)
-    return CGRect(x: x, y: y, width: w, height: laneHeight)
+    let y = markerHeight + CGFloat(block.lane) * (blockHeight + gap)
+    return CGRect(x: x, y: y, width: w, height: blockHeight)
   }
 
-  /// `compact`: Block teilt sich die Höhe mit anderen Spuren; dann nur eine Textzeile.
-  @ViewBuilder private func blockView(_ row: DayRow, compact: Bool) -> some View {
+  /// Höhe der Blockfläche für `lanes` Spuren: je Spur eine Blockhöhe, dazwischen die Lücke.
+  private static func stripHeight(lanes: Int) -> CGFloat {
+    let count = CGFloat(max(lanes, 1))
+    return blockHeight * count + gap * (count - 1)
+  }
+
+  @ViewBuilder private func blockView(_ row: DayRow) -> some View {
     switch row {
     case .lesson(let lessonRow):
-      lessonBlock(lessonRow, compact: compact)
+      lessonBlock(lessonRow)
     case .noLesson(let period, let time):
       freeBlock(period: period, time: time)
     }
   }
 
-  private func lessonBlock(_ row: LessonRow, compact: Bool) -> some View {
+  private func lessonBlock(_ row: LessonRow) -> some View {
     let lesson = row.lesson
     let isSelected = lesson.key == selected
     let isCancelled = lesson.isCancelled
@@ -105,17 +112,22 @@ struct DayTimelineView: View {
       onSelect(lesson.key)
     } label: {
       VStack(alignment: .leading, spacing: 0) {
-        if compact {
-          Text(verbatim: "\(lesson.key.schoolClass.normalized) · \(lesson.key.subject.display)")
-            .scaledFont(.listMeta, weight: .semibold)
-        } else {
+        HStack(spacing: 3) {
+          // Ausfall nicht nur über Deckkraft und Durchstreichen: dazu das Symbol der Aussage „fällt aus“ (UI-11),
+          // Signalfarbe nur im Symbol. VoiceOver sagt es über `lessonAccessibilityLabel`.
+          if isCancelled {
+            Image(systemName: LessonStatement.cancellation.symbolName)
+              .foregroundStyle(isSelected ? style.background : style.cancellationSymbol)
+              .accessibilityHidden(true)
+          }
           Text(verbatim: lesson.key.schoolClass.normalized)
-            .scaledFont(.listMeta, weight: .semibold)
-          Text(verbatim: lesson.key.subject.display)
-            .scaledFont(.listMeta)
+            .strikethrough(isCancelled)
         }
+        .scaledFont(.listMeta, weight: .semibold)
+        Text(verbatim: lesson.key.subject.display)
+          .scaledFont(.listMeta)
+          .strikethrough(isCancelled)
       }
-      .strikethrough(isCancelled)
       .lineLimit(1)
       // Swift-Hinweis: `minimumScaleFactor` lässt den Text in schmalen Blöcken etwas schrumpfen, statt ihn
       // sofort mit „…“ abzuschneiden.
@@ -153,7 +165,7 @@ struct DayTimelineView: View {
   // MARK: Jetzt-Linie
 
   /// Gelbe Linie über die Blockhöhe mit der Uhrzeit als Kapsel darüber (UI-29.2; Gelb nur für „jetzt“).
-  private func nowLine(at x: CGFloat, width: CGFloat, now: TimeOfDay) -> some View {
+  private func nowLine(at x: CGFloat, width: CGFloat, now: TimeOfDay, stripHeight: CGFloat) -> some View {
     // Die Marke bleibt ganz im Glas, auch wenn die Linie am Rand steht: eingeklemmt um ihre halbe gemessene Breite.
     let half = markerWidth / 2
     let markerX = min(max(x, half), max(width - half, half))
@@ -161,8 +173,8 @@ struct DayTimelineView: View {
     return ZStack(alignment: .topLeading) {
       Rectangle()
         .fill(SignalCapsule.fill)
-        .frame(width: 2, height: Self.blockHeight + 4)
-        .position(x: x, y: Self.markerHeight + Self.blockHeight / 2)
+        .frame(width: 2, height: stripHeight + 4)
+        .position(x: x, y: Self.markerHeight + stripHeight / 2)
       Text(verbatim: timeText)
         .scaledFont(.listMeta, weight: .medium, tabular: true)
         .foregroundStyle(SignalCapsule.word)

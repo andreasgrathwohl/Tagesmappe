@@ -226,6 +226,8 @@ extension EnvironmentValues {
                   todayLine(lessonRow)
                 }
                 .buttonStyle(.plain)
+                // Ausfall und „läuft jetzt“ auch für VoiceOver, nicht nur über Deckkraft und gelben Punkt.
+                .accessibilityLabel(todayAccessibilityLabel(lessonRow))
               case .noLesson(let period, let time):
                 freeLine(period: period, time: time)
               }
@@ -246,10 +248,33 @@ extension EnvironmentValues {
       }
     }
 
-    /// „8:00 ● 8b Mathematik · Brüche“; die laufende Stunde mit gelbem Punkt (UI-29.1).
+    /// Ob `lesson` die gerade laufende Stunde ist.
+    private func isRunningLesson(_ lesson: Lesson) -> Bool {
+      model.focus.map { isRunning($0) && $0.row.lesson.key == lesson.key } ?? false
+    }
+
+    /// „8:00, 8b Mathematik · Brüche, fällt aus“ bzw. „…, läuft jetzt“ – wie `DayTimelineView` die Stunde ansagt.
+    private func todayAccessibilityLabel(_ row: LessonRow) -> Text {
+      let lesson = row.lesson
+      var parts: [String] = []
+      if let time = lesson.time {
+        parts.append(LessonTimeFormat.time(time.lowerBound, on: lesson.key.date))
+      } else {
+        parts.append(String(localized: "dayView.period \(lesson.period)"))
+      }
+      var title = "\(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
+      if let topic = row.info.topic { title += " · \(topic)" }
+      parts.append(title)
+      if lesson.isCancelled { parts.append(String(localized: "macOverview.timeline.cancelled.accessibility")) }
+      if isRunningLesson(lesson) { parts.append(String(localized: "dayView.now.accessibility")) }
+      return Text(verbatim: parts.joined(separator: ", "))
+    }
+
+    /// „8:00 ● 8b Mathematik · Brüche“; die laufende Stunde mit gelbem Punkt (UI-29.1), eine ausgefallene
+    /// durchgestrichen mit dem Symbol der Aussage „fällt aus“ (UI-11).
     private func todayLine(_ row: LessonRow) -> some View {
       let lesson = row.lesson
-      let isFocus = model.focus.map { isRunning($0) && $0.row.lesson.key == lesson.key } ?? false
+      let isFocus = isRunningLesson(lesson)
       let tint = SubjectTint.color(
         at: SubjectTint.index(for: lesson.key.subject.normalized, among: subjectsOfDay))
       var title = "\(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
@@ -262,6 +287,11 @@ extension EnvironmentValues {
           .fill(isFocus ? SignalCapsule.fill : tint)
           .frame(width: 8, height: 8)
           .accessibilityHidden(true)
+        if lesson.isCancelled {
+          Image(systemName: LessonStatement.cancellation.symbolName)
+            .foregroundStyle(style.cancellationSymbol)
+            .accessibilityHidden(true)
+        }
         Text(verbatim: title)
           .scaledFont(.listMeta, weight: isFocus ? .semibold : nil)
           .strikethrough(lesson.isCancelled)
@@ -370,17 +400,26 @@ extension EnvironmentValues {
             .scaledFont(.detailMeta)
         } else {
           ForEach(Array(open.prefix(Self.openLimit))) { row in
-            Label {
-              Text(
-                "dayView.assign.lesson \(PreparationFormat.shortDate(row.lesson.key.date)) \(row.lesson.period) \(row.lesson.key.schoolClass.normalized) \(row.lesson.key.subject.display)"
-              )
-              .lineLimit(1)
-            } icon: {
-              // Signalfarbe nur im Symbol (UI-11).
-              Image(systemName: "circle.dashed")
-                .foregroundStyle(style.unavailableSymbol)
+            // Jede offene Stunde öffnet sich wie die Zeilen in „Heute“ als Stundenbühne; dort lässt sich Material
+            // zuordnen. Der Knopf darunter wechselt in die Woche.
+            Button {
+              onOpen(row.lesson.key)
+            } label: {
+              Label {
+                Text(
+                  "dayView.assign.lesson \(PreparationFormat.shortDate(row.lesson.key.date)) \(row.lesson.period) \(row.lesson.key.schoolClass.normalized) \(row.lesson.key.subject.display)"
+                )
+                .lineLimit(1)
+              } icon: {
+                // Signalfarbe nur im Symbol (UI-11).
+                Image(systemName: "circle.dashed")
+                  .foregroundStyle(style.unavailableSymbol)
+              }
+              .scaledFont(.listMeta)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .contentShape(Rectangle())
             }
-            .scaledFont(.listMeta)
+            .buttonStyle(.plain)
           }
           if open.count > Self.openLimit {
             Text("overview.open.more \(open.count - Self.openLimit)")
