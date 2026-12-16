@@ -201,13 +201,14 @@ extension MicrosoftAccount {
   nonisolated static let dataLocationScopes = ["Files.ReadWrite"]
 
   /// Still erneuerter Token für genau diese Berechtigungen; wirft `.interactionRequired`, wenn die
-  /// Zustimmung fehlt.
-  func accessToken(scopes: [String]) async throws -> String {
+  /// Zustimmung fehlt. `forceRefresh`: das zwischengespeicherte Token übergehen (MSAL `forceRefresh`).
+  func accessToken(scopes: [String], forceRefresh: Bool = false) async throws -> String {
     let app = try requireApplication()
     guard let identifier = UserDefaults.standard.string(forKey: Self.accountKey),
       let account = try? app.account(forIdentifier: identifier)
     else { throw MicrosoftAccountError.interactionRequired }
     let parameters = MSALSilentTokenParameters(scopes: scopes, account: account)
+    parameters.forceRefresh = forceRefresh
     parameters.completionBlockQueue = .main  // siehe `accessToken()`
     return try await withCheckedThrowingContinuation { continuation in
       app.acquireTokenSilent(with: parameters) { result, error in
@@ -251,5 +252,9 @@ struct DataLocationTokenProvider: AccessTokenProviding {
 
   func accessToken() async throws -> String {
     try await account.accessToken(scopes: MicrosoftAccount.dataLocationScopes)
+  }
+
+  func accessToken(forceRefresh: Bool) async throws -> String {
+    try await account.accessToken(scopes: MicrosoftAccount.dataLocationScopes, forceRefresh: forceRefresh)
   }
 }

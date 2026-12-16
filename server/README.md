@@ -21,22 +21,52 @@ Platzhalter (`example.com`).
    die Ausgabe als `ADMIN_PASSWORD_HASH` eintragen. **Den Hash in einfache Anführungszeichen setzen:**
    Compose ersetzt `$…` in `env_file`-Werten ohne Anführung oder in doppelten, und der Argon2-Hash besteht
    aus `$`-Abschnitten. `.env.example` zeigt es so.
-4. `PUBLIC_BASE_URL` anpassen (`TRUSTED_PROXIES` setzt `docker-compose.yml`, siehe Reverse-Proxy).
-5. Starten: `docker compose up -d --build`
-6. Prüfen: `curl -fsS http://127.0.0.1:8000/healthz` liefert `{"status":"ok"}`.
+4. Starten: `docker compose up -d --build` (`TRUSTED_PROXIES` setzt `docker-compose.yml`, siehe Reverse-Proxy)
+5. Prüfen: `curl -fsS http://127.0.0.1:8000/healthz` liefert `{"status":"ok"}`.
+
+## Variablen
+
+| Variable | Pflicht | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `APP_KEY` | ja | – | Schlüssel der App, mindestens 32 Zeichen |
+| `SESSION_SECRET` | ja | – | Geheimnis des Sitzungs-Cookies, mindestens 32 Zeichen |
+| `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des Verwaltungspassworts |
+| `RETENTION_DAYS` | nein | `365` | Aufbewahrung der Rückmeldungen in Tagen |
+| `COOKIE_SECURE` | nein | `true` | Sitzungs-Cookie nur über HTTPS und HSTS senden; im Stack fest `true` |
+| `NOINDEX` | nein | `false` | Suchmaschinen aussperren; im Stack fest `true` |
+| `TRUSTED_PROXIES` | – | setzt die Compose-Datei | Adresse, deren `X-Forwarded-For` geglaubt wird |
+| `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`, `LEGAL_PHONE` | nein | leer | Anbieterangaben für Impressum und Datenschutz |
+| `CLOUDFLARE_TUNNEL_TOKEN` | nur Stack | – | Token des Cloudflare Tunnels |
+
+Wer `RETENTION_DAYS` ändert, muss den Datenschutztext (`landing/datenschutz/`, „zwölf Monate“) anpassen.
+
+## Grenzen der Annahme
+
+- Je Absender 10 Anfragen je Minute und 30 je Stunde; jeder Versuch mit gültigem Schlüssel zählt. Ein Absender ist
+  eine IPv4-Adresse oder ein IPv6-/64-Präfix.
+- Über alle Absender zusammen 200 gespeicherte Rückmeldungen je Stunde; Abgelehntes zählt hier nicht.
+- Je Rückmeldung bis 10 000 Zeichen und 5 Bilder (je 8 MB, zusammen 25 MB, je höchstens 16 Mio. Bildpunkte);
+  höchstens zwei Anfragen kodieren gleichzeitig Bilder.
+
+## Verwaltung: Sitzungen
+
+Die Anmeldung gilt 8 Stunden (serverseitig geprüft); 5 Fehlversuche je Absender sperren 10 Minuten. Abmelden,
+ein neuer `ADMIN_PASSWORD_HASH` und jeder Neustart des Dienstes (auch ein Update) beenden alle Sitzungen.
+Die Formulare nehmen höchstens 128 KB und keine Dateien an.
 
 ## Reverse-Proxy (Caddy)
 
 ```
 frontstage.example.com {
     reverse_proxy 127.0.0.1:8000
-    # HSTS setzt der Dienst nicht selbst; Caddy ebenfalls nicht von sich aus
-    header Strict-Transport-Security "max-age=31536000"
 }
 ```
 
+`Strict-Transport-Security` setzt der Dienst selbst, solange `COOKIE_SECURE` an ist (Betrieb hinter TLS); Proxy
+und Tunnel müssen dafür nichts einstellen.
+
 Der Dienst glaubt `X-Forwarded-For` nur der Adresse in `TRUSTED_PROXIES`, sonst sieht er alle Absender als eine
-Adresse: Die Begrenzung (10 je Minute, 30 je Stunde je Absender) und die Anmeldesperre gälten dann für alle
+Adresse: Die Begrenzung je Absender (siehe Grenzen der Annahme) und die Anmeldesperre gälten dann für alle
 gemeinsam. Ein Caddy auf demselben Host kommt **nicht** von `127.0.0.1` beim Container an, sondern über
 `docker-proxy` bzw. NAT vom Gateway des Compose-Netzes. `docker-compose.yml` legt dafür ein eigenes Netz mit
 festem Teilnetz an (`10.89.250.0/24`, Gateway `10.89.250.1`) und setzt `TRUSTED_PROXIES` auf genau diese
@@ -123,6 +153,9 @@ docker compose exec frontstage rm /data/backup.db
 Das Dateisystem des Containers ist schreibgeschützt, `/data` und `/tmp` ausgenommen. Die Anhänge
 (`/data/attachments`) mit `docker compose cp frontstage:/data/attachments ./attachments-backup` mitsichern.
 Sicherungen enthalten Rückmeldungen und gehören verschlüsselt und befristet aufbewahrt.
+**Aufbewahrungsfrist der Sicherungen: noch festzulegen (Betreiber).** Die Datenschutzseite sagt Löschung nach zwölf
+Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte Rückmeldung bis zu deren Löschung. Nach
+dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen erneut löschen.
 
 ## Update
 

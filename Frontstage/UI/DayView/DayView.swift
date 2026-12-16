@@ -224,7 +224,10 @@ struct DayView: View {
       }
     }
     // Takt für Automatik und „Jetzt“; kein automatisches Scrollen (UI-14). Endet mit dem Tageswechsel.
+    // Swift-Hinweis: `.task` startet bei jedem Erscheinen neu (auch nach einem Tab-Wechsel) – deshalb zuerst ein
+    // Takt, sonst stünde bis zu 30 s die beim Verlassen gewählte Stunde als „Jetzt“ da (UI-3, UI-28.1).
     .task(id: model.day) {
+      model.tick()
       while !Task.isCancelled {
         try? await Task.sleep(for: .seconds(30))
         model.tick()
@@ -282,7 +285,8 @@ struct DayView: View {
         let anchor = lastAnchor
         Task { handle(await environment.storage.openWithoutAutoSave(reference, anchor: anchor), reference) }
       }
-      Button("dayView.ok", role: .cancel) {}
+      // Auf die Frage „Lieber ohne AutoSpeichern öffnen?“ klänge „OK“ nach Zustimmung, bewirkt aber nichts.
+      Button("dayView.openWithoutAutoSave.keep", role: .cancel) {}
     }
     #if os(iOS)
       .fullScreenCover(item: viewerCoverTarget) { target in
@@ -290,15 +294,21 @@ struct DayView: View {
           .modifier(ZoomTransition(sourceID: target.id, namespace: zoomNamespace, isEnabled: !reduceMotion))
       }
     #else
-      .sheet(item: $viewerTarget) { target in
-        ViewerView(linkID: target.id).frame(minWidth: 720, minHeight: 560)
+      // Eigener Knoten für das Blatt (mehrere Präsentationen am selben Knoten stören sich, siehe oben).
+      .background {
+        Color.clear.sheet(item: $viewerTarget) { target in
+          ViewerView(linkID: target.id).frame(minWidth: 720, minHeight: 560)
+        }
       }
     #endif
     .solutionPicking(target: $solutionTarget) { model.reload() }
-    .sheet(item: $assignTarget) { item in
-      AssignLessonSheet(item: item, lessons: model.assignableLessons()) { lesson in
-        model.actions.move(linkID: item.id, to: lesson.key)
-        model.reload()
+    // Eigener Knoten, nicht neben `fileImporter` und dem Blatt des Betrachters am Wurzelknoten.
+    .background {
+      Color.clear.sheet(item: $assignTarget) { item in
+        AssignLessonSheet(item: item, lessons: model.assignableLessons()) { lesson in
+          model.actions.move(linkID: item.id, to: lesson.key)
+          model.reload()
+        }
       }
     }
   }
@@ -562,7 +572,7 @@ struct DayView: View {
   private var detailContent: some View {
     Group {
       if let state = emptyState {
-        emptyView(state)
+        if usesStage { stageEmptyContent(state) } else { emptyView(state) }
       } else if usesStage {
         if effectiveMode == .controlRoom {
           controlRoomContent
@@ -771,16 +781,7 @@ struct DayView: View {
         DayTimelineView(
           rows: dayRows, selected: model.selection, now: model.currentTime,
           onSelect: { key in model.selection = key })
-        // Material ohne Stunde steht sonst nur in der Seitenleiste: ruhige Zeile, die sie öffnet.
-        if !model.materialsWithoutLesson.isEmpty {
-          Button {
-            columnVisibility = .all
-          } label: {
-            Label("dayView.withoutLesson", systemImage: "tray")
-          }
-          .buttonStyle(.plain)
-          .scaledFont(.detailMeta)
-        }
+        withoutLessonLink
         if let row = model.selectedRow {
           DayLessonDetail(
             row: row, day: model.day, openingIDs: model.openingLinkIDs,
@@ -800,7 +801,37 @@ struct DayView: View {
     #endif
   }
 
+  /// Leerer Tag in der Stundenbühne (Ferien, kein Unterricht, Fehler): Die Liste ist anfangs eingeklappt, deshalb
+  /// stehen Statusleiste der Quelle und der Weg zu „Material ohne Stunde“ auch hier über der Aussage (UI-13, FR-7).
+  @ViewBuilder private func stageEmptyContent(_ state: DayEmptyState) -> some View {
+    #if os(iOS)
+      VStack(alignment: .leading, spacing: DayViewLayout.stageSpacing) {
+        SourceStatusBar()
+        withoutLessonLink
+        emptyView(state)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+      .padding(.horizontal, DayViewLayout.stageSpacing + 8)
+      .padding(.top, DayViewLayout.stageSpacing)
+    #else
+      emptyView(state)
+    #endif
+  }
+
   #if os(iOS)
+    /// Material ohne Stunde steht sonst nur in der Seitenleiste: ruhige Zeile, die sie öffnet.
+    @ViewBuilder private var withoutLessonLink: some View {
+      if !model.materialsWithoutLesson.isEmpty {
+        Button {
+          columnVisibility = .all
+        } label: {
+          Label("dayView.withoutLesson", systemImage: "tray")
+        }
+        .buttonStyle(.plain)
+        .scaledFont(.detailMeta)
+      }
+    }
+
     /// Zeilen des Tages für den Zeitstrahl; leer, solange der Tag keine hat.
     private var dayRows: [DayRow] {
       if case .rows(let rows) = model.content { return rows }
@@ -832,6 +863,9 @@ struct DayView: View {
         Label("dayView.loadFailed", systemImage: "exclamationmark.triangle")
       } description: {
         Text("dayView.loadFailed.description")
+      } actions: {
+        // Ausweg beim Fehler ohne Stand (UI-13): denselben Tag noch einmal lesen.
+        Button("dayView.retry") { model.reload() }
       }
     case .noTimetable:
       ContentUnavailableView {
@@ -1211,12 +1245,14 @@ struct AssignLessonSheet: View {
   let lessons: [Lesson]
   let onPick: (Lesson) -> Void
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.themeStyle) private var style
 
   var body: some View {
     NavigationStack {
       List {
         if lessons.isEmpty {
-          Text("dayView.assign.empty").foregroundStyle(.secondary)
+          // Kein Grau als Rangmittel (UI-6, UI-28.7): Textfarbe und Meta-Stufe der Skala.
+          Text("dayView.assign.empty").scaledFont(.detailMeta).foregroundStyle(style.text)
         }
         ForEach(lessons, id: \.key) { lesson in
           Button {
@@ -1226,7 +1262,7 @@ struct AssignLessonSheet: View {
             Text(
               "dayView.assign.lesson \(Self.dateText(lesson.key.date)) \(lesson.period) \(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
             )
-            .frame(minHeight: 44, alignment: .leading)
+            .frame(minHeight: DayViewLayout.rowHeight, alignment: .leading)
           }
         }
       }
@@ -1237,6 +1273,11 @@ struct AssignLessonSheet: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; eine `List` möchte wenig und fiel zusammen (wie beim
+    // Sitzplan-Blatt, 3538dc0). Deshalb eine Größe wie bei den übrigen Blättern.
+    #if os(macOS)
+      .frame(minWidth: 420, idealWidth: 480, minHeight: 420, idealHeight: 560)
+    #endif
   }
 
   private static func dateText(_ day: CalendarDay) -> String {

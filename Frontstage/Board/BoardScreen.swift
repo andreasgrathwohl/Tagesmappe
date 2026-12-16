@@ -9,7 +9,7 @@ import SwiftUI
 
 /// Hinweis nach einer Aktion der Tafel.
 private enum BoardNotice: Identifiable {
-  case saveFailed, noPrevious, deleteFailed
+  case saveFailed, noPrevious, deleteFailed, noCameraFrame
 
   var id: Self { self }
 
@@ -17,6 +17,7 @@ private enum BoardNotice: Identifiable {
     switch self {
     case .saveFailed, .deleteFailed: "board.save.failed"
     case .noPrevious: "board.previous.none"
+    case .noCameraFrame: "board.camera.noFrame"
     }
   }
 }
@@ -38,6 +39,7 @@ struct BoardScreen: View {
   @Environment(\.openURL) private var openURL
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.themeStyle) private var theme
 
   @State private var notice: BoardNotice?
   @State private var confirmDelete = false
@@ -92,7 +94,7 @@ struct BoardScreen: View {
         do {
           try session?.close()
         } catch {
-          Self.logger.fault("Tafel beim Schließen nicht gespeichert: \(String(describing: error), privacy: .public)")
+          Self.logger.fault("Tafel beim Schließen nicht gespeichert: \(LogSafeError.describe(error), privacy: .public)")
         }
       }
     }
@@ -261,8 +263,12 @@ struct BoardScreen: View {
         }
 
         if session.saveFailed {
-          Label("board.save.failed", systemImage: "exclamationmark.triangle")
-            .foregroundStyle(.red)
+          // Aussage in Textfarbe, Signalfarbe nur im Symbol (UI-11), Muster wie `SeatingRulesView.hint`.
+          Label {
+            Text("board.save.failed").foregroundStyle(theme.text)
+          } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.unavailableSymbol)
+          }
         }
       }
       .padding()
@@ -370,6 +376,12 @@ struct BoardScreen: View {
     private func startCamera(_ session: BoardSession) {
       Task {
         await CameraFeed.shared.start()
+        // Während des Starts geschlossen („Fertig“ im Startfenster): `stop()` lief schon vor dem Ende von `start()`.
+        // Dann die Kamera wieder anhalten und die geteilte Sitzung nicht auf „Livebild“ setzen.
+        guard session.mode != .closed else {
+          CameraFeed.shared.stop()
+          return
+        }
         if CameraFeed.shared.availability == .available { session.isCameraLive = true }
       }
     }
@@ -380,6 +392,9 @@ struct BoardScreen: View {
         let jpeg = try CameraFeed.shared.stillJPEG()
         try session.addPage(background: .image, imageData: jpeg)
         stopCamera()
+      } catch CameraFeedError.noFrame {
+        // Direkt nach dem Start gibt es noch kein Bild: nicht „Speichern fehlgeschlagen“ melden.
+        notice = .noCameraFrame
       } catch {
         notice = .saveFailed
       }

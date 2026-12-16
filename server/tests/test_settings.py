@@ -17,7 +17,6 @@ def test_from_env_reads_all_values():
             **BASE,
             "RETENTION_DAYS": "30",
             "DATA_DIR": "/srv/d",
-            "PUBLIC_BASE_URL": "https://x.example.com",
             "COOKIE_SECURE": "false",
             "LANDING_DIR": "/srv/l",
         }
@@ -27,7 +26,6 @@ def test_from_env_reads_all_values():
     assert s.admin_password_hash == "$argon2id$dummy"
     assert s.retention_days == 30
     assert s.data_dir == Path("/srv/d")
-    assert s.public_base_url == "https://x.example.com"
     assert s.cookie_secure is False
     assert s.landing_dir == Path("/srv/l")
 

@@ -115,6 +115,17 @@ struct WeekGridModel {
     cells(day: day, period: period).first ?? .free
   }
 
+  /// Stattfindende Stunden der Woche in der Reihenfolge der Tage und Stunden: Ziele für „Zuordnen zu“ im
+  /// Materialregal (Zuordnen ohne Ziehen). Ausfälle fehlen; Ferientage und Tage ohne Unterricht liefern nichts.
+  static func assignTargets(in days: [PreparationDay]) -> [Lesson] {
+    var result: [Lesson] = []
+    for day in days {
+      guard case .rows(let rows) = day.content else { continue }
+      for case .lesson(let row) in rows where !row.lesson.isCancelled { result.append(row.lesson) }
+    }
+    return result
+  }
+
   /// Die gerade laufende Stunde, wenn heute in `days` liegt; Ausfälle und Stunden ohne Glockenzeit laufen nie
   /// (`ClassScreenCalculator`). In der Pause und am Ende der Stunde `nil`.
   static func runningKey(in days: [PreparationDay], today: CalendarDay, now: TimeOfDay) -> LessonKey? {

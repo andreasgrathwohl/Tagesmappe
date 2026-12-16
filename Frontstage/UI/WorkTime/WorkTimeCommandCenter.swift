@@ -63,13 +63,28 @@ import Observation
       startable: WorkTimeModel.startableActivities(countsTeaching: settings.countsTeaching))
   }
 
-  /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel).
+  /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Läuft sie schon, geschieht nichts;
+  /// Unterricht, der aus dem Stundenplan zählt (etwa über eine Adresse), zeigt stattdessen den Bereich.
   func start(_ activity: WorkActivity) {
     guard let store else { return }
+    let settings = (try? store.workTimeSettings()) ?? .standard
+    switch WorkTimeModel.startCheck(
+      activity, schoolClassText: nil, running: try? store.runningWorkTimeEntry(),
+      countsTeaching: settings.countsTeaching)
+    {
+    case .allowed: break
+    case .alreadyRunning:
+      refresh()
+      return
+    case .teachingCounted:
+      Self.logger.notice("Start abgelehnt: Unterricht zählt aus dem Stundenplan")
+      request(.showSection)
+      return
+    }
     do {
       _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: now())
     } catch {
-      Self.logger.error("Starten fehlgeschlagen: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Starten fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }
@@ -80,7 +95,7 @@ import Observation
     do {
       try store.stopWork(at: now())
     } catch {
-      Self.logger.error("Stoppen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Stoppen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }
@@ -101,7 +116,7 @@ import Observation
     do {
       try store.restoreWorkTimeEntry(entry)
     } catch {
-      Self.logger.error("Wiederherstellen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Wiederherstellen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }

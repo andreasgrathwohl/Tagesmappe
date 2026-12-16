@@ -72,14 +72,17 @@ public struct SecondScreenSelection: Sendable, Hashable {
     seatingPlanRequested = true
   }
 
-  /// Der Dialog wurde bestätigt: Der Sitzplan erscheint, außer der Bildschirm ist dunkel – dann zeigt der Rückweg aus
-  /// „Dunkel“ den Sitzplan (wie `materialOpened()`). Ohne offene Anfrage wirkungslos; `false` dann.
+  /// Der Dialog wurde bestätigt: Der Sitzplan erscheint – auch wenn der Bildschirm dunkel ist. „Zeigen“ ist eine
+  /// ausdrückliche Wahl wie jeder andere helle Knopf der Leiste (`select(_:)`), keine Folge eines Öffnens; sonst
+  /// bliebe der Bildschirm nach „Zeigen“ schwarz, und ein erneuter Tipp fragte nur wieder (Review 2026-12-16).
+  /// Ohne offene Anfrage wirkungslos; `false` dann.
   @discardableResult
   public mutating func confirmSeatingPlan() -> Bool {
     guard seatingPlanRequested else { return false }
     seatingPlanRequested = false
     seatingPlanAvailable = true
-    if mode == .dark { modeBeforeDark = .seatingPlan } else { mode = .seatingPlan }
+    mode = .seatingPlan
+    modeBeforeDark = .seatingPlan
     return true
   }
 
@@ -94,6 +97,32 @@ public struct SecondScreenSelection: Sendable, Hashable {
     seatingPlanRequested = false
     seatingPlanAvailable = false
     fallBack(from: .seatingPlan)
+  }
+
+  /// Ob ein Wechsel der laufenden Stunde von `previous` zu `current` den Sitzplan beendet (FR-22.6, RISK-18): wenn
+  /// eine laufende Stunde endet (`current == nil`) oder von einer Stunde einer **anderen** Klasse abgelöst wird.
+  /// Er bleibt, wenn eine Stunde aus der Pause heraus beginnt (`previous == nil`) – die Lehrkraft zeigt ihn oft in der
+  /// Pause, damit die Klasse beim Hereinkommen ihre Plätze findet –, und bei einer weiteren Stunde derselben Klasse
+  /// ohne Pause (Doppelstunde, anderer Schlüssel).
+  public static func seatingPlanEnds(from previous: LessonKey?, to current: LessonKey?) -> Bool {
+    guard let previous else { return false }
+    guard let current else { return true }
+    return current.schoolClass != previous.schoolClass
+  }
+
+  /// Die laufende Unterrichtsstunde hat von `previous` zu `current` gewechselt: Beendet das den Sitzplan
+  /// (`seatingPlanEnds(from:to:)`), schließt ein gezeigter, abgedunkelter oder angefragter Sitzplan wie bei
+  /// `seatingPlanClosed()` – sonst stünden die Namen der einen Klasse vor der nächsten, oder der Rückweg aus „Dunkel“
+  /// zeigte sie. Ein erneutes Zeigen fragt wie immer neu (ADR-0024). `true`, wenn ein Sitzplan oder eine Anfrage
+  /// geschlossen wurde; sonst ändert sich nichts.
+  @discardableResult
+  public mutating func runningLessonChanged(from previous: LessonKey?, to current: LessonKey?) -> Bool {
+    guard Self.seatingPlanEnds(from: previous, to: current) else { return false }
+    let holdsSeatingPlan =
+      seatingPlanAvailable || seatingPlanRequested || mode == .seatingPlan || modeBeforeDark == .seatingPlan
+    guard holdsSeatingPlan else { return false }
+    seatingPlanClosed()
+    return true
   }
 
   /// Die Tafel ist verfügbar oder nicht mehr; fällt sie weg, zeigt der Bildschirm den Klassenbildschirm.

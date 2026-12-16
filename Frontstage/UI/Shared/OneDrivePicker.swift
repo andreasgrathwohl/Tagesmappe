@@ -184,6 +184,11 @@ struct OneDrivePickerSheet: View {
 
   var body: some View {
     OneDrivePickerHost(storage: environment.storage, kinds: kinds, startPath: startPath, onPick: onPick)
+      // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; Liste und Ladeanzeige möchten wenig, das Blatt fiel
+      // zusammen (wie beim Sitzplan-Blatt, 3538dc0). Deshalb eine Größe wie bei den übrigen Blättern.
+      #if os(macOS)
+        .frame(minWidth: 480, idealWidth: 560, minHeight: 420, idealHeight: 560)
+      #endif
   }
 }
 
@@ -249,6 +254,7 @@ private struct OneDriveFolderList: View {
   let onAllow: () -> Void
   let onPick: (OneDriveEntry) -> Void
   let onCancel: () -> Void
+  @Environment(\.themeStyle) private var style
 
   private var isSearching: Bool { folder == .root && !model.query.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -335,8 +341,9 @@ private struct OneDriveFolderList: View {
             if isSearching, let reference = entry.directReference {
               let path = DirectOneDrive.folderPath(of: reference)
               Text(path.isEmpty ? String(localized: "oneDrivePicker.title") : path)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                // Kein Grau als Rangmittel (UI-6, UI-28.7): Textfarbe und Meta-Stufe der Skala.
+                .scaledFont(.listMeta)
+                .foregroundStyle(style.text)
             }
           }
         } icon: {
@@ -344,7 +351,7 @@ private struct OneDriveFolderList: View {
         }
       }
       .foregroundStyle(.primary)
-      .frame(minHeight: 44)
+      .frame(minHeight: DayViewLayout.rowHeight)
     }
   }
 

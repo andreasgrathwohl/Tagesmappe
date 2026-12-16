@@ -101,6 +101,22 @@ import Testing
     #expect(vm.selection == key(.wed18, "9c", "Deutsch"))
   }
 
+  @Test("Neuer Kalendertag im Minutentakt (App bleibt aktiv): zurück zu heute und Automatik")
+  func newCalendarDayOnTick() throws {
+    let clock = Clock(today: .tue17, 8, 40)
+    let vm = makeModel(clock)
+    vm.selection = key(.tue17, "7a", "Mathe")
+    // Gleicher Tag: Handauswahl bleibt.
+    vm.tick()
+    #expect(vm.selection == key(.tue17, "7a", "Mathe"))
+    // Über Mitternacht, ohne dass die Szene inaktiv war.
+    clock.today = .wed18
+    clock.set(8, 40)
+    vm.tick()
+    #expect(vm.day == .wed18)
+    #expect(vm.selection == key(.wed18, "9c", "Deutsch"))
+  }
+
   @Test("UI-12: runningLessonKey nur heute und nur während der Stunde")
   func runningLessonOnlyTodayDuringLesson() throws {
     let clock = Clock(today: .tue17, 8, 32)

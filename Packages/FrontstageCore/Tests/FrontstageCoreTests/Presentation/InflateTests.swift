@@ -57,6 +57,21 @@ import Testing
     }
   }
 
+  @Test("Feste Obergrenze: größere Ausgabe wird abgebrochen, auch ohne erwartete Größe")
+  func inflateRespectsFixedCap() throws {
+    // 4096 Bytes Ausgabe gegen eine Grenze von 1000: Abbruch während des Entpackens.
+    #expect(throws: OPCError.self) {
+      try Inflate.decompress(Self.vector(Self.dynamicVector), expectedSize: nil, maxSize: 1000)
+    }
+    // Angegebene Größe über der Grenze: Fehler, bevor überhaupt entpackt wird.
+    #expect(throws: OPCError.self) {
+      try Inflate.decompress(Self.vector(Self.fixedVector), expectedSize: Inflate.maxEntrySize + 1)
+    }
+    // Unter der Grenze unverändert.
+    #expect(try Inflate.decompress(Self.vector(Self.dynamicVector), expectedSize: nil, maxSize: 4096).count == 4096)
+    #expect(Inflate.maxEntrySize == 256 * 1024 * 1024)
+  }
+
   @Test("Unsinn, abgeschnittene und ungültige Daten werfen, statt abzustürzen")
   func inflateRejectsGarbage() throws {
     // Blocktyp 11 ist reserviert.

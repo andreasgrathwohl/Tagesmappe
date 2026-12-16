@@ -33,8 +33,10 @@ public enum MorningRefreshPolicy {
       ?? now.addingTimeInterval(24 * 3600)
   }
 
+  /// `CalendarDay` ist gregorianisch: Vom übergebenen Kalender zählt nur die Zeitzone, sonst läge das Datum bei
+  /// buddhistischem oder japanischem Gerätekalender Jahrhunderte daneben.
   private static func halfPastFive(on day: CalendarDay, calendar: Calendar) -> Date? {
-    calendar.date(
+    CalendarDay.gregorian(in: calendar.timeZone).date(
       from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 5, minute: 30))
   }
 }

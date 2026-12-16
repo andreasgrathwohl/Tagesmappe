@@ -11,6 +11,8 @@ struct PlanWeekSheetItem: Identifiable {
 /// Systemstandard (`Form`, `Picker`, `TextField`); Gestaltung ist offen.
 struct PlanWeekSheet: View {
   @Bindable var editor: PlanWeekEditor
+  /// Leistungsnachweis, dessen Entfernen auf die Rückfrage wartet: Er nimmt seinen Notenschlüssel mit (UI-21).
+  @State private var assessmentToRemove: Assessment?
   @Environment(\.dismiss) private var dismiss
 
   init(editor: PlanWeekEditor) {
@@ -30,16 +32,14 @@ struct PlanWeekSheet: View {
             AssessmentRow(
               assessment: assessment, days: editor.selectableDays,
               onCommit: { editor.updateAssessment($0) },
-              onRemove: { editor.removeAssessment(id: assessment.id) })
+              onRemove: { assessmentToRemove = assessment })
             .swipeActions {
-              Button("coursePlan.assessment.remove", role: .destructive) {
-                editor.removeAssessment(id: assessment.id)
-              }
+              Button("coursePlan.assessment.remove", role: .destructive) { assessmentToRemove = assessment }
             }
             // Am Mac ohne Wischgeste: Kontextmenü mit derselben Aktion (UI-26).
             .contextMenu {
               Button("coursePlan.assessment.remove", systemImage: "trash", role: .destructive) {
-                editor.removeAssessment(id: assessment.id)
+                assessmentToRemove = assessment
               }
             }
           }
@@ -54,7 +54,7 @@ struct PlanWeekSheet: View {
           Text("coursePlan.assessments")
         }
         if let key = editor.errorKey {
-          Section { Text(LocalizedStringKey(key)).foregroundStyle(.red) }
+          Section { InlineErrorLabel(Text(LocalizedStringKey(key))) }
         }
       }
       .navigationTitle(title)
@@ -66,12 +66,32 @@ struct PlanWeekSheet: View {
           Button("coursePlan.done") { dismiss() }
         }
       }
+      // Entfernen fragt nach, wie schon „Schlüssel entfernen“ im Notenschlüssel (UI-21).
+      .confirmationDialog(
+        Text("coursePlan.assessment.removeConfirm"), isPresented: isConfirmingRemoval, titleVisibility: .visible,
+        presenting: assessmentToRemove
+      ) { assessment in
+        Button("coursePlan.assessment.remove", role: .destructive) {
+          assessmentToRemove = nil
+          editor.removeAssessment(id: assessment.id)
+        }
+      } message: { assessment in
+        if assessment.gradingKey != nil {
+          Text("coursePlan.assessment.removeMessageWithKey")
+        } else {
+          Text("coursePlan.assessment.removeMessage")
+        }
+      }
     }
     // Gespeichert wird beim Schließen – ob über „Fertig“ oder durch Wegwischen des Sheets.
     .onDisappear { editor.save() }
     #if os(macOS)
       .frame(minWidth: 420, minHeight: 360)
     #endif
+  }
+
+  private var isConfirmingRemoval: Binding<Bool> {
+    Binding(get: { assessmentToRemove != nil }, set: { if !$0 { assessmentToRemove = nil } })
   }
 
   private var title: Text {
@@ -83,8 +103,9 @@ struct PlanWeekSheet: View {
   }
 }
 
-/// Zeile eines Leistungsnachweises. Der Entwurf liegt lokal und wird bei jeder Änderung (Art, Titel, Tag,
-/// Notenschlüssel) zurückgeschrieben – so geht ein getippter Titel auch beim Wegwischen des Sheets nicht verloren.
+/// Zeile eines Leistungsnachweises. Der Entwurf liegt lokal und wird bei jeder Änderung von Art, Tag und
+/// Notenschlüssel zurückgeschrieben, der Titel beim Verlassen des Felds und beim Verschwinden der Zeile – so geht ein
+/// getippter Titel auch beim Wegwischen des Sheets nicht verloren.
 /// Löschen geht per Wischgeste (iOS) und über den Papierkorb-Knopf (auch Mac, wo `swipeActions` fehlt).
 private struct AssessmentRow: View {
   let days: [CalendarDay]
@@ -92,6 +113,11 @@ private struct AssessmentRow: View {
   let onRemove: () -> Void
   @State private var draft: Assessment
   @State private var showsGradingKey = false
+  /// Der Titel wird beim Verlassen des Felds, mit Return und beim Verschwinden der Zeile gespeichert, nicht bei
+  /// jedem Tastendruck: Jeder Schreibvorgang lädt den ganzen Jahresplan neu und gleicht ab.
+  @FocusState private var isTitleFocused: Bool
+  /// Zuletzt gespeicherter Titel; ein unveränderter Titel wird nicht erneut geschrieben.
+  @State private var committedTitle: String
 
   init(
     assessment: Assessment, days: [CalendarDay],
@@ -101,6 +127,7 @@ private struct AssessmentRow: View {
     self.onCommit = onCommit
     self.onRemove = onRemove
     _draft = State(initialValue: assessment)
+    _committedTitle = State(initialValue: assessment.title)
   }
 
   var body: some View {
@@ -111,6 +138,8 @@ private struct AssessmentRow: View {
         }
       }
       TextField("coursePlan.assessment.title", text: $draft.title)
+        .focused($isTitleFocused)
+        .onSubmit { commitTitle() }
       if !days.isEmpty {
         Picker("coursePlan.assessment.day", selection: $draft.day) {
           Text("coursePlan.assessment.noDay").tag(CalendarDay?.none)
@@ -132,15 +161,28 @@ private struct AssessmentRow: View {
       }
       .buttonStyle(.borderless)
     }
-    .onChange(of: draft.kind) { onCommit(draft) }
-    .onChange(of: draft.title) { onCommit(draft) }
-    .onChange(of: draft.day) { onCommit(draft) }
-    .onChange(of: draft.gradingKey) { onCommit(draft) }
+    .onChange(of: draft.kind) { commit() }
+    .onChange(of: isTitleFocused) { if !isTitleFocused { commitTitle() } }
+    // Wegwischen des Blatts beim Tippen: Der Titel geht nicht verloren (ein entfernter Nachweis entsteht dabei nicht
+    // neu, siehe `PlanWeekEditor.updateAssessment`).
+    .onDisappear { commitTitle() }
+    .onChange(of: draft.day) { commit() }
+    .onChange(of: draft.gradingKey) { commit() }
     .sheet(isPresented: $showsGradingKey) {
       GradingKeySheet(
         key: draft.gradingKey,
         onSave: { draft.gradingKey = $0 }, onRemove: removeGradingKey)
     }
+  }
+
+  private func commit() {
+    committedTitle = draft.title
+    onCommit(draft)
+  }
+
+  private func commitTitle() {
+    guard draft.title != committedTitle else { return }
+    commit()
   }
 
   /// „Schlüssel entfernen“ gibt es nur, wenn ein Schlüssel gespeichert ist.

@@ -68,11 +68,14 @@ struct PairingSheet: View {
               model.cancel()
               dismiss()
             }
+            // Während des Wechsels nicht schließen: Das Ergebnis („abgelehnt“, „fehlgeschlagen“) sähe sonst niemand.
+            .disabled(model.step == .working)
           }
           ToolbarItem(placement: .primaryAction) { HelpButton(topic: .pairing) }
         }
     }
     .background(AnchorReader(holder: holder).frame(width: 0, height: 0))
+    .interactiveDismissDisabled(model.step == .working)
     #if os(macOS)
       .frame(minWidth: 380, minHeight: 460)
     #endif
@@ -120,10 +123,19 @@ struct PairingSheet: View {
         }
       }
     case .working:
-      ProgressView()
+      // Sagt, dass noch etwas läuft; Schließen ist bis zum Ergebnis gesperrt.
+      ProgressView {
+        Text("pairing.working")
+      }
     case .done:
       VStack(spacing: 16) {
         Text("pairing.done")
+        if model.switchLeftPendingChanges {
+          // Hinweis, kein Fehler: Der Wechsel ist gelungen (A7). Wie die Statuszeile des Datenorts.
+          Text("setup.dataLocation.switchLeftPending")
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.secondary)
+        }
         Button("pairing.close") { dismiss() }
       }
     case .rejected(let verdict):

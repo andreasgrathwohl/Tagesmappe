@@ -74,7 +74,7 @@ struct FrontstageApp: App {
     } catch {
       // Für die Fehlersuche am Gerät (Konsole bzw. `log collect`); die Oberfläche zeigt nur die Fehleransicht.
       logger.fault(
-        "Datenspeicher beim Start nicht geöffnet (\(String(describing: initialLocation), privacy: .public)): \(String(describing: error), privacy: .public)"
+        "Datenspeicher beim Start nicht geöffnet (\(String(describing: initialLocation), privacy: .public)): \(LogSafeError.describe(error), privacy: .public)"
       )
       return nil
     }
@@ -207,10 +207,13 @@ struct FrontstageApp: App {
   /// Kennung des Hauptfensters (`openWindow(id:)`).
   static let mainWindowID = "main"
   #if os(macOS)
-    /// Mindestgröße des Hauptfensters am Mac (UI-26): 900 × 560 pt. Breite: App-Seitenleiste (~200, Systemwert) +
-    /// Listenspalte (~260) + Detail für zwei Kacheln (2 × `DayViewLayout.tileMinWidth` 200 + Abstand 8 + Rand
-    /// 2 × `detailPadding` 16 = 440). Höhe: wie die Anzeige als Blatt (560, `DayView`), dazu passen Kopf, Kacheln
-    /// und eine Zeile Kapseln. Am Gerät zu bestätigen (UI-26, Q-64).
+    /// Mindestgröße des Hauptfensters am Mac (UI-26.5): 900 × 560 pt. Die Rechnung aus UI-26.5 galt Liste und Detail:
+    /// App-Seitenleiste (~200, Systemwert) + Listenspalte (~260) + Detail für zwei Kacheln. Mit den heutigen Maßen
+    /// ergibt das Detail 2 × `DayViewLayout.tileMinWidth` 200 + `tileSpacing` 12 + 2 × `detailHorizontalPadding` 24
+    /// = 460, nicht 440. Seit UI-29 zeigt der Mac aber Übersicht und Wochenraster mit Materialregal
+    /// (`MaterialShelfView.width` 280) statt Liste und Detail; für diese Flächen ist das Minimum nicht nachgerechnet
+    /// (offen, siehe Prüfung vom 2026-12-16). Höhe: wie die Anzeige als Blatt (560, `DayView`). Am Gerät zu bestätigen
+    /// (UI-26, Q-64).
     static let minWindowSize = CGSize(width: 900, height: 560)
     /// Anfangsgröße (UI-26): 1180 × 760 pt – gut ein Drittel breiter als das Minimum, damit die Detailspalte drei
     /// Kacheln nebeneinander zeigt, und niedrig genug für den sichtbaren Bereich eines 13-Zoll-Bildschirms.

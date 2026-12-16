@@ -73,6 +73,81 @@ struct DataFolderPlannerTests {
     #expect(second.entries[id(1)]?.dirtySince == now)
   }
 
+  /// Fremder Stand der Kennung `n` zum Zeitpunkt `at`, gelesen aus dem Original.
+  private func remoteRead(_ n: Int, at date: Date) -> ReadFile {
+    let path = RemoteLayout.recordPath(model: .materialLink, id: id(n))
+    return ReadFile(
+      file: RemoteFile(path: path, itemID: "I\(id(n))", eTag: "e2", size: 1, lastModified: date),
+      outcome: .decoded(
+        RecordEnvelope(
+          id: id(n), model: .materialLink, updatedAt: date, deviceID: "dev-B", deleted: false,
+          payload: linkPayload("Fremd"))))
+  }
+
+  private func changed(_ hash: String) -> [LocalRecordState] {
+    [LocalRecordState(id: id(1), model: .materialLink, payloadHash: hash)]
+  }
+
+  @Test("Offline: lokale Änderung, fremder Stand dazwischen, weitere lokale Änderung → lokal gewinnt")
+  func laterLocalChangeBeatsInterleavedRemote() {
+    var book = ledger()
+    written(&book, id: id(1), hash: "h1")
+    book = DataFolderPlanner.markLocalChanges(changed: changed("h2"), liveIDs: [id(1)], ledger: book, now: now)
+    // Anderes Gerät schreibt 5 min nach der ersten lokalen Änderung.
+    let remote = remoteRead(1, at: now.addingTimeInterval(300))
+    // Ohne weitere lokale Änderung gewinnt der spätere fremde Stand.
+    #expect(IncomingResolver.resolve(read: [remote], ledger: book, now: now.addingTimeInterval(900)).apply.count == 1)
+
+    book = DataFolderPlanner.markLocalChanges(
+      changed: changed("h3"), liveIDs: [id(1)], ledger: book, now: now.addingTimeInterval(600))
+    #expect(book.entries[id(1)]?.dirtySince == now)
+    #expect(book.entries[id(1)]?.lastLocalChangeAt == now.addingTimeInterval(600))
+    let result = IncomingResolver.resolve(read: [remote], ledger: book, now: now.addingTimeInterval(900))
+    #expect(result.apply.isEmpty)
+    #expect(result.waitingIDs.isEmpty)
+  }
+
+  @Test("Keine weitere Änderung, mehrere Prüfungen → Zeitpunkt der letzten Änderung bleibt")
+  func repeatedScansKeepLastChangeTime() {
+    var book = ledger()
+    written(&book, id: id(1), hash: "h1")
+    book = DataFolderPlanner.markLocalChanges(changed: changed("h2"), liveIDs: [id(1)], ledger: book, now: now)
+    for minutes in 1...3 {
+      book = DataFolderPlanner.markLocalChanges(
+        changed: changed("h2"), liveIDs: [id(1)], ledger: book, now: now.addingTimeInterval(Double(minutes) * 60))
+    }
+    #expect(book.entries[id(1)]?.dirtySince == now)
+    #expect(book.entries[id(1)]?.lastLocalChangeAt == now)
+    #expect(book.entries[id(1)]?.lastLocalChangeHash == "h2")
+  }
+
+  @Test("Beitritt: erste Prüfung schiebt den Zeitpunkt nicht vor, der Ordner gewinnt weiter")
+  func joinKeepsFolderWinning() {
+    var book = DataFolderJoin.ledger(
+      local: [LocalRecordState(id: id(1), model: .materialLink, payloadHash: "h1")], deviceID: "dev-A",
+      appFolderID: "01APPROOT")
+    book = DataFolderPlanner.markLocalChanges(changed: changed("h1"), liveIDs: [id(1)], ledger: book, now: now)
+    #expect(book.entries[id(1)]?.lastLocalChangeAt == .distantPast)
+    let result = IncomingResolver.resolve(
+      read: [remoteRead(1, at: Date(timeIntervalSince1970: 10))], ledger: book, now: now)
+    #expect(result.apply.count == 1)
+  }
+
+  @Test("Älteres Buch ohne Zeitpunkt der letzten Änderung wird gelesen; Vergleich mit dirtySince")
+  func legacyEntryWithoutLastChangeDecodes() throws {
+    let json = #"{"model":"MaterialLink","payloadHash":"h1","updatedAt":0,"deviceID":"dev-A","deleted":false,"dirtySince":100}"#
+    let entry = try JSONDecoder().decode(LedgerEntry.self, from: Data(json.utf8))
+    #expect(entry.lastLocalChangeAt == nil)
+    #expect(entry.lastLocalChangeHash == nil)
+    var book = ledger()
+    book.entries[id(1)] = entry
+    let reference = Date(timeIntervalSinceReferenceDate: 100)  // JSONDecoder: Zahl = Sekunden seit 2001
+    #expect(entry.dirtySince == reference)
+    let later = reference.addingTimeInterval(3_600)
+    #expect(IncomingResolver.resolve(read: [remoteRead(1, at: reference.addingTimeInterval(1))], ledger: book, now: later).apply.count == 1)
+    #expect(IncomingResolver.resolve(read: [remoteRead(1, at: reference.addingTimeInterval(-1))], ledger: book, now: later).apply.isEmpty)
+  }
+
   @Test("Lokal gelöscht → Löschmarke ausstehend")
   func missingLiveIDBecomesTombstone() {
     var book = ledger()

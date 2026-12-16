@@ -17,11 +17,14 @@ import FrontstageCore
   enum BridgeError: Error, CustomLocalizedStringResourceConvertible {
     /// Kein Datenspeicher (Fehler beim Öffnen).
     case unavailable
+    /// Unterricht zählt aus dem Stundenplan (FR-20.3, AK-73).
+    case teachingCounted
 
     // Swift-Hinweis: Diesen Text spricht bzw. zeigt Siri statt einer allgemeinen Fehlermeldung.
     var localizedStringResource: LocalizedStringResource {
       switch self {
       case .unavailable: "workTime.intent.error.unavailable"
+      case .teachingCounted: "workTime.intent.error.teachingCounted"
       }
     }
   }
@@ -36,11 +39,24 @@ import FrontstageCore
   }
 
   /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Leere Klasse zählt als keine.
-  func start(_ activity: WorkActivity, schoolClassText: String?) async throws {
+  /// `false`: dieselbe Tätigkeit läuft schon, nichts wurde geschrieben.
+  @discardableResult
+  func start(_ activity: WorkActivity, schoolClassText: String?) async throws -> Bool {
     let store = try currentStore()
+    let check = WorkTimeModel.startCheck(
+      activity, schoolClassText: schoolClassText, running: try store.runningWorkTimeEntry(),
+      countsTeaching: try store.workTimeSettings().countsTeaching)
+    switch check {
+    case .allowed: break
+    case .alreadyRunning:
+      await surfaces.bindAndRefresh(store: store)
+      return false
+    case .teachingCounted: throw BridgeError.teachingCounted
+    }
     _ = try store.startWork(
       activity, schoolClassText: WorkTimeModel.cleaned(schoolClassText), subjectText: nil, at: now())
     await surfaces.bindAndRefresh(store: store)
+    return true
   }
 
   /// Stoppt jetzt und liefert die Dauer der gestoppten Erfassung in Minuten. `nil`: es lief nichts, nichts wurde

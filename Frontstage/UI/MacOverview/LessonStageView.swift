@@ -31,6 +31,8 @@
     private static let firstTileBorder: CGFloat = 2
 
     @Environment(AppEnvironment.self) private var environment
+    /// Was am Klassenbildschirm steht: Markierung „Am Smartboard“ an Material und Tafel, wie in `DayLessonDetail`.
+    @Environment(SecondScreenState.self) private var secondScreen
     @Environment(\.themeStyle) private var style
     /// Thema 34 pt halbfett (UI-29.2), skaliert mit der Schriftgröße des Systems.
     @ScaledMetric(relativeTo: .largeTitle) private var topicSize: CGFloat = 34
@@ -173,7 +175,8 @@
         ) {
           ForEach(row.materials) { material in
             MaterialTile(
-              row: material, isOpening: openingIDs.contains(material.id), isShown: false, inLesson: true,
+              row: material, isOpening: openingIDs.contains(material.id),
+              isShown: secondScreen.shownMaterialLinkID == material.id, inLesson: true,
               actions: actions
             )
             // Das erste Material ist das, mit dem die Stunde beginnt: Rahmen im Akzent (UI-29.2).
@@ -186,7 +189,9 @@
             }
           }
           if !isCancelled {
-            BoardTile(key: row.lesson.key, isShown: false, actions: actions)
+            BoardTile(
+              key: row.lesson.key,
+              isShown: secondScreen.isBoardShown && secondScreen.boardLessonKey == row.lesson.key, actions: actions)
           }
         }
       }
@@ -196,7 +201,8 @@
 
     @ViewBuilder private var notes: some View {
       if let toPrepare = row.info.toPrepare {
-        quietSurface(title: Text("stage.hint"), text: Text(verbatim: toPrepare))
+        // „Bereitlegen“ wie am iPad und im Glossar (FR-11.1), nicht „Hinweis“.
+        quietSurface(title: Text("lesson.toPrepare"), text: Text(verbatim: toPrepare))
       }
       if let homework = row.info.homework {
         quietSurface(title: Text("stage.homework"), text: Text(verbatim: homework))

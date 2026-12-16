@@ -6,6 +6,8 @@
   Laedt die Umgebung der Swift-Toolchain (Path, SDKROOT aus den Benutzer-/Systemvariablen) wie
   swift-test.ps1; die Visual-Studio-Umgebung wird zum Parsen nicht benoetigt. App-Code (SwiftUI,
   SwiftData) laesst sich auf Windows nicht typpruefen, Syntaxfehler findet dieses Skript aber.
+  Ohne -Paths prueft es alle Swift-Ordner der App: Frontstage, FrontstageTests, Shared,
+  FrontstageWidgets und FrontstageUITests (das Kern-Paket prueft swift-test.ps1 mit Typpruefung).
   Gibt jede Fehlerzeile mit Pfad relativ zum Repo-Wurzelverzeichnis aus. Exit 1 bei mindestens
   einem Fehler. Aendert keine Dateien.
 
@@ -19,7 +21,7 @@
   .\scripts\swift-parse.ps1 -Paths Frontstage\Data
 #>
 param(
-    [string[]]$Paths = @("Frontstage", "FrontstageTests")
+    [string[]]$Paths = @("Frontstage", "FrontstageTests", "Shared", "FrontstageWidgets", "FrontstageUITests")
 )
 
 $ErrorActionPreference = 'Stop'

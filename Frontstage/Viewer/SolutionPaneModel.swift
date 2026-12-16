@@ -50,7 +50,7 @@ import PDFKit
         : min(pageIndex, max(pageCount - 1, 0))
       phase = .ready
     } catch {
-      Self.logger.error("Lösung nicht lesbar: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Lösung nicht lesbar: \(LogSafeError.describe(error), privacy: .public)")
       documentData = nil
       pageCount = 0
       phase = .unavailable

@@ -10,6 +10,7 @@ struct CopyTargetPicker: View {
   let onDone: (Int) -> Void
 
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.themeStyle) private var style
 
   init(source: LessonKey, actions: LessonActions, onDone: @escaping (Int) -> Void) {
     self.source = source
@@ -22,11 +23,12 @@ struct CopyTargetPicker: View {
       let classes = actions.copyTargetClasses(for: source)
       List {
         if classes.isEmpty {
-          Text("lesson.copy.noClasses").foregroundStyle(.secondary)
+          // Kein Grau als Rangmittel (UI-6, UI-28.7): Textfarbe und Meta-Stufe der Skala.
+          Text("lesson.copy.noClasses").scaledFont(.detailMeta).foregroundStyle(style.text)
         }
         ForEach(classes, id: \.self) { schoolClass in
           NavigationLink(value: schoolClass) {
-            Text(verbatim: schoolClass.normalized).frame(minHeight: 44, alignment: .leading)
+            Text(verbatim: schoolClass.normalized).frame(minHeight: DayViewLayout.rowHeight, alignment: .leading)
           }
         }
       }
@@ -41,13 +43,18 @@ struct CopyTargetPicker: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; eine `List` möchte wenig und fiel zusammen (wie beim
+    // Sitzplan-Blatt, 3538dc0). Deshalb eine Größe wie bei den übrigen Blättern.
+    #if os(macOS)
+      .frame(minWidth: 420, idealWidth: 480, minHeight: 420, idealHeight: 560)
+    #endif
   }
 
   private func lessonList(for schoolClass: SchoolClass) -> some View {
     let lessons = actions.copyTargetLessons(for: schoolClass, from: source)
     return List {
       if lessons.isEmpty {
-        Text("lesson.copy.empty").foregroundStyle(.secondary)
+        Text("lesson.copy.empty").scaledFont(.detailMeta).foregroundStyle(style.text)
       }
       ForEach(lessons, id: \.key) { lesson in
         Button {
@@ -58,7 +65,7 @@ struct CopyTargetPicker: View {
           Text(
             "dayView.assign.lesson \(PreparationFormat.shortDate(lesson.key.date)) \(lesson.period) \(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
           )
-          .frame(minHeight: 44, alignment: .leading)
+          .frame(minHeight: DayViewLayout.rowHeight, alignment: .leading)
         }
       }
     }

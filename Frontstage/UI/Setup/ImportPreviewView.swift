@@ -114,8 +114,7 @@ struct ImportPreviewView: View {
         }
         if failed {
           Section {
-            Label("importPreview.error.apply", systemImage: "exclamationmark.triangle")
-              .foregroundStyle(.red)
+            InlineErrorLabel(Text("importPreview.error.apply"))
           }
         }
       }
@@ -136,6 +135,10 @@ struct ImportPreviewView: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; ein `Form` möchte wenig (vgl. `GradingKeySheet`).
+    #if os(macOS)
+      .frame(minWidth: 460, idealWidth: 540, minHeight: 420, idealHeight: 600)
+    #endif
   }
 
   /// Je Konflikt eine Wahl zwischen eigener und Quell-Fassung; beide stehen als Text, nicht nur als Farbe.

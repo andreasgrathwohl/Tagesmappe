@@ -141,7 +141,7 @@ struct TimetableEntryEditor: View {
         }
       }
       if let error {
-        Section { Text(error.messageKey).foregroundStyle(.red) }
+        Section { InlineErrorLabel(Text(error.messageKey)) }
       }
       Section {
         // Return bzw. Enter löst den Hauptknopf aus (Tastatur am Mac und am iPad).

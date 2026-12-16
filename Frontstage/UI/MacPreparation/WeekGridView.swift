@@ -67,14 +67,11 @@
       }
       // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
       .onChange(of: model.actions.store.revision) { model.reload() }
-      // Menü „Darstellung“: Diese Woche ⌘T, Woche zurück ⌘←, Woche vor ⌘→ (UI-26).
-      .focusedSceneValue(
-        \.weekNavigation,
-        TimeNavigation(
-          previousTitle: "preparation.previousWeek", todayTitle: "preparation.thisWeek",
-          nextTitle: "preparation.nextWeek",
-          previous: { page(.leading) { model.showPreviousWeek() } }, today: { showThisWeek() },
-          next: { page(.trailing) { model.showNextWeek() } }))
+      // Menü „Darstellung“: Diese Woche ⌘T, Woche zurück ⌘←, Woche vor ⌘→ (UI-26) – nur, solange keine Stunde
+      // geöffnet ist. Sonst blätterte ⌘← beim Tippen in einem Feld der Stunde die Woche und schlösse die Stunde
+      // (der Wechsel der Woche leert `path`); ohne veröffentlichten Wert sind die Menübefehle ausgegraut.
+      // Swift-Hinweis: Diese Form von `focusedSceneValue` nimmt einen optionalen Wert; `nil` nimmt ihn zurück.
+      .focusedSceneValue(\.weekNavigation, path.isEmpty ? weekNavigation : nil)
       // Eine offene Stunde gehört zur angezeigten Woche.
       .onChange(of: model.weekStart) { path = [] }
       .preparationNotice($notice)
@@ -87,6 +84,15 @@
           model.reload()
         }
       }
+    }
+
+    /// Blättern der Woche für das Menü „Darstellung“ (UI-26).
+    private var weekNavigation: TimeNavigation {
+      TimeNavigation(
+        previousTitle: "preparation.previousWeek", todayTitle: "preparation.thisWeek",
+        nextTitle: "preparation.nextWeek",
+        previous: { page(.leading) { model.showPreviousWeek() } }, today: { showThisWeek() },
+        next: { page(.trailing) { model.showNextWeek() } })
     }
 
     /// Raster der angezeigten Woche mit der gerade laufenden Stunde (nur wenn heute in der Woche liegt).
@@ -151,7 +157,9 @@
             }
           }
           // Materialregal rechts (UI-29.3); es blättert nicht mit der Woche.
-          MaterialShelfView(weekStart: model.weekStart)
+          MaterialShelfView(
+            weekStart: model.weekStart, assignTargets: WeekGridModel.assignTargets(in: model.days),
+            actions: model.actions, onNotice: { notice = $0 })
             .padding([.vertical, .trailing], Self.padding)
         }
         Divider()
@@ -392,9 +400,14 @@
     /// Kontextmenü einer Karte: dieselben Aktionen wie im Detail und in der Leiste (UI-26).
     @ViewBuilder private func lessonMenu(_ lesson: LessonRow) -> some View {
       let key = lesson.lesson.key
-      if case .cancelled = lesson.status {
-        Button("dayView.uncancel", systemImage: "arrow.uturn.backward") { setCancelled(false, key: key) }
-      } else {
+      switch lesson.status {
+      case .cancelled(let origin):
+        // Ein Ausfall aus der Stundenplan-Quelle lässt sich nicht von Hand aufheben (FR-8); wie Tagesansicht und Bühne
+        // bietet das Menü den Eintrag dann gar nicht erst an.
+        if origin == .manual {
+          Button("dayView.uncancel", systemImage: "arrow.uturn.backward") { setCancelled(false, key: key) }
+        }
+      case .regular, .substitute:
         Button("dayView.cancel", systemImage: "xmark.circle") { setCancelled(true, key: key) }
       }
       if !lesson.materials.isEmpty {
@@ -479,7 +492,11 @@
       }
       // Swift-Hinweis: `.plain` nimmt dem Knopf den Mac-Standardrahmen; die Fläche zeichnet die Karte selbst.
       .buttonStyle(.plain)
+      // Klasse · Fach als Tooltip: In schmalen Spalten ist die Titelzeile oft abgeschnitten.
+      .help(Text(verbatim: title))
       .accessibilityElement(children: .combine)
+      // Ausfall und „läuft jetzt“ auch für VoiceOver, nicht nur über Deckkraft und gelben Ring (wie `DayTimelineView`).
+      .accessibilityValue(Text(verbatim: accessibilityState))
       // Ablageziel für Dateien aus dem Finder und Material aus dem Regal (`MaterialDrop`, UI-29.3).
       // Swift-Hinweis: Die Aktion läuft synchron; das asynchrone Zuordnen startet in einem eigenen `Task`
       // (wie `MaterialDropTarget`). Neu gelesen wird über `store.revision` in `WeekGridView`.
@@ -499,13 +516,34 @@
       }
     }
 
+    private var title: String {
+      "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)"
+    }
+
+    /// „fällt aus“ bzw. „läuft jetzt“ für VoiceOver; leer ohne besonderen Zustand.
+    private var accessibilityState: String {
+      var parts: [String] = []
+      if isCancelled { parts.append(String(localized: "macOverview.timeline.cancelled.accessibility")) }
+      if isRunning { parts.append(String(localized: "dayView.now.accessibility")) }
+      return parts.joined(separator: ", ")
+    }
+
     @ViewBuilder private var content: some View {
       VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: "\(row.lesson.key.schoolClass.normalized) · \(row.lesson.key.subject.display)")
-          .scaledFont(.listTitle)
-          .strikethrough(isCancelled)
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
+        HStack(spacing: 4) {
+          // Ausfall nicht nur über Deckkraft und Durchstreichen: das Symbol der Aussage „fällt aus“ (UI-11), Signalfarbe
+          // nur im Symbol.
+          if isCancelled {
+            Image(systemName: LessonStatement.cancellation.symbolName)
+              .foregroundStyle(style.cancellationSymbol)
+              .accessibilityHidden(true)
+          }
+          Text(verbatim: title)
+            .strikethrough(isCancelled)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        }
+        .scaledFont(.listTitle)
         if !compact {
           secondLine
           Spacer(minLength: 0)
@@ -522,7 +560,13 @@
       }
     }
 
-    /// Beim Ziehen „Hier ablegen“, ohne Material „Material fehlt“ (Signalfarbe nur im Symbol, UI-11), sonst das Thema.
+    /// Thema der Stunde, sonst das geplante Thema aus dem Jahresplan (wie Übersicht und Bühne, FR-3.6).
+    private var topic: String? {
+      row.info.topic ?? row.planHint?.plannedTopic
+    }
+
+    /// Beim Ziehen „Hier ablegen“; ohne Material „Material fehlt“ (Signalfarbe nur im Symbol, UI-11) und darunter
+    /// einzeilig das Thema; sonst das Thema auf zwei Zeilen.
     @ViewBuilder private var secondLine: some View {
       if isTargeted {
         Text("weekGrid.dropHere")
@@ -535,7 +579,12 @@
             .foregroundStyle(style.unavailableSymbol)
         }
         .scaledFont(.listMeta)
-      } else if let topic = row.info.topic {
+        if let topic {
+          Text(verbatim: topic)
+            .scaledFont(.listMeta)
+            .lineLimit(1)
+        }
+      } else if let topic {
         Text(verbatim: topic)
           .scaledFont(.listMeta)
           .lineLimit(2)

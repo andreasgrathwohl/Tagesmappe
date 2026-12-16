@@ -86,7 +86,8 @@ public enum NameImport {
   }
 
   /// Trennzeichen aus der ersten nicht leeren Zeile: Tabulator, Semikolon oder Komma (das häufigste außerhalb von
-  /// Anführungszeichen); ohne eines davon eine Spalte je Zeile (Textdatei).
+  /// Anführungszeichen); ohne eines davon eine Spalte je Zeile (Textdatei). Eine Liste „Nachname, Vorname“ bleibt
+  /// ebenfalls einspaltig, damit `splitFullName` sie zerlegt (siehe `isSurnameFirstList`).
   static func delimitedTable(_ text: String) -> NameTable {
     let normalized = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
     let firstLine = normalized.split(separator: "\n").first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -96,10 +97,27 @@ public enum NameImport {
       let count = countOutsideQuotes(candidate, in: String(firstLine ?? ""))
       if count > 0, count > (best?.1 ?? 0) { best = (candidate, count) }
     }
-    guard let delimiter = best?.0 else {
+    guard let delimiter = best?.0, !isSurnameFirstList(normalized) else {
       return NameTable(rows: normalized.split(separator: "\n", omittingEmptySubsequences: true).map { [String($0)] })
     }
     return NameTable(rows: parseDelimited(normalized, delimiter: delimiter))
+  }
+
+  /// Liste „Mustermann, Max“: kein Tabulator, Semikolon oder Anführungszeichen; jede Zeile mit Komma hat genau eines
+  /// mit Leerzeichen dahinter (CSV-Exporte schreiben keines: `Max,Mustermann`), und die erste Zeile ist so eine Zeile
+  /// ohne Spaltenüberschrift („Nachname, Vorname“ bleibt eine CSV).
+  private static func isSurnameFirstList(_ text: String) -> Bool {
+    guard !text.contains(where: { $0 == "\t" || $0 == ";" || $0 == "\"" }) else { return false }
+    let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    guard let first = lines.first, first.contains(",") else { return false }
+    let headers = first.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+    guard !headers.contains(where: { firstNameHeaders.contains($0) || lastNameHeaders.contains($0) }) else {
+      return false
+    }
+    return lines.allSatisfy { line in
+      let parts = line.split(separator: ",", omittingEmptySubsequences: false)
+      return parts.count == 1 || (parts.count == 2 && parts[1].first?.isWhitespace == true)
+    }
   }
 
   private static func countOutsideQuotes(_ character: Character, in line: String) -> Int {
@@ -183,12 +201,14 @@ public enum NameImport {
 
   // MARK: Anzeigenamen
 
-  /// Eine Zeile je Person; leere und doppelte Namen entfallen, Reihenfolge wie in der Datei. Die Länge prüft erst das
+  /// Eine Zeile je Person; leere Namen und doppelte Eingabezeilen (gleicher Vor- und Nachname) entfallen, Reihenfolge
+  /// wie in der Datei. Zwei Personen mit gleichem gekürzten Anzeigenamen bleiben beide. Die Länge prüft erst das
   /// Hinzufügen (`Student.normalizedName`), damit die Lehrkraft zu lange Namen im Eingabefeld noch kürzen kann.
   public static func displayNames(
     from table: NameTable, columns: NameColumns, format: NameImportFormat
   ) -> [String] {
-    var seen = Set<String>()
+    // Schlüssel aus Vor- und Nachname, nicht aus dem gekürzten Anzeigenamen; er lebt nur während des Aufrufs.
+    var seen = Set<[String]>()
     var names: [String] = []
     let start = columns.hasHeader ? 1 : 0
     guard start < table.rows.count else { return [] }
@@ -197,7 +217,8 @@ public enum NameImport {
       var last = columns.lastName.map { collapse(table.cell(row, $0)) } ?? ""
       // Nur eine Namensspalte: der ganze Name steht in einer Zelle.
       if columns.lastName == nil { (first, last) = splitFullName(first) }
-      guard let name = displayName(first: first, last: last, format: format), seen.insert(name).inserted else {
+      guard let name = displayName(first: first, last: last, format: format), seen.insert([first, last]).inserted
+      else {
         continue
       }
       names.append(name)

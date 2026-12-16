@@ -9,6 +9,8 @@ import Observation
   func switchToOneDrive(anchor: AuthPresentationAnchor, expected: PairingPayload?) async throws
     -> PairingVerdict
   func switchToICloud() async throws
+  /// Nach dem letzten Wechsel auf iCloud: Hatten nicht alle Änderungen OneDrive erreicht? (A7)
+  var lastSwitchLeftPendingChanges: Bool { get }
 }
 
 extension DataLocationController: PairingControlling {}
@@ -26,6 +28,8 @@ extension DataLocationController: PairingControlling {}
   private(set) var step: Step = .showCode
   /// Ob beim Scannen die Kamera bereitsteht; `nil` = wird noch geprüft (z. B. läuft die Rückfrage des Systems).
   private(set) var cameraReady: Bool?
+  /// Nach gelungenem Wechsel auf iCloud: Nicht alle Änderungen haben OneDrive erreicht (Hinweis, kein Fehler; A7).
+  private(set) var switchLeftPendingChanges = false
 
   @ObservationIgnored private let controller: any PairingControlling
   @ObservationIgnored private let accountUsername: () -> String?
@@ -90,6 +94,7 @@ extension DataLocationController: PairingControlling {}
       switch payload.dataLocation {
       case .iCloud:
         try await controller.switchToICloud()
+        switchLeftPendingChanges = controller.lastSwitchLeftPendingChanges
         step = .done
       case .oneDrive:
         let verdict = try await controller.switchToOneDrive(anchor: anchor, expected: payload)

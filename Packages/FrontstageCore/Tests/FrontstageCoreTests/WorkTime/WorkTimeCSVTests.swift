@@ -65,6 +65,33 @@ struct WorkTimeCSVTests {
     #expect(text == WorkTimeCSV.header + "\r\n")
   }
 
+  @Test("Über Mitternacht: eine Zeile je Tagesanteil, am Zeitraum abgeschnitten wie im Bericht")
+  func splitsAtMidnightAndClipsToRange() {
+    let e = WorkTimeEntry(
+      start: date(7, 23), end: date(8, 1), activity: .grading, createdAt: date(7, 23))
+    func lines(_ range: ClosedRange<CalendarDay>) -> [String] {
+      let data = WorkTimeCSV.make(
+        entries: [e], teaching: [], range: range, calendar: cal, labels: labels)
+      return String(decoding: data.dropFirst(3), as: UTF8.self)
+        .components(separatedBy: "\r\n").dropFirst().dropLast().map { $0 }
+    }
+    // Der Zeitraum endet am Starttag: nur 60 Minuten.
+    #expect(lines(range) == ["07.12.2026;23:00;00:00;1,00;Korrektur;;;;Manuell"])
+    // Der Zeitraum beginnt am Folgetag: nur der Anteil nach Mitternacht.
+    let next = CalendarDay(year: 2026, month: 12, day: 8)...CalendarDay(year: 2026, month: 12, day: 9)
+    #expect(lines(next) == ["08.12.2026;00:00;01:00;1,00;Korrektur;;;;Manuell"])
+  }
+
+  @Test("Klasse steht in Hand- und Stundenplan-Zeilen gleich geschrieben")
+  func schoolClassSpelledTheSame() {
+    let e = WorkTimeEntry(
+      start: date(3, 8), end: date(3, 9), activity: .preparation, schoolClassText: " 08 B ",
+      createdAt: date(3, 8))
+    let data = WorkTimeCSV.make(
+      entries: [e], teaching: [], range: range, calendar: cal, labels: labels)
+    #expect(String(decoding: data.dropFirst(3), as: UTF8.self).contains(";Vorbereitung;8b;"))
+  }
+
   @Test("Notiz mit CRLF oder LF wird in Anführungszeichen gesetzt")
   func quotesLineBreaks() {
     func csv(_ note: String) -> String {

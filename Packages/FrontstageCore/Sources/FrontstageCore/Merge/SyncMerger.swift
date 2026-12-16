@@ -96,7 +96,9 @@ public enum SyncMerger {
         plan.penNoteLinkChanges[note.id] = effective
       }
     }
-    let notesByID = Dictionary(uniqueKeysWithValues: snapshot.penNotes.map { ($0.id, $0) })
+    // Doppelte Kennungen (zwei Datensätze mit gleicher `id`) dürfen nicht abstürzen: erster Treffer gewinnt, wie in
+    // der App (`DataStore+Merge`). `uniqueKeysWithValues` bräche hier mit einem Laufzeitfehler ab.
+    let notesByID = Dictionary(snapshot.penNotes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     let droppedByKeeper = Dictionary(grouping: noteMap.keys, by: { noteMap[$0]! })
     for (keeperID, droppedIDs) in droppedByKeeper {
       guard let keeper = notesByID[keeperID] else { continue }
@@ -121,7 +123,8 @@ public enum SyncMerger {
         }
         if best.id != keeper.id { sources[field] = best.id }
       }
-      for dropped in sorted.dropFirst() { plan.deletions.insert(dropped.id) }
+      // Gleiche Kennung wie der behaltene: kein eigener Datensatz, nie löschen.
+      for dropped in sorted.dropFirst() where dropped.id != keeper.id { plan.deletions.insert(dropped.id) }
       if !sources.isEmpty { plan.lessonInfoFieldSources[keeper.id] = sources }
     }
 
@@ -144,7 +147,9 @@ public enum SyncMerger {
       let sorted = group.map(\.1).sorted {
         (createdAt($0), id($0).uuidString) < (createdAt($1), id($1).uuidString)
       }
-      for dropped in sorted.dropFirst() { result[id(dropped)] = id(sorted[0]) }
+      // Gleiche Kennung wie der behaltene (doppelte `id`): keine Selbstzuordnung X → X, sonst landete der behaltene
+      // Datensatz in den Löschungen.
+      for dropped in sorted.dropFirst() where id(dropped) != id(sorted[0]) { result[id(dropped)] = id(sorted[0]) }
     }
     return result
   }

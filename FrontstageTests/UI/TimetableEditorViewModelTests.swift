@@ -75,6 +75,24 @@ import Testing
     }
   }
 
+  @Test("Doppelt über Wochenvarianten: „beide Wochen“ und „A“ in derselben Stunde werden abgelehnt, A und B nicht")
+  func duplicateAcrossWeekVariantsRejected() throws {
+    let vm = makeModel()
+    #expect(vm.setWeekVariantCount(2, confirmed: false) == nil)
+    try vm.save(Fixtures.entry(.monday, 1, "8b", "Englisch"), replacing: nil)
+    #expect(throws: TimetableEditError.duplicate) {
+      try vm.save(Fixtures.entry(.monday, 1, "8b", "Englisch", .a), replacing: nil)
+    }
+    try vm.save(Fixtures.entry(.tuesday, 1, "8b", "Englisch", .a), replacing: nil)
+    try vm.save(Fixtures.entry(.tuesday, 1, "8b", "Englisch", .b), replacing: nil)
+    #expect(throws: TimetableEditError.duplicate) {
+      try vm.save(Fixtures.entry(.tuesday, 1, "8b", "Englisch"), replacing: nil)
+    }
+    // Eine Stunde „beide Wochen“ auf „A“ umstellen überschneidet sich nicht mit sich selbst.
+    try vm.save(
+      Fixtures.entry(.monday, 1, "8b", "Englisch", .a), replacing: Fixtures.entry(.monday, 1, "8b", "Englisch"))
+  }
+
   @Test("Doppelter Eintrag wird abgelehnt")
   func duplicateRejected() throws {
     let vm = makeModel()

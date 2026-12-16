@@ -39,6 +39,8 @@ extension EnvironmentValues {
 
     @Environment(\.themeStyle) private var style
     @Environment(\.showPreparation) private var showPreparation
+    /// Was am Klassenbildschirm steht: Markierung „Am Smartboard“ an den Materialien, wie in der Tagesansicht.
+    @Environment(SecondScreenState.self) private var secondScreen
     /// Klasse · Fach in „Jetzt“: 40 pt halbfett (UI-29.1), skaliert mit der Schriftgröße des Systems.
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 40
     /// Große Zahl in „Arbeitszeit“ und „Bald“.
@@ -160,7 +162,8 @@ extension EnvironmentValues {
         ) {
           ForEach(materials) { material in
             MaterialTile(
-              row: material, isOpening: openingIDs.contains(material.id), isShown: false, inLesson: true,
+              row: material, isOpening: openingIDs.contains(material.id),
+              isShown: secondScreen.shownMaterialLinkID == material.id, inLesson: true,
               actions: actions
             )
             .overlay {
@@ -223,6 +226,8 @@ extension EnvironmentValues {
                   todayLine(lessonRow)
                 }
                 .buttonStyle(.plain)
+                // Ausfall und „läuft jetzt“ auch für VoiceOver, nicht nur über Deckkraft und gelben Punkt.
+                .accessibilityLabel(todayAccessibilityLabel(lessonRow))
               case .noLesson(let period, let time):
                 freeLine(period: period, time: time)
               }
@@ -243,10 +248,33 @@ extension EnvironmentValues {
       }
     }
 
-    /// „8:00 ● 8b Mathematik · Brüche“; die laufende Stunde mit gelbem Punkt (UI-29.1).
+    /// Ob `lesson` die gerade laufende Stunde ist.
+    private func isRunningLesson(_ lesson: Lesson) -> Bool {
+      model.focus.map { isRunning($0) && $0.row.lesson.key == lesson.key } ?? false
+    }
+
+    /// „8:00, 8b Mathematik · Brüche, fällt aus“ bzw. „…, läuft jetzt“ – wie `DayTimelineView` die Stunde ansagt.
+    private func todayAccessibilityLabel(_ row: LessonRow) -> Text {
+      let lesson = row.lesson
+      var parts: [String] = []
+      if let time = lesson.time {
+        parts.append(LessonTimeFormat.time(time.lowerBound, on: lesson.key.date))
+      } else {
+        parts.append(String(localized: "dayView.period \(lesson.period)"))
+      }
+      var title = "\(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
+      if let topic = row.info.topic { title += " · \(topic)" }
+      parts.append(title)
+      if lesson.isCancelled { parts.append(String(localized: "macOverview.timeline.cancelled.accessibility")) }
+      if isRunningLesson(lesson) { parts.append(String(localized: "dayView.now.accessibility")) }
+      return Text(verbatim: parts.joined(separator: ", "))
+    }
+
+    /// „8:00 ● 8b Mathematik · Brüche“; die laufende Stunde mit gelbem Punkt (UI-29.1), eine ausgefallene
+    /// durchgestrichen mit dem Symbol der Aussage „fällt aus“ (UI-11).
     private func todayLine(_ row: LessonRow) -> some View {
       let lesson = row.lesson
-      let isFocus = model.focus.map { isRunning($0) && $0.row.lesson.key == lesson.key } ?? false
+      let isFocus = isRunningLesson(lesson)
       let tint = SubjectTint.color(
         at: SubjectTint.index(for: lesson.key.subject.normalized, among: subjectsOfDay))
       var title = "\(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
@@ -259,6 +287,11 @@ extension EnvironmentValues {
           .fill(isFocus ? SignalCapsule.fill : tint)
           .frame(width: 8, height: 8)
           .accessibilityHidden(true)
+        if lesson.isCancelled {
+          Image(systemName: LessonStatement.cancellation.symbolName)
+            .foregroundStyle(style.cancellationSymbol)
+            .accessibilityHidden(true)
+        }
         Text(verbatim: title)
           .scaledFont(.listMeta, weight: isFocus ? .semibold : nil)
           .strikethrough(lesson.isCancelled)
@@ -323,24 +356,25 @@ extension EnvironmentValues {
       .modifier(OverviewTile())
     }
 
-    /// Balken Mo–Fr, heute im Akzent (UI-29.1). Höhe relativ zum längsten Tag, mindestens zum Tagessoll.
-    private func weekBars(_ days: [Int], target: Int) -> some View {
-      let maximum = max(days.max() ?? 0, target / 5, 1)
-      let todayIndex = model.today.weekday.rawValue - 1
+    /// Balken Mo–Fr (Samstag und Sonntag nur mit Unterricht oder erfasster Zeit, `OverviewModel.workWeek`), heute im
+    /// Akzent (UI-29.1). Höhe relativ zum längsten Tag, mindestens zum Tagessoll.
+    private func weekBars(_ days: [OverviewWorkDay], target: Int) -> some View {
+      let maximum = max(days.map(\.minutes).max() ?? 0, target / 5, 1)
       let symbols = Calendar.current.shortStandaloneWeekdaySymbols
       return GeometryReader { proxy in
         let labelHeight: CGFloat = 16
         let barArea = max(proxy.size.height - labelHeight, 0)
         HStack(alignment: .bottom, spacing: 8) {
-          ForEach(0..<5, id: \.self) { index in
-            let minutes = index < days.count ? days[index] : 0
-            // `shortStandaloneWeekdaySymbols` beginnt mit Sonntag; Montag steht an Stelle 1.
-            let symbol = symbols.indices.contains(index + 1) ? symbols[index + 1] : ""
+          ForEach(days, id: \.weekday) { day in
+            // `shortStandaloneWeekdaySymbols` beginnt mit Sonntag (Stelle 0); Montag (rawValue 1) steht an Stelle 1,
+            // Sonntag (rawValue 7) über den Rest der Division an Stelle 0.
+            let symbolIndex = day.weekday.rawValue % 7
+            let symbol = symbols.indices.contains(symbolIndex) ? symbols[symbolIndex] : ""
             VStack(spacing: 2) {
               Spacer(minLength: 0)
               RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(index == todayIndex ? style.accent : style.text.opacity(0.25))
-                .frame(height: max(barArea * CGFloat(minutes) / CGFloat(maximum), 2))
+                .fill(day.weekday == model.today.weekday ? style.accent : style.text.opacity(0.25))
+                .frame(height: max(barArea * CGFloat(day.minutes) / CGFloat(maximum), 2))
               Text(verbatim: symbol)
                 .scaledFont(.listMeta)
                 .foregroundStyle(style.text)
@@ -348,7 +382,7 @@ extension EnvironmentValues {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(symbol), \(WorkTimeFormat.duration(minutes: minutes))"))
+            .accessibilityLabel(Text(verbatim: "\(symbol), \(WorkTimeFormat.duration(minutes: day.minutes))"))
           }
         }
       }
@@ -366,17 +400,26 @@ extension EnvironmentValues {
             .scaledFont(.detailMeta)
         } else {
           ForEach(Array(open.prefix(Self.openLimit))) { row in
-            Label {
-              Text(
-                "dayView.assign.lesson \(PreparationFormat.shortDate(row.lesson.key.date)) \(row.lesson.period) \(row.lesson.key.schoolClass.normalized) \(row.lesson.key.subject.display)"
-              )
-              .lineLimit(1)
-            } icon: {
-              // Signalfarbe nur im Symbol (UI-11).
-              Image(systemName: "circle.dashed")
-                .foregroundStyle(style.unavailableSymbol)
+            // Jede offene Stunde öffnet sich wie die Zeilen in „Heute“ als Stundenbühne; dort lässt sich Material
+            // zuordnen. Der Knopf darunter wechselt in die Woche.
+            Button {
+              onOpen(row.lesson.key)
+            } label: {
+              Label {
+                Text(
+                  "dayView.assign.lesson \(PreparationFormat.shortDate(row.lesson.key.date)) \(row.lesson.period) \(row.lesson.key.schoolClass.normalized) \(row.lesson.key.subject.display)"
+                )
+                .lineLimit(1)
+              } icon: {
+                // Signalfarbe nur im Symbol (UI-11).
+                Image(systemName: "circle.dashed")
+                  .foregroundStyle(style.unavailableSymbol)
+              }
+              .scaledFont(.listMeta)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .contentShape(Rectangle())
             }
-            .scaledFont(.listMeta)
+            .buttonStyle(.plain)
           }
           if open.count > Self.openLimit {
             Text("overview.open.more \(open.count - Self.openLimit)")

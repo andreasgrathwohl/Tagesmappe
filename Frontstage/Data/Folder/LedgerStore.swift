@@ -61,7 +61,7 @@ import OSLog
       try url.setResourceValues(values)
     } catch {
       // Der Stand im Speicher bleibt gültig; der nächste Durchgang schreibt erneut.
-      Self.logger.error("Buch nicht gespeichert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Buch nicht gespeichert: \(LogSafeError.describe(error), privacy: .public)")
     }
   }
 }

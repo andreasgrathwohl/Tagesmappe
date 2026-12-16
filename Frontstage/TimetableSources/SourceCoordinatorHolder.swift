@@ -45,7 +45,8 @@ import FrontstageCore
       },
       credentials: credentials,
       statusStore: SourceStatusStore(),
-      pendingStore: PendingImportStore(directory: PendingImportStore.defaultDirectory()))
+      pendingStore: PendingImportStore(directory: PendingImportStore.defaultDirectory()),
+      isAvailable: { $0.isAvailable })
     retireUnavailableSource(coordinator: coordinator, credentials: credentials)
     return coordinator
   }

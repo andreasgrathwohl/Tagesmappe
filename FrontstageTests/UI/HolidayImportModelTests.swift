@@ -32,6 +32,34 @@ private actor FakeHolidaySource: SchoolHolidaySource {
   }
 }
 
+/// Ferienquelle, deren Antwort für ein Land zurückgehalten wird, bis der Test sie freigibt (langsames Netz).
+private actor GatedHolidaySource: SchoolHolidaySource {
+  let gatedState: GermanState
+  let holidays: [SchoolHoliday]
+  private var waiting: [CheckedContinuation<Void, Never>] = []
+
+  init(gatedState: GermanState, holidays: [SchoolHoliday]) {
+    self.gatedState = gatedState
+    self.holidays = holidays
+  }
+
+  var waitingCount: Int { waiting.count }
+
+  func schoolHolidays(state: GermanState, window: SchoolYearWindow) async throws(HolidayFetchError) -> [SchoolHoliday] {
+    if state == gatedState {
+      await withCheckedContinuation { continuation in waiting.append(continuation) }
+    }
+    return holidays
+  }
+
+  func groups() async throws(HolidayFetchError) -> [HolidayGroup] { [] }
+
+  func release() {
+    for continuation in waiting { continuation.resume() }
+    waiting = []
+  }
+}
+
 /// Blatt „Ferien übernehmen“ (FR-7.1, UI-27, AK-106 bis AK-109). „Heute“ ist der 17.11.2026, das Schuljahr also 2026/27.
 /// Jeder Test hat eine eigene `UserDefaults`-Suite und löscht sie am Ende.
 ///
@@ -79,6 +107,25 @@ private actor FakeHolidaySource: SchoolHolidaySource {
     #expect(model.phase == .idle)
     #expect(await source.holidayRequests.isEmpty)
     #expect(!model.canApply)
+  }
+
+  @Test("„Erneut versuchen“: Eine späte Antwort für ein vorher gewähltes Land überschreibt die neue Wahl nicht")
+  func lateAnswerOfEarlierLoadIsDropped() async throws {
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let source = GatedHolidaySource(gatedState: .bavaria, holidays: [autumn])
+    let model = HolidayImportModel(
+      environment: Fixtures.environment(store: store, storage: storage), source: source, defaults: defaults)
+    model.state = .bavaria
+    // Wie der Knopf „Erneut versuchen“: eine eigene Aufgabe, die niemand abbricht.
+    let retry = Task { await model.load() }
+    while await source.waitingCount == 0 { await Task.yield() }
+    model.state = .saxony
+    await model.load()
+    #expect(model.fetchedFor?.state == .saxony)
+    await source.release()
+    await retry.value
+    #expect(model.fetchedFor?.state == .saxony)
+    #expect(model.phase == .loaded)
   }
 
   @Test("Laden zeigt die Vorschau für das laufende Schuljahr")

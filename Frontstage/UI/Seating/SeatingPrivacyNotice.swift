@@ -33,6 +33,10 @@ struct SeatingPrivacyNotice: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; ein `Form` möchte wenig (vgl. `SeatingPlanSheet`).
+    #if os(macOS)
+      .frame(minWidth: 420, idealWidth: 480, minHeight: 360, idealHeight: 420)
+    #endif
     .interactiveDismissDisabled()
   }
 }

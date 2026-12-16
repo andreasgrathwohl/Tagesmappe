@@ -108,6 +108,12 @@ public struct SeatingLayout: Hashable, Sendable {
     cells.firstIndex { $0.contains(true) }
   }
 
+  /// Letzte Reihe, die noch als „vorne“ gilt (passend zu `isFront`); Abstand für den Wunsch „möglichst vorne“.
+  var lastFrontRow: Int {
+    if let frontRows { return frontRows - 1 }
+    return frontRow ?? 0
+  }
+
   /// „vorne“ (Glossar): mit `frontRows` alle Plätze in den ersten Reihen, sonst die erste Reihe mit Platz.
   public func isFront(_ seat: SeatPosition) -> Bool {
     if let frontRows { return seat.row < frontRows }

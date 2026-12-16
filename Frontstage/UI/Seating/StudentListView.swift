@@ -13,6 +13,9 @@ struct StudentListView: View {
   @State private var showsAdd = false
   @State private var editing: Student?
   @State private var planToRemove: SeatingPlan?
+  /// Person, deren Löschen auf die Rückfrage wartet: Sie nimmt ihre Sitzregeln mit und lässt sich nicht
+  /// wiederherstellen (FR-22.1).
+  @State private var studentToRemove: Student?
   @Environment(\.themeStyle) private var theme
 
   private var students: [Student] {
@@ -58,11 +61,11 @@ struct StudentListView: View {
           }
           .buttonStyle(.plain)
           .swipeActions {
-            Button("seating.students.remove", role: .destructive) { model.remove(student.id) }
+            Button("seating.students.remove", role: .destructive) { studentToRemove = student }
           }
           // Maus, Trackpad und Mac: Wischen ist dort kaum zu finden (HIG).
           .contextMenu {
-            Button("seating.students.remove", systemImage: "trash", role: .destructive) { model.remove(student.id) }
+            Button("seating.students.remove", systemImage: "trash", role: .destructive) { studentToRemove = student }
           }
         }
       } header: {
@@ -109,6 +112,7 @@ struct StudentListView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button("seating.students.add", systemImage: "plus") { startAdding() }
+          .help(Text("seating.students.add"))
           .disabled(students.count >= SeatingGenerator.studentLimit)
       }
       ToolbarItem { HelpButton(topic: .seatingPlan) }
@@ -137,6 +141,15 @@ struct StudentListView: View {
     } message: { plan in
       Text("seating.plans.removeMessage \(plan.name)")
     }
+    // Eine Person lässt sich nicht wiederherstellen; ihre Sitzregeln gehen mit, ihr Platz bleibt leer (FR-22.1).
+    .confirmationDialog(
+      Text("seating.students.removeConfirm"), isPresented: isConfirmingStudentRemoval, titleVisibility: .visible,
+      presenting: studentToRemove
+    ) { student in
+      Button("seating.students.remove", role: .destructive) { removeStudent(student) }
+    } message: { student in
+      Text("seating.students.removeMessage \(student.displayName)")
+    }
     .onAppear { model.clearError() }
     .containsPersonalData()
   }
@@ -145,13 +158,27 @@ struct StudentListView: View {
     Binding(get: { planToRemove != nil }, set: { if !$0 { planToRemove = nil } })
   }
 
+  private var isConfirmingStudentRemoval: Binding<Bool> {
+    Binding(get: { studentToRemove != nil }, set: { if !$0 { studentToRemove = nil } })
+  }
+
   private func removePlan(_ plan: SeatingPlan) {
     planToRemove = nil
+    // Namen des Plans vor dem Löschen merken; zeigt der Zweitbildschirm ihn, endet die Anzeige (ADR-0021).
+    let names = Set(SeatingDisplay(classViewOf: plan, students: students).names.values)
     do {
       try store.removeSeatingPlan(id: plan.id)
+      SecondScreenState.shared.closeSeatingPlan(ifShowingAnyOf: names)
     } catch {
       model.showError("seating.error.save")
     }
+  }
+
+  private func removeStudent(_ student: Student) {
+    studentToRemove = nil
+    model.remove(student.id)
+    // Der Zweitbildschirm zeigt eine gelöschte Person nicht weiter (ADR-0021).
+    SecondScreenState.shared.closeSeatingPlan(ifShowingAnyOf: [student.displayName])
   }
 
   private func startAdding() {
@@ -248,6 +275,10 @@ private struct AddStudentsSheet: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; ein `Form` möchte wenig (vgl. `SeatingPlanSheet`).
+    #if os(macOS)
+      .frame(minWidth: 420, idealWidth: 480, minHeight: 420, idealHeight: 520)
+    #endif
     .containsPersonalData()
   }
 
@@ -325,6 +356,10 @@ private struct StudentEditSheet: View {
           Button("seating.done") {
             if model.rename(student.id, to: name, in: classYear) {
               if gender != student.gender { model.setGender(gender, for: student.id, in: classYear) }
+              // Ein umbenannter Name steht nicht weiter am Zweitbildschirm (ADR-0021).
+              if Student.normalizedName(name) != student.displayName {
+                SecondScreenState.shared.closeSeatingPlan(ifShowingAnyOf: [student.displayName])
+              }
               dismiss()
             }
           }
@@ -332,6 +367,9 @@ private struct StudentEditSheet: View {
         }
       }
     }
+    #if os(macOS)
+      .frame(minWidth: 380, idealWidth: 440, minHeight: 300, idealHeight: 360)
+    #endif
     .containsPersonalData()
   }
 }

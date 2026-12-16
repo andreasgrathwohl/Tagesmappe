@@ -46,7 +46,8 @@ import Testing
 }
 
 @MainActor private func makeDevice(
-  _ name: String, remote: any RemoteDataFolder, account: FakeDataLocationAccount = .init()
+  _ name: String, remote: any RemoteDataFolder, account: FakeDataLocationAccount = .init(),
+  iCloudAvailable: Bool = true
 ) -> Device {
   let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
   let settings = DataLocationSettings(defaults: defaults)
@@ -56,7 +57,7 @@ import Testing
     settings: settings, account: account,
     makeContainer: { _ in try ModelContainerFactory.makeInMemoryContainer() },
     makeRemote: { remote }, ledgerStore: ledger, deviceID: name,
-    removeOneDriveStore: {})
+    removeOneDriveStore: {}, canUseICloud: { iCloudAvailable })
   return Device(controller: controller, settings: settings, ledger: ledger, account: account)
 }
 
@@ -164,6 +165,45 @@ import Testing
     #expect(device.settings.dataFolder == nil)
     #expect(device.ledger.ledger == nil)
     #expect(await remote.paths == pathsBefore)
+    #expect(!device.controller.lastSwitchLeftPendingChanges)
+  }
+
+  @Test("Wechsel auf iCloud ohne Netz: alle Daten kommen mit, der Hinweis auf Ausstehendes bleibt")
+  func switchToICloudOfflineFlagsPendingChanges() async throws {
+    let device = makeDevice("mac", remote: remote)
+    try seed(device)
+    _ = try await device.controller.switchToOneDrive(anchor: makeAnchor())
+    try device.controller.store.assign(reference("Arbeitsblatt.pdf"), to: di8b)
+    await remote.failNextCalls(with: .offline)
+
+    try await device.controller.switchToICloud()
+
+    #expect(device.controller.location == .iCloud)
+    #expect(device.controller.lastSwitchLeftPendingChanges)
+    let names = try device.controller.store.links(for: di8b).map(\.displayName)
+    #expect(Set(names) == ["Vokabeln.pdf", "Arbeitsblatt.pdf"])
+    #expect(device.ledger.ledger == nil)
+  }
+
+  @Test("Ohne iCloud-Container: Wechsel auf iCloud bricht ab, statt in einen flüchtigen Speicher umzuziehen")
+  func switchToICloudWithoutContainerFails() async throws {
+    let device = makeDevice("mac", remote: remote, iCloudAvailable: false)
+    try seed(device)
+    _ = try await device.controller.switchToOneDrive(anchor: makeAnchor())
+
+    do {
+      try await device.controller.switchToICloud()
+      Issue.record("Der Wechsel hätte scheitern müssen")
+    } catch {
+      #expect(error as? DataLocationError == .moveFailed)
+    }
+
+    #expect(device.controller.location == .oneDrive)
+    #expect(device.controller.folderSync != nil)
+    #expect(!device.controller.isMoving)
+    #expect(device.settings.location == .oneDrive)
+    #expect(device.ledger.ledger != nil)
+    #expect(try device.controller.store.links(for: di8b).count == 1)
   }
 
   @Test("Review Focus 5: Wechsel auf iCloud wartet den laufenden Abgleich ab; das Buch bleibt entfernt")

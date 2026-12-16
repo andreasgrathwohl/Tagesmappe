@@ -227,6 +227,39 @@ import Testing
     #expect(model.entriesByDay.map(\.minutes) == [90, 45])
   }
 
+  @Test("Eintrag über Mitternacht: Tagessummen wie in der Auswertung auf beide Tage")
+  func entryOverMidnightSplitsDaySums() {
+    let store = FakeWorkTimeStore()
+    let start = monday(23)
+    store.entries = [
+      WorkTimeEntry(start: start, end: start.addingTimeInterval(2 * 3600), activity: .grading, createdAt: start)
+    ]
+    let model = makeModel(store, now: start.addingTimeInterval(3 * 3600))
+    #expect(model.entriesByDay.map(\.minutes) == [60, 60])
+    #expect(model.entriesByDay.map(\.entries.count) == [0, 1])
+  }
+
+  @Test("Tageswechsel: die laufende Woche springt mit, eine zurückgeblätterte bleibt")
+  func reloadFollowsNewDay() {
+    // Swift-Hinweis: `@MainActor` macht die Uhr `Sendable`; nur so darf sie der `@MainActor`-Rückruf `now` unter
+    // Swift 6 einfangen (wie `Clock` in `DayViewSelectionTests`).
+    @MainActor final class Clock { var now: Date = .distantPast }
+    let clock = Clock()
+    clock.now = monday(12)
+    let model = WorkTimeModel(store: FakeWorkTimeStore(), now: { clock.now }, calendar: calendar)
+    let first = model.period?.range
+
+    clock.now = calendar.date(byAdding: .day, value: 7, to: monday(12))!
+    model.reload()
+    #expect(model.period?.range.lowerBound == first?.lowerBound.adding(days: 7))
+
+    model.shift(by: -1)
+    let browsed = model.period?.range
+    clock.now = calendar.date(byAdding: .day, value: 8, to: monday(12))!
+    model.reload()
+    #expect(model.period?.range == browsed)
+  }
+
   @Test("CSV: Datei des Zeitraums existiert und beginnt mit BOM")
   func exportWritesCSVFile() throws {
     let store = FakeWorkTimeStore()

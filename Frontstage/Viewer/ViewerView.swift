@@ -53,12 +53,10 @@ struct ViewerView: View {
   @State private var commitResult: InkCommitResult?
   /// Blatt und Lösung stehen nebeneinander (sonst übereinander); bestimmt das Symbol des Leistenknopfs.
   @State private var isSideBySide = true
-  /// Das System nimmt das Tablet-Bild auf bzw. spiegelt es; `nil` = noch unbekannt. Auf dem Mac gibt es keine
-  /// Erkennung, dort gilt „nicht gespiegelt“.
+  /// Das System nimmt das Tablet-Bild auf bzw. spiegelt es; `nil` = noch unbekannt. Nur am iPad; am Mac kommt die
+  /// Spiegelung aus `SecondScreenState.isMirroring` (siehe `isMirrored`).
   #if os(iOS)
     @State private var isCaptured: Bool?
-  #else
-    @State private var isCaptured: Bool? = false
   #endif
   private var visibility: SolutionVisibility { .shared }
   private var secondScreen: SecondScreenState { .shared }
@@ -213,7 +211,15 @@ struct ViewerView: View {
   }
 
   /// Gespiegelt heißt: das System nimmt das Tablet-Bild auf, ohne dass eine eigene Szene am Bildschirm hängt.
-  private var isMirrored: Bool? { isCaptured.map { $0 && !secondScreen.isConnected } }
+  /// Am Mac meldet `MacExternalDisplayController` die Spiegelung (`CGDisplayIsInMirrorSet`) über
+  /// `SecondScreenState.isMirroring`; dann greift der Schutz aus FR-6.3 wie am iPad.
+  private var isMirrored: Bool? {
+    #if os(iOS)
+      return isCaptured.map { $0 && !secondScreen.isConnected }
+    #else
+      return secondScreen.isMirroring && !secondScreen.isConnected
+    #endif
+  }
 
   /// Blatt allein oder Blatt und Lösung (UI-17): breit nebeneinander je halbe Breite, schmal übereinander.
   ///
@@ -380,7 +386,7 @@ struct ViewerView: View {
     /// `opacity(0)` und Größe null – für VoiceOver ausgeblendet, weil „Nächste Seite“ in der Leiste schon steht.
     @ViewBuilder private var spaceKey: some View {
       if let model, model.phase == .ready, let count = model.document?.pageCount {
-        Button("viewer.nextPage") { go(to: model.pageIndex + 1, model) }
+        Button("viewer.nextPage") { go(to: model.navigationPageIndex + 1, model) }
           .keyboardShortcut(.space, modifiers: [])
           .disabled(model.pageIndex >= count - 1)
           .opacity(0)
@@ -403,7 +409,7 @@ struct ViewerView: View {
     }
     if let model, model.phase == .ready, let count = model.document?.pageCount {
       ToolbarItemGroup(placement: .primaryAction) {
-        Button("viewer.previousPage", systemImage: "chevron.left") { go(to: model.pageIndex - 1, model) }
+        Button("viewer.previousPage", systemImage: "chevron.left") { go(to: model.navigationPageIndex - 1, model) }
           .disabled(model.pageIndex <= 0)
           #if os(macOS)
             // Blättern mit den Pfeiltasten ohne Modifikator (UI-26).
@@ -412,7 +418,7 @@ struct ViewerView: View {
           #endif
         Text("viewer.pageOfPages \(model.pageIndex + 1) \(count)")
           .monospacedDigit()
-        Button("viewer.nextPage", systemImage: "chevron.right") { go(to: model.pageIndex + 1, model) }
+        Button("viewer.nextPage", systemImage: "chevron.right") { go(to: model.navigationPageIndex + 1, model) }
           .disabled(model.pageIndex >= count - 1)
           #if os(macOS)
             .keyboardShortcut(.rightArrow, modifiers: [])

@@ -6,18 +6,26 @@ import Foundation
 /// Entpacken, und der Kern muss unter Windows testbar bleiben. Unterstützt gespeicherte, feste und
 /// dynamische Huffman-Blöcke. Kaputte Eingaben werfen `OPCError.corrupt`, nie ein Absturz.
 enum Inflate {
+  /// Feste Obergrenze je entpacktem Eintrag: 256 MB. Die angegebene Größe stammt aus der Datei selbst (bis knapp
+  /// 4 GB) und schützt allein nicht vor einer ZIP-Bombe. Entpackt werden nur XML-Teile (Folien, Beziehungen,
+  /// Inhaltstypen, Tabellenblätter beim Namensimport) – die sind Kilobytes bis wenige Megabytes groß; Bilder und
+  /// Videos werden beim Schreiben gepackt kopiert, nie entpackt.
+  static let maxEntrySize = 256 << 20
+
   /// Entpackt `data`. Ist `expectedSize` gesetzt, muss das Ergebnis genau so groß sein; größere
-  /// Ausgaben werden schon während des Entpackens abgebrochen (Schutz gegen ZIP-Bomben).
-  static func decompress(_ data: Data, expectedSize: Int?) throws -> Data {
-    try Data(decompress(bytes: [UInt8](data), expectedSize: expectedSize))
+  /// Ausgaben werden schon während des Entpackens abgebrochen (Schutz gegen ZIP-Bomben). Über `maxSize`
+  /// (Vorgabe `maxEntrySize`) hinaus wird nie entpackt.
+  static func decompress(_ data: Data, expectedSize: Int?, maxSize: Int = maxEntrySize) throws -> Data {
+    try Data(decompress(bytes: [UInt8](data), expectedSize: expectedSize, maxSize: maxSize))
   }
 
-  static func decompress(bytes: [UInt8], expectedSize: Int?) throws -> [UInt8] {
+  static func decompress(bytes: [UInt8], expectedSize: Int?, maxSize: Int = maxEntrySize) throws -> [UInt8] {
     if let expectedSize, expectedSize < 0 { throw corrupt("negative Größe") }
+    if let expectedSize, expectedSize > maxSize { throw corrupt("Eintrag größer als \(maxSize) Bytes") }
     var reader = BitReader(bytes: bytes)
     var output: [UInt8] = []
-    output.reserveCapacity(min(expectedSize ?? bytes.count * 4, 64 << 20))
-    let limit = expectedSize ?? Int.max
+    output.reserveCapacity(min(expectedSize ?? bytes.count * 4, 64 << 20, maxSize))
+    let limit = min(expectedSize ?? maxSize, maxSize)
 
     var isFinal = false
     while !isFinal {

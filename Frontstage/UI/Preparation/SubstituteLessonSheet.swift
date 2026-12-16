@@ -16,7 +16,7 @@ struct SubstituteLessonSheet: View {
 
   init(model: PreparationViewModel) {
     self.model = model
-    _date = State(initialValue: PreparationFormat.date(model.weekStart))
+    _date = State(initialValue: PreparationFormat.date(model.substituteDefaultDay))
     // Stunden aus dem Zeitraster; ohne Zeitraster 1–10.
     let bell = (try? model.actions.store.timetable())?.bellSchedule.periods.keys.sorted() ?? []
     let list = bell.isEmpty ? Array(1...10) : bell
@@ -33,7 +33,8 @@ struct SubstituteLessonSheet: View {
       Form {
         DatePicker("preparation.substitute.date", selection: $date, displayedComponents: .date)
         Picker("preparation.substitute.period", selection: $period) {
-          ForEach(periods, id: \.self) { Text(verbatim: String($0)).tag($0) }
+          // „3. Stunde“ statt der nackten Zahl, wie in der Tagesansicht.
+          ForEach(periods, id: \.self) { Text("dayView.period \($0)").tag($0) }
         }
         TextField("preparation.substitute.class", text: $className)
         TextField("preparation.substitute.subject", text: $subjectName)
@@ -66,6 +67,11 @@ struct SubstituteLessonSheet: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; ein `Form` möchte wenig und fiel zusammen (wie beim
+    // Sitzplan-Blatt, 3538dc0). Deshalb eine Größe wie bei den übrigen Blättern.
+    #if os(macOS)
+      .frame(minWidth: 380, idealWidth: 440, minHeight: 300, idealHeight: 360)
+    #endif
   }
 
   private var outcomeMessage: Text {

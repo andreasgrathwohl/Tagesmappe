@@ -87,7 +87,8 @@ public enum PlanLayouter {
     week.teachingDays.contains(day)
   }
 
-  private static func wins(_ candidate: PlanWeek, over current: PlanWeek) -> Bool {
+  /// Welche von zwei Planwochen desselben Montags angezeigt wird; gilt auch für `LessonPlanHinter`.
+  static func wins(_ candidate: PlanWeek, over current: PlanWeek) -> Bool {
     if candidate.updatedAt != current.updatedAt { return candidate.updatedAt > current.updatedAt }
     return (candidate.position, candidate.id.uuidString)
       < (current.position, current.id.uuidString)

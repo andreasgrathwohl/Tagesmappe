@@ -47,7 +47,7 @@ protocol LiveActivityPresenting: AnyObject {
   private let now: () -> Date
   private let calendar: Calendar
   private let commandCenter: WorkTimeCommandCenter
-  /// Zuletzt geschriebener Inhalt (ohne Zeitpunkt), um das Widget nur bei Änderung neu zu laden.
+  /// Zuletzt geschriebener Inhalt (vom Zeitpunkt nur der Tag), um das Widget nur bei Änderung neu zu laden.
   private var lastWritten: WorkTimeSnapshot?
 
   private static let logger = Logger(
@@ -66,7 +66,7 @@ protocol LiveActivityPresenting: AnyObject {
     self.calendar = calendar
     self.commandCenter = commandCenter ?? .shared
     // Was schon in der Gruppe steht (letzter Lauf), muss das Widget nicht noch einmal laden.
-    self.lastWritten = appGroup.readSnapshot().map(Self.withoutTimestamp)
+    self.lastWritten = appGroup.readSnapshot().map { Self.comparable($0, calendar: calendar) }
   }
 
   // MARK: - Binden
@@ -141,7 +141,7 @@ protocol LiveActivityPresenting: AnyObject {
   private func updateSnapshot() -> WorkTimeSnapshot? {
     guard let store else { return nil }
     let snapshot = makeSnapshot(store: store)
-    let content = Self.withoutTimestamp(snapshot)
+    let content = Self.comparable(snapshot, calendar: calendar)
     if content != lastWritten {
       appGroup.write(snapshot)
       lastWritten = content
@@ -169,16 +169,18 @@ protocol LiveActivityPresenting: AnyObject {
       teaching = []
     }
     let year = WorkTimeModel.schoolYear(containing: today, in: years).map {
-      WorkTimeBalance.yearTarget(for: $0, settings: settings)
+      WorkTimeBalance.yearTarget(for: $0, settings: settings, followingYears: years)
     }
     return WorkTimeSnapshot.make(
       entries: entries, teaching: teaching, settings: settings, year: year, now: current, calendar: calendar)
   }
 
-  /// Vergleichswert ohne `updatedAt`, das sich bei jedem Bauen ändert.
-  private static func withoutTimestamp(_ snapshot: WorkTimeSnapshot) -> WorkTimeSnapshot {
+  /// Vergleichswert: Von `updatedAt`, das sich bei jedem Bauen ändert, zählt nur der Kalendertag. Am neuen Tag
+  /// muss auch bei gleichem Inhalt neu geschrieben werden, sonst hält das Widget den Stand für gestrig und zeigt
+  /// „Heute“ als null.
+  private static func comparable(_ snapshot: WorkTimeSnapshot, calendar: Calendar) -> WorkTimeSnapshot {
     var copy = snapshot
-    copy.updatedAt = .distantPast
+    copy.updatedAt = calendar.startOfDay(for: snapshot.updatedAt)
     return copy
   }
 }

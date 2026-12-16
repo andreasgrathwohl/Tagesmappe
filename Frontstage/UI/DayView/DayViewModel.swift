@@ -59,21 +59,22 @@ import OSLog
     return lessonRows.first { $0.lesson.key == key }
   }
 
-  /// Minutentakt: Automatik und „Jetzt“ nachführen.
+  /// Minutentakt: Automatik und „Jetzt“ nachführen. Ist inzwischen ein neuer Kalendertag angebrochen (App über
+  /// Mitternacht im Vordergrund), wie beim Aktivwerden zurück zu heute und zur Automatik.
   func tick() {
-    updateSelection()
-  }
-
-  /// Die Szene wird aktiv: Ist seit der letzten Aktivierung ein neuer Kalendertag angebrochen, zurück zu
-  /// heute und zur Automatik; sonst nur der Zeittakt.
-  func sceneDidBecomeActive() {
     let today = environment.today()
     if today != lastActiveDay {
       lastActiveDay = today
       showToday()
     } else {
-      tick()
+      updateSelection()
     }
+  }
+
+  /// Die Szene wird aktiv: Ist seit der letzten Aktivierung ein neuer Kalendertag angebrochen, zurück zu
+  /// heute und zur Automatik; sonst nur der Zeittakt (beides erledigt `tick()`).
+  func sceneDidBecomeActive() {
+    tick()
   }
 
   private var lessonRows: [LessonRow] {
@@ -137,12 +138,14 @@ import OSLog
     reload()
   }
 
-  /// Unterrichtsstunden der nächsten `days` Tage ab dem angezeigten Tag (ohne Ausfälle) – Auswahl für
-  /// „Material ohne Stunde zuordnen“ (FR-7); es gibt kein automatisches Ziel.
+  /// Unterrichtsstunden der nächsten `days` Tage (ohne Ausfälle) – Auswahl für „Material ohne Stunde zuordnen“
+  /// (FR-7); es gibt kein automatisches Ziel. Gezählt wird ab dem angezeigten Tag, aber nie vor heute: Vergangene
+  /// Stunden sind kein Ziel, wie in Vorbereiten (`PreparationViewModel.upcomingLessons`).
   func assignableLessons(days: Int = 14) -> [Lesson] {
+    let start = max(day, environment.today())
     var result: [Lesson] = []
-    for offset in 0..<days {
-      let lessons = (try? environment.store.lessons(on: day.adding(days: offset))) ?? []
+    for offset in 0..<max(days, 0) {
+      let lessons = (try? environment.store.lessons(on: start.adding(days: offset))) ?? []
       result += lessons.filter { !$0.isCancelled }
     }
     return result
@@ -234,7 +237,7 @@ import OSLog
       }
       return (.rows(rows), orphans)
     } catch {
-      logger.error("Tag laden gescheitert: \(String(describing: error), privacy: .public)")
+      logger.error("Tag laden gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       return (.loadFailed, [])
     }
   }

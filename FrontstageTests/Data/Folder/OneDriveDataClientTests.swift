@@ -156,6 +156,30 @@ import Testing
     }
   }
 
+  /// Merkt sich je Token-Abruf, ob das Erneuern erzwungen werden sollte.
+  private actor TokenLog {
+    private(set) var forceRefreshFlags: [Bool] = []
+    func record(_ forceRefresh: Bool) { forceRefreshFlags.append(forceRefresh) }
+  }
+
+  private struct RecordingTokens: AccessTokenProviding {
+    let log = TokenLog()
+    func accessToken() async throws -> String { try await accessToken(forceRefresh: false) }
+    func accessToken(forceRefresh: Bool) async throws -> String {
+      await log.record(forceRefresh)
+      return "test-token"
+    }
+  }
+
+  @Test("Nach 401 wird das Token erzwungen erneuert, nicht erneut aus dem Zwischenspeicher genommen")
+  func unauthorizedForcesTokenRefresh() async throws {
+    let tokens = RecordingTokens()
+    let unauthorized = StubURLProtocol.Server { _ in (401, "{}") }
+    let client = OneDriveDataClient(tokens: tokens, session: unauthorized.session)
+    await #expect(throws: RemoteDataFolderError.signInRequired) { _ = try await client.appFolder() }
+    #expect(await tokens.log.forceRefreshFlags == [false, true])
+  }
+
   /// Token-Lieferant ohne Netz (stilles Erneuern scheitert am Netz).
   private struct OfflineTokens: AccessTokenProviding {
     func accessToken() async throws -> String { throw MicrosoftAccountError.offline }

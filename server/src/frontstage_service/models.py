@@ -92,4 +92,4 @@ class FeedbackFilter:
     kind: FeedbackKind | None = None
     status: FeedbackStatus | None = None
     since: date | None = None
-    until: date | None = None  # einschließlich (bis Tagesende UTC)
+    until: date | None = None  # einschließlich; Kalendertage in Europe/Berlin

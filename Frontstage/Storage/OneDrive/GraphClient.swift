@@ -4,6 +4,16 @@ import FrontstageCore
 /// Liefert ein Zugriffstoken für Microsoft Graph (still, ohne Oberfläche).
 protocol AccessTokenProviding: Sendable {
   func accessToken() async throws -> String
+  /// `forceRefresh`: ein zwischengespeichertes Token übergehen und ein neues holen (nach HTTP 401).
+  func accessToken(forceRefresh: Bool) async throws -> String
+}
+
+/// Swift-Hinweis: Eine Vorgabe-Implementierung in einer Protokoll-Erweiterung erfüllt die Anforderung für alle
+/// Lieferanten, die sie nicht selbst haben (etwa die Attrappen der Tests); sie erneuert nicht erzwungen.
+/// Weil die Methode im Protokoll selbst steht, ruft ein Aufruf über `any AccessTokenProviding` die eigene
+/// Fassung eines Lieferanten auf, wenn er eine hat (`DataLocationTokenProvider`).
+extension AccessTokenProviding {
+  func accessToken(forceRefresh: Bool) async throws -> String { try await accessToken() }
 }
 
 enum GraphError: Error, Equatable {

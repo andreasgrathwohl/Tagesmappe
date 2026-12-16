@@ -48,7 +48,7 @@ struct StorageSettingsView: View {
       if !model.missingOnThisDevice.isEmpty { missingSection }
       if model.isConfigured { microsoftSection }
       if let errorKey {
-        Section { Text(LocalizedStringKey(errorKey)).foregroundStyle(.red) }
+        Section { InlineErrorLabel(Text(LocalizedStringKey(errorKey))) }
       }
     }
     .themedBackground()
@@ -248,5 +248,9 @@ private struct NameSheet: View {
         }
       }
     }
+    // Ein Blatt am Mac ist so groß, wie sein Inhalt sein möchte; ein `Form` möchte wenig (vgl. `GradingKeySheet`).
+    #if os(macOS)
+      .frame(minWidth: 380, idealWidth: 440, minHeight: 200, idealHeight: 240)
+    #endif
   }
 }

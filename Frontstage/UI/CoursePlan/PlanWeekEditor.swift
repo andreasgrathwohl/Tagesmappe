@@ -103,6 +103,9 @@ import Observation
   }
 
   func updateAssessment(_ assessment: Assessment) {
+    // Ein inzwischen entfernter Nachweis wird nicht durch ein spätes Speichern (etwa beim Verschwinden der Zeile)
+    // wieder angelegt.
+    guard assessments.contains(where: { $0.id == assessment.id }) else { return }
     var updated = assessment
     updated.updatedAt = now()
     if let day = updated.day, !selectableDays.contains(day) { updated.day = nil }
@@ -131,11 +134,23 @@ import Observation
     }
   }
 
-  /// Liest die Leistungsnachweise dieser Woche aus dem Store; Reihenfolge wie im Layout.
+  /// Liest die Leistungsnachweise dieser Woche aus dem Store; Reihenfolge wie im Layout. Solange das Blatt offen ist,
+  /// behalten schon gezeigte Nachweise ihren Platz und neue kommen ans Ende: Sonst sprünge eine Zeile, während man
+  /// ihren Titel tippt oder ihren Tag wählt.
   private func refreshAssessments() {
     guard let monday, let content = try? store.coursePlan(id: planID) else { return }
     let mine = content.assessments.filter { $0.monday == monday }
-    assessments = mine.sorted { lhs, rhs in
+    let sorted = Self.layoutOrder(mine)
+    let shownOrder = Dictionary(
+      assessments.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
+    let kept = sorted.filter { shownOrder[$0.id] != nil }
+      .sorted { (shownOrder[$0.id] ?? 0) < (shownOrder[$1.id] ?? 0) }
+    assessments = kept + sorted.filter { shownOrder[$0.id] == nil }
+  }
+
+  /// Reihenfolge wie im Layout: mit Tag vor ohne, dann nach Tag, Titel und Kennung.
+  private static func layoutOrder(_ mine: [Assessment]) -> [Assessment] {
+    mine.sorted { lhs, rhs in
       switch (lhs.day, rhs.day) {
       case let (l?, r?) where l != r: return l < r
       case (_?, nil): return true

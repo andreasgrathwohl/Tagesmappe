@@ -178,6 +178,46 @@ import Testing
     #expect(urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
   }
 
+  @Test("Nach Fehlschlag: unveränderter Entwurf behält die Kennung, geänderter bekommt eine neue")
+  func changedDraftGetsNewIDAfterFailedUpload() async {
+    let server = StubURLProtocol.Server { _ in (503, "") }
+    let model = makeModel(context: makeUploadContext(server))
+    model.setText("Fehler X")
+    model.giveConsent()
+    await model.upload()
+    let first = model.draft.id
+    await model.upload()
+    #expect(model.draft.id == first)
+
+    model.setText("Fehler X, außerdem Y")
+    await model.upload()
+    #expect(model.draft.id != first)
+    #expect(model.draft.text == "Fehler X, außerdem Y")
+  }
+
+  @Test("RISK-11: lässt sich ein geschwärztes Bild nicht zusammensetzen, geht nichts raus")
+  func incompleteAttachmentsBlockUploadAndShare() async throws {
+    let body = receiptBody
+    let server = StubURLProtocol.Server { _ in (201, body) }
+    let context = makeUploadContext(server)
+    let id = UUID()
+    try context.store.storeImage(Data("kein Bild".utf8), for: id)
+    var draft = FeedbackDraft(kind: .issue, topic: nil)
+    draft.text = "Text"
+    draft.attachments = [
+      FeedbackAttachment(
+        id: id, origin: .windowCapture, pixelWidth: 400, pixelHeight: 300,
+        redactions: [NormalizedRect(x: 0.1, y: 0.1, width: 0.2, height: 0.2)])
+    ]
+    let model = FeedbackModel(draft: draft, context: context)
+    model.giveConsent()
+    await model.upload()
+    #expect(server.requests.isEmpty)
+    #expect(model.attachmentsIncomplete)
+    #expect(model.previewData(for: draft.attachments[0]) == nil)
+    #expect(throws: FeedbackAttachmentError.incomplete) { _ = try model.shareFiles() }
+  }
+
   @Test("RISK-11: geschwärztes Bild geht nie ungeschwärzt mit")
   func redactedAttachmentIsDroppedWhenFlatteningFails() throws {
     let context = Support.makeContext()

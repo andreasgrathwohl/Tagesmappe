@@ -132,6 +132,15 @@ struct MorningRefreshPolicyTests {
         == date(18, 5, 30))
   }
 
+  @Test("Buddhistischer Gerätekalender: Hintergrund-Beginn bleibt im selben Jahr")
+  func nextBackgroundBeginIgnoresDeviceCalendarSystem() {
+    var buddhist = Calendar(identifier: .buddhist)
+    buddhist.timeZone = calendar.timeZone
+    #expect(
+      MorningRefreshPolicy.nextBackgroundBeginDate(after: date(16, 21, 0), calendar: buddhist)
+        == date(17, 5, 30))
+  }
+
   @Test("Quellenwechsel setzt nur Fehler zurück, nicht Sperre und Tageszähler (ADR-0004, RISK-1)")
   func resettingForSourceSwitchKeepsRateLimit() {
     let status = SourceStatus()

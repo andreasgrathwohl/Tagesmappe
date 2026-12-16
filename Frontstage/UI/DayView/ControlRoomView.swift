@@ -421,9 +421,10 @@
     }
 
     private func boxHeading(_ key: LocalizedStringKey) -> some View {
+      // Kein Grau als Rangmittel (UI-6, UI-28.2): Textfarbe des Kastens, Rang über Gewicht und Skala.
       Text(key)
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .scaledFont(.detailMeta, weight: .semibold)
+        .foregroundStyle(style.text)
         .accessibilityAddTraits(.isHeader)
     }
   }

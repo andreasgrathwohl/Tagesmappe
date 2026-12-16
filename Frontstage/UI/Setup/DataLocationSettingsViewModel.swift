@@ -26,6 +26,8 @@ extension DataLocationController: DataLocationControlling {
   var pendingSwitch: DataLocation?
   /// Schlüssel der Fehlermeldung in `Localizable.xcstrings`; nil = kein Fehler.
   var errorKey: String?
+  /// Schlüssel eines Hinweises nach gelungenem Wechsel (kein Fehler); nil = kein Hinweis.
+  var noticeKey: String?
   var isShowingPairing = false
 
   let isOneDriveAvailable: Bool
@@ -51,6 +53,7 @@ extension DataLocationController: DataLocationControlling {
   /// Ungleich dem aktuellen Datenort → Bestätigung anfordern.
   func choose(_ location: DataLocation) {
     errorKey = nil
+    noticeKey = nil
     guard location != controller.location else {
       pendingSwitch = nil
       return
@@ -79,6 +82,7 @@ extension DataLocationController: DataLocationControlling {
     pendingSwitch = nil
     guard let target else { return }
     errorKey = nil
+    noticeKey = nil
     do {
       switch target {
       case .oneDrive:
@@ -86,6 +90,8 @@ extension DataLocationController: DataLocationControlling {
         if verdict != .ok { errorKey = Self.errorKey(for: verdict) }
       case .iCloud:
         try await controller.switchToICloud()
+        // Gelungen, aber nicht alle Änderungen haben OneDrive erreicht (A7): sagen, nicht verschweigen.
+        if controller.lastSwitchLeftPendingChanges { noticeKey = "setup.dataLocation.switchLeftPending" }
       }
     } catch {
       errorKey = Self.errorKey(for: error)

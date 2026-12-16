@@ -63,7 +63,8 @@ struct ClassroomControls: View {
       Button {
         showOffer = true
       } label: {
-        lockedLabel
+        // Wie die Timer-Knöpfe: am iPad mindestens 44 × 44 pt Trefferfläche (HIG-iPad 3).
+        lockedLabel.minimumHitArea()
       }
       .sheet(isPresented: $showOffer) { PurchaseOfferView() }
     }
@@ -128,10 +129,10 @@ struct ClassroomControls: View {
       .buttonStyle(.borderedProminent)
     case .running:
       Button { session.pauseTimer(now: .now) } label: { buttonTitle("timer.pause", systemImage: "pause.fill") }
-      Button(role: .destructive) { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
+      Button { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
     case .paused:
       Button { session.resumeTimer(now: .now) } label: { buttonTitle("timer.resume", systemImage: "play.fill") }
-      Button(role: .destructive) { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
+      Button { session.stopTimer() } label: { buttonTitle("timer.stop", systemImage: "stop.fill") }
     }
   }
 
@@ -188,12 +189,15 @@ struct ClassroomControls: View {
     }
   }
 
-  /// Knopfbeschriftung: breit als Text, kompakt nur das Symbol.
+  /// Knopfbeschriftung: breit als Text, kompakt nur das Symbol. Am iPad mindestens 44 × 44 pt Trefferfläche (HIG
+  /// „Mobility“, UI-30.2): Die Tippfläche eines Buttons ist sein Label, deshalb stehen Rahmen und `contentShape` hier.
   @ViewBuilder private func buttonTitle(_ title: LocalizedStringKey, systemImage: String) -> some View {
     if compact {
       Label(title, systemImage: systemImage).labelStyle(.iconOnly)
+        .minimumHitArea()
     } else {
       Text(title).fixedSize()
+        .minimumHitArea()
     }
   }
 
@@ -210,5 +214,19 @@ struct ClassroomControls: View {
     case .pairs: "workMode.pairs"
     case .groups: "workMode.groups"
     }
+  }
+}
+
+extension View {
+  /// Am iPad mindestens 44 × 44 pt Trefferfläche; am Mac unverändert (dort gelten kleinere Steuerelemente).
+  ///
+  /// Swift-Hinweis: `contentShape(Rectangle())` macht die ganze Rahmenfläche tippbar, nicht nur die gezeichneten
+  /// Pixel von Text oder Symbol.
+  @ViewBuilder fileprivate func minimumHitArea() -> some View {
+    #if os(iOS)
+      self.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    #else
+      self
+    #endif
   }
 }

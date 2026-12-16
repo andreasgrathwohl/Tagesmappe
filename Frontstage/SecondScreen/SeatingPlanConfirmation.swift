@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dialog „Sitzplan auf dem Klassenbildschirm zeigen?“ (ADR-0024): Erst „Zeigen“ bringt die Namen an den
+/// Dialog „Sitzplan am Smartboard zeigen?“ (ADR-0024): Erst „Zeigen“ bringt die Namen an den
 /// Zweitbildschirm. Jede Ansicht, die einen Sitzplan anfragt, hängt den Dialog an sich selbst und gibt ihre
 /// Kennung mit (`host`); gezeigt wird er nur dort, wo angefragt wurde. So steht er immer in der obersten Darstellung
 /// (etwa im Blatt „Sitzplan“), und zwei Ansichten im selben Fenster zeigen nie zugleich einen Dialog.

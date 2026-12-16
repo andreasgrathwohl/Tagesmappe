@@ -17,6 +17,7 @@
     var body: some View {
       HelpSheet(root: .center) { kind, _ in sendFeedback(kind) }
         .frame(minWidth: 420, minHeight: 480)
+        .background { HelpWindowMarker() }
         // Die Rückmeldung beginnt erst, wenn das Fenster zu ist: Die Aufnahme des Fensters soll das Hauptfenster
         // zeigen, nicht die Hilfe (`WindowCapture` nimmt das Hauptfenster auf).
         .onDisappear { support.helpCenterDidDismiss() }
@@ -25,8 +26,7 @@
     /// Wunsch aus dem Hilfecenter: Fenster schließen, die Rückmeldung öffnet sich als Blatt am Hauptfenster.
     private func sendFeedback(_ kind: FeedbackKind) {
       // Gibt es außer diesem Fenster kein Hauptfenster mehr, entsteht eins, damit das Blatt einen Ort hat.
-      let others = NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }.count
-      if others <= 1 { openWindow(id: FrontstageApp.mainWindowID) }
+      MacWindows.openMainWindowIfNeeded(openWindow)
       support.requestFeedbackFromHelpCenter(kind: kind)
       dismissWindow(id: FrontstageApp.helpWindowID)
     }

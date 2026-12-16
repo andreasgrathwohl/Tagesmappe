@@ -138,18 +138,15 @@ struct TimetableSourceSettingsView: View {
     }
   }
 
-  /// Fehler mit Symbol und Text, nie nur über Farbe.
-  @ViewBuilder private func errorLabel(key: String, serverStatus: Int?) -> some View {
-    Label {
-      if let serverStatus {
-        Text("timetableSource.error.server \(serverStatus)")
-      } else {
-        Text(LocalizedStringKey(key))
-      }
-    } icon: {
-      Image(systemName: "exclamationmark.triangle")
+  /// Fehler mit Symbol und Text, nie nur über Farbe; das Wort in Textfarbe (UI-11).
+  private func errorLabel(key: String, serverStatus: Int?) -> some View {
+    let text: Text
+    if let serverStatus {
+      text = Text("timetableSource.error.server \(serverStatus)")
+    } else {
+      text = Text(LocalizedStringKey(key))
     }
-    .foregroundStyle(.red)
+    return InlineErrorLabel(text)
   }
 
   /// Vorschau als Sheet; fällt sie weg, schließt `onChange` oben das Sheet (bis dahin bleibt es leer).

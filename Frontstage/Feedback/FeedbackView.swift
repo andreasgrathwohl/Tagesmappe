@@ -88,7 +88,10 @@ struct FeedbackView: View {
     }
     // Schließen oder Wegwischen bricht die entprellte Aufgabe ab; hier wird der letzte Stand trotzdem gesichert (AK-58).
     .onDisappear { model.persist() }
-    .task(id: model.draft.attachments) { refreshShareFiles() }
+    .task(id: model.draft.attachments) {
+      model.checkAttachments()
+      refreshShareFiles()
+    }
     .onChange(of: photoSelection) { _, items in loadPhotos(items) }
     .onChange(of: useFallback) { refreshShareFiles() }
     .onChange(of: model.uploadState) { _, state in uploadStateChanged(state) }
@@ -189,8 +192,13 @@ struct FeedbackView: View {
     } footer: {
       VStack(alignment: .leading, spacing: 4) {
         if model.draft.isTextTooLong {
-          Text("feedback.text.tooLong")
-            .foregroundStyle(.red)
+          // Nicht nur über die Farbe: Warnsymbol davor, das Wort in Textfarbe (UI-11).
+          Label {
+            Text("feedback.text.tooLong")
+          } icon: {
+            Image(systemName: "exclamationmark.triangle")
+              .foregroundStyle(.red)
+          }
         }
         if let topic = model.draft.topic, let article = HelpLibrary.shared.article(for: topic) {
           Text("feedback.aboutTopic \(article.title)")
@@ -213,6 +221,14 @@ struct FeedbackView: View {
       if model.remainingSlots > 0 {
         PhotosPicker(selection: $photoSelection, maxSelectionCount: model.remainingSlots, matching: .images) {
           Label("feedback.attachments.add", systemImage: "photo.badge.plus")
+        }
+      }
+      if model.attachmentsIncomplete {
+        Label {
+          Text("feedback.attachments.incomplete")
+        } icon: {
+          Image(systemName: "exclamationmark.triangle")
+            .foregroundStyle(.red)
         }
       }
     } header: {
@@ -330,7 +346,7 @@ struct FeedbackView: View {
     switch activeRoute {
     case .upload, .mail:
       Button("feedback.send") { send() }
-        .disabled(!model.draft.canSend || isUploading)
+        .disabled(!model.draft.canSend || isUploading || model.attachmentsIncomplete)
     case .share:
       shareButton
     }
@@ -338,7 +354,11 @@ struct FeedbackView: View {
 
   @ViewBuilder private var shareButton: some View {
     let message = model.message
-    if shareURLs.isEmpty {
+    if model.attachmentsIncomplete {
+      // Nichts teilen, solange ein Bild fehlen würde – auch nicht den Text allein.
+      Button("feedback.share") {}
+        .disabled(true)
+    } else if shareURLs.isEmpty {
       ShareLink(item: model.copyText()) { Text("feedback.share") }
         .disabled(!model.draft.canSend)
     } else {
@@ -394,6 +414,9 @@ struct FeedbackView: View {
     }
     .presentationDetents([.medium])
     .fontDesign(.rounded)
+    #if os(macOS)
+      .frame(minWidth: 420, idealWidth: 460, minHeight: 360, idealHeight: 420)
+    #endif
   }
 
   // MARK: Bildeditor
@@ -445,6 +468,7 @@ struct FeedbackView: View {
   }
 
   private func openMail(recipient: String) {
+    guard model.checkAttachments() else { return }
     #if os(iOS)
       mailRequest = MailRequest(recipient: recipient, attachments: model.flattenedAttachments())
     #else
@@ -488,7 +512,8 @@ struct FeedbackView: View {
       announce(String(localized: "feedback.sent"))
       showSent = true
     case .failed:
-      showFailed = true
+      // Der Abschnitt oben im Formular nennt den Fehler; ein zusätzlicher Hinweis wäre derselbe Text zweimal.
+      announce(String(localized: "feedback.sendFailed"))
     case .idle, .uploading:
       break
     }

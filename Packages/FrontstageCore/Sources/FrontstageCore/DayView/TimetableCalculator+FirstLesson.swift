@@ -6,7 +6,8 @@ extension TimetableCalculator {
   /// wieder ab …“ an Ferientagen, „Nächste Stunde: …“ an Tagen ohne Unterricht.
   ///
   /// Ausfälle zählen nicht, Vertretungen schon; unterrichtsfreie Tage haben keine Stunden (`lessons(on:)`).
-  /// Die Vorgabe von 370 Tagen reicht wie bei `nextLesson` über die Sommerferien.
+  /// Die Vorgabe von 370 Tagen reicht über die Sommerferien. `nextLesson` hat dagegen nur 28 Tage Vorgabe;
+  /// wer dort über die Ferien suchen will, übergibt `maxDays` selbst.
   public static func firstLesson(
     after day: CalendarDay, timetable: Timetable, nonTeachingPeriods: [NonTeachingPeriod],
     changes: [ScheduleChange], maxDays: Int = 370

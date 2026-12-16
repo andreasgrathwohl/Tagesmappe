@@ -93,9 +93,9 @@ def test_list_newest_first_with_total(repo, clock):
 def test_filter_by_kind_status_and_dates(repo, clock):
     clock.now = datetime(2026, 11, 14, 8, 0, tzinfo=UTC)
     a = repo.insert(make("idea"), 0)
-    clock.now = datetime(2026, 11, 15, 23, 59, 59, tzinfo=UTC)
+    clock.now = datetime(2026, 11, 15, 22, 59, 59, tzinfo=UTC)
     b = repo.insert(make("issue"), 0)
-    clock.now = datetime(2026, 11, 16, 0, 0, tzinfo=UTC)
+    clock.now = datetime(2026, 11, 15, 23, 0, tzinfo=UTC)
     c = repo.insert(make("issue"), 0)
     repo.set_status(c.id, FeedbackStatus.done)
 
@@ -105,7 +105,7 @@ def test_filter_by_kind_status_and_dates(repo, clock):
     assert ids(FeedbackFilter(kind=FeedbackKind.issue)) == {b.id, c.id}
     assert ids(FeedbackFilter(status=FeedbackStatus.done)) == {c.id}
     assert ids(FeedbackFilter(since=date(2026, 11, 15))) == {b.id, c.id}
-    # until ist einschließlich: 23:59:59 am 15. zählt, 00:00 am 16. nicht
+    # until ist einschließlich: 23:59:59 Berliner Zeit am 15. zählt, 00:00 am 16. nicht
     assert ids(FeedbackFilter(until=date(2026, 11, 15))) == {a.id, b.id}
     both = FeedbackFilter(since=date(2026, 11, 15), until=date(2026, 11, 15), kind=FeedbackKind.issue)
     assert ids(both) == {b.id}

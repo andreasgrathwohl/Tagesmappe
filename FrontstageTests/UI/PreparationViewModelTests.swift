@@ -27,6 +27,14 @@ import Testing
     }
   }
 
+  @Test("FR-9: Vertretungsstunde ist in der laufenden Woche auf heute vorbelegt, sonst auf den Montag")
+  func substituteDefaultDay() {
+    let prep = makeModel(today: Fixtures.wed18)
+    #expect(prep.substituteDefaultDay == Fixtures.wed18)
+    prep.showNextWeek()
+    #expect(prep.substituteDefaultDay == mon16.adding(days: 7))
+  }
+
   @Test("Woche beginnt am Montag")
   func weekStartsMonday() {
     let prep = makeModel(today: Fixtures.tue17)

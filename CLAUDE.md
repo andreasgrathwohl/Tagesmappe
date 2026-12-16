@@ -11,7 +11,7 @@ Tagesbegleiter für Lehrkräfte (iPad und Mac). Überblick: `README.md`. Der Cod
   bauen: Gebaut und getestet wird sie nur per GitHub Actions auf macOS oder auf einem Mac. Maßgeblich
   bleibt der CI-Lauf auf macOS – Foundation unter Windows weicht in Einzelheiten ab.
 - **App-Code lässt sich auf Windows nicht typprüfen, aber Syntaxfehler findet `.\scripts\swift-parse.ps1`**
-  (`swiftc -frontend -parse` über `Frontstage` und `FrontstageTests`, `-Paths` für andere Ordner). Vor jedem
+  (`swiftc -frontend -parse` über `Frontstage`, `FrontstageTests`, `Shared`, `FrontstageWidgets` und `FrontstageUITests`, `-Paths` für andere Ordner). Vor jedem
   CI-Lauf ausführen.
 - **CI kostet Geld, die macOS-Minuten sind begrenzt:** `ci.yml` (unsignierter Bau, App-Tests) nur manuell
   (`workflow_dispatch`); ein Tag `vX.Y.Z` startet allein `release.yml` (signieren, Upload zu TestFlight,

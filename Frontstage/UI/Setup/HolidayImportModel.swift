@@ -49,6 +49,8 @@ import Observation
   private(set) var groups: [HolidayGroup] = []
   /// Speichern beim Übernehmen gescheitert.
   var saveFailed = false
+  /// Zählt die Abrufe; nur der zuletzt begonnene darf sein Ergebnis eintragen.
+  private var loadGeneration = 0
 
   init(
     environment: AppEnvironment, source: any SchoolHolidaySource = OpenHolidaysClient(),
@@ -117,8 +119,12 @@ import Observation
   /// Ruft die Ferien für das gewählte Land und Schuljahr ab. Ohne Land geschieht nichts.
   ///
   /// Swift-Hinweis: Das Blatt ruft `load()` aus `.task(id:)`. Ändert sich die Wahl, bricht SwiftUI die alte Aufgabe ab;
-  /// `Task.isCancelled` verhindert dann, dass ein spätes Ergebnis die neue Wahl überschreibt.
+  /// `Task.isCancelled` verhindert dann, dass ein spätes Ergebnis die neue Wahl überschreibt. „Erneut versuchen“ läuft
+  /// aber in einer eigenen Aufgabe, die niemand abbricht: Deshalb gilt zusätzlich nur das Ergebnis des zuletzt
+  /// begonnenen Abrufs (`loadGeneration`), sonst könnte die späte Antwort für ein anderes Land gewinnen.
   func load() async {
+    loadGeneration += 1
+    let generation = loadGeneration
     guard let state else {
       phase = .idle
       return
@@ -129,20 +135,20 @@ import Observation
     // Swift-Hinweis: `do throws(…)` legt den Fehlertyp fest; ohne die Angabe wäre `error` im `catch` ein `any Error`.
     do throws(HolidayFetchError) {
       let holidays = try await source.schoolHolidays(state: state, window: window)
-      if Task.isCancelled { return }
+      if Task.isCancelled || generation != loadGeneration { return }
       var names = groups
       if !HolidayImport.groupCodes(in: holidays, state: state).isEmpty && names.isEmpty {
         // Namen der Schularten sind Beiwerk: Scheitert ihr Abruf, zeigt das Blatt die Kennung.
         names = (try? await source.groups()) ?? []
-        if Task.isCancelled { return }
+        if Task.isCancelled || generation != loadGeneration { return }
       }
       fetched = holidays
       fetchedFor = (state, window)
       groups = names
       phase = .loaded
     } catch {
-      if Task.isCancelled { return }
-      Self.logger.error("Ferien laden gescheitert: \(String(describing: error), privacy: .public)")
+      if Task.isCancelled || generation != loadGeneration { return }
+      Self.logger.error("Ferien laden gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       fetched = []
       fetchedFor = nil
       phase = .failed(error)
@@ -157,7 +163,7 @@ import Observation
       try environment.store.applyHolidayImport(plan)
       return true
     } catch {
-      Self.logger.error("Ferien übernehmen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Ferien übernehmen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       saveFailed = true
       return false
     }

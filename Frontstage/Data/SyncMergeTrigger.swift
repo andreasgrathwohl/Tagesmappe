@@ -75,7 +75,7 @@ import OSLog
     do {
       try store.mergeDuplicates()
     } catch {
-      Self.logger.error("Zusammenführen fehlgeschlagen: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Zusammenführen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
   }
 }

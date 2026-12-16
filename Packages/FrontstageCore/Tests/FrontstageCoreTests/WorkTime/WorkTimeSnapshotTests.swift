@@ -108,6 +108,29 @@ struct WorkTimeSnapshotTests {
     #expect(snapshot.todayMinutes == 0)  // laufende zählen nicht mit
   }
 
+  @Test("Gleicher Beginn: wie die App entscheidet die Anlagezeit, dann die Kennung")
+  func runningTieUsesCreatedAtThenID() {
+    let now = date(2026, 11, 30, 11)
+    let start = date(2026, 11, 30, 10)
+    func running(_ activity: WorkActivity, _ n: Int, createdAt: Date) -> WorkTimeEntry {
+      WorkTimeEntry(
+        id: UUID(uuidString: "00000000-0000-0000-0000-00000000000\(n)")!, start: start,
+        activity: activity, createdAt: createdAt)
+    }
+    func shown(_ entries: [WorkTimeEntry]) -> String? {
+      WorkTimeSnapshot.make(
+        entries: entries, teaching: [], settings: .standard, year: nil, now: now, calendar: cal
+      ).running?.activityRaw
+    }
+    let older = running(.grading, 2, createdAt: start)
+    let younger = running(.meetings, 1, createdAt: start.addingTimeInterval(5))
+    #expect(shown([older, younger]) == "meetings")
+    #expect(shown([younger, older]) == "meetings")
+    let twin = running(.preparation, 3, createdAt: start)
+    #expect(shown([older, twin]) == "preparation")
+    #expect(shown([twin, older]) == "preparation")
+  }
+
   @Test func decodesNilAndGarbageAsNil() {
     #expect(WorkTimeSnapshot.decoded(from: nil) == nil)
     #expect(WorkTimeSnapshot.decoded(from: Data("kaputt".utf8)) == nil)

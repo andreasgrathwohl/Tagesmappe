@@ -99,9 +99,11 @@ struct CoursePlanView: View {
         .toolbar {
           ToolbarItem {
             Button("coursePlan.new", systemImage: "plus") { showNewPlan = true }
+              .help(Text("coursePlan.new"))
           }
           ToolbarItem {
             Button("grading.calculator", systemImage: "list.number") { showGradingCalculator = true }
+              .help(Text("grading.calculator"))
           }
           ToolbarItem { HelpButton(topic: .coursePlan) }
         }
@@ -392,6 +394,7 @@ private struct CoursePlanDetailView: View {
       Button("coursePlan.earlierYears", systemImage: "clock.arrow.circlepath") {
         onShowEarlierYears?(planID)
       }
+      .help(Text("coursePlan.earlierYears"))
       .disabled(onShowEarlierYears == nil || model.earlierPlans.isEmpty)
     }
     ToolbarItem {
@@ -400,6 +403,7 @@ private struct CoursePlanDetailView: View {
           Button(CoursePlanFormat.yearTitle(plan.key.startYear)) { copySource = plan }
         }
       }
+      .help(Text("coursePlan.copy"))
       .disabled(model.earlierPlans.isEmpty)
     }
   }

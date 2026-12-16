@@ -62,7 +62,7 @@ enum NonTeachingPeriodError: Error, Equatable {
       try environment.store.addNonTeachingPeriod(
         NonTeachingPeriod(from: from, to: to, title: resolved))
     } catch {
-      Self.logger.error("Zeitraum anlegen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Zeitraum anlegen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       throw .saveFailed
     }
     reload()
@@ -74,7 +74,7 @@ enum NonTeachingPeriodError: Error, Equatable {
     do {
       try environment.store.removeNonTeachingPeriod(period)
     } catch {
-      Self.logger.error("Zeitraum entfernen gescheitert: \(String(describing: error), privacy: .public)")
+      Self.logger.error("Zeitraum entfernen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       lastFailure = .saveFailed
     }
     reload()
@@ -88,7 +88,7 @@ enum NonTeachingPeriodError: Error, Equatable {
       do {
         result += try environment.store.orphanedLinkItems(on: day)
       } catch {
-        Self.logger.error("Material ohne Stunde gescheitert: \(String(describing: error), privacy: .public)")
+        Self.logger.error("Material ohne Stunde gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       }
       day = day.adding(days: 1)
     }

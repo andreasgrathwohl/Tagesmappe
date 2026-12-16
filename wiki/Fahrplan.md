@@ -8,7 +8,7 @@
 | Bereich | Anforderungen |
 |---|---|
 | Stundenplan | von Hand (FR-1), A/B-Wochen (FR-1.1), zügig eintragen mit Vorschlägen und „Sichern und nächste“ (FR-1.3) |
-| Vorbereiten | zuordnen am Mac und iPad (FR-3), mehrere Materialien in Reihenfolge (FR-3.1), für Parallelklasse übernehmen (FR-3.2), in nächste Stunde schieben (FR-3.3), nie Dateien kopieren (FR-3.4), OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5), am Mac als Wochenraster mit Materialregal (FR-3.6), Suche mit ⌘K später (FR-3.7) |
+| Vorbereiten | zuordnen am Mac und iPad (FR-3), mehrere Materialien in Reihenfolge (FR-3.1), für Parallelklasse übernehmen (FR-3.2), in nächste Stunde schieben (FR-3.3), nie Dateien kopieren (FR-3.4), OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5), am Mac als Wochenraster mit Materialregal (FR-3.6) |
 | Abweichungen | Ferien und Feiertage (FR-7), übernommen je Bundesland (FR-7.1), Ausfall (FR-8), Vertretungsstunde (FR-9) |
 | Unterricht | Tagesansicht (FR-4), am Mac Übersicht als Start (FR-4.1), Stundenbühne (FR-4.2) und Stunde in der Menüleiste (FR-4.3), am iPad Stundenbühne (FR-4.4), mit einem Tipp öffnen (FR-5), OneDrive mit AutoSpeichern (FR-5.1), PDFs und Bilder mit Stift (FR-6), Stiftnotizen je Unterrichtsstunde (FR-6.1), Zweitbildschirm zeigt nur das Material (FR-6.2), Präsentationen aus OneDrive in der App mit Stift (FR-6.4), Notizen bleiben bei ihrer Folie (FR-6.5), Striche in die Präsentation übernehmen (FR-6.6), Sprechernotizen nur für die Lehrkraft (FR-6.7) |
 | Smartboard | Klassenbildschirm als Ruhezustand (FR-11) mit Thema und Hinweis (FR-11.1), Timer (FR-11.2), Arbeitsform (FR-11.3), Dunkel (FR-11.4), Vorschau und Umschalten am iPad (FR-11.5), Verbindung erkennen und hinführen (FR-11.6), folgt dem Verlauf der Stunde (FR-11.7), Regieansicht bei verbundenem Zweitbildschirm (FR-11.8), Zweitbildschirm am Mac (FR-11.9) |
@@ -17,7 +17,7 @@
 | Sitzplan | Sitzplan je Klasse (FR-22) mit Klassenliste unter „Einrichten“ (FR-22.1), Raumaufbau als Raster (FR-22.2), Raumvorlagen und Tische (FR-22.10), Sitzregeln und Wünsche (FR-22.3), Erzeugen, Tauschen und Festhalten (FR-22.4), Nachsehen in der Stunde, auch aus Sicht der Klasse (FR-22.5), am Smartboard nur mit Namen und erst nach Bestätigung im Dialog (FR-22.6, ADR-0024), Schutz der Namen (FR-22.7), Namen aus Excel, CSV oder Textdatei übernehmen (FR-22.9), Drucken (FR-22.11); Namen gemäß ADR-0021 |
 | Erscheinungsbild | Grundton, Akzentfarbe und Hell/Dunkel einstellbar (FR-16), freie Akzentfarbe mit Kontrastschutz (FR-16.1), Hell/Dunkel unabhängig vom iPad (FR-16.2) |
 | Arbeitszeit | erfassen und auswerten (FR-20), Start und Stopp an jedem Gerät (FR-20.1), nachtragen und korrigieren (FR-20.2), Unterricht zählt aus dem Stundenplan (FR-20.3), Soll und Jahreskonto mit Ferienausgleich (FR-20.4), Auswertung wie viel, wofür, wann, für wen (FR-20.5), als CSV ausführen (FR-20.6), erfassen ohne die App zu öffnen mit Widget, Live-Aktivität und Siri (FR-20.7), Mac-Menü, Tastenkürzel und Uhr in der Menüleiste (FR-20.8), Löschen mit Rückgängig (FR-20.9); kostenlos |
-| Hilfe und Rückmeldung | Hilfeknöpfe an jedem Bildschirm (FR-17.1), Hilfecenter mit Suche, ohne Netz, am Mac im Menü „Hilfe“ (FR-17.2), Idee oder Hinweis per E-Mail (FR-17.3), Bildschirmfotos mit Zeichnung und Schwärzen (FR-17.4), Kurz-Tipps beim ersten Gebrauch (FR-17.5); immer kostenlos (FR-17) |
+| Hilfe und Rückmeldung | Hilfeknöpfe an jedem Bildschirm (FR-17.1), Hilfecenter mit Suche, ohne Netz, am Mac im Menü „Hilfe“ (FR-17.2), Idee oder Hinweis an den Rückmeldedienst, ersatzweise per E-Mail (FR-17.3), Bildschirmfotos mit Zeichnung und Schwärzen (FR-17.4), Kurz-Tipps beim ersten Gebrauch (FR-17.5); immer kostenlos (FR-17) |
 | Rückmeldedienst | Rückmeldungen beim Betreiber annehmen und aufbewahren (FR-18), Verwaltungsseite (FR-18.1), Löschen nach zwölf Monaten und auf Anfrage (FR-18.2) |
 | Startseite | erklärt sich selbst und zeigt einen Schultag mit der App (FR-19), Impressum und Datenschutz (FR-19.1) |
 | Qualität | sofort und aktuell verfügbar (NFR-1), keine Nutzerdaten auf Servern des Produkts, nur ausdrücklich gesendete Rückmeldungen (NFR-2), jede Ablage (NFR-3), Zugangsdaten nur auf dem Gerät (NFR-4) |
@@ -32,7 +32,8 @@ sind umgesetzt ([Sitzungsnotiz](../docs/sessions/2026-12-04.md)); der erste Buil
 (Sitzplan, ADR-0021); der Sitzplan wartet auf den CI-Lauf und die Prüfung am Gerät (AK-88 bis AK-93, Namen am
 Smartboard aus der letzten Reihe lesen). Offen sind noch:
 
-1. die Prüfung am Gerät (Q-22, Q-33, Q-34, Q-54, Q-55, RISK-14)
+1. die Prüfung am Gerät (Q-22, Q-33, Q-34, Q-54, Q-55, RISK-14) – dazu die offenen Fragen aus dem Review vom 2026-12-16
+   (Q-73 bis Q-104, [Sitzungsnotiz](../docs/sessions/2026-12-16.md))
 2. die Design-Runden – Runde UI-28 „Glas und Jetzt-Moment“ gebaut 2026-12-13 auf `feature/design-glas` (Jetzt-Kapsel
    mit Restzeit und Fortschritt, Glasspalte, schwebende Smartboard-Leiste, Kacheln mit Vorschaubild, eine Sprache für
    Vorbereiten und Jahresplan, Mac-Skala, leere Zustände mit Ausblick, Blättern mit Richtung); offen: CI-Lauf,
@@ -62,6 +63,7 @@ Smartboard aus der letzten Reihe lesen). Offen sind noch:
 - Stundenplan aus Schulmanager Online (FR-2) und Vertretungen morgens (FR-2.2), kostenlos (FR-13.1) – abgeschaltet, bis die Zulässigkeit geklärt ist (ADR-0016)
 - Stundenplan aus WebUntis (FR-2.1)
 - Unterrichtsstunden als Kalender-Abo (FR-10)
+- Am Mac Suche mit ⌘K über Material, Klassen und Themen (FR-3.7)
 - Schrittweise aufdecken in Präsentationen statt Animationen (FR-6.8)
 - Schulversion für den Sammelkauf über Apple School Manager (FR-13.2)
 - Klassenliste ins nächste Schuljahr mitnehmen (FR-22.8; Gruppentische und U-Form sind mit FR-22.10 geliefert)
