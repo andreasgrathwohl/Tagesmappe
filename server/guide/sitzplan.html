@@ -35,12 +35,13 @@
 <li>Tippe auf <b>Hinzufügen</b>.</li>
 </ol>
 <figure class="guide-fig guide-fig--narrow">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Blatt „Namen hinzufügen“: ein Eingabefeld mit vier Namen, je einer pro Zeile, darunter der Hinweis „Eine Zeile je Name. Höchstens 35 Personen je Klasse.“ und die Knöpfe „Aus Datei …“, „Abbrechen“ und „Hinzufügen“."><div class="app-screen"><div class="ui-dim">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Blatt „Namen hinzufügen“: ein Eingabefeld mit vier Namen, je einer pro Zeile, darunter der Hinweis „Eine Zeile je Name. Leere und doppelte Zeilen entfallen. Höchstens 35 Personen je Klasse.“, die Zeile „Aus Datei …“ und die Knöpfe „Abbrechen“ und „Hinzufügen“."><div class="app-screen"><div class="ui-dim">
 <div class="ui-sheet">
 <p class="ui-sheet__title">Namen hinzufügen</p>
 <div class="ui-field"><p>Mira K.<br>Juri S.<br>Tilda B.<br>Nele T.</p></div>
 <p class="ui-sub">Eine Zeile je Name. Leere und doppelte Zeilen entfallen. Höchstens 35 Personen je Klasse.</p>
-<div class="ui-head"><span class="ui-btn">Aus Datei …</span><div class="ui-actions"><span class="ui-btn ui-btn--plain">Abbrechen</span><span class="ui-btn ui-btn--main">Hinzufügen</span></div></div>
+<div class="ui-group"><p class="ui-cell ui-cell--accent"><span>Aus Datei …</span></p></div>
+<div class="ui-head"><span></span><div class="ui-actions"><span class="ui-btn ui-btn--plain">Abbrechen</span><span class="ui-btn ui-btn--main">Hinzufügen</span></div></div>
 </div>
 </div></div></div></div>
 <figcaption>Beispielansicht: Namen als Liste eintippen oder aus einer Datei holen.</figcaption>
@@ -49,11 +50,24 @@
 
 <h3>Namen aus einer Datei holen</h3>
 <ol>
-<li>Tippe im Blatt auf <b>Aus Datei …</b> und wähle eine Excel-Datei (.xlsx), eine CSV- oder eine Textdatei bis 5 MB.</li>
-<li>Wähle die Spalte mit dem Vornamen und, wenn es eine gibt, die mit dem Nachnamen. Mit <b>Erste Zeile ist Überschrift</b> lässt du die Kopfzeile weg.</li>
+<li>Tippe im Blatt auf <b>Aus Datei …</b> und wähle eine Excel-Datei (.xlsx), eine CSV- oder eine Textdatei bis 5 MB.</li>
+<li>Wähle unter <b>Vorname</b> die Spalte mit dem Vornamen und unter <b>Nachname</b> die mit dem Nachnamen, oder <b>Keine Spalte</b>. Ohne Nachnamen-Spalte zerlegt Frontstage den Namen in der Zelle, auch die Schreibweisen „Vorname Nachname“ und „Nachname, Vorname“. Mit <b>Erste Zeile ist Überschrift</b> lässt du die Kopfzeile weg.</li>
 <li>Wähle unter <b>Anzeigename</b>, wie der Name aussehen soll: <b>Nur Vorname</b>, <b>Vorname und Anfangsbuchstabe</b> oder <b>Vorname und Nachname</b>.</li>
-<li>Prüfe die Vorschau und tippe auf <b>Übernehmen</b>. Die Namen stehen dann im Eingabefeld, wo du sie noch ändern kannst.</li>
+<li>Prüfe die Vorschau und tippe auf <b>Übernehmen</b>. Mehr als 35 Namen werden beim Hinzufügen nicht übernommen. Die Namen stehen dann im Eingabefeld, wo du sie noch ändern kannst.</li>
 </ol>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Blatt „Namen aus Datei“: die Spalten „A · Vorname“ als Vorname und „B · Nachname“ als Nachname, der Schalter „Erste Zeile ist Überschrift“ ist an. Der Anzeigename „Vorname und Anfangsbuchstabe“ ist hervorgehoben. Die Vorschau mit drei Namen zeigt „Mira K.“, „Juri S.“ und „Tilda B.“, dazu die Knöpfe „Abbrechen“ und „Übernehmen“."><div class="app-screen"><div class="ui-dim">
+<div class="ui-sheet">
+<p class="ui-sheet__title">Namen aus Datei</p>
+<div class="ui-group"><p class="ui-cell"><span>Vorname</span><span>A · Vorname</span></p><p class="ui-cell"><span>Nachname</span><span>B · Nachname</span></p><p class="ui-cell"><span>Erste Zeile ist Überschrift</span><span class="ui-toggle on"></span></p></div>
+<div class="ui-group"><p class="ui-cell ui-mark"><span>Anzeigename</span><span>Vorname und Anfangsbuchstabe</span></p></div>
+<p class="ui-label">Vorschau · 3 Namen</p>
+<div class="ui-group"><p class="ui-cell"><span>Mira K.</span></p><p class="ui-cell"><span>Juri S.</span></p><p class="ui-cell"><span>Tilda B.</span></p></div>
+<div class="ui-head"><span></span><div class="ui-actions"><span class="ui-btn ui-btn--plain">Abbrechen</span><span class="ui-btn ui-btn--main">Übernehmen</span></div></div>
+</div>
+</div></div></div></div>
+<figcaption>Beispielansicht mit erfundenen Namen: Spalten wählen und die Vorschau prüfen.</figcaption>
+</figure>
 <p>Die Datei wird nur gelesen, nicht gespeichert. Namen, die schon in der Klassenliste stehen, übernimmt Frontstage nicht noch einmal.</p>
 
 <h3>Eine Person ändern oder löschen</h3>
@@ -66,20 +80,20 @@
 <h2 id="anlegen">Einen Sitzplan anlegen</h2>
 <ol>
 <li>Wähle in der Klasse <b>Neuer Sitzplan</b>. Frontstage beginnt mit Doppeltischen in Reihen.</li>
-<li>Gib dem Sitzplan rechts einen <b>Namen</b> und, wenn du magst, den <b>Raum</b>.</li>
+<li>Gib dem Sitzplan im Bearbeitungsbereich rechts einen <b>Namen</b> und, wenn du magst, den <b>Raum</b>. Das Symbol <b>Bearbeitungsbereich</b> in der Leiste blendet ihn ein und aus; am iPad hochkant ist er zunächst zu.</li>
 <li>Sieht dein Raum anders aus, wechsle auf <b>Aufbau</b> und bau ihn nach. Wie das geht, steht im <a href="#aufbau">nächsten Abschnitt</a>.</li>
-<li>Tippe auf <b>Erzeugen</b>. Frontstage verteilt die Namen auf die Plätze und hält dabei deine Sitzregeln ein.</li>
-<li>Gefällt dir die Verteilung nicht, tippe noch einmal auf <b>Erzeugen</b>, oder tausche einzelne Plätze von Hand.</li>
-<li>Wähle <b>Als aktuellen Sitzplan nutzen</b>. Diesen Sitzplan zeigt Frontstage in den Stunden der Klasse.</li>
+<li>Tippe oben rechts auf das Symbol mit den gekreuzten Pfeilen, <b>Erzeugen</b>. Frontstage verteilt die Namen auf die Plätze und hält dabei deine Sitzregeln ein.</li>
+<li>Gefällt dir die Verteilung nicht, wähle noch einmal <b>Erzeugen</b>, oder tausche einzelne Plätze von Hand.</li>
+<li>Wähle in der Leiste <b>Als aktuellen Sitzplan nutzen</b>. Diesen Sitzplan zeigt Frontstage in den Stunden der Klasse.</li>
 </ol>
 <figure class="guide-fig">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Sitzplan „Reihen“ der 8b in der Arbeitsweise „Belegung“: drei Reihen mit je drei Doppeltischen, unten die Leiste „Tafel“. 16 Plätze tragen Namen, zwei hinten rechts sind frei, der Platz von Tilda B. vorne in der Mitte ist festgehalten. Rechts der Bearbeitungsbereich mit Name, Raum, dem Vermerk „Aktuell“ und dem Hinweis „Alle Sitzregeln sind eingehalten.“ Der Knopf „Erzeugen“ ist markiert."><div class="app-screen">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Sitzplan „Reihen“ der 8b in der Arbeitsweise „Belegung“: drei Reihen mit je drei Doppeltischen, unten die Leiste „Tafel“. 16 Plätze tragen Namen; hinten rechts fehlen die zwei Plätze, die im Aufbau ausgeschaltet sind; der Platz von Tilda B. vorne in der Mitte ist festgehalten. Rechts der Bearbeitungsbereich mit Name, Raum, dem Vermerk „Aktuell“ und dem Hinweis „Alle Sitzregeln sind eingehalten.“ Der Knopf „Erzeugen“ ist markiert."><div class="app-screen">
 <div class="ui-main">
-<div class="ui-head"><p class="ui-title">Reihen</p><div class="ui-actions"><span class="ui-btn ui-btn--main ui-mark">Erzeugen</span><span class="ui-btn">Drucken …</span></div></div>
+<div class="ui-head"><p class="ui-title">Reihen</p><div class="ui-actions"><span class="ui-btn ui-btn--main ui-mark">Erzeugen</span><span class="ui-btn">Drucken …</span></div></div>
 <div class="ui-seg"><span class="on">Belegung</span><span>Aufbau</span></div>
 <div class="ui-split">
 <div class="seats">
-<span class="seat">Piet L.</span><span class="seat">Jorin A.</span><span></span><span class="seat">Fenja P.</span><span class="seat">Levi G.</span><span></span><span class="seat seat--free">frei</span><span class="seat seat--free">frei</span>
+<span class="seat">Piet L.</span><span class="seat">Jorin A.</span><span></span><span class="seat">Fenja P.</span><span class="seat">Levi G.</span><span></span><span></span><span></span>
 <span class="seat">Bela M.</span><span class="seat">Smilla D.</span><span></span><span class="seat">Tarek N.</span><span class="seat">Oda V.</span><span></span><span class="seat">Milo F.</span><span class="seat">Ronja H.</span>
 <span class="seat">Mira K.</span><span class="seat">Juri S.</span><span></span><span class="seat seat--pin">Tilda B.</span><span class="seat">Enno R.</span><span></span><span class="seat">Nele T.</span><span class="seat">Kai W.</span>
 <span class="seats__board">Tafel</span>
@@ -101,19 +115,19 @@
 <li><b>Festhalten:</b> Wähle einen Platz und rechts <b>Festhalten</b>. Er bleibt beim nächsten Erzeugen, wie er ist. Mit <b>Nicht mehr festhalten</b> gibst du ihn wieder frei.</li>
 <li><b>Ohne Platz:</b> Wer noch nirgends sitzt, steht rechts unter „Ohne Platz“. Wähle den Namen und dann einen Platz.</li>
 </ul>
-<p>Eine Klasse kann mehrere Sitzpläne haben, etwa einen für Gruppenarbeit oder einen für den Fachraum. Aktuell ist immer genau einer.</p>
+<p>Eine Klasse kann mehrere Sitzpläne haben, etwa einen für Gruppenarbeit oder einen für den Fachraum. Aktuell ist immer genau einer. Einen Sitzplan, den du nicht mehr brauchst, löschst du in der Liste der Klasse: am iPad wischst du nach links, am Mac klickst du mit der rechten Maustaste. Klassenliste und Sitzregeln bleiben.</p>
 
 <h2 id="aufbau">Den Raum nachbauen</h2>
 <p>Unter <b>Aufbau</b> legst du fest, wo im Raum Plätze stehen. Das Raster hat höchstens 10 Reihen und 14 Spalten.</p>
 <ul>
 <li><b>Einzelne Plätze:</b> Ein Tipp auf ein Feld schaltet den Platz ein oder aus.</li>
-<li><b>Vorlage …:</b> Wähle <b>Reihen</b>, <b>U-Form</b>, <b>U-Form mit Tischen im U</b> oder <b>Gruppen</b>, dazu Einzeltische oder Doppeltische und die Anzahl. Die Vorschau zeigt, wie viele Plätze entstehen. Mit <b>Übernehmen</b> ersetzt du den Aufbau.</li>
+<li><b>Vorlage …:</b> Wähle <b>Reihen</b>, <b>U-Form</b>, <b>U-Form mit Tischen im U</b> oder <b>Gruppen</b>, dazu Einzeltische oder Doppeltische und die Anzahl. Die Vorschau zeigt, wie viele Plätze entstehen. Mit <b>Übernehmen</b> ersetzt du den Aufbau.</li>
 <li><b>Aufbau übernehmen:</b> Holt den Aufbau aus einem anderen Sitzplan derselben Klasse.</li>
 </ul>
 <figure class="guide-fig">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Derselbe Sitzplan in der Arbeitsweise „Aufbau“: Die Plätze sind ohne Namen zu sehen. In der hintersten Reihe sind zwei Plätze ausgeschaltet und blasser. Rechts die Knöpfe „Vorlage …“ und „Aufbau übernehmen“ und die Angabe „Plätze: 16 · Personen: 16“."><div class="app-screen">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Derselbe Sitzplan in der Arbeitsweise „Aufbau“: Die Plätze sind ohne Namen zu sehen. In der hintersten Reihe sind zwei Plätze ausgeschaltet und blasser. Rechts die Knöpfe „Vorlage …“ und „Aufbau übernehmen“ und die Angabe „Plätze: 16 · Personen: 16“."><div class="app-screen">
 <div class="ui-main">
-<div class="ui-head"><p class="ui-title">Reihen</p><div class="ui-actions"><span class="ui-btn">Drucken …</span></div></div>
+<div class="ui-head"><p class="ui-title">Reihen</p><div class="ui-actions"><span class="ui-btn">Drucken …</span></div></div>
 <div class="ui-seg"><span>Belegung</span><span class="on">Aufbau</span></div>
 <div class="ui-split">
 <div class="seats">
@@ -123,7 +137,7 @@
 <span class="seats__board">Tafel</span>
 </div>
 <div class="ui-col">
-<div class="ui-group"><p class="ui-cell ui-cell--accent"><span>Vorlage …</span></p><p class="ui-cell ui-cell--accent"><span>Aufbau übernehmen</span></p></div>
+<div class="ui-group"><p class="ui-cell ui-cell--accent"><span>Vorlage …</span></p><p class="ui-cell ui-cell--accent"><span>Aufbau übernehmen</span></p></div>
 <p class="ui-sub">Plätze: 16 · Personen: 16</p>
 </div>
 </div>
@@ -134,7 +148,22 @@
 <div class="guide-note"><p><b>Achtung.</b> Eine Vorlage leert die Belegung. Feste Plätze, die es im neuen Aufbau nicht mehr gibt, nennt Frontstage vor dem Übernehmen.</p></div>
 
 <h2 id="sitzregeln">Sitzregeln und Wünsche</h2>
-<p>Sitzregeln gelten für die ganze Klasse. Jeder Sitzplan, den du erzeugst, hält sie ein. Du legst sie im Sitzplan unter <b>Sitzregeln</b> mit <b>Regel hinzufügen</b> an.</p>
+<p>Sitzregeln gelten für die ganze Klasse. Jeder Sitzplan, den du erzeugst, hält sie ein. Du legst sie im Bearbeitungsbereich des Sitzplans unter <b>Sitzregeln</b> an.</p>
+<ol>
+<li>Wähle <b>Regel hinzufügen</b> und die Art: <b>Vorne</b>, <b>Einzelplatz</b> oder <b>Nicht nebeneinander</b>.</li>
+<li>Wähle die <b>Person</b>, bei „Nicht nebeneinander“ auch die zweite unter <b>Nicht neben</b>.</li>
+<li>Tippe auf <b>Hinzufügen</b>.</li>
+</ol>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Ausschnitt des Bearbeitungsbereichs: Der Abschnitt „Sitzregeln“ zeigt die eingeschalteten Regeln „Tilda B.: vorne“ und „Bela M. nicht neben Enno R.“ und die Zeile „Regel hinzufügen“ mit geöffnetem Menü „Vorne“, „Einzelplatz“ und „Nicht nebeneinander“. Darunter der Abschnitt „Wünsche“ mit dem ausgeschalteten „Junge/Mädchen gemischt“, dem eingeschalteten „Kai W.: möglichst vorne“ und der Zeile „Möglichst vorne hinzufügen“. „Regel hinzufügen“ ist hervorgehoben."><div class="app-screen"><div class="ui-main">
+<p class="ui-label">Sitzregeln</p>
+<div class="ui-group"><p class="ui-cell"><span>Tilda B.: vorne</span><span class="ui-toggle on"></span></p><p class="ui-cell"><span>Bela M. nicht neben Enno R.</span><span class="ui-toggle on"></span></p><p class="ui-cell ui-cell--accent ui-mark"><span>＋ Regel hinzufügen</span></p></div>
+<div class="ui-menu ui-menu--start"><span>Vorne</span><span>Einzelplatz</span><span>Nicht nebeneinander</span></div>
+<p class="ui-label">Wünsche</p>
+<div class="ui-group"><p class="ui-cell"><span>Junge/Mädchen gemischt</span><span class="ui-toggle"></span></p><p class="ui-cell"><span>Kai W.: möglichst vorne</span><span class="ui-toggle on"></span></p><p class="ui-cell ui-cell--accent"><span>＋ Möglichst vorne hinzufügen</span></p></div>
+</div></div></div></div>
+<figcaption>Beispielansicht mit erfundenen Namen: Sitzregeln und Wünsche im Bearbeitungsbereich.</figcaption>
+</figure>
 <table class="guide-table">
 <thead><tr><th scope="col">Sitzregel</th><th scope="col">Wirkung</th></tr></thead>
 <tbody>
@@ -144,8 +173,8 @@
 <tr><th scope="row">Fester Platz</th><td>Entsteht, wenn du einen Platz festhältst.</td></tr>
 </tbody>
 </table>
-<p>Dazu kommen zwei <b>Wünsche</b>: <b>Junge/Mädchen gemischt</b> und <b>Möglichst vorne</b>. Wünsche erfüllt Erzeugen so gut wie möglich, ohne eine Sitzregel zu brechen.</p>
-<p>Jede Regel hat einen Schalter. Ausgeschaltete Regeln zählen nicht, bleiben aber stehen.</p>
+<p>Dazu kommen zwei <b>Wünsche</b>: <b>Junge/Mädchen gemischt</b> ist ein Schalter für die ganze Klasse und braucht das <b>Geschlecht</b> der Personen (siehe oben). <b>Möglichst vorne</b> legst du mit <b>Möglichst vorne hinzufügen</b> je Person an. Wünsche erfüllt Erzeugen so gut wie möglich, ohne eine Sitzregel zu brechen.</p>
+<p>Jede Regel hat einen Schalter. Ausgeschaltete Regeln zählen nicht, bleiben aber stehen. Löschen kannst du eine Regel per Wischen nach links, am Mac mit der rechten Maustaste. Ohne Namen in der Klassenliste lassen sich keine Regeln anlegen.</p>
 
 <h3>Wenn kein Sitzplan entsteht</h3>
 <p>Passen die Regeln nicht zum Raum, bleibt der Sitzplan, wie er war, und ein Hinweis nennt den Grund. Zum Beispiel:</p>
@@ -158,9 +187,10 @@
 <h2 id="stunde">Den Sitzplan in der Stunde nutzen</h2>
 <p>In einer Stunde der Klasse öffnet der Knopf <b>Sitzplan</b> den aktuellen Sitzplan zum Ansehen. Ohne Stunde geht das auch: Wähle im Bereich „Sitzpläne“ die Klasse und dann <b>Sitzplan ansehen</b>.</p>
 <ul>
-<li><b>Sicht der Klasse</b> dreht den Sitzplan so, wie die Klasse ihn von ihren Plätzen aus sieht: Tafel oben.</li>
-<li><b>Drucken …</b> erzeugt ein Blatt im Querformat.</li>
-<li><b>Am Smartboard zeigen</b> bringt den Sitzplan mit großen Namen an die Wand. Mit <b>Am Smartboard ausblenden</b> nimmst du ihn wieder weg.</li>
+<li><b>Sicht der Klasse</b> (Symbol mit den zwei Pfeilen) dreht den Sitzplan so, wie die Klasse ihn von ihren Plätzen aus sieht: Tafel oben.</li>
+<li><b>Drucken …</b> erzeugt ein Blatt im Querformat.</li>
+<li><b>Am Smartboard zeigen</b> bringt den Sitzplan mit großen Namen an die Wand. Mit <b>Am Smartboard ausblenden</b> nimmst du ihn wieder weg. Den Knopf gibt es nur, solange ein Zweitbildschirm verbunden ist.</li>
+<li>Hat die Klasse mehrere Sitzpläne, tippst du oben auf den Titel und wählst einen anderen.</li>
 </ul>
 <figure class="guide-fig guide-fig--narrow">
 <div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Rückfrage „Reihen“ am Smartboard zeigen? mit dem Satz „Die Klasse sieht dann die Namen an den Plätzen.“ und den Knöpfen „Abbrechen“ und „Zeigen“."><div class="app-screen"><div class="ui-dim">
@@ -170,17 +200,17 @@
 <div class="ui-actions"><span class="ui-btn">Abbrechen</span><span class="ui-btn ui-btn--main">Zeigen</span></div>
 </div>
 </div></div></div></div>
-<figcaption>Frontstage fragt jedes Mal nach, bevor Namen an der Wand erscheinen.</figcaption>
+<figcaption>Beispielansicht: Frontstage fragt jedes Mal nach, bevor Namen an der Wand erscheinen.</figcaption>
 </figure>
 <p>Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt. In einer Doppelstunde bleibt er stehen. Zeigst du ihn außerhalb einer Stunde, bleibt er, bis du ihn ausblendest.</p>
 <figure class="guide-fig">
-<div class="device device--board"><div class="app-frame app-frame--board app-frame--fit" role="img" aria-label="Smartboard mit dem Sitzplan der 8b in der Sicht der Klasse: oben die Leiste „Tafel“, darunter die vorderste Reihe, die hinterste Reihe steht unten. Die Namen sind groß geschrieben."><div class="app-screen">
+<div class="device device--board"><div class="app-frame app-frame--board app-frame--fit" role="img" aria-label="Smartboard mit dem Sitzplan der 8b in der Sicht der Klasse: oben die Leiste „Tafel“, darunter die vorderste Reihe, die hinterste Reihe steht unten. Die Namen stehen in großer Schrift."><div class="app-screen">
 <div class="ui-board">
 <div class="seats seats--class seats--big">
 <span class="seats__board">Tafel</span>
 <span class="seat">Kai W.</span><span class="seat">Nele T.</span><span></span><span class="seat">Enno R.</span><span class="seat">Tilda B.</span><span></span><span class="seat">Juri S.</span><span class="seat">Mira K.</span>
 <span class="seat">Ronja H.</span><span class="seat">Milo F.</span><span></span><span class="seat">Oda V.</span><span class="seat">Tarek N.</span><span></span><span class="seat">Smilla D.</span><span class="seat">Bela M.</span>
-<span class="seat seat--free"></span><span class="seat seat--free"></span><span></span><span class="seat">Levi G.</span><span class="seat">Fenja P.</span><span></span><span class="seat">Jorin A.</span><span class="seat">Piet L.</span>
+<span></span><span></span><span></span><span class="seat">Levi G.</span><span class="seat">Fenja P.</span><span></span><span class="seat">Jorin A.</span><span class="seat">Piet L.</span>
 </div>
 </div>
 </div></div></div>

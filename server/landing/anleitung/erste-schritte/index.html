@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#050e10" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
 <link rel="stylesheet" href="/assets/site.css?v=a66e787315">
-<link rel="stylesheet" href="/assets/illustrations.css?v=ed0fb6c347">
-<link rel="stylesheet" href="/assets/guide.css?v=7554e8f32b">
+<link rel="stylesheet" href="/assets/illustrations.css?v=74532df68c">
+<link rel="stylesheet" href="/assets/guide.css?v=4788cea93f">
 </head>
 <body class="page-guide">
 <a class="skip-link" href="#inhalt">Zum Inhalt</a>
@@ -49,13 +49,17 @@
 </nav>
 <p>Alles auf dieser Seite findest du im Bereich <b>Einrichten</b>. Solange noch kein Stundenplan eingetragen ist, öffnet Frontstage diesen Bereich von selbst.</p>
 <figure class="guide-fig">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Bereich „Einrichten“ am iPad als Liste: Stundenplan, Zeitraster, Unterrichtsfrei und Schuljahre; darunter Datenort mit dem Wert iCloud und „Gerät koppeln“; darunter Ablage, Erscheinungsbild, Kauf und „Hilfe und Rückmeldung“."><div class="app-screen">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Bereich „Einrichten“ am iPad als Liste: oben Stundenplan, Zeitraster, Unterrichtsfrei und Schuljahre; darunter der Abschnitt „Datenort“ mit iCloud und „Gerät koppeln“; dann Ablage und Erscheinungsbild; im Abschnitt „Kauf“ der Knopf „Käufe wiederherstellen“; zuletzt „Hilfe und Rückmeldung“. Der Stundenplan ist hervorgehoben."><div class="app-screen">
 <div class="ui-top"><div class="ui-tabs"><span>Heute</span><span>Vorbereiten</span><span>Jahresplan</span><span>Arbeitszeit</span><span>Sitzpläne</span><span class="on">Einrichten</span></div></div>
 <div class="ui-main">
 <p class="ui-title">Einrichten</p>
-<div class="ui-group"><p class="ui-cell ui-cell--go ui-mark"><span>Stundenplan</span><span>14 Stunden</span></p><p class="ui-cell ui-cell--go"><span>Zeitraster</span><span>6 Stunden</span></p><p class="ui-cell ui-cell--go"><span>Unterrichtsfrei</span></p><p class="ui-cell ui-cell--go"><span>Schuljahre</span><span>2026/27</span></p></div>
-<div class="ui-group"><p class="ui-cell ui-cell--go"><span>Datenort</span><span>iCloud</span></p><p class="ui-cell ui-cell--go"><span>Gerät koppeln</span></p></div>
-<div class="ui-group"><p class="ui-cell ui-cell--go"><span>Ablage</span><span>1 Ordner</span></p><p class="ui-cell ui-cell--go"><span>Erscheinungsbild</span></p><p class="ui-cell ui-cell--go"><span>Kauf</span></p><p class="ui-cell ui-cell--go"><span>Hilfe und Rückmeldung</span></p></div>
+<div class="ui-group"><p class="ui-cell ui-cell--go ui-mark"><span>Stundenplan</span></p><p class="ui-cell ui-cell--go"><span>Zeitraster</span></p><p class="ui-cell ui-cell--go"><span>Unterrichtsfrei</span></p><p class="ui-cell ui-cell--go"><span>Schuljahre</span></p></div>
+<p class="ui-label">Datenort</p>
+<div class="ui-group"><p class="ui-cell"><span>iCloud</span><span>✓</span></p><p class="ui-cell ui-cell--accent"><span>Gerät koppeln</span></p></div>
+<div class="ui-group"><p class="ui-cell ui-cell--go"><span>Ablage</span></p><p class="ui-cell ui-cell--go"><span>Erscheinungsbild</span></p></div>
+<p class="ui-label">Kauf</p>
+<div class="ui-group"><p class="ui-cell ui-cell--accent"><span>Käufe wiederherstellen</span></p></div>
+<div class="ui-group"><p class="ui-cell ui-cell--go"><span>Hilfe und Rückmeldung</span></p></div>
 </div>
 </div></div></div>
 <figcaption>Beispielansicht: der Bereich „Einrichten“. Du beginnst oben mit dem Stundenplan.</figcaption>
@@ -64,81 +68,162 @@
 <h2 id="stundenplan">Stundenplan eintragen</h2>
 <ol>
 <li>Öffne <b>Einrichten</b> und dort den <b>Stundenplan</b>.</li>
-<li>Wähle im Raster ein Feld, zum Beispiel Montag, 2. Stunde.</li>
-<li>Trag rechts <b>Klasse</b> und <b>Fach</b> ein. Was du schon einmal geschrieben hast, steht darunter als Vorschlag.</li>
-<li>Tippe auf <b>Sichern und nächste</b>. Frontstage springt zum nächsten freien Feld und lässt Klasse und Fach stehen. Eine Doppelstunde ist so nur ein Tipp.</li>
+<li>Wähle im Raster ein Feld, zum Beispiel Montag, 2. Stunde. Freie Felder zeigen ein Plus. Das Plus oben in der Leiste, <b>Stunde hinzufügen</b>, wählt das erste freie Feld für dich.</li>
+<li>Trag rechts <b>Klasse</b> und <b>Fach</b> ein. Was du schon einmal geschrieben hast, steht darunter als Vorschlag; ein Tipp darauf setzt nur dieses Feld. Ist das Fenster schmal, etwa beim iPad im Hochformat, erscheint der Bereich als Blatt.</li>
+<li>Tippe auf <b>Sichern und nächste</b>. Frontstage springt zum nächsten freien Feld und lässt Klasse und Fach stehen. Eine Doppelstunde ist so nur ein Tipp. Mit <b>Sichern</b> allein bleibst du bei der Stunde.</li>
 </ol>
+<p>Die Zeilen des Rasters sind die Stunden aus dem <a href="#zeitraster">Zeitraster</a>; solange es leer ist, zeigt Frontstage die Stunden 1 bis 10.</p>
 <figure class="guide-fig">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Stundenplan als Raster von Montag bis Freitag mit vier Stunden. Eingetragen sind unter anderem 7a Deutsch, 8b Englisch, 9c Englisch und 6c Mathe; das Feld Montag, 2. Stunde mit 8b Englisch ist gewählt. Rechts der Bearbeitungsbereich mit den Feldern Klasse „8b“ und Fach „Englisch“, dem Knopf „Sichern und nächste“ und „Auf andere Tage übernehmen“."><div class="app-screen">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Stundenplan als Raster von Montag bis Freitag mit vier Stunden. Eingetragen sind unter anderem 7a Deutsch, 8b Englisch, 9c Englisch und 6c Mathe; das freie Feld Montag, 2. Stunde ist gewählt. Rechts der Bearbeitungsbereich „Montag, 2. Stunde“ mit den Feldern Klasse „8b“ und Fach „Englisch“, Wochentag, Stunde und dem hervorgehobenen Knopf „Sichern und nächste“."><div class="app-screen">
 <div class="ui-main">
-<div class="ui-head"><p class="ui-title">Stundenplan</p><div class="ui-seg"><span class="on">Jede Woche gleich</span><span>A-/B-Woche</span></div></div>
+<div class="ui-head"><p class="ui-title">Stundenplan</p></div>
+<div class="ui-group"><p class="ui-cell"><span>Wochenrhythmus</span><span>Jede Woche gleich</span></p></div>
 <div class="ui-split">
 <div class="ui-week">
 <span></span><b>Mo</b><b>Di</b><b>Mi</b><b>Do</b><b>Fr</b>
-<i>1</i><span class="ui-card"><strong>7a</strong><small>Deutsch</small></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>9c</strong><small>Englisch</small></span><span class="ui-card"><strong>7a</strong><small>Deutsch</small></span><span class="ui-card ui-card--empty"></span>
-<i>2</i><span class="ui-card ui-card--on"><strong>8b</strong><small>Englisch</small></span><span class="ui-card"><strong>6c</strong><small>Mathe</small></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>8b</strong><small>Englisch</small></span><span class="ui-card"><strong>9c</strong><small>Englisch</small></span>
-<i>3</i><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>6c</strong><small>Mathe</small></span><span class="ui-card"><strong>8b</strong><small>Englisch</small></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>7a</strong><small>Deutsch</small></span>
-<i>4</i><span class="ui-card"><strong>9c</strong><small>Englisch</small></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>6c</strong><small>Mathe</small></span><span class="ui-card"><strong>9c</strong><small>Englisch</small></span><span class="ui-card ui-card--empty"></span>
+<i>1</i><span class="ui-card"><strong>7a · Deutsch</strong></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>9c · Englisch</strong></span><span class="ui-card"><strong>7a · Deutsch</strong></span><span class="ui-card ui-card--empty"></span>
+<i>2</i><span class="ui-card ui-card--empty ui-card--on"></span><span class="ui-card"><strong>6c · Mathe</strong></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>8b · Englisch</strong></span><span class="ui-card ui-card--empty"></span>
+<i>3</i><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>6c · Mathe</strong></span><span class="ui-card"><strong>8b · Englisch</strong></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>7a · Deutsch</strong></span>
+<i>4</i><span class="ui-card"><strong>9c · Englisch</strong></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>6c · Mathe</strong></span><span class="ui-card"><strong>9c · Englisch</strong></span><span class="ui-card ui-card--empty"></span>
 </div>
 <div class="ui-col">
 <p class="ui-label">Montag, 2. Stunde</p>
+<p class="ui-sub">08:50 – 09:35</p>
 <div class="ui-field"><span>Klasse</span><p>8b</p></div>
 <div class="ui-field"><span>Fach</span><p>Englisch</p></div>
+<div class="ui-group"><p class="ui-cell"><span>Wochentag</span><span>Montag</span></p><p class="ui-cell"><span>Stunde</span><span>2</span></p></div>
 <span class="ui-btn ui-btn--main ui-mark">Sichern und nächste</span>
-<div class="ui-group"><p class="ui-cell ui-cell--go"><span>Auf andere Tage übernehmen</span></p><p class="ui-cell ui-cell--accent"><span>Stunde löschen</span></p></div>
+<span class="ui-btn">Sichern</span>
 </div>
 </div>
 </div>
 </div></div></div>
 <figcaption>Beispielansicht: Feld im Raster wählen, rechts Klasse und Fach eintragen.</figcaption>
 </figure>
+
+<h3>Eine Stunde auf andere Tage übernehmen</h3>
+<p>Steht eine Stunde an mehreren Tagen gleich im Plan, öffne die gesicherte Stunde. Tippe unter <b>Auf andere Tage übernehmen</b> die Tage an und dann auf <b>Übernehmen</b>. Frontstage meldet, wie viele Stunden dazugekommen sind. Belegte Felder bleiben, wie sie sind, und werden genannt.</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Bearbeitungsbereich einer gesicherten Stunde, als Ausschnitt: Überschrift „Montag, 2. Stunde“. Unter „Auf andere Tage übernehmen“ stehen die Tage Di, Mi, Do und Fr, Mi und Fr sind gewählt, darunter der Knopf „Übernehmen“. Zuletzt die Zeile „Stunde löschen“."><div class="app-screen"><div class="ui-main">
+<p class="ui-label">Montag, 2. Stunde</p>
+<p class="ui-label">Auf andere Tage übernehmen</p>
+<div class="ui-actions"><span class="ui-btn">Di</span><span class="ui-btn ui-btn--main">Mi</span><span class="ui-btn">Do</span><span class="ui-btn ui-btn--main">Fr</span></div>
+<div class="ui-group"><p class="ui-cell ui-cell--accent ui-mark"><span>Übernehmen</span></p></div>
+<p class="ui-sub">Gleiche Stunde, Klasse und Fach an den gewählten Tagen. Belegte Felder bleiben, wie sie sind.</p>
+<div class="ui-group"><p class="ui-cell ui-cell--accent"><span>Stunde löschen</span></p></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: eine Stunde auf Mittwoch und Freitag übernehmen.</figcaption>
+</figure>
+<p>Mit <b>Stunde löschen</b> nimmst du einen Eintrag wieder heraus, nach einer Rückfrage. Änderungen gelten sofort. Material, das schon zugeordnet ist, bleibt bei der Stunde.</p>
+
+<h3>A- und B-Woche</h3>
+<p>Wechselt dein Plan wöchentlich, wähle oben unter <b>Wochenrhythmus</b> die Einstellung <b>A-/B-Woche im Wechsel</b>. Dann erscheinen drei weitere Angaben:</p>
 <ul>
-<li>Steht eine Stunde an mehreren Tagen gleich im Plan, öffne sie und wähle unter <b>Auf andere Tage übernehmen</b> die Tage. Belegte Felder bleiben, wie sie sind.</li>
-<li>Wechselt dein Plan wöchentlich, wähle unter <b>Wochenrhythmus</b> die Einstellung <b>A-/B-Woche im Wechsel</b> und leg fest, an welchem Tag eine A-Woche liegt.</li>
-<li>Mit <b>Stunde löschen</b> nimmst du einen Eintrag wieder heraus.</li>
+<li><b>Ein Tag der A-Woche:</b> Wähle irgendeinen Tag; maßgeblich ist die Woche, die ihn enthält. Die Folgewoche ist die B-Woche.</li>
+<li><b>Ansicht:</b> Über dem Raster schaltest du zwischen <b>A-Woche</b> und <b>B-Woche</b> um.</li>
+<li><b>Gilt für:</b> Bei jeder Stunde legst du fest, ob sie in <b>Beide Wochen</b>, nur in der <b>A-Woche</b> oder nur in der <b>B-Woche</b> gilt.</li>
 </ul>
-<p>Änderungen gelten sofort. Material, das schon zugeordnet ist, bleibt bei der Stunde.</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Kopf des Stundenplans, als Ausschnitt: Die Zeile „Wochenrhythmus“ steht auf „A-/B-Woche im Wechsel“, darunter „Ein Tag der A-Woche“ mit einem Datum. Über dem Raster die Umschaltung „A-Woche“ und „B-Woche“, gewählt ist die A-Woche."><div class="app-screen"><div class="ui-main">
+<div class="ui-group"><p class="ui-cell ui-mark"><span>Wochenrhythmus</span><span>A-/B-Woche im Wechsel</span></p><p class="ui-cell"><span>Ein Tag der A-Woche</span><span>12. Okt. 2026</span></p></div>
+<div class="ui-seg"><span class="on">A-Woche</span><span>B-Woche</span></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: der Wochenrhythmus und die Ansicht der A-Woche.</figcaption>
+</figure>
+<p>Wechselst du zurück auf <b>Jede Woche gleich</b>, entfällt die B-Woche. Frontstage fragt vorher, ob es die Stunden der B-Woche löschen soll; die der A-Woche gelten dann in jeder Woche.</p>
 
 <h2 id="zeitraster">Zeiten der Stunden festlegen</h2>
 <p>Das Zeitraster sagt Frontstage, wann welche Stunde läuft. Davon hängen die Marke „Jetzt“ und die Uhrzeit am Klassenbildschirm ab.</p>
 <ol>
 <li>Öffne <b>Einrichten</b> und dort das <b>Zeitraster</b>.</li>
-<li>Leg mit <b>Stunde hinzufügen</b> so viele Stunden an, wie dein Schultag hat. Eine neue Stunde dauert zunächst 45 Minuten.</li>
+<li>Leg mit <b>Stunde hinzufügen</b> so viele Stunden an, wie dein Schultag hat. Die erste Stunde beginnt um 8:00, jede weitere fünf Minuten nach der vorigen. Eine neue Stunde dauert zunächst 45 Minuten.</li>
 <li>Trag bei jeder Stunde <b>Beginn</b> und <b>Ende</b> ein.</li>
-</ol>
-<p>Verschiebst du den Beginn, wandert das Ende mit. Mit dem Ende machst du eine Stunde länger oder kürzer. Pausen trägst du nicht ein: Sie ergeben sich aus den Lücken zwischen den Stunden.</p>
-
-<h2 id="schuljahr">Schuljahr und Ferien eintragen</h2>
-<p>Das Schuljahr brauchst du für den Jahresplan und für die Klassenlisten. Ohne Schuljahr gibt es keine Unterrichtswochen.</p>
-<ol>
-<li>Wähle unter <b>Einrichten</b> den Punkt <b>Schuljahre</b> und dort <b>Schuljahr hinzufügen</b>.</li>
-<li>Trag <b>Erster Schultag</b>, <b>Beginn 2. Halbjahr</b> und <b>Letzter Schultag</b> ein.</li>
-<li>Öffne <b>Unterrichtsfrei</b> und wähle <b>Ferien übernehmen</b>.</li>
-<li>Wähle dein <b>Bundesland</b> und das <b>Schuljahr</b>. Die Vorschau zeigt, was dazukommt. Bestätige mit <b>Übernehmen</b>.</li>
+<li>Mit <b>Letzte Stunde entfernen</b> nimmst du die letzte Stunde wieder weg.</li>
 </ol>
 <figure class="guide-fig guide-fig--narrow">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Blatt „Ferien übernehmen“: Bundesland und Schuljahr 2026/27 sind gewählt, der Schalter „Gesetzliche Feiertage“ ist an. Die Vorschau nennt Herbstferien, Weihnachtsferien und einen Feiertag. Unten die Knöpfe „Abbrechen“ und „Übernehmen“."><div class="app-screen"><div class="ui-dim">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Zeitraster, als Ausschnitt: drei Stunden mit Beginn und Ende, 1. Stunde 08:00 bis 08:45, 2. Stunde 08:50 bis 09:35 und 3. Stunde 09:40 bis 10:25. Darunter die Zeilen „Stunde hinzufügen“, hervorgehoben, und „Letzte Stunde entfernen“."><div class="app-screen"><div class="ui-main">
+<p class="ui-title">Zeitraster</p>
+<div class="ui-group"><p class="ui-cell"><span>1. Stunde</span><span>08:00 – 08:45</span></p><p class="ui-cell"><span>2. Stunde</span><span>08:50 – 09:35</span></p><p class="ui-cell"><span>3. Stunde</span><span>09:40 – 10:25</span></p></div>
+<div class="ui-group"><p class="ui-cell ui-cell--accent ui-mark"><span>Stunde hinzufügen</span></p><p class="ui-cell ui-cell--accent"><span>Letzte Stunde entfernen</span></p></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: Beginn und Ende je Stunde.</figcaption>
+</figure>
+<p>Verschiebst du den Beginn, wandert das Ende mit, die Stunde bleibt gleich lang. Mit dem Ende machst du eine Stunde länger oder kürzer. Stößt sie dabei an die nächste Stunde, rückt die Nachbarin so weit wie nötig weiter. Pausen trägst du nicht ein: Sie ergeben sich aus den Lücken zwischen den Stunden.</p>
+
+<h2 id="schuljahr">Schuljahr und Ferien eintragen</h2>
+<p>Das Schuljahr brauchst du für den Jahresplan und für die Klassenlisten. Aus den Daten und den unterrichtsfreien Zeiträumen ergeben sich die Unterrichtswochen; ohne Schuljahr gibt es keine.</p>
+<ol>
+<li>Wähle unter <b>Einrichten</b> den Punkt <b>Schuljahre</b> und tippe oben auf das Plus, <b>Schuljahr hinzufügen</b>.</li>
+<li>Trag <b>Erster Schultag</b>, <b>Beginn 2. Halbjahr</b> und <b>Letzter Schultag</b> ein und tippe auf <b>Speichern</b>.</li>
+</ol>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Blatt zum Schuljahr 2026/27 mit den drei Zeilen „Erster Schultag“, „Beginn 2. Halbjahr“ und „Letzter Schultag“ samt Datum. Darunter der Hinweis „Ferien und Feiertage kommen aus den unterrichtsfreien Zeiträumen.“ und die Knöpfe „Abbrechen“ und „Speichern“."><div class="app-screen"><div class="ui-dim">
 <div class="ui-sheet">
-<p class="ui-sheet__title">Ferien übernehmen</p>
-<div class="ui-group"><p class="ui-cell"><span>Bundesland</span><span>Hessen</span></p><p class="ui-cell"><span>Schuljahr</span><span>2026/27</span></p><p class="ui-cell"><span>Gesetzliche Feiertage</span><span class="ui-toggle on"></span></p></div>
-<p class="ui-label">Vorschau</p>
-<div class="ui-group"><p class="ui-cell"><span>Herbstferien</span><span>neu</span></p><p class="ui-cell"><span>Weihnachtsferien</span><span>neu</span></p><p class="ui-cell"><span>Tag der Deutschen Einheit</span><span>neu</span></p></div>
-<div class="ui-actions"><span class="ui-btn ui-btn--plain">Abbrechen</span><span class="ui-btn ui-btn--main">Übernehmen</span></div>
+<p class="ui-sheet__title">2026/27</p>
+<div class="ui-group"><p class="ui-cell"><span>Erster Schultag</span><span>17. Aug. 2026</span></p><p class="ui-cell"><span>Beginn 2. Halbjahr</span><span>1. Feb. 2027</span></p><p class="ui-cell"><span>Letzter Schultag</span><span>2. Juli 2027</span></p></div>
+<p class="ui-sub">Ferien und Feiertage kommen aus den unterrichtsfreien Zeiträumen.</p>
+<div class="ui-actions"><span class="ui-btn ui-btn--plain">Abbrechen</span><span class="ui-btn ui-btn--main">Speichern</span></div>
+</div>
+</div></div></div></div>
+<figcaption>Beispielansicht: die drei Daten eines Schuljahrs.</figcaption>
+</figure>
+<ul>
+<li>Der letzte Schultag darf nicht vor dem ersten liegen, das 2. Halbjahr muss im Schuljahr beginnen, und zwei Schuljahre dürfen sich nicht überschneiden. Sonst nennt Frontstage den Grund.</li>
+<li>Zum Ändern tippst du in der Liste auf ein Schuljahr. Zum Entfernen wischst du die Zeile nach links, am Mac klickst du mit der rechten Maustaste. Die Jahrespläne des Schuljahrs bleiben erhalten.</li>
+<li>Den Jahrgang liest Frontstage aus der Klasse, bei 8b also die 8. Bei einer Klasse ohne Ziffer, etwa „EF“, wählst du ihn im Blatt unter <b>Jahrgang von Hand</b> selbst.</li>
+</ul>
+
+<h3>Ferien und freie Tage</h3>
+<ol>
+<li>Öffne <b>Einrichten</b> › <b>Unterrichtsfrei</b>. Die Liste zeigt alle Zeiträume ohne Unterricht.</li>
+<li>Wähle <b>Ferien übernehmen</b>. Ist die Liste noch leer, steht der Knopf auch mitten in der Liste.</li>
+<li>Wähle dein <b>Bundesland</b> und das <b>Schuljahr</b>; bei manchen Ländern auch die <b>Schulart</b>. Der Schalter <b>Gesetzliche Feiertage</b> nimmt die Feiertage dazu.</li>
+<li>Die Vorschau zeigt, was <b>Kommt dazu</b>, was <b>Wird ersetzt</b>, was <b>Schon von Hand eingetragen</b> ist und was <b>Bleibt</b>. Bestätige mit <b>Übernehmen</b>.</li>
+</ol>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Blatt „Ferien übernehmen“: Bundesland Hessen und Schuljahr 2026/27 sind gewählt, der Schalter „Gesetzliche Feiertage“ ist an. Die Vorschau „Kommt dazu (3)“ nennt Herbstferien, Weihnachtsferien und Tag der Arbeit mit ihren Zeiträumen. Oben die Knöpfe „Abbrechen“ und „Übernehmen“."><div class="app-screen"><div class="ui-dim">
+<div class="ui-sheet">
+<div class="ui-head"><span class="ui-btn ui-btn--plain">Abbrechen</span><p class="ui-sheet__title">Ferien übernehmen</p><span class="ui-btn ui-btn--main">Übernehmen</span></div>
+<div class="ui-group"><p class="ui-cell"><span>Bundesland</span><span>Hessen</span></p><p class="ui-cell"><span>Gesetzliche Feiertage</span><span class="ui-toggle on"></span></p></div>
+<div class="ui-seg"><span>2025/26</span><span class="on">2026/27</span></div>
+<p class="ui-label">Kommt dazu (3)</p>
+<div class="ui-group"><p class="ui-cell ui-cell--stack"><span>Herbstferien</span><span>19. Okt. 2026 – 31. Okt. 2026</span></p><p class="ui-cell ui-cell--stack"><span>Weihnachtsferien</span><span>21. Dez. 2026 – 31. Dez. 2026</span></p><p class="ui-cell ui-cell--stack"><span>Tag der Arbeit</span><span>1. Mai 2027</span></p></div>
 </div>
 </div></div></div></div>
 <figcaption>Beispielansicht: Ferien und Feiertage eines Bundeslands übernehmen.</figcaption>
 </figure>
-<p>Einen Studientag oder einen beweglichen Ferientag trägst du mit <b>Zeitraum hinzufügen</b> von Hand ein. Was du von Hand einträgst, bleibt auch dann, wenn du die Ferien später erneut übernimmst.</p>
+<p>Einen Studientag oder einen beweglichen Ferientag trägst du mit dem Plus, <b>Zeitraum hinzufügen</b>, von Hand ein: <b>Von</b>, <b>Bis</b> und eine <b>Bezeichnung</b>. Was du von Hand einträgst, bleibt auch dann, wenn du die Ferien später erneut übernimmst. Übernommene Zeiträume tragen den Hinweis <b>Übernommen</b>. Lassen sich die Ferien nicht laden, hilft <b>Erneut versuchen</b>; eintragen kannst du sie immer von Hand.</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Liste „Unterrichtsfrei“, als Ausschnitt: oben das Plus für „Zeitraum hinzufügen“, hervorgehoben. Die Zeilen „Herbstferien“ mit dem Hinweis „Übernommen“ und „Studientag“ von Hand eingetragen, bei dem „Material ohne Stunde: 1“ steht."><div class="app-screen"><div class="ui-main">
+<div class="ui-head"><p class="ui-title">Unterrichtsfrei</p><div class="ui-actions"><span class="ui-btn ui-mark">＋</span></div></div>
+<div class="ui-group"><p class="ui-cell ui-cell--stack"><span>Herbstferien</span><span>19. Okt. 2026 – 31. Okt. 2026 · Übernommen</span></p><p class="ui-cell ui-cell--stack"><span>Studientag</span><span>3. Nov. 2026 · Material ohne Stunde: 1</span></p></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: die Liste der unterrichtsfreien Zeiträume.</figcaption>
+</figure>
+<p>Fällt Material in einen freien Zeitraum, geht es nicht verloren: Es steht beim Zeitraum als <b>Material ohne Stunde</b>. Klapp den Zeitraum auf und wähle <b>Zuordnen …</b>, um es einer anderen Stunde zu geben. Ein Zeitraum lässt sich dort mit <b>Zeitraum entfernen</b> löschen; das Material bleibt.</p>
 <div class="guide-note"><p><b>Was dabei übertragen wird.</b> Die Ferientermine kommen von OpenHolidays. Abgefragt werden nur Bundesland und Schuljahr.</p></div>
 
 <h2 id="ablage">Den Ordner mit deinem Material freigeben</h2>
 <p>Dein Material bleibt, wo es liegt: in OneDrive, iCloud Drive oder einem anderen Ordner. Frontstage liest nur Ordner, die du freigibst, und kopiert keine Datei.</p>
 <ol>
 <li>Öffne <b>Einrichten</b> und dort die <b>Ablage</b>.</li>
-<li>Wähle <b>Ordner freigeben</b>, such den Ordner mit deinem Material aus und gib ihm einen Namen.</li>
+<li>Wähle <b>Ordner freigeben</b> und such den Ordner mit deinem Material aus.</li>
+<li>Gib der Freigabe unter <b>Name der Freigabe</b> einen Namen und tippe auf <b>Freigeben</b>.</li>
 </ol>
-<p>Die Freigabe gilt je Gerät. Auf einem zweiten Gerät gibst du denselben Ordner noch einmal frei; Frontstage zeigt dort, welche Ordner fehlen.</p>
-<p>Liegt dein Material in OneDrive, geht es auch ohne Ordnerfreigabe: Melde dich unter <b>Einrichten</b> bei <b>Microsoft</b> an und wähle Dateien später über <b>Material hinzufügen</b> › <b>Aus OneDrive</b>. Ein Schulkonto braucht dafür manchmal die Freigabe der Schul-IT.</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Ablage, als Ausschnitt: unter „Ordner mit deinem Material“ steht die Freigabe „Unterricht“ mit ihrem Pfad. Darunter die hervorgehobene Zeile „Ordner freigeben“. Im Abschnitt „Microsoft“ die Zeile „Bei Microsoft anmelden“ und der Hinweis, dass angemeldet Material direkt aus OneDrive gewählt werden kann."><div class="app-screen"><div class="ui-main">
+<p class="ui-label">Ordner mit deinem Material</p>
+<div class="ui-group"><p class="ui-cell ui-cell--stack"><span>Unterricht</span><span>Dokumente/Unterricht</span></p><p class="ui-cell ui-cell--accent ui-mark"><span>Ordner freigeben</span></p></div>
+<p class="ui-sub">Frontstage kopiert nichts und merkt sich nur, dass es die Dateien darin öffnen darf. Die Freigabe gilt für dieses Gerät.</p>
+<p class="ui-label">Microsoft</p>
+<div class="ui-group"><p class="ui-cell ui-cell--accent"><span>Bei Microsoft anmelden</span></p></div>
+<p class="ui-sub">Angemeldet wählst du Material über „Material hinzufügen“ › „Aus OneDrive“ direkt aus deinem OneDrive, ohne Ordnerfreigabe.</p>
+</div></div></div></div>
+<figcaption>Beispielansicht: die Ablage mit einer Freigabe und der Microsoft-Anmeldung.</figcaption>
+</figure>
+<p>Eine Freigabe nimmst du mit <b>Entfernen</b> zurück: am iPad die Zeile nach links wischen, am Mac mit der rechten Maustaste klicken.</p>
+<p>Die Freigabe gilt je Gerät. Auf einem zweiten Gerät gibst du denselben Ordner noch einmal frei; unter <b>Auf diesem Gerät noch nicht freigegeben</b> zeigt Frontstage dort, welche Ordner fehlen, und bietet <b>Hier freigeben</b> an.</p>
+<p>Liegt dein Material in OneDrive, geht es auch ohne Ordnerfreigabe: Melde dich unter <b>Einrichten</b> › <b>Ablage</b> im Abschnitt <b>Microsoft</b> mit <b>Bei Microsoft anmelden</b> an und wähle Dateien später über <b>Material hinzufügen</b> › <b>Aus OneDrive</b>. Der Abschnitt steht nur da, wo die Anmeldung in der App eingerichtet ist. Ein Schulkonto braucht dafür manchmal die Freigabe der Schul-IT.</p>
 
 <h2 id="weiter">Wie es weitergeht</h2>
 <ul>

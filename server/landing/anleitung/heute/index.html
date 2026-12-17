@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#050e10" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
 <link rel="stylesheet" href="/assets/site.css?v=a66e787315">
-<link rel="stylesheet" href="/assets/illustrations.css?v=ed0fb6c347">
-<link rel="stylesheet" href="/assets/guide.css?v=7554e8f32b">
+<link rel="stylesheet" href="/assets/illustrations.css?v=74532df68c">
+<link rel="stylesheet" href="/assets/guide.css?v=4788cea93f">
 </head>
 <body class="page-guide">
 <a class="skip-link" href="#inhalt">Zum Inhalt</a>
@@ -49,7 +49,7 @@
 <h2 id="ansicht">Den Tag lesen</h2>
 <p>Oben steht der Tag als Zeitstrahl: jede Stunde ein Block. Darunter liegt die Bühne der gewählten Stunde mit Thema, Material und der Tafel.</p>
 <figure class="guide-fig">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Bereich „Heute“ am iPad: oben der Zeitstrahl mit fünf Stunden, die 2. Stunde 8b Englisch ist gewählt; bei 6c Mathe steht „Vertretung“. Darunter die Bühne mit der gelben Kapsel „Jetzt · noch 25 Min.“, dem Thema „Unit 3 – Past tense“, den Kacheln „Unit 3 Präsentation“, „Arbeitsblatt Vokabeln“ und „Tafel“ und der Zeile „Danach: 9c Englisch“. Am unteren Rand die Leiste für das Smartboard."><div class="app-screen">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Bereich „Heute“ am iPad: oben der Zeitstrahl mit fünf Stunden, die 2. Stunde 8b Englisch ist gewählt; bei 6c Mathe steht „Vertretung“. Darunter die Bühne mit der gelben Kapsel „Jetzt · noch 25 Min.“, dem Thema „Unit 3 – Past tense“, der Zeile „Bereitlegen: Buch, Heft“, den Kacheln „Unit 3 Präsentation“, „Arbeitsblatt Vokabeln“ und „Tafel“ und dem Hinweis „Danach: 9c Englisch“. Am unteren Rand die Leiste für das Smartboard."><div class="app-screen">
 <div class="ui-top"><div class="ui-tabs"><span class="on">Heute</span><span>Vorbereiten</span><span>Jahresplan</span><span>Arbeitszeit</span><span>Sitzpläne</span><span>Einrichten</span></div></div>
 <div class="ui-main">
 <div class="ui-head"><p class="ui-title">Montag, 12. Oktober</p><div class="ui-actions"><span class="ui-btn">Heute</span></div></div>
@@ -71,65 +71,131 @@
 <p class="ui-sub">Bereitlegen: Buch, Heft · Danach: 9c Englisch</p>
 </div>
 </div>
-<div class="ui-main"><div class="ui-dock"><span class="on">Klasse</span><span>Material</span><span>Tafel</span><span>Sitzplan</span><span>Dunkel</span></div></div>
+<div class="ui-main"><div class="ui-dock"><span>Material</span><span>Tafel</span><span class="on">Klasse</span><span>Dunkel</span></div></div>
 </div></div></div>
 <figcaption>Beispielansicht mit erfundenen Daten: der Bereich „Heute“ während der 2. Stunde.</figcaption>
 </figure>
 <ul>
 <li>Die laufende Stunde trägt die gelbe Kapsel <b>Jetzt</b> mit der Restzeit.</li>
 <li><b>Bereitlegen</b> und <b>Hausaufgabe</b> stehen an der Stunde, wenn du sie beim Vorbereiten eingetragen hast.</li>
-<li>Steht im Jahresplan für diesen Tag ein Test oder eine Klassenarbeit, erscheint das als Hinweis an der Stunde.</li>
-<li>Mit den Pfeilen neben dem Datum blätterst du zu einem anderen Tag, <b>Heute</b> bringt dich zurück.</li>
+<li>Steht im Jahresplan ein Test oder eine Klassenarbeit an, erscheint das als Hinweis an der Stunde, zum Beispiel „Test: Vokabeln“ oder „diese Woche: Klassenarbeit Unit 3“.</li>
+<li>Mit den Pfeilen oben in der Leiste blätterst du zu einem anderen Tag, <b>Heute</b> bringt dich zurück.</li>
+<li>Wird dein Stundenplan aus einer Quelle abgefragt, steht oben eine Statuszeile, zum Beispiel „Stand: heute, 08:05“. <b>Aktualisieren</b> fragt neu ab. Bei von Hand gepflegten Stundenplänen fehlt sie.</li>
+<li>Ist das Fenster schmal, steht statt des Zeitstrahls eine Liste der Stunden. Tippe auf eine Stunde, um ihr Detail zu sehen.</li>
 </ul>
-<p>Am Mac beginnt „Heute“ mit einer Übersicht: die laufende Stunde, der Tag als Liste, deine Arbeitszeit und was noch offen ist. Ein Klick auf eine Stunde öffnet dieselbe Bühne wie am iPad.</p>
+<p>Eine Stunde kann außerdem einen dieser Hinweise tragen:</p>
+<table class="guide-table">
+<thead><tr><th scope="col">Hinweis</th><th scope="col">Bedeutung</th></tr></thead>
+<tbody>
+<tr><th scope="row">Vertretung</th><td>Die Stunde ist eine Vertretungsstunde.</td></tr>
+<tr><th scope="row">Entfällt</th><td>Die Stunde fällt aus, siehe <a href="#ausfall">Wenn eine Stunde ausfällt</a>.</td></tr>
+<tr><th scope="row">Ohne Material</th><td>Der Stunde ist noch kein Material zugeordnet.</td></tr>
+<tr><th scope="row">Material nicht verfügbar</th><td>Mindestens eine Datei lässt sich gerade nicht öffnen, siehe <a href="#nicht-verfuegbar">unten</a>.</td></tr>
+</tbody>
+</table>
+<p>Am Mac beginnt „Heute“ mit einer Übersicht aus Kästen: die laufende Stunde mit Restzeit, der Tag als Liste, deine Arbeitszeit der Woche, <b>Noch offen</b> (Stunden der nächsten Schultage ohne Material) und <b>Bald</b> (die nächsten Ferien). Ein Klick auf eine Stunde öffnet dieselbe Bühne wie am iPad.</p>
+<p>Material, das noch keiner Stunde zugeordnet ist, steht in der Liste der Stunden unter <b>Material ohne Stunde</b>; am iPad öffnet die Zeile über der Bühne diese Liste. Tippe dort an dem Material auf <b>Zuordnen …</b> und wähle unter <b>Stunde wählen</b> eine der Stunden der nächsten 14 Tage.</p>
 
 <h2 id="material">Material öffnen</h2>
 <ol>
 <li>Tippe auf die Kachel eines Materials.</li>
-<li>PDFs und Bilder zeigt Frontstage in der eigenen Ansicht. Präsentationen aus OneDrive zeigt es ebenfalls selbst, so wie PowerPoint sie darstellt.</li>
-<li>Alles andere öffnet die App, die für den Dateityp zuständig ist, zum Beispiel Word für ein Dokument.</li>
+<li>PDFs und Bilder zeigt Frontstage in der eigenen Ansicht. Präsentationen aus OneDrive zeigt es ebenfalls selbst, so wie PowerPoint sie darstellt. Dafür brauchst du ein Microsoft-Konto, siehe <a href="/anleitung/erste-schritte/">Erste Schritte</a>. Ohne Konto, ohne Netz oder ohne geladene Folien öffnet die Präsentation in PowerPoint.</li>
+<li>Alles andere öffnet die App, die für den Dateityp zuständig ist, zum Beispiel Word für ein Dokument. Bei einer Office-Datei in OneDrive fragt Frontstage, ob du sie <b>Ohne AutoSpeichern öffnen</b> willst.</li>
 <li>Mit <b>Fertig</b> kehrst du zur Stunde zurück.</li>
 </ol>
+<p>Ist ein Smartboard verbunden, zeigt es das Material, das du in der eigenen Ansicht öffnest. Seine Kachel trägt dann die Kapsel <b>Am Smartboard</b>, siehe <a href="/anleitung/smartboard/#leiste">Smartboard und Tafel</a>.</p>
 <p>Hältst du eine Kachel gedrückt (am Mac: Rechtsklick), erscheinen weitere Befehle:</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Das Material einer Stunde, als Ausschnitt: zwei Kacheln, „Unit 3 Präsentation“ und die hervorgehobene Kachel „Arbeitsblatt Vokabeln“. Darunter das Menü der Kachel mit „In die nächste Stunde“ und „Lösung hinzufügen …“."><div class="app-screen"><div class="ui-main">
+<div class="tiles">
+<div class="app-tile"><span class="kind">PPTX</span><strong>Unit 3 Präsentation</strong></div>
+<div class="app-tile ui-mark"><span class="kind">PDF</span><strong>Arbeitsblatt Vokabeln</strong></div>
+</div>
+<div class="ui-menu"><span>In die nächste Stunde</span><span>Lösung hinzufügen …</span></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: das Menü einer Kachel, die lange gedrückt wurde.</figcaption>
+</figure>
 <table class="guide-table">
 <thead><tr><th scope="col">Befehl</th><th scope="col">Wirkung</th></tr></thead>
 <tbody>
-<tr><th scope="row">In die nächste Stunde</th><td>Schiebt das Material in die nächste Stunde derselben Klasse und desselben Fachs.</td></tr>
-<tr><th scope="row">In PowerPoint öffnen</th><td>Öffnet eine Präsentation zum Bearbeiten in PowerPoint.</td></tr>
-<tr><th scope="row">Lösung hinzufügen …</th><td>Legt eine Lösung neben ein Arbeitsblatt.</td></tr>
-<tr><th scope="row">Neu verknüpfen</th><td>Sucht eine Datei neu aus, die verschoben oder umbenannt wurde.</td></tr>
+<tr><th scope="row">In die nächste Stunde</th><td>Schiebt das Material in die nächste Stunde derselben Klasse und desselben Fachs. Ausfälle überspringt Frontstage, deine Stiftnotizen gehen mit.</td></tr>
+<tr><th scope="row">In PowerPoint öffnen</th><td>Nur bei Präsentationen, die Frontstage selbst zeigt: öffnet sie zum Bearbeiten in PowerPoint.</td></tr>
+<tr><th scope="row">Lösung hinzufügen …</th><td>Nur bei PDFs und Bildern: legt eine Lösung neben das Blatt. Hat es schon eine, heißt der Befehl <b>Lösung ersetzen …</b>, dazu gibt es <b>Lösung entfernen</b>.</td></tr>
+<tr><th scope="row">Neu verknüpfen</th><td>Nur bei Material, das nicht verfügbar ist: sucht eine Datei neu aus, die verschoben oder umbenannt wurde.</td></tr>
 </tbody>
 </table>
+<p>Im schmalen Fenster steht <b>Material weiterreichen</b> auch im Menü einer Stundenzeile.</p>
 
-<h3>Wenn „Material nicht verfügbar“ dasteht</h3>
+<h3 id="nicht-verfuegbar">Wenn „Material nicht verfügbar“ dasteht</h3>
 <ul>
 <li>Die Datei liegt in der Cloud und ist noch nicht auf dem Gerät. Stell sie in der Dateien-App bereit, am besten schon vor dem Unterricht.</li>
-<li>Die Datei wurde verschoben oder umbenannt. Wähle <b>Neu verknüpfen</b>. Frontstage fragt, ob deine Notizen mitkommen sollen.</li>
-<li>Die Datei liegt in keinem freigegebenen Ordner. Wähle <b>Ordner freigeben</b>.</li>
+<li>Die Datei wurde verschoben oder umbenannt. Tippe auf die Kachel oder wähle <b>Neu verknüpfen</b> und such die Datei aus. Liegen am alten Ort Notizen, fragt Frontstage, ob sie mitkommen sollen.</li>
+<li>Die Datei liegt in keinem freigegebenen Ordner. Wähle <b>Ordner freigeben</b>; Frontstage führt dich zu „Einrichten“.</li>
+<li>Du bist offline und die Datei ist noch nicht auf dem Gerät. Sie öffnet, sobald das Gerät wieder Netz hat.</li>
 </ul>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Rückfrage nach „Neu verknüpfen“: „Am alten Ort liegen Notizen zu 3 Stunden. Mitnehmen?“ mit den Knöpfen „Hier lassen“ und dem hervorgehobenen „Notizen mitnehmen“."><div class="app-screen"><div class="ui-dim">
+<div class="ui-sheet ui-sheet--alert">
+<p class="ui-sheet__title">Am alten Ort liegen Notizen zu 3 Stunden. Mitnehmen?</p>
+<div class="ui-actions"><span class="ui-btn ui-btn--plain">Hier lassen</span><span class="ui-btn ui-btn--main ui-mark">Notizen mitnehmen</span></div>
+</div>
+</div></div></div></div>
+<figcaption>Beispielansicht: Nach dem Neu verknüpfen fragt Frontstage, ob die Stiftnotizen mit umziehen.</figcaption>
+</figure>
 
 <h2 id="stift">Mit dem Stift hineinschreiben</h2>
-<p>In PDFs und Bilder schreibst und zeichnest du mit dem Apple Pencil. Deine Notizen gelten je Stunde: Dasselbe Arbeitsblatt kann in der 8a andere Notizen tragen als in der 8b.</p>
+<p>In PDFs und Bilder schreibst und zeichnest du am iPad mit dem Apple Pencil. Am Mac siehst du die Striche, schreiben kannst du dort nicht. Deine Notizen gelten je Stunde: Dasselbe Arbeitsblatt kann in der 8a andere Notizen tragen als in der 8b.</p>
 <ul>
-<li>Das Original bleibt unverändert. Die Notizen liegen als eigene Datei daneben, im Ordner „.frontstage-notizen“.</li>
-<li>Striche auf den Folien einer Präsentation hängen an der Folie. Unter <b>Notizen</b> übernimmst du sie dauerhaft in die Präsentation; dann sieht sie jede Klasse.</li>
-<li>Sprechernotizen stehen neben der Folie und nie am Smartboard.</li>
+<li>Das Original bleibt unverändert. Die Notizen liegen als eigene Datei daneben, im Ordner „.frontstage-notizen“. Ist der Ordner des Materials nicht beschreibbar, liegen sie in Frontstage.</li>
+<li>Ändert sich die Datei später, bleiben die Notizen erhalten. Frontstage weist dann darauf hin, dass sie zu einer früheren Fassung gehören.</li>
+<li>Striche auf den Folien einer Präsentation hängen an der Folie. Über das Menü <b>Notizen</b> übernimmst du sie dauerhaft in die Präsentation: <b>Diese Folie in die Präsentation übernehmen …</b> oder <b>Alle Folien übernehmen …</b>. Nach einer Rückfrage sieht sie dann jede Klasse. Ist die Präsentation noch in PowerPoint geöffnet, schließ sie dort zuerst.</li>
+<li><b>Sprechernotizen</b> stehen neben der Folie und nie am Smartboard. Den Knopf gibt es nur bei Präsentationen und nur, wenn die Folie Sprechernotizen hat.</li>
 </ul>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Die Ansicht einer Präsentation, als Ausschnitt: oben „Seite 3 von 12“ und die Knöpfe „Notizen“ (hervorgehoben), „Sprechernotizen“ und „Fertig“. Darunter das geöffnete Menü „Notizen“ mit „Diese Folie in die Präsentation übernehmen …“, „Alle Folien übernehmen …“ und „Sprechernotizen zeigen“."><div class="app-screen"><div class="ui-main">
+<div class="ui-head"><p class="ui-sub">Seite 3 von 12</p><div class="ui-actions"><span class="ui-btn ui-mark">Notizen</span><span class="ui-btn">Sprechernotizen</span><span class="ui-btn ui-btn--main">Fertig</span></div></div>
+<div class="ui-menu"><span>Diese Folie in die Präsentation übernehmen …</span><span>Alle Folien übernehmen …</span><span>Sprechernotizen zeigen</span></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: das Menü „Notizen“ einer Präsentation.</figcaption>
+</figure>
 
 <h3>Die Lösung neben dem Blatt</h3>
 <ol>
-<li>Halte die Kachel eines Arbeitsblatts gedrückt und wähle <b>Lösung hinzufügen …</b>. Möglich sind PDFs und Bilder.</li>
-<li>Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, schlägt Frontstage sie vor.</li>
-<li>Beim Öffnen steht links das Blatt und rechts die Lösung.</li>
+<li>Halte die Kachel eines Arbeitsblatts gedrückt und wähle <b>Lösung hinzufügen …</b>. Möglich sind PDFs und Bilder.</li>
+<li>Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, fragt Frontstage „… als Lösung verwenden?“. Mit <b>Verwenden</b> nimmst du sie, mit <b>Andere Datei wählen …</b> suchst du selbst.</li>
+<li>Beim Öffnen steht links das Blatt und rechts die Lösung; in einem schmalen Fenster steht sie darunter. Die Kachel trägt dann den Zusatz „mit Lösung“.</li>
 </ol>
-<p>Das Smartboard zeigt nur das Blatt, nie die Lösung.</p>
+<figure class="guide-fig">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Das Arbeitsblatt „Arbeitsblatt Vokabeln“ mit der Lösung daneben: oben die Knöpfe „Lösung“ (hervorgehoben) und „Fertig“. Links das Blatt mit den Zeilen „to go – ?“ und „to see – ?“, rechts unter der Überschrift „Lösung“ die Zeilen „to go – went“ und „to see – saw“."><div class="app-screen"><div class="ui-main">
+<div class="ui-head"><p class="ui-title">Arbeitsblatt Vokabeln</p><div class="ui-actions"><span class="ui-btn ui-mark">Lösung</span><span class="ui-btn ui-btn--main">Fertig</span></div></div>
+<div class="ui-split ui-split--even">
+<div class="ui-col"><p class="ui-label">Seite 1 von 1</p><div class="ui-group"><p class="ui-cell"><span>to go – ?</span></p><p class="ui-cell"><span>to see – ?</span></p></div></div>
+<div class="ui-col"><p class="ui-label">Lösung</p><div class="ui-group"><p class="ui-cell"><span>to go – went</span></p><p class="ui-cell"><span>to see – saw</span></p></div></div>
+</div>
+</div></div></div></div>
+<figcaption>Beispielansicht: Links das Blatt, rechts die Lösung. Der Knopf „Lösung“ blendet sie ein und aus.</figcaption>
+</figure>
+<ul>
+<li>Der Knopf <b>Lösung</b> oben blendet die Spalte ein und aus. Hältst du ihn gedrückt (am Mac: Pfeil daneben), findest du <b>Lösung ersetzen …</b> und <b>Lösung entfernen</b>.</li>
+<li>Hat die Lösung mehrere Seiten, blätterst du sie in der Spalte. Mit <b>Seiten koppeln</b> blättert sie mit dem Blatt mit, bis du sie selbst blätterst.</li>
+</ul>
+<p>Das Smartboard zeigt nur das Blatt, nie die Lösung. Wird dein iPad-Bild nur gespiegelt, blendet Frontstage die Lösung aus („Dein Bildschirm wird gespiegelt“); mit <b>Trotzdem zeigen</b> blendest du sie bewusst ein.</p>
 
 <h2 id="ausfall">Wenn eine Stunde ausfällt</h2>
 <ol>
-<li>Wähle die Stunde und tippe auf <b>Ausfall markieren</b>.</li>
-<li>Mit <b>Material weiterreichen</b> schiebst du ihr Material in die nächste Stunde der Klasse.</li>
+<li>Wähle die Stunde und tippe auf <b>Ausfall markieren</b>. Die Stunde trägt dann den Hinweis „Entfällt“, ihr Titel ist durchgestrichen.</li>
+<li>Mit <b>Material weiterreichen</b> schiebst du ihr ganzes Material in die nächste Stunde der Klasse und des Fachs. Frontstage hängt es hinten an und überspringt Ausfälle.</li>
 <li>Findet die Stunde doch statt, nimmst du die Markierung mit <b>Ausfall aufheben</b> zurück.</li>
 </ol>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Eine Stunde, als Ausschnitt: „8b Englisch“, „2. Stunde · 08:50 – 09:35“ und die drei Knöpfe „Ausfall markieren“ (hervorgehoben), „Material weiterreichen“ und „Sitzplan“."><div class="app-screen"><div class="ui-main">
+<p class="ui-title">8b Englisch</p>
+<p class="ui-sub">2. Stunde · 08:50 – 09:35</p>
+<div class="ui-actions"><span class="ui-btn ui-mark">Ausfall markieren</span><span class="ui-btn">Material weiterreichen</span><span class="ui-btn">Sitzplan</span></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: die Knöpfe unter den Angaben einer Stunde.</figcaption>
+</figure>
+<p>Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich in Frontstage nicht aufheben; dann fehlt der Knopf. <b>Material weiterreichen</b> gibt es nur, wenn die Stunde Material hat, und <b>Sitzplan</b> nur, wenn die Klasse eine Klassenliste hat.</p>
 <p>Eine Vertretungsstunde legst du in „Vorbereiten“ an, siehe <a href="/anleitung/vorbereiten/#vertretung">Vertretung eintragen</a>.</p>
 
 <nav class="guide-pager" aria-label="Weitere Themen">
