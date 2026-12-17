@@ -1,26 +1,54 @@
 import FrontstageCore
 import SwiftUI
 
-/// Legt das Modell von „Einrichten › Klassen“ an; es entsteht je Datenort neu (`ScopedAppContent`).
+/// Bereich „Sitzpläne“ (UI-31, FR-22.1): die Klassenübersicht mit eigenem Navigationsstapel. Bis 2026-12-17 stand sie
+/// unter „Einrichten › Klassen“ und lag im Stapel von `SetupView`; als eigener Tab braucht sie einen eigenen.
+///
+/// Der Stapel steht innerhalb von `ScopedAppContent`: Ein Wechsel des Datenorts baut ihn neu auf und führt zurück zur
+/// Übersicht, statt eine Klasse des alten Datenorts offen zu lassen.
+struct SeatingPlansScreen: View {
+  var body: some View {
+    NavigationStack {
+      ClassListScreen()
+    }
+  }
+}
+
+/// Legt das Modell der Klassenübersicht an; es entsteht je Datenort neu (`ScopedAppContent`).
+///
+/// Als eigener Bereich bleibt die Übersicht stehen, solange die App läuft (vorher entstand sie bei jedem Öffnen aus
+/// „Einrichten“ neu). Das Modell liest die Klassen des Stundenplans und den Tag nur beim Anlegen; ändern sich diese,
+/// entsteht es deshalb neu (`id`). Andere Änderungen (Namen, Sitzpläne) lädt es selbst nach.
 struct ClassListScreen: View {
   @Environment(DataStore.self) private var dataStore
   @Environment(AppEnvironment.self) private var environment
 
   var body: some View {
-    ClassListHost(dataStore: dataStore, today: environment.today())
+    // Swift-Hinweis: Das Lesen von `revision` meldet diese Ansicht bei der Beobachtung an; nach jedem Speichern wird
+    // `body` neu ausgewertet und die Klassen des Stundenplans neu gelesen.
+    _ = dataStore.revision
+    let today = environment.today()
+    let classes = (try? dataStore.timetableClasses()) ?? []
+    return ClassListHost(dataStore: dataStore, today: today, timetableClasses: classes)
+      .id(ClassListIdentity(today: today, timetableClasses: classes))
   }
 }
 
-/// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
+/// Was das Modell der Klassenübersicht beim Anlegen festhält; ändert es sich, entsteht das Modell neu.
+private struct ClassListIdentity: Hashable {
+  let today: CalendarDay
+  let timetableClasses: [SchoolClass]
+}
+
 /// Das Modell entsteht genau einmal (`ModelHost`), nicht bei jeder Auswertung der Elternansicht.
 private struct ClassListHost: View {
   let dataStore: DataStore
   let today: CalendarDay
+  let timetableClasses: [SchoolClass]
 
   var body: some View {
     ModelHost {
-      ClassListModel(
-        store: dataStore, timetableClasses: (try? dataStore.timetableClasses()) ?? [], today: today)
+      ClassListModel(store: dataStore, timetableClasses: timetableClasses, today: today)
     } content: { model in
       ClassListView(model: model, store: dataStore)
         // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
@@ -29,8 +57,9 @@ private struct ClassListHost: View {
   }
 }
 
-/// „Einrichten › Klassen“ (FR-22.1, FR-22.7): Klassen des laufenden Schuljahrs mit der Zahl der Personen, darunter
-/// vergangene Schuljahre mit „Klassenliste löschen“. Systemstandard im Rahmen UI-4 bis UI-15. Zeigt keine Namen.
+/// Wurzel des Bereichs „Sitzpläne“ (FR-22.1, FR-22.7, UI-31): Klassen des laufenden Schuljahrs mit der Zahl der
+/// Personen, darunter vergangene Schuljahre mit „Klassenliste löschen“. Systemstandard im Rahmen UI-4 bis UI-15. Zeigt
+/// keine Namen.
 struct ClassListView: View {
   @Bindable var model: ClassListModel
   let store: any SeatingStore
@@ -109,7 +138,7 @@ struct ClassListView: View {
       }
     }
     .themedBackground()
-    .navigationTitle(Text("setup.classes.title"))
+    .navigationTitle(Text("app.section.seatingPlans"))
     .toolbar { ToolbarItem { HelpButton(topic: .privacy) } }
     .confirmationDialog(
       Text("seating.classes.removeConfirm"), isPresented: isConfirmingRemoval, titleVisibility: .visible,

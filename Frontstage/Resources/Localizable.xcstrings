@@ -11127,16 +11127,6 @@
         }
       }
     },
-    "setup.classes.title" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klassen"
-          }
-        }
-      }
-    },
     "seating.classes.expiredFooter" : {
       "localizations" : {
         "de" : {
@@ -11876,7 +11866,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In der Stunde zeigt „Sitzplan“ den aktuellen Sitzplan der Klasse."
+            "value" : "„Sitzplan ansehen“ und in der Stunde „Sitzplan“ zeigen den aktuellen Sitzplan der Klasse."
           }
         }
       }
@@ -12181,7 +12171,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn unter **Einrichten › Klassen** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn im Bereich **Sitzpläne** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen, ohne Stunde **Sitzplan ansehen** bei der Klasse im Bereich **Sitzpläne**. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
           }
         }
       }
@@ -12212,7 +12202,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lege ihn unter Einrichten › Klassen an und wähle dort „Als aktuellen Sitzplan nutzen“."
+            "value" : "Lege ihn im Bereich „Sitzpläne“ an und wähle dort „Als aktuellen Sitzplan nutzen“."
           }
         }
       }
@@ -13623,6 +13613,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klassenbildschirm und Tafel sind freigeschaltet."
+          }
+        }
+      }
+    },
+    "app.section.seatingPlans" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzpläne"
+          }
+        }
+      }
+    },
+    "seating.plans.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan ansehen"
           }
         }
       }

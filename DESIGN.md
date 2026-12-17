@@ -1082,6 +1082,9 @@ nur für von Hand markierte Ausfälle. Zu UI-26.5: Die Mindestbreite des Detailb
 440); die Rechnung deckt Übersicht und Wochenraster mit Regal nicht ab (Q-102). Blätter haben am Mac feste
 Größenbereiche; das Tafel-Blatt mindestens 720 × 480 (Wunsch 900 × 620). Zu UI-26.6: Symbolknöpfe tragen `.help`.
 
+*Seit 2026-12-17 (UI-31):* Zu UI-26.1: Das Menü „Darstellung“ zeigt sechs Bereiche mit ⌘1 bis ⌘6; „Sitzpläne“ ist ⌘5,
+„Einrichten“ ⌘6. Das gilt auch für den Verweis „⌘1 bis ⌘5“ in UI-29.
+
 ---
 
 ### UI-28 — Glas und Jetzt-Moment: Die laufende Stunde tritt nach vorn, Glas trägt die Bedienung
@@ -1222,6 +1225,8 @@ ersetzt womöglich Einträge; deshalb ein Blatt mit Vorschau statt eines Knopfs,
 
 Stand 2026-12-15: Tische als Flächen, Aussehen offen in Q-71, FR-22.10.
 
+Seit 2026-12-17: Der Editor liegt unter „Sitzpläne › 8b“ (UI-31); „Einrichten › Klassen“ gibt es nicht mehr.
+
 **Entscheidung:** Der Sitzplan-Editor ist eine eigene Seite unter „Einrichten › Klassen › 8b › Sitzpläne“, im Aufbau von
 UI-16: links das **Raster** des Raums, rechts dauerhaft ein **Bearbeitungsbereich** (System-Inspector, `.inspector`).
 
@@ -1346,6 +1351,9 @@ Smartboard-Leiste „Schließen“ (`xmark`, VoiceOver „Sitzplan schließen“
 neben dem Menü. In Regieansicht und Mac-Bühne gibt es den Knopf noch nicht. Er schließt außerdem beim Stundenwechsel
 (FR-22.6).
 
+*Seit 2026-12-17 (UI-31):* Die ruhige Aussage ohne Sitzplan nennt den Bereich „Sitzpläne“ statt „Einrichten › Klassen“.
+Dasselbe Blatt öffnet sich auch ohne Stunde aus der Liste einer Klasse („Sitzplan ansehen“).
+
 ---
 
 ### UI-29 — Mac: Übersicht, Stundenbühne und Wochenraster statt der iPad-Form
@@ -1466,6 +1474,52 @@ statt des kleinen Vorschaubilds; Aufwand hoch.
 Grundfarbe des Themas) statt der Systemfarben; das ersetzt „deckend primary“ vom 2026-12-13. Die Timer-Knöpfe sind am
 iPad mindestens 44 × 44 pt, „Beenden“ ist nicht destruktiv. „Standbild“ ohne Kamerabild sagt „Noch kein
 Kamerabild …“.
+
+---
+
+### UI-31 — Sitzpläne als eigener Hauptbereich
+
+- category: navigation
+- Constrained by: UI-2, UI-23, UI-26, FR-22, ADR-0021, ADR-0024
+
+**Entscheidung:** „Sitzpläne“ (`rectangle.grid.3x2`, das Symbol des Sitzplans in der Smartboard-Leiste) ist der sechste
+Hauptbereich, in der Leiste und in der Seitenleiste zwischen „Arbeitszeit“ und „Einrichten“; „Einrichten“ bleibt der
+letzte Eintrag (UI-23). Der Bereich zeigt die Klassenübersicht, die bisher unter „Einrichten › Klassen“ stand
+(Titel „Sitzpläne“), mit Klassenliste, Sitzplänen und Sitzregeln je Klasse; der Eintrag unter „Einrichten“ entfällt, es
+gibt einen Ort und keinen zweiten Weg. In der Liste einer Klasse öffnet „Sitzplan ansehen“ (`person.3.sequence`, wie der
+Knopf in der Stunde) dasselbe Blatt wie in der Unterrichtsstunde (UI-24.1): lesend, „Sicht der Klasse“, „Drucken …“,
+„Am Smartboard zeigen“ mit Rückfrage (ADR-0024). Der Knopf erscheint nur, wenn die Klasse mindestens eine Person hat.
+Am Mac wählt ⌘5 „Sitzpläne“ und ⌘6 „Einrichten“ (UI-26.1). Der Hilfeknopf der Übersicht bleibt beim Thema Datenschutz.
+Beschluss von Andreas am 2026-12-17 („globale Funktionen, Sitzpläne usw. sollten im Menü auch auftauchen, nicht so
+versteckt“); Name, Ort in der Reihenfolge, Symbol und Knopf delegiert.
+
+**Kontext:** Ist-Zustand: Klassenliste, Sitzpläne und Sitzregeln liegen unter „Einrichten › Klassen“, ansehen lässt sich
+ein Sitzplan nur aus einer Stunde heraus. Die frühere, nur delegierte Festlegung „kein sechster Bereich“ (Teilplan 21,
+PRD-Changes 2026-12-12) ist damit abgelöst. Sie stützte sich auf die Sorge, ein Bereich „Klassen“ sähe nach
+Schülerverwaltung aus (Out of Scope); der Name „Sitzpläne“ nennt das Werkzeug, nicht die Personen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Bereich „Klassen“: kürzer und umfasst auch die Klassenliste. Aber er sähe nach Schülerverwaltung aus, und die ist
+  ausdrücklich nicht Teil des Produkts.
+- Zweiter Weg zusätzlich zu „Einrichten › Klassen“: niemand sucht den alten Ort vergeblich. Aber zwei Orte für dasselbe,
+  mit zwei Navigationsstapeln, die dieselbe Klasse zugleich offen halten können.
+- Nur ein Menüeintrag am Mac (Menü „Darstellung“ oder eigenes Menü): die iPad-Leiste bleibt bei fünf Einträgen. Aber am
+  iPad bliebe der Sitzplan so versteckt wie vorher.
+
+**Konsequenzen mit Kosten:**
+- Sechs Einträge in Leiste und Seitenleiste. Im Hochformat zeigt die iPad-Leiste schon heute nur drei Bereiche und den
+  Überlauf-Pfeil (CI-Bildschirmfotos vom 2026-12-16); „Sitzpläne“ liegt dort ebenfalls im Überlauf.
+- Am Mac rückt „Einrichten“ von ⌘5 auf ⌘6; wer ⌘5 gewohnt war, landet jetzt in „Sitzpläne“.
+- Die Übersicht bleibt als Tab stehen, solange die App läuft; ändern sich die Klassen des Stundenplans oder der Tag,
+  baut sie sich neu auf (eine offene Klasse schließt dann).
+- Ein Sitzplan lässt sich jetzt auch außerhalb einer Stunde am Smartboard zeigen. Er schließt dann erst, wenn eine
+  laufende Stunde endet oder eine andere Klasse folgt (FR-22.6), sonst über „Am Smartboard ausblenden“ im Blatt oder
+  „Schließen“ in der Smartboard-Leiste.
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** „Einrichten“ zieht am Mac in die Einstellungen (⌘,) um (dann rückt „Sitzpläne“ ans Ende), weitere
+Bereiche kommen dazu (dann die Leiste insgesamt prüfen), oder Lehrkräfte suchen die Klassenliste weiter unter
+„Einrichten“.
 
 ## Wiederkehrende Fallen
 
@@ -1602,3 +1656,8 @@ Kamerabild …“.
 - 2026-12-16: Q-21 changed — Die Zeile vom 2026-11-13 sagte „removed“; die Frage ist beantwortet, nicht entfernt
 - 2026-12-16: Q-38 changed — HIG iPad 10 ergänzt
 - 2026-12-16: Q-95 bis Q-104 new
+- 2026-12-17: UI-31 new — „Sitzpläne“ als sechster Hauptbereich zwischen Arbeitszeit und Einrichten, mit „Sitzplan ansehen“ ohne Stunde; „Einrichten › Klassen“ entfällt (Andreas: Sitzpläne „nicht so versteckt“; Name, Ort und Knopf delegiert); verworfen: Bereich „Klassen“, zweiter Weg neben „Einrichten › Klassen“, nur ein Menüeintrag am Mac
+- 2026-12-17: UI-23 changed — sechs statt fünf Einträge; „Einrichten“ bleibt der letzte, davor „Sitzpläne“ (UI-31)
+- 2026-12-17: UI-24 changed — der Editor liegt unter „Sitzpläne › 8b“ statt „Einrichten › Klassen › 8b“ (UI-31)
+- 2026-12-17: UI-24.1 changed — die Aussage ohne Sitzplan nennt den Bereich „Sitzpläne“; dasselbe Blatt öffnet auch ohne Stunde aus der Liste einer Klasse (UI-31)
+- 2026-12-17: UI-26.1 changed — Menü „Darstellung“ mit sechs Bereichen, ⌘5 „Sitzpläne“, ⌘6 „Einrichten“ (vorher ⌘5); betrifft auch den Verweis in UI-29 (UI-31)

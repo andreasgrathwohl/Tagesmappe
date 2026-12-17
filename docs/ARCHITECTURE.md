@@ -293,8 +293,8 @@ Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei
   auf Weiß, ohne Regeln und Geschlecht); „Drucken …“ im Editor (Lehrersicht) und im Blatt der Stunde (gezeigte Sicht)
   öffnet den Druckdialog des Systems. macOS braucht dafür die Berechtigung `com.apple.security.print`.
 - **UI-Tests** (Teilplan 28): Das Ziel `FrontstageUITests` (XCUITest) startet die App mit dem DEBUG-Startargument
-  `-FrontstageUITestSeed` und prüft Rauchfälle (Heute → Stunde 8b; Einrichten › Klassen › 8b › neuer Sitzplan › Aufbau ›
-  Vorlage › U-Form › Übernehmen). Sie laufen im bestehenden Testschritt von `ci.yml` und damit auch in `release.yml`:
+  `-FrontstageUITestSeed` und prüft Rauchfälle (Heute → Stunde 8b; Sitzpläne › 8b › neuer Sitzplan › Aufbau › Vorlage ›
+  U-Form › Übernehmen; bis 2026-12-17 über „Einrichten › Klassen“, UI-31). Sie laufen im bestehenden Testschritt von `ci.yml` und damit auch in `release.yml`:
   ein roter UI-Test hält ein Release auf.
 - **Generator** (`SeatingGenerator`): Vorprüfung durch Zählen (zu wenige Plätze, „vorne“ und Einzelplatz überbucht,
   fehlender fester Platz, direkte Widersprüche); dann Rücksetzsuche, die am stärksten eingeschränkte Person zuerst;
@@ -1089,4 +1089,5 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-16: plattform, daten, ablage, stundenplan-quellen, dienst, anzeige changed — Rückfluss der Behebung nach dem Review vom 2026-12-16 (Sitzungsnotiz): Hilfefenster und Rückmeldung; Abschnitt Oberflächen am Mac und iPad; Abgleich und Datenort bei Fehlern; Protokolle; Namensimport, Bilanzjahr, CSV; Materialregal; OpenHolidays im Überblick; Grenzen und Sitzungen des Dienstes; fünf Zustände des Zweitbildschirms, Mac-Zweitbildschirm, Sitzplan beim Stundenwechsel
 - 2026-12-16: Q-88 bis Q-94 new
 - 2026-12-16: Q-94 answered — alle Fehlerprotokolle über `LogSafeError.describe`
+- 2026-12-17: daten changed — UI-Rauchtest des Sitzplans startet im neuen Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“ (UI-31)
 - 2026-12-17: dienst changed — Anleitung als gebaute statische Seiten (FR-19.2: `guide/`, `tools/build_guide.py`, `landing/anleitung/`), Einladung zum Testen über `TESTFLIGHT_URL` und `landing_page.py` (FR-19.3), Größenbudget neu geschnitten

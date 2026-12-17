@@ -43,13 +43,13 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
-  /// Einrichten › Klassen › 8b › Neuer Sitzplan → Aufbau → Vorlage … → U-Form → Übernehmen → Raster.
+  /// Sitzpläne › 8b › Neuer Sitzplan → Aufbau → Vorlage … → U-Form → Übernehmen → Raster.
   @MainActor func testSeatingTemplateApply() throws {
-    // Direkt in „Einrichten“: Die schwebende Tab-Leiste am iPad ist für XCUITest nicht verlässlich ansprechbar.
-    let app = launchApp(section: "setup")
+    // Direkt im Bereich „Sitzpläne“ (UI-31; bis 2026-12-17 „Einrichten › Klassen“): Die schwebende Tab-Leiste am iPad
+    // ist für XCUITest nicht verlässlich ansprechbar.
+    let app = launchApp(section: "seatingPlans")
 
     // Listenzeilen meldet SwiftUI je nach System als Knopf oder als Zelle; deshalb ohne Festlegung auf den Typ.
-    tap(anyElement("Klassen", in: app), "Klassen")
     tap(anyElement("seating.class.8b", in: app), "Klasse 8b")
     tap(anyElement("Neuer Sitzplan", in: app), "Neuer Sitzplan")
     // Segment „Aufbau“ im Kopf des Editors.

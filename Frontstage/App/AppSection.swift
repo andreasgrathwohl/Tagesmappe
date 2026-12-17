@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Die fünf Bereiche der App (Tab- bzw. Seitenleiste).
+/// Die sechs Bereiche der App (Tab- bzw. Seitenleiste). „Einrichten“ bleibt der letzte (UI-23), „Sitzpläne“ steht
+/// davor (UI-31). Die Reihenfolge der Fälle ist die der Leiste und der Kürzel ⌘1 bis ⌘6 am Mac (UI-26.1).
 enum AppSection: String, CaseIterable, Hashable {
   case dayView
   case preparation
   case coursePlan
   case workTime
+  case seatingPlans
   case setup
 
   /// Startbereich: ohne Stundenplan gibt es nichts anzuzeigen – dann Einrichten; sonst „Heute“.
@@ -23,6 +25,7 @@ enum AppSection: String, CaseIterable, Hashable {
     case .preparation: "app.section.preparation"
     case .coursePlan: "app.section.coursePlan"
     case .workTime: "app.section.workTime"
+    case .seatingPlans: "app.section.seatingPlans"
     case .setup: "app.section.setup"
     }
   }
@@ -34,6 +37,8 @@ enum AppSection: String, CaseIterable, Hashable {
     case .preparation: "tray.full"
     case .coursePlan: "calendar"
     case .workTime: "clock"
+    // Dasselbe Symbol wie der Knopf „Sitzplan“ der Smartboard-Leiste (`SecondScreenContent+Labels`).
+    case .seatingPlans: "rectangle.grid.3x2"
     case .setup: "gearshape"
     }
   }

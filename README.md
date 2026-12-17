@@ -43,10 +43,10 @@ Stand.
 - **Notenschlüssel**: zu jeder Klassenarbeit aus Höchstpunktzahl und Schema (IHK, linear, Bestehensgrenze, Oberstufe,
   eigene Grenzen) die Tabelle „Note ab Punkten“ – als ganze Noten, Tendenzen, Zwischennoten oder Kommanoten, mit
   „Punkte → Note“. Ein Notenspiegel zählt nur Anzahlen ohne Namen und wird nie gespeichert.
-- **Sitzplan**: je Klasse eine Klassenliste mit Anzeigenamen und mehrere Sitzpläne auf einem Raster aus Tischen; Vorlagen für Reihen, U-Form und Gruppentische legen den Raum
+- **Sitzplan**: im eigenen Bereich „Sitzpläne“ je Klasse eine Klassenliste mit Anzeigenamen und mehrere Sitzpläne auf einem Raster aus Tischen; Vorlagen für Reihen, U-Form und Gruppentische legen den Raum
   in wenigen Tipps an, auf iPad und Mac, und der Sitzplan lässt sich drucken;
   Sitzregeln (vorne, Einzelplatz, nicht nebeneinander, fester Platz) hält jeder erzeugte Sitzplan ein, Wünsche so gut
-  wie möglich. In der Stunde ein Tipp zum Nachsehen, auch aus Sicht der Klasse, und auf Wunsch, nach Bestätigung, am Smartboard. Kein
+  wie möglich. In der Stunde ein Tipp zum Nachsehen, ohne Stunde „Sitzplan ansehen“, auch aus Sicht der Klasse, und auf Wunsch, nach Bestätigung, am Smartboard. Kein
   Notizfeld, keine Noten zu Personen; die Namen liegen nur am Datenort der Lehrkraft (ADR-0021).
 - **Arbeitszeit**: mit einem Tipp starten und stoppen – am iPad oder am Mac, das andere Gerät sieht und stoppt
   dieselbe Erfassung; nachtragen und korrigieren. Der Unterricht zählt automatisch aus dem Stundenplan mit. Die

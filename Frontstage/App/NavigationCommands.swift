@@ -23,8 +23,9 @@
     @Entry var weekNavigation: TimeNavigation?
   }
 
-  /// Einträge im Menü „Darstellung“ (UI-26): die fünf Bereiche mit ⌘1 bis ⌘5, darunter Heute (⌘T) und Blättern
-  /// (⌘←, ⌘→). Nicht greifende Befehle sind ausgegraut, nicht versteckt (HIG Menüs).
+  /// Einträge im Menü „Darstellung“ (UI-26): die sechs Bereiche mit ⌘1 bis ⌘6 in der Reihenfolge von
+  /// `AppSection.allCases` (Sitzpläne ⌘5, Einrichten ⌘6; UI-31), darunter Heute (⌘T) und Blättern (⌘←, ⌘→). Höchstens
+  /// neun Bereiche passen auf die Zifferntasten. Nicht greifende Befehle sind ausgegraut, nicht versteckt (HIG Menüs).
   ///
   /// Swift-Hinweis: `CommandGroup(after: .sidebar)` hängt die Einträge an das vom System angelegte Menü
   /// „Darstellung“ an, statt ein zweites Menü zu eröffnen. `@FocusedBinding` und `@FocusedValue` lesen, was das
