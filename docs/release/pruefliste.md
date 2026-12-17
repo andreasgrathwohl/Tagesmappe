@@ -23,8 +23,10 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 ## 1. Start und Navigation
 
 - [ ] [beide] Frische Installation starten › ohne Stundenplan öffnet **Einrichten**
-- [ ] [iPad] Tab-Leiste oben zeigt Heute, Vorbereiten, Jahresplan, Arbeitszeit, Einrichten; jeder Tab öffnet
-- [ ] [Mac] Seitenleiste zeigt dieselben fünf Bereiche; ⌘1 … ⌘5 wechseln, Haken im Menü **Darstellung**
+- [ ] [iPad] Tab-Leiste oben zeigt Heute, Vorbereiten, Jahresplan, Arbeitszeit, Sitzpläne, Einrichten (im Hochformat
+      teils im Überlauf); jeder Tab öffnet
+- [ ] [Mac] Seitenleiste zeigt dieselben sechs Bereiche; ⌘1 … ⌘6 wechseln (⌘5 Sitzpläne, ⌘6 Einrichten), Haken im Menü
+      **Darstellung**
 - [ ] [Mac] **Frisch gestartete App › einmal „Heute“ anklicken** › kein Hänger (Fehler aus v0.1.2)
 - [ ] [Mac] **Arbeitszeit starten** › Menüleiste zeigt Uhr mit „0:00“ › eine Minute warten › „0:01“; dabei durch alle
       Bereiche klicken › App reagiert sofort (Hänger aus v0.1.2)
@@ -67,7 +69,8 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
       Schultag › **Speichern**; Bearbeiten und Entfernen gehen
 
 ### Klassen und Namen (AK-92, AK-120, AK-91)
-- [ ] [beide] Einrichten › Klassen › Klassen aus dem Stundenplan stehen da, je „0 Personen“
+- [ ] [beide] Sitzpläne › Klassen aus dem Stundenplan stehen da, je „0 Personen“; unter **Einrichten** gibt es keinen
+      Eintrag „Klassen“ mehr (AK-124)
 - [ ] [beide] Klasse öffnen › **Namen hinzufügen** (+) › Datenschutzhinweis erscheint einmal › **Verstanden**
 - [ ] [beide] **Mehrere Zeilen** eintippen (Return macht neue Zeile, schließt das Blatt nicht – Fehler aus v0.1.2)
       › **Hinzufügen** › Personen in Eingabereihenfolge, Leerzeilen und Doppelte ignoriert
@@ -193,15 +196,17 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
       Seiten (AK-34)
 - [ ] [beide] **Tafelbild löschen** › Rückfrage › Tafel leer
 
-## 8. Sitzplan (AK-88–90, AK-93, AK-121, AK-122)
+## 8. Sitzplan (AK-88–90, AK-93, AK-121, AK-122, AK-124)
 
-- [ ] [beide] Einrichten › Klassen › `8b` › **Neuer Sitzplan** › Aufbau anlegen, einen Platz ausschalten
+- [ ] [beide] Sitzpläne › `8b` › **Neuer Sitzplan** › Aufbau anlegen, einen Platz ausschalten
 - [ ] [beide] Sitzregeln: „Vorne“, „Nicht nebeneinander“ › **Erzeugen** › Regeln eingehalten; erneut **Erzeugen** ›
       anderer Plan
 - [ ] [beide] Zu viele „Vorne“ › Meldung, alter Plan bleibt (AK-89)
 - [ ] [beide] Zwei Personen tauschen › verletzte Regel wird angezeigt; **Festhalten** › neuer Plan behält den Platz
 - [ ] [beide] **Als aktuellen Sitzplan nutzen** › in der Stunde der 8b **Sitzplan** › Namen an Plätzen, keine
       Regeln, kein Geschlecht
+- [ ] [beide] Ohne Stunde: Sitzpläne › `8b` › **Sitzplan ansehen** › dasselbe Blatt wie in der Stunde; bei einer Klasse
+      ohne Personen fehlt der Knopf (AK-124)
 - [ ] [beide] **Sicht der Klasse** › um 180° gedreht; **Am Smartboard zeigen** › Dialog nennt Klasse und Plan; **Abbrechen** › nichts ändert sich; erneut, **Zeigen** › Zweitbildschirm zeigt nur Namen; über Leiste bzw. Stundenbühne erneut wählen › fragt wieder (AK-123)
 - [ ] [beide] Sitzplan offen › Rückmeldung bietet kein Fensterfoto an
 - [ ] [beide] Sitzplan › Aufbau › **Vorlage …** › U-Form › **Übernehmen** › U mit Doppeltischen, Seiten senkrecht
