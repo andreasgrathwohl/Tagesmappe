@@ -6,7 +6,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 LANDING = Path(__file__).parents[1] / "landing"
-PAGES = [LANDING / "index.html", LANDING / "impressum" / "index.html", LANDING / "datenschutz" / "index.html"]
+GUIDE_PAGES = sorted((LANDING / "anleitung").rglob("index.html"))
+# Für alle Seiten gelten dieselben Regeln: keine Fremdserver, keine Inline-Skripte, keine Personennamen.
+PAGES = [
+    LANDING / "index.html",
+    LANDING / "impressum" / "index.html",
+    LANDING / "datenschutz" / "index.html",
+    *GUIDE_PAGES,
+]
 ALLOWED_CLASSES = {"7a", "8a", "8b", "9c", "6c"}
 # Einziger erlaubter externer Verweis neben mailto: der App-Store-Platzhalter (Entscheidung 4 des Teilplans).
 ALLOWED_EXTERNAL_HOSTS = {"apps.apple.com"}
@@ -100,7 +107,9 @@ def test_no_external_resources():
                         continue
                     is_link = tag == "a" and name == "href"
                     host = urlparse(url).hostname
-                    assert is_link and host in ALLOWED_EXTERNAL_HOSTS, f"{page.name}: externe Ressource {url}"
+                    assert is_link and host in ALLOWED_EXTERNAL_HOSTS, (
+                        f"{page.relative_to(LANDING)}: externe Ressource {url}"
+                    )
     for css in LANDING.rglob("*.css"):
         source = css.read_text(encoding="utf-8")
         assert not re.search(r"@import", source), f"{css}: @import"
@@ -111,12 +120,12 @@ def test_no_external_resources():
 def test_no_inline_styles_or_scripts():
     for page in PAGES:
         collector = parse(page)
-        assert collector.script_inline == 0, f"{page.name}: Inline-Skript"
+        assert collector.script_inline == 0, f"{page.relative_to(LANDING)}: Inline-Skript"
         for tag, attrs in collector.tags:
-            assert tag != "style", f"{page.name}: <style>-Block"
-            assert "style" not in attrs, f"{page.name}: style-Attribut an <{tag}>"
+            assert tag != "style", f"{page.relative_to(LANDING)}: <style>-Block"
+            assert "style" not in attrs, f"{page.relative_to(LANDING)}: style-Attribut an <{tag}>"
             bad = [n for n in attrs if n.startswith("on")]
-            assert not bad, f"{page.name}: Ereignisattribut {bad} an <{tag}>"
+            assert not bad, f"{page.relative_to(LANDING)}: Ereignisattribut {bad} an <{tag}>"
 
 
 def _visible_text(page: Path) -> str:
@@ -127,19 +136,21 @@ def test_no_person_names():
     for page in PAGES:
         text = _visible_text(page)
         found = NAME_RE.findall(text) + TITLE_RE.findall(text)
-        assert not found, f"{page.name}: Personenname {found}"
+        assert not found, f"{page.relative_to(LANDING)}: Personenname {found}"
 
 
 def test_only_allowed_classes():
     for page in PAGES:
         found = set(CLASS_RE.findall(_visible_text(page)))
-        assert found <= ALLOWED_CLASSES, f"{page.name}: unerlaubte Klassen {found - ALLOWED_CLASSES}"
+        assert found <= ALLOWED_CLASSES, (
+            f"{page.relative_to(LANDING)}: unerlaubte Klassen {found - ALLOWED_CLASSES}"
+        )
 
 
 def test_lang_and_landmarks():
     for page in PAGES:
         assert parse(page).tags[0][0] == "html"
-        assert dict(parse(page).tags[0][1]).get("lang") == "de", f"{page.name}: lang"
+        assert dict(parse(page).tags[0][1]).get("lang") == "de", f"{page.relative_to(LANDING)}: lang"
     tags = parse(LANDING / "index.html").tags
     names = [t for t, _ in tags]
     assert names.count("main") == 1
@@ -152,10 +163,13 @@ def test_lang_and_landmarks():
 def test_size_budget():
     files = all_files()
     assert all(p.stat().st_size <= 120 * 1024 for p in files), "Datei über 120 KB"
-    without_fonts = sum(p.stat().st_size for p in files if "fonts" not in p.parts)
+    guide = sum(p.stat().st_size for p in files if "anleitung" in p.parts)
+    fonts = sum(p.stat().st_size for p in files if "fonts" in p.parts)
     total = sum(p.stat().st_size for p in files)
-    assert without_fonts <= 200 * 1024, f"ohne Schriften {without_fonts} Byte"
-    assert total <= 400 * 1024, f"gesamt {total} Byte"
+    # Startseite, Rechtstexte und gemeinsame Dateien wie bisher; die Anleitung hat ein eigenes Budget
+    assert total - fonts - guide <= 200 * 1024, f"ohne Schriften und Anleitung {total - fonts - guide} Byte"
+    assert guide <= 150 * 1024, f"Anleitung {guide} Byte"
+    assert total <= 500 * 1024, f"gesamt {total} Byte"
 
 
 def test_fonts_have_license():
@@ -239,7 +253,16 @@ def test_legal_pages_are_marked_as_draft():
 
 def test_footer_links_legal_pages():
     hrefs = {a.get("href") for t, a in parse(LANDING / "index.html").tags if t == "a"}
-    assert {"/impressum/", "/datenschutz/"} <= hrefs
+    assert {"/impressum/", "/datenschutz/", "/anleitung/"} <= hrefs
+
+
+def test_index_carries_both_testflight_variants():
+    # landing_page.py lässt beim Ausliefern genau eine Fassung stehen; die Datei trägt beide
+    source = (LANDING / "index.html").read_text(encoding="utf-8")
+    assert source.count("<!-- tf:off -->") == source.count("<!-- /tf:off -->") == 3
+    assert source.count('<template data-tf="on">') == 3
+    assert source.count('href="{{TESTFLIGHT_URL}}"') == 1
+    assert "testflight.apple.com" not in source, "der Link kommt aus der Umgebung, nicht aus dem Repository"
 
 
 def test_legal_pages_are_not_indexed_and_keep_internal_comment():
@@ -277,8 +300,10 @@ def test_substitution_signal_is_not_orange():
 def test_no_empty_or_padded_class_attributes():
     for page in PAGES:
         source = page.read_text(encoding="utf-8")
-        assert 'class=""' not in source, f"{page.name}: leeres class-Attribut"
-        assert not re.search(r'class="[^"]*\s"', source), f"{page.name}: Leerzeichen am Ende von class"
+        assert 'class=""' not in source, f"{page.relative_to(LANDING)}: leeres class-Attribut"
+        assert not re.search(r'class="[^"]*\s"', source), (
+            f"{page.relative_to(LANDING)}: Leerzeichen am Ende von class"
+        )
 
 
 def test_consistent_terms_on_index():

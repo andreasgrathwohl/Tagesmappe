@@ -721,7 +721,8 @@ ihn vollständig.
 ### Aufbau
 
 - Ordner `server/`: Paket `frontstage_service` (FastAPI-Anwendung), `templates/` (Jinja2 für die Verwaltungsseite),
-  `landing/` (statische Startseite samt Impressum und Datenschutz), `tests/` (pytest, HTTPX), `Dockerfile`,
+  `landing/` (statische Startseite samt Impressum, Datenschutz und der gebauten Anleitung), `guide/` (Quellen der
+  Anleitung), `tools/` (Generator der Anleitung), `tests/` (pytest, HTTPX), `Dockerfile`,
   `docker-compose.yml`, `pyproject.toml` (Abhängigkeiten mit uv gesperrt), `README.md` (Betrieb).
 - Ein Prozess (Uvicorn), ein Image (Python 3.12 slim, Nutzer ohne Root-Rechte), ein Volume `/data` mit
   `frontstage.sqlite3` (WAL) und `attachments/<rückmeldung>/<n>.<png|jpg>`.
@@ -776,6 +777,21 @@ ihn vollständig.
   `LEGAL_ADDRESS` (Zeilen mit `|` getrennt), `LEGAL_EMAIL` und `LEGAL_PHONE` aus der Umgebung, HTML-maskiert, und
   entfernt den Hinweis „Entwurf“, sobald Name, Anschrift und E-Mail gesetzt sind. Die Angaben stehen so nie im
   öffentlichen Repository.
+- Anleitung (FR-19.2): Die Inhalte liegen als HTML-Ausschnitte unter `server/guide/` (eine Datei je Thema, dazu das
+  Gerüst `layout.html`). `tools/build_guide.py` setzt sie zusammen (Gerüst, Themenliste, Sprungliste ab drei
+  Abschnitten, „Zurück“/„Weiter“) und schreibt `landing/anleitung/<thema>/index.html`. Die gebauten Seiten sind
+  eingecheckt; ein Test vergleicht sie mit dem Bau, sodass im Container kein Bauschritt läuft und der Dienst sie wie
+  jede andere statische Datei ausliefert. Nach einer Änderung unter `guide/`: `uv run python tools/build_guide.py`.
+  Beispielansichten sind keine Bilddateien, sondern HTML mit den Bausteinen `ui-*` und `seats` in
+  `illustrations.css` (`role="img"` mit Beschreibung, Unterschrift „Beispielansicht“); ihre Schrift hängt an der
+  Breite der Abbildung, sie schrumpfen also wie ein Bildschirmfoto.
+- Einladung zum Testen (FR-19.3): `index.html` trägt beide Fassungen, „Bald im App Store“ zwischen
+  `<!-- tf:off -->` und `<!-- /tf:off -->`, „Jetzt testen“ in `<template data-tf="on">`. `landing_page.py` lässt beim
+  Ausliefern von `/` genau eine stehen und setzt den Link aus `TESTFLIGHT_URL` HTML-maskiert ein. Als Link gilt nur
+  `https://testflight.apple.com/join/<Code>`; alles andere zählt als nicht gesetzt (Warnung im Log beim Start). Die
+  Rohdatei unter `/index.html` zeigt die Fassung ohne Link, weil ein `<template>` nicht dargestellt wird.
+- Größe (Test `test_size_budget`): jede Datei höchstens 120 KB, Startseite ohne Schriften und Anleitung höchstens
+  200 KB, die Anleitung höchstens 150 KB, alles zusammen höchstens 500 KB.
 
 ### Aufbewahrung und Betrieb
 
@@ -1074,3 +1090,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-16: Q-88 bis Q-94 new
 - 2026-12-16: Q-94 answered — alle Fehlerprotokolle über `LogSafeError.describe`
 - 2026-12-17: daten changed — UI-Rauchtest des Sitzplans startet im neuen Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“ (UI-31)
+- 2026-12-17: dienst changed — Anleitung als gebaute statische Seiten (FR-19.2: `guide/`, `tools/build_guide.py`, `landing/anleitung/`), Einladung zum Testen über `TESTFLIGHT_URL` und `landing_page.py` (FR-19.3), Größenbudget neu geschnitten

@@ -24,6 +24,7 @@ from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
 from .db import connect, open_connection
+from .landing_page import render_landing_index, valid_testflight_url
 from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
@@ -163,7 +164,21 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         app.add_api_route(f"/{page}", redirect, methods=["GET", "HEAD"], include_in_schema=False)
         app.add_api_route(f"/{page}/", serve, methods=["GET", "HEAD"], include_in_schema=False)
 
+    if settings.testflight_url.strip() and not valid_testflight_url(settings.testflight_url):
+        # Kein Abbruch: Die Seite bleibt bei „Bald im App Store“, bis der Link stimmt.
+        logger.warning(
+            "TESTFLIGHT_URL hat nicht die Form https://testflight.apple.com/join/… und wird ignoriert"
+        )
+
+    def serve_index() -> HTMLResponse:
+        # Fassung mit oder ohne TestFlight-Link wählen (landing_page.py); die Datei selbst trägt beide.
+        source = (settings.landing_dir / "index.html").read_text(encoding="utf-8")
+        return HTMLResponse(render_landing_index(source, settings.testflight_url))
+
+    app.add_api_route("/", serve_index, methods=["GET", "HEAD"], include_in_schema=False)
+
     # Entscheidung 13: Startseite als Frontend mit niedriger Priorität – /api, /admin und /healthz gehen vor.
+    # Darüber kommen auch die Seiten der Anleitung (landing/anleitung/, gebaut mit tools/build_guide.py).
     app.frontend("/", directory=settings.landing_dir)
 
     return app

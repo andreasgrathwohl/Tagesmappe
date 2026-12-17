@@ -36,6 +36,7 @@ Platzhalter (`example.com`).
 | `NOINDEX` | nein | `false` | Suchmaschinen aussperren; im Stack fest `true` |
 | `TRUSTED_PROXIES` | – | setzt die Compose-Datei | Adresse, deren `X-Forwarded-For` geglaubt wird |
 | `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`, `LEGAL_PHONE` | nein | leer | Anbieterangaben für Impressum und Datenschutz |
+| `TESTFLIGHT_URL` | nein | leer | Öffentlicher TestFlight-Link (`https://testflight.apple.com/join/…`); gesetzt lädt die Startseite zum Testen ein |
 | `CLOUDFLARE_TUNNEL_TOKEN` | nur Stack | – | Token des Cloudflare Tunnels |
 
 Wer `RETENTION_DAYS` ändert, muss den Datenschutztext (`landing/datenschutz/`, „zwölf Monate“) anpassen.
@@ -121,6 +122,11 @@ Variablen `LEGAL_NAME`, `LEGAL_ADDRESS` (Zeilen mit `|` trennen, etwa `Musterweg
 `LEGAL_EMAIL` und wahlweise `LEGAL_PHONE` setzen; lokal stehen sie in `.env`. Solange Name, Anschrift oder E-Mail
 fehlen, zeigen `/impressum/` und `/datenschutz/` Platzhalter und den Hinweis „Entwurf“ (Q-44).
 
+**Einladung zum Testen:** Ist im Stack `TESTFLIGHT_URL` auf den öffentlichen TestFlight-Link gesetzt (anlegen:
+`docs/release/README.md`, Abschnitt 6), heißen die Knöpfe der Startseite „Jetzt testen“, und der Abschnitt am Ende
+führt zu Apple. Ohne die Variable oder mit einem Wert anderer Form bleibt es bei „Bald im App Store“; der Dienst
+schreibt dann beim Start eine Warnung ins Log. Die Seite selbst erhebt nichts.
+
 `NOINDEX` ist im Stack auf `true`: Der Dienst sendet `X-Robots-Tag: noindex, nofollow` und liefert eine
 `robots.txt` mit `Disallow: /`. Zum Freigeben `NOINDEX: "false"` setzen.
 
@@ -193,3 +199,13 @@ uv sync
 uv run pytest
 uv run ruff check .
 ```
+
+**Anleitung** (`/anleitung/`): Die Inhalte liegen unter `guide/` (eine Datei je Thema, Gerüst `layout.html`, Liste
+der Seiten in `tools/build_guide.py`). Nach jeder Änderung dort die Seiten neu bauen und mit einchecken:
+
+```
+uv run python tools/build_guide.py
+```
+
+Ein Test schlägt fehl, wenn die Seiten unter `landing/anleitung/` nicht zum Bau passen. Beispielansichten bestehen aus
+den Bausteinen `ui-*` in `landing/assets/illustrations.css`; sie zeigen nur erfundene Daten.

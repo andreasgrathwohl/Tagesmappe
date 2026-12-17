@@ -1,6 +1,6 @@
 /*
  * Frontstage – App-Illustrationen und ihre Bewegung.
- * Nachgebaut in HTML/CSS/SVG nach DESIGN.md (UI-3 Liste und Detail, UI-6 Hierarchie nur über Größe,
+ * Nachgebaut in HTML/CSS/SVG nach DESIGN.md (Zeitstrahl und Bühne, UI-6 Hierarchie nur über Größe,
  * UI-8 warm, UI-9 Petrol, UI-10 Formen, UI-11 Signalsymbole, UI-12 Kapsel). Alle Daten sind erfunden.
  * Die Rahmen sind Container: Maße hängen an em, die Schrift am inneren .app-screen (cqw gegen den Rahmen).
  * Ruhezustand jeder Illustration ist ihr Endzustand; Abläufe gelten nur ohne prefers-reduced-motion.
@@ -99,10 +99,6 @@
   font-size: clamp(12px, 3.7cqw, 20px);
 }
 
-.app-frame--focus .day {
-  grid-template-columns: 1fr;
-}
-
 .app-list {
   margin: 0;
   padding: 0;
@@ -150,30 +146,51 @@
   color: var(--app-now-text);
 }
 
-/* ---------- Tagesansicht: Liste links, Detail rechts ---------- */
+/* ---------- Tagesansicht: Zeitstrahl oben, darunter die Bühne der gewählten Stunde ---------- */
 
 .day {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
 }
 
 .day__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2em;
-  padding: 1.2em 0.8em;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5em;
+  padding: 1.1em 1.2em 0.9em;
   background: var(--app-bg);
 }
 
 .day__list .app-row {
-  padding: 0.7em 0.8em;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1em;
+  padding: 0.55em 0.7em;
+  background: color-mix(in srgb, var(--app-text) 6%, var(--app-bg));
+  font-size: 0.85em;
+}
+
+/* Die gewählte Stunde kehrt die Farben um; das Signalsymbol folgt über --app-text */
+.day__list .app-row--selected {
+  --app-text: var(--app-bg);
+  background: var(--app-accent);
+  color: var(--app-bg);
+}
+
+.day__list .app-row--selected .period {
+  color: inherit;
+}
+
+.day__list .row-free {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
 }
 
 .period {
   flex: none;
-  width: 1.4em;
-  font-size: 1.3em;
+  font-size: 1.15em;
   font-weight: 800;
   color: var(--app-accent);
 }
@@ -228,8 +245,16 @@
   display: flex;
   flex-direction: column;
   gap: 1.1em;
-  padding: 1.6em 1.6em 1.2em;
+  margin: 0 1.2em 1.2em;
+  padding: 1.4em 1.5em 1.2em;
+  border-radius: 1.3em;
   background: var(--app-selection);
+}
+
+/* Ausschnitt ohne Zeitstrahl: die Bühne füllt den Rahmen */
+.app-frame--focus .day__detail {
+  margin: 0;
+  border-radius: 0;
 }
 
 .detail-class {
@@ -801,15 +826,19 @@
 }
 
 .prep__week {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.35em;
   padding: 1.4em 0.8em;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2em;
+  font-size: 0.8em;
 }
 
-.prep__week .period {
-  width: 1.8em;
-  font-size: 1.05em;
+.prep__week b {
+  padding-bottom: 0.2em;
+  font-weight: 800;
+  text-align: center;
+  color: var(--app-accent);
 }
 
 .prep__lesson {
@@ -1129,7 +1158,7 @@
   }
 }
 
-/* ---------- Schmal: Liste über Detail, Schrift fest statt geschrumpft ---------- */
+/* ---------- Schmal: Stunden als Liste über der Bühne, Schrift fest statt geschrumpft ---------- */
 
 @media (max-width: 700px) {
   .app-frame--tablet:not(.app-frame--chalk),
@@ -1142,16 +1171,37 @@
     font-size: 13px;
   }
 
-  .app-frame--tablet .day,
   .prep {
     grid-template-columns: 1fr;
   }
 
   .app-frame--tablet .day__list {
+    grid-auto-flow: row;
+    gap: 0.2em;
     padding: 0.8em 0.6em;
   }
 
-  /* An der Bühne zählt der Tipp: nur der Detailbereich mit den Kacheln */
+  .app-frame--tablet .day__list .app-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.6em 0.8em;
+    font-size: 1em;
+  }
+
+  .app-frame--tablet .day__list .period {
+    width: 1.2em;
+  }
+
+  .app-frame--tablet .day__detail {
+    margin: 0 0.6em 0.6em;
+  }
+
+  .app-frame--focus .day__detail {
+    margin: 0;
+  }
+
+  /* An der Bühne zählt der Tipp: nur die Bühne mit den Kacheln */
   .scene .day__list,
   .prep__week {
     display: none;
@@ -1177,5 +1227,608 @@
 
   .plan__table .app-capsule {
     margin-left: 0;
+  }
+}
+
+/* ---------- Bausteine der App-Oberfläche (Anleitung und Startseite) ----------
+   Ausschnitte der echten Ansichten, in em gegen die Schrift des Rahmens. Alle Daten sind erfunden. */
+
+/* Rahmen, der so hoch wird wie sein Inhalt; die Schrift schrumpft mit, wie bei einem Bildschirmfoto */
+.app-frame--fit {
+  aspect-ratio: auto;
+}
+
+.app-frame--fit > .app-screen {
+  height: auto;
+  font-size: clamp(7px, 2.05cqw, 16px);
+}
+
+.app-frame--fit.app-frame--mac > .app-screen {
+  font-size: clamp(7px, 1.8cqw, 15px);
+}
+
+.ui-top {
+  display: flex;
+  justify-content: center;
+  padding: 0.9em 1em 0;
+}
+
+.ui-tabs,
+.ui-seg {
+  display: inline-flex;
+  gap: 0.15em;
+  padding: 0.22em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-text) 8%, var(--app-bg));
+  font-size: 0.85em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ui-seg {
+  align-self: flex-start;
+  border-radius: 0.75em;
+}
+
+.ui-tabs span,
+.ui-seg span {
+  padding: 0.34em 0.9em;
+  border-radius: 999px;
+}
+
+.ui-seg span {
+  border-radius: 0.55em;
+}
+
+.ui-tabs .on,
+.ui-seg .on {
+  background: var(--app-bg);
+  color: var(--app-accent);
+  box-shadow: 0 1px 2px rgba(31, 26, 20, 0.16);
+}
+
+/* Mac: Seitenleiste links, Inhalt rechts */
+.ui-mac {
+  display: grid;
+  grid-template-columns: 10.5em minmax(0, 1fr);
+}
+
+.ui-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 1em 0.6em;
+  background: color-mix(in srgb, var(--app-text) 5%, var(--app-bg));
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.ui-side span {
+  padding: 0.42em 0.7em;
+  border-radius: 0.5em;
+}
+
+.ui-side .on {
+  background: var(--app-selection);
+  color: var(--app-accent);
+  font-weight: 800;
+}
+
+.ui-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  min-width: 0;
+  padding: 1.1em 1.5em 1.5em;
+}
+
+.ui-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.ui-title {
+  font-size: 1.7em;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.ui-sub,
+.ui-label {
+  color: color-mix(in srgb, var(--app-text) 72%, var(--app-bg));
+  font-size: 0.85em;
+}
+
+.ui-label {
+  margin-bottom: -0.6em;
+  padding-left: 0.3em;
+  font-weight: 700;
+}
+
+.ui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42em 1em;
+  border-radius: 999px;
+  background: var(--app-tint);
+  color: var(--app-text);
+  font-size: 0.85em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ui-btn--main {
+  background: var(--app-accent);
+  color: var(--app-bg);
+}
+
+.ui-btn--plain {
+  background: none;
+  color: var(--app-accent);
+}
+
+/* Gelber Ring: die Stelle, um die es im Schritt geht */
+.ui-mark {
+  outline: 0.2em solid var(--app-now);
+  outline-offset: 0.16em;
+}
+
+.ui-cell.ui-mark {
+  outline-offset: -0.2em;
+  border-radius: 0.9em;
+}
+
+/* Gruppierte Liste wie in „Einrichten“ */
+.ui-group {
+  overflow: hidden;
+  border-radius: 0.9em;
+  background: color-mix(in srgb, var(--app-text) 5%, var(--app-bg));
+}
+
+.ui-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.62em 1em;
+}
+
+.ui-cell + .ui-cell {
+  border-top: 1px solid var(--app-hairline);
+}
+
+.ui-cell > :last-child:not(:first-child):not(.ui-toggle) {
+  color: color-mix(in srgb, var(--app-text) 72%, var(--app-bg));
+  font-size: 0.9em;
+  text-align: right;
+}
+
+.ui-cell--go::after {
+  content: "";
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: -0.3em;
+  border-top: 0.14em solid;
+  border-right: 0.14em solid;
+  opacity: 0.45;
+  transform: rotate(45deg);
+}
+
+.ui-cell--go > :first-child {
+  margin-right: auto;
+}
+
+.ui-cell--accent {
+  color: var(--app-accent);
+  font-weight: 700;
+}
+
+.ui-toggle {
+  position: relative;
+  flex: none;
+  width: 2.3em;
+  height: 1.35em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-text) 24%, var(--app-bg));
+}
+
+.ui-toggle::after {
+  content: "";
+  position: absolute;
+  top: 0.14em;
+  left: 0.14em;
+  width: 1.07em;
+  height: 1.07em;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.ui-toggle.on {
+  background: var(--app-accent);
+}
+
+.ui-toggle.on::after {
+  left: auto;
+  right: 0.14em;
+}
+
+/* Leiste für das Smartboard am unteren Rand */
+.ui-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  gap: 0.3em;
+  padding: 0.35em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-text) 90%, var(--app-bg));
+  color: var(--app-bg);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.ui-dock span {
+  padding: 0.4em 0.95em;
+  border-radius: 999px;
+}
+
+.ui-dock .on {
+  background: var(--app-now);
+  color: var(--app-now-text);
+}
+
+/* Zwei Spalten: Inhalt und schmale Einstellspalte */
+.ui-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14em;
+  align-items: start;
+  gap: 1.2em;
+}
+
+.ui-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  min-width: 0;
+}
+
+/* Sitzplan: Doppeltische in Reihen, die Tafel als Leiste */
+.seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.35fr 1fr 1fr 0.35fr 1fr 1fr;
+  gap: 0.4em;
+}
+
+.seats > * {
+  min-width: 0;
+}
+
+.seat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9em;
+  padding: 0.2em;
+  border-radius: 0.6em;
+  background: var(--app-tint);
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.seat--free {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
+}
+
+.seat--off {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
+  opacity: 0.5;
+}
+
+.seat--pin {
+  box-shadow: inset 0 0 0 0.16em var(--app-accent);
+}
+
+.seats__board {
+  grid-column: 1 / -1;
+  margin-top: 0.5em;
+  padding: 0.35em;
+  border-radius: 0.5em;
+  background: color-mix(in srgb, var(--app-text) 86%, var(--app-bg));
+  color: var(--app-bg);
+  font-size: 0.8em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.seats--class .seats__board {
+  order: -1;
+  margin: 0 0 0.5em;
+}
+
+/* Blatt und Rückfrage über abgedunkeltem Grund */
+.ui-dim {
+  display: flex;
+  justify-content: center;
+  padding: 2em 1.5em;
+  background: color-mix(in srgb, var(--app-text) 34%, var(--app-bg));
+}
+
+.ui-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  width: min(100%, 31em);
+  padding: 1.3em;
+  border-radius: 1.3em;
+  background: var(--app-bg);
+  box-shadow: 0 1em 3em rgba(31, 26, 20, 0.28);
+}
+
+.ui-sheet--alert {
+  width: min(100%, 22em);
+  text-align: center;
+}
+
+.ui-sheet--alert .ui-actions {
+  justify-content: center;
+}
+
+.ui-sheet__title {
+  font-size: 1.15em;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+
+.ui-field > span {
+  color: color-mix(in srgb, var(--app-text) 72%, var(--app-bg));
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.ui-field > p {
+  padding: 0.5em 0.8em;
+  border-radius: 0.6em;
+  background: color-mix(in srgb, var(--app-text) 6%, var(--app-bg));
+  line-height: 1.5;
+}
+
+.ui-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+  gap: 0.7em;
+}
+
+/* Stundenplan- und Wochenraster */
+.ui-week {
+  display: grid;
+  grid-template-columns: 1.5em repeat(5, minmax(0, 1fr));
+  gap: 0.4em;
+  font-size: 0.8em;
+}
+
+.ui-week > b {
+  font-weight: 800;
+  text-align: center;
+  color: var(--app-accent);
+}
+
+.ui-week > i {
+  align-self: center;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.ui-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  min-width: 0;
+  min-height: 3.2em;
+  padding: 0.45em 0.6em;
+  border-radius: 0.6em;
+  background: color-mix(in srgb, var(--app-text) 6%, var(--app-bg));
+  line-height: 1.2;
+}
+
+.ui-card strong {
+  font-weight: 800;
+}
+
+.ui-card small {
+  font-size: 0.85em;
+}
+
+.ui-card--empty {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
+}
+
+.ui-card--on {
+  background: var(--app-accent);
+  color: var(--app-bg);
+}
+
+.ui-card--done {
+  background: var(--app-tint);
+}
+
+/* Kennzahlen und Balken der Arbeitszeit */
+.ui-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6em;
+}
+
+.ui-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  padding: 0.8em;
+  border-radius: 0.9em;
+  background: color-mix(in srgb, var(--app-text) 5%, var(--app-bg));
+}
+
+.ui-stat b {
+  font-size: 1.35em;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ui-stat span {
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+.ui-bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.2em 0.7em;
+  height: 8.5em;
+  padding: 0.8em 1em 0.5em;
+  border-radius: 0.9em;
+  background: color-mix(in srgb, var(--app-text) 5%, var(--app-bg));
+  font-size: 0.8em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ui-bars span {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2em;
+  height: 100%;
+}
+
+.ui-bars span::before {
+  content: "";
+  border-radius: 0.35em 0.35em 0 0;
+  background: var(--app-accent);
+}
+
+.ui-bars .b4::before {
+  height: 36%;
+}
+
+.ui-bars .b6::before {
+  height: 54%;
+}
+
+.ui-bars .b7::before {
+  height: 63%;
+}
+
+.ui-bars .b8::before {
+  height: 72%;
+}
+
+.ui-bars .b9::before {
+  height: 81%;
+}
+
+.ui-qr {
+  width: 9em;
+  height: 9em;
+  align-self: center;
+  fill: var(--app-text);
+}
+
+/* Smartboard in der Anleitung: Inhalt fließt, statt den Rahmen zu füllen */
+.ui-board {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.8em;
+  min-height: 100%;
+  padding: 5% 7%;
+}
+
+.ui-top--only {
+  padding-bottom: 0.9em;
+}
+
+.ui-cell--on {
+  background: var(--app-selection);
+  font-weight: 800;
+}
+
+.ui-split--left {
+  grid-template-columns: 11em minmax(0, 1fr);
+}
+
+.ui-split.ui-split--even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.ui-split--shelf {
+  grid-template-columns: minmax(0, 1fr) 12em;
+}
+
+.seats--big .seat {
+  min-height: 3.2em;
+  font-size: 1.15em;
+}
+
+/* Tagesansicht und Jahresplan im Rahmen, der mit dem Inhalt wächst */
+.day--guide,
+.plan--guide {
+  height: auto;
+}
+
+.day--guide .day__list {
+  padding: 0 1.5em 0.9em;
+}
+
+.day--guide .day__detail {
+  margin: 0 1.5em 0.2em;
+}
+
+/* Regieansicht: dunkel, mit einem hellen Bild dessen, was die Klasse sieht */
+.app-frame--dark {
+  --app-bg: #17130e;
+  --app-selection: #2f2921;
+  --app-text: #f5efe5;
+  --app-hairline: rgba(125, 108, 86, 0.55);
+  --app-accent: #5fc2cf;
+  --app-tint: #273a38;
+}
+
+.ui-preview {
+  --app-accent: #0e6b7a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.9em;
+  aspect-ratio: 16 / 9;
+  padding: 0 7%;
+  border-radius: 1.6em;
+  background: #fbf8f2;
+  color: #1f1a14;
+  font-size: 0.5em;
+}
+
+@media (max-width: 560px) {
+  .ui-split {
+    grid-template-columns: minmax(0, 1fr) 12em;
   }
 }
