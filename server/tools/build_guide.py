@@ -6,11 +6,19 @@ einer Seite; das Gerüst steht in `guide/layout.html`. Das Ergebnis wird eingech
 weiter nur statische Dateien aus, und `tests/test_guide.py` prüft, dass die eingecheckten Seiten zum Bau
 passen.
 
+Der Bauschritt setzt außerdem die **Versionsmarke** an Stil- und Skriptdateien, auf allen Seiten der
+Startseite: aus `/assets/site.css` wird `/assets/site.css?v=<Prüfsumme>`. Ohne sie halten der vorgeschaltete
+Zwischenspeicher (Cloudflare) und der Browser eine alte Stildatei noch Stunden nach einer Auslieferung fest,
+während die Seiten schon neu sind – Abbildungen erscheinen dann als ungestalteter Text (2026-12-17). Mit der
+Marke ändert sich die Adresse, sobald sich die Datei ändert. Wer eine Datei unter `landing/assets/` ändert,
+baut deshalb neu.
+
 Aufruf im Ordner `server/`: `uv run python tools/build_guide.py`
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass
 from html import escape
@@ -18,7 +26,24 @@ from pathlib import Path
 
 SERVER = Path(__file__).resolve().parents[1]
 SOURCE = SERVER / "guide"
-TARGET = SERVER / "landing" / "anleitung"
+LANDING = SERVER / "landing"
+TARGET = LANDING / "anleitung"
+ASSETS = LANDING / "assets"
+# Von Hand gepflegte Seiten: Hier wird nur die Versionsmarke nachgeführt, sonst nichts.
+STAMPED = ["index.html", "impressum/index.html", "datenschutz/index.html"]
+
+_ASSET_REF = re.compile(r'(?<=")/assets/([\w.-]+\.(?:css|js))(?:\?v=[0-9a-f]*)?(?=")')
+
+
+def asset_version(name: str) -> str:
+    """Kurze Prüfsumme des Inhalts. Zeilenenden angeglichen: Git darf unter Windows CRLF auschecken."""
+    content = (ASSETS / name).read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(content).hexdigest()[:10]
+
+
+def stamp_assets(html: str) -> str:
+    """Hängt an jeden Verweis auf eine Stil- oder Skriptdatei die Versionsmarke (ersetzt eine vorhandene)."""
+    return _ASSET_REF.sub(lambda match: f"/assets/{match.group(1)}?v={asset_version(match.group(1))}", html)
 
 
 @dataclass(frozen=True)
@@ -149,7 +174,7 @@ def render(page: Page) -> str:
         # Der Verweis „Anleitung“ im Kopf zeigt auf die Übersicht; dort ist er die aktuelle Seite.
         "overview_current": "" if page.slug else ' aria-current="page"',
     }
-    return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match.group(1)], layout)
+    return stamp_assets(re.sub(r"\{\{(\w+)\}\}", lambda match: values[match.group(1)], layout))
 
 
 def outputs() -> dict[Path, str]:
@@ -157,9 +182,15 @@ def outputs() -> dict[Path, str]:
     return {Path(page.slug) / "index.html": render(page) for page in PAGES}
 
 
+def stamped_pages() -> dict[Path, str]:
+    """Von Hand gepflegte Seiten (relativ zu `landing/`) mit aktueller Versionsmarke."""
+    return {Path(name): stamp_assets((LANDING / name).read_text(encoding="utf-8")) for name in STAMPED}
+
+
 def main() -> None:
-    for relative, content in outputs().items():
-        path = TARGET / relative
+    pages = {TARGET / relative: content for relative, content in outputs().items()}
+    pages.update({LANDING / relative: content for relative, content in stamped_pages().items()})
+    for path, content in pages.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         # Zeilenenden fest auf LF, damit Bau und eingecheckte Datei auf jedem System gleich sind
         path.write_text(content, encoding="utf-8", newline="\n")

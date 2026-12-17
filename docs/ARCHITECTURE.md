@@ -790,6 +790,10 @@ ihn vollständig.
   Abschnitten, „Zurück“/„Weiter“) und schreibt `landing/anleitung/<thema>/index.html`. Die gebauten Seiten sind
   eingecheckt; ein Test vergleicht sie mit dem Bau, sodass im Container kein Bauschritt läuft und der Dienst sie wie
   jede andere statische Datei ausliefert. Nach einer Änderung unter `guide/`: `uv run python tools/build_guide.py`.
+  Derselbe Bauschritt hängt auf allen Seiten der Startseite eine Prüfsumme an die Verweise auf Stil- und
+  Skriptdateien (`/assets/site.css?v=…`): Der Zwischenspeicher vor dem Dienst und der Browser halten diese Dateien
+  mehrere Stunden, ohne die Marke träfen nach einer Auslieferung neue Seiten auf alte Stile. Ein Test prüft, dass
+  jede Marke zum Inhalt passt; nach einer Änderung unter `landing/assets/` wird deshalb ebenfalls neu gebaut.
   Beispielansichten sind keine Bilddateien, sondern HTML mit den Bausteinen `ui-*` und `seats` in
   `illustrations.css` (`role="img"` mit Beschreibung, Unterschrift „Beispielansicht“); ihre Schrift hängt an der
   Breite der Abbildung, sie schrumpfen also wie ein Bildschirmfoto.
@@ -1100,3 +1104,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-17: daten changed — UI-Rauchtest des Sitzplans startet im neuen Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“ (UI-31)
 - 2026-12-17: dienst changed — Anleitung als gebaute statische Seiten (FR-19.2: `guide/`, `tools/build_guide.py`, `landing/anleitung/`), Einladung zum Testen über `TESTFLIGHT_URL` und `landing_page.py` (FR-19.3), Größenbudget neu geschnitten
 - 2026-12-17: plattform new — Verteilen: Job `distribute` in `release.yml` fügt neue Builds über die App Store Connect API der externen TestFlight-Gruppe hinzu (Apple verteilt nur an interne Gruppen von selbst; fastlane verworfen)
+- 2026-12-17: dienst changed — Verweise auf Stil- und Skriptdateien tragen eine Prüfsumme (`tools/build_guide.py`), weil der Zwischenspeicher vor dem Dienst nach einer Auslieferung noch die alte Stildatei zu den neuen Seiten lieferte

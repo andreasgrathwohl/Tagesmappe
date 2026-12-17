@@ -209,3 +209,10 @@ uv run python tools/build_guide.py
 
 Ein Test schlägt fehl, wenn die Seiten unter `landing/anleitung/` nicht zum Bau passen. Beispielansichten bestehen aus
 den Bausteinen `ui-*` in `landing/assets/illustrations.css`; sie zeigen nur erfundene Daten.
+
+**Versionsmarke der Stil- und Skriptdateien:** Derselbe Befehl hängt auf allen Seiten (Startseite, Impressum,
+Datenschutz, Anleitung) eine Prüfsumme an die Verweise, etwa `/assets/site.css?v=a1b2c3d4e5`. Vor dem Dienst steht ein
+Zwischenspeicher (Cloudflare), und auch der Browser behält Stildateien einige Stunden; ohne Marke passen nach einer
+Auslieferung neue Seiten und alte Stile nicht zusammen, und Beispielansichten erscheinen als ungestalteter Text. Nach
+jeder Änderung unter `landing/assets/` deshalb ebenfalls `uv run python tools/build_guide.py` ausführen und mit
+einchecken; ein Test schlägt fehl, wenn eine Marke nicht zum Inhalt der Datei passt.
