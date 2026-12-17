@@ -10,7 +10,17 @@ func initialSection() {
   #expect(AppSection.initial(isMac: true, hasTimetable: true) == .dayView)
 }
 
-@Test("Reihenfolge der Bereiche: Jahresplan nach Vorbereiten, Arbeitszeit davor Einrichten (UI-2, UI-23)")
+@Test(
+  "Reihenfolge der Bereiche: Jahresplan nach Vorbereiten, Sitzpläne nach Arbeitszeit, Einrichten zuletzt (UI-2, UI-23, UI-31)"
+)
 func sectionOrder() {
-  #expect(AppSection.allCases == [.dayView, .preparation, .coursePlan, .workTime, .setup])
+  #expect(AppSection.allCases == [.dayView, .preparation, .coursePlan, .workTime, .seatingPlans, .setup])
+  // Am Mac zählen die Kürzel ⌘1 bis ⌘n die Fälle ab (UI-26.1); mehr als neun passen nicht auf die Zifferntasten.
+  #expect(AppSection.allCases.count <= 9)
+}
+
+@Test("Startargument `-FrontstageInitialSection` nimmt die Rohwerte, die der CI-Lauf für Bildschirmfotos nutzt")
+func sectionRawValues() {
+  #expect(AppSection(rawValue: "seatingPlans") == .seatingPlans)
+  #expect(AppSection(rawValue: "setup") == .setup)
 }

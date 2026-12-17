@@ -9,8 +9,10 @@
   /// Startargumente nur für den Debug-Bau, gedacht für die Bildschirmfotos im CI-Lauf (Design-Runden).
   ///
   /// - `-FrontstageDemoData YES`: flüchtiger Speicher (nie echte Daten, keine CloudKit-Spiegelung) mit einer
-  ///   erfundenen Woche: Klassen 8b und 9c, Zeitraster, Material, Jahresplan, Arbeitszeit. „Heute“ ist dann
-  ///   der erste Werktag ab heute um 10:10 Uhr (Stunde 3), damit die Tagesansicht immer eine laufende Stunde zeigt.
+  ///   erfundenen Woche: Klassen 8b und 9c, Zeitraster, Material, Jahresplan, Arbeitszeit, dazu für die 8b eine
+  ///   Klassenliste mit zwölf erfundenen Anzeigenamen und der Sitzplan „Sitzplan“ (Bereich „Sitzpläne“, UI-31).
+  ///   „Heute“ ist dann der erste Werktag ab heute um 10:10 Uhr (Stunde 3), damit die Tagesansicht immer eine
+  ///   laufende Stunde zeigt.
   /// - `-FrontstageForceLandscape YES`: iPad dreht in die Querlage (`simctl` kann nicht drehen).
   /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
@@ -18,8 +20,9 @@
   /// - `-FrontstageFakeSecondScreen YES`: iPad und Mac tun so, als sei ein Bildschirm mit eigenem Bild verbunden
   ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
   /// - `-FrontstageUITestSeed` (ohne Wert): für die UI-Rauchtests (`FrontstageUITests`). Wirkt wie
-  ///   `-FrontstageDemoData YES` (flüchtiger Speicher, erfundene Woche, fester Tag und feste Uhrzeit), dazu die
-  ///   Klassenliste 8b mit drei erfundenen Namen und der Datenschutz-Hinweis der Klassenliste als gesehen. Kurz-Tipps
+  ///   `-FrontstageDemoData YES` (flüchtiger Speicher, erfundene Woche, fester Tag und feste Uhrzeit), aber statt
+  ///   der zwölf Namen und des Sitzplans die Klassenliste 8b mit drei erfundenen Namen und ohne Sitzplan, dazu der
+  ///   Datenschutz-Hinweis der Klassenliste als gesehen. Kurz-Tipps
   ///   bleiben aus (`FrontstageApp`), damit keine Tipp-Blase über einem Knopf liegt, den der Test antippt.
   ///
   /// Swift-Hinweis: Startargumente der Form `-Schlüssel Wert` landen in der Argument-Domäne von
@@ -77,13 +80,44 @@
       } catch {
         logger.error("Beispieldaten unvollständig: \(LogSafeError.describe(error), privacy: .public)")
       }
-      guard uiTestSeed else { return }
       do {
-        try seedClassList(store)
+        // Die UI-Rauchtests behalten ihre eigene, kleinere Klassenliste: Sie legen selbst einen Sitzplan an.
+        if uiTestSeed {
+          try seedClassList(store)
+        } else {
+          try seedSeatingPlan(store)
+        }
       } catch {
         // Nur der Fehler, nie Namen (ADR-0021).
-        logger.error("Klassenliste für UI-Tests unvollständig: \(LogSafeError.describe(error), privacy: .public)")
+        logger.error("Klassenliste unvollständig: \(LogSafeError.describe(error), privacy: .public)")
       }
+    }
+
+    /// Klassenliste 8b mit zwölf erfundenen Anzeigenamen und dem Sitzplan „Sitzplan“ als aktuellem (nur
+    /// `-FrontstageDemoData YES`, nicht die UI-Rauchtests): Sonst zeigten die Bildschirmfotos des Bereichs „Sitzpläne“
+    /// (UI-31) nur leere Klassen. Die Namen sind offensichtlich erfunden (Datenhygiene, ADR-0021).
+    @MainActor private static func seedSeatingPlan(_ store: DataStore) throws {
+      let startYear = try store.currentStartYear(today: demoDay)
+      let classYear = ClassYear(schoolClass: SchoolClass("8b"), startYear: startYear)
+      let names = [
+        "Mira K.", "Juri S.", "Tilda B.", "Enno R.", "Nele T.", "Kai W.", "Milo F.", "Ronja H.", "Bela M.",
+        "Smilla D.", "Piet L.", "Jorin A.",
+      ]
+      var students: [Student] = []
+      for (index, name) in names.enumerated() {
+        let student = Student(displayName: name, position: index)
+        try store.saveStudent(student, classYear: classYear, displayClass: "8b")
+        students.append(student)
+      }
+      // Drei Reihen aus je drei Doppeltischen mit Gängen (18 Plätze); die zwölf Personen von vorne links an.
+      guard let layout = SeatingLayout(text: "xx.xx.xx/xx.xx.xx/xx.xx.xx") else { return }
+      let seats = Dictionary(uniqueKeysWithValues: zip(layout.seats, students.map(\.id)))
+      let now = Date()
+      try store.saveSeatingPlan(
+        SeatingPlan(
+          name: "Sitzplan", layout: layout, arrangement: SeatingArrangement(seats: seats), activatedAt: now,
+          updatedAt: now),
+        classYear: classYear)
     }
 
     /// Klassenliste 8b mit drei erfundenen Namen (nur UI-Rauchtests); der Datenschutz-Hinweis gilt als gesehen,
