@@ -1,7 +1,7 @@
 import FrontstageCore
 import SwiftUI
 
-/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den fünf Bereichen.
+/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den sechs Bereichen.
 ///
 /// Die Leiste selbst steht **außerhalb** von `DataScopedRoot`: Nur der datenabhängige Inhalt eines Bereichs
 /// hängt über `ScopedAppContent` am Datenort und wird beim Wechsel neu aufgebaut. Einrichten › Datenort und
@@ -77,6 +77,14 @@ struct RootView: View {
         scoped { WorkTimeScreen() }
           .fontDesign(.rounded)
       }
+      // Klassenlisten, Sitzpläne und Sitzregeln als eigener Bereich (UI-31), vorher unter „Einrichten › Klassen“.
+      Tab(
+        AppSection.seatingPlans.titleKey, systemImage: AppSection.seatingPlans.systemImage,
+        value: AppSection.seatingPlans
+      ) {
+        scoped { SeatingPlansScreen() }
+          .fontDesign(.rounded)
+      }
       Tab(AppSection.setup.titleKey, systemImage: AppSection.setup.systemImage, value: AppSection.setup) {
         setup
           .fontDesign(.rounded)
@@ -90,7 +98,7 @@ struct RootView: View {
       .defaultAdaptableTabBarPlacement(.tabBar)
     #endif
     #if os(macOS)
-      // Menü „Darstellung“ (⌘1 bis ⌘5) wählt den Bereich dieses Fensters (UI-26).
+      // Menü „Darstellung“ (⌘1 bis ⌘6) wählt den Bereich dieses Fensters (UI-26).
       // Swift-Hinweis: `focusedSceneValue` gilt für die ganze Szene, unabhängig davon, welches Feld den Fokus hat.
       .focusedSceneValue(\.appSection, $selection)
     #endif

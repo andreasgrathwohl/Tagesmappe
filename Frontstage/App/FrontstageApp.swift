@@ -174,7 +174,7 @@ struct FrontstageApp: App {
       HelpCommands(support: .shared)
       WorkTimeCommands()
       #if os(macOS)
-        // Menü „Darstellung“: Bereiche ⌘1 bis ⌘5, Heute ⌘T, Blättern ⌘← ⌘→ (UI-26).
+        // Menü „Darstellung“: Bereiche ⌘1 bis ⌘6, Heute ⌘T, Blättern ⌘← ⌘→ (UI-26).
         NavigationCommands()
       #endif
     }

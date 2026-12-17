@@ -13,6 +13,8 @@ struct StudentListView: View {
   @State private var showsAdd = false
   @State private var editing: Student?
   @State private var planToRemove: SeatingPlan?
+  /// Blatt „Sitzplan“ ohne Stunde (UI-31): dasselbe Blatt wie aus der Unterrichtsstunde (FR-22.5).
+  @State private var showsPlan = false
   /// Person, deren Löschen auf die Rückfrage wartet: Sie nimmt ihre Sitzregeln mit und lässt sich nicht
   /// wiederherstellen (FR-22.1).
   @State private var studentToRemove: Student?
@@ -101,6 +103,20 @@ struct StudentListView: View {
           Label("seating.plans.new", systemImage: "plus")
         }
         .disabled(students.isEmpty)
+        // Ansehen ohne Stunde (UI-31): nur mit Klassenliste, wie der Knopf „Sitzplan“ in der Stunde. Lesend, mit
+        // „Sicht der Klasse“, „Drucken …“ und „Am Smartboard zeigen“ samt Rückfrage (ADR-0024).
+        if !students.isEmpty {
+          Button {
+            showsPlan = true
+          } label: {
+            Label("seating.plans.show", systemImage: "person.3.sequence")
+              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+              .contentShape(Rectangle())
+          }
+          // Randlos: am Mac sonst ein umrandeter Knopf über die ganze Zeilenbreite.
+          .buttonStyle(.borderless)
+          .accessibilityIdentifier("seating.plans.show")
+        }
       } header: {
         Text("seating.plans.title")
       } footer: {
@@ -131,6 +147,11 @@ struct StudentListView: View {
     }
     .sheet(item: $editing) { student in
       StudentEditSheet(model: model, classYear: summary.classYear, student: student)
+    }
+    // Wie `SeatingPlanButton` in der Stunde; `Unlock` und `SecondScreenState` erbt das Blatt aus der Umgebung des
+    // Fensters (`secondScreenEnvironment()` in `FrontstageApp`).
+    .sheet(isPresented: $showsPlan) {
+      SeatingPlanSheet(store: store, classYear: summary.classYear, displayClass: summary.displayClass)
     }
     // Ein Sitzplan lässt sich nicht wiederherstellen; Klassenliste und Sitzregeln bleiben.
     .confirmationDialog(

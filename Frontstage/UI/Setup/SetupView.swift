@@ -35,9 +35,7 @@ struct SetupView: View {
           NavigationLink("setup.schoolYears.title") {
             scoped { SchoolYearSettingsScreen() }
           }
-          NavigationLink("setup.classes.title") {
-            scoped { ClassListScreen() }
-          }
+          // Klassen und Sitzpläne stehen seit 2026-12-17 im eigenen Bereich „Sitzpläne“ (UI-31), nicht mehr hier.
         }
         DataLocationSettingsView(
           controller: dataLocation, isOneDriveAvailable: account.isConfigured,

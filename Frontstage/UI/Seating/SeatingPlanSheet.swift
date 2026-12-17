@@ -74,9 +74,10 @@ private struct SeatingPlanSheetPresenter: ViewModifier {
   }
 }
 
-/// Der Sitzplan einer Klasse in der Stunde (FR-22.5, UI-24.1): nur Anzeigenamen an Plätzen, keine Regeln, kein
-/// Geschlecht. Umschalter „Sicht der Klasse“, Titelmenü mit den übrigen Sitzplänen, „Am Smartboard zeigen“ (FR-22.6,
-/// Einmalkauf). Ohne Sitzplan eine ruhige Aussage mit dem Weg zu „Einrichten › Klassen“ (UI-13).
+/// Der Sitzplan einer Klasse in der Stunde oder aus dem Bereich „Sitzpläne“ (FR-22.5, UI-24.1, UI-31): nur
+/// Anzeigenamen an Plätzen, keine Regeln, kein Geschlecht. Umschalter „Sicht der Klasse“, Titelmenü mit den übrigen
+/// Sitzplänen, „Am Smartboard zeigen“ (FR-22.6, Einmalkauf). Ohne Sitzplan eine ruhige Aussage mit dem Weg in den
+/// Bereich „Sitzpläne“ (UI-13).
 struct SeatingPlanSheet: View {
   let store: any SeatingStore
   let classYear: ClassYear
