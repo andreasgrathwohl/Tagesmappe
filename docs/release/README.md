@@ -1,7 +1,8 @@
 # Frontstage verteilen – vom Apple-Konto bis TestFlight
 
 Diese Anleitung führt dich einmal durch alles, was außerhalb des Repos nötig ist. Danach gilt: **Tag `vX.Y.Z` pushen →
-GitHub Actions baut, signiert und lädt iPad- und Mac-App (je mit Widget-Erweiterung) zu App Store Connect hoch.**
+GitHub Actions baut, signiert und lädt iPad- und Mac-App (je mit Widget-Erweiterung) zu App Store Connect hoch und fügt
+den Build der externen TestFlight-Gruppe hinzu.**
 Wie der Ablauf im Repo gebaut ist, steht in `docs/ARCHITECTURE.md`, Abschnitt „Bauen und Verteilen“.
 
 Alle Beispiele nutzen Platzhalter. Ersetze `de.beispiel.frontstage` überall durch **deine** Bundle-ID. Echte Werte
@@ -24,8 +25,9 @@ Vor jedem Release, der an andere geht: die [Prüfliste](pruefliste.md) am Gerät
 | `FEEDBACK_EMAIL`, `FEEDBACK_URL`, `FEEDBACK_APP_KEY` | Secrets im Environment `release` | Rückmeldedienst (ADR-0015, Q-42); `FEEDBACK_URL` = `https://frontstage.grathwohl.dev` | – |
 | `SIGNING_CERT_P12_BASE64`, `SIGNING_CERT_PASSWORD` | Secrets im Environment `release`, optional | Signierzertifikat (Abschnitt „Festes Signierzertifikat“) | – |
 | `CLOUDKIT_MANAGEMENT_TOKEN` | Secret im Environment `cloudkit-schema` | CloudKit Console, Management Token (Abschnitt 7) | – |
+| `TESTFLIGHT_GROUP`, `TESTFLIGHT_DISTRIBUTE` | Repository-Variablen, optional | Name der externen TestFlight-Gruppe bzw. `false` zum Abschalten der automatischen Verteilung (Abschnitt 6) | – |
 
-Pflicht für einen Lauf sind die ersten sieben. Fehlen `MSAL_CLIENT_ID` oder die drei `FEEDBACK_*`, baut der Workflow
+Pflicht für einen Lauf sind die ersten sieben (`TESTFLIGHT_*` sind optional). Fehlen `MSAL_CLIENT_ID` oder die drei `FEEDBACK_*`, baut der Workflow
 trotzdem – mit Warnung und Platzhaltern (OneDrive-Anmeldung bzw. Rückmeldedienst gehen dann nicht).
 
 **Namensschema** (aus deiner Bundle-ID abgeleitet, so erwartet es `project.yml`):
@@ -233,8 +235,58 @@ bei. Die Startseite zeigt ihn, sobald er im Dienst hinterlegt ist. Die Beschrift
 
 Abschalten: in der Gruppe *Manage* neben *Public Link*, oder `TESTFLIGHT_URL` im Stack leeren; die Startseite zeigt
 dann wieder „Bald im App Store“. Der Link gilt je Gruppe, nicht je Build: Ein neuer Build muss der Gruppe hinzugefügt
-werden, der Link bleibt gleich. Den iPad- und den Mac-Build fügst du der Gruppe je für sich hinzu.
+werden (macht der Job `distribute`), der Link bleibt gleich. Den iPad- und den Mac-Build fügt der Job der Gruppe je für sich hinzu (nächster Abschnitt); von Hand nur, wenn er abgeschaltet ist oder scheitert.
 Die Testfassung schaltet alles ohne Kauf frei (FR-13).
+
+### Neue Builds automatisch der externen Gruppe hinzufügen
+
+Apple verteilt neue Builds nur an *interne* Gruppen von selbst. Damit die externe Gruppe mit dem öffentlichen Link
+immer den neuesten Build bekommt, hat `release.yml` einen zweiten Job **TestFlight verteilen** (`distribute`,
+`scripts/testflight_distribute.py`, nur Python-Standardbibliothek und `openssl`). Er läuft auf einem Linux-Runner, weil
+das Warten auf Apples Verarbeitung (10–30 Minuten) keine macOS-Minuten kosten soll, und startet erst, wenn `release`
+mindestens eine Plattform hochgeladen hat – auch wenn `release` danach an einem späteren Schritt scheiterte.
+
+Was der Job tut, je hochgeladener Plattform:
+
+1. Er meldet sich mit demselben API-Schlüssel an (`ASC_KEY_*`, kurzlebiges Token, im Job ohne Zusatzpaket erzeugt).
+2. Er sucht die App über die Bundle-ID und die **eine** externe Gruppe mit öffentlichem Link. Gibt es keine oder
+   mehrere, steht eine Warnung im Lauf und er tut nichts (Lauf bleibt grün). Mit der Variable `TESTFLIGHT_GROUP`
+   (Gruppenname) wird die Gruppe ausdrücklich gewählt.
+3. Er wartet bis zu 45 Minuten, bis Apple den Build verarbeitet hat. Ist das Zeitfenster um, warnt er für das, was
+   fehlt, und macht mit dem Vorhandenen weiter. Meldet Apple einen Build als `FAILED` oder `INVALID`, zählt das als
+   Fehler dieses Jobs.
+4. Er trägt „Was testen“ aus **`docs/release/testhinweise.txt`** ein (höchstens 4000 Zeichen): in jede Sprachfassung,
+   die der Build schon hat; gibt es keine, legt er eine deutsche an. Den Text vor einem Tag bei Bedarf anpassen; ist
+   die Datei leer, entfällt der Schritt.
+5. Er reicht den Build zur Beta-Prüfung ein (außer er ist schon eingereicht, in Prüfung oder freigegeben) und fügt ihn
+   der Gruppe hinzu. Fehlt die Exportkonformität, meldet er das als Warnung.
+
+Einstellungen (**Repository-Variablen**, nicht im Environment: die Bedingung des Jobs sieht Environment-Variablen noch
+nicht):
+
+| Variable | Wirkung |
+|---|---|
+| `TESTFLIGHT_GROUP` | optional, Name der externen Gruppe; ohne sie gilt die eine Gruppe mit öffentlichem Link |
+| `TESTFLIGHT_DISTRIBUTE` | `false` schaltet den Job ab; jeder andere Wert oder keine Variable lässt ihn laufen |
+
+Gut zu wissen:
+
+- **Apple prüft den ersten Build einer Version voll** (TestFlight App Review). Bis dahin können Externe den Build nicht
+  laden; der Job reicht ihn nur ein und kann die Prüfung nicht beschleunigen.
+- **Ein Fehlschlag macht den Release nicht rot** (`continue-on-error`). Neu starten geht einzeln: *Actions → Lauf →
+  Re-run jobs → TestFlight verteilen* – der Build wird dabei nicht neu gebaut. (Ein *Re-run* des Jobs `release` dagegen
+  baut mit neuer Build-Nummer neu.)
+- **Rolle des API-Schlüssels:** Der Schlüssel ist schon *Admin* (3d); damit sollte der Job ohne Änderung laufen. Ob
+  eine kleinere Rolle genügt, ist **ungeprüft**.
+- **Ungeprüft bis zum ersten echten Lauf:** Der Job wurde nur gegen simulierte Antworten getestet
+  (`scripts/test_testflight_distribute.py`). Filternamen und Zustandswerte der API stehen teils nur aus dem Gedächtnis
+  fest; das Skript filtert deshalb zusätzlich selbst und meldet unbekannte Zustände mit ihrem Namen als Warnung. Den
+  ersten Lauf nach einem Tag im Protokoll durchsehen.
+- **In den öffentlichen Logs** stehen nur Version, Build-Nummer, die deutschen Zustandsmeldungen je Plattform und bei
+  einem Fehler von Apple Status, `code` und `title` – nie der Antwortkörper. Token, Bundle-ID, Kennungen von App,
+  Gruppe und Build, der öffentliche Link und Testende erscheinen nicht; das Skript ersetzt bekannte Werte in jeder
+  Ausgabe durch `***`. Die Bundle-ID wird mit `::add-mask::` maskiert, im Protokoll des allerersten Schritts des Jobs
+  steht die Variable aber noch im Klartext (wie in `release`).
 
 ### Was in öffentlichen Logs steht
 

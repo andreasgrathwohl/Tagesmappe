@@ -131,6 +131,14 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   versionierte `Config/Release.secrets.xcconfig` (eingebunden wie `Local.xcconfig`), weil `xcodebuild`
   Kommandozeilen-Einstellungen ausgibt. Bei Fehlern werden nur gefilterte Logs hochgeladen (3 Tage). Eingerichtet mit
   `scripts/release-einrichten.ps1`.
+- **Verteilen an die externe TestFlight-Gruppe** (`release.yml`, Job `distribute` auf `ubuntu-latest`, nach `release`):
+  Apple verteilt neue Builds nur an interne Gruppen von selbst, daher fügt `scripts/testflight_distribute.py` (nur
+  Standardbibliothek und `openssl`, Test: `scripts/test_testflight_distribute.py`) den hochgeladenen Build über die
+  App Store Connect API der einen externen Gruppe mit öffentlichem Link hinzu: Token (ES256) mit dem Schlüssel aus
+  `release`, Warten auf die Verarbeitung, „Was testen“ aus `docs/release/testhinweise.txt`, Einreichen zur Beta-Prüfung,
+  Hinzufügen. Der Job ist `continue-on-error`, damit ein Fehlschlag den Release nicht rot färbt, und lässt sich einzeln
+  neu starten; `TESTFLIGHT_DISTRIBUTE=false` schaltet ihn ab. Logs bleiben frei von Token, Bundle-ID und Kennungen
+  von Apple (Einzelheiten: `docs/release/README.md`, Abschnitt 6).
 - **Pflichtangaben der Bündel:** App-Icon im Asset-Katalog `Frontstage/Resources/Assets.xcassets` (UI-1; iPad eine
   Größe 1024 ohne Alpha plus eingefärbte Variante, Mac alle Größen; erzeugt mit `scripts/render-app-icon.py`);
   Datenschutzmanifeste `PrivacyInfo.xcprivacy` für App und Widget-Erweiterung (UserDefaults CA92.1 und 1C8F.1; die
@@ -1091,3 +1099,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-16: Q-94 answered — alle Fehlerprotokolle über `LogSafeError.describe`
 - 2026-12-17: daten changed — UI-Rauchtest des Sitzplans startet im neuen Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“ (UI-31)
 - 2026-12-17: dienst changed — Anleitung als gebaute statische Seiten (FR-19.2: `guide/`, `tools/build_guide.py`, `landing/anleitung/`), Einladung zum Testen über `TESTFLIGHT_URL` und `landing_page.py` (FR-19.3), Größenbudget neu geschnitten
+- 2026-12-17: plattform new — Verteilen: Job `distribute` in `release.yml` fügt neue Builds über die App Store Connect API der externen TestFlight-Gruppe hinzu (Apple verteilt nur an interne Gruppen von selbst; fastlane verworfen)
