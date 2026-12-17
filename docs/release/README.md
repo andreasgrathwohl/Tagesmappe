@@ -255,8 +255,9 @@ Was der Job tut, je hochgeladener Plattform:
 3. Er wartet bis zu 45 Minuten, bis Apple den Build verarbeitet hat. Ist das Zeitfenster um, warnt er für das, was
    fehlt, und macht mit dem Vorhandenen weiter. Meldet Apple einen Build als `FAILED` oder `INVALID`, zählt das als
    Fehler dieses Jobs.
-4. Er trägt „Was testen“ (Deutsch) aus **`docs/release/testhinweise.txt`** ein (höchstens 4000 Zeichen). Den Text vor
-   einem Tag bei Bedarf anpassen; ist die Datei leer, entfällt der Schritt.
+4. Er trägt „Was testen“ aus **`docs/release/testhinweise.txt`** ein (höchstens 4000 Zeichen): in jede Sprachfassung,
+   die der Build schon hat; gibt es keine, legt er eine deutsche an. Den Text vor einem Tag bei Bedarf anpassen; ist
+   die Datei leer, entfällt der Schritt.
 5. Er reicht den Build zur Beta-Prüfung ein (außer er ist schon eingereicht, in Prüfung oder freigegeben) und fügt ihn
    der Gruppe hinzu. Fehlt die Exportkonformität, meldet er das als Warnung.
 

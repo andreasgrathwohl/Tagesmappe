@@ -203,7 +203,10 @@ def make_jwt(key_id: str, issuer_id: str, key_path: str, now: float,
         b64url(json.dumps(header, separators=(",", ":")).encode())
         + "." + b64url(json.dumps(payload, separators=(",", ":")).encode())
     )
-    raw = der_to_raw(signer(signing_input.encode("ascii"), key_path))
+    try:
+        raw = der_to_raw(signer(signing_input.encode("ascii"), key_path))
+    except ValueError as exc:
+        raise DistributeError(f"Signatur von openssl nicht lesbar: {exc}") from None
     return signing_input + "." + b64url(raw)
 
 
@@ -473,12 +476,15 @@ class Distributor:
     # Einzelschritte je Build
 
     def set_whats_new(self, build_id: str, text: str) -> bool:
+        # Apple legt je Build meist schon einen Eintrag in der Hauptsprache der App an. Alle vorhandenen bekommen
+        # denselben Text; nur wenn es keinen gibt, entsteht ein deutscher.
         items, _ = self.api.get_all(f"/v1/builds/{build_id}/betaBuildLocalizations", {"limit": 50})
-        existing = next((i for i in items if (i.get("attributes") or {}).get("locale") == WHATS_NEW_LOCALE), None)
-        if existing:
-            self.api.request("PATCH", f"/v1/betaBuildLocalizations/{existing['id']}", ok=(200,), body={
-                "data": {"type": "betaBuildLocalizations", "id": existing["id"], "attributes": {"whatsNew": text}}})
-        else:
+        existing = [i for i in items if i.get("id")]
+        for item in existing:
+            self.report.add_secret(item["id"])
+            self.api.request("PATCH", f"/v1/betaBuildLocalizations/{item['id']}", ok=(200,), body={
+                "data": {"type": "betaBuildLocalizations", "id": item["id"], "attributes": {"whatsNew": text}}})
+        if not existing:
             self.api.request("POST", "/v1/betaBuildLocalizations", ok=(201,), body={"data": {
                 "type": "betaBuildLocalizations",
                 "attributes": {"locale": WHATS_NEW_LOCALE, "whatsNew": text},
@@ -659,7 +665,8 @@ def main(env: Optional["dict[str, str]"] = None, transport: Transport = urllib_t
     summary_file = env.get("GITHUB_STEP_SUMMARY")
     if summary_file and report.summary:
         with open(summary_file, "a", encoding="utf-8") as handle:
-            handle.write(report.clean("\n".join(report.summary)) + "\n")
+            # Zeile für Zeile säubern: `clean` entfernt Zeilenumbrüche, die Zusammenfassung braucht sie.
+            handle.write("\n".join(report.clean(line) for line in report.summary) + "\n")
     return code
 
 

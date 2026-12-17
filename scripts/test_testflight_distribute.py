@@ -345,6 +345,7 @@ class WhatsNewTest(unittest.TestCase):
         standard(fake)
         fake.add("GET", f"/v1/builds/{BUILD_IOS}/betaBuildLocalizations", ok(localizations))
         fake.add("PATCH", "/v1/betaBuildLocalizations/loc-1", ok({}))
+        fake.add("PATCH", "/v1/betaBuildLocalizations/loc-2", ok({}))
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "hinweise.txt"
             if text is not None:
@@ -359,8 +360,16 @@ class WhatsNewTest(unittest.TestCase):
         self.assertEqual(patch[3]["data"]["attributes"], {"whatsNew": "Hinweis"})
         self.assertEqual(fake.count("POST", "/v1/betaBuildLocalizations"), 0)
 
+    def test_every_existing_localization_is_patched(self):
+        fake, run = self.run_with_text([{"id": "loc-1", "attributes": {"locale": "de-DE"}},
+                                        {"id": "loc-2", "attributes": {"locale": "en-US"}}])
+        self.assertEqual(run.code, 0, run.text)
+        self.assertEqual(fake.count("PATCH", "/v1/betaBuildLocalizations/loc-1"), 1)
+        self.assertEqual(fake.count("PATCH", "/v1/betaBuildLocalizations/loc-2"), 1)
+        self.assertEqual(fake.count("POST", "/v1/betaBuildLocalizations"), 0)
+
     def test_missing_localization_is_created(self):
-        fake, run = self.run_with_text([{"id": "loc-2", "attributes": {"locale": "en-US"}}])
+        fake, run = self.run_with_text([])
         post = next(c for c in fake.calls if c[0] == "POST" and c[1] == "/v1/betaBuildLocalizations")
         self.assertEqual(post[3]["data"]["attributes"], {"locale": "de-DE", "whatsNew": "Hinweis"})
         self.assertEqual(post[3]["data"]["relationships"]["build"]["data"], {"type": "builds", "id": BUILD_IOS})
@@ -562,6 +571,9 @@ class NoLeakTest(unittest.TestCase):
             written = summary.read_text(encoding="utf-8")
         # Token: der Fake liefert keinen echten JWT; das Skript baut ihn mit fake_signer, also dessen Wert prüfen.
         token = td.make_jwt(KEY_ID, ISSUER, "unused.p8", run.clock.now, fake_signer)
+        # Die Zusammenfassung bleibt mehrzeilig: Überschrift und je Plattform eine Zeile.
+        self.assertIn("\n- iPad: ", written)
+        self.assertIn("\n- Mac: ", written)
         everything = run.text + "\n" + written
         self.assertTrue(everything.strip())
         sent_tokens = {c[4]["Authorization"].split(" ", 1)[1] for c in fake.calls}
