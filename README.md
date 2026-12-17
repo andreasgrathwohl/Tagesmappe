@@ -83,7 +83,8 @@ Maßgeblich sind immer die Dokumente unter `docs/` und `DESIGN.md`; das Wiki ver
 
 ## Entwicklung
 
-- Verteilung: Tag `vX.Y.Z` pushen → `release.yml` baut, signiert und lädt iPad- und Mac-App zu TestFlight hoch;
+- Verteilung: Tag `vX.Y.Z` pushen → `release.yml` baut, signiert und lädt iPad- und Mac-App zu TestFlight hoch und
+  fügt sie der externen Testgruppe hinzu (Job `distribute`);
   einmalige Einrichtung in [docs/release/README.md](docs/release/README.md).
 - Native Apple-App für iPad und Mac (ADR-0001); App-Daten wahlweise in iCloud oder in OneDrive, direkt über
   Microsoft Graph, ein zweites Gerät koppelt per QR-Code (ADR-0012); Stiftnotizen neben dem Dokument (ADR-0011); Material über die Dateien-App, mit
