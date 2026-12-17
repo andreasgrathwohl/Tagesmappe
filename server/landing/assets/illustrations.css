@@ -1377,7 +1377,8 @@
 
 /* Gelber Ring: die Stelle, um die es im Schritt geht */
 .ui-mark {
-  outline: 0.2em solid var(--app-now);
+  /* Mindestens 2 px: In schmalen Abbildungen schrumpft die Schrift, der Rahmen soll sichtbar bleiben */
+  outline: max(2px, 0.2em) solid var(--app-now);
   outline-offset: 0.16em;
 }
 
@@ -1425,6 +1426,18 @@
 
 .ui-cell--go > :first-child {
   margin-right: auto;
+}
+
+/* Zeile mit zwei Zeilen Text: Name oben, Angabe darunter */
+.ui-cell.ui-cell--stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1em;
+}
+
+.ui-cell.ui-cell--stack > :last-child:not(:first-child) {
+  font-weight: 400;
+  text-align: left;
 }
 
 .ui-cell--accent {
@@ -1615,6 +1628,42 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
   gap: 0.7em;
+}
+
+/* Breites Blatt für zwei Spalten nebeneinander */
+.ui-sheet--wide {
+  width: min(100%, 44em);
+}
+
+/* Platzhaltertext eines leeren Felds */
+.ui-ghost {
+  color: color-mix(in srgb, var(--app-text) 68%, var(--app-bg));
+}
+
+/* Aufgeklapptes Menü an einer Zeile: hängt rechts unter ihr */
+.ui-menu {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  width: min(100%, 16em);
+  margin: -0.5em 0.6em 0 0;
+  border-radius: 0.9em;
+  background: var(--app-bg);
+  box-shadow:
+    0 0 0 1px var(--app-hairline),
+    0 0.6em 1.8em rgba(31, 26, 20, 0.22);
+}
+
+.ui-menu span {
+  padding: 0.6em 1em;
+}
+
+.ui-menu span + span {
+  border-top: 1px solid var(--app-hairline);
+}
+
+.ui-menu__danger {
+  color: color-mix(in srgb, var(--app-cancel) 78%, var(--app-text));
 }
 
 /* Stundenplan- und Wochenraster */

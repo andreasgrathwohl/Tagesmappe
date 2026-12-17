@@ -208,6 +208,11 @@
   max-width: 34rem;
 }
 
+/* Schmale Abbildung zeigt einen Ausschnitt: größere Schrift, damit er lesbar bleibt */
+.guide-fig--narrow .app-frame--fit > .app-screen {
+  font-size: clamp(7px, 2.6cqw, 16px);
+}
+
 .guide-fig figcaption {
   max-width: 62ch;
   margin-top: 12px;

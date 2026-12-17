@@ -34,6 +34,36 @@ def test_committed_pages_match_the_sources():
     assert on_disk == built, f"Dateien ohne Quelle: {on_disk - built}"
 
 
+def test_assets_carry_the_current_version_mark():
+    # Wer landing/assets/ ändert, baut neu (uv run python tools/build_guide.py): Ohne neue Marke liefert der
+    # Zwischenspeicher vor dem Dienst noch Stunden die alte Stildatei zu den neuen Seiten aus.
+    for relative, content in build_guide.stamped_pages().items():
+        path = build_guide.LANDING / relative
+        assert _read(path) == content, f"{relative}: Versionsmarke veraltet – tools/build_guide.py ausführen"
+    pages = [path for path in build_guide.LANDING.rglob("*.html")]
+    assert len(pages) >= len(build_guide.PAGES) + len(build_guide.STAMPED)
+    for path in pages:
+        refs = re.findall(r'"/assets/([\w.-]+\.(?:css|js))([^"]*)"', _read(path))
+        assert refs, f"{path.name}: bindet keine Stildatei ein"
+        for name, suffix in refs:
+            assert suffix == f"?v={build_guide.asset_version(name)}", f"{path}: {name} ohne aktuelle Marke"
+
+
+def test_version_mark_follows_the_content_not_the_line_endings(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_guide, "ASSETS", tmp_path)
+    (tmp_path / "a.css").write_bytes(b"p {\n  color: red;\n}\n")
+    first = build_guide.asset_version("a.css")
+    (tmp_path / "a.css").write_bytes(b"p {\r\n  color: red;\r\n}\r\n")
+    assert build_guide.asset_version("a.css") == first
+    (tmp_path / "a.css").write_bytes(b"p {\n  color: blue;\n}\n")
+    assert build_guide.asset_version("a.css") != first
+    stamped = build_guide.stamp_assets('<link href="/assets/a.css?v=0123456789"><img src="/assets/icon.svg">')
+    assert (
+        stamped
+        == f'<link href="/assets/a.css?v={build_guide.asset_version("a.css")}"><img src="/assets/icon.svg">'
+    )
+
+
 def test_every_page_has_frame_and_links_all_topics():
     pages = _pages()
     for url, source in pages.items():
@@ -107,3 +137,6 @@ def test_guide_pages_are_served(client):
     assert redirect.headers["location"].endswith("/anleitung/")
     assert client.get("/anleitung/gibt-es-nicht/").status_code == 404
     assert client.get("/assets/guide.css").headers["content-type"].startswith("text/css")
+    # Die Versionsmarke ändert nur die Adresse, nicht die Datei
+    marked = client.get(f"/assets/guide.css?v={build_guide.asset_version('guide.css')}")
+    assert marked.status_code == 200 and marked.headers["content-type"].startswith("text/css")
