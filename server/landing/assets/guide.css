@@ -1,0 +1,323 @@
+/*
+ * Frontstage – Anleitung: Seitengerüst und Lesetext.
+ * Die Seiten entstehen aus server/guide/ (tools/build_guide.py). Farben, Schriften und Stufen kommen aus site.css,
+ * die Abbildungen aus illustrations.css („Bausteine der App-Oberfläche“).
+ */
+
+.page-guide {
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+.page-guide .site-header {
+  position: sticky;
+  top: 0;
+}
+
+.guide-head {
+  display: flex;
+  gap: clamp(16px, 2.6vw, 32px);
+}
+
+.guide {
+  --link: var(--accent);
+  --focus: var(--accent);
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 46rem);
+  justify-content: center;
+  gap: clamp(32px, 6vw, 96px);
+  padding: clamp(40px, 6vw, 80px) var(--margin) clamp(64px, 8vw, 120px);
+}
+
+/* ---------- Themenliste ---------- */
+
+.guide-nav {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+  font-size: var(--step-small);
+}
+
+.guide-nav__title {
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.guide-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-nav a {
+  display: block;
+  margin-left: -12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-select);
+  color: inherit;
+  text-decoration: none;
+}
+
+.guide-nav a:hover {
+  background: var(--tint);
+}
+
+.guide-nav a[aria-current="page"] {
+  background: var(--tint);
+  font-weight: 700;
+}
+
+/* ---------- Lesetext ---------- */
+
+.guide-main {
+  min-width: 0;
+}
+
+.guide-main h1 {
+  font-size: var(--step-head);
+  text-wrap: balance;
+}
+
+.guide-main h2 {
+  margin-top: clamp(48px, 7vw, 80px);
+  margin-bottom: 16px;
+  font-size: var(--step-statement);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.guide-main h3 {
+  margin-top: 36px;
+  margin-bottom: 10px;
+  font-size: var(--step-body);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.guide-main p,
+.guide-main ul,
+.guide-main ol {
+  max-width: 62ch;
+}
+
+.guide-main p + p,
+.guide-main p + ul,
+.guide-main p + ol,
+.guide-main ul + p,
+.guide-main ol + p {
+  margin-top: 14px;
+}
+
+.guide-main .guide-lead {
+  max-width: 34em;
+  margin-top: 20px;
+  font-size: var(--step-lead);
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+}
+
+.guide-main b {
+  font-weight: 700;
+}
+
+.guide-main ul,
+.guide-main ol {
+  margin-block: 0;
+  padding-left: 1.4em;
+}
+
+.guide-main li + li {
+  margin-top: 8px;
+}
+
+.guide-main li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.guide-main li > ul {
+  margin-top: 8px;
+}
+
+/* Sprungliste unter dem Einleitungssatz */
+.guide-toc {
+  margin-top: 28px;
+  font-size: var(--step-small);
+}
+
+.guide-main .guide-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  max-width: none;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-main .guide-toc li + li {
+  margin-top: 0;
+}
+
+.guide-toc a {
+  display: inline-block;
+  padding-block: 6px;
+}
+
+/* Hinweis: getönte Fläche, das erste Wort trägt die Art des Hinweises */
+.guide-note {
+  max-width: 62ch;
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius-tile);
+  background: var(--tint);
+}
+
+.guide-main .guide-note p {
+  max-width: none;
+}
+
+/* Die Regeln für den Lesetext gelten nicht in den Abbildungen */
+.guide-main .app-frame :is(p, ul, ol, li) {
+  max-width: none;
+  margin: 0;
+}
+
+.guide-main .app-frame li::marker {
+  color: inherit;
+}
+
+/* Abbildung: Gerät mit Beispielansicht, darunter was zu sehen ist */
+.guide-fig {
+  margin: 28px 0 8px;
+}
+
+.guide-fig--narrow {
+  max-width: 34rem;
+}
+
+.guide-fig figcaption {
+  max-width: 62ch;
+  margin-top: 12px;
+  color: var(--paper-muted);
+  font-size: var(--step-small);
+}
+
+.guide-fig .device--mac {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper-ink) 16%, transparent);
+}
+
+/* Tabelle für Tasten und Begriffe */
+.guide-table {
+  width: 100%;
+  max-width: 62ch;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: var(--step-small);
+}
+
+.guide-table th,
+.guide-table td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 16%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+.guide-table thead th {
+  font-weight: 700;
+}
+
+.guide-table tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Übersicht: ein Thema je Zeile */
+.guide-main .guide-topics {
+  max-width: none;
+  margin-top: clamp(32px, 5vw, 56px);
+  padding: 0;
+  list-style: none;
+}
+
+.guide-main .guide-topics li {
+  margin: 0;
+  padding: 20px 0;
+  border-top: 1px solid color-mix(in srgb, var(--paper-ink) 16%, transparent);
+}
+
+.guide-topics a {
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.guide-topics a:hover {
+  text-decoration: underline;
+}
+
+.guide-topics p {
+  margin-top: 4px;
+  color: var(--paper-muted);
+}
+
+/* Zurück und Weiter am Ende der Seite */
+.guide-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: clamp(56px, 8vw, 96px);
+  padding-top: 24px;
+  border-top: 1px solid color-mix(in srgb, var(--paper-ink) 16%, transparent);
+}
+
+.guide-pager a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guide-pager a:hover {
+  text-decoration: underline;
+}
+
+.guide-pager span {
+  display: block;
+  color: var(--paper-muted);
+  font-size: var(--step-small);
+  font-weight: 400;
+}
+
+.guide-pager__next {
+  margin-left: auto;
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 28px;
+  }
+
+  .guide-nav {
+    position: static;
+  }
+
+  .guide-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .guide-nav a {
+    margin-left: 0;
+    background: var(--tint);
+  }
+
+  .guide-nav a[aria-current="page"] {
+    background: var(--accent);
+    color: var(--paper);
+  }
+}

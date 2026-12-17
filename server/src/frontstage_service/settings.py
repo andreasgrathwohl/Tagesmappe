@@ -58,6 +58,9 @@ class Settings:
     legal_address: str = ""
     legal_email: str = ""
     legal_phone: str = ""
+    # TESTFLIGHT_URL: öffentlicher TestFlight-Link (https://testflight.apple.com/join/…). Leer oder in anderer
+    # Form = die Startseite zeigt „Bald im App Store“ (landing_page.py).
+    testflight_url: str = ""
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> Settings:
@@ -91,4 +94,5 @@ class Settings:
             legal_address=environ.get("LEGAL_ADDRESS", ""),
             legal_email=environ.get("LEGAL_EMAIL", ""),
             legal_phone=environ.get("LEGAL_PHONE", ""),
+            testflight_url=environ.get("TESTFLIGHT_URL", ""),
         )
