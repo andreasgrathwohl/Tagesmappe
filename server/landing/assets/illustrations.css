@@ -1377,7 +1377,8 @@
 
 /* Gelber Ring: die Stelle, um die es im Schritt geht */
 .ui-mark {
-  outline: 0.2em solid var(--app-now);
+  /* Mindestens 2 px: In schmalen Abbildungen schrumpft die Schrift, der Rahmen soll sichtbar bleiben */
+  outline: max(2px, 0.2em) solid var(--app-now);
   outline-offset: 0.16em;
 }
 
@@ -1636,7 +1637,7 @@
 
 /* Platzhaltertext eines leeren Felds */
 .ui-ghost {
-  color: color-mix(in srgb, var(--app-text) 62%, var(--app-bg));
+  color: color-mix(in srgb, var(--app-text) 68%, var(--app-bg));
 }
 
 /* Aufgeklapptes Menü an einer Zeile: hängt rechts unter ihr */
