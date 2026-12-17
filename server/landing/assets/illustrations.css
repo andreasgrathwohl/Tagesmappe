@@ -465,9 +465,9 @@
 }
 
 /* Anleitung: Der Timer der App liegt oben rechts über dem Klassenbildschirm. */
-.board-timer--top {
-  top: 6%;
-  bottom: auto;
+.board-timer--top {
+  top: 6%;
+  bottom: auto;
 }
 
 /* Platz für den Timer: Die große Zeile bricht vor ihm um. */
