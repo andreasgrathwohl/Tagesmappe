@@ -464,6 +464,17 @@
   color: var(--app-accent);
 }
 
+/* Anleitung: Der Timer der App liegt oben rechts über dem Klassenbildschirm. */
+.board-timer--top {
+  top: 6%;
+  bottom: auto;
+}
+
+/* Platz für den Timer: Die große Zeile bricht vor ihm um. */
+.ui-board:has(> .board-timer--top) > .board-big {
+  max-width: 68%;
+}
+
 /* Folie und Arbeitsblatt: helle Seite, in beiden Modi */
 .pane--slide,
 .pane--sheet {
@@ -1547,7 +1558,7 @@
 .seat--off {
   background: none;
   box-shadow: inset 0 0 0 1px var(--app-hairline);
-  opacity: 0.5;
+  opacity: 0.7;
 }
 
 .seat--pin {
@@ -1652,6 +1663,12 @@
   box-shadow:
     0 0 0 1px var(--app-hairline),
     0 0.6em 1.8em rgba(31, 26, 20, 0.22);
+}
+
+/* Menü unter einem Auslöser am linken Rand */
+.ui-menu--start {
+  align-self: flex-start;
+  margin: -0.5em 0 0 0.6em;
 }
 
 .ui-menu span {
@@ -1860,6 +1877,27 @@
   --app-hairline: rgba(125, 108, 86, 0.55);
   --app-accent: #5fc2cf;
   --app-tint: #273a38;
+}
+
+/* Vorschau des Erscheinungsbilds: je eine Fläche fest hell und fest dunkel, gleich welches Schema die Seite hat */
+.ui-sample {
+  padding: 0.6em;
+  border-radius: 0.8em;
+  background: var(--app-bg);
+  color: var(--app-text);
+  box-shadow: 0 0 0 1px var(--app-hairline);
+}
+
+.ui-sample--light {
+  --app-bg: #fbf8f2;
+  --app-text: #1f1a14;
+  --app-hairline: rgba(92, 72, 48, 0.22);
+}
+
+.ui-sample--dark {
+  --app-bg: #17130e;
+  --app-text: #f5efe5;
+  --app-hairline: rgba(125, 108, 86, 0.55);
 }
 
 .ui-preview {

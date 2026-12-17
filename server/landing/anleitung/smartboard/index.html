@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#050e10" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
 <link rel="stylesheet" href="/assets/site.css?v=a66e787315">
-<link rel="stylesheet" href="/assets/illustrations.css?v=ed0fb6c347">
-<link rel="stylesheet" href="/assets/guide.css?v=7554e8f32b">
+<link rel="stylesheet" href="/assets/illustrations.css?v=add1f274b0">
+<link rel="stylesheet" href="/assets/guide.css?v=4788cea93f">
 </head>
 <body class="page-guide">
 <a class="skip-link" href="#inhalt">Zum Inhalt</a>
@@ -61,19 +61,36 @@
 <div class="guide-note"><p><b>Warum nicht einfach spiegeln?</b> Beim Spiegeln sähe die Klasse alles, auch deinen Tagesplan. Frontstage nutzt den zweiten Bildschirm deshalb getrennt.</p></div>
 
 <h2 id="leiste">Bestimmen, was die Klasse sieht</h2>
-<p>Sobald ein Smartboard verbunden ist, steuerst du es über die Leiste am unteren Rand von „Heute“. Das iPad zeigt dann die Regieansicht: links ein Bild dessen, was die Klasse sieht, rechts Restzeit und nächste Stunde.</p>
+<p>Was du am Smartboard steuerst, hängt davon ab, ob eins verbunden ist.</p>
+<h3>Ohne verbundenes Smartboard: die Leiste</h3>
+<p>Am iPad steht am unteren Rand von „Heute“ eine schwebende Leiste. Links zeigt sie ein kleines Bild dessen, was die Klasse sieht, daneben die Knöpfe, dann Timer und Arbeitsform. Fehlt die Verbindung, steht dort <b>So verbinden</b>. Ist das Fenster schmal, schrumpft die Leiste: erst fallen die Wörter weg, dann werden aus den Knöpfen ein Menü.</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Die Leiste am unteren Rand von „Heute“, als Ausschnitt: die Knöpfe „Material“, „Tafel“, „Klasse“ (gewählt) und „Dunkel“. Rechts daneben der hervorgehobene Knopf „So verbinden“."><div class="app-screen"><div class="ui-main">
+<div class="ui-head"><div class="ui-dock"><span>Material</span><span>Tafel</span><span class="on">Klasse</span><span>Dunkel</span></div><span class="ui-btn ui-btn--plain ui-mark">So verbinden</span></div>
+</div></div></div></div>
+<figcaption>Beispielansicht, als Ausschnitt: die Knöpfe der Leiste, solange noch kein Smartboard verbunden ist.</figcaption>
+</figure>
+<h3>Mit verbundenem Smartboard: die Regieansicht</h3>
+<p>Sobald das Smartboard verbunden ist, wechselt das iPad von allein in die Regieansicht, und die Leiste entfällt. Links zeigt sie unter <b>Das sieht die Klasse</b> ein Bild des Smartboards, darunter das Material der Stunde als Kacheln und die Knöpfe. Rechts stehen Restzeit, Timer, Arbeitsform, der Sitzplan und die nächste Stunde. Wird das iPad-Bild nur gespiegelt, bleibt es bei der Leiste („Bildschirm wird gespiegelt“). Am Mac gibt es keine Regieansicht: Dort sitzt dasselbe in einem Feld der Stundenübersicht.</p>
 <figure class="guide-fig">
-<div class="device device--tablet"><div class="app-frame app-frame--fit app-frame--dark" role="img" aria-label="Regieansicht am iPad mit der Überschrift „Das sieht die Klasse“: ein Bild des Klassenbildschirms mit „8b Englisch“, dem Thema „Unit 3 – Past tense“ und „Bereitlegen: Buch, Heft“. Rechts die Restzeit „noch 25 Min.“ und „Danach: 9c Englisch“. Unten die Leiste mit Klasse, Material, Tafel, Sitzplan und Dunkel; „Klasse“ ist gewählt."><div class="app-screen">
+<div class="device device--tablet"><div class="app-frame app-frame--fit app-frame--dark" role="img" aria-label="Regieansicht am iPad mit der Überschrift „Das sieht die Klasse“: ein Bild des Klassenbildschirms mit „8b Englisch“, dem Thema „Unit 3 – Past tense“ und „Bereitlegen: Buch, Heft“. Darunter die Kacheln „Unit 3 Präsentation“ und „Arbeitsblatt Vokabeln“ und die Knöpfe Klasse (gewählt), Tafel und Dunkel. Rechts die Restzeit „Jetzt · noch 25 Min.“, der Timer mit „5 Minuten“ und „Starten“, die Arbeitsform und „Danach: 9c Englisch“."><div class="app-screen">
 <div class="ui-main">
 <p class="ui-label">Das sieht die Klasse</p>
 <div class="ui-split">
-<div class="ui-preview"><p class="board-small">8b Englisch · 8:40</p><p class="board-big">Unit 3 – Past tense</p><p class="board-line">Bereitlegen: Buch, Heft</p></div>
 <div class="ui-col">
-<div class="ui-stat"><span>Jetzt</span><b>noch 25 Min.</b></div>
+<div class="ui-preview"><p class="board-small">8b Englisch · bis 09:35</p><p class="board-big">Unit 3 – Past tense</p><p class="board-line">Bereitlegen: Buch, Heft</p></div>
+<div class="tiles">
+<div class="app-tile"><span class="kind">PPTX</span><strong>Unit 3 Präsentation</strong></div>
+<div class="app-tile"><span class="kind">PDF</span><strong>Arbeitsblatt Vokabeln</strong></div>
+</div>
+<div class="ui-dock"><span class="on">Klasse</span><span>Tafel</span><span>Dunkel</span></div>
+</div>
+<div class="ui-col">
+<div class="ui-stat"><span>Restzeit</span><b>Jetzt · noch 25 Min.</b></div>
+<div class="ui-group"><p class="ui-cell"><span>Timer</span><span>5 Minuten</span></p><p class="ui-cell ui-cell--accent"><span>Starten</span></p><p class="ui-cell"><span>Arbeitsform</span><span>Keine</span></p></div>
 <div class="ui-stat"><span>Danach</span><b>9c Englisch</b></div>
 </div>
 </div>
-<div class="ui-dock"><span class="on">Klasse</span><span>Material</span><span>Tafel</span><span>Sitzplan</span><span>Dunkel</span></div>
 </div>
 </div></div></div>
 <figcaption>Beispielansicht: die Regieansicht am iPad, wenn ein Smartboard verbunden ist.</figcaption>
@@ -81,55 +98,86 @@
 <table class="guide-table">
 <thead><tr><th scope="col">Knopf</th><th scope="col">Am Smartboard</th></tr></thead>
 <tbody>
+<tr><th scope="row">Material</th><td>Das Material, das du geöffnet hast. Der Knopf steht in der Leiste und am Mac; in der Regieansicht tippst du stattdessen auf die Kachel des Materials. Mit <b>Fertig</b> in der Anzeige kehrt das Smartboard zum Klassenbildschirm zurück.</td></tr>
+<tr><th scope="row">Tafel</th><td>Die Tafel der Stunde. Bei einer ausgefallenen Stunde gesperrt.</td></tr>
 <tr><th scope="row">Klasse</th><td>Der Klassenbildschirm mit Thema, Bereitlegen und Hausaufgabe.</td></tr>
-<tr><th scope="row">Material</th><td>Das Material, das du gerade geöffnet hast.</td></tr>
-<tr><th scope="row">Tafel</th><td>Die Tafel der Stunde.</td></tr>
-<tr><th scope="row">Sitzplan</th><td>Der aktuelle Sitzplan der Klasse, nach einer Rückfrage.</td></tr>
-<tr><th scope="row">Dunkel</th><td>Ein schwarzes Bild, wenn gerade niemand nach vorne schauen soll.</td></tr>
+<tr><th scope="row">Sitzplan</th><td>Der Sitzplan der Klasse. Den Knopf gibt es nur, solange ein Sitzplan gezeigt wird. Du startest ihn in der Stunde mit der Kapsel <b>Sitzplan</b> und <b>Am Smartboard zeigen</b>, nach einer Rückfrage, siehe <a href="/anleitung/sitzplan/">Klassenliste und Sitzplan</a>. Mit <b>Schließen</b> geht es zurück zum Klassenbildschirm.</td></tr>
+<tr><th scope="row">Dunkel</th><td>Ein schwarzes Bild, wenn gerade niemand nach vorne schauen soll. Ein zweiter Tipp bringt den vorigen Inhalt zurück.</td></tr>
 </tbody>
 </table>
-<p>Tippst du in der Stunde auf ein Material, erscheint es am Smartboard. Seine Kachel trägt dann die gelbe Kapsel <b>Am Smartboard</b>.</p>
+<p>Tippst du in der Stunde auf ein PDF, ein Bild oder eine Präsentation, die Frontstage selbst zeigt, erscheint es am Smartboard. Seine Kachel trägt dann die gelbe Kapsel <b>Am Smartboard</b>. Dateien, die in einer anderen App öffnen, etwa Word-Dokumente, bleiben auf deinem Gerät. In der Regieansicht tippst du auf das Bild links, um das gezeigte Material oder die Tafel zu öffnen, zum Beispiel um mit dem Stift zu schreiben.</p>
 
 <h2 id="klassenbildschirm">Der Klassenbildschirm</h2>
-<p>Der Klassenbildschirm erscheint, sobald das Smartboard verbunden ist. Er zeigt:</p>
+<p>Der Klassenbildschirm erscheint, sobald das Smartboard verbunden ist. Was er zeigt, hängt von der Zeit ab:</p>
 <ul>
-<li>Klasse, Fach und Uhrzeit der Stunde</li>
-<li>das Thema</li>
-<li>was die Klasse bereitlegen soll</li>
-<li>in den letzten fünf Minuten die Hausaufgabe</li>
-<li>unter „Gleich:“ die nächste Stunde</li>
+<li><b>Vor der Stunde:</b> unter „Gleich:“ Klasse und Fach der nächsten Stunde und was die Klasse bereitlegen soll.</li>
+<li><b>In der Stunde:</b> Klasse, Fach, „bis“ und die Endzeit, das Thema und <b>Bereitlegen</b>.</li>
+<li><b>In den letzten fünf Minuten:</b> statt Thema und Bereitlegen groß die <b>Hausaufgabe</b>, wenn du eine eingetragen hast.</li>
+<li><b>Nach der letzten Stunde:</b> nur Uhrzeit und Datum.</li>
 </ul>
+<p>Unten links steht immer die Uhr. Zeigst du eine Arbeitsform, steht sie unter den Angaben.</p>
 <figure class="guide-fig">
-<div class="device device--board"><div class="app-frame app-frame--board app-frame--fit" role="img" aria-label="Smartboard mit dem Klassenbildschirm kurz vor Stundenende: „Hausaufgabe“, darunter groß „Workbook S. 34“, darunter der Timer mit 2:00 und die Arbeitsform „Partnerarbeit“."><div class="app-screen">
-<div class="ui-board"><p class="board-small">Hausaufgabe</p><p class="board-big">Workbook S. 34</p><p class="board-line">2:00 · Partnerarbeit</p></div>
+<div class="device device--board"><div class="app-frame app-frame--board app-frame--fit" role="img" aria-label="Smartboard mit dem Klassenbildschirm kurz vor Stundenende: „8b Englisch · bis 09:35“, darunter groß „Hausaufgabe: Workbook S. 34“ und „Partnerarbeit“. Oben rechts der Timer mit 2:00."><div class="app-screen">
+<div class="ui-board"><p class="board-small">8b Englisch · bis 09:35</p><p class="board-big">Hausaufgabe: Workbook S. 34</p><p class="board-line">Partnerarbeit</p><p class="board-timer board-timer--top">2:00</p></div>
 </div></div></div>
-<figcaption>Beispielansicht: der Klassenbildschirm mit Hausaufgabe, Timer und Arbeitsform.</figcaption>
+<figcaption>Beispielansicht: der Klassenbildschirm in den letzten Minuten mit Hausaufgabe, Arbeitsform und Timer.</figcaption>
 </figure>
 
 <h3>Timer</h3>
+<p>Der Timer steht in der Leiste, in der Regieansicht in der rechten Spalte und am Mac im Feld für das Smartboard.</p>
 <ol>
-<li>Stell unter <b>Timer</b> die Dauer ein, von 1 bis 60 Minuten.</li>
+<li>Stell unter <b>Timer</b> die Dauer ein, von 1 bis 60 Minuten. Frontstage schlägt 5 Minuten vor.</li>
 <li>Tippe auf <b>Starten</b>. Die Zeit läuft sichtbar am Smartboard herunter.</li>
 <li>Mit <b>Anhalten</b> und <b>Weiter</b> unterbrichst du, mit <b>Beenden</b> nimmst du den Timer weg.</li>
 </ol>
-<p>Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Der Timer, als Ausschnitt: die Überschrift „Timer“, die Dauer „5 Minuten“ und der hervorgehobene Knopf „Starten“."><div class="app-screen"><div class="ui-main">
+<p class="ui-label">Timer</p>
+<div class="ui-actions"><span class="ui-btn">− 5 Minuten +</span><span class="ui-btn ui-btn--main ui-mark">Starten</span></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: die Dauer einstellen, dann starten.</figcaption>
+</figure>
+<p>Der Timer erscheint oben rechts am Smartboard, auch über Material, Tafel und Sitzplan; nur bei „Dunkel“ ist er nicht zu sehen. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm, und Frontstage spielt drei kurze Töne.</p>
 
 <h3>Arbeitsform</h3>
-<p>Wähle <b>Einzelarbeit</b>, <b>Partnerarbeit</b> oder <b>Gruppenarbeit</b>. Die Klasse sieht die Arbeitsform am Klassenbildschirm, bis du <b>Keine</b> wählst.</p>
+<p>Wähle <b>Einzelarbeit</b>, <b>Partnerarbeit</b> oder <b>Gruppenarbeit</b>. Die Klasse sieht die Arbeitsform am Klassenbildschirm, bis du <b>Keine</b> wählst. Mit der nächsten Stunde setzt Frontstage sie von selbst zurück.</p>
+<figure class="guide-fig guide-fig--narrow">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Die Arbeitsform, als Ausschnitt: die Überschrift „Arbeitsform“ mit dem gewählten Wert „Partnerarbeit“. Darunter das geöffnete Menü mit „Keine“, „Einzelarbeit“, „Partnerarbeit“ und „Gruppenarbeit“."><div class="app-screen"><div class="ui-main">
+<p class="ui-label">Arbeitsform</p>
+<div class="ui-actions"><span class="ui-btn ui-mark">Partnerarbeit</span></div>
+<div class="ui-menu ui-menu--start"><span>Keine</span><span>Einzelarbeit</span><span>Partnerarbeit</span><span>Gruppenarbeit</span></div>
+</div></div></div></div>
+<figcaption>Beispielansicht: das Menü der Arbeitsform.</figcaption>
+</figure>
 
 <h2 id="tafel">An der Tafel schreiben</h2>
-<p>Die Tafel ist eine Schreibfläche für den Stift. Du öffnest sie in der Stunde über die Kachel <b>Tafel</b>.</p>
+<p>Die Tafel ist eine Schreibfläche für den Stift. Du öffnest sie in der Stunde über die Kachel <b>Tafel</b> oder mit dem Knopf <b>Tafel</b>. Ist ein Smartboard verbunden, zeigt es die Tafel sofort. Mit <b>Fertig</b> schließt du sie.</p>
+<p>Rechts neben der Fläche steht eine Leiste mit der Seitenzahl („Seite 1 von 2“), Pfeilen zum Blättern und diesen Befehlen:</p>
+<figure class="guide-fig">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Die Tafel am iPad: oben der Titel „Tafel“ und der Knopf „Fertig“. Links die weiße Schreibfläche mit der Überschrift „Past tense“ und der Notiz „go – went – gone“. Rechts die Leiste mit „Seite 1 von 2“ und den Zeilen „Seite hinzufügen“, „Hintergrund der Seite“, „Vorlage“ (hervorgehoben), „Kamera“, „Als PDF sichern“, „Abdecken“, „Letztes Tafelbild“ und „Tafelbild löschen“."><div class="app-screen"><div class="ui-main">
+<div class="ui-head"><p class="ui-title">Tafel</p><div class="ui-actions"><span class="ui-btn ui-btn--main">Fertig</span></div></div>
+<div class="ui-split">
+<div class="ui-preview"><p class="board-small">Past tense</p><p class="board-big">go – went – gone</p></div>
+<div class="ui-col">
+<p class="ui-label">Seite 1 von 2</p>
+<div class="ui-group"><p class="ui-cell ui-cell--accent"><span>Seite hinzufügen</span></p><p class="ui-cell ui-cell--accent"><span>Hintergrund der Seite</span></p><p class="ui-cell ui-cell--accent ui-mark"><span>Vorlage</span></p><p class="ui-cell ui-cell--accent"><span>Kamera</span></p><p class="ui-cell ui-cell--accent"><span>Als PDF sichern</span></p><p class="ui-cell ui-cell--accent"><span>Abdecken</span></p><p class="ui-cell ui-cell--accent"><span>Letztes Tafelbild</span></p><p class="ui-cell ui-cell--accent"><span>Tafelbild löschen</span></p></div>
+</div>
+</div>
+</div></div></div></div>
+<figcaption>Beispielansicht: die Tafel mit ihrer Leiste. Zeichnen kannst du am iPad.</figcaption>
+</figure>
 <ul>
-<li><b>Seiten:</b> Mit <b>Seite hinzufügen</b> legst du weitere Seiten an. Als Hintergrund gibt es <b>Leer</b>, <b>Liniert</b> und <b>Kariert</b>.</li>
-<li><b>Vorlage:</b> Leg eine Seite aus dem Material der Stunde unter die Tafel, ganz oder als Ausschnitt, und schreib darauf.</li>
-<li><b>Kamera:</b> Zeigt ein Heft oder ein Buch groß an der Wand. Mit <b>Standbild</b> hältst du das Bild an.</li>
-<li><b>Abdecken:</b> Verdeckt einen Teil der Tafel, bis du ihn aufdeckst.</li>
+<li><b>Seite hinzufügen:</b> Legt eine weitere Seite an. Wähle ihren Hintergrund: <b>Leer</b>, <b>Liniert</b> oder <b>Kariert</b>. Den Hintergrund einer bestehenden Seite änderst du mit <b>Hintergrund der Seite</b>.</li>
+<li><b>Vorlage:</b> Legt eine neue Seite an, deren Hintergrund eine Seite aus dem Material der Stunde ist, oder eine Datei, die du mit <b>Aus der Ablage wählen …</b> aussuchst (nur PDF und Bild). Wähle <b>Ganze Seite</b> oder zieh einen Ausschnitt auf, dann <b>Übernehmen</b>. Darauf schreibst du.</li>
+<li><b>Kamera:</b> Zeigt das Bild der Kamera, zum Beispiel ein Heft oder ein Buch, groß an der Wand. Mit <b>Standbild</b> hältst du es an; es wird eine neue Seite, auf der du schreiben kannst. Beim ersten Mal fragt iPadOS nach dem Zugriff auf die Kamera. In geteilter Ansicht (Split View) ist die Kamera nicht verfügbar.</li>
+<li><b>Abdecken:</b> Verdeckt die Tafel, bis du die Abdeckung am Griff aufziehst oder mit <b>Abdeckung entfernen</b> wegnimmst.</li>
 </ul>
-<p>Das Tafelbild bleibt bei der Stunde. Mit <b>Letztes Tafelbild</b> holst du das der vorigen Stunde dieser Klasse, mit <b>Als PDF sichern</b> speicherst du es als Datei.</p>
+<p>Das Tafelbild bleibt bei der Stunde. Mit <b>Letztes Tafelbild</b> holst du das der vorigen Stunde dieser Klasse in diesem Fach zum Ansehen; mit <b>Zurück zur Tafel dieser Stunde</b> kehrst du zurück. <b>Als PDF sichern</b> speichert es als Datei. <b>Tafelbild löschen</b> entfernt nach einer Rückfrage alle Seiten der Stunde.</p>
 <p>Geschrieben wird am iPad. Der Mac zeigt die Tafel, hat aber keine Zeichenfläche.</p>
 
 <h2 id="kosten">Was kostenlos ist</h2>
-<p>Material öffnen und am Smartboard zeigen ist kostenlos. Klassenbildschirm, Timer, Arbeitsform, Tafel und der Sitzplan am Smartboard gehören zum Einmalkauf. Ohne Kauf bleiben diese Knöpfe gesperrt. Mehr dazu unter <a href="/anleitung/daten-und-geraete/#kauf">Kauf</a>.</p>
+<p>Material öffnen und am Smartboard zeigen ist kostenlos, ebenso <b>Dunkel</b> und das Schreiben mit dem Stift in PDFs. Klassenbildschirm, Timer, Arbeitsform, Tafel und der Sitzplan am Smartboard gehören zum Einmalkauf.</p>
+<p>Ohne Kauf steht in der Steuerung statt Timer und Arbeitsform der Knopf <b>Klassenbildschirm und Tafel freischalten</b>, und die Tafel zeigt das Kaufangebot. Am Smartboard bleibt die Fläche leer, wenn du Klasse, Tafel oder Sitzplan wählst. Mehr dazu unter <a href="/anleitung/daten-und-geraete/#kauf">Kauf</a>.</p>
 
 <nav class="guide-pager" aria-label="Weitere Themen">
   <a class="guide-pager__prev" href="/anleitung/heute/"><span>Zurück</span>Heute im Unterricht</a>

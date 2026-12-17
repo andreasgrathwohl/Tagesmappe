@@ -63,6 +63,14 @@
   text-decoration: none;
 }
 
+/* Finger statt Maus: auch in der breiten Fassung 44 px hoch (iPad quer) */
+@media (pointer: coarse) {
+  .guide-nav a {
+    min-height: 44px;
+    align-content: center;
+  }
+}
+
 .guide-nav a:hover {
   background: var(--tint);
 }
