@@ -103,7 +103,9 @@ def _on_this_page(body: str) -> str:
     if len(heads) < 3:
         return ""
     links = "\n".join(f'    <li><a href="#{anchor}">{_TAG.sub("", text)}</a></li>' for anchor, text in heads)
-    return f'<nav class="guide-toc" aria-label="Auf dieser Seite">\n  <ul>\n{links}\n  </ul>\n</nav>\n'
+    title = '  <p class="guide-toc__title" id="auf-dieser-seite">Auf dieser Seite</p>'
+    items = f'  <ul role="list">\n{links}\n  </ul>'
+    return f'<nav class="guide-toc" aria-labelledby="auf-dieser-seite">\n{title}\n{items}\n</nav>\n'
 
 
 def _pager(current: Page) -> str:
@@ -128,7 +130,7 @@ def _overview() -> str:
         for page in PAGES
         if page.slug
     ]
-    return '<ol class="guide-topics">\n' + "\n".join(rows) + "\n</ol>"
+    return '<ol class="guide-topics" role="list">\n' + "\n".join(rows) + "\n</ol>"
 
 
 def render(page: Page) -> str:
@@ -144,6 +146,8 @@ def render(page: Page) -> str:
         "topics": _topic_list(page),
         "body": body.rstrip() + "\n",
         "pager": _pager(page),
+        # Der Verweis „Anleitung“ im Kopf zeigt auf die Übersicht; dort ist er die aktuelle Seite.
+        "overview_current": "" if page.slug else ' aria-current="page"',
     }
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match.group(1)], layout)
 

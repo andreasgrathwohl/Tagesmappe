@@ -39,7 +39,11 @@ def test_every_page_has_frame_and_links_all_topics():
     for url, source in pages.items():
         assert source.count("<h1>") == 1, f"{url}: genau eine Hauptüberschrift"
         assert '<main id="inhalt"' in source and 'href="#inhalt"' in source, f"{url}: Sprunglink"
-        assert source.count('aria-current="page"') == 1, f"{url}: eigener Eintrag in der Themenliste"
+        topics = source[source.index('<nav class="guide-nav"') : source.index('<main id="inhalt"')]
+        assert topics.count('aria-current="page"') == 1, f"{url}: eigener Eintrag in der Themenliste"
+        # Der Verweis „Anleitung“ im Kopf ist nur auf der Übersicht die aktuelle Seite.
+        head = source[source.index('<header class="site-header"') : source.index('<nav class="guide-nav"')]
+        assert head.count('aria-current="page"') == (1 if url == "/anleitung/" else 0), f"{url}: Kopf"
         for other in pages:
             assert f'href="{other}"' in source, f"{url}: Verweis auf {other} fehlt"
         assert "{{" not in source, f"{url}: Platzhalter nicht ersetzt"
