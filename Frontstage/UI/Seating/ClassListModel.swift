@@ -2,8 +2,8 @@ import Foundation
 import FrontstageCore
 import Observation
 
-/// Logik der Klassenübersicht im Bereich „Sitzpläne“ (FR-22.1, FR-22.7, UI-31): Klassen des Stundenplans im laufenden Schuljahr, ihre
-/// Klassenlisten und das Löschangebot für vergangene Schuljahre.
+/// Logik der Klassenübersicht im Bereich „Sitzpläne“ (FR-22.1, FR-22.7, UI-31): Klassen des Stundenplans im
+/// laufenden Schuljahr, ihre Klassenlisten und das Löschangebot für vergangene Schuljahre.
 ///
 /// Datenschutz (ADR-0021): Namen gehen nie in `Logger` oder `print`; der Hinweis vor der ersten Namenseingabe
 /// erscheint einmal je Gerät (`UserDefaults`, Schlüssel `seating.privacyNoticeAcknowledged`).

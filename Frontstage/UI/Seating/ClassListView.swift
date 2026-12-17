@@ -57,8 +57,9 @@ private struct ClassListHost: View {
   }
 }
 
-/// Wurzel des Bereichs „Sitzpläne“ (FR-22.1, FR-22.7, UI-31): Klassen des laufenden Schuljahrs mit der Zahl der Personen, darunter
-/// vergangene Schuljahre mit „Klassenliste löschen“. Systemstandard im Rahmen UI-4 bis UI-15. Zeigt keine Namen.
+/// Wurzel des Bereichs „Sitzpläne“ (FR-22.1, FR-22.7, UI-31): Klassen des laufenden Schuljahrs mit der Zahl der
+/// Personen, darunter vergangene Schuljahre mit „Klassenliste löschen“. Systemstandard im Rahmen UI-4 bis UI-15. Zeigt
+/// keine Namen.
 struct ClassListView: View {
   @Bindable var model: ClassListModel
   let store: any SeatingStore
