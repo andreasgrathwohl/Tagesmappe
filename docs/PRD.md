@@ -125,6 +125,7 @@ Person (Q-13).
 | Verwaltungsseite | die passwortgeschützte Webseite des Rückmeldedienstes, auf der die Entwickler Rückmeldungen lesen, bearbeiten, ausführen und löschen | Einrichten (in der App) | `admin` |
 | Bearbeitungsstand | wie weit eine Rückmeldung in der Verwaltung ist: neu, in Arbeit, erledigt oder verworfen | Art der Rückmeldung (Idee, Hinweis) | `FeedbackStatus` (`new`, `inProgress`, `done`, `rejected`) |
 | Startseite | die öffentliche Webseite des Produkts, die an einem Schultag zeigt, wie die App im Unterricht hilft, mit Impressum und Datenschutz | Tagesansicht (in der App) | `landing` |
+| Anleitung | die öffentlichen Seiten unter `/anleitung/`, die Schritt für Schritt und mit Beispielansichten zeigen, wie man die App bedient | Hilfeartikel (in der App, ohne Netz lesbar); Startseite (erklärt, was die App ist) | `guide` |
 | Kurz-Tipp | kurzer Hinweis beim ersten Gebrauch eines Bildschirms, der nach dem Schließen nicht wiederkommt | Hilfeartikel | `HelpTips` (einzelne Tipps als TipKit-`Tip`, z. B. `DaySelectionTip`) |
 | Arbeitszeit | Bereich der App, in dem die Lehrkraft ihre Arbeitszeit erfasst und auswertet | Unterrichtszeit (nur der Unterricht) | `WorkTime` |
 | Arbeitszeit-Eintrag | eine Zeitspanne mit Tätigkeit, optional Klasse, Fach und Notiz; ohne Ende läuft er noch | Unterrichtsstunde | `WorkTimeEntry` |
@@ -907,6 +908,13 @@ erste Bildschirm sagt, was Frontstage ist und für wen; danach folgen „Was ist
 Schritten und – nach dem Schultag – „Das brauchst du“ (iPad, Smartboard/Beamer/Fernseher, wahlweise Mac). Der
 Schultag bleibt das Herzstück. Vom Nutzer: „Die Website muss selbst erklärend sein. Für nicht Techniker.“
 
+Seit 2026-12-17: Die Darstellungen zeigen die App, wie sie jetzt aussieht (Tagesansicht mit Zeitstrahl oben und
+Bühne darunter, Vorbereiten als Wochenraster). Nach dem Schultag kommen zwei Abschnitte dazu: der Sitzplan (FR-22)
+und die Arbeitszeit (FR-20). Die Seite verweist auf die Anleitung (FR-19.2) und lädt zum Testen ein, sobald ein
+Link hinterlegt ist (FR-19.3). Im Sitzplan stehen offensichtlich erfundene Anzeigenamen wie „Mira K.“; sonst
+bleibt es bei Beispielen ohne Personennamen. Ursprünglicher Wortlaut (bleibt stehen): „ohne Personennamen“ und
+„bis zum App-Store-Eintrag ein Platzhalter für TestFlight“. Vom Nutzer: „die landingpage ist nun veraltet“.
+
 ### FR-19.1 — Impressum und Datenschutz [MVP]
 
 Die Startseite hat ein Impressum und eine Datenschutzerklärung, die den Rückmeldedienst (FR-18) beschreibt: was
@@ -921,6 +929,28 @@ Repository stehen. Solange eine Pflichtangabe fehlt, zeigen beide Seiten den Hin
 
 Seit 2026-12-12: Die Datenschutzerklärung zählt die Klassenlisten mit den Namen für den Sitzplan zu den Daten, die nur
 auf den Geräten und am Datenort der Lehrkraft liegen (FR-22, ADR-0021).
+
+### FR-19.2 — Anleitung [MVP]
+
+Neben der Startseite gibt es eine Anleitung unter `/anleitung/`: eine Übersicht und je eine Seite zu den ersten
+Schritten, zum Tag im Unterricht, zu Smartboard und Tafel, zu Klassenliste und Sitzplan, zum Vorbereiten und
+Jahresplan, zur Arbeitszeit sowie zu Daten, Geräten und Kauf. Jede Seite erklärt in Alltagssprache und in
+Schritten, wie man die Funktion bedient, und zeigt Beispielansichten der App. Die Beispielansichten sind
+nachgebaut, als solche bezeichnet und tragen nur erfundene Daten (Klassen 8b und 9c, erfundene Anzeigenamen wie
+„Mira K.“); sie haben eine Beschreibung für Vorleseprogramme. Die Wortlaute von Knöpfen und Bereichen entsprechen
+denen der App. Wie die Startseite lädt die Anleitung nichts von fremden Servern und setzt keine Cookies. Startseite
+und Anleitung verweisen aufeinander. Die Hilfeartikel in der App (FR-17) bleiben die Hilfe am Gerät und ohne Netz;
+die Anleitung ersetzt sie nicht. Vom Nutzer: „erstelle auf der website anleitungs/wiki seiten. mit screenshots,
+können auch nur exemplarisch sein. wie man sitzpläne erstellt, eben die funktionen bedient.“
+
+### FR-19.3 — Einladung zum Testen über TestFlight [MVP]
+
+Ist ein öffentlicher TestFlight-Link hinterlegt, lädt die Startseite zum Testen ein: Die Knöpfe heißen „Jetzt
+testen“, und der Abschnitt am Ende nennt drei Schritte (TestFlight laden, Einladung öffnen, Frontstage
+installieren) mit einem Knopf, der zu Apple führt. Die Anmeldung läuft allein bei Apple: Die Seite hat kein
+Formular und erhebt keine Adresse (NFR-2). Ohne Link bleibt es bei „Bald im App Store“. Den Link setzt der Betreiber
+in der Umgebung des Dienstes (`TESTFLIGHT_URL`); gilt er nicht als öffentlicher TestFlight-Link, zählt er als nicht
+gesetzt. Vom Nutzer: „wäre cool wenn man sich hier für testflight registrieren könnte“.
 
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
@@ -1304,7 +1334,7 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11 (geprüfte Zahl: 102). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3 (geprüfte Zahl: 104). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1676,7 +1706,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-61 (FR-18): Aufbau: laufender Container mit leerem Volume. Handlung: per Skript eine gültige Rückmeldung mit zwei Bildern senden; eine ohne App-Schlüssel; eine mit sechs Bildern; eine mit einem 9-MB-Bild; elf Rückmeldungen in einer Minute von derselben Adresse; den Container neu starten. Ergebnis: Die gültige wird mit Kennung bestätigt und ist nach dem Neustart samt Bildern noch da; ohne Schlüssel 401, sechs Bilder und 9 MB 413; die elfte Einsendung 429 mit Angabe, wann es wieder geht; in der Datenbank steht keine IP-Adresse. Ergänzt 2026-12-16: „dieselbe Adresse“ ist eine IPv4-Adresse oder ein IPv6-/64-Präfix; nach 200 gespeicherten Rückmeldungen in einer Stunde wird auch von neuen Absendern keine angenommen.
 - AK-62 (FR-18.1): Aufbau: Dienst mit fünf Rückmeldungen (drei Hinweise, zwei Ideen, eine mit Bild). Handlung: Verwaltungsseite ohne Anmeldung öffnen; mit falschem, dann richtigem Passwort anmelden; nach „Hinweis“ filtern; die mit Bild öffnen, Stand „in Arbeit“ und eine Notiz setzen; als CSV ausführen; eine Rückmeldung löschen; abmelden. Ergebnis: Ohne Anmeldung nur die Anmeldeseite; falsches Passwort abgelehnt; der Filter zeigt drei; das Bild erscheint mit Zeichnung und Schwärzung; Stand und Notiz bleiben nach Neuladen; die CSV hat eine Kopfzeile und fünf Zeilen; nach dem Löschen fehlt die Rückmeldung samt Bilddatei im Volume; nach dem Abmelden führt die Liste zur Anmeldung. Ergänzt 2026-12-16: Nach 8 Stunden oder einem Neustart des Dienstes führt jede Seite zur Anmeldung.
 - AK-63 (FR-18.2): Aufbau: Dienst mit `RETENTION_DAYS=365`, eine Rückmeldung vom 2025-11-15 und eine vom 2026-11-15. Handlung: Aufräumlauf am 2026-11-16 auslösen. Ergebnis: Die ältere ist samt Bildern gelöscht, die jüngere bleibt.
-- AK-64 (FR-19): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: von oben nach unten scrollen. Ergebnis: Der erste Bildschirm sagt, was Frontstage ist und für wen (App, Lehrkräfte, iPad, Smartboard); es gibt „Was ist Frontstage?“, drei Schritte und „Das brauchst du“. Ein Schultag ist in mindestens fünf Stationen erkennbar (Morgen, Smartboard, Tafel, Vorplanen, Erscheinungsbild), jeweils mit einer Darstellung der App; Kostenlos und Einmalkauf sind benannt; der Ladeknopf ist da; nirgends steht ein Personenname; die Seite lädt nichts von fremden Servern (auch keine Schriften) und setzt kein Cookie; keine waagerechte Scrollleiste.
+- AK-64 (FR-19): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: von oben nach unten scrollen. Ergebnis: Der erste Bildschirm sagt, was Frontstage ist und für wen (App, Lehrkräfte, iPad, Smartboard); es gibt „Was ist Frontstage?“, drei Schritte und „Das brauchst du“. Ein Schultag ist in mindestens fünf Stationen erkennbar (Morgen, Smartboard, Tafel, Vorplanen, Erscheinungsbild), jeweils mit einer Darstellung der App; Kostenlos und Einmalkauf sind benannt; der Ladeknopf ist da; nirgends steht ein Personenname; die Seite lädt nichts von fremden Servern (auch keine Schriften) und setzt kein Cookie; keine waagerechte Scrollleiste. Ergänzt 2026-12-17: Dazu kommen die Abschnitte Sitzplan und Arbeitszeit und ein Verweis auf die Anleitung; im Sitzplan stehen nur erfundene Anzeigenamen (ersetzt dort „nirgends steht ein Personenname“).
 - AK-65 (FR-19.1): Aufbau: Startseite und App mit hinterlegtem Rückmeldedienst. Handlung: Impressum und Datenschutz öffnen; in der App vor dem ersten Senden den Link „Datenschutz“ antippen. Ergebnis: Beide Seiten sind erreichbar; die Datenschutzseite nennt Zweck, Inhalt, die Frist von zwölf Monaten und den Weg zur Löschung; der Link aus der App führt dorthin. Sind `LEGAL_NAME`, `LEGAL_ADDRESS` und `LEGAL_EMAIL` gesetzt, stehen sie auf beiden Seiten und der Hinweis „Entwurf“ fehlt; sonst steht er da.
 - AK-60 (FR-17.5): Aufbau: frische Installation. Handlung: Tagesansicht öffnen, den Kurz-Tipp schließen, App neu starten; im Hilfecenter „Kurz-Tipps erneut zeigen“, App neu starten; danach „Kurz-Tipps zeigen“ ausschalten und die Tagesansicht erneut öffnen. Ergebnis: Der Tipp erscheint beim ersten Öffnen, nach dem Schließen nicht wieder; nach dem Zurücksetzen und Neustart erscheint er erneut; ausgeschaltet erscheint kein Tipp.
 
@@ -1728,6 +1758,8 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-121 (FR-22.10, FR-22.3): Aufbau: Klasse 8b mit 12 Personen, Sitzregel „Max M.“ und „Tom B.“ nicht nebeneinander, Sitzplan mit einer bestehenden Belegung. Handlung: „Einrichten › Klassen“ › 8b › Sitzplan › „Aufbau“ › „Vorlage …“ › „U-Form“ mit Doppeltischen, 3 Tischen hinten und 3 je Seite › „Übernehmen“ (Rückfrage bestätigen); danach „Belegung“ › „Erzeugen“. Ergebnis: Das Blatt zeigte vorher die Zahl der Plätze und die Vorschau; nach der Rückfrage ist die Belegung leer; der Raum zeigt ein U aus zusammenhängenden Tischflächen mit senkrechten Seiten, die Öffnung zur Tafel; Max und Tom sitzen weder am selben Tisch noch übereinander oder nebeneinander an der Seite des U; ein anderer Sitzplan der Klasse mit altem Aufbau ist unverändert.
 - AK-122 (FR-22.11): Aufbau: wie AK-121 nach „Erzeugen“; ein Drucker oder „Als PDF sichern“ im Druckdialog. Handlung: im Editor „Drucken …“; dann in der Stunde der 8b „Sitzplan“ › „Sicht der Klasse“ › „Drucken …“. Ergebnis: Der Druckdialog des Systems erscheint, die Vorschau ist nicht leer; eine Seite A4 quer, Schwarz auf Weiß, mit Klasse, Plan, Raum, Datum, Tafel, Tischflächen und Anzeigenamen; keine Sitzregeln, kein Geschlecht; aus dem Editor in Lehrersicht, aus dem Blatt in der gezeigten Sicht.
 - AK-123 (FR-22.6): Aufbau: wie AK-90, Zweitbildschirm verbunden. Handlung: im Blatt „Sitzplan“ „Am Smartboard zeigen“, im Dialog „Abbrechen“; noch einmal und „Zeigen“; dann in der Leiste (iPad) bzw. der Bedienung der Stundenbühne (Mac) „Klasse“ und wieder „Sitzplan“; danach den Bildschirm abstecken, während der Dialog offen ist. Ergebnis: Vor jedem Zeigen erscheint der Dialog mit Klasse und Sitzplan und dem Hinweis, dass die Klasse die Namen sieht; nach „Abbrechen“ zeigt der Zweitbildschirm unverändert den Klassenbildschirm; erst „Zeigen“ bringt den Sitzplan; das erneute Wählen fragt wieder; nach dem Abstecken erscheint nichts. Ohne verbundenen Bildschirm gibt es keinen Dialog und keinen Sitzplan. Ergänzt 2026-12-16: Bei gezeigtem Sitzplan die laufende Stunde enden lassen – der Zweitbildschirm zeigt den Klassenbildschirm; in eine Doppelstunde derselben Klasse ohne Pause bleibt der Plan stehen.
+- AK-125 (FR-19.2): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: „Anleitung“ wählen, die Übersicht und jede Themenseite öffnen, auf der Seite „Klassenliste und Sitzplan“ den Schritten folgen und über „Weiter“ blättern; `/anleitung/gibt-es-nicht/` aufrufen. Ergebnis: Übersicht und sieben Themenseiten sind erreichbar und verweisen aufeinander und auf die Startseite; die Sitzplan-Seite führt von „Namen hinzufügen“ über „Neuer Sitzplan“, „Erzeugen“, „Aufbau“ und „Sitzregeln“ bis „Als aktuellen Sitzplan nutzen“, „Am Smartboard zeigen“ und „Drucken“; jede Beispielansicht ist als solche bezeichnet und hat eine Beschreibung; Klassen nur 8b, 9c und andere erfundene, Namen nur erfundene Anzeigenamen; nichts wird von fremden Servern geladen, kein Cookie; keine waagerechte Scrollleiste; die unbekannte Adresse meldet 404.
+- AK-126 (FR-19.3): Aufbau: Dienst einmal ohne `TESTFLIGHT_URL`, einmal mit einem öffentlichen TestFlight-Link, einmal mit einer anderen Adresse. Handlung: die Startseite öffnen und zum Abschnitt am Ende gehen. Ergebnis: Ohne Link und mit der anderen Adresse steht „Bald im App Store“, und die Seite enthält keinen Verweis zu TestFlight; mit dem Link heißen die Knöpfe „Jetzt testen“, der Abschnitt nennt drei Schritte, sein Knopf führt zu genau diesem Link, und der Satz „Die Anmeldung läuft bei Apple, nicht bei uns“ steht da; die Seite hat in keinem Fall ein Formular.
 
 ## Changes
 
@@ -1855,6 +1887,11 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-16: Glossar changed — Schlüssel der Unterrichtsstunde, Stundenangaben, Klasse, Fach, Abweichung, Ordnerfreigabe, Tafelseite new; Spalte „Im Code“ an den Code angeglichen (Material, unterrichtsfreier Tag, Ausfall, Vertretungsstunde, Tafelbild); „Vorlage“ heißt „Vorlage (Tafelhintergrund)“; Zweitbildschirm (Oberfläche: „Smartboard“), Anzeigename, Stand präzisiert. Verworfen: Oberfläche auf „Zweitbildschirm“ umstellen (die Lehrkraft kennt das Gerät als Smartboard)
 - 2026-12-16: RISK-11, RISK-16 changed — Sicherungskopien; Zeitpunkt der letzten lokalen Änderung
 - 2026-12-16: Q-73 bis Q-87 new — Fragen aus Review und Behebung
+- 2026-12-17: FR-19 changed — Darstellungen an den Stand der App angeglichen (Zeitstrahl und Bühne, Wochenraster), Abschnitte Sitzplan und Arbeitszeit, Verweis auf die Anleitung (Andreas: „die landingpage ist nun veraltet“; Umsetzung delegiert)
+- 2026-12-17: FR-19.2 new — Anleitung unter `/anleitung/` mit nachgebauten Beispielansichten (Andreas: „anleitungs/wiki seiten. mit screenshots, können auch nur exemplarisch sein“; Zuschnitt delegiert); Verworfen: Bildschirmfotos aus dem CI-Lauf (zeigen Testdaten und Stellen wie „Material nicht verfügbar“, kein Foto vom Sitzplan, altern mit jeder Version), Seiten von Hand ohne Generator (Gerüst und Themenliste achtmal zu pflegen), Seiten erst beim Ausliefern aus Vorlagen bauen (mehr Code im Dienst, nichts davon braucht Laufzeitdaten)
+- 2026-12-17: FR-19.3 new — Einladung zum Testen über einen öffentlichen TestFlight-Link aus `TESTFLIGHT_URL` (Andreas: „wäre cool wenn man sich hier für testflight registrieren könnte“; Umsetzung delegiert); Verworfen: eigenes Anmeldeformular mit E-Mail-Adresse (erhebt personenbezogene Daten, braucht Einwilligung, Datenschutztext, Aufbewahrung und Löschweg, und die Einladung müsste danach trotzdem von Hand über App Store Connect gehen)
+- 2026-12-17: AK-64 changed — Abschnitte Sitzplan und Arbeitszeit, Verweis auf die Anleitung, erfundene Anzeigenamen im Sitzplan; AK-125, AK-126 new
+- 2026-12-17: Glossar changed — Anleitung new
 
 ## Anhang A — Abdeckung
 
@@ -1876,7 +1913,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
-Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Startseite liegen außerhalb der App).
+Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseite und Anleitung liegen außerhalb der App).
 
 | Anforderung | Abnahmekriterium |
 |---|---|
@@ -1952,6 +1989,8 @@ Phase erreichbar) und FR-18 bis FR-19.1 (Rückmeldedienst, Verwaltung und Starts
 | FR-18.2 | AK-63 |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65 |
+| FR-19.2 | AK-125 |
+| FR-19.3 | AK-126 |
 | FR-20 | AK-70 |
 | FR-20.1 | AK-70, AK-71 |
 | FR-20.2 | AK-72 |

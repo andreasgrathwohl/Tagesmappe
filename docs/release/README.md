@@ -214,6 +214,28 @@ Schlägt ein Lauf fehl: Artefakt **ReleaseLogs** laden und lesen, Ursache behebe
 Secret-Wert fehlen, Tokens sind geschwärzt; die ausführlichen Export-Protokolle von Xcode werden nie hochgeladen. Es
 bleibt drei Tage.
 
+### Öffentlicher Link: Lehrkräfte melden sich selbst an (FR-19.3)
+
+Mit einem öffentlichen Link braucht niemand eine Einladung per E-Mail: Wer ihn öffnet, tritt in TestFlight selbst
+bei. Die Startseite zeigt ihn, sobald er im Dienst hinterlegt ist. Die Beschriftungen folgen der Apple-Hilfe
+(englische Oberfläche, siehe Quellen).
+
+1. App Store Connect → *Apps* → Frontstage → *TestFlight*. Unter *Test Information* die Angaben für Testende
+   ausfüllen (Beschreibung, *Feedback Email*, *Contact Information*); ohne sie geht kein externer Test.
+2. In der Seitenleiste **+** neben *External Testing* → Namen vergeben (etwa „Lehrkräfte“) → *Create*.
+3. Gruppe wählen → *Add Builds* → Plattform, Version und Build wählen → *What to Test* ausfüllen → *Submit Review*.
+   Apple prüft den ersten Build einer Version (TestFlight App Review), bevor Externe ihn laden können.
+4. In der Gruppe unter *Testers* → *Create Public Link* → *Open to Anyone* → *Confirm*. Unter *Tester Limit* eine
+   Obergrenze setzen (1 bis 10.000), für den Anfang klein. Link kopieren; er hat die Form
+   `https://testflight.apple.com/join/<Code>`.
+5. In Dockhand im Stack des Dienstes die Variable `TESTFLIGHT_URL` auf diesen Link setzen und den Stack neu
+   bereitstellen. Danach heißen die Knöpfe auf `https://frontstage.grathwohl.dev/` „Jetzt testen“.
+
+Abschalten: in der Gruppe *Manage* neben *Public Link*, oder `TESTFLIGHT_URL` im Stack leeren; die Startseite zeigt
+dann wieder „Bald im App Store“. Der Link gilt je Gruppe, nicht je Build: Ein neuer Build muss der Gruppe hinzugefügt
+werden, der Link bleibt gleich. Den iPad- und den Mac-Build fügst du der Gruppe je für sich hinzu.
+Die Testfassung schaltet alles ohne Kauf frei (FR-13).
+
 ### Was in öffentlichen Logs steht
 
 Logs und Artefakte eines öffentlichen Repos kann jeder lesen. GitHub maskiert Secrets in der Konsole, der Workflow
@@ -364,7 +386,8 @@ die Platzhalter (`com.example.frontstage`), mit denen `ci.yml` unsigniert baut.
 
 ## Quellen
 
-- Apple: [Configuring your app icon](https://developer.apple.com/documentation/xcode/configuring-your-app-icon),
+- Apple: [Invite external testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers) (öffentlicher Link, abgerufen 2026-12-17),
+  [Configuring your app icon](https://developer.apple.com/documentation/xcode/configuring-your-app-icon),
   [Describing use of required reason API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api),
   [NSPrivacyAccessedAPITypeReasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons),
   [NSPrivacyCollectedDataType](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacycollecteddatatypes/nsprivacycollecteddatatype),
