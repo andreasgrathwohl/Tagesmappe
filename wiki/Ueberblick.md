@@ -87,7 +87,7 @@ An jedem Bildschirm führt ein Fragezeichen zur passenden Erklärung, die in der
 lesbar ist; das Hilfecenter in Einrichten durchsucht alle Artikel. Ideen und Hinweise schickt die Lehrkraft
 an den Rückmeldedienst der Entwickler – nach einmaliger Zustimmung, ersatzweise per E-Mail –, auf Wunsch mit
 Bildschirmfotos, auf die sie zeichnen und auf denen sie Namen schwärzen kann. Die Entwickler lesen sie auf einer
-Verwaltungsseite; nach zwölf Monaten werden sie gelöscht. Eine Startseite erklärt in Alltagssprache, was die App ist, und zeigt an einem Schultag, wie sie hilft.
+Verwaltungsseite; nach zwölf Monaten werden sie gelöscht. Eine Startseite erklärt in Alltagssprache, was die App ist, und zeigt an einem Schultag, wie sie hilft; eine Anleitung daneben zeigt Schritt für Schritt, wie man die Funktionen bedient.
 
 ## Für wen
 

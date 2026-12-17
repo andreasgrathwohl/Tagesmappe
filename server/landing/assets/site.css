@@ -1612,6 +1612,52 @@ figure {
   }
 }
 
+/* ---------- Sitzplan und Arbeitszeit: Text und Gerät nebeneinander ---------- */
+
+@media (min-width: 1000px) {
+  .st-seats .wrap {
+    grid-template-columns: 5fr 7fr;
+    align-items: center;
+  }
+
+  .st-worktime .wrap {
+    grid-template-columns: 7fr 5fr;
+    align-items: center;
+  }
+}
+
+@media (max-width: 999px) {
+  .st-worktime .text {
+    order: -1;
+  }
+}
+
+/* ---------- Testen über TestFlight: drei Schritte, dann der Knopf ---------- */
+
+.test-steps {
+  max-width: 44ch;
+  margin: 24px 0 0;
+  padding-left: 1.3em;
+}
+
+.test-steps li + li {
+  margin-top: 8px;
+}
+
+.test-steps li::marker {
+  color: var(--mark);
+  font-weight: 700;
+}
+
+.st-test .actions {
+  max-width: none;
+}
+
+.st-test .actions + p {
+  margin-top: 24px;
+  color: var(--mut);
+}
+
 /* ---------- Rechtstexte: Impressum und Datenschutz ---------- */
 
 .page-legal {
