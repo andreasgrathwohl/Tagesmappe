@@ -14154,6 +14154,39 @@
         }
       }
     },
+    "review.noTimetable.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenort wählen"
+          }
+        }
+      }
+    },
+    "stack.remove.confirm %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stapel „%@“ entfernen?"
+          }
+        }
+      }
+    },
+    "stack.remove.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der gezählte Stand geht verloren. Die erfassten Zeiten bleiben."
+          }
+        }
+      }
+    },
     "stack.more" : {
       "extractionState" : "manual",
       "localizations" : {

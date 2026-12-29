@@ -65,13 +65,7 @@ struct WorkTimeClockCard: View {
         .tint(style.accent)
       }
 
-      LazyVGrid(
-        columns: [
-          GridItem(
-            .adaptive(minimum: compact ? compactColumnWidth : activityColumnWidth), spacing: 8, alignment: .leading)
-        ],
-        alignment: .leading, spacing: 8
-      ) {
+      LazyVGrid(columns: activityColumns, alignment: .leading, spacing: 8) {
         ForEach(shownActivities, id: \.self) { activity in
           Button {
             start(activity)
@@ -91,6 +85,8 @@ struct WorkTimeClockCard: View {
           }
           .buttonStyle(OnTintCapsuleButtonStyle())
           .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
+          // Die Sprachsteuerung hört auf das sichtbare Wort und auf den vollen Namen.
+          .accessibilityInputLabels([Text(activity.shortTitle), Text(activity.title)])
         }
       }
 
@@ -107,6 +103,18 @@ struct WorkTimeClockCard: View {
         .tint(style.accent)
       }
     }
+  }
+
+  /// Eine anpassende Spalte wird nie schmaler als ihr Minimum; am iPhone wäre das bei Bedienungshilfe-Größen breiter
+  /// als die Karte, deshalb dort eine Spalte in Kartenbreite.
+  private var activityColumns: [GridItem] {
+    if compact, dynamicTypeSize.isAccessibilitySize {
+      return [GridItem(.flexible(), spacing: 8, alignment: .leading)]
+    }
+    return [
+      GridItem(
+        .adaptive(minimum: compact ? compactColumnWidth : activityColumnWidth), spacing: 8, alignment: .leading)
+    ]
   }
 
   private var shownActivities: [WorkActivity] {
@@ -322,6 +330,7 @@ private struct OnTintCapsuleButtonStyle: ButtonStyle {
         .scaledFont(.action)
         .foregroundStyle(style.accent)
         .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .frame(minHeight: 44)
         .background(Capsule().fill(style.background))
         .opacity(configuration.isPressed ? 0.7 : 1)

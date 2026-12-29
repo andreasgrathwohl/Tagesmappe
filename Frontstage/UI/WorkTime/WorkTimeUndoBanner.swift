@@ -18,19 +18,27 @@ struct WorkTimeUndoBanner: View {
   static let visibleSeconds = 6
 
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    HStack(spacing: 12) {
+    // Bei Bedienungshilfe-Größen steht „Rückgängig“ unter dem Text, und die Fläche ist keine Kapsel mehr.
+    let isLarge = dynamicTypeSize.isAccessibilitySize
+    let layout =
+      isLarge
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+    layout {
       Text(verbatim: text)
         .scaledFont(.listMeta)
-      Spacer(minLength: 8)
+      if !isLarge { Spacer(minLength: 8) }
       Button("workTime.undo") { undo() }
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
     .padding(.horizontal, 16)
-    .background(.regularMaterial, in: Capsule())
+    .padding(.vertical, isLarge ? 12 : 0)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     .padding(.horizontal, 16)
     .padding(.bottom, 8)
     .accessibilityElement(children: .contain)

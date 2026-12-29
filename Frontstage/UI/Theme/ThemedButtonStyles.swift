@@ -53,6 +53,8 @@ struct CapsuleActionButtonStyle: ButtonStyle {
         .scaledFont(.action)
         .foregroundStyle(style.accent)
         .padding(.horizontal, 16)
+        // Nur bei umbrechender Beschriftung zu sehen; eine Zeile bleibt 44 pt hoch.
+        .padding(.vertical, 8)
         .frame(minHeight: 44)
         .background(Capsule().fill(style.accentTint))
         #if os(macOS)

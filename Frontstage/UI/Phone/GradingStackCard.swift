@@ -39,6 +39,14 @@
     let stack: GradingStack
 
     @Environment(\.themeStyle) private var style
+    @State private var confirmsRemoval = false
+
+    // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
+    init(model: WorkTimeModel, stacks: GradingStackStore, stack: GradingStack) {
+      self.model = model
+      self.stacks = stacks
+      self.stack = stack
+    }
 
     /// Ob die laufende Erfassung zu diesem Stapel gehört.
     private var isActive: Bool {
@@ -78,6 +86,15 @@
         }
       }
       .accessibilityElement(children: .contain)
+      // Mit Rückfrage: Der gezählte Stand lässt sich nicht zurückholen. Die erfassten Zeiten bleiben.
+      .confirmationDialog(
+        Text("stack.remove.confirm \(name)"), isPresented: $confirmsRemoval, titleVisibility: .visible
+      ) {
+        Button("stack.remove", role: .destructive) { change { stacks.remove(id: stack.id) } }
+        Button("workTime.cancel", role: .cancel) {}
+      } message: {
+        Text("stack.remove.message")
+      }
     }
 
     @ViewBuilder private var actions: some View {
@@ -108,10 +125,7 @@
             change { stacks.undoDone(id: stack.id) }
           }
         }
-        // Entfernt nur den Zähler; die erfassten Zeiten bleiben.
-        Button("stack.remove", systemImage: "trash", role: .destructive) {
-          change { stacks.remove(id: stack.id) }
-        }
+        Button("stack.remove", systemImage: "trash", role: .destructive) { confirmsRemoval = true }
       } label: {
         Label("stack.more", systemImage: "ellipsis.circle")
           .labelStyle(.iconOnly)
@@ -145,6 +159,7 @@
     /// Als Text statt als Zahl: Ein Feld mit `format: .number` übernimmt den Wert erst beim Verlassen, und der
     /// Ziffernblock hat keine Eingabetaste – „Anlegen“ nähme sonst die alte Zahl.
     @State private var totalText = "28"
+    @FocusState private var totalFocused: Bool
 
     /// `nil`, solange keine erlaubte Zahl dasteht.
     private var total: Int? {
@@ -182,13 +197,17 @@
                 }
               }
             }
-            Stepper(value: stepperValue, in: GradingStack.totalRange) {
+            // Feld und Stepper als Geschwister, damit VoiceOver beide einzeln erreicht.
+            HStack {
               LabeledContent("stack.total") {
                 TextField("stack.total", text: $totalText)
                   .keyboardType(.numberPad)
+                  .focused($totalFocused)
                   .multilineTextAlignment(.trailing)
                   .monospacedDigit()
               }
+              Stepper("stack.total", value: stepperValue, in: GradingStack.totalRange)
+                .labelsHidden()
             }
           } footer: {
             Text("stack.footer")
@@ -207,6 +226,11 @@
               dismiss()
             }
             .disabled(total == nil)
+          }
+          // Der Ziffernblock hat keine Eingabetaste.
+          ToolbarItemGroup(placement: .keyboard) {
+            Spacer()
+            Button("workTime.done") { totalFocused = false }
           }
         }
       }

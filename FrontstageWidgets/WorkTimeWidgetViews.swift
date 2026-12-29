@@ -219,6 +219,8 @@ struct WorkTimeRunningSummary: View {
 
   let running: WorkTimeSnapshot.Running
   let detail: Detail
+  /// Kurzname der Tätigkeit („Gespräche“), wo die Spalte für den vollen Namen zu schmal ist.
+  var usesShortTitle = false
   /// Schrift der Dauer; Widgets nehmen eine Stufe kleiner als die Live-Aktivität, damit alles in die Fläche passt.
   var timerFont: Font = .title.weight(.semibold)
 
@@ -231,9 +233,10 @@ struct WorkTimeRunningSummary: View {
   var body: some View {
     let activity = WorkActivity(raw: running.activityRaw)
     VStack(alignment: .leading, spacing: 2) {
-      Label(activity.title, systemImage: activity.systemImage)
+      Label(usesShortTitle ? activity.shortTitle : activity.title, systemImage: activity.systemImage)
         .font(.subheadline.weight(.semibold))
         .lineLimit(1)
+        .accessibilityLabel(Text(activity.title))
       WorkTimeRunningTimer(start: running.start)
         .font(timerFont.monospacedDigit())
         .lineLimit(1)
@@ -298,10 +301,12 @@ struct WorkTimeIdleSummary: View {
 struct WorkTimeStopControl: View {
   /// Laufende Tätigkeit für die Bedienungshilfen; `nil`: nur „Stoppen“.
   var activity: WorkActivity?
+  /// Nachrangig, wenn daneben „Heft fertig“ die häufigere Aktion ist.
+  var prominent = true
 
   var body: some View {
     #if os(iOS)
-      Button(intent: StopWorkTimeIntent()) { WorkTimeStopLabel() }
+      Button(intent: StopWorkTimeIntent()) { WorkTimeStopLabel(prominent: prominent) }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText)
     #else
@@ -318,9 +323,11 @@ struct WorkTimeStopControl: View {
 
 /// Aussehen von „Stoppen“ ohne eigene Aktion; am Mac im kleinen Widget, dessen ganze Fläche stoppt.
 struct WorkTimeStopLabel: View {
+  var prominent = true
+
   var body: some View {
     Label("workTime.widget.stop", systemImage: "stop.fill")
-      .modifier(WorkTimeCapsule(prominent: true))
+      .modifier(WorkTimeCapsule(prominent: prominent))
   }
 }
 

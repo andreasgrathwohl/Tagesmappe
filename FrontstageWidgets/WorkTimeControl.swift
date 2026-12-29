@@ -14,8 +14,9 @@
       StaticControlConfiguration(kind: WorkTimeControlKind.value, provider: Provider()) { state in
         ControlWidgetToggle(
           "workTime.widget.title", isOn: state.isRunning, action: SetWorkTimeRunningIntent()
-        ) { _ in
-          Label(state.activity.shortTitle, systemImage: state.activity.systemImage)
+        ) { isOn in
+          // An und Aus unterscheiden sich auch im Symbol: Auf dem Sperrbildschirm ist nur das Symbol zu sehen.
+          Label(state.activity.shortTitle, systemImage: isOn ? "stop.fill" : state.activity.systemImage)
         }
       }
       .displayName("workTime.widget.title")
