@@ -21,6 +21,8 @@
   ///   Diagramme auf ein Foto kommen.
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
+  /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
+  ///   Präsentation in OneDrive braucht.
   /// - `-FrontstageFakeSecondScreen YES`: iPad und Mac tun so, als sei ein Bildschirm mit eigenem Bild verbunden
   ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
   /// - `-FrontstageUITestSeed` (ohne Wert): für die UI-Rauchtests (`FrontstageUITests`). Wirkt wie
@@ -55,6 +57,9 @@
 
     /// Auswertung am Ende der Seite öffnen (`-FrontstageReportEnd YES`); ausgewertet von `WorkTimeView`.
     static var showsReportEnd: Bool { UserDefaults.standard.bool(forKey: "FrontstageReportEnd") }
+
+    /// Wartendes Speichern vortäuschen (`-FrontstageInkSaveWaiting YES`); ausgewertet von `InkSaveStatusView`.
+    static var showsInkSaveWaiting: Bool { UserDefaults.standard.bool(forKey: "FrontstageInkSaveWaiting") }
 
     /// Zweitbildschirm vortäuschen (`-FrontstageFakeSecondScreen YES`); siehe `applyOnAppear()`.
     static var fakeSecondScreen: Bool { UserDefaults.standard.bool(forKey: "FrontstageFakeSecondScreen") }

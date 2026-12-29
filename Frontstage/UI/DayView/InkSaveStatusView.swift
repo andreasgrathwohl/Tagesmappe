@@ -12,12 +12,17 @@ struct InkSaveStatusView: View {
 
   init() {}
 
-  private var status: InkAutoSaver.Status? { environment.inkAutoSaver?.status }
+  private var status: InkAutoSaver.Status? {
+    #if DEBUG
+      if DebugLaunch.showsInkSaveWaiting { return .waiting(name: "Praesentation_8b.pptx", .offline) }
+    #endif
+    return environment.inkAutoSaver?.status
+  }
 
   var body: some View {
     ZStack {
-      if let saver = environment.inkAutoSaver, let status {
-        row(status, saver)
+      if let status {
+        row(status)
           .padding(.horizontal, 16)
           .padding(.vertical, 10)
           .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -33,7 +38,7 @@ struct InkSaveStatusView: View {
     .task(id: status) { await announceAndExpire() }
   }
 
-  @ViewBuilder private func row(_ status: InkAutoSaver.Status, _ saver: InkAutoSaver) -> some View {
+  @ViewBuilder private func row(_ status: InkAutoSaver.Status) -> some View {
     switch status {
     case .saving(let name):
       Label {
@@ -47,14 +52,14 @@ struct InkSaveStatusView: View {
     case .savedNotesKept(let name):
       HStack(spacing: 16) {
         Text("inkSave.notesKept \(name)")
-        closeButton(saver)
+        closeButton
       }
     case .waiting(let name, .notAuthorized):
       HStack(spacing: 16) {
         Text("inkSave.notAuthorized \(name)")
-        Button("inkSave.allow") { allow(saver) }
+        Button("inkSave.allow") { allow() }
           .buttonStyle(.borderedProminent)
-        closeButton(saver)
+        closeButton
       }
     case .waiting(let name, let reason):
       HStack(spacing: 16) {
@@ -62,20 +67,21 @@ struct InkSaveStatusView: View {
           Text("inkSave.waiting \(name)")
           Text(Self.reasonKey(reason)).foregroundStyle(.secondary)
         }
-        closeButton(saver)
+        closeButton
       }
     }
   }
 
-  private func closeButton(_ saver: InkAutoSaver) -> some View {
-    Button("inkSave.dismiss", systemImage: "xmark") { saver.dismissStatus() }
+  private var closeButton: some View {
+    Button("inkSave.dismiss", systemImage: "xmark") { environment.inkAutoSaver?.dismissStatus() }
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
       .frame(minWidth: 44, minHeight: 44)
       .contentShape(Rectangle())
   }
 
-  private func allow(_ saver: InkAutoSaver) {
+  private func allow() {
+    guard let saver = environment.inkAutoSaver else { return }
     let target = anchor
     Task {
       if await saver.ensureAccess(anchor: target) == nil { await saver.retry() }
