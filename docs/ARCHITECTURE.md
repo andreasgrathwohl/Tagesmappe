@@ -120,6 +120,11 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
 - **Runner** (`ci.yml`, `release.yml`): Tests und Mac-Bau laufen auf Intel (`macos-26-intel`, Xcode 26), nur der iPad-Bau
   auf `xcode-27`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
   gebaut fehlte er in der App ohne Fehlermeldung. `ci.yml` prüft ihn deshalb nicht mit.
+- **Wächter „Stunde öffnen (macOS)“** (`ci.yml`): startet den Mac-Bau mit Beispieldaten, öffnet eine Stunde und verlangt,
+  dass ein Fenster steht und die Rechenzeit zur Ruhe kommt; sonst ist der Lauf rot.
+- **Umgebungswerte mit Aktionen sind vergleichbar** (`ShowSectionAction` für `showSetup` und `showPreparation`), keine
+  nackten Closures: SwiftUI hält eine Closure bei jedem Durchreichen für geändert. Liest eine Ansicht mit
+  `NavigationStack` sie, kann sie sich am Mac endlos neu aufbauen.
 - **Signieren und Hochladen** (`release.yml`, je Plattform ein Job, `release-ipad` und `release-mac`, gleichzeitig): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
   beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
   eindeutig auch bei Wiederholung), XcodeGen (Version und Prüfsumme festgeschrieben), dann je Plattform
@@ -1113,3 +1118,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-17: dienst changed — Verweise auf Stil- und Skriptdateien tragen eine Prüfsumme (`tools/build_guide.py`), weil der Zwischenspeicher vor dem Dienst nach einer Auslieferung noch die alte Stildatei zu den neuen Seiten lieferte
 - 2026-12-29: plattform changed — `release.yml` testet in einem eigenen Job `tests` vor `release` (Zeitlimit je Job statt gemeinsam)
 - 2026-12-29: plattform changed — Tests und Mac-Bau auf Intel-Runnern, iPad-Bau weiter mit Xcode 27; `release.yml` baut und verteilt je Plattform in eigenen Jobs, `ci.yml` prüft Mac und iPad gleichzeitig
+- 2026-12-29: plattform changed — `showSetup` und `showPreparation` als vergleichbarer Typ statt Closure (Endlosschleife am Mac beim Öffnen einer Stunde); CI-Wächter „Stunde öffnen (macOS)“
