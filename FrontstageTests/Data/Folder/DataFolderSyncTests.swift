@@ -18,15 +18,15 @@ import Testing
   let ledger: LedgerStore
 }
 
-@MainActor private func makeDevice(_ name: String, remote: any RemoteDataFolder, clock: TestClock) throws
-  -> Device
-{
+@MainActor private func makeDevice(
+  _ name: String, remote: any RemoteDataFolder, clock: TestClock, scope: SyncScope = .full
+) throws -> Device {
   let store = try makeStore()
   let fileURL = FileManager.default.temporaryDirectory.appending(path: "ledger-\(UUID().uuidString).json")
   let ledger = LedgerStore(fileURL: fileURL)
   ledger.ledger = SyncLedger(deviceID: name, appFolderID: InMemoryRemoteDataFolder.appFolderID)
   let sync = DataFolderSync(
-    store: store, remote: remote, ledger: ledger, now: { clock.date },
+    store: store, remote: remote, ledger: ledger, scope: scope, now: { clock.date },
     saveDebounce: .milliseconds(20), pollInterval: .seconds(3600))
   return Device(store: store, sync: sync, ledger: ledger)
 }
@@ -127,6 +127,39 @@ private actor PathFailingRemote: RemoteDataFolder {
     #expect(try ipad.store.links(for: di8b).map(\.displayName) == ["Vokabeln.pdf"])
     #expect(mac.sync.status.phase == .idle)
     #expect(mac.sync.status.pendingCount == 0)
+  }
+
+  @Test("iPhone: Material wird weder geladen noch entfernt, Arbeitszeit kommt an (FR-20.10)")
+  func workTimeScopeIgnoresExcludedFiles() async throws {
+    let ipad = try device("ipad")
+    let phone = try makeDevice("iphone", remote: remote, clock: clock, scope: .workTime)
+    try ipad.store.assign(reference("Vokabeln.pdf"), to: di8b)
+    let linkID = try #require(try ipad.store.links(for: di8b).first).id
+    let entryID = try ipad.store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: clock.date)
+    await syncBoth(ipad, phone)
+    #expect(try phone.store.links(for: di8b).isEmpty)
+    #expect(try phone.store.runningWorkTimeEntry()?.id == entryID)
+    #expect(phone.ledger.ledger?.entries[linkID] == nil)
+    // Stoppen am iPhone und ein weiterer voller Durchgang lassen das Material in Ruhe.
+    try phone.store.stopWork(at: clock.date.addingTimeInterval(600))
+    await syncBoth(phone, ipad)
+    await syncBoth(phone, ipad)
+    #expect(try ipad.store.runningWorkTimeEntry() == nil)
+    #expect(try ipad.store.links(for: di8b).count == 1)
+    let stored = try #require(await remote.content(at: RemoteLayout.recordPath(model: .materialLink, id: linkID)))
+    #expect(try !DataFolderCoding.decode(stored).deleted)
+  }
+
+  @Test("iPhone: Vorhandenes Material wird nicht hochgeladen (FR-20.10)")
+  func workTimeScopeDoesNotUploadExcludedRecords() async throws {
+    let phone = try makeDevice("iphone", remote: remote, clock: clock, scope: .workTime)
+    try phone.store.assign(reference("Vokabeln.pdf"), to: di8b)
+    _ = try phone.store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: clock.date)
+    await phone.sync.runCycle()
+    let paths = await remote.paths
+    #expect(paths.contains { $0.hasPrefix("WorkTimeEntry/") })
+    #expect(!paths.contains { $0.hasPrefix("MaterialLink/") })
+    #expect(phone.sync.status.pendingCount == 0)
   }
 
   @Test("AK-43 (Daten): Stiftnotiz (Ersatz im Datenort) samt Zeichnung kommt an")

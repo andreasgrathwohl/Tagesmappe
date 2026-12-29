@@ -47,7 +47,7 @@ import Testing
 
 @MainActor private func makeDevice(
   _ name: String, remote: any RemoteDataFolder, account: FakeDataLocationAccount = .init(),
-  iCloudAvailable: Bool = true
+  iCloudAvailable: Bool = true, scope: SyncScope = .full
 ) -> Device {
   let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
   let settings = DataLocationSettings(defaults: defaults)
@@ -57,7 +57,7 @@ import Testing
     settings: settings, account: account,
     makeContainer: { _ in try ModelContainerFactory.makeInMemoryContainer() },
     makeRemote: { remote }, ledgerStore: ledger, deviceID: name,
-    removeOneDriveStore: {}, canUseICloud: { iCloudAvailable })
+    removeOneDriveStore: {}, canUseICloud: { iCloudAvailable }, scope: scope)
   return Device(controller: controller, settings: settings, ledger: ledger, account: account)
 }
 
@@ -103,6 +103,23 @@ import Testing
     let paths = await remote.paths
     #expect(paths.contains("MaterialLink/\(linkID.uuidString).json"))
     #expect(paths.contains(RemoteLayout.libraryPath))
+  }
+
+  @Test("iPhone: Der Wechsel auf OneDrive nimmt nur Stundenplan und Arbeitszeit mit (FR-20.10)")
+  func moveWithWorkTimeScopeLeavesMaterialOut() async throws {
+    let device = makeDevice("iphone", remote: remote, scope: .workTime)
+    try seed(device)
+    let linkID = try #require(try device.controller.store.links(for: di8b).first).id
+
+    let verdict = try await device.controller.switchToOneDrive(anchor: makeAnchor())
+
+    #expect(verdict == .ok)
+    #expect(try device.controller.store.links(for: di8b).isEmpty)
+    #expect(try device.controller.store.timetable() != nil)
+    #expect(device.ledger.ledger?.entries[linkID] == nil)
+    let paths = await remote.paths
+    #expect(paths.contains { $0.hasPrefix("TimetableEntry/") })
+    #expect(!paths.contains { $0.hasPrefix("MaterialLink/") })
   }
 
   @Test("FR-14.1: library.json mit Millisekunden im Datenordner lässt sich beitreten")

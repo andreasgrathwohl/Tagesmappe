@@ -62,6 +62,8 @@ extension MicrosoftAccount: DataLocationAccount {}
   @ObservationIgnored private let canUseICloud: @MainActor () -> Bool
   @ObservationIgnored private let ledgerStore: LedgerStore
   @ObservationIgnored private let deviceID: String
+  /// Was dieses Gerät mit OneDrive abgleicht (iPhone: nur Stundenplan und Arbeitszeit, ADR-0025).
+  @ObservationIgnored private let scope: SyncScope
   @ObservationIgnored private var trigger: SyncMergeTrigger?
 
   private static let logger = Logger(
@@ -77,7 +79,8 @@ extension MicrosoftAccount: DataLocationAccount {}
     removeOneDriveStore: @escaping @MainActor () throws -> Void = {
       try ModelContainerFactory.removeOneDriveStore()
     },
-    canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable }
+    canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable },
+    scope: SyncScope? = nil
   ) throws {
     self.settings = settings
     self.account = account
@@ -87,6 +90,8 @@ extension MicrosoftAccount: DataLocationAccount {}
     self.canUseICloud = canUseICloud
     self.ledgerStore = ledgerStore
     self.deviceID = deviceID
+    let scope = scope ?? .current
+    self.scope = scope
 
     let initialLocation = settings.location
     // Kein Absturz, wenn sich der Speicher nicht öffnen lässt: Der Aufrufer zeigt eine Fehleransicht.
@@ -97,7 +102,8 @@ extension MicrosoftAccount: DataLocationAccount {}
     self.store = initialStore
     self.trigger = SyncMergeTrigger(store: initialStore)
     if initialLocation == .oneDrive {
-      self.folderSync = DataFolderSync(store: initialStore, remote: makeRemote(), ledger: ledgerStore)
+      self.folderSync = DataFolderSync(
+        store: initialStore, remote: makeRemote(), ledger: ledgerStore, scope: scope)
     }
   }
 
@@ -195,8 +201,10 @@ extension MicrosoftAccount: DataLocationAccount {}
       _ = try await remote.upload(try Self.encodeMarker(library), to: RemoteLayout.libraryPath, ifMatch: nil)
     }
 
-    // 5. Umzug: alles aus dem aktuellen Container in den neuen OneDrive-Container
+    // 5. Umzug: alles aus dem aktuellen Container in den neuen OneDrive-Container. Mit kleinem Umfang (iPhone) bleibt
+    //    der Rest in iCloud; dort holt ihn das iPad bei seinem eigenen Wechsel ab.
     let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
+      .filter { scope.contains($0.payload.model) }
     let states = try records.map { try RecordCodec.state(of: $0) }
     try removeOneDriveStore()
     let newContainer = try makeContainer(.oneDrive)
@@ -217,7 +225,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     store = newStore
     let newTrigger = SyncMergeTrigger(store: newStore)
     trigger = newTrigger
-    let sync = DataFolderSync(store: newStore, remote: remote, ledger: ledgerStore)
+    let sync = DataFolderSync(store: newStore, remote: remote, ledger: ledgerStore, scope: scope)
     folderSync = sync
     generation += 1
 
