@@ -1016,6 +1016,15 @@ Gemäß ADR-0019 (FR-6.4 bis FR-6.7). Reine Logik im Kern (`Presentation/`), mit
   geschrieben. Hochladen über eine Upload-Sitzung mit `If-Match` (eTag); bei 412 einmal neu laden und erneut anfügen.
   Danach Striche aus der Notiz-Datei der Stunde entfernen, Fassung neu holen. Geprüft in PowerPoint für das Web
   (2026-12-01, `docs/research/2026-12-01-pptx-freihand-und-graph-pdf.md`).
+- **Direkt speichern (gemäß ADR-0026):** `ViewerModel.drawingChanged` merkt je Zuordnung die beschriebene Folie in
+  `InkAutoSaver` (`UserDefaults`, nur dieses Gerät). Nach dem Schließen, beim Aktivwerden und mit neuem Netz arbeitet
+  `processPending` die Aufträge nacheinander ab: Fassung und Struktur holen, Notizseiten der Folien umrechnen, über
+  `InkCommitService` hochladen, dann aus der Notiz-Datei entfernen und das Notiz-PDF nachziehen. Solange eine Anzeige offen
+  ist (`beginEditing`), gehören Notizen und Datei ihr. `PresentationInkWriter.contains` vergleicht die InkML-Bytes, damit
+  eine Wiederholung nichts doppelt anfügt.
+- **Schließen im Hintergrund:** `ViewerClosings` führt `ViewerModel.close()` nach dem Verschwinden der Anzeige aus und lässt
+  ein erneutes Öffnen derselben Zuordnung darauf warten; `BackgroundWork` bittet iOS um Zeit. Blättern und Freigeben des
+  Zweitbildschirms warten nicht auf das Schreiben.
 - **Sprechernotizen:** eigene Spalte neben der Folie wie die Lösung (UI-17), gleiche Sichtbarkeitsregel; nie in
   `SecondScreenState`.
 
@@ -1142,3 +1151,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: arbeitszeit changed — `DayBand` und Uhr-Leiste am iPhone (UI-33)
 - 2026-12-29: plattform changed — Tests und Mac-Bau auf Intel-Runnern, iPad-Bau weiter mit Xcode 27; `release.yml` baut und verteilt je Plattform in eigenen Jobs, `ci.yml` prüft Mac und iPad gleichzeitig
 - 2026-12-29: plattform changed — `showSetup` und `showPreparation` als vergleichbarer Typ statt Closure (Endlosschleife am Mac beim Öffnen einer Stunde); CI-Wächter „Stunde öffnen (macOS)“
+- 2026-12-29: anzeige changed — neue Striche beim Schließen direkt in die Präsentation (`InkAutoSaver`, ADR-0026), Schließen im Hintergrund, Materialwechsel über den Titel (UI-36); Notizen neben direkt gewähltem Material schreibt jetzt auch die Anzeige über Graph, mit letztem bekannten Stand ohne Netz (`DirectPenNoteCache`)

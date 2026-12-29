@@ -78,3 +78,7 @@ Ergänzt 2026-12-29: ADR-0025 (dieselbe App auch fürs iPhone, dort nur die Arbe
 `Amends: ADR-0001, ADR-0012, ADR-0018`) ist `one-way` und **`accepted`**: Vorschlag samt Folgen Andreas am 2026-12-29
 vorgelegt und von ihm angenommen; die Einzelregeln sind delegiert. Die Freigabe oben gilt fort. Offen und im PRD geführt:
 Q-105 („Frei“ und Korrekturstapel abgleichen).
+
+Ergänzt 2026-12-29: ADR-0026 (neue Striche beim Schließen direkt in die Präsentation speichern, `Amends: ADR-0019`) ist
+`one-way` und **`accepted`**: Vorgabe von Andreas vom 2026-12-29; die Einzelregeln sind delegiert. Die Freigabe oben gilt
+fort.

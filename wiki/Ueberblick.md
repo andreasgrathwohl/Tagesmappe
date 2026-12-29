@@ -104,5 +104,5 @@ Eltern oder Verwaltung; einzige Ausnahme sind die Anzeigenamen für den Sitzplan
 - **Notizen neben dem Dokument** – Stiftnotizen liegen als Notiz-Datei und lesbares PDF im Ordner des Materials.
 - **Ein Stand je Datei** – Zuordnen verweist, kopiert nie.
 - **Folien bearbeiten bleibt in PowerPoint** – die App zeigt Präsentationen aus OneDrive selbst, mit Stift, und schreibt
-  Striche nur auf ausdrücklichen Wunsch als Freihand in die Datei; Inhalt und Animationen bleiben PowerPoints Sache.
+  neue Striche nach einmaliger Zustimmung beim Schließen als Freihand in die Datei; Inhalt und Animationen bleiben PowerPoints Sache.
 - **Kein Abo** – der Kern ist kostenlos, Klassenbildschirm und Tafel kosten einmal.

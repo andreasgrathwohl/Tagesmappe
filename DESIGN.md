@@ -857,6 +857,12 @@ UI-19); Zustand nicht allein über Farbe. Die Lösungsspalte hat sich als Muster
   der immer dasteht, wird mit der Zeit überlesen. Verworfen: eine schärfere Warnung nur bei jungem Änderungszeitpunkt
   mit „Trotzdem übernehmen“ (gezielter, aber eine Vermutung als Warnstufe) und eine Sperre nach Änderungszeitpunkt.
   Entscheidung von Andreas.
+- Geändert 2026-12-29 (ADR-0026): Beim ersten „Fertig“ nach neuen Strichen fragt eine Meldung einmal „Striche immer
+  direkt speichern?“ mit „Direkt speichern“ und „Nur in der Stunde lassen“. Danach speichert die App ohne Rückfrage;
+  auch „Übernehmen“ fragt dann nicht mehr. Der Schalter steht im Menü „Notizen“ und unter Einrichten › Ablage. „Heute“
+  zeigt unten eine ruhige Zeile: „Speichere …“, „gespeichert“ (verschwindet nach vier Sekunden) oder warum es wartet; fehlt
+  die Erlaubnis, steht „Erlauben“ daneben und die Zeile bleibt. Solange Striche warten, sagt die Kachel „Striche noch
+  nicht in PowerPoint“. Kosten: Die Warnung vor der am Mac offenen Datei steht nur noch in der einen Frage. Delegiert.
 
 **Revisit if:** Lehrkräfte wollen Folien in der App umsortieren oder bearbeiten (dann PowerPoint für das Web prüfen).
 
@@ -1611,6 +1617,34 @@ mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine e
 **Revisit if:** Testerinnen halten das Band für eine Anzeige und tippen nicht hinein, oder die Uhr-Leiste stört in
 „Auswertung“ und „Einrichten“.
 
+### UI-36 — Material über den Titel der Anzeige wechseln
+
+- category: 1
+- Constrained by: UI-4, UI-20, UI-30, FR-5
+
+**Entscheidung:** Hat die Stunde mehr als ein Material, das die Anzeige selbst zeigt, ist der Titel am iPad ein Menü mit
+allen davon, das gezeigte mit Häkchen. Ein Tipp wechselt, ohne die Anzeige zu schließen; die Notizen des vorigen werden
+gespeichert wie bei „Fertig“. In der Regieansicht (UI-30) entfällt das Menü, dort stehen die Kacheln daneben. „Fertig“
+schließt sofort, geschrieben wird im Hintergrund. Delegiert.
+
+**Kontext:** Vom Arbeitsblatt zur Präsentation waren es drei Schritte: „Fertig“, Kachel suchen, tippen. Der Titel als Menü
+ist das Muster des Systems für „dieses Dokument und seine Geschwister“ (`toolbarTitleMenu`).
+
+**Verworfen, jeweils mit Vorzug:**
+- Reiter über dem Dokument — jedes Material sichtbar; aber eine Zeile weniger für das Blatt, auch wenn man nie wechselt.
+- Zur Seite wischen — schnellste Geste; aber Wischen blättert schon.
+- „Tafel“ im selben Menü — alles an einem Ort; aber die Tafel ist eine andere Ansicht mit eigenem Zustand, und die
+  Smartboard-Leiste darunter führt schon zu ihr.
+
+**Konsequenzen mit Kosten:**
+- Zwischen zwei Materialien zeigt der Zweitbildschirm kurz den Klassenbildschirm, bis das neue geladen ist.
+- Den kleinen Pfeil am Titel muss man einmal entdecken; die Hilfe nennt ihn.
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte wechseln häufig zwischen mehr als fünf Materialien.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1755,3 +1789,5 @@ mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine e
 - 2026-12-29: UI-33 new — iPhone „Heute“ mit Wochenleiste, Tagesband und einer Frage auf einmal, Hefte als Striche, Uhr als Leiste über den Tabs; delegiert; verworfen: Uhr zuerst, Zeitachse, eine Frage je Bildschirm
 - 2026-12-29: UI-32 changed — Aufbau von „Heute“ durch UI-33 ersetzt
 - 2026-12-29: UI-18 changed — Woche mit sieben beschrifteten Tagen, „Wann“ mit gefüllten Zellen, gleich hohe Kacheln; am iPhone kleinere, einzeilige Zahlen; delegiert
+- 2026-12-29: UI-20 changed — einmalige Frage, danach direktes Speichern ohne Rückfrage, Stand in „Heute“ und an der Kachel (Vorgabe von Andreas, ADR-0026; Form delegiert)
+- 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü

@@ -84,7 +84,7 @@ Person (Q-13).
 | Folie | eine Folie einer Präsentation (PowerPoint), erkannt an ihrer festen Kennung in der Datei, nicht an der Position | Seite (eines PDFs) | `Slide` (Kennung `slideID`) |
 | Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
 | Sprechernotiz | der Notiztext einer Folie aus der Präsentation; nur die Lehrkraft sieht ihn neben der Folie | Stiftnotiz | `SpeakerNote` |
-| In die Präsentation übernehmen | Stiftnotizen einer Stunde als PowerPoint-Freihand dauerhaft in die Präsentation schreiben | Notiz-PDF (lässt das Original unverändert) | `InkCommit` |
+| In die Präsentation übernehmen | Stiftnotizen einer Stunde als PowerPoint-Freihand dauerhaft in die Präsentation schreiben, von Hand oder beim Schließen von selbst („direkt speichern“, ADR-0026, im Code `InkAutoSaver`) | Notiz-PDF (lässt das Original unverändert) | `InkCommit` |
 | Stand | Zeitpunkt, zu dem der Stundenplan zuletzt aus der Stundenplan-Quelle geholt wurde; die Tagesansicht zeigt ihn | Datum einer Unterrichtsstunde; „Stand“ einer Datei (ihre Fassung, FR-3.5, FR-6.4) | `sourceFetchedAt` |
 | Arbeitsform | wie die Klasse gerade arbeitet: Einzelarbeit, Partnerarbeit oder Gruppenarbeit | Fach | `WorkMode` (`individual`, `pairs`, `groups`) |
 | Vorlage (Tafelhintergrund) | Seite oder Ausschnitt aus Material oder Ablage als Hintergrund einer Tafelseite | Material (bleibt unverändert in der Ablage) | `BoardBackground.image`, erzeugt von `TemplateRenderer` |
@@ -289,6 +289,9 @@ Präzisiert 2026-12-01: Die Folien-Fassung einer Präsentation (FR-6.4) liegt nu
 nie in der Ablage. „In die Präsentation übernehmen“ (FR-6.6) ändert das Original selbst – nur auf ausdrücklichen
 Tipp, nur durch Hinzufügen von Freihand (ADR-0019); es entsteht keine Kopie.
 
+Geändert 2026-12-29: Hat die Lehrkraft dem direkten Speichern zugestimmt, schreibt die App neue Striche beim Schließen
+auch ohne Tipp in die Präsentation (FR-6.6, ADR-0026). Weiterhin nur durch Hinzufügen von Freihand.
+
 ### FR-3.5 — OneDrive-Material direkt wählen, ohne Ordnerfreigabe [MVP]
 
 Ist die Lehrkraft bei Microsoft angemeldet, wählt sie Material direkt aus ihrem OneDrive, ohne vorher einen Ordner
@@ -447,6 +450,13 @@ zuerst geschlossen sein soll, weil PowerPoint sonst womöglich eine Kopie anlegt
 Sitzung nicht (Prüfnotiz `docs/research/2026-12-03-praesentation-offen-am-mac.md`); sie sperrt deshalb nichts nach
 Vermutung, sondern sagt vor dem Schreiben, worauf es ankommt. Entscheidung von Andreas am 2026-12-12 (Variante „immer
 warnen“).
+
+Geändert 2026-12-29 (Andreas: „Stiftzeichnungen auf pptx direkt speichern und nicht erst auf Button anweisung“,
+ADR-0026): Neue Striche speichert die App beim Schließen der Anzeige von selbst in die Präsentation. Beim ersten Mal
+fragt sie einmal je Gerät und nennt dabei die Folgen, auch die Warnung vor der am Mac offenen Datei; danach fragt und
+warnt sie nicht mehr. Gespeichert werden nur Folien, auf denen neu geschrieben wurde. Ohne Netz, bei gesperrter Datei
+oder unklarer Zuordnung bleiben die Striche in der Stunde, die App nennt den Grund und versucht es erneut. Eine
+Wiederholung fügt dieselbe Freihand nicht noch einmal an (Grenzfall in RISK-14). Wer nicht zustimmt oder das Speichern ausschaltet, übernimmt weiter von Hand.
 
 ### FR-6.7 — Sprechernotizen nur für die Lehrkraft [MVP]
 
@@ -1561,6 +1571,12 @@ auf den letzten Teil des Hochladens verloren, meldet die App einen Fehler, obwoh
 erneutes Übernehmen fügt die Freihand dann ein zweites Mal ein. Beides lässt sich in PowerPoint löschen; die
 Versionsgeschichte von OneDrive bleibt das Sicherheitsnetz.
 
+Geändert 2026-12-29 (direktes Speichern, ADR-0026): Das doppelte Einfügen nach verlorener Antwort ist behoben – die App
+erkennt dieselbe Freihand an der Folie wieder. Bleibt ein Rest: Kommen zwischen Abbruch und Wiederholung neue Striche auf
+dieselbe Folie, gilt die Freihand als andere und die älteren stehen doppelt. Zugleich schreibt die App häufiger, und die
+Warnung vor der am Mac offenen Präsentation steht nur noch in der einmaligen Frage und in der Hilfe; Konfliktkopien und das
+Zurücktragen durch ein zweites Gerät werden dadurch wahrscheinlicher.
+
 Präsentation am Mac noch offen (Prüfnotiz 2026-12-03): Über Graph lässt sich eine offene PowerPoint-Sitzung nicht
 erkennen. Bei Schulkonten lehnt OneDrive den Upload laut Berichten mit 423 ab (die App ändert dann nichts); bei
 persönlichen Konten ist das unbelegt. `If-Match` schützt nur Stände, die PowerPoint schon hochgeladen hat – nicht
@@ -1801,6 +1817,7 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - AK-105 (FR-7.1): Aufbau: Bundesland Sachsen, Jahr 2026. Handlung: gesetzliche Feiertage des Jahres ansehen (nach dem Anschluss der Berechnung an die Oberfläche). Ergebnis: Neujahr 1.1., Karfreitag 3.4., Ostermontag 6.4., 1. Mai, Himmelfahrt 14.5., Pfingstmontag 25.5., 3.10., Reformationstag 31.10., Buß- und Bettag 18.11., 25. und 26.12.; kein Fronleichnam und kein Allerheiligen. Mit Thüringen statt Sachsen: Weltkindertag 20.9. statt Buß- und Bettag. (Bis zum Anschluss prüfen dies die Tests im Kern.)
 - AK-100 (FR-3.5): Aufbau: iPad bei Microsoft angemeldet, kein Ordner freigegeben; in OneDrive liegen `Englisch/Unit 3.pptx` und `Englisch/Vokabeltest 8b.pdf`. Handlung: beide über „Material hinzufügen › Aus OneDrive“ der 2. Stunde 8b zuordnen und in der Tagesansicht öffnen. Ergebnis: Die Präsentation öffnet in der Anzeige oder in PowerPoint, das PDF in der Anzeige. Am zweiten Gerät nach der Anmeldung ebenso, ohne Ordnerfreigabe.
 - AK-101 (FR-3.5, NFR-1): Aufbau: ein direkt gewähltes PDF in der Stunde von morgen. Handlung: App mit Netz öffnen, dann Flugmodus einschalten und das PDF öffnen. Ergebnis: Es öffnet in der Anzeige. Wird die Datei geändert, während das Gerät offline ist, und war das Gerät zuvor mit dem neuen Stand verbunden, zeigt die Kachel „älterer Stand“ und nicht still den alten.
+- AK-143 (FR-3.5, FR-6.1): Aufbau: direkt gewähltes PDF, auf dem iPad schon einmal mit Notizen geöffnet und heruntergeladen. Handlung: Flugmodus, öffnen, weiterschreiben, „Fertig“, Flugmodus aus, App öffnen. Ergebnis: Die alten Notizen sind auch ohne Netz zu sehen; mit Netz stehen alte und neue Striche in OneDrive.
 - AK-102 (FR-3.5, FR-6.1): Handlung: auf ein direkt gewähltes PDF mit dem Stift schreiben und die Anzeige schließen. Ergebnis: Neben der Datei liegen in OneDrive `Vokabeltest 8b.frontstage-notizen/` und `Vokabeltest 8b – Notizen 8b <Datum>.pdf`; das zweite Gerät zeigt die Notizen. Ohne Zustimmung zu `Files.ReadWrite` bleiben die Notizen in der App erhalten.
 - AK-103 (FR-3.5): Handlung: in Einrichten bei Microsoft abmelden. Ergebnis: Die Rückfrage nennt das direkt gewählte Material; danach bleiben die Zuordnungen, das Material ist „nicht verfügbar“ mit Hinweis auf die Anmeldung, der Zwischenspeicher ist leer. Nach erneuter Anmeldung öffnet es wieder.
 - AK-104 (FR-3.5, FR-3.4): Handlung: `Vokabeltest 8b.pdf` in OneDrive in einen anderen Ordner verschieben und umbenennen. Ergebnis: Die Zuordnung öffnet die Datei weiter und zeigt den neuen Namen; in OneDrive ist keine Kopie entstanden.
@@ -1829,6 +1846,9 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - AK-128 (FR-20.10, ADR-0025): Aufbau: iPad mit Datenort OneDrive, Klassenliste, Sitzplan und Material; iPhone frisch installiert. Handlung: am iPhone denselben Datenordner koppeln, eine Zeit eintragen, „Einrichten“ ansehen. Ergebnis: Stundenplan und Arbeitszeit sind da, „Einrichten“ sagt, dass Material, Klassenlisten und Sitzpläne nicht geladen werden; am iPad fehlt danach nichts, und die Zeit vom iPhone ist da.
 - AK-129 (FR-20.11): Aufbau: iPhone mit Stundenplan. Handlung: „Neuer Stapel“, 8b, 28 Hefte, „Korrektur starten“, nach einigen Minuten „Heft fertig“ in der App und einmal in der Live-Aktivität; am iPad stoppen. Ergebnis: Der Stapel steht bei 2 von 28 Heften und nennt eine Restzeit; am iPad läuft „Korrektur“ für die 8b und lässt sich stoppen; der Stapel zählt danach keine Zeit weiter.
 - AK-130 (FR-20.12): Aufbau: iPhone, Umschalter „Arbeitszeit“ im Kontrollzentrum und auf der Aktionstaste, „Abends erinnern“ an mit einer Uhrzeit in wenigen Minuten, heute Unterricht mit offener Lücke. Handlung: bei geschlossener App umschalten, noch einmal umschalten; auf die Mitteilung warten und sie antippen. Ergebnis: Die Erfassung startet und stoppt, ohne dass die App aufgeht; die Mitteilung nennt weder Klasse noch Tätigkeit und öffnet „Heute“.
+- AK-140 (FR-6.6): Aufbau: Präsentation „Praesentation_8b.pptx“ in OneDrive, am Mac geschlossen; auf dem iPad noch nie direkt gespeichert. Handlung: auf Folie 2 schreiben, „Fertig“, „Direkt speichern“; die Datei am Mac öffnen; danach auf Folie 3 schreiben und „Fertig“. Ergebnis: Die Frage erscheint nur beim ersten Mal; „Fertig“ schließt sofort; „Heute“ meldet „gespeichert“; in PowerPoint stehen die Striche an derselben Stelle, in der Stunde nicht mehr.
+- AK-141 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an, Flugmodus. Handlung: schreiben, „Fertig“, App beenden, Flugmodus aus, App öffnen. Ergebnis: Die Kachel sagt „Striche noch nicht in PowerPoint“; mit Netz speichert die App von selbst, jeder Strich steht genau einmal in der Datei.
+- AK-142 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an. Handlung: schreiben und das iPad sperren, ohne „Fertig“; nach einer Minute die Datei am Mac öffnen. Danach das iPad entsperren und weiterschreiben. Ergebnis: Die Striche stehen in PowerPoint; auf dem iPad geht es auf derselben Folie weiter.
 
 ## Changes
 
@@ -1968,6 +1988,9 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - 2026-12-29: FR-20.10, FR-20.11, FR-20.12 new [MVP] — iPhone mit Tagesrückblick, Korrekturstapel, Umschalter im Kontrollzentrum und Erinnerung (Wunsch von Andreas, ADR-0025; Einzelregeln delegiert); FR-20.7 changed (iPhone, Dynamic Island); Glossar um Tagesrückblick, Lücke, Korrekturstapel und Abgleich-Umfang ergänzt; Nutzerschaft, Lieferstufen (107) und Abdeckung angepasst; AK-127 bis AK-130, RISK-21, Q-105 new
 - 2026-12-29: FR-20.10 changed — der Rückblick zeigt den Tag als Band mit seiner Arbeitszeit und fragt nach einer Lücke auf einmal (UI-33)
 - 2026-12-29: Verworfen (FR-20.10): zweite App nur für Arbeitszeit, iPad-Oberfläche auf iPhone-Größe, Ankunft und Weggang per Standort erkennen, „Frei“ und Stapel als abgeglichene Modelle (vorerst, Q-105) — Gründe in ADR-0025
+- 2026-12-29: FR-6.6 changed, FR-3.4 changed, RISK-14 changed, AK-140 bis AK-142 new — neue Striche beim Schließen direkt in die Präsentation speichern (Vorgabe von Andreas, ADR-0026; Einzelregeln delegiert); Glossar „In die Präsentation übernehmen“ ergänzt
+- 2026-12-29: AK-143 new (FR-3.5) — Notizen neben direkt gewähltem Material auch ohne Netz zeigen und schreiben; dabei behoben: Die Anzeige behandelte diese Notizen ohne Graph, „Übernehmen“ war dort immer gesperrt
+- 2026-12-29: Verworfen (FR-6.6): nach jedem Strich speichern, ohne Frage für alle einschalten, beim Knopf bleiben und erinnern — Gründe in ADR-0026
 
 ## Anhang A — Abdeckung
 
@@ -2004,7 +2027,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-3.2 | AK-7 |
 | FR-3.3 | AK-8 |
 | FR-3.4 | AK-9 |
-| FR-3.5 | AK-100, AK-101, AK-102, AK-103, AK-104 |
+| FR-3.5 | AK-100, AK-101, AK-102, AK-103, AK-104, AK-143 |
 | FR-3.6 | AK-112, AK-113 |
 | FR-3.7 | – (Later) |
 | FR-4 | AK-10 |
@@ -2020,7 +2043,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-6.3 | AK-69 |
 | FR-6.4 | AK-80 |
 | FR-6.5 | AK-81 |
-| FR-6.6 | AK-82, AK-84 |
+| FR-6.6 | AK-82, AK-84, AK-140 bis AK-142 |
 | FR-6.7 | AK-83 |
 | FR-11 | AK-24 |
 | FR-11.1 | AK-25 |

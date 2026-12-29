@@ -68,8 +68,9 @@ im Datenort (neue Schema-Version für eine Bequemlichkeit).
 
 ## D · Material wechseln, ohne zu schließen (UI-36)
 
-Der Titel der Anzeige ist ein Menü mit allem Material der Stunde, das in der Anzeige öffnet, dazu „Tafel“. Der Wechsel
-sichert das bisherige Material wie „Fertig“. Bei nur einem Material und ohne Tafel bleibt der Titel ein Titel. Nur am iPad.
+Der Titel der Anzeige ist ein Menü mit allem Material der Stunde, das in der Anzeige öffnet. Der Wechsel sichert das
+bisherige Material wie „Fertig“. Bei nur einem Material bleibt der Titel ein Titel, ebenso in der Regieansicht. Nur am iPad.
+Beim Bauen geändert: „Tafel“ entfällt im Menü, die Smartboard-Leiste führt schon dorthin (Gründe in UI-36).
 
 ## Grenzen
 

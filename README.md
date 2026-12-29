@@ -32,8 +32,8 @@ Stand.
   die Datei unverändert. Das Smartboard zeigt dabei als Zweitbildschirm nur das Material – die
   Tagesansicht bleibt auf dem iPad. Hängt an einem Arbeitsblatt eine Lösung, sieht die Lehrkraft sie am
   iPad daneben, die Klasse nie. PowerPoint-Präsentationen aus OneDrive zeigt die App ebenfalls selbst, immer im
-  aktuellen Stand, mit Stift und Sprechernotizen nur für die Lehrkraft; Striche lassen sich auf Wunsch als
-  PowerPoint-Freihand in die Präsentation übernehmen.
+  aktuellen Stand, mit Stift und Sprechernotizen nur für die Lehrkraft; neue Striche speichert sie nach
+  einmaliger Zustimmung beim Schließen von selbst als PowerPoint-Freihand in die Präsentation.
 - **Smartboard und Tafel**: Ist nichts geöffnet, zeigt das Smartboard einen Klassenbildschirm (Klasse,
   Fach, Uhrzeit, Thema, Timer, Arbeitsform). Mit einem Tipp wird das iPad zur Tafel; das Tafelbild
   bleibt bei der Unterrichtsstunde.
