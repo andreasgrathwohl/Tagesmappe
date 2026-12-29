@@ -6578,7 +6578,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Heute** siehst du deine Stunden des Tages als Liste, rechts daneben die Einzelheiten der gewählten Stunde.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Wähle ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
+            "value" : "In **Heute** siehst du deine Stunden des Tages als Liste, rechts daneben die Einzelheiten der gewählten Stunde.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Wähle ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n- Am iPad führt der **Schnellzugriff** am Ende der Leiste zu Material, Stunden und Klassen. Öffne ihn mit ⌘K und tippe zum Beispiel „8b eng“. Halte ein Material gedrückt, um es anzuheften oder in die laufende Stunde zu legen.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
           }
         }
       }
@@ -14392,6 +14392,216 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das iPhone zeigt nur die Arbeitszeit. Stundenplan, Zeitraster und Material richtest du am iPad oder Mac ein. Wähle auf allen Geräten denselben **Datenort**, dann kommt dein Stundenplan von selbst.\n\n## Tagesrückblick\nFrontstage kennt deinen Unterricht und fragt nur nach den Lücken.\n1. Öffne **Heute**.\n2. Tippe bei einer Lücke auf eine Tätigkeit. Nach der letzten Stunde wählst du dazu die Dauer.\n3. **Frei** lässt die Zeit weg.\n\nTage mit Lücken holst du bis zu sechs Tage lang nach. **Abends erinnern** schaltest du unter **Einrichten** ein.\n\n## Korrekturstapel\n1. Lege mit **Neuer Stapel** Klasse und Anzahl der Hefte an.\n2. Wähle **Korrektur starten**.\n3. Tippe nach jedem Heft auf **Heft fertig**, auch auf dem Sperrbildschirm. Frontstage schätzt, wie lange der Rest dauert.\n\n## Ohne die App zu öffnen\n- **Kontrollzentrum**: Füge das Steuerelement **Arbeitszeit** hinzu. Es startet deine häufigste Tätigkeit und stoppt sie wieder.\n- **Aktionstaste**: Wähle in den iOS-Einstellungen das Steuerelement oder den Kurzbefehl **Arbeitszeit umschalten**.\n- **NFC-Aufkleber**: Lege in der App Kurzbefehle eine Automation mit **Arbeitszeit umschalten** an.\n\n> Mit iCloud gleicht das iPhone alle Daten ab, auch Klassenlisten. Mit OneDrive lädt es nur Stundenplan, Jahrespläne und Arbeitszeit."
+          }
+        }
+      }
+    },
+    "app.section.quickAccess" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellzugriff"
+          }
+        }
+      }
+    },
+    "quickAccess.prompt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material, Klasse, Fach oder Thema"
+          }
+        }
+      }
+    },
+    "quickAccess.tomorrow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgen"
+          }
+        }
+      }
+    },
+    "quickAccess.next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes"
+          }
+        }
+      }
+    },
+    "quickAccess.showLesson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stunde zeigen"
+          }
+        }
+      }
+    },
+    "quickAccess.pinned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeheftet"
+          }
+        }
+      }
+    },
+    "quickAccess.recent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt geöffnet"
+          }
+        }
+      }
+    },
+    "quickAccess.classes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassen"
+          }
+        }
+      }
+    },
+    "quickAccess.actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnell erledigt"
+          }
+        }
+      }
+    },
+    "quickAccess.pin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anheften"
+          }
+        }
+      }
+    },
+    "quickAccess.pin.full" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anheften (alle 8 Plätze belegt)"
+          }
+        }
+      }
+    },
+    "quickAccess.unpin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr anheften"
+          }
+        }
+      }
+    },
+    "quickAccess.placeInRunning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In die laufende Stunde legen"
+          }
+        }
+      }
+    },
+    "quickAccess.loadFailed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Stundenplan konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "quickAccess.results.materials" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material"
+          }
+        }
+      }
+    },
+    "quickAccess.results.lessons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stunden"
+          }
+        }
+      }
+    },
+    "quickAccess.results.sections" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereiche"
+          }
+        }
+      }
+    },
+    "quickAccess.workTime.start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit starten"
+          }
+        }
+      }
+    },
+    "quickAccess.workTime.stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit stoppen"
+          }
+        }
+      }
+    },
+    "quickAccess.classScreen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenbildschirm zeigen"
+          }
+        }
+      }
+    },
+    "stage.lastLesson %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Stunde · %@"
           }
         }
       }
