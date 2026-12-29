@@ -81,12 +81,14 @@ import Testing
     #expect(restarted.history.recent == [opened])
     #expect(restarted.history.pinned == [pinned])
     restarted.unpin(pinned)
-    #expect(QuickAccessHistoryStore(defaults: try defaults()).history.pinned.isEmpty)
+    let afterUnpin = QuickAccessHistoryStore(defaults: try defaults())
+    #expect(afterUnpin.history.pinned.isEmpty)
   }
 
   @Test("Unlesbarer Stand: leer beginnen")
   func toleratesGarbage() throws {
     try defaults().set(Data([0x01]), forKey: "quickAccess.history")
-    #expect(QuickAccessHistoryStore(defaults: try defaults()).history == QuickAccessHistory())
+    let store = QuickAccessHistoryStore(defaults: try defaults())
+    #expect(store.history == QuickAccessHistory())
   }
 }
