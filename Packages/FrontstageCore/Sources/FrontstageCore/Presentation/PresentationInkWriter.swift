@@ -217,6 +217,27 @@ public enum PresentationInkWriter {
     package.set(fallbackPNG, for: imagePart)
   }
 
+  /// Hängt genau diese Freihand schon an der Folie (ADR-0026)? Geht die Antwort auf ein Hochladen verloren, versucht
+  /// das direkte Speichern es erneut; ohne diese Prüfung stünden dieselben Striche dann zweimal da. Verglichen werden
+  /// die Bytes der InkML-Teile, auf die die Folie verweist: `inkML` liefert für dieselben Striche immer dieselben.
+  public static func contains(_ strokes: [InkStroke], onSlideID slideID: Int, in package: OPCPackage) throws -> Bool {
+    let structure = try PresentationStructure.read(package)
+    guard let slidePart = structure.slides.first(where: { $0.slideID == slideID })?.partName else {
+      throw PresentationInkError.slideNotFound(slideID)
+    }
+    guard let relsData = try package.data(of: relationshipsPart(of: slidePart)) else { return false }
+    let rels = String(decoding: relsData, as: UTF8.self)
+    let wanted = inkML(strokes.filter { !$0.points.isEmpty })
+    for part in package.partNames where part.hasPrefix("ppt/ink/") {
+      let target = relativeTarget(from: slidePart, to: part)
+      guard rels.contains("\"\(target)\"") || rels.contains("'\(target)'") || rels.contains("\"/\(part)\"") else {
+        continue
+      }
+      if try package.data(of: part) == wanted { return true }
+    }
+    return false
+  }
+
   // MARK: - Hilfen
 
   private struct BrushKey: Equatable {

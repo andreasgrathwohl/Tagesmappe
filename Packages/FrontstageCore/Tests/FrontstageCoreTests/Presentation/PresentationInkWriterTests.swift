@@ -177,6 +177,41 @@ import Testing
     _ = try PresentationStructure.read(OPCPackage(data: package.serialized()))
   }
 
+  @Test("ADR-0026: Schon angefügte Striche werden an ihrer Folie wiedererkannt, auch nach dem Packen")
+  func containsFindsTheSameInkOnTheSameSlide() throws {
+    var package = try OPCPackage(data: OPCPackageTests.fixtureData())
+    #expect(try !PresentationInkWriter.contains(Self.blackPattern, onSlideID: 256, in: package))
+
+    try PresentationInkWriter.add(Self.blackPattern, toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
+    package = try OPCPackage(data: package.serialized())
+
+    #expect(try PresentationInkWriter.contains(Self.blackPattern, onSlideID: 256, in: package))
+    // Andere Striche und andere Folien zählen nicht.
+    #expect(try !PresentationInkWriter.contains(Self.redPattern, onSlideID: 256, in: package))
+    #expect(try !PresentationInkWriter.contains(Self.blackPattern, onSlideID: 258, in: package))
+    // Leere Striche (ohne Punkte) schreibt `add` nicht mit; sie ändern deshalb auch hier nichts.
+    let empty = InkStroke(points: [], colorHex: "#000000", widthCM: 0.05, isHighlighter: false)
+    #expect(try PresentationInkWriter.contains(Self.blackPattern + [empty], onSlideID: 256, in: package))
+  }
+
+  @Test("ADR-0026: In PowerPoint gelöschte Freihand gilt nicht als vorhanden, auch wenn der Teil noch im Paket liegt")
+  func containsIgnoresPartsWithoutRelationship() throws {
+    var package = try OPCPackage(data: OPCPackageTests.fixtureData())
+    let relsPart = "ppt/slides/_rels/slide1.xml.rels"
+    let relsBefore = try #require(try package.data(of: relsPart))
+    try PresentationInkWriter.add(Self.blackPattern, toSlideID: 256, fallbackPNG: Self.fallbackPNG, in: &package)
+    package.set(relsBefore, for: relsPart)
+    #expect(try !PresentationInkWriter.contains(Self.blackPattern, onSlideID: 256, in: package))
+  }
+
+  @Test("ADR-0026: Unbekannte Folie wirft wie beim Anfügen")
+  func containsThrowsForUnknownSlide() throws {
+    let package = try OPCPackage(data: OPCPackageTests.fixtureData())
+    #expect(throws: PresentationInkError.slideNotFound(999)) {
+      try PresentationInkWriter.contains(Self.blackPattern, onSlideID: 999, in: package)
+    }
+  }
+
   @Test("Beziehungen und Inhaltstypen in einfachen Anführungszeichen: keine doppelte rId, kein zweites png")
   func singleQuotedAttributesAreRecognized() throws {
     var package = try OPCPackage(data: OPCPackageTests.fixtureData())
