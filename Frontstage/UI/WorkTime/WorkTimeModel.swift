@@ -92,6 +92,12 @@ enum WorkTimeStartCheck: Equatable {
     Self.startableActivities(countsTeaching: settings.countsTeaching)
   }
 
+  /// Meistgenutzte Tätigkeiten der letzten 30 Tage für die kompakte Uhr-Karte (UI-32), wie im Widget.
+  func quickActivities(limit: Int) -> [WorkActivity] {
+    WorkTimeQuickActivities.top(
+      entries: entries, countsTeaching: settings.countsTeaching, now: now(), calendar: calendar, limit: limit)
+  }
+
   /// Gemeinsame Regel für Uhr-Karte, Menü und Menüleiste (AK-73).
   nonisolated static func startableActivities(countsTeaching: Bool) -> [WorkActivity] {
     countsTeaching ? WorkActivity.allCases.filter { $0 != .teaching } : WorkActivity.allCases
@@ -224,12 +230,16 @@ enum WorkTimeStartCheck: Equatable {
 
   // MARK: - Uhr
 
-  func start(_ activity: WorkActivity, schoolClassText: String?, subjectText: String?) {
+  /// Liefert die id der neuen Erfassung (für den Korrekturstapel); `nil`, wenn das Speichern scheitert.
+  @discardableResult
+  func start(_ activity: WorkActivity, schoolClassText: String?, subjectText: String?) -> UUID? {
+    var id: UUID?
     perform {
-      _ = try store.startWork(
+      id = try store.startWork(
         activity, schoolClassText: Self.cleaned(schoolClassText), subjectText: Self.cleaned(subjectText),
         at: now())
     }
+    return id
   }
 
   func stop() { stop(at: now()) }

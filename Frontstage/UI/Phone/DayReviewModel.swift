@@ -1,0 +1,163 @@
+import Foundation
+import FrontstageCore
+import Observation
+
+/// Logik des Tagesrückblicks (FR-20.10, UI-32): Lücken eines Tages, Vorschläge, ein Tipp füllt. Gerechnet wird im Kern
+/// (`DayReview`); geschrieben wird ein gewöhnlicher Eintrag mit Herkunft `manual`.
+@MainActor @Observable final class DayReviewModel {
+  /// Letzter Schritt, solange der Hinweis „Rückgängig“ ihn anbietet.
+  enum LastAction: Equatable {
+    case filled(WorkTimeEntry)
+    case dismissed(DayGap)
+
+    var id: String {
+      switch self {
+      case .filled(let entry): entry.id.uuidString
+      case .dismissed(let gap): gap.id
+      }
+    }
+  }
+
+  /// So viele Tage vor heute lassen sich nachholen.
+  static let daysBack = 6
+  /// Wahl der Dauer nach der letzten Stunde, in Minuten.
+  static let durations = [30, 60, 90, 120, 180]
+
+  private(set) var day: CalendarDay
+  private(set) var gaps: [DayGap] = []
+  /// Gehaltene Stunden des Tages und ihre Minuten; `0`, wenn Unterricht nicht gezählt wird.
+  private(set) var teachingCount = 0
+  private(set) var teachingMinutes = 0
+  private(set) var hasTimetable = false
+  /// Ob am gezeigten Tag Unterricht stattfindet (auch später am Tag).
+  private(set) var hasTeaching = false
+  /// Frühere Tage mit Lücken, der jüngste zuerst.
+  private(set) var openDays: [CalendarDay] = []
+  private(set) var lastAction: LastAction?
+  /// Schlüssel in `Localizable.xcstrings`; `nil` ohne Fehler.
+  private(set) var errorMessageKey: String?
+
+  private let store: any WorkTimeStore
+  private let defaults: UserDefaults
+  private let now: @MainActor () -> Date
+  private let calendar: Calendar
+  private var facts: DayReviewFacts
+  private var dismissed: DismissedGaps
+  /// Von Hand gewählte Dauer je Lücke (`DayGap.id`).
+  private var chosenMinutes: [String: Int] = [:]
+  private var loadedToday: CalendarDay
+
+  init(
+    store: any WorkTimeStore, defaults: UserDefaults = .standard, now: @escaping @MainActor () -> Date = { Date() },
+    calendar: Calendar = .current
+  ) {
+    self.store = store
+    self.defaults = defaults
+    self.now = now
+    self.calendar = calendar
+    let today = CalendarDay(now(), calendar: calendar)
+    day = today
+    loadedToday = today
+    facts = DayReviewFacts(store: store)
+    dismissed = .load(from: defaults)
+    reload()
+  }
+
+  var today: CalendarDay { CalendarDay(now(), calendar: calendar) }
+  var isToday: Bool { day == today }
+
+  func reload() {
+    let today = self.today
+    // Tageswechsel: Wer „heute“ ansah, sieht jetzt den neuen Tag.
+    if loadedToday != today, day == loadedToday { day = today }
+    loadedToday = today
+    facts = DayReviewFacts(store: store)
+    hasTimetable = facts.timetable != nil
+    hasTeaching = !facts.blocks(on: day).isEmpty
+    gaps = gaps(on: day)
+    openDays = (1...Self.daysBack).map { today.adding(days: -$0) }.filter { !gaps(on: $0).isEmpty }
+
+    let sessions = WorkTimeModel.teachingSessions(
+      day...day, timetable: facts.settings.countsTeaching ? facts.timetable : nil,
+      nonTeaching: facts.nonTeachingPeriods, changes: facts.changes,
+      now: (day: today, time: TimeOfDay(now(), calendar: calendar)))
+    teachingCount = sessions.count
+    teachingMinutes = sessions.reduce(0) { $0 + $1.minutes }
+  }
+
+  /// Heute oder einer der Tage davor; andere Tage werden ignoriert.
+  func select(_ newDay: CalendarDay) {
+    guard newDay <= today, newDay >= today.adding(days: -Self.daysBack) else { return }
+    day = newDay
+    reload()
+  }
+
+  /// Drei Vorschläge aus Gewohnheit, dann der Rest für „Andere“.
+  func activities(for gap: DayGap) -> (suggested: [WorkActivity], others: [WorkActivity]) {
+    let all = DayReview.suggestions(
+      for: gap, entries: facts.entries, countsTeaching: facts.settings.countsTeaching, now: now(),
+      calendar: calendar, limit: WorkActivity.allCases.count)
+    return (Array(all.prefix(3)), Array(all.dropFirst(3)))
+  }
+
+  /// Ende, das ein Tipp einträgt: die gewählte Dauer, höchstens bis zum spätesten sinnvollen Ende.
+  func end(for gap: DayGap) -> Date {
+    guard gap.kind == .afterTeaching, let minutes = chosenMinutes[gap.id] else { return gap.end }
+    return min(gap.start.addingTimeInterval(TimeInterval(minutes * 60)), gap.latestEnd)
+  }
+
+  /// Dauern, die vor dem spätesten Ende liegen; nur für die Lücke nach der letzten Stunde.
+  func durations(for gap: DayGap) -> [Int] {
+    guard gap.kind == .afterTeaching else { return [] }
+    let longest = gap.latestEnd.timeIntervalSince(gap.start) / 60
+    return Self.durations.filter { Double($0) <= longest }
+  }
+
+  func setMinutes(_ minutes: Int, for gap: DayGap) { chosenMinutes[gap.id] = minutes }
+
+  /// Trägt die Tätigkeit für die Lücke ein. Eine Lücke, die es inzwischen nicht mehr gibt (zweiter Tipp, Eintrag vom
+  /// anderen Gerät), tut nichts.
+  func fill(_ gap: DayGap, with activity: WorkActivity) {
+    let end = self.end(for: gap)
+    reload()
+    guard gaps(on: gap.day).contains(where: { $0.id == gap.id && $0.latestEnd >= end }) else { return }
+    let entry = WorkTimeEntry(start: gap.start, end: end, activity: activity, origin: .manual, createdAt: now())
+    do {
+      try store.saveWorkTimeEntry(entry)
+      errorMessageKey = nil
+      lastAction = .filled(entry)
+    } catch {
+      errorMessageKey = "workTime.error.save"
+    }
+    reload()
+  }
+
+  /// „Frei“: Die Lücke war keine Arbeitszeit.
+  func dismiss(_ gap: DayGap) {
+    dismissed.prune(before: today.adding(days: -14))
+    dismissed.dismiss(gap)
+    dismissed.save(to: defaults)
+    lastAction = .dismissed(gap)
+    reload()
+  }
+
+  func undoLast() {
+    switch lastAction {
+    case .filled(let entry):
+      do { try store.removeWorkTimeEntry(id: entry.id) } catch { errorMessageKey = "workTime.error.save" }
+    case .dismissed(let gap):
+      dismissed.restore(gap)
+      dismissed.save(to: defaults)
+    case nil: return
+    }
+    lastAction = nil
+    reload()
+  }
+
+  func forgetLastAction() { lastAction = nil }
+  func clearError() { errorMessageKey = nil }
+
+  private func gaps(on day: CalendarDay) -> [DayGap] {
+    facts.gaps(on: day, dismissed: dismissed, now: now(), calendar: calendar)
+  }
+}

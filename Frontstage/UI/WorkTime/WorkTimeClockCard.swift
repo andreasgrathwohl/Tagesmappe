@@ -5,6 +5,8 @@ import SwiftUI
 /// Kapselknöpfe, mit laufender Erfassung Tätigkeit, Klasse, Beginn und die Dauer groß in Tabellenziffern.
 struct WorkTimeClockCard: View {
   let model: WorkTimeModel
+  /// iPhone (UI-32): nur die drei meistgenutzten Tätigkeiten als Knöpfe, der Rest unter „Andere“.
+  let compact: Bool
 
   @Environment(\.themeStyle) private var style
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -12,6 +14,7 @@ struct WorkTimeClockCard: View {
   /// Mindestbreite einer Spalte der Start-Knöpfe; wächst mit der Schrift, damit lange Tätigkeiten umbrechen
   /// statt gekürzt zu werden (HIG-Gutachten I-4).
   @ScaledMetric(relativeTo: .body) private var activityColumnWidth: CGFloat = 220
+  @ScaledMetric(relativeTo: .body) private var compactColumnWidth: CGFloat = 130
   @State private var schoolClassText: String?
   @State private var subjectText: String?
   /// Die vergessene Erfassung, für die „Ende festlegen …“ offen ist. Festgehalten beim Öffnen, damit eine
@@ -19,8 +22,9 @@ struct WorkTimeClockCard: View {
   @State private var forgottenEntry: WorkTimeEntry?
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
-  init(model: WorkTimeModel) {
+  init(model: WorkTimeModel, compact: Bool = false) {
     self.model = model
+    self.compact = compact
   }
 
   var body: some View {
@@ -44,6 +48,11 @@ struct WorkTimeClockCard: View {
 
   private var idleContent: some View {
     VStack(alignment: .leading, spacing: 12) {
+      if compact {
+        Text("phone.clock.title")
+          .scaledFont(.materialName)
+          .accessibilityAddTraits(.isHeader)
+      }
       // Ohne Vorschläge aus dem Stundenplan entfällt das Menü, statt deaktiviert und unerklärt dazustehen.
       if !model.classSuggestions.isEmpty || !model.subjectSuggestions.isEmpty {
         // Swift-Hinweis: `ViewThatFits` nimmt die erste Variante, die in die Breite passt – bei großer Schrift
@@ -57,28 +66,57 @@ struct WorkTimeClockCard: View {
       }
 
       LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: activityColumnWidth), spacing: 8, alignment: .leading)],
+        columns: [
+          GridItem(
+            .adaptive(minimum: compact ? compactColumnWidth : activityColumnWidth), spacing: 8, alignment: .leading)
+        ],
         alignment: .leading, spacing: 8
       ) {
-        ForEach(model.startableActivities, id: \.self) { activity in
+        ForEach(shownActivities, id: \.self) { activity in
           Button {
-            model.start(activity, schoolClassText: schoolClassText, subjectText: subjectText)
-            schoolClassText = nil
-            subjectText = nil
+            start(activity)
           } label: {
-            Label {
-              Text(activity.title)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-              Image(systemName: "play.fill")
+            if compact {
+              // Ohne Symbol: Zwei Spalten am iPhone lassen dem Wort sonst zu wenig Platz.
+              Text(activity.shortTitle).frame(maxWidth: .infinity)
+            } else {
+              Label {
+                Text(activity.title)
+                  .multilineTextAlignment(.leading)
+                  .fixedSize(horizontal: false, vertical: true)
+              } icon: {
+                Image(systemName: "play.fill")
+              }
             }
           }
           .buttonStyle(OnTintCapsuleButtonStyle())
           .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
         }
       }
+
+      if compact {
+        let others = model.startableActivities.filter { !shownActivities.contains($0) }
+        Menu {
+          ForEach(others, id: \.self) { activity in
+            Button(activity.title) { start(activity) }
+          }
+        } label: {
+          WorkTimePopUpLabel(text: Text("phone.otherActivity"))
+        }
+        .scaledFont(.action)
+        .tint(style.accent)
+      }
     }
+  }
+
+  private var shownActivities: [WorkActivity] {
+    compact ? model.quickActivities(limit: 3) : model.startableActivities
+  }
+
+  private func start(_ activity: WorkActivity) {
+    model.start(activity, schoolClassText: schoolClassText, subjectText: subjectText)
+    schoolClassText = nil
+    subjectText = nil
   }
 
   /// „Für Klasse …“ und „Fach …“ als Pop-up-Knöpfe: aktuelle Wahl, Chevron, 44 pt Trefferfläche (HIG-Gutachten I-3).
@@ -91,9 +129,9 @@ struct WorkTimeClockCard: View {
         }
       } label: {
         if let schoolClassText {
-          popUpLabel(Text("workTime.clock.forClassChosen \(schoolClassText)"))
+          WorkTimePopUpLabel(text: Text("workTime.clock.forClassChosen \(schoolClassText)"))
         } else {
-          popUpLabel(Text("workTime.clock.forClass"))
+          WorkTimePopUpLabel(text: Text("workTime.clock.forClass"))
         }
       }
     }
@@ -105,24 +143,12 @@ struct WorkTimeClockCard: View {
         }
       } label: {
         if let subjectText {
-          popUpLabel(Text(verbatim: subjectText))
+          WorkTimePopUpLabel(text: Text(verbatim: subjectText))
         } else {
-          popUpLabel(Text("workTime.clock.subject"))
+          WorkTimePopUpLabel(text: Text("workTime.clock.subject"))
         }
       }
     }
-  }
-
-  /// Beschriftung eines Pop-up-Menüs: Text mit `chevron.up.chevron.down`, mindestens 44 pt hoch.
-  private func popUpLabel(_ text: Text) -> some View {
-    HStack(spacing: 4) {
-      text
-      Image(systemName: "chevron.up.chevron.down")
-        .imageScale(.small)
-        .accessibilityHidden(true)
-    }
-    .frame(minHeight: 44)
-    .contentShape(Rectangle())
   }
 
   // MARK: - Laufende Erfassung
@@ -200,7 +226,7 @@ struct WorkTimeClockCard: View {
           }
         }
       } label: {
-        popUpLabel(Text("workTime.clock.switchTo"))
+        WorkTimePopUpLabel(text: Text("workTime.clock.switchTo"))
       }
       .scaledFont(.action)
       .tint(style.accent)
@@ -242,8 +268,24 @@ struct WorkTimeClockCard: View {
   }
 }
 
+/// Beschriftung eines Pop-up-Menüs: Text mit `chevron.up.chevron.down`, mindestens 44 pt hoch.
+struct WorkTimePopUpLabel: View {
+  let text: Text
+
+  var body: some View {
+    HStack(spacing: 4) {
+      text
+      Image(systemName: "chevron.up.chevron.down")
+        .imageScale(.small)
+        .accessibilityHidden(true)
+    }
+    .frame(minHeight: 44)
+    .contentShape(Rectangle())
+  }
+}
+
 /// Gefüllte Kapsel für „Stoppen“ (UI-18): Akzent als Fläche, Wort im Grundton; mindestens 44 pt hoch.
-private struct FilledCapsuleButtonStyle: ButtonStyle {
+struct FilledCapsuleButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     FilledBody(configuration: configuration)
   }

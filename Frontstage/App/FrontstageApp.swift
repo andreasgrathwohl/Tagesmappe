@@ -2,6 +2,10 @@ import OSLog
 import SwiftData
 import SwiftUI
 
+#if os(iOS)
+  import UIKit
+#endif
+
 // Container, DataStore und Zusammenführen gehören seit Teilplan 08 dem `DataLocationController` (Datenort
 // zur Laufzeit wählbar); alles, was einen `DataStore` braucht, entsteht in `ScopedAppContent` (Teilplan 04).
 @main
@@ -109,29 +113,7 @@ struct FrontstageApp: App {
     // Menüleisten-Uhr, nachdem es am Mac geschlossen wurde.
     WindowGroup(id: Self.mainWindowID) {
       if let dataLocation {
-        RootView(
-          dataLocation: dataLocation, account: account, network: network,
-          sourceCoordinators: sourceCoordinators
-        )
-        // Außen, nicht in `ScopedAppContent`: Zubehör und Umgebung überstehen einen Wechsel des Datenorts.
-        .secondScreenEnvironment()
-        #if os(macOS)
-          // Mindestgröße (UI-26): App-Seitenleiste, Listenspalte und Detail müssen nebeneinander passen.
-          .frame(minWidth: Self.minWindowSize.width, minHeight: Self.minWindowSize.height)
-          // Zweitbildschirm als eigenes Fenster (Teilplan 26); `start()` wirkt nur beim ersten Aufruf.
-          .onAppear {
-            #if DEBUG
-              // Mit `-FrontstageFakeSecondScreen YES` ist der Bildschirm nur vorgetäuscht; ein echter darf das
-              // nicht überschreiben.
-              if !DebugLaunch.fakeSecondScreen { MacExternalDisplayController.shared.start() }
-            #else
-              MacExternalDisplayController.shared.start()
-            #endif
-          }
-        #endif
-        #if os(iOS)
-          .registersSecondScreenAccessory()
-        #endif
+        root(dataLocation)
         // Ein offenes Fenster nimmt jede Adresse selbst an, statt dass am Mac für jeden Widget-Link (FR-20.7) oder
         // die Rückkehr der Anmeldung ein weiteres Fenster aufgeht.
         // Swift-Hinweis: Der Ansichts-Modifikator gilt für schon offene Szenen, der Szenen-Modifikator unten an
@@ -201,6 +183,46 @@ struct FrontstageApp: App {
       // Uhr in der Menüleiste (FR-20.9), abschaltbar je Gerät. Nur echte Änderungen schreiben: sonst schaukeln sich
       // Sichtbarkeit der Uhr und `@AppStorage` zu einer Endlosschleife auf (siehe `settingOnlyChanges()`).
       WorkTimeMenuBarExtra(isEnabled: $menuBarEnabled.settingOnlyChanges())
+    #endif
+  }
+
+  /// Oberfläche des Hauptfensters: am iPhone nur die Arbeitszeit (ADR-0025), an iPad und Mac die ganze App.
+  @ViewBuilder private func root(_ dataLocation: DataLocationController) -> some View {
+    #if os(iOS)
+      if UIDevice.current.userInterfaceIdiom == .phone {
+        PhoneRootView(
+          dataLocation: dataLocation, account: account, network: network, sourceCoordinators: sourceCoordinators)
+      } else {
+        fullRoot(dataLocation)
+      }
+    #else
+      fullRoot(dataLocation)
+    #endif
+  }
+
+  private func fullRoot(_ dataLocation: DataLocationController) -> some View {
+    RootView(
+      dataLocation: dataLocation, account: account, network: network,
+      sourceCoordinators: sourceCoordinators
+    )
+    // Außen, nicht in `ScopedAppContent`: Zubehör und Umgebung überstehen einen Wechsel des Datenorts.
+    .secondScreenEnvironment()
+    #if os(macOS)
+      // Mindestgröße (UI-26): App-Seitenleiste, Listenspalte und Detail müssen nebeneinander passen.
+      .frame(minWidth: Self.minWindowSize.width, minHeight: Self.minWindowSize.height)
+      // Zweitbildschirm als eigenes Fenster (Teilplan 26); `start()` wirkt nur beim ersten Aufruf.
+      .onAppear {
+        #if DEBUG
+          // Mit `-FrontstageFakeSecondScreen YES` ist der Bildschirm nur vorgetäuscht; ein echter darf das
+          // nicht überschreiben.
+          if !DebugLaunch.fakeSecondScreen { MacExternalDisplayController.shared.start() }
+        #else
+          MacExternalDisplayController.shared.start()
+        #endif
+      }
+    #endif
+    #if os(iOS)
+      .registersSecondScreenAccessory()
     #endif
   }
 

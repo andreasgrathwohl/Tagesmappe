@@ -1,15 +1,16 @@
 #if os(iOS)
   import ActivityKit
+  import AppIntents
   import FrontstageCore
   import SwiftUI
   import WidgetKit
 
-  /// Live-Aktivität der laufenden Erfassung auf dem iPad-Sperrbildschirm (FR-20.7, UI-19): Tätigkeit, Klasse,
-  /// „seit 14:05“, laufende Dauer und „Stoppen“. Gestartet, aktualisiert und beendet wird sie von der App
+  /// Live-Aktivität der laufenden Erfassung auf dem Sperrbildschirm und in der Dynamic Island (FR-20.7,
+  /// UI-19): Tätigkeit, Klasse, „seit 14:05“, laufende Dauer und „Stoppen“; bei einem Korrekturstapel dazu „Heft fertig“. Gestartet, aktualisiert und beendet wird sie von der App
   /// (`WorkTimeLiveActivityController`); die Erweiterung zeichnet nur.
   ///
   /// Swift-Hinweis: `ActivityConfiguration` verlangt immer auch die Dynamic Island, selbst wenn das Gerät keine hat
-  /// (iPad). Sie ist hier minimal: Symbol und Dauer.
+  /// (iPad). Eingeklappt zeigt sie Symbol und Dauer.
   struct WorkTimeLiveActivity: Widget {
     var body: some WidgetConfiguration {
       ActivityConfiguration(for: WorkTimeActivityAttributes.self) { context in
@@ -30,7 +31,13 @@
               .frame(maxWidth: 96, alignment: .trailing)
           }
           DynamicIslandExpandedRegion(.bottom) {
-            WorkTimeStopControl(activity: activity)
+            VStack(alignment: .leading, spacing: 6) {
+              WorkTimeStackProgress(state: context.state)
+              HStack(spacing: 8) {
+                WorkTimeGradedControl(state: context.state)
+                WorkTimeStopControl(activity: activity)
+              }
+            }
           }
         } compactLeading: {
           Image(systemName: activity.systemImage)
@@ -58,10 +65,45 @@
 
     var body: some View {
       HStack(alignment: .center, spacing: 16) {
-        WorkTimeRunningSummary(running: running, detail: .classAndSince)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        WorkTimeStopControl(activity: WorkActivity(raw: state.activityRaw))
-          .frame(maxWidth: 140)
+        VStack(alignment: .leading, spacing: 2) {
+          WorkTimeRunningSummary(running: running, detail: .classAndSince)
+          WorkTimeStackProgress(state: state)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(spacing: 8) {
+          WorkTimeGradedControl(state: state)
+          WorkTimeStopControl(activity: WorkActivity(raw: state.activityRaw))
+        }
+        .frame(maxWidth: 140)
+      }
+    }
+  }
+
+  /// „12 von 28 Heften“, wenn die Erfassung zu einem Korrekturstapel gehört (FR-20.11); sonst nichts.
+  struct WorkTimeStackProgress: View {
+    let state: WorkTimeActivityAttributes.ContentState
+
+    var body: some View {
+      if let done = state.stackDone, let total = state.stackTotal {
+        Text("stack.progress \(done) \(total)")
+          .font(.caption.weight(.semibold))
+          .monospacedDigit()
+          .lineLimit(1)
+      }
+    }
+  }
+
+  /// Knopf „Heft fertig“; entfällt ohne Stapel und nach dem letzten Heft.
+  struct WorkTimeGradedControl: View {
+    let state: WorkTimeActivityAttributes.ContentState
+
+    var body: some View {
+      if let done = state.stackDone, let total = state.stackTotal, done < total {
+        Button(intent: MarkGradedIntent()) {
+          Label("stack.markDone", systemImage: "checkmark")
+            .modifier(WorkTimeCapsule(prominent: false))
+        }
+        .buttonStyle(.plain)
       }
     }
   }

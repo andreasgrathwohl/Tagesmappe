@@ -75,6 +75,12 @@ struct WorkTimeCSVFile: Transferable, Sendable {
 /// Abschnitte der Auswertung.
 struct WorkTimeView: View {
   @Bindable var model: WorkTimeModel
+  let layout: Layout
+
+  /// `.report` (iPhone, UI-32): ohne Uhr und „Nachtragen“ – beides steht dort unter „Heute“.
+  enum Layout {
+    case full, report
+  }
 
   @Environment(\.themeStyle) private var style
   @State private var sheet: WorkTimeSheet?
@@ -86,15 +92,16 @@ struct WorkTimeView: View {
   }
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
-  init(model: WorkTimeModel) {
+  init(model: WorkTimeModel, layout: Layout = .full) {
     self.model = model
+    self.layout = layout
   }
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
-          WorkTimeClockCard(model: model)
+          if layout == .full { WorkTimeClockCard(model: model) }
           WorkTimePeriodBar(model: model)
           if let report = model.report, let period = model.period {
             WorkTimeKeyFigures(model: model, report: report)
@@ -107,7 +114,7 @@ struct WorkTimeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       .themedBackground()
-      .navigationTitle(Text("app.section.workTime"))
+      .navigationTitle(Text(layout == .full ? "app.section.workTime" : "phone.tab.report"))
       .toolbar { toolbar }
     }
     .sheet(item: $sheet) { item in
@@ -149,9 +156,11 @@ struct WorkTimeView: View {
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     // Swift-Hinweis: `.help` zeigt am Mac beim Verweilen einen Hilfetext (Tooltip); die Symbolknöpfe der Leiste
     // tragen dort sonst kein Wort.
-    ToolbarItem {
-      Button("workTime.add", systemImage: "plus") { sheet = .add }
-        .help("workTime.add.help")
+    if layout == .full {
+      ToolbarItem {
+        Button("workTime.add", systemImage: "plus") { sheet = .add }
+          .help("workTime.add.help")
+      }
     }
     ToolbarItem {
       Button("workTime.entries", systemImage: "list.bullet") { sheet = .entries }

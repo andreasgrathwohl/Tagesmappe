@@ -12,6 +12,7 @@ import Testing
     let group: WorkTimeAppGroup
     let live: FakeLiveActivities
     let center: WorkTimeCommandCenter
+    let stacks: GradingStackStore
     let bridge: WorkTimeIntentBridge
   }
 
@@ -20,12 +21,15 @@ import Testing
     let group = WorkTimeSurfaceFixtures.makeGroup()
     let live = FakeLiveActivities()
     let center = WorkTimeCommandCenter()
-    let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(group: group, liveActivities: live, center: center)
-    let bridge = WorkTimeIntentBridge(surfaces: surfaces, now: { WorkTimeSurfaceFixtures.t0 })
+    let stacks = WorkTimeSurfaceFixtures.makeStacks()
+    let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(
+      group: group, liveActivities: live, center: center, stacks: stacks)
+    let bridge = WorkTimeIntentBridge(
+      surfaces: surfaces, now: { WorkTimeSurfaceFixtures.t0 }, stacks: stacks)
     // Wie in `FrontstageApp.init`: Die Brücke kennt nur den Weg zum Store, gebunden wird erst beim ersten Intent –
     // so wie bei einem Kaltstart ohne Fenster, in dem noch keine Ansicht etwas gebunden hat.
     bridge.storeProvider = { store }
-    return Setup(store: store, group: group, live: live, center: center, bridge: bridge)
+    return Setup(store: store, group: group, live: live, center: center, stacks: stacks, bridge: bridge)
   }
 
   @Test("Starten über die Brücke schreibt sofort Schnappschuss, Live-Aktivität und Menüstand")
@@ -86,6 +90,54 @@ import Testing
     #expect(try setup.store.runningWorkTimeEntry() == nil)
     #expect(setup.group.readSnapshot()?.running == nil)
     #expect(setup.live.lastEndedAll)
+  }
+
+  @Test("Umschalten startet ohne laufende Erfassung die meistgenutzte Tätigkeit und stoppt sie wieder")
+  func toggleOnStartsMostUsed() async throws {
+    let setup = try makeSetup()
+    let start = WorkTimeSurfaceFixtures.t0.addingTimeInterval(-86_400)
+    try setup.store.saveWorkTimeEntry(
+      WorkTimeEntry(start: start, end: start.addingTimeInterval(3600), activity: .meetings, createdAt: start))
+
+    #expect(try await setup.bridge.toggle() == .started(.meetings))
+    #expect(try setup.store.runningWorkTimeEntry()?.activity == .meetings)
+    #expect(try await setup.bridge.toggle() == .stopped(minutes: 0))
+    #expect(try setup.store.runningWorkTimeEntry() == nil)
+  }
+
+  @Test("Das Steuerelement schreibt nur, wenn der gewünschte Zustand noch nicht gilt")
+  func setRunningIsIdempotent() async throws {
+    let setup = try makeSetup()
+    try await setup.bridge.setRunning(false)
+    #expect(try setup.store.workTimeEntries().isEmpty)
+
+    try await setup.bridge.start(.grading, schoolClassText: "8b")
+    try await setup.bridge.setRunning(true)
+    #expect(try setup.store.workTimeEntries().count == 1)
+    #expect(try setup.store.runningWorkTimeEntry()?.activity == .grading)
+
+    try await setup.bridge.setRunning(false)
+    #expect(try setup.store.runningWorkTimeEntry() == nil)
+    #expect(setup.live.lastEndedAll)
+  }
+
+  @Test("„Heft fertig“ zählt nur im Stapel der laufenden Erfassung")
+  func markGradedCountsRunningStack() async throws {
+    let setup = try makeSetup()
+    let stack = setup.stacks.add(schoolClassText: "8b", total: 28, at: WorkTimeSurfaceFixtures.t0)
+    try await setup.bridge.markGraded()
+    #expect(setup.stacks.stacks.first?.done == 0)
+
+    try await setup.bridge.start(.grading, schoolClassText: "8b")
+    try await setup.bridge.markGraded()
+    #expect(setup.stacks.stacks.first?.done == 0)
+
+    let id = try #require(try setup.store.runningWorkTimeEntry()?.id)
+    setup.stacks.attach(entryID: id, to: stack.id)
+    try await setup.bridge.markGraded()
+    #expect(setup.stacks.stacks.first?.done == 1)
+    #expect(setup.group.readSnapshot()?.running?.stackDone == 1)
+    #expect(setup.live.calls.last??.stackDone == 1)
   }
 
   @Test("Ohne Datenspeicher wirft die Brücke „nicht verfügbar“")

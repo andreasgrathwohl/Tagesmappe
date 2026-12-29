@@ -83,6 +83,84 @@ struct StopWorkTimeIntent: AppIntent {
   #endif
 }
 
+/// Arbeitszeit umschalten (FR-20.12): Läuft etwas, wird gestoppt, sonst startet die meistgenutzte Tätigkeit. Ohne
+/// Parameter, damit ein einziger NFC-Aufkleber oder die Aktionstaste über die Kurzbefehle-App genügt.
+struct ToggleWorkTimeIntent: AppIntent {
+  static let title: LocalizedStringResource = "workTime.intent.toggle.title"
+  static var description: IntentDescription? { IntentDescription("workTime.intent.toggle.description") }
+
+  init() {}
+
+  #if FRONTSTAGE_APP
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+      let dialog: IntentDialog
+      switch try await WorkTimeIntentBridge.shared.toggle() {
+      case .started(let activity):
+        dialog = "workTime.intent.start.dialog \(activity.shortTitleText)"
+      case .stopped(let minutes):
+        dialog = "workTime.intent.stop.dialogDuration \(WorkTimeFormat.duration(minutes: minutes))"
+      }
+      return .result(dialog: dialog)
+    }
+  #else
+    static var isDiscoverable: Bool { false }
+
+    func perform() async throws -> some IntentResult {
+      .result()
+    }
+  #endif
+}
+
+#if os(iOS)
+  /// Aktion des Steuerelements „Arbeitszeit“ (FR-20.12): `value` ist der gewünschte Zustand. Nur für das Steuerelement,
+  /// in der Kurzbefehle-App steht dafür `ToggleWorkTimeIntent`.
+  struct SetWorkTimeRunningIntent: SetValueIntent, LiveActivityIntent {
+    static let title: LocalizedStringResource = "workTime.intent.toggle.title"
+    static var isDiscoverable: Bool { false }
+
+    @Parameter(title: "workTime.control.running")
+    var value: Bool
+
+    init() {}
+
+    #if FRONTSTAGE_APP
+      @MainActor
+      func perform() async throws -> some IntentResult {
+        try await WorkTimeIntentBridge.shared.setRunning(value)
+        return .result()
+      }
+    #else
+      func perform() async throws -> some IntentResult {
+        .result()
+      }
+    #endif
+  }
+
+  /// „Heft fertig“ (FR-20.11) für den Korrekturstapel der laufenden Erfassung: Knopf der Live-Aktivität, dazu in der
+  /// Kurzbefehle-App. Ohne laufenden Stapel geschieht nichts.
+  struct MarkGradedIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "stack.markDone"
+    static var description: IntentDescription? { IntentDescription("stack.intent.description") }
+
+    init() {}
+
+    #if FRONTSTAGE_APP
+      @MainActor
+      func perform() async throws -> some IntentResult {
+        try await WorkTimeIntentBridge.shared.markGraded()
+        return .result()
+      }
+    #else
+      static var isDiscoverable: Bool { false }
+
+      func perform() async throws -> some IntentResult {
+        .result()
+      }
+    #endif
+  }
+#endif
+
 /// Ob dieser Code im App-Ziel übersetzt wurde (`FRONTSTAGE_APP`). Ein App-Test prüft das: Fehlte die Bedingung, wären
 /// die Intents still Platzhalter und schrieben nichts.
 enum WorkTimeBuildFlags {
@@ -98,4 +176,5 @@ enum WorkTimeBuildFlags {
   // auf iOS beschränkt, ohne die Intents selbst zu verdoppeln.
   extension StartWorkTimeIntent: LiveActivityIntent {}
   extension StopWorkTimeIntent: LiveActivityIntent {}
+  extension ToggleWorkTimeIntent: LiveActivityIntent {}
 #endif

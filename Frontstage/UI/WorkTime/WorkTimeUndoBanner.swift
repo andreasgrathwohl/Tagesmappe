@@ -1,13 +1,16 @@
-import FrontstageCore
 import SwiftUI
 
-/// Schmaler Hinweis unten nach dem Löschen (UI-19): „Eintrag gelöscht“ mit „Rückgängig“; verschwindet nach 6 s.
+/// Schmaler Hinweis unten nach einem umkehrbaren Schritt (UI-19, UI-32): „Eintrag gelöscht“ oder eine Antwort im
+/// Tagesrückblick, jeweils mit „Rückgängig“; verschwindet nach 6 s.
 ///
-/// Bedienungshilfen: VoiceOver sagt „Eintrag gelöscht. Mit „Rückgängig“ wiederherstellen.“ beim Erscheinen an. Läuft VoiceOver, bleibt der Hinweis
+/// Bedienungshilfen: VoiceOver sagt den Hinweis beim Erscheinen an. Läuft VoiceOver, bleibt der Hinweis
 /// stehen, bis er ersetzt oder die Liste geschlossen wird – 6 s reichen nicht, um ihn anzusteuern (WCAG 2.2.1).
 struct WorkTimeUndoBanner: View {
-  /// Der gelöschte Eintrag; ein neuer Eintrag startet die 6 s neu.
-  let entry: WorkTimeEntry
+  /// Kennung des Schritts; ein neuer Schritt startet die 6 s neu.
+  let id: String
+  let text: String
+  /// Ansage für VoiceOver; ohne Angabe `text`.
+  var announcement: String?
   let undo: @MainActor () -> Void
   let dismiss: @MainActor () -> Void
 
@@ -18,7 +21,7 @@ struct WorkTimeUndoBanner: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Text("workTime.undo.deleted")
+      Text(verbatim: text)
         .scaledFont(.listMeta)
       Spacer(minLength: 8)
       Button("workTime.undo") { undo() }
@@ -33,10 +36,10 @@ struct WorkTimeUndoBanner: View {
     .accessibilityElement(children: .contain)
     // Swift-Hinweis: `.task(id:)` startet die Aufgabe neu, sobald sich `id` ändert, und bricht sie ab, wenn die
     // Ansicht verschwindet. `Task.sleep` wirft beim Abbruch; dann bleibt `dismiss` aus.
-    .task(id: entry.id) {
+    .task(id: id) {
       // Swift-Hinweis: `AccessibilityNotification.Announcement` (iOS 17, macOS 14) lässt die Bedienungshilfe einen
       // Text sprechen, ohne den Fokus zu verschieben; ohne laufende Bedienungshilfe geschieht nichts.
-      AccessibilityNotification.Announcement(String(localized: "workTime.undo.deletedAnnouncement")).post()
+      AccessibilityNotification.Announcement(announcement ?? text).post()
       guard !voiceOverEnabled else { return }
       do { try await Task.sleep(for: .seconds(Self.visibleSeconds)) } catch { return }
       dismiss()

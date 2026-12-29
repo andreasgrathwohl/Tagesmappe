@@ -31,11 +31,16 @@ import FrontstageCore
 
   private let surfacesOverride: WorkTimeSurfaces?
   private let now: @MainActor () -> Date
+  private let stacksOverride: GradingStackStore?
 
   /// Ohne Angaben: gemeinsame `WorkTimeSurfaces` und echte Uhr; Tests geben beides vor.
-  init(surfaces: WorkTimeSurfaces? = nil, now: @escaping @MainActor () -> Date = { Date() }) {
+  init(
+    surfaces: WorkTimeSurfaces? = nil, now: @escaping @MainActor () -> Date = { Date() },
+    stacks: GradingStackStore? = nil
+  ) {
     self.surfacesOverride = surfaces
     self.now = now
+    self.stacksOverride = stacks
   }
 
   /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Leere Klasse zählt als keine.
@@ -68,6 +73,44 @@ import FrontstageCore
     try store.stopWork(at: end)
     await surfaces.bindAndRefresh(store: store)
     return max(0, Int((end.timeIntervalSince(running.start) / 60).rounded(.down)))
+  }
+
+  /// Ergebnis von `toggle()`.
+  enum ToggleResult: Equatable {
+    case started(WorkActivity)
+    case stopped(minutes: Int)
+  }
+
+  /// Läuft etwas, wird gestoppt; sonst startet die meistgenutzte Tätigkeit (FR-20.12).
+  func toggle() async throws -> ToggleResult {
+    if let minutes = try await stop() { return .stopped(minutes: minutes) }
+    let store = try currentStore()
+    let activity =
+      WorkTimeQuickActivities.top(
+        entries: try store.workTimeEntries(), countsTeaching: try store.workTimeSettings().countsTeaching,
+        now: now(), calendar: .current, limit: 1
+      ).first ?? .preparation
+    try await start(activity, schoolClassText: nil)
+    return .started(activity)
+  }
+
+  /// Bringt die Uhr in den gewünschten Zustand; ist er schon erreicht (anderes Gerät, veraltete Anzeige), wird nichts
+  /// geschrieben und nur die Anzeige aufgefrischt.
+  func setRunning(_ running: Bool) async throws {
+    let store = try currentStore()
+    guard (try store.runningWorkTimeEntry() != nil) != running else {
+      await surfaces.bindAndRefresh(store: store)
+      return
+    }
+    _ = try await toggle()
+  }
+
+  /// Ein Heft mehr im Stapel der laufenden Erfassung; ohne laufende Erfassung oder ohne Stapel nichts (FR-20.11).
+  func markGraded() async throws {
+    let store = try currentStore()
+    let stacks = stacksOverride ?? .shared
+    if let stack = stacks.stack(forEntry: try store.runningWorkTimeEntry()?.id) { stacks.markDone(id: stack.id) }
+    await surfaces.bindAndRefresh(store: store)
   }
 
   /// Stand jetzt, für „Arbeitszeit heute“.
