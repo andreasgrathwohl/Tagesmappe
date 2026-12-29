@@ -63,6 +63,8 @@ extension GraphClient: PresentationFileWriting {}
   /// Berechtigung beim ersten Mal.
   func commit(_ inks: [SlideInk], to reference: MaterialReference, anchor: AuthPresentationAnchor?) async
     -> InkCommitResult
+  /// Holt die Berechtigung im Voraus (direktes Speichern einschalten, ADR-0026); `nil` = erteilt.
+  func ensureAccess(anchor: AuthPresentationAnchor?) async -> InkCommitFailure?
 }
 
 /// Übernimmt Striche als PowerPoint-Freihand in die Präsentation in OneDrive (FR-6.6, Spec „In die Präsentation
@@ -74,6 +76,9 @@ extension GraphClient: PresentationFileWriting {}
 /// wird einmal neu geladen und erneut angefügt; ein zweites 412 meldet `.conflict`. Der eTag wird vor dem Inhalt
 /// geholt: Ändert sich die Datei genau dazwischen, passt er nicht mehr zum geladenen Stand und das Hochladen scheitert
 /// sicher mit 412, statt eine fremde Änderung zu überschreiben (Anti-Ziel a).
+///
+/// Steht dieselbe Freihand schon auf der Folie, wird sie nicht noch einmal angefügt (`PresentationInkWriter.contains`):
+/// Brach ein früherer Versuch nach dem Hochladen ab, darf die Wiederholung nichts verdoppeln (ADR-0026).
 @MainActor final class InkCommitService: InkCommitting {
   typealias Identify = @MainActor (MaterialReference) async -> OneDriveIdentifiers?
   /// Stellt die Berechtigung sicher; darf mit `anchor` nachfragen. Wirft `MicrosoftAccountError`.
@@ -120,13 +125,7 @@ extension GraphClient: PresentationFileWriting {}
     let found: OneDriveIdentifiers?
     if let known = OneDriveIdentifiers(reference) { found = known } else { found = await identify(reference) }
     guard let ids = found else { return .failed(.failed) }
-    do {
-      try await authorize(anchor)
-    } catch MicrosoftAccountError.offline {
-      return .failed(.offline)
-    } catch {
-      return .failed(.notAuthorized)
-    }
+    if let failure = await ensureAccess(anchor: anchor) { return .failed(failure) }
 
     for attempt in 1...2 {
       do {
@@ -138,6 +137,10 @@ extension GraphClient: PresentationFileWriting {}
         // Swift-Hinweis: `Task.detached` entpackt, ergänzt und packt die (mehrere MB große) Datei abseits des
         // Hauptthreads; `SlideInk` und `Data` sind `Sendable` und dürfen deshalb hinüber.
         let updated = try await Task.detached { try apply(original, inks) }.value
+        // Alles steht schon in der Präsentation: nichts hochladen.
+        guard updated != original else { return .committed }
+        // Abgebrochen (die Präsentation wird gerade wieder geöffnet): jetzt noch nichts hochladen.
+        try Task.checkCancellation()
         try await files.replaceContent(updated, driveID: ids.driveID, itemID: ids.itemID, ifMatch: eTag)
         return .committed
       } catch GraphError.httpStatus(412) where attempt == 1 {
@@ -151,15 +154,32 @@ extension GraphClient: PresentationFileWriting {}
     return .failed(.conflict)
   }
 
+  func ensureAccess(anchor: AuthPresentationAnchor?) async -> InkCommitFailure? {
+    guard isOnline() else { return .offline }
+    do {
+      try await authorize(anchor)
+      return nil
+    } catch MicrosoftAccountError.offline {
+      return .offline
+    } catch {
+      return .notAuthorized
+    }
+  }
+
   /// Fügt die Freihand aller Folien in die Präsentation ein und packt sie neu (`OPCPackage`: unveränderte Einträge
-  /// byte-genau). Vor der Rückgabe liest sie das Ergebnis selbst noch einmal (`selfCheck`); scheitert das, wird nichts
+  /// byte-genau). Freihand, die schon auf ihrer Folie steht, wird ausgelassen; bleibt nichts übrig, kommen die Bytes
+  /// unverändert zurück. Vor der Rückgabe liest sie das Ergebnis selbst noch einmal (`selfCheck`); scheitert das, wird nichts
   /// hochgeladen.
   nonisolated static func applying(_ data: Data, _ inks: [SlideInk]) throws -> Data {
     var package = try OPCPackage(data: data)
     let originalParts = Set(package.partNames)
+    var addsInk = false
     for ink in inks {
+      if try PresentationInkWriter.contains(ink.strokes, onSlideID: ink.slideID, in: package) { continue }
       try PresentationInkWriter.add(ink.strokes, toSlideID: ink.slideID, fallbackPNG: ink.fallbackPNG, in: &package)
+      addsInk = true
     }
+    guard addsInk else { return data }
     let result = try package.serialized()
     try selfCheck(result, originalParts: originalParts, slideIDs: Set(inks.map(\.slideID)))
     return result

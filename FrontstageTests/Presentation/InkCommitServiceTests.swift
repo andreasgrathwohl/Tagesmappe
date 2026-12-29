@@ -159,6 +159,33 @@ enum PresentationFixture {
     #expect(await missing.uploads.isEmpty)
   }
 
+  @Test("Wiederholung nach einem Abbruch: dieselbe Freihand wird nicht noch einmal angefügt (ADR-0026)")
+  func repeatedCommitDoesNotDuplicate() async throws {
+    let structure = try PresentationFixture.structure()
+    let first = PresentationFixture.ink(slideID: structure.slides[0].slideID)
+    let third = PresentationFixture.ink(slideID: structure.slides[2].slideID)
+    let withFirst = try InkCommitService.applying(try PresentationFixture.data(), [first])
+
+    // Alles schon da: Erfolg ohne Hochladen.
+    let done = FakePresentationFiles(eTags: ["e"], files: [withFirst])
+    #expect(await Self.service(done).commit([first], to: Self.reference, anchor: nil) == .committed)
+    #expect(await done.uploads.isEmpty)
+
+    // Nur die fehlende Folie kommt dazu.
+    let partly = FakePresentationFiles(eTags: ["e"], files: [withFirst])
+    #expect(await Self.service(partly).commit([first, third], to: Self.reference, anchor: nil) == .committed)
+    let written = try OPCPackage(data: try #require(await partly.uploads.first?.data))
+    #expect(written.partNames.filter { $0.hasPrefix("ppt/ink/ink") }.count == 2)
+  }
+
+  @Test("Berechtigung im Voraus: offline, abgelehnt, erteilt")
+  func ensureAccessReportsReason() async throws {
+    let files = FakePresentationFiles(eTags: ["e"], files: [])
+    #expect(await Self.service(files, online: false).ensureAccess(anchor: nil) == .offline)
+    #expect(await Self.service(files, authorized: false).ensureAccess(anchor: nil) == .notAuthorized)
+    #expect(await Self.service(files).ensureAccess(anchor: nil) == nil)
+  }
+
   @Test("Selbstprüfung vor dem Hochladen: gültiges Ergebnis besteht, verstümmeltes oder ohne Folie wird abgelehnt")
   func selfCheckRejectsBrokenOutput() throws {
     let data = try PresentationFixture.data()

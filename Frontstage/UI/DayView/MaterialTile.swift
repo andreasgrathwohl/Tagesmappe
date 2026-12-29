@@ -195,9 +195,12 @@ struct MaterialTile: View {
     } else {
       Text(verbatim: footerLabel)
         .scaledFont(.fileType)
-        .foregroundStyle(style.accent)
+        .foregroundStyle(isWaitingForSave ? style.text : style.accent)
     }
   }
+
+  /// Neue Striche stehen noch nicht in der Präsentation (ADR-0026).
+  private var isWaitingForSave: Bool { environment.inkAutoSaver?.isWaiting(passedRow.id) == true }
 
   /// Präsentation, die ein Tipp in der Anzeige zeigt (FR-6.4).
   private var opensInApp: Bool {
@@ -206,6 +209,7 @@ struct MaterialTile: View {
 
   /// Dateityp, mit Lösung „PDF · mit Lösung“ (FR-6.3); Präsentation in der Anzeige „Präsentation · in der App“ (UI-20).
   private var footerLabel: String {
+    if isWaitingForSave { return String(localized: "inkSave.tile.waiting") }
     if opensInApp { return String(localized: "dayView.fileType.presentationInApp") }
     let type = Self.fileTypeLabel(row.item.reference)
     guard row.item.solution != nil else { return type }

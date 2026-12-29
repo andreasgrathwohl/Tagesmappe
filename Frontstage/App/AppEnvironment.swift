@@ -14,6 +14,12 @@ import Observation
   var viewerAvailable: Bool = false
   /// Setzt Teilplan 06; Vorgabe `NoPenNoteFileRelocation()`.
   var penNotes: any PenNoteFileRelocating = NoPenNoteFileRelocation()
+  /// Notiz-Dateien neben dem Material, auch neben direkt gewähltem aus OneDrive (ADR-0022). Setzt `ScopedAppContent`.
+  @ObservationIgnored var penNoteFiles: (any PenNoteFileAccessing)?
+  /// Direktes Speichern neuer Striche in die Präsentation (ADR-0026); `nil` in Tests und ohne OneDrive.
+  @ObservationIgnored var inkAutoSaver: InkAutoSaver?
+  /// Geschlossene Anzeigen, die im Hintergrund noch schreiben.
+  let viewerClosings = ViewerClosings()
   let today: @MainActor () -> CalendarDay
   /// Aktueller Datenort (Teilplan 08) – für den Hinweis beim Abmelden von Microsoft.
   let dataLocation: @MainActor () -> DataLocation

@@ -103,6 +103,12 @@ import SwiftUI
     let penNoteFiles = StoragePenNoteFiles(
       storage: storage,
       graph: GraphPenNoteFiles(client: DirectOneDriveClient(tokens: DataLocationTokenProvider(account: account))))
+    environment.penNoteFiles = penNoteFiles
+    // Direktes Speichern (ADR-0026): schreibt neue Striche nach dem Schließen der Anzeige in die Präsentation.
+    if let renditions = storage.presentationRenditions, let inkCommits = storage.inkCommits {
+      environment.inkAutoSaver = InkAutoSaver(
+        store: store, files: penNoteFiles, renditions: renditions, committer: inkCommits)
+    }
     let reader = ScopedFileReader(storage: storage)
     environment.penNotes = PenNoteFileService(
       files: penNoteFiles, pending: PendingPenNoteMoves(),

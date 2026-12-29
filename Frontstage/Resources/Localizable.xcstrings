@@ -14395,6 +14395,226 @@
           }
         }
       }
+    },
+    "viewer.autoSave.question.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche immer direkt speichern?"
+          }
+        }
+      }
+    },
+    "viewer.autoSave.question.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage schreibt neue Striche dann beim Schließen von selbst in die PowerPoint-Datei. Jede Klasse, der du die Präsentation zeigst, sieht sie. Löschen kannst du sie danach in PowerPoint.\n\nSchließe die Präsentation am Mac, bevor du hier schreibst, sonst legt PowerPoint womöglich eine Kopie an."
+          }
+        }
+      }
+    },
+    "viewer.autoSave.question.on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkt speichern"
+          }
+        }
+      }
+    },
+    "viewer.autoSave.question.off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur in der Stunde lassen"
+          }
+        }
+      }
+    },
+    "viewer.autoSave.toggle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche beim Schließen speichern"
+          }
+        }
+      }
+    },
+    "viewer.switchMaterial" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material der Stunde"
+          }
+        }
+      }
+    },
+    "inkSave.saving %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere Striche in „%@“ …"
+          }
+        }
+      }
+    },
+    "inkSave.saved %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche in „%@“ gespeichert"
+          }
+        }
+      }
+    },
+    "inkSave.notesKept %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche in „%@“ gespeichert. Ein anderes Gerät hat die Notiz geändert, deshalb steht sie auch noch in der Stunde."
+          }
+        }
+      }
+    },
+    "inkSave.notAuthorized %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage darf „%@“ noch nicht ändern. Die Striche bleiben so lange in der Stunde."
+          }
+        }
+      }
+    },
+    "inkSave.allow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
+          }
+        }
+      }
+    },
+    "inkSave.dismiss" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldung schließen"
+          }
+        }
+      }
+    },
+    "inkSave.waiting %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche noch nicht in „%@“ gespeichert, sie bleiben in der Stunde."
+          }
+        }
+      }
+    },
+    "inkSave.reason.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage speichert sie, sobald du wieder Netz hast."
+          }
+        }
+      }
+    },
+    "inkSave.reason.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließe die Präsentation in PowerPoint, dann speichert Frontstage beim nächsten Öffnen der App."
+          }
+        }
+      }
+    },
+    "inkSave.reason.slidesUnclear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Folien haben sich geändert. Öffne die Präsentation und prüfe die Striche."
+          }
+        }
+      }
+    },
+    "inkSave.reason.notesNotWritable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage kann die Notiz neben der Präsentation nicht ändern. Prüfe den Ordner unter Einrichten, Ablage."
+          }
+        }
+      }
+    },
+    "inkSave.reason.other" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage versucht es beim nächsten Öffnen der App erneut."
+          }
+        }
+      }
+    },
+    "inkSave.tile.waiting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche noch nicht in PowerPoint"
+          }
+        }
+      }
+    },
+    "setup.presentations.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Präsentationen"
+          }
+        }
+      }
+    },
+    "setup.presentations.autoSave" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Striche direkt speichern"
+          }
+        }
+      }
+    },
+    "setup.presentations.autoSave.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Schließen einer Präsentation schreibt Frontstage neue Striche in die PowerPoint-Datei. Aus: Striche bleiben in der Stunde, bis du sie übernimmst."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

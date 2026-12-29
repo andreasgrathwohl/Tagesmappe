@@ -144,7 +144,11 @@ struct RootView: View {
     }
     // Nicht `network.onBecameOnline`: die Closure ist einzeln und gehört dem `DataLocationController`.
     .onChange(of: network.isOnline) { _, isOnline in
-      if isOnline { prepareForTeaching(currentServices()) }
+      guard isOnline else { return }
+      let current = currentServices()
+      prepareForTeaching(current)
+      // Striche, die ohne Netz warten mussten (ADR-0026).
+      Task { await current.environment.inkAutoSaver?.processPending() }
     }
     // Neuer Datenort: neue Dienste, neu bereithalten.
     // Der Szenen-Haken sitzt außerhalb des Teilbaums und feuert dabei nicht neu: der Abruf des neuen
@@ -204,7 +208,11 @@ struct RootView: View {
   private func activate(_ current: ScopedServices) {
     Task { await current.coordinator.refresh(.appBecameActive) }
     // Ausstehende Umbenennungen von Notiz-Dateien nachholen (Aktivwerden und neuer Datenort, ADR-0011).
-    Task { await current.environment.penNotes.retryPending() }
+    // Danach wartende Striche in ihre Präsentationen schreiben (ADR-0026) – erst müssen die Notizen am richtigen Ort liegen.
+    BackgroundWork.run("save-ink") {
+      await current.environment.penNotes.retryPending()
+      await current.environment.inkAutoSaver?.processPending()
+    }
     prepareForTeaching(current)
   }
 

@@ -9,10 +9,12 @@ import Testing
   let drive = FakeDirectOneDrive()
   let staging = FileManager.default.temporaryDirectory.appending(
     path: "direct-pen-notes-\(UUID().uuidString)", directoryHint: .isDirectory)
+  let cache = FileManager.default.temporaryDirectory.appending(
+    path: "direct-pen-notes-cache-\(UUID().uuidString)", directoryHint: .isDirectory)
   let notesFolder = "Englisch/Arbeitsblatt Vokabeln.frontstage-notizen"
 
   private func sut() -> GraphPenNoteFiles {
-    GraphPenNoteFiles(client: drive, stagingRoot: staging)
+    GraphPenNoteFiles(client: drive, stagingRoot: staging, lastKnown: DirectPenNoteCache(directory: cache))
   }
 
   /// Legt das Arbeitsblatt in OneDrive an und liefert den direkten Verweis darauf.
@@ -95,12 +97,41 @@ import Testing
     }
   }
 
-  @Test("Offline: Lesen meldet nicht geladen, Schreiben scheitert vorläufig")
-  func offlineBlocksAndFails() async throws {
+  @Test("Ohne Zustimmung oder bei 403 beginnt die Stunde leer: Zeichnen bleibt möglich (AK-102)")
+  func missingConsentReadsNone() async throws {
+    let reference = worksheet()
+    let failures: [any Error] = [MicrosoftAccountError.interactionRequired, GraphError.httpStatus(403)]
+    for failure in failures {
+      drive.failure = failure
+      #expect(await sut().read(reference, key: TestKeys.tue8bEnglish) == .none)
+    }
+  }
+
+  @Test("Offline: der zuletzt bekannte Stand; nach dem Schieben kein alter Stand mehr (NFR-1)")
+  func offlineReadsLastKnown() async throws {
+    let reference = worksheet()
+    let key = TestKeys.tue8bEnglish
+    _ = try await sut().write(
+      TestFiles.note(key, pages: [0, 2]), changedPages: [0, 2], moves: [], reference: reference, key: key)
+    drive.failure = URLError(.notConnectedToInternet)
+    guard case .notes(let known, _) = await sut().read(reference, key: key) else { Issue.record(); return }
+    #expect(known.pages.map(\.index) == [0, 2])
+
+    drive.failure = nil
+    let existing = try #require(await sut().existingNotesPaths(for: reference))
+    let plan = PenNoteRelocation.planMove(
+      documentFileName: "Arbeitsblatt Vokabeln.pdf", from: key, to: TestKeys.thu8bEnglish, existing: existing)
+    try await sut().apply(plan, from: reference, to: reference, combine: { $0 + $1 })
+    drive.failure = URLError(.notConnectedToInternet)
+    #expect(await sut().read(reference, key: key) == .none)
+  }
+
+  @Test("Offline ohne bekannten Stand: Stunde beginnt leer, Schreiben scheitert vorläufig")
+  func offlineStartsEmptyAndWriteFails() async throws {
     let reference = worksheet()
     let key = TestKeys.tue8bEnglish
     drive.failure = URLError(.notConnectedToInternet)
-    #expect(await sut().read(reference, key: key) == .blocked(.notDownloaded))
+    #expect(await sut().read(reference, key: key) == .none)
     await #expect(throws: PenNoteWriteError.failed) {
       _ = try await sut().write(
         TestFiles.note(key, pages: [0]), changedPages: [0], moves: [], reference: reference, key: key)

@@ -9,13 +9,33 @@ import SwiftUI
   import UIKit
 #endif
 
+/// Anzeige eines Materials. Über den Titel wechselt man zum anderen Material derselben Stunde, ohne die Anzeige zu
+/// schließen (UI-36).
+///
+/// Swift-Hinweis: `.id(…)` gibt der Ansicht eine Identität. Ändert sie sich, baut SwiftUI die Anzeige neu auf: Die alte
+/// schließt ihr Modell in `onDisappear` (speichert also wie bei „Fertig“), die neue lädt das gewählte Material.
+struct ViewerView: View {
+  let linkID: UUID
+  /// Über den Titel gewähltes Material; `nil` = das geöffnete.
+  @State private var switchedLinkID: UUID?
+
+  init(linkID: UUID) { self.linkID = linkID }
+
+  var body: some View {
+    let shown = switchedLinkID ?? linkID
+    MaterialViewer(linkID: shown) { switchedLinkID = $0 }
+      .id(shown)
+  }
+}
+
 /// Anzeige eines Materials (PDF oder Bild) mit Stiftnotizen neben dem Dokument (FR-6, ADR-0011).
 ///
 /// iPad: `PDFCanvasView` mit Zeichenfläche. Mac: `PDFDisplayView` ohne Zeichenfläche, nur Ansehen und Blättern.
 /// `DataStore`, `StorageService` und `AppEnvironment` kommen aus der Umgebung (`DataScopedRoot`); die Anzeige legt
 /// keine eigenen Dienste an. Geschrieben wird nur über `PenNoteStore`/`PenNoteFileService`, nie am Original.
-struct ViewerView: View {
+private struct MaterialViewer: View {
   let linkID: UUID
+  let switchTo: (UUID) -> Void
 
   @Environment(DataStore.self) private var dataStore
   @Environment(StorageService.self) private var storage
@@ -29,6 +49,12 @@ struct ViewerView: View {
   @State private var title = ""
   @State private var linkMissing = false
   @State private var isClosing = false
+  /// Material derselben Stunde, das die Anzeige öffnen kann (Titelmenü, UI-36); leer ohne Auswahl.
+  @State private var siblings: [ViewerSibling] = []
+  /// Frage „Striche immer direkt speichern?“ (einmal je Gerät, ADR-0026).
+  @State private var asksAutoSave = false
+  /// Speichern, solange die App im Hintergrund liegt.
+  @State private var backgroundSave: Task<Void, Never>?
   @State private var didClose = false
   @State private var hideOutdatedNotice = false
   @State private var showMissingNotes = false
@@ -58,6 +84,11 @@ struct ViewerView: View {
   #if os(iOS)
     @State private var isCaptured: Bool?
   #endif
+  init(linkID: UUID, switchTo: @escaping (UUID) -> Void) {
+    self.linkID = linkID
+    self.switchTo = switchTo
+  }
+
   private var visibility: SolutionVisibility { .shared }
   private var secondScreen: SecondScreenState { .shared }
 
@@ -70,6 +101,7 @@ struct ViewerView: View {
         .navigationTitle(title)
         #if os(iOS)
           .navigationBarTitleDisplayMode(.inline)
+          .modifier(SiblingTitleMenu(siblings: siblings, current: linkID, isDisabled: isBusy, switchTo: switchTo))
         #endif
         .toolbar { toolbar }
         #if os(macOS)
@@ -78,14 +110,16 @@ struct ViewerView: View {
     }
     .task { await start() }
     .onChange(of: scenePhase) { _, phase in
-      if phase == .background { flushInBackground() }
+      if phase == .background {
+        saveInBackground()
+      } else if phase == .active {
+        backgroundSave?.cancel()
+        backgroundSave = nil
+      }
     }
     // Schließen ohne den „Fertig“-Knopf (z. B. Esc am Mac): trotzdem speichern und freigeben.
     .onDisappear {
-      if let model, !didClose {
-        didClose = true
-        Task { await model.close() }
-      }
+      if let model, !didClose { close(model) }
     }
     .sheet(isPresented: $showMissingNotes) {
       if let model { MissingNotesSheet(model: model) }
@@ -130,6 +164,16 @@ struct ViewerView: View {
       Button("dayView.ok", role: .cancel) {}
     } message: { result in
       Text(Self.commitMessageKey(result))
+    }
+    // Einmal je Gerät, beim ersten „Fertig“ nach neuen Strichen (ADR-0026): Danach speichert die App ohne Nachfrage.
+    // Eigener Knoten, weil sich mehrere Meldungen am selben Knoten stören.
+    .background {
+      Color.clear.alert("viewer.autoSave.question.title", isPresented: $asksAutoSave) {
+        Button("viewer.autoSave.question.on") { decide(.on) }
+        Button("viewer.autoSave.question.off", role: .cancel) { decide(.off) }
+      } message: {
+        Text("viewer.autoSave.question.message")
+      }
     }
     .overlay(alignment: .top) { commitStatus }
     // Ohne Folien-Fassung öffnet die Präsentation wie bisher (FR-6.4), ohne dass jemand tippen muss.
@@ -386,7 +430,7 @@ struct ViewerView: View {
     /// `opacity(0)` und Größe null – für VoiceOver ausgeblendet, weil „Nächste Seite“ in der Leiste schon steht.
     @ViewBuilder private var spaceKey: some View {
       if let model, model.phase == .ready, let count = model.document?.pageCount {
-        Button("viewer.nextPage") { go(to: model.navigationPageIndex + 1, model) }
+        Button("viewer.nextPage") { go(to: model.pageIndex + 1, model) }
           .keyboardShortcut(.space, modifiers: [])
           .disabled(model.pageIndex >= count - 1)
           .opacity(0)
@@ -409,7 +453,7 @@ struct ViewerView: View {
     }
     if let model, model.phase == .ready, let count = model.document?.pageCount {
       ToolbarItemGroup(placement: .primaryAction) {
-        Button("viewer.previousPage", systemImage: "chevron.left") { go(to: model.navigationPageIndex - 1, model) }
+        Button("viewer.previousPage", systemImage: "chevron.left") { go(to: model.pageIndex - 1, model) }
           .disabled(model.pageIndex <= 0)
           #if os(macOS)
             // Blättern mit den Pfeiltasten ohne Modifikator (UI-26).
@@ -418,7 +462,7 @@ struct ViewerView: View {
           #endif
         Text("viewer.pageOfPages \(model.pageIndex + 1) \(count)")
           .monospacedDigit()
-        Button("viewer.nextPage", systemImage: "chevron.right") { go(to: model.navigationPageIndex + 1, model) }
+        Button("viewer.nextPage", systemImage: "chevron.right") { go(to: model.pageIndex + 1, model) }
           .disabled(model.pageIndex >= count - 1)
           #if os(macOS)
             .keyboardShortcut(.rightArrow, modifiers: [])
@@ -477,15 +521,23 @@ struct ViewerView: View {
     let hasSpeakerNote = model.currentSpeakerNote != nil
     return Menu {
       Section {
-        Button("viewer.inkCommit.slide", systemImage: "square.and.arrow.down") { pendingCommit = .currentSlide }
+        Button("viewer.inkCommit.slide", systemImage: "square.and.arrow.down") { requestCommit(.currentSlide) }
           .disabled(slideBlocker != nil || model.isCommittingInk)
-        Button("viewer.inkCommit.all", systemImage: "square.stack.3d.down.right") { pendingCommit = .allSlides }
+        Button("viewer.inkCommit.all", systemImage: "square.stack.3d.down.right") { requestCommit(.allSlides) }
           .disabled(allBlocker != nil || model.isCommittingInk)
       } header: {
         if model.isCommittingInk {
           Text("viewer.inkCommit.running")
         } else if let reason = allBlocker ?? slideBlocker {
           Text(Self.blockerReasonKey(reason, onlySlide: allBlocker == nil))
+        }
+      }
+      // Direktes Speichern (ADR-0026) dort, wo man es sucht: bei „Übernehmen“.
+      if let saver = environment.inkAutoSaver {
+        Section {
+          Toggle(isOn: autoSaveBinding(saver)) {
+            Label("viewer.autoSave.toggle", systemImage: "arrow.down.doc")
+          }
         }
       }
       Section {
@@ -536,6 +588,35 @@ struct ViewerView: View {
           try? await Task.sleep(for: .seconds(5))
           if commitResult == .committed { commitResult = nil }
         }
+    }
+  }
+
+  /// Von Hand übernehmen. Mit direktem Speichern ist die Rückfrage schon beantwortet.
+  private func requestCommit(_ scope: InkCommitScope) {
+    if environment.inkAutoSaver?.preference == .on { commit(scope) } else { pendingCommit = scope }
+  }
+
+  private func autoSaveBinding(_ saver: InkAutoSaver) -> Binding<Bool> {
+    let target = authAnchor
+    return Binding(
+      get: { saver.preference == .on },
+      set: { isOn in
+        saver.setPreference(isOn ? .on : .off)
+        // Die Berechtigung gleich holen, solange ein Fenster für die Anmeldung da ist.
+        if isOn { Task { _ = await saver.ensureAccess(anchor: target) } }
+      })
+  }
+
+  /// Antwort auf die Frage, dann schließen wie „Fertig“.
+  private func decide(_ preference: InkAutoSaver.Preference) {
+    guard let saver = environment.inkAutoSaver else { return }
+    saver.setPreference(preference)
+    let target = authAnchor
+    isClosing = true
+    Task {
+      // Fehlt die Zustimmung danach, meldet „Heute“ das mit einem Knopf „Erlauben“.
+      if preference == .on { _ = await saver.ensureAccess(anchor: target) }
+      closeAndFinish()
     }
   }
 
@@ -655,17 +736,27 @@ struct ViewerView: View {
     title = link.displayName
     sheetReference = link.reference
     loadSolution(link.solution)
-    let files = StoragePenNoteFiles(storage: storage)
+    siblings = loadSiblings(of: link)
+    let files = environment.penNoteFiles ?? StoragePenNoteFiles(storage: storage)
     let notes = PenNoteStore(link: link, files: files, fallback: dataStore)
     let environment = environment
     // Präsentation (FR-6.4): Dokument und Struktur aus der Folien-Fassung (derselbe Stand in OneDrive).
     var presentation: PresentationViewerSource?
     if link.reference.fileKind == .presentation, let renditions = storage.presentationRenditions {
-      presentation = PresentationViewerSource(renditions: renditions, inkCommits: storage.inkCommits)
+      presentation = PresentationViewerSource(
+        renditions: renditions, inkCommits: storage.inkCommits, inkAutoSaver: environment.inkAutoSaver)
     }
+    let linkID = linkID
+    // Vor dem Warten: Ab jetzt gehören Notizen und Datei dieser Anzeige, kein neues Speichern beginnt.
+    environment.inkAutoSaver?.beginEditing(linkID)
     let created = ViewerModel(
       link: link, notes: notes, fileReader: ScopedFileReader(storage: storage), files: files,
-      secondScreen: .shared, beforeLoad: { await environment.penNotes.retryPending() }, presentation: presentation)
+      secondScreen: .shared,
+      beforeLoad: {
+        await environment.viewerClosings.wait(for: linkID)
+        await environment.inkAutoSaver?.waitBeforeOpening(linkID)
+        await environment.penNotes.retryPending()
+      }, presentation: presentation)
     model = created
     await created.load()
   }
@@ -679,18 +770,55 @@ struct ViewerView: View {
     }
   }
 
+  /// „Fertig“: schließt sofort; Notizen und direktes Speichern laufen im Hintergrund weiter. Beim ersten Mal mit neuen
+  /// Strichen fragt die App vorher, ob sie immer direkt speichern soll.
   private func closeAndDismiss() {
-    guard let model else {
-      finish()
+    guard !isClosing else { return }
+    if model?.isPresentation == true, environment.inkAutoSaver?.needsDecision == true {
+      asksAutoSave = true
       return
     }
-    guard !isClosing else { return }
+    closeAndFinish()
+  }
+
+  private func closeAndFinish() {
     isClosing = true
+    if let model, !didClose { close(model) }
+    finish()
+  }
+
+  /// Schließt das Modell im Hintergrund und speichert danach neue Striche direkt in die Präsentation (ADR-0026).
+  /// - Parameter savesInk: `false`, wenn PowerPoint die Datei gleich öffnet – gespeichert wird dann später.
+  private func close(_ model: ViewerModel, savesInk: Bool = true) {
     didClose = true
-    Task {
+    backgroundSave?.cancel()
+    let linkID = linkID
+    let environment = environment
+    let closing = environment.viewerClosings.run(linkID) {
       await model.close()
-      finish()
+      environment.inkAutoSaver?.endEditing(linkID)
     }
+    BackgroundWork.run("close-viewer") {
+      await closing.value
+      if savesInk { await environment.inkAutoSaver?.processPending() }
+    }
+  }
+
+  /// Während des Übernehmens und Schließens kein Wechsel des Materials.
+  private var isBusy: Bool { isClosing || model?.isCommittingInk == true }
+
+  /// Material derselben Stunde für das Titelmenü; nur, was diese Anzeige selbst zeigt. In der Regieansicht stehen die
+  /// Kacheln daneben, dort braucht es das Menü nicht.
+  private func loadSiblings(of link: MaterialLinkRecord) -> [ViewerSibling] {
+    guard closePresentation == nil, let key = LessonKey(storageText: link.lessonKeyText),
+      let links = try? dataStore.links(for: key)
+    else { return [] }
+    let shown = links.filter { other in
+      other.id == link.id || other.reference.fileKind.opensInViewer
+        || environment.storage.presentationOpensInApp(other.reference)
+    }
+    guard shown.count > 1 else { return [] }
+    return shown.map { ViewerSibling(id: $0.id, name: $0.displayName, kind: $0.reference.fileKind) }
   }
 
   /// Präsentation wie bisher öffnen (FR-6.4): Cloud-Dokument oder Übergabe, nie wieder die Anzeige.
@@ -703,8 +831,8 @@ struct ViewerView: View {
     Task {
       if dismissing, let model, !didClose {
         // Zuerst schließen: bricht das Laden ab, damit es den Zweitbildschirm nicht mehr öffnet.
-        didClose = true
-        await model.close()
+        close(model, savesInk: false)
+        await environment.viewerClosings.wait(for: linkID)
       }
       let outcome = await storage.openInPowerPoint(sheetReference, anchor: target)
       isOpeningInPowerPoint = false
@@ -721,29 +849,63 @@ struct ViewerView: View {
     }
   }
 
-  /// Beim Wechsel in den Hintergrund ausstehende Notizen sofort schreiben; unter iOS gibt `beginBackgroundTask`
-  /// dem Schreiben in die Ablage Zeit, bevor die App angehalten wird.
-  private func flushInBackground() {
-    guard let model else { return }
-    #if os(iOS)
-      let token = BackgroundTaskToken()
-      token.id = UIApplication.shared.beginBackgroundTask(withName: "flush-pen-notes") {
-        MainActor.assumeIsolated { UIApplication.shared.endBackgroundTask(token.id) }
-      }
-      Task {
-        await model.flushNow()
-        UIApplication.shared.endBackgroundTask(token.id)
-      }
-    #else
-      Task { await model.flushNow() }
-    #endif
+  /// Beim Wechsel in den Hintergrund ausstehende Notizen sofort schreiben. Bleibt die App länger weg (iPad gesperrt oder
+  /// zugeklappt, ohne „Fertig“), auch neue Striche direkt in die Präsentation speichern (ADR-0026); ein kurzer Wechsel
+  /// zu einer anderen App löst das nicht aus.
+  private func saveInBackground() {
+    guard let model, !didClose else { return }
+    let saver = environment.inkAutoSaver
+    let linkID = linkID
+    backgroundSave?.cancel()
+    backgroundSave = BackgroundWork.run("flush-pen-notes") {
+      await model.flushNow()
+      try? await Task.sleep(for: .seconds(5))
+      guard !Task.isCancelled, let saver, saver.preference == .on, let slides = saver.pending[linkID] else { return }
+      // Swift-Hinweis: Ein eigener `Task` erbt den Abbruch nicht. Kommt die Lehrkraft zurück, läuft ein begonnenes
+      // Speichern zu Ende, statt halb abzubrechen.
+      _ = await Task { await model.commitInk(.slides(slides), anchor: nil) }.value
+    }
   }
 }
 
+/// Eintrag im Titelmenü.
+private struct ViewerSibling: Identifiable, Hashable {
+  let id: UUID
+  let name: String
+  let kind: MaterialFileKind
+}
+
 #if os(iOS)
-  /// Hält die Kennung der Hintergrundaufgabe, damit die Ablauf-Closure und der Task dieselbe sehen.
-  @MainActor private final class BackgroundTaskToken {
-    var id: UIBackgroundTaskIdentifier = .invalid
+  /// Titel als Menü mit dem Material der Stunde (UI-36). Ohne weiteres Material bleibt der Titel ein Titel.
+  ///
+  /// Swift-Hinweis: `toolbarTitleMenu` macht aus dem Titel der Leiste ein Menü mit kleinem Pfeil, wie in Dateien oder
+  /// Pages. Ein `Picker` darin setzt das Häkchen am gezeigten Eintrag von selbst.
+  private struct SiblingTitleMenu: ViewModifier {
+    let siblings: [ViewerSibling]
+    let current: UUID
+    let isDisabled: Bool
+    let switchTo: (UUID) -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+      if siblings.isEmpty {
+        content
+      } else {
+        content.toolbarTitleMenu {
+          Picker("viewer.switchMaterial", selection: Binding(get: { current }, set: { if $0 != current { switchTo($0) } })) {
+            ForEach(siblings) { sibling in
+              Label {
+                Text(verbatim: sibling.name)
+              } icon: {
+                Image(systemName: sibling.kind == .presentation ? "rectangle.on.rectangle" : "doc.text")
+              }
+              .tag(sibling.id)
+            }
+          }
+          .pickerStyle(.inline)
+          .disabled(isDisabled)
+        }
+      }
+    }
   }
 #endif
 

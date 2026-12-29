@@ -163,6 +163,8 @@ struct DayView: View {
 
   var body: some View {
     root
+    // Direktes Speichern in die Präsentation (ADR-0026): über der Smartboard-Leiste.
+    .overlay(alignment: .bottom) { InkSaveStatusView() }
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
     // In der Regieansicht entfällt sie, ihre Funktionen stehen dort in der Spalte (UI-30.3).
     #if os(iOS)
