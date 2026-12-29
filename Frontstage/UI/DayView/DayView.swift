@@ -1088,6 +1088,9 @@ struct DayView: View {
     private func takeQuickAccessRequest() {
       guard isOnScreen, let request = QuickAccessRouter.shared.takePendingLesson() else { return }
       let key = request.key
+      // Zuerst der Takt: Ist seit dem letzten Blick ein neuer Tag angebrochen, springt er auf heute – nach dem Wunsch
+      // (`.task` beim Erscheinen) nähme er ihm Tag und Stunde wieder weg.
+      model.tick()
       // Auch am selben Tag neu lesen: Das Material kann eben erst zugeordnet worden sein.
       if model.day == key.date { model.reload() } else { model.show(key.date) }
       model.selection = key
