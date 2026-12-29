@@ -25,7 +25,11 @@ struct PreparationDay: Identifiable, Hashable {
   /// (UI-28.10); sonst `nil`.
   private(set) var nextLessonAfterWeek: Lesson?
   /// Die gerade zum Bearbeiten gewählte Stunde (Stundenangaben, Zuordnungen).
-  var selection: LessonKey?
+  var selection: LessonKey? {
+    didSet { isAutomaticSelection = false }
+  }
+  /// Die Auswahl stammt aus `preselect`, nicht von der Lehrkraft.
+  @ObservationIgnored private var isAutomaticSelection = false
   let actions: LessonActions
 
   init(environment: AppEnvironment) {
@@ -33,6 +37,28 @@ struct PreparationDay: Identifiable, Hashable {
     self.weekStart = environment.today().mondayOfWeek
     self.actions = LessonActions(environment: environment)
     reload()
+  }
+
+  // MARK: Vorauswahl (UI-35)
+
+  /// Wählt eine Stunde, wenn keine gewählt ist: in der laufenden Woche die laufende, sonst die nächste, in einer anderen
+  /// Woche die erste. Eine Wahl der Lehrkraft bleibt immer stehen. `reload()` ruft das nicht auf: Ob vorausgewählt
+  /// wird, entscheidet die Ansicht – bei schmaler Breite öffnete die Auswahl ungefragt das Detail, am Mac im
+  /// Wochenraster (`WeekGridView`) das Bearbeiten.
+  /// - Parameter updatingAutomatic: Auch eine frühere Vorauswahl nachführen (beim Erscheinen des Bereichs).
+  func preselect(updatingAutomatic: Bool = false) {
+    guard selection == nil || (updatingAutomatic && isAutomaticSelection) else { return }
+    let lessons = days.flatMap { day -> [Lesson] in
+      guard case .rows(let rows) = day.content else { return [] }
+      return rows.compactMap { row in
+        if case .lesson(let lesson) = row { return lesson.lesson }
+        return nil
+      }
+    }
+    let target = UpcomingLessons.weekTarget(
+      lessons: lessons, today: environment.today(), now: TimeOfDay(environment.now(), calendar: .current))
+    if selection != target { selection = target }
+    isAutomaticSelection = target != nil
   }
 
   // MARK: Wochenwechsel

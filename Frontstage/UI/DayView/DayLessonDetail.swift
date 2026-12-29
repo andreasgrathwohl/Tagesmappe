@@ -59,6 +59,8 @@ struct DayLessonDetail: View {
   @Environment(\.themeStyle) private var style
   /// Blatt „Sitzplan“ (FR-22.5); hier statt im Knopf, weil `capsules` den Knopf zweimal anlegt.
   @State private var showsSeatingPlan = false
+  /// Vorige Stunde mit Material für „Letzte Stunde“ (UI-35), nur auf der Bühne geladen.
+  @State private var lastLesson: LastLesson?
   /// Thema auf der Bühne, 40 pt halbfett (UI-30.1), skaliert mit der Schriftgröße des Systems.
   @ScaledMetric(relativeTo: .largeTitle) private var stageTopicSize = DayViewLayout.stageTopicSize
 
@@ -220,9 +222,24 @@ struct DayLessonDetail: View {
   // MARK: Stundenbühne (UI-30.1)
 
   /// Deckende Fläche (Radius 30) um Kopf, Angaben und Kacheln; Sitzplan und Aktionen oben rechts in der Fläche,
-  /// darunter die großen Kacheln und „Bereitlegen“ und „Danach“ als ruhige Flächen. Der Inhalt scrollt; Zeitstrahl
-  /// und Smartboard-Leiste legt `DayView` darum.
+  /// darunter die großen Kacheln, „Letzte Stunde“ und „Bereitlegen“ und „Danach“ als ruhige Flächen. Sie füllt die
+  /// Höhe auch bei wenig Inhalt (UI-35). Der Inhalt scrollt; Zeitstrahl und Smartboard-Leiste legt `DayView` darum.
+  ///
+  /// Swift-Hinweis: Der `GeometryReader` nimmt den ganzen angebotenen Platz und meldet dessen Höhe ohne die sicheren
+  /// Ränder (Leiste unten); als `minHeight` dehnt sie die Fläche, ohne längeren Inhalt zu beschneiden.
   private var stageBody: some View {
+    GeometryReader { proxy in
+      stageScroll(minHeight: max(0, proxy.size.height - DayViewLayout.stageSpacing))
+    }
+    // `initial: true` lädt vor dem ersten Bild; die Ansicht entsteht je Stunde neu (`.id(row.id)` am Aufrufer).
+    .onChange(of: environment.store.revision, initial: true) {
+      lastLesson = LastLesson.load(before: row.lesson.key, store: environment.store, storage: environment.storage)
+    }
+    // Außerhalb von `ViewThatFits` (in `stageTopRow`), damit ein Umbruch das offene Blatt nicht schließt.
+    .seatingPlanSheet(isPresented: $showsSeatingPlan, schoolClass: row.lesson.key.schoolClass, day: day)
+  }
+
+  private func stageScroll(minHeight: CGFloat) -> some View {
     let shape = RoundedRectangle(cornerRadius: DayViewLayout.stageRadius, style: .continuous)
     return ScrollView {
       VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
@@ -231,16 +248,17 @@ struct DayLessonDetail: View {
           // Swift-Hinweis: `.environment(_:_:)` reicht den Wert an alle Ansichten darunter weiter; so liest
           // `MaterialTile` die größere Vorschau, ohne einen weiteren Parameter durch die Kacheln zu fädeln.
           .environment(\.isStageTile, true)
+        if let lastLesson {
+          LastLessonSection(last: lastLesson, openingIDs: openingIDs, onOpen: actions.open)
+        }
         stageSurfaces
       }
       .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
       .padding(.vertical, DayViewLayout.detailVerticalPadding)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
       .background(shape.fill(style.background))
       .overlay(shape.strokeBorder(style.hairline))
     }
-    // Außerhalb von `ViewThatFits` (in `stageTopRow`), damit ein Umbruch das offene Blatt nicht schließt.
-    .seatingPlanSheet(isPresented: $showsSeatingPlan, schoolClass: row.lesson.key.schoolClass, day: day)
   }
 
   /// Kapsel „Jetzt · noch 23 Min.“ (laufend), das Thema groß, darunter Klasse · Fach · Stunde und Uhrzeit, die

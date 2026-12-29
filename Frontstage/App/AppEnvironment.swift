@@ -34,3 +34,15 @@ import Observation
     self.now = now
   }
 }
+
+extension AppEnvironment {
+  /// Laufende, sonst nächste stattfindende Unterrichtsstunde (UI-35); `nil` ohne Stundenplan oder bei einem Lesefehler.
+  func currentOrNextLesson() -> Lesson? {
+    guard let timetable = try? store.timetable(), let periods = try? store.nonTeachingPeriods(),
+      let changes = try? store.scheduleChanges()
+    else { return nil }
+    return UpcomingLessons.currentOrNext(
+      from: today(), now: TimeOfDay(now(), calendar: .current), timetable: timetable, nonTeachingPeriods: periods,
+      changes: changes)
+  }
+}
