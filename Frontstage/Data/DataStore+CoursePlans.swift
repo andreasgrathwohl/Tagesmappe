@@ -249,6 +249,21 @@ extension DataStore {
       for: lesson, schoolYears: try schoolYears(), plans: try coursePlanSnapshotEntries())
   }
 
+  /// Geplantes Thema je Stunde aus den Jahresplänen, für viele Stunden auf einmal: Die Pläne werden dabei nur einmal
+  /// gelesen (`lessonPlanHint(for:)` liest sie je Stunde).
+  func plannedTopics(for lessons: [Lesson]) throws -> [LessonKey: String] {
+    guard !lessons.isEmpty else { return [:] }
+    let years = try schoolYears()
+    let plans = try coursePlanSnapshotEntries()
+    guard !plans.isEmpty else { return [:] }
+    var topics: [LessonKey: String] = [:]
+    for lesson in lessons {
+      let hint = LessonPlanHinter.hint(for: lesson, schoolYears: years, plans: plans)
+      if let topic = hint?.plannedTopic { topics[lesson.key] = topic }
+    }
+    return topics
+  }
+
   func plannedAssessments(inWeekOf monday: CalendarDay) throws -> [PlannedAssessment] {
     LessonPlanHinter.assessments(inWeekOf: monday, plans: try coursePlanSnapshotEntries())
   }

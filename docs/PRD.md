@@ -164,6 +164,8 @@ Person (Q-13).
 | Stundenbühne | am Mac und am iPad eine Unterrichtsstunde groß: Zeitstrahl des Tages, Thema, Restzeit, Material als Vorschaubilder, daneben was zur Klasse gehört | Klassenbildschirm (zeigt die Klasse, nicht die Lehrkraft) | `LessonStage` |
 | Wochenraster | am Mac die Form von Vorbereiten: Tage als Spalten, Stunden als Zeilen, jede Unterrichtsstunde eine Karte | Stundenplan (die wiederkehrende Struktur, nicht eine bestimmte Woche) | `WeekGrid` |
 | Regieansicht | am iPad die Form einer Unterrichtsstunde, solange ein Zweitbildschirm verbunden ist: groß, was die Klasse sieht, daneben die Bedienung | Stundenbühne (ohne Zweitbildschirm) | `ControlRoom` |
+| Schnellzugriff | am iPad der letzte Eintrag der Leiste: die laufende oder nächste Unterrichtsstunde, angeheftetes und zuletzt geöffnetes Material, Klassen und Handgriffe, dazu eine Suche; öffnet alles in „Heute“ | Suche am Mac (FR-3.7), Tagesansicht | `QuickAccess` |
+| Angeheftet | Material (als Zuordnung), das die Lehrkraft im Schnellzugriff festhält, höchstens acht, nur auf diesem Gerät | Zuordnung (gehört zur Unterrichtsstunde) | `QuickAccessHistory.pinned` |
 | Materialregal | am Mac die Spalte neben dem Wochenraster mit Dateien aus OneDrive und den freigegebenen Ordnern, aus der Material auf Unterrichtsstunden gezogen wird | Ablage (wo die Dateien liegen) | `MaterialShelf` |
 
 ## Constraints
@@ -252,6 +254,11 @@ Vorbereiten geht am Mac und am Tablet; ein Mac ist nicht Voraussetzung (Q-2).
 
 Ergänzt 2026-12-16 (Review-Behebung, delegiert): Material aus einer Stunde zu entfernen – Menü, Wischen oder ⌫ – fragt
 vorher nach und nennt dabei eine angehängte Lösung.
+
+Ergänzt 2026-12-29 (UI-35, delegiert): Am iPad ist in Vorbereiten bei breiter Ansicht schon eine Unterrichtsstunde
+gewählt: die laufende, sonst die nächste der Woche, nach einem Wochenwechsel die erste der neuen Woche. Der Jahresplan
+öffnet ebenso den Plan zu Fach und Jahrgang der laufenden oder nächsten Stunde, sonst den ersten. Eine Wahl der
+Lehrkraft bleibt immer stehen.
 
 ### FR-3.1 — Mehrere Materialien in fester Reihenfolge [MVP]
 
@@ -364,6 +371,10 @@ Am iPad zeigt eine geöffnete Unterrichtsstunde die Stundenbühne wie am Mac (FR
 darunter Thema, Restzeit, das Material als große Vorschaubilder in Reihenfolge, „Bereitlegen“ und was danach kommt.
 Die Bedienung für den Zweitbildschirm (FR-11.5) liegt als Leiste darüber. Die Liste der Stunden bleibt erreichbar
 (FR-4).
+
+Ergänzt 2026-12-29 (UI-35, delegiert): Unter dem Material steht am iPad „Letzte Stunde“ mit dem Material der vorigen
+stattgefundenen Unterrichtsstunde derselben Klasse im selben Fach, höchstens 60 Tage zurück; ein Tipp öffnet die
+damalige Zuordnung samt ihren Stiftnotizen. Hatte die vorige Stunde kein Material, fehlt der Abschnitt.
 
 ### FR-5 — Material mit einem Tipp öffnen [MVP]
 
@@ -1364,6 +1375,40 @@ Nachname gleich sind, nicht schon bei gleichem Anzeigenamen. Eine Textdatei, der
 ist (Komma mit Leerzeichen, keine Überschrift) und deren Zeilen höchstens ein solches Komma haben, wird als eine Spalte
 gelesen und zerlegt.
 
+### FR-23 — Schnellzugriff [MVP]
+
+Am iPad führt ein eigener Eintrag am Ende der Leiste mit höchstens zwei Tipps zu allem, was im Unterricht gerade
+gebraucht wird, auch wenn es nicht am heutigen Tag hängt; ⌘K öffnet ihn mit dem Suchfeld. Geöffnet wird immer in
+„Heute“ an der zugehörigen Unterrichtsstunde: Nach „Fertig“ steht man in dieser Stunde. Am Mac ändert sich nichts; die
+Suche dort bleibt FR-3.7. Wunsch von Andreas, 2026-12-29; Aufbau und Einzelregeln delegiert (UI-34).
+
+Abschnitte ohne Inhalt fehlen. Neben FR-23.1 und FR-23.2 zeigt die Startseite je Klasse ihre laufende oder nächste
+Unterrichtsstunde und Handgriffe: Arbeitszeit starten und stoppen, Klassenbildschirm zeigen, Sitzpläne, Einrichten.
+Kaufsperren (FR-13) gelten unverändert.
+
+### FR-23.1 — Laufende oder nächste Stunde [MVP]
+
+Ganz oben steht die laufende, sonst die nächste stattfindende Unterrichtsstunde – heute, sonst am nächsten
+Unterrichtstag – mit Klasse, Fach, Zeit und Thema. Darunter das erste Material betont, höchstens drei weitere, dazu
+„Tafel“ und „Stunde zeigen“.
+
+### FR-23.2 — Angeheftet und zuletzt geöffnet [MVP]
+
+Je höchstens acht Materialien mit Name, Klasse, Fach und Tag. „Zuletzt geöffnet“ füllt sich von selbst mit Material, das am
+iPad geöffnet wurde; Angeheftetes steht nur unter „Angeheftet“. Sind alle acht Plätze belegt, lässt sich kein neuntes
+anheften, bis eines gelöst ist. Läuft eine Unterrichtsstunde, legt „In die laufende Stunde legen“ das Material samt
+Lösung und ohne Stiftnotizen (wie FR-3.2) in diese Stunde und öffnet es dort.
+
+Beides liegt nur auf diesem Gerät und besteht nur aus Kennungen von Zuordnungen, ohne Namen von Dateien oder Klassen
+(NFR-2). Verworfen: im Datenort speichern und abgleichen – das bräuchte ein neues Datenformat für eine Bequemlichkeit.
+
+### FR-23.3 — Suchen [MVP]
+
+Die Suche findet Material (60 Tage zurück bis 28 Tage voraus), Unterrichtsstunden (heute bis 28 Tage voraus, nach
+Klasse, Fach und Thema) und die Bereiche der App. Jedes eingegebene Wort muss am Anfang eines Worts im Titel oder in der
+Zeile darunter stehen; Groß- und Kleinschreibung und Umlautpunkte zählen nicht („8b eng“ findet „8b · Englisch“).
+Treffer im Titel stehen vor Treffern in der Zeile darunter, bei Gleichstand der nähere Tag. Je Gruppe höchstens acht.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -1401,7 +1446,7 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.12, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3 (geprüfte Zahl: 107). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.12, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.3 (geprüfte Zahl: 111). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1848,6 +1893,12 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - AK-128 (FR-20.10, ADR-0025): Aufbau: iPad mit Datenort OneDrive, Klassenliste, Sitzplan und Material; iPhone frisch installiert. Handlung: am iPhone denselben Datenordner koppeln, eine Zeit eintragen, „Einrichten“ ansehen. Ergebnis: Stundenplan und Arbeitszeit sind da, „Einrichten“ sagt, dass Material, Klassenlisten und Sitzpläne nicht geladen werden; am iPad fehlt danach nichts, und die Zeit vom iPhone ist da.
 - AK-129 (FR-20.11): Aufbau: iPhone mit Stundenplan. Handlung: „Neuer Stapel“, 8b, 28 Hefte, „Korrektur starten“, nach einigen Minuten „Heft fertig“ in der App und einmal in der Live-Aktivität; am iPad stoppen. Ergebnis: Der Stapel steht bei 2 von 28 Heften und nennt eine Restzeit; am iPad läuft „Korrektur“ für die 8b und lässt sich stoppen; der Stapel zählt danach keine Zeit weiter.
 - AK-130 (FR-20.12): Aufbau: iPhone, Umschalter „Arbeitszeit“ im Kontrollzentrum und auf der Aktionstaste, „Abends erinnern“ an mit einer Uhrzeit in wenigen Minuten, heute Unterricht mit offener Lücke. Handlung: bei geschlossener App umschalten, noch einmal umschalten; auf die Mitteilung warten und sie antippen. Ergebnis: Die Erfassung startet und stoppt, ohne dass die App aufgeht; die Mitteilung nennt weder Klasse noch Tätigkeit und öffnet „Heute“.
+- AK-131 (FR-23, FR-23.1): Aufbau: iPad quer, Dienstag 8:40, 8b Englisch läuft mit `Vokabeln Unit 4.pdf`. Handlung: im Bereich „Sitzpläne“ den letzten Eintrag der Leiste antippen, das erste Material antippen, „Fertig“. Ergebnis: Der Schnellzugriff zeigt oben 8b Englisch mit der Restzeit und dem Material im Akzentrahmen; das Material öffnet sich in der Anzeige wie aus „Heute“; nach „Fertig“ steht „Heute“ mit der 8b auf der Stundenbühne. Um 13:30 nach der letzten Stunde steht oben „Als Nächstes“ mit der ersten Stunde des nächsten Unterrichtstags.
+- AK-132 (FR-23.2): Aufbau: wie AK-131, am iPad wurden zwei Materialien geöffnet. Handlung: Schnellzugriff öffnen, ein Material gedrückt halten, „Anheften“; die App beenden und neu öffnen. Ergebnis: Beide standen unter „Zuletzt geöffnet“, das jüngste zuerst; das angeheftete steht danach nur unter „Angeheftet“, auch nach dem Neustart; am Mac und auf einem zweiten iPad erscheint nichts davon.
+- AK-133 (FR-23.2): Aufbau: Dienstag 8:40, 8b Englisch läuft; ein Material der 9c mit Lösung und Stiftnotizen steht unter „Zuletzt geöffnet“. Handlung: gedrückt halten, „In die laufende Stunde legen“. Ergebnis: Das Material öffnet sich in „Heute“ an der Stunde der 8b, mit Lösung, ohne die Stiftnotizen der 9c; an der Stunde der 9c ist es unverändert. In einer Pause fehlt der Befehl.
+- AK-134 (FR-23, FR-23.3): Aufbau: iPad mit Tastatur, 8b hat Englisch, 9c Deutsch, je mit Material. Handlung: im Bereich „Heute“ ⌘K, „8b eng“ tippen, die erste Stunde antippen; danach „sitz“ suchen und den Treffer antippen. Ergebnis: ⌘K öffnet den Schnellzugriff mit Schreibmarke im Suchfeld; „8b eng“ zeigt nur Material und Stunden der 8b in Englisch; der Tipp zeigt diese Stunde in „Heute“; „sitz“ führt in den Bereich „Sitzpläne“.
+- AK-135 (FR-3, FR-15.2): Aufbau: iPad quer, Dienstag 8:40, 8b Englisch läuft, Jahrespläne Deutsch 9 und Englisch 8. Handlung: „Vorbereiten“ öffnen, eine Woche weiter blättern, eine andere Stunde wählen, den Bereich verlassen und zurückkehren; „Jahresplan“ öffnen; dasselbe hochkant im schmalen Fenster. Ergebnis: Gewählt ist erst die 8b, nach dem Blättern die erste Stunde der neuen Woche; die selbst gewählte Stunde bleibt gewählt; der Jahresplan zeigt Englisch 8. Im schmalen Fenster steht jeweils zuerst die Liste. ‹ „Diese Woche“ › steht immer sichtbar über der Liste.
+- AK-136 (FR-4.4): Aufbau: iPad quer, 8b hatte vergangenen Dienstag Englisch mit `Vokabeln Unit 4.pdf` und Stiftnotizen. Handlung: die heutige Stunde 8b Englisch öffnen, unter „Letzte Stunde“ das Material antippen, „Fertig“. Ergebnis: Die Fläche der Stunde reicht auch bei wenig Inhalt bis zur Smartboard-Leiste; das Material öffnet sich mit den damaligen Stiftnotizen; danach steht wieder die heutige Stunde.
 - AK-140 (FR-6.6): Aufbau: Präsentation „Praesentation_8b.pptx“ in OneDrive, am Mac geschlossen; auf dem iPad noch nie direkt gespeichert. Handlung: auf Folie 2 schreiben, „Fertig“, „Direkt speichern“; die Datei am Mac öffnen; danach auf Folie 3 schreiben und „Fertig“. Ergebnis: Die Frage erscheint nur beim ersten Mal; „Fertig“ schließt sofort; „Heute“ meldet „gespeichert“; in PowerPoint stehen die Striche an derselben Stelle, in der Stunde nicht mehr.
 - AK-141 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an, Flugmodus. Handlung: schreiben, „Fertig“, App beenden, Flugmodus aus, App öffnen. Ergebnis: Die Kachel sagt „Striche noch nicht in PowerPoint“; mit Netz speichert die App von selbst, jeder Strich steht genau einmal in der Datei.
 - AK-142 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an. Handlung: schreiben und das iPad sperren, ohne „Fertig“; nach einer Minute die Datei am Mac öffnen. Danach das iPad entsperren und weiterschreiben. Ergebnis: Die Striche stehen in PowerPoint; auf dem iPad geht es auf derselben Folie weiter.
@@ -1991,6 +2042,8 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - 2026-12-29: FR-20.10, FR-20.11, FR-20.12 new [MVP] — iPhone mit Tagesrückblick, Korrekturstapel, Umschalter im Kontrollzentrum und Erinnerung (Wunsch von Andreas, ADR-0025; Einzelregeln delegiert); FR-20.7 changed (iPhone, Dynamic Island); Glossar um Tagesrückblick, Lücke, Korrekturstapel und Abgleich-Umfang ergänzt; Nutzerschaft, Lieferstufen (107) und Abdeckung angepasst; AK-127 bis AK-130, RISK-21, Q-105 new
 - 2026-12-29: FR-20.10 changed — der Rückblick zeigt den Tag als Band mit seiner Arbeitszeit und fragt nach einer Lücke auf einmal (UI-33)
 - 2026-12-29: Verworfen (FR-20.10): zweite App nur für Arbeitszeit, iPad-Oberfläche auf iPhone-Größe, Ankunft und Weggang per Standort erkennen, „Frei“ und Stapel als abgeglichene Modelle (vorerst, Q-105) — Gründe in ADR-0025
+- 2026-12-29: FR-23, FR-23.1 bis FR-23.3 new [MVP] — Schnellzugriff am iPad mit Suche, Angeheftetem und zuletzt Geöffnetem (Wunsch von Andreas, Einzelregeln delegiert, UI-34); Glossar um Schnellzugriff und Angeheftet, Lieferstufen (111) und Abdeckung angepasst; AK-131 bis AK-134 new. Verworfen: eigene Anzeige im Schnellzugriff (zweiter Gastgeber für Zweitbildschirm und Zoom), schwebendes Blatt über jedem Bereich, Verlauf im Datenort
+- 2026-12-29: FR-3, FR-4.4 changed — Vorauswahl in Vorbereiten und Jahresplan, „Letzte Stunde“ auf der Stundenbühne am iPad (UI-35, delegiert); AK-135, AK-136 new
 - 2026-12-29: FR-6.6 changed, FR-3.4 changed, RISK-14 changed, AK-140 bis AK-142 new — neue Striche beim Schließen direkt in die Präsentation speichern (Vorgabe von Andreas, ADR-0026; Einzelregeln delegiert); Glossar „In die Präsentation übernehmen“ ergänzt
 - 2026-12-29: AK-143 new (FR-3.5) — Notizen neben direkt gewähltem Material auch ohne Netz zeigen und schreiben; dabei behoben: Die Anzeige behandelte diese Notizen ohne Graph, „Übernehmen“ war dort immer gesperrt
 - 2026-12-29: Verworfen (FR-6.6): nach jedem Strich speichern, ohne Frage für alle einschalten, beim Knopf bleiben und erinnern — Gründe in ADR-0026
@@ -2002,7 +2055,7 @@ Telefon zulässt, regelt die Schule (RISK-15).
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
-| 3 Tagesansicht | FR-4, FR-4.4, FR-2.2 |
+| 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.3 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
 | 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
@@ -2026,7 +2079,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-1.3 | AK-66, AK-67, AK-68 |
 | FR-2 | AK-3 |
 | FR-2.2 | AK-21 |
-| FR-3 | AK-4, AK-5 |
+| FR-3 | AK-4, AK-5, AK-135 |
 | FR-3.1 | AK-6 |
 | FR-3.2 | AK-7 |
 | FR-3.3 | AK-8 |
@@ -2038,7 +2091,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-4.1 | AK-110, AK-113 |
 | FR-4.2 | AK-111, AK-117 |
 | FR-4.3 | AK-114 |
-| FR-4.4 | AK-115 |
+| FR-4.4 | AK-115, AK-136 |
 | FR-5 | AK-11 |
 | FR-5.1 | AK-12 |
 | FR-6 | AK-13 |
@@ -2073,7 +2126,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-14.1 | AK-44 |
 | FR-15 | AK-45 |
 | FR-15.1 | AK-46 |
-| FR-15.2 | AK-47 |
+| FR-15.2 | AK-47, AK-135 |
 | FR-15.3 | AK-48 |
 | FR-15.4 | AK-49 |
 | FR-15.5 | AK-50 |
@@ -2124,6 +2177,10 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-22.9 | AK-120 |
 | FR-22.10 | AK-121 |
 | FR-22.11 | AK-122 |
+| FR-23 | AK-131, AK-134 |
+| FR-23.1 | AK-131 |
+| FR-23.2 | AK-132, AK-133 |
+| FR-23.3 | AK-134 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |

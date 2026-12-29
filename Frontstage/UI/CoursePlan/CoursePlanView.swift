@@ -61,6 +61,10 @@ struct CoursePlanView: View {
   var onShowEarlierYears: ((UUID) -> Void)?
 
   @Environment(\.showSetup) private var showSetup
+  #if os(iOS)
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  #endif
   @State private var showNewPlan = false
   /// Notenschlüssel-Rechner ohne Leistungsnachweis (FR-21): rechnet nur, speichert nichts.
   @State private var showGradingCalculator = false
@@ -129,6 +133,12 @@ struct CoursePlanView: View {
         .themedBackground(extendsUnderSidebar: true)
       }
     }
+    .onAppear { preselect(updatingAutomatic: true) }
+    #if os(iOS)
+      .onChange(of: horizontalSizeClass) { preselect() }
+      // Der erste Plan kommt erst mit dem Abgleich.
+      .onChange(of: model.groups.isEmpty) { preselect() }
+    #endif
     .sheet(item: $comparison) { request in
       CoursePlanComparisonView(planID: request.id, store: store)
     }
@@ -140,6 +150,14 @@ struct CoursePlanView: View {
         model.create(subject: subject, grade: grade, startYear: startYear)
       }
     }
+  }
+
+  /// Vorauswahl nur am iPad bei regulärer Breite: Schmal schöbe sie den Plan ungefragt über die Liste (UI-35).
+  private func preselect(updatingAutomatic: Bool = false) {
+    #if os(iOS)
+      guard horizontalSizeClass == .regular else { return }
+      model.preselect(for: environment.currentOrNextLesson(), updatingAutomatic: updatingAutomatic)
+    #endif
   }
 
   private var sidebar: some View {

@@ -1,7 +1,7 @@
 import FrontstageCore
 import SwiftUI
 
-/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den sechs Bereichen.
+/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den sechs Bereichen, am iPad dazu der Schnellzugriff (FR-23).
 ///
 /// Die Leiste selbst steht **außerhalb** von `DataScopedRoot`: Nur der datenabhängige Inhalt eines Bereichs
 /// hängt über `ScopedAppContent` am Datenort und wird beim Wechsel neu aufgebaut. Einrichten › Datenort und
@@ -89,6 +89,18 @@ struct RootView: View {
         setup
           .fontDesign(.rounded)
       }
+      #if os(iOS)
+        // Schnellzugriff (FR-23, UI-34): eigener Eintrag am Ende der Leiste, nur am iPad.
+        // Swift-Hinweis: Mit `role: .search` heftet das System den Eintrag ans Ende und zeigt ihn immer, auch wenn die
+        // übrigen Bereiche nicht alle in die Leiste passen.
+        Tab(
+          AppSection.quickAccess.titleKey, systemImage: AppSection.quickAccess.systemImage,
+          value: AppSection.quickAccess, role: .search
+        ) {
+          scoped { QuickAccessScreen() }
+            .fontDesign(.rounded)
+        }
+      #endif
     }
     // iPad: Leiste oder Seitenleiste nach Wahl der Lehrkraft; Mac: Seitenleiste.
     .tabViewStyle(.sidebarAdaptable)
@@ -182,6 +194,9 @@ struct RootView: View {
       .onChange(of: LessonStatusSource.shared.stageRequestID, initial: true) { _, _ in
         if LessonStatusSource.shared.takePendingSection() { selection = .dayView }
       }
+    #else
+      // Wünsche aus dem Schnellzugriff und ⌘K (FR-23).
+      .modifier(QuickAccessNavigation(selection: $selection))
     #endif
     // Das Szenen-Zubehör für den Zweitbildschirm hängt in `FrontstageApp` an dieser Ansicht (Teilplan 06).
   }

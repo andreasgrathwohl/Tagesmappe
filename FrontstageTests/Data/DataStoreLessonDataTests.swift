@@ -81,4 +81,16 @@ import Testing
     #expect(page.backgroundImageData == Data([0x01]))
     #expect(page.updatedAt >= before)
   }
+
+  @Test("FR-23.3: Themen vieler Stunden auf einmal; Stunden ohne Thema fehlen")
+  func lessonTopicsForManyLessons() throws {
+    try store.setLessonInfo(LessonInfo(topic: "Unit 4 – Wortschatz"), for: di8b)
+    try store.setLessonInfo(LessonInfo(toPrepare: "Buch"), for: do8b)
+    let lessons = [di8b, do8b].map {
+      Lesson(
+        key: $0, period: 2, time: nil, isSubstituteLesson: false, isCancelled: false, cancellationOrigin: nil)
+    }
+    #expect(try store.lessonTopics(for: lessons) == [di8b: "Unit 4 – Wortschatz"])
+    #expect(try store.lessonTopics(for: []).isEmpty)
+  }
 }

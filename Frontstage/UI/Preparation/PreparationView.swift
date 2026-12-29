@@ -112,6 +112,9 @@ struct PreparationView: View {
   @Environment(\.themeStyle) private var style
   /// Richtung des letzten Wochenwechsels (UI-28.11).
   @State private var pagingEdge: Edge = .trailing
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  #endif
 
   init(model: PreparationViewModel) {
     self.model = model
@@ -122,6 +125,12 @@ struct PreparationView: View {
       week
         .navigationTitle(Text(verbatim: PreparationFormat.weekRange(from: model.weekStart)))
         .toolbar { toolbar }
+        #if os(iOS)
+          // Breiter als die Vorgabe des Systems, damit Klasse, Fach und Uhrzeit nebeneinander passen (UI-35).
+          // Swift-Hinweis: Der Modifikator gehört an den Inhalt der Spalte, nicht an die geteilte Ansicht; bei schmaler
+          // Breite (eine Spalte) wirkt er nicht.
+          .navigationSplitViewColumnWidth(min: 340, ideal: 380, max: 440)
+        #endif
     } detail: {
       if let key = model.selection {
         // Neue Identität je Stunde: Felder und Dialoge des Details beginnen frisch (`onDisappear` speichert).
@@ -134,7 +143,10 @@ struct PreparationView: View {
       }
     }
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
-    .onChange(of: model.actions.store.revision) { model.reload() }
+    .onChange(of: model.actions.store.revision) {
+      model.reload()
+      preselect()
+    }
     #if os(macOS)
       // Menü „Darstellung“: Diese Woche ⌘T, Woche zurück ⌘←, Woche vor ⌘→ (UI-26).
       .focusedSceneValue(
@@ -145,8 +157,15 @@ struct PreparationView: View {
           previous: { page(.leading) { model.showPreviousWeek() } }, today: { showThisWeek() },
           next: { page(.trailing) { model.showNextWeek() } }))
     #endif
-    // Die Auswahl gehört zur angezeigten Woche.
-    .onChange(of: model.weekStart) { model.selection = nil }
+    // Die Auswahl gehört zur angezeigten Woche; danach beginnt die neue Woche mit ihrer Vorauswahl (UI-35).
+    .onChange(of: model.weekStart) {
+      model.selection = nil
+      preselect()
+    }
+    .onAppear { preselect(updatingAutomatic: true) }
+    #if os(iOS)
+      .onChange(of: horizontalSizeClass) { preselect() }
+    #endif
     .preparationNotice($notice)
     .sheet(isPresented: $showSubstitute) {
       SubstituteLessonSheet(model: model)
@@ -159,10 +178,18 @@ struct PreparationView: View {
     }
   }
 
+  /// Vorauswahl nur bei regulärer Breite: Schmal schöbe sie das Detail ungefragt über die Woche (UI-35).
+  private func preselect(updatingAutomatic: Bool = false) {
+    #if os(iOS)
+      if horizontalSizeClass == .regular { model.preselect(updatingAutomatic: updatingAutomatic) }
+    #endif
+  }
+
   // MARK: Woche
 
   /// Am Mac steht das Blättern links (`.navigation`) und die ändernde Aktion „Vertretungsstunde“ rechts
-  /// (`.primaryAction`, UI-26); am iPad bleibt alles in einer Gruppe rechts.
+  /// (`.primaryAction`, UI-26); am iPad steht das Blättern fest über der Liste (`weekBar`, UI-35) – in der
+  /// Werkzeugleiste der Spalte verschwand es im Überlauf.
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     #if os(macOS)
       ToolbarItemGroup(placement: .navigation) {
@@ -170,21 +197,52 @@ struct PreparationView: View {
       }
       ToolbarItem(placement: .primaryAction) { substituteButton }
     #else
-      ToolbarItemGroup(placement: .primaryAction) {
-        weekButtons
-        substituteButton
-      }
+      ToolbarItem(placement: .primaryAction) { substituteButton }
     #endif
     ToolbarItem { HelpButton(topic: .preparation) }
   }
 
-  @ViewBuilder private var weekButtons: some View {
-    Button("preparation.previousWeek", systemImage: "chevron.left") { page(.leading) { model.showPreviousWeek() } }
-      .help("preparation.previousWeek")
-    Button("preparation.thisWeek") { showThisWeek() }
-    Button("preparation.nextWeek", systemImage: "chevron.right") { page(.trailing) { model.showNextWeek() } }
-      .help("preparation.nextWeek")
-  }
+  #if os(macOS)
+    @ViewBuilder private var weekButtons: some View {
+      Button("preparation.previousWeek", systemImage: "chevron.left") { page(.leading) { model.showPreviousWeek() } }
+        .help("preparation.previousWeek")
+      Button("preparation.thisWeek") { showThisWeek() }
+      Button("preparation.nextWeek", systemImage: "chevron.right") { page(.trailing) { model.showNextWeek() } }
+        .help("preparation.nextWeek")
+    }
+  #else
+    /// ‹ Diese Woche › über der Liste, als Glas wie die Smartboard-Leiste; die Liste läuft darunter durch.
+    private var weekBar: some View {
+      HStack(spacing: 0) {
+        Button { page(.leading) { model.showPreviousWeek() } } label: {
+          weekArrow("preparation.previousWeek", systemImage: "chevron.left")
+        }
+        Button { showThisWeek() } label: {
+          Text("preparation.thisWeek")
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        Button { page(.trailing) { model.showNextWeek() } } label: {
+          weekArrow("preparation.nextWeek", systemImage: "chevron.right")
+        }
+      }
+      .scaledFont(.action)
+      .buttonStyle(.plain)
+      .foregroundStyle(style.accent)
+      .padding(.horizontal, 4)
+      .glassEffect(.regular, in: Capsule())
+      .padding(.horizontal, 16)
+      .padding(.vertical, 4)
+    }
+
+    /// Swift-Hinweis: Bei `.plain` zählt als Trefferfläche nur das Etikett – der Rahmen gehört deshalb hinein.
+    private func weekArrow(_ title: LocalizedStringKey, systemImage: String) -> some View {
+      Label(title, systemImage: systemImage)
+        .labelStyle(.iconOnly)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+  #endif
 
   /// Wochenwechsel mit Richtung (UI-28.11): Die neue Woche schiebt sich von der Seite des Pfeils herein.
   private func page(_ edge: Edge, _ change: () -> Void) {
@@ -210,6 +268,9 @@ struct PreparationView: View {
       // Kein eigener deckender Grund: die Spalte ist Glas des Systems (UI-28.3).
       .glassColumnBackground()
     }
+    #if os(iOS)
+      .safeAreaInset(edge: .top, spacing: 0) { weekBar }
+    #endif
   }
 
   @ViewBuilder private var weekContent: some View {
@@ -335,8 +396,9 @@ struct PreparationView: View {
 
 /// Eine Unterrichtsstunde in der Woche in der Zeilengrammatik der Tagesansicht (UI-28.7, wie `DayListRow`): oben
 /// „8b · Englisch“ mittel (bei Ausfall durchgestrichen) und rechtsbündig „2. Stunde · 08:35 – 09:20“ mittel mit
-/// Tabellenziffern; darunter die Aussage oder das Thema und die Zahl des Materials, dann Hinweise aus dem
-/// Jahresplan – alles in Textfarbe, Signalfarbe nur im Symbol (UI-11).
+/// Tabellenziffern – passt beides nicht in eine Zeile, steht die Zeit darunter, gekürzt wird nichts (UI-35);
+/// darunter die Aussage oder das Thema und die Zahl des Materials, dann Hinweise aus dem Jahresplan – alles in
+/// Textfarbe, Signalfarbe nur im Symbol (UI-11).
 private struct LessonWeekRow: View {
   let lesson: LessonRow
 
@@ -355,15 +417,17 @@ private struct LessonWeekRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.rowColumnSpacing) {
-        Text(verbatim: "\(lesson.lesson.key.schoolClass.normalized) · \(lesson.lesson.key.subject.display)")
-          .scaledFont(.listTitle)
-          .strikethrough(isCancelled)
-          .lineLimit(1)
-        Spacer(minLength: 0)
-        periodTime
-          .scaledFont(.listMeta, weight: .medium, tabular: true)
-          .lineLimit(1)
+      // Swift-Hinweis: `ViewThatFits` nimmt die erste Form, die in ihrer natürlichen Breite passt.
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: DayViewLayout.rowColumnSpacing) {
+          title
+          Spacer(minLength: 0)
+          time
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          title
+          time
+        }
       }
       HStack(spacing: DayViewLayout.tileSpacing) {
         secondLine
@@ -387,6 +451,17 @@ private struct LessonWeekRow: View {
     .accessibilityElement(children: .combine)
   }
 
+  private var title: some View {
+    Text(verbatim: "\(lesson.lesson.key.schoolClass.normalized) · \(lesson.lesson.key.subject.display)")
+      .scaledFont(.listTitle)
+      .strikethrough(isCancelled)
+  }
+
+  private var time: some View {
+    periodTime
+      .scaledFont(.listMeta, weight: .medium, tabular: true)
+  }
+
   /// Wie in der Tagesansicht: erste Aussage (Ausfall, Vertretung, nicht verfügbar, ohne Material), sonst das Thema.
   @ViewBuilder private var secondLine: some View {
     switch lesson.listLine(availability: liveAvailability) {
@@ -395,7 +470,7 @@ private struct LessonWeekRow: View {
     case .topic(let topic):
       Text(verbatim: topic)
         .scaledFont(.listMeta)
-        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
     case .none:
       EmptyView()
     }

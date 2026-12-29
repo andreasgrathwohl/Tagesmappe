@@ -54,6 +54,8 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   func folderGrantNames() throws -> Set<String>
   func lessonInfo(for key: LessonKey) throws -> LessonInfo
   func setLessonInfo(_ info: LessonInfo, for key: LessonKey) throws
+  /// Themen vieler Stunden auf einmal (Suche im Schnellzugriff, FR-23.3); Stunden ohne Thema fehlen.
+  func lessonTopics(for lessons: [Lesson]) throws -> [LessonKey: String]
 
   // Jahresplan (FR-15.5, FR-15.6); `DataStore` erfüllt beide über `DataStore+CoursePlans`.
   func lessonPlanHint(for lesson: Lesson) throws -> LessonPlanHint?

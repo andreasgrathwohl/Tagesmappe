@@ -1617,6 +1617,83 @@ mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine e
 **Revisit if:** Testerinnen halten das Band für eine Anzeige und tippen nicht hinein, oder die Uhr-Leiste stört in
 „Auswertung“ und „Einrichten“.
 
+### UI-34 — iPad: Schnellzugriff als eigener Eintrag am Ende der Leiste
+
+- category: navigation
+- Constrained by: UI-2, UI-6, UI-11, UI-14, UI-15, UI-23, UI-28, UI-30.1, UI-31, FR-23
+
+**Entscheidung:** Die Leiste am iPad endet mit einer Lupe, getrennt von den sechs Bereichen: „Schnellzugriff“, mit
+Tastatur ⌘K. Der Mac behält seine sechs Bereiche, Menüs und Kürzel. Ohne Eingabe steht von oben nach unten:
+- **Jetzt / Als Nächstes:** eine deckende Fläche wie die Stundenbühne (Radius 30) mit Kapsel „Jetzt · noch 25 Min.“ oder
+  „Als Nächstes“, Klasse und Fach, Zeit, Thema; darunter höchstens vier Materialkacheln, die erste mit Akzentrahmen,
+  und die Kapseln „Tafel“ und „Stunde zeigen“.
+- **Angeheftet**, **Zuletzt geöffnet**, **Klassen**, **Schnell erledigt** als Kacheln in einem Raster, das der Breite
+  folgt: Titel im Akzent, eine Zeile darunter in Textfarbe. Leere Abschnitte fehlen.
+- Gedrückt halten: „Anheften“ bzw. „Nicht mehr anheften“, und solange eine Stunde läuft „In die laufende Stunde legen“.
+
+Mit Eingabe stehen dieselben Kacheln als Treffer: Material, Stunden, Bereiche. Alles öffnet in „Heute“; eine eigene Anzeige
+gibt es hier nicht. Bei großer Schrift brechen Kacheln und Knöpfe um, gekürzt wird nichts.
+
+Delegiert, 2026-12-29; ohne Rendering gebaut, am Gerät bestätigen (UI-2).
+
+**Kontext:** Material von gestern oder aus einer anderen Klasse brauchte am iPad bis zu fünf Schritte: „Heute“, Tag
+blättern, Liste, Stunde, Kachel. Aus „Vorbereiten“ oder „Sitzpläne“ führte kein direkter Weg zurück in die laufende
+Stunde. Die Leiste hat schon sechs Einträge (UI-31).
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigene Anzeige im Schnellzugriff: Man bliebe, wo man ist. Aber Zweitbildschirm und Zoom-Übergang bekämen einen
+  zweiten Gastgeber, und nach „Fertig“ stünde man nicht in der Stunde.
+- Schwebendes Blatt über jedem Bereich: am schnellsten erreichbar. Aber es stört sich mit offenen Blättern und Vollbildern.
+- Ein neuntes Anheften verdrängt das älteste: kein gesperrter Menüpunkt. Aber Angeheftetes verschwände unbemerkt.
+
+**Konsequenzen mit Kosten:**
+- Ein siebter Eintrag in der Leiste; hochkant rücken die Bereiche enger zusammen oder hinter den Pfeil.
+- Ein Material aus dem Schnellzugriff wechselt den Bereich; zurück geht es über die Leiste.
+- Acht Plätze sind eine feste Grenze; ab dann steht „Anheften (alle 8 Plätze belegt)“ ausgegraut im Menü.
+- „Klassenbildschirm zeigen“ ist ohne verbundenen Bildschirm ausgegraut und nennt den Grund.
+- Während einer offenen Anzeige oder Tafel wirkt ⌘K nicht.
+- Angeheftetes und Verlauf gibt es je Gerät, nicht abgeglichen (FR-23.2).
+
+**Revisit if:** Testerinnen suchen Material weiter über die Tage in „Heute“, die Leiste wird hochkant zu eng, oder der
+Mac soll dieselbe Suche bekommen (FR-3.7).
+
+### UI-35 — iPad: Bereiche öffnen mit der passenden Stunde, die Bühne nutzt ihre Höhe
+
+- category: 1
+- Constrained by: UI-3, UI-4, UI-6, UI-11, UI-13, UI-28.7, UI-28.11, UI-30.1, FR-3, FR-4.4, FR-15.2
+
+**Entscheidung:** Kein Bereich beginnt am iPad quer mit einer leeren rechten Hälfte.
+- **Vorauswahl:** „Vorbereiten“ öffnet mit der laufenden, sonst der nächsten Stunde der Woche, nach einem Wochenwechsel
+  mit der ersten der neuen Woche. „Jahresplan“ öffnet den Plan zu dieser Stunde, sonst den ersten. Nur bei regulärer
+  Breite; eine eigene Wahl bleibt immer stehen.
+- **Wochenspalte** 340 bis 440 pt, ideal 380. ‹ „Diese Woche“ › steht als Glaskapsel fest über der Liste. Passen
+  „8b · Englisch“ und die Uhrzeit nicht nebeneinander, steht die Zeit darunter; Titel und Thema werden nicht mehr gekürzt.
+- **Stundenbühne:** Die Fläche füllt die Höhe bis zur Smartboard-Leiste. Unter den Kacheln steht „Letzte Stunde · Di., 17.
+  Nov.“ als ruhige Fläche mit dem Material der vorigen Stunde dieser Klasse in diesem Fach; ein Tipp öffnet es.
+
+Delegiert, 2026-12-29; ohne Rendering gebaut, Breiten und Abstände am Gerät bestätigen (UI-2).
+
+**Kontext:** Vorbereiten und Jahresplan zeigten beim Öffnen rechts nur den Hinweis, etwas zu wählen. In der schmalen
+Wochenspalte waren Titel oder Uhrzeit gekürzt, und das Blättern verschwand im Überlauf der Werkzeugleiste. Die Bühne
+endete bei zwei Kacheln auf halber Höhe, und der Anschluss an die letzte Stunde kostete mehrere Tipps.
+
+**Verworfen, jeweils mit Vorzug:**
+- Zuletzt gewählte Stunde merken: vertraut nach dem Zurückkehren. Aber am nächsten Morgen zeigt sie die falsche.
+- Auch im schmalen Fenster vorauswählen: einheitlich. Aber dort schöbe sich das Detail ungefragt über die Liste.
+- „Letzte Stunde“ zeigt die letzte Stunde *mit* Material: seltener leer. Aber dann steht unter „Letzte Stunde“ eine ältere.
+- „Letzte Stunde“ als große Kacheln: sofort erkennbar. Aber sie konkurrieren mit dem Material von heute.
+
+**Konsequenzen mit Kosten:**
+- Die Wochenliste verliert oben eine Zeile an die feste Leiste, das Stundendetail in Vorbereiten einige Punkt Breite.
+- Lange Fächernamen machen Wochenzeilen zweizeilig; die Zeilen sind dann verschieden hoch.
+- Hatte die vorige Stunde kein Material, fehlt der Abschnitt ohne Erklärung.
+- Ist die laufende Woche vorbei, ist ihre letzte Stunde gewählt, nicht die nächste Woche.
+
+**Revisit if:** Testerinnen tragen Angaben versehentlich in die vorausgewählte Stunde ein, oder „Letzte Stunde“ fehlt zu
+oft, weil dazwischen Stunden ohne Material liegen.
+
+---
+
 ### UI-36 — Material über den Titel der Anzeige wechseln
 
 - category: 1
@@ -1821,6 +1898,8 @@ musste man die kleine Zahl oben treffen.
 - 2026-12-29: UI-32 new — iPhone mit Heute, Auswertung und Einrichten; Lücken füllen statt Uhr bedienen (FR-20.10, ADR-0025), delegiert
 - 2026-12-29: UI-33 new — iPhone „Heute“ mit Wochenleiste, Tagesband und einer Frage auf einmal, Hefte als Striche, Uhr als Leiste über den Tabs; delegiert; verworfen: Uhr zuerst, Zeitachse, eine Frage je Bildschirm
 - 2026-12-29: UI-32 changed — Aufbau von „Heute“ durch UI-33 ersetzt
+- 2026-12-29: UI-34 new — Schnellzugriff am iPad als letzter Eintrag der Leiste, mit Suche und ⌘K (FR-23), delegiert; verworfen: eigene Anzeige, schwebendes Blatt. UI-23 und UI-31 gelten weiter: „Einrichten“ bleibt der letzte Bereich, der Schnellzugriff steht dahinter
+- 2026-12-29: UI-35 new — Vorauswahl in Vorbereiten und Jahresplan, breitere Wochenspalte mit fester Wochenleiste, Bühne füllt die Höhe, „Letzte Stunde“; delegiert. UI-28.7 (Zeit darf unter den Titel) und UI-30.1 (Bühne) changed
 - 2026-12-29: UI-18 changed — Woche mit sieben beschrifteten Tagen, „Wann“ mit gefüllten Zellen, gleich hohe Kacheln; am iPhone kleinere, einzeilige Zahlen; delegiert
 - 2026-12-29: UI-20 changed — einmalige Frage, danach direktes Speichern ohne Rückfrage, Stand in „Heute“ und an der Kachel (Vorgabe von Andreas, ADR-0026; Form delegiert)
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü

@@ -11,7 +11,11 @@ import Observation
   private(set) var groups: [(title: String, plans: [CoursePlanSummary])] = []
   /// `false`, solange „Einrichten › Schuljahre“ leer ist.
   private(set) var hasSchoolYear = false
-  var selection: UUID?
+  var selection: UUID? {
+    didSet { isAutomaticSelection = false }
+  }
+  /// Die Auswahl stammt aus `preselect`, nicht von der Lehrkraft.
+  @ObservationIgnored private var isAutomaticSelection = false
 
   private var years: [SchoolYear] = []
 
@@ -39,6 +43,27 @@ import Observation
       let title = years.first { $0.startYear == startYear }?.title ?? Self.title(for: startYear)
       return (title: title, plans: byYear[startYear] ?? [])
     }
+  }
+
+  /// Vorauswahl (UI-35): der Plan zu Fach und Jahrgang der laufenden oder nächsten Stunde, sonst der erste der Liste.
+  /// Eine Wahl der Lehrkraft bleibt immer stehen. Ob vorausgewählt wird, entscheidet die Ansicht (nur bei regulärer
+  /// Breite); `reload()` ruft es nicht auf.
+  /// - Parameter updatingAutomatic: Auch eine frühere Vorauswahl nachführen (beim Erscheinen des Bereichs).
+  func preselect(for lesson: Lesson?, updatingAutomatic: Bool = false) {
+    guard selection == nil || (updatingAutomatic && isAutomaticSelection) else { return }
+    let plans = groups.flatMap(\.plans)
+    let key = lesson.flatMap { planKey(for: $0) }
+    let target = plans.first { $0.key == key }?.id ?? plans.first?.id
+    if selection != target { selection = target }
+    isAutomaticSelection = target != nil
+  }
+
+  /// Schlüssel des Plans, dem die Stunde folgt; `nil` außerhalb der Schuljahre oder ohne erkennbaren Jahrgang.
+  private func planKey(for lesson: Lesson) -> CoursePlanKey? {
+    guard let year = years.first(where: { $0.contains(lesson.key.date) }),
+      let grade = GradeLevel.resolve(lesson.key.schoolClass, overrides: year.gradeOverrides)
+    else { return nil }
+    return CoursePlanKey(subject: lesson.key.subject, gradeLevel: grade, startYear: year.startYear)
   }
 
   /// Vorschläge für „Neuer Jahresplan“: Fächer und Jahrgänge aus dem Stundenplan, Schuljahre aus Einrichten.
