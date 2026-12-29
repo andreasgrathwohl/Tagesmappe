@@ -1,6 +1,10 @@
 import Foundation
 import FrontstageCore
 
+#if os(iOS)
+  import UIKit
+#endif
+
 /// Zugang der App Intents (Kurzbefehle, Siri, Widget, Live-Aktivität) zum aktuellen `DataStore` (FR-20.7, ADR-0018).
 /// Geschrieben wird damit im App-Prozess mit demselben Store wie in der App; die Änderung geht sofort in den Abgleich.
 ///
@@ -19,23 +23,31 @@ import FrontstageCore
     case unavailable
     /// Unterricht zählt aus dem Stundenplan (FR-20.3, AK-73).
     case teachingCounted
+    /// Die Uhr läuft so lange, dass sie wahrscheinlich vergessen wurde; das Ende legt die Lehrkraft in der App fest.
+    case forgotten
 
     // Swift-Hinweis: Diesen Text spricht bzw. zeigt Siri statt einer allgemeinen Fehlermeldung.
     var localizedStringResource: LocalizedStringResource {
       switch self {
       case .unavailable: "workTime.intent.error.unavailable"
       case .teachingCounted: "workTime.intent.error.teachingCounted"
+      case .forgotten: "workTime.intent.error.forgotten"
       }
     }
   }
 
   private let surfacesOverride: WorkTimeSurfaces?
   private let now: @MainActor () -> Date
+  private let stacksOverride: GradingStackStore?
 
   /// Ohne Angaben: gemeinsame `WorkTimeSurfaces` und echte Uhr; Tests geben beides vor.
-  init(surfaces: WorkTimeSurfaces? = nil, now: @escaping @MainActor () -> Date = { Date() }) {
+  init(
+    surfaces: WorkTimeSurfaces? = nil, now: @escaping @MainActor () -> Date = { Date() },
+    stacks: GradingStackStore? = nil
+  ) {
     self.surfacesOverride = surfaces
     self.now = now
+    self.stacksOverride = stacks
   }
 
   /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Leere Klasse zählt als keine.
@@ -56,6 +68,7 @@ import FrontstageCore
     _ = try store.startWork(
       activity, schoolClassText: WorkTimeModel.cleaned(schoolClassText), subjectText: nil, at: now())
     await surfaces.bindAndRefresh(store: store)
+    await planReminder(store: store)
     return true
   }
 
@@ -67,7 +80,58 @@ import FrontstageCore
     let end = now()
     try store.stopWork(at: end)
     await surfaces.bindAndRefresh(store: store)
+    await planReminder(store: store)
     return max(0, Int((end.timeIntervalSince(running.start) / 60).rounded(.down)))
+  }
+
+  /// Ergebnis von `toggle()`.
+  enum ToggleResult: Equatable {
+    case started(WorkActivity)
+    case stopped(minutes: Int)
+  }
+
+  /// Läuft etwas, wird gestoppt; sonst startet die meistgenutzte Tätigkeit (FR-20.12).
+  ///
+  /// Eine wahrscheinlich vergessene Erfassung stoppt der Umschalter nicht: Wer morgens den NFC-Aufkleber berührt, will
+  /// beginnen und nicht die Nacht als Arbeitszeit eintragen.
+  func toggle() async throws -> ToggleResult {
+    if let running = try currentStore().runningWorkTimeEntry(),
+      WorkTimeRules.isProbablyForgotten(running, now: now())
+    {
+      throw BridgeError.forgotten
+    }
+    if let minutes = try await stop() { return .stopped(minutes: minutes) }
+    return .started(try await startMostUsed())
+  }
+
+  private func startMostUsed() async throws -> WorkActivity {
+    let store = try currentStore()
+    let activity =
+      WorkTimeQuickActivities.top(
+        entries: try store.workTimeEntries(), countsTeaching: try store.workTimeSettings().countsTeaching,
+        now: now(), calendar: .current, limit: 1
+      ).first ?? .preparation
+    try await start(activity, schoolClassText: nil)
+    return activity
+  }
+
+  /// Bringt die Uhr in den gewünschten Zustand; ist er schon erreicht (anderes Gerät, veraltete Anzeige), wird nichts
+  /// geschrieben und nur die Anzeige aufgefrischt.
+  func setRunning(_ running: Bool) async throws {
+    let store = try currentStore()
+    guard (try store.runningWorkTimeEntry() != nil) != running else {
+      await surfaces.bindAndRefresh(store: store)
+      return
+    }
+    if running { _ = try await startMostUsed() } else { _ = try await stop() }
+  }
+
+  /// Ein Heft mehr im Stapel der laufenden Erfassung; ohne laufende Erfassung oder ohne Stapel nichts (FR-20.11).
+  func markGraded() async throws {
+    let store = try currentStore()
+    let stacks = stacksOverride ?? .shared
+    if let stack = stacks.stack(forEntry: try store.runningWorkTimeEntry()?.id) { stacks.markDone(id: stack.id) }
+    await surfaces.bindAndRefresh(store: store)
   }
 
   /// Stand jetzt, für „Arbeitszeit heute“.
@@ -78,6 +142,15 @@ import FrontstageCore
   // MARK: - Hilfen
 
   private var surfaces: WorkTimeSurfaces { surfacesOverride ?? .shared }
+
+  /// Am iPhone plant sonst die Oberfläche die Erinnerung (`PhoneRootView`); ein Intent läuft auch ohne sie, und eine
+  /// damit geschlossene Lücke soll abends nicht mehr gemeldet werden.
+  private func planReminder(store: DataStore) async {
+    #if os(iOS)
+      guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+      await ReviewReminder.shared.refresh(store: store)
+    #endif
+  }
 
   private func currentStore() throws -> DataStore {
     guard let store = storeProvider?() else { throw BridgeError.unavailable }

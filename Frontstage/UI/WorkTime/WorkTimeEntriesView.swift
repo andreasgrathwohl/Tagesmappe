@@ -87,9 +87,13 @@ struct WorkTimeEntriesView: View {
       // Swift-Hinweis: `safeAreaInset` legt den Hinweis unter die Liste, ohne die letzte Zeile zu verdecken.
       .safeAreaInset(edge: .bottom) {
         if let deleted = model.lastDeleted {
-          WorkTimeUndoBanner(entry: deleted, undo: { model.undoDelete() }, dismiss: { model.dismissUndo() })
-            .transition(
-              reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
+          WorkTimeUndoBanner(
+            id: deleted.id.uuidString, text: String(localized: "workTime.undo.deleted"),
+            announcement: String(localized: "workTime.undo.deletedAnnouncement"), undo: { model.undoDelete() },
+            dismiss: { model.dismissUndo() }
+          )
+          .transition(
+            reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
         }
       }
       .animation(.default, value: model.lastDeleted?.id)

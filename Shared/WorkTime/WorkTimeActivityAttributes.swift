@@ -2,7 +2,7 @@
   import ActivityKit
   import Foundation
 
-  /// Live-Aktivität der laufenden Erfassung (FR-20.7, nur iPad): fest ist die Kennung der Erfassung, veränderlich
+  /// Live-Aktivität der laufenden Erfassung (FR-20.7, iPad und iPhone): fest ist die Kennung der Erfassung, veränderlich
   /// Tätigkeit, Beginn und Klasse (Wechsel aktualisiert dieselbe Aktivität nicht – eine andere Kennung beendet die
   /// alte und startet eine neue, siehe `WorkTimeLiveActivityController`).
   ///
@@ -12,6 +12,10 @@
       var activityRaw: String
       var start: Date
       var schoolClassText: String?
+      /// Fertige und alle Hefte eines Korrekturstapels (FR-20.11); optional, damit eine laufende Live-Aktivität der
+      /// Vorversion lesbar bleibt.
+      var stackDone: Int?
+      var stackTotal: Int?
     }
 
     var entryID: UUID

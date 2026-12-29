@@ -29,13 +29,18 @@ import Testing
     return WorkTimeAppGroup(defaults: defaults)
   }
 
+  /// Eigene Stapel je Test statt der gemeinsamen des Geräts.
+  static func makeStacks() -> GradingStackStore {
+    GradingStackStore(defaults: UserDefaults(suiteName: "test.stacks.\(UUID().uuidString)")!)
+  }
+
   static func makeSurfaces(
     group: WorkTimeAppGroup, liveActivities: FakeLiveActivities, center: WorkTimeCommandCenter,
-    onReload: @escaping () -> Void = {}
+    stacks: GradingStackStore? = nil, onReload: @escaping () -> Void = {}
   ) -> WorkTimeSurfaces {
     WorkTimeSurfaces(
       appGroup: group, liveActivities: liveActivities, reloadWidgets: onReload, now: { t0 },
-      calendar: .current, commandCenter: center)
+      calendar: .current, commandCenter: center, stacks: stacks ?? makeStacks())
   }
 
   /// Wartet, bis `condition` gilt (höchstens 200 Durchläufe). Die Beobachtung von `revision` aktualisiert in
@@ -50,6 +55,25 @@ import Testing
 }
 
 @MainActor @Suite struct WorkTimeSurfacesTests {
+  @Test("Der Schnappschuss trägt den Fortschritt des Stapels, zu dem die laufende Erfassung gehört")
+  func snapshotCarriesStackProgress() throws {
+    let store = try makeStore()
+    let stacks = WorkTimeSurfaceFixtures.makeStacks()
+    let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(
+      group: WorkTimeSurfaceFixtures.makeGroup(), liveActivities: FakeLiveActivities(),
+      center: WorkTimeCommandCenter(), stacks: stacks)
+    let id = try store.startWork(
+      .grading, schoolClassText: "8b", subjectText: nil, at: WorkTimeSurfaceFixtures.t0)
+    #expect(surfaces.makeSnapshot(store: store).running?.stackTotal == nil)
+
+    let stack = stacks.add(schoolClassText: "8b", total: 28, at: WorkTimeSurfaceFixtures.t0)
+    stacks.attach(entryID: id, to: stack.id)
+    stacks.markDone(id: stack.id)
+    let running = try #require(surfaces.makeSnapshot(store: store).running)
+    #expect(running.stackDone == 1)
+    #expect(running.stackTotal == 28)
+  }
+
   @Test("Stopp am anderen Gerät beendet die Live-Aktivität und leert die laufende Erfassung im Schnappschuss")
   func surfacesEndRunningAfterRemoteStop() async throws {
     let store = try makeStore()

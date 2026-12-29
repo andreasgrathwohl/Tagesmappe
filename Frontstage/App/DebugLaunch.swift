@@ -15,6 +15,10 @@
   ///   laufende Stunde zeigt.
   /// - `-FrontstageForceLandscape YES`: iPad dreht in die Querlage (`simctl` kann nicht drehen).
   /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
+  /// - `-FrontstagePhoneTab today|report|setup`: Bereich am iPhone (`PhoneRootView`). „Jetzt“ ist dann 15:10 Uhr, die
+  ///   vierte Stunde fehlt und ein Korrekturstapel ist angelegt, damit Rückblick und Stapel etwas zeigen.
+  /// - `-FrontstageReportEnd YES`: Die Auswertung der Arbeitszeit steht am Ende der Seite, damit auch die unteren
+  ///   Diagramme auf ein Foto kommen.
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   /// - `-FrontstageFakeSecondScreen YES`: iPad und Mac tun so, als sei ein Bildschirm mit eigenem Bild verbunden
@@ -40,6 +44,18 @@
     /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
     static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }
 
+    #if os(iOS)
+      static var phoneTab: PhoneTab? {
+        UserDefaults.standard.string(forKey: "FrontstagePhoneTab").flatMap(PhoneTab.init(rawValue:))
+      }
+    #endif
+
+    /// Fotos vom iPhone (`-FrontstagePhoneTab`): Nachmittag mit Lücken statt laufender Stunde.
+    static var showsPhone: Bool { UserDefaults.standard.string(forKey: "FrontstagePhoneTab") != nil }
+
+    /// Auswertung am Ende der Seite öffnen (`-FrontstageReportEnd YES`); ausgewertet von `WorkTimeView`.
+    static var showsReportEnd: Bool { UserDefaults.standard.bool(forKey: "FrontstageReportEnd") }
+
     /// Zweitbildschirm vortäuschen (`-FrontstageFakeSecondScreen YES`); siehe `applyOnAppear()`.
     static var fakeSecondScreen: Bool { UserDefaults.standard.bool(forKey: "FrontstageFakeSecondScreen") }
 
@@ -50,11 +66,11 @@
       return day
     }
 
-    /// Fester „Jetzt“-Zeitpunkt: `demoDay` um 10:10 Uhr, mitten in Stunde 3.
+    /// Fester „Jetzt“-Zeitpunkt: `demoDay` um 10:10 Uhr, mitten in Stunde 3; fürs iPhone 15:10 Uhr.
     static var demoNow: Date {
       let day = demoDay
       let parts = DateComponents(
-        year: day.year, month: day.month, day: day.day, hour: 10, minute: 10)
+        year: day.year, month: day.month, day: day.day, hour: showsPhone ? 15 : 10, minute: 10)
       return Calendar.current.date(from: parts) ?? Date()
     }
 
@@ -77,6 +93,7 @@
         try seedMaterials(store)
         try seedCoursePlans(store)
         try seedWorkTime(store)
+        if showsPhone { try seedGradingStack(store) }
       } catch {
         logger.error("Beispieldaten unvollständig: \(LogSafeError.describe(error), privacy: .public)")
       }
@@ -146,7 +163,7 @@
         (4, "9c", "Physik"), (5, "8b", "Englisch"), (6, "9c", "Deutsch"),
       ]
       for weekday in Weekday.allCases where weekday.rawValue <= 5 {
-        for lesson in lessons {
+        for lesson in lessons where !(showsPhone && lesson.period == 4) {
           try store.addEntry(
             TimetableEntry(
               weekday: weekday, period: lesson.period, schoolClass: SchoolClass(lesson.schoolClass),
@@ -224,6 +241,21 @@
             planID: planID)
         }
       }
+    }
+
+    /// Ein halbfertiger Stapel mit 70 Minuten Korrektur vom Vortag (nur Bildschirmfotos vom iPhone). Stapel liegen in
+    /// `UserDefaults`, nicht im flüchtigen Speicher; deshalb zuerst leeren.
+    @MainActor private static func seedGradingStack(_ store: DataStore) throws {
+      let stacks = GradingStackStore.shared
+      for stack in stacks.stacks { stacks.remove(id: stack.id) }
+      let start = demoNow.addingTimeInterval(-22 * 3600)
+      let entry = WorkTimeEntry(
+        start: start, end: start.addingTimeInterval(70 * 60), activity: .grading, schoolClassText: "8b",
+        origin: .timer, createdAt: start)
+      try store.saveWorkTimeEntry(entry)
+      let stack = stacks.add(schoolClassText: "8b", total: 28, at: start)
+      stacks.attach(entryID: entry.id, to: stack.id)
+      for _ in 0..<7 { stacks.markDone(id: stack.id) }
     }
 
     @MainActor private static func seedWorkTime(_ store: DataStore) throws {

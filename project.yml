@@ -51,9 +51,10 @@ targets:
       base:
         # `perform()` der Intents in `Shared/` schreibt nur im App-Ziel (ADR-0018).
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FRONTSTAGE_APP"
-        TARGETED_DEVICE_FAMILY: "2"
+        TARGETED_DEVICE_FAMILY: "1,2"  # iPhone (nur Arbeitszeit) und iPad (ADR-0025)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon  # Frontstage/Resources/Assets.xcassets (UI-1)
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
     entitlements:
       path: Config/Frontstage-iOS.entitlements
@@ -163,7 +164,7 @@ targets:
         PRODUCT_NAME: FrontstageWidgets
         PRODUCT_MODULE_NAME: FrontstageWidgets
         PRODUCT_BUNDLE_IDENTIFIER: $(FRONTSTAGE_BUNDLE_ID).widgets
-        TARGETED_DEVICE_FAMILY: "2"
+        TARGETED_DEVICE_FAMILY: "1,2"  # wie die App
     entitlements:
       path: Config/FrontstageWidgets-iOS.entitlements
       properties:

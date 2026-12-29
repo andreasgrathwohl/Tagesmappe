@@ -5,6 +5,8 @@ import SwiftUI
 /// Kapselknöpfe, mit laufender Erfassung Tätigkeit, Klasse, Beginn und die Dauer groß in Tabellenziffern.
 struct WorkTimeClockCard: View {
   let model: WorkTimeModel
+  /// iPhone (UI-33): alle Tätigkeiten als Kacheln mit Symbol statt als breite Kapseln.
+  let compact: Bool
 
   @Environment(\.themeStyle) private var style
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -19,8 +21,9 @@ struct WorkTimeClockCard: View {
   @State private var forgottenEntry: WorkTimeEntry?
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
-  init(model: WorkTimeModel) {
+  init(model: WorkTimeModel, compact: Bool = false) {
     self.model = model
+    self.compact = compact
   }
 
   var body: some View {
@@ -56,29 +59,42 @@ struct WorkTimeClockCard: View {
         .tint(style.accent)
       }
 
-      LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: activityColumnWidth), spacing: 8, alignment: .leading)],
-        alignment: .leading, spacing: 8
-      ) {
-        ForEach(model.startableActivities, id: \.self) { activity in
-          Button {
-            model.start(activity, schoolClassText: schoolClassText, subjectText: subjectText)
-            schoolClassText = nil
-            subjectText = nil
-          } label: {
-            Label {
-              Text(activity.title)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-              Image(systemName: "play.fill")
+      if compact {
+        ActivityTileGrid(
+          activities: model.startableActivities, fill: style.background,
+          accessibilityLabel: { Text("workTime.clock.start \($0.titleText)") },
+          action: { start($0) })
+      } else {
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: activityColumnWidth), spacing: 8, alignment: .leading)],
+          alignment: .leading, spacing: 8
+        ) {
+          ForEach(model.startableActivities, id: \.self) { activity in
+            Button {
+              start(activity)
+            } label: {
+              Label {
+                Text(activity.title)
+                  .multilineTextAlignment(.leading)
+                  .fixedSize(horizontal: false, vertical: true)
+              } icon: {
+                Image(systemName: "play.fill")
+              }
             }
+            .buttonStyle(OnTintCapsuleButtonStyle())
+            .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
+            // Die Sprachsteuerung hört auf das sichtbare Wort und auf den vollen Namen.
+            .accessibilityInputLabels([Text(activity.shortTitle), Text(activity.title)])
           }
-          .buttonStyle(OnTintCapsuleButtonStyle())
-          .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
         }
       }
     }
+  }
+
+  private func start(_ activity: WorkActivity) {
+    model.start(activity, schoolClassText: schoolClassText, subjectText: subjectText)
+    schoolClassText = nil
+    subjectText = nil
   }
 
   /// „Für Klasse …“ und „Fach …“ als Pop-up-Knöpfe: aktuelle Wahl, Chevron, 44 pt Trefferfläche (HIG-Gutachten I-3).
@@ -91,9 +107,9 @@ struct WorkTimeClockCard: View {
         }
       } label: {
         if let schoolClassText {
-          popUpLabel(Text("workTime.clock.forClassChosen \(schoolClassText)"))
+          WorkTimePopUpLabel(text: Text("workTime.clock.forClassChosen \(schoolClassText)"))
         } else {
-          popUpLabel(Text("workTime.clock.forClass"))
+          WorkTimePopUpLabel(text: Text("workTime.clock.forClass"))
         }
       }
     }
@@ -105,24 +121,12 @@ struct WorkTimeClockCard: View {
         }
       } label: {
         if let subjectText {
-          popUpLabel(Text(verbatim: subjectText))
+          WorkTimePopUpLabel(text: Text(verbatim: subjectText))
         } else {
-          popUpLabel(Text("workTime.clock.subject"))
+          WorkTimePopUpLabel(text: Text("workTime.clock.subject"))
         }
       }
     }
-  }
-
-  /// Beschriftung eines Pop-up-Menüs: Text mit `chevron.up.chevron.down`, mindestens 44 pt hoch.
-  private func popUpLabel(_ text: Text) -> some View {
-    HStack(spacing: 4) {
-      text
-      Image(systemName: "chevron.up.chevron.down")
-        .imageScale(.small)
-        .accessibilityHidden(true)
-    }
-    .frame(minHeight: 44)
-    .contentShape(Rectangle())
   }
 
   // MARK: - Laufende Erfassung
@@ -200,7 +204,7 @@ struct WorkTimeClockCard: View {
           }
         }
       } label: {
-        popUpLabel(Text("workTime.clock.switchTo"))
+        WorkTimePopUpLabel(text: Text("workTime.clock.switchTo"))
       }
       .scaledFont(.action)
       .tint(style.accent)
@@ -242,8 +246,24 @@ struct WorkTimeClockCard: View {
   }
 }
 
+/// Beschriftung eines Pop-up-Menüs: Text mit `chevron.up.chevron.down`, mindestens 44 pt hoch.
+struct WorkTimePopUpLabel: View {
+  let text: Text
+
+  var body: some View {
+    HStack(spacing: 4) {
+      text
+      Image(systemName: "chevron.up.chevron.down")
+        .imageScale(.small)
+        .accessibilityHidden(true)
+    }
+    .frame(minHeight: 44)
+    .contentShape(Rectangle())
+  }
+}
+
 /// Gefüllte Kapsel für „Stoppen“ (UI-18): Akzent als Fläche, Wort im Grundton; mindestens 44 pt hoch.
-private struct FilledCapsuleButtonStyle: ButtonStyle {
+struct FilledCapsuleButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     FilledBody(configuration: configuration)
   }
@@ -280,6 +300,7 @@ private struct OnTintCapsuleButtonStyle: ButtonStyle {
         .scaledFont(.action)
         .foregroundStyle(style.accent)
         .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .frame(minHeight: 44)
         .background(Capsule().fill(style.background))
         .opacity(configuration.isPressed ? 0.7 : 1)

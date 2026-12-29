@@ -4,7 +4,7 @@
   import FrontstageCore
   import OSLog
 
-  /// Live-Aktivität der laufenden Erfassung auf dem iPad-Sperrbildschirm (FR-20.7, UI-19).
+  /// Live-Aktivität der laufenden Erfassung auf dem Sperrbildschirm (iPad, iPhone) und in der Dynamic Island (FR-20.7, UI-19).
   ///
   /// Regeln: nur wenn das System Live-Aktivitäten erlaubt und der Schalter dieses Geräts an ist
   /// (`workTime.liveActivityEnabled`, Vorgabe an). Laufende Erfassung ohne passende Aktivität → neue anfordern;
@@ -54,7 +54,8 @@
       }
 
       let state = WorkTimeActivityAttributes.ContentState(
-        activityRaw: running.activityRaw, start: running.start, schoolClassText: running.schoolClassText)
+        activityRaw: running.activityRaw, start: running.start, schoolClassText: running.schoolClassText,
+        stackDone: running.stackDone, stackTotal: running.stackTotal)
       let matching = activities.first { $0.attributes.entryID == running.id }
       // Erst anfordern, dann warten: Die Anforderung geschieht ohne Unterbrechung auf dem Haupt-Actor, so fordert
       // ein zweiter, gleichzeitiger Abgleich keine zweite Aktivität an.

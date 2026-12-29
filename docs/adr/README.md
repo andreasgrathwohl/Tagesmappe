@@ -73,3 +73,8 @@ Ergänzt 2026-12-16: Zwei Hinweise zum Lesen, ohne eine ADR umzuschreiben. ADR-0
 „Klassenbildschirm“; nach dem Glossar ist das der Zweitbildschirm (der Klassenbildschirm ist einer seiner Inhalte). Ihr
 Frontmatter sagt `area: daten`, beschrieben ist sie im Architecture Doc unter `anzeige`. ADR-0002 trägt
 `superseded by ADR-0010`; die iCloud-Regeln daraus gelten weiter (ADR-0010, ADR-0020; offen als Q-89).
+
+Ergänzt 2026-12-29: ADR-0025 (dieselbe App auch fürs iPhone, dort nur die Arbeitszeit,
+`Amends: ADR-0001, ADR-0012, ADR-0018`) ist `one-way` und **`accepted`**: Vorschlag samt Folgen Andreas am 2026-12-29
+vorgelegt und von ihm angenommen; die Einzelregeln sind delegiert. Die Freigabe oben gilt fort. Offen und im PRD geführt:
+Q-105 („Frei“ und Korrekturstapel abgleichen).

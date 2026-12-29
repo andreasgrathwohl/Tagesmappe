@@ -34,8 +34,8 @@ trotzdem – mit Warnung und Platzhaltern (OneDrive-Anmeldung bzw. Rückmeldedie
 
 | Kennung | Schema |
 |---|---|
-| App (iPad und Mac, eine Kennung = Universal Purchase) | `<bundle>` |
-| Widget-Erweiterung (iPad und Mac) | `<bundle>.widgets` |
+| App (iPad, iPhone und Mac, eine Kennung = Universal Purchase) | `<bundle>` |
+| Widget-Erweiterung (iPad, iPhone und Mac) | `<bundle>.widgets` |
 | iCloud-Container | `iCloud.<bundle>` |
 | App-Gruppe | `group.<bundle>` |
 | Microsoft-Weiterleitung | `msauth.<bundle>://auth` |
@@ -434,6 +434,7 @@ TestFlight geht mit dem Stand oben. Für den **App Store** sind außerdem offen:
 | Herausgeberverifizierung (Microsoft) | Ohne sie können Lehrkräfte mit Schulkonto der App nicht selbst zustimmen (Abschnitt 5, Q-34). Voraussetzungen: Konto im Microsoft AI Cloud Partner Program (kostenlos, liefert die MPN-ID) und eine im Verzeichnis bestätigte eigene Domain als Herausgeberdomäne (bisher die `onmicrosoft.com`-Adresse). Für TestFlight mit persönlichem Konto nicht nötig. |
 | Händlerstatus (EU) | App Store Connect verlangt die Angabe nach dem Gesetz über digitale Dienste (Digital Services Act), bevor eine App in der EU verkauft wird. Wer als Händler gilt – bei einer kostenpflichtigen App eines Einzelanbieters wahrscheinlich –, dessen Adresse, Telefon und E-Mail zeigt der Store öffentlich an. Für TestFlight nicht nötig. |
 | CloudKit-Schema | Schritt 7 nach jeder Modelländerung. |
+| iPhone (ADR-0025) | Mit der ersten Veröffentlichung im Store wird die iPhone-Unterstützung dauerhaft: Ein späteres Update darf sie nicht wieder nehmen. Bis dahin prüfen, ob sie sich im Test bewährt; zusätzlich nötig sind Bildschirmfotos fürs iPhone. |
 
 ## Lokal am Mac bauen (optional)
 

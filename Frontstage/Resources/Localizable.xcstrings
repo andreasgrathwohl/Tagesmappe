@@ -6974,7 +6974,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Wähle im Hinweis **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- Am iPad erscheint die laufende Erfassung als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Wähle im Hinweis **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -13417,6 +13417,16 @@
         }
       }
     },
+    "workTime.intent.error.forgotten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Uhr läuft schon sehr lange. Öffne Frontstage und lege das Ende fest."
+          }
+        }
+      }
+    },
     "workTime.intent.start.alreadyRunning %@" : {
       "localizations" : {
         "de" : {
@@ -13633,6 +13643,755 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sitzplan ansehen"
+          }
+        }
+      }
+    },
+    "phone.tab.today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute"
+          }
+        }
+      }
+    },
+    "phone.tab.report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswertung"
+          }
+        }
+      }
+    },
+    "phone.otherActivity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Tätigkeit"
+          }
+        }
+      }
+    },
+    "phone.clock.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was machst du gerade?"
+          }
+        }
+      }
+    },
+    "phone.setup.scope.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "phone.setup.scope.oneDrive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit OneDrive lädt dieses iPhone nur Stundenplan, Schuljahre, Jahrespläne und Arbeitszeit, keine Klassenlisten, Sitzpläne, Stiftnotizen und kein Material. Was vorher über iCloud hier lag, entfernt Frontstage beim nächsten Start von diesem iPhone; in iCloud bleibt es."
+          }
+        }
+      }
+    },
+    "phone.setup.scope.iCloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit iCloud gleicht das iPhone alle Daten ab, auch Klassenlisten und Sitzpläne, obwohl es sie nicht zeigt. Sollen sie nicht auf das Telefon, wähle auf allen Geräten OneDrive."
+          }
+        }
+      }
+    },
+    "phone.setup.elsewhere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stundenplan, Zeitraster und Material richtest du am iPad oder Mac ein."
+          }
+        }
+      }
+    },
+    "phone.clock.hint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Uhr mit allen Tätigkeiten."
+          }
+        }
+      }
+    },
+    "phone.clock.start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uhr starten"
+          }
+        }
+      }
+    },
+    "review.noTimetable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Rückblick braucht deinen Stundenplan. Lege ihn am iPad oder Mac an und wähle hier denselben Datenort."
+          }
+        }
+      }
+    },
+    "review.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine offene Lücke"
+          }
+        }
+      }
+    },
+    "review.noTeaching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Unterricht an diesem Tag"
+          }
+        }
+      }
+    },
+    "review.noTimes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einer Stunde fehlt die Uhrzeit. Trage sie am iPad oder Mac im Zeitraster ein, dann zeigt der Rückblick deine Lücken."
+          }
+        }
+      }
+    },
+    "review.otherDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderer Tag"
+          }
+        }
+      }
+    },
+    "review.openDays %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tage mit Lücken: %lld"
+          }
+        }
+      }
+    },
+    "review.duration %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer: %@"
+          }
+        }
+      }
+    },
+    "review.fill %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ eintragen, %2$@"
+          }
+        }
+      }
+    },
+    "review.free" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei"
+          }
+        }
+      }
+    },
+    "review.free.named %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei, %@"
+          }
+        }
+      }
+    },
+    "review.free.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trägt nichts ein und fragt nicht mehr nach dieser Zeit."
+          }
+        }
+      }
+    },
+    "review.other.named %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Tätigkeit, %@"
+          }
+        }
+      }
+    },
+    "review.undo.filled %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingetragen: %@"
+          }
+        }
+      }
+    },
+    "review.undo.dismissed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als frei gemerkt"
+          }
+        }
+      }
+    },
+    "review.reminder.toggle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abends erinnern"
+          }
+        }
+      }
+    },
+    "review.reminder.time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uhrzeit"
+          }
+        }
+      }
+    },
+    "review.reminder.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt an Tagen mit Unterricht. Heute nur, wenn auf diesem iPhone noch eine Lücke offen ist. Gilt nur für dieses iPhone."
+          }
+        }
+      }
+    },
+    "review.reminder.denied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind für Frontstage ausgeschaltet."
+          }
+        }
+      }
+    },
+    "review.reminder.openSettings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen einschalten"
+          }
+        }
+      }
+    },
+    "review.reminder.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagesrückblick"
+          }
+        }
+      }
+    },
+    "review.reminder.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließe die Lücken in deiner Arbeitszeit von heute."
+          }
+        }
+      }
+    },
+    "stack.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrekturstapel"
+          }
+        }
+      }
+    },
+    "stack.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zähle Hefte, während die Uhr läuft. Frontstage rechnet aus, wie lange der Rest noch dauert."
+          }
+        }
+      }
+    },
+    "stack.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Stapel"
+          }
+        }
+      }
+    },
+    "stack.create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anlegen"
+          }
+        }
+      }
+    },
+    "stack.total" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzahl Hefte"
+          }
+        }
+      }
+    },
+    "stack.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Klasse und Anzahl, keine Namen und keine Noten. Der Stapel bleibt auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "stack.noClass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Klasse"
+          }
+        }
+      }
+    },
+    "stack.progress %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Heften"
+          }
+        }
+      }
+    },
+    "stack.remaining %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch etwa %@"
+          }
+        }
+      }
+    },
+    "stack.finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Hefte fertig"
+          }
+        }
+      }
+    },
+    "stack.start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrektur starten"
+          }
+        }
+      }
+    },
+    "stack.start.named %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrektur starten: %@"
+          }
+        }
+      }
+    },
+    "stack.markDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heft fertig"
+          }
+        }
+      }
+    },
+    "stack.markDone.named %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heft fertig: %@"
+          }
+        }
+      }
+    },
+    "stack.undoDone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Heft zurück"
+          }
+        }
+      }
+    },
+    "stack.remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stapel entfernen"
+          }
+        }
+      }
+    },
+    "review.noTimetable.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenort wählen"
+          }
+        }
+      }
+    },
+    "review.worked %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit · %@"
+          }
+        }
+      }
+    },
+    "review.gap.named %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Lücke, %@"
+          }
+        }
+      }
+    },
+    "review.day.open %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Lücken offen"
+          }
+        }
+      }
+    },
+    "review.complete.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis jetzt ist alles eingetragen."
+          }
+        }
+      }
+    },
+    "review.entry.hint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den Eintrag zum Bearbeiten."
+          }
+        }
+      }
+    },
+    "review.times" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeiten des Tages"
+          }
+        }
+      }
+    },
+    "review.duration.label" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer"
+          }
+        }
+      }
+    },
+    "stack.remove.confirm %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stapel „%@“ entfernen?"
+          }
+        }
+      }
+    },
+    "stack.remove.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der gezählte Stand geht verloren. Die erfassten Zeiten bleiben."
+          }
+        }
+      }
+    },
+    "stack.more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr"
+          }
+        }
+      }
+    },
+    "stack.more.named %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr zum Stapel %@"
+          }
+        }
+      }
+    },
+    "stack.intent.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zählt ein Heft im Korrekturstapel der laufenden Arbeitszeit."
+          }
+        }
+      }
+    },
+    "stack.count %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "workTime.intent.toggle.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit umschalten"
+          }
+        }
+      }
+    },
+    "workTime.intent.toggle.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppt die laufende Arbeitszeit oder startet deine häufigste Tätigkeit. Passt zu einem NFC-Aufkleber oder der Aktionstaste."
+          }
+        }
+      }
+    },
+    "workTime.control.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet deine häufigste Tätigkeit und stoppt die laufende."
+          }
+        }
+      }
+    },
+    "workTime.control.running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft"
+          }
+        }
+      }
+    },
+    "help.phone.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage am iPhone"
+          }
+        }
+      }
+    },
+    "help.phone.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am iPhone erfasst du deine Arbeitszeit, füllst Lücken mit einem Tipp und zählst Hefte beim Korrigieren."
+          }
+        }
+      }
+    },
+    "help.phone.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone, Tagesrückblick, Lücke, Korrekturstapel, Hefte, Aktionstaste, NFC, Erinnerung"
+          }
+        }
+      }
+    },
+    "help.phone.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iPhone zeigt nur die Arbeitszeit. Stundenplan, Zeitraster und Material richtest du am iPad oder Mac ein. Wähle auf allen Geräten denselben **Datenort**, dann kommt dein Stundenplan von selbst.\n\n## Tagesrückblick\nFrontstage kennt deinen Unterricht und fragt nur nach den Lücken.\n1. Öffne **Heute**.\n2. Tippe bei einer Lücke auf eine Tätigkeit. Nach der letzten Stunde wählst du dazu die Dauer.\n3. **Frei** lässt die Zeit weg.\n\nTage mit Lücken holst du bis zu sechs Tage lang nach. **Abends erinnern** schaltest du unter **Einrichten** ein.\n\n## Korrekturstapel\n1. Lege mit **Neuer Stapel** Klasse und Anzahl der Hefte an.\n2. Wähle **Korrektur starten**.\n3. Tippe nach jedem Heft auf **Heft fertig**, auch auf dem Sperrbildschirm. Frontstage schätzt, wie lange der Rest dauert.\n\n## Ohne die App zu öffnen\n- **Kontrollzentrum**: Füge das Steuerelement **Arbeitszeit** hinzu. Es startet deine häufigste Tätigkeit und stoppt sie wieder.\n- **Aktionstaste**: Wähle in den iOS-Einstellungen das Steuerelement oder den Kurzbefehl **Arbeitszeit umschalten**.\n- **NFC-Aufkleber**: Lege in der App Kurzbefehle eine Automation mit **Arbeitszeit umschalten** an.\n\n> Mit iCloud gleicht das iPhone alle Daten ab, auch Klassenlisten. Mit OneDrive lädt es nur Stundenplan, Jahrespläne und Arbeitszeit."
           }
         }
       }

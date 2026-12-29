@@ -64,6 +64,7 @@ DEINE ARBEITSZEIT, EHRLICH ERFASST
 • Der Unterricht zählt automatisch aus dem Stundenplan mit
 • Woche, Monat und Schuljahr mit Jahreskonto und Ferienausgleich, Ausfuhr als CSV
 • Widget, Live-Aktivität auf dem Sperrbildschirm, Siri und Kurzbefehle, am Mac direkt in der Menüleiste
+• Am iPhone: Lücken im Schultag mit einem Tipp füllen und Hefte beim Korrigieren zählen
 
 KLASSENBILDSCHIRM UND TAFEL – PER EINMALKAUF
 • Ist gerade nichts geöffnet, zeigt die Wand Klasse, Fach, Uhrzeit und Thema der Stunde

@@ -41,6 +41,8 @@ private struct SavedIdentifiers: Sendable {
   @ObservationIgnored private let store: DataStore
   @ObservationIgnored private let remote: any RemoteDataFolder
   @ObservationIgnored private let ledgerStore: LedgerStore
+  /// Was dieses Gerät abgleicht; Dateien und Datensätze außerhalb bleiben unberührt (ADR-0025).
+  @ObservationIgnored private let scope: SyncScope
   @ObservationIgnored private let now: @MainActor () -> Date
   @ObservationIgnored private let saveDebounce: Duration
   @ObservationIgnored private let pollInterval: Duration
@@ -79,7 +81,7 @@ private struct SavedIdentifiers: Sendable {
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "DataFolderSync")
 
   init(
-    store: DataStore, remote: any RemoteDataFolder, ledger: LedgerStore,
+    store: DataStore, remote: any RemoteDataFolder, ledger: LedgerStore, scope: SyncScope = .full,
     now: @escaping @MainActor () -> Date = { .now },
     saveDebounce: Duration = .seconds(1), pollInterval: Duration = .seconds(60),
     mergeDuplicates: @escaping @MainActor (DataStore) throws -> Bool = { try !$0.mergeDuplicates().isEmpty }
@@ -87,6 +89,7 @@ private struct SavedIdentifiers: Sendable {
     self.store = store
     self.remote = remote
     self.ledgerStore = ledger
+    self.scope = scope
     self.now = now
     self.saveDebounce = saveDebounce
     self.pollInterval = pollInterval
@@ -295,7 +298,7 @@ private struct SavedIdentifiers: Sendable {
         // 2./3. Lesen und entscheiden.
         let read = try await readChangedFiles(ledger)
         try checkStopped()
-        resolution = IncomingResolver.resolve(read: read, ledger: ledger, now: cycleNow)
+        resolution = IncomingResolver.resolve(read: read, ledger: ledger, now: cycleNow, scope: scope)
         // 4./5. Anwenden und Buch fortschreiben, ohne `await` dazwischen.
         let extraWaiting = try await applyIncoming(resolution, ledger: &ledger)
         try checkStopped()
@@ -533,7 +536,7 @@ private struct SavedIdentifiers: Sendable {
 
   private func readChangedFiles(_ ledger: SyncLedger) async throws -> [ReadFile] {
     var result: [ReadFile] = []
-    for file in DataFolderPlanner.filesToRead(ledger: ledger) {
+    for file in DataFolderPlanner.filesToRead(ledger: ledger, scope: scope) {
       var outcome: ReadOutcome = .unreadable
       do {
         let data = try await remote.download(itemID: file.itemID)
@@ -650,10 +653,12 @@ private struct SavedIdentifiers: Sendable {
     guard fullScan || localChangeSeen else { return }
 
     let context = store.modelContext
-    let exported =
+    let candidates =
       fullScan
       ? try RecordCodec.exportAll(from: context)
       : try RecordCodec.export(changedIDs, from: context)
+    // Was nicht zum Umfang gehört, kommt nie ins Buch – und kann deshalb auch keine Löschmarke bekommen.
+    let exported = candidates.filter { scope.contains($0.payload.model) }
     let states = try exported.map { try RecordCodec.state(of: $0) }
     let liveIDs = try RecordCodec.liveIDs(in: context)
     ledger = DataFolderPlanner.markLocalChanges(changed: states, liveIDs: liveIDs, ledger: ledger, now: now)

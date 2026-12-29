@@ -34,7 +34,13 @@ protocol LiveActivityPresenting: AnyObject {
     #endif
     return WorkTimeSurfaces(
       appGroup: WorkTimeAppGroup(), liveActivities: liveActivities,
-      reloadWidgets: { WidgetCenter.shared.reloadTimelines(ofKind: WorkTimeSurfaces.widgetKind) },
+      reloadWidgets: {
+        WidgetCenter.shared.reloadTimelines(ofKind: WorkTimeSurfaces.widgetKind)
+        #if os(iOS)
+          // Steuerelement in Kontrollzentrum und Aktionstaste (FR-20.12).
+          ControlCenter.shared.reloadControls(ofKind: WorkTimeControlKind.value)
+        #endif
+      },
       now: { Date() }, calendar: .current)
   }()
 
@@ -47,17 +53,18 @@ protocol LiveActivityPresenting: AnyObject {
   private let now: () -> Date
   private let calendar: Calendar
   private let commandCenter: WorkTimeCommandCenter
+  private let stacks: GradingStackStore
   /// Zuletzt geschriebener Inhalt (vom Zeitpunkt nur der Tag), um das Widget nur bei Änderung neu zu laden.
   private var lastWritten: WorkTimeSnapshot?
 
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "WorkTime")
 
-  /// `commandCenter` nur für Tests austauschen; ohne Angabe die gemeinsame Befehlszentrale.
+  /// `commandCenter` und `stacks` nur für Tests austauschen; ohne Angabe die gemeinsamen Objekte.
   init(
     appGroup: WorkTimeAppGroup, liveActivities: LiveActivityPresenting?,
     reloadWidgets: @escaping () -> Void, now: @escaping () -> Date, calendar: Calendar,
-    commandCenter: WorkTimeCommandCenter? = nil
+    commandCenter: WorkTimeCommandCenter? = nil, stacks: GradingStackStore? = nil
   ) {
     self.appGroup = appGroup
     self.liveActivities = liveActivities
@@ -65,6 +72,7 @@ protocol LiveActivityPresenting: AnyObject {
     self.now = now
     self.calendar = calendar
     self.commandCenter = commandCenter ?? .shared
+    self.stacks = stacks ?? .shared
     // Was schon in der Gruppe steht (letzter Lauf), muss das Widget nicht noch einmal laden.
     self.lastWritten = appGroup.readSnapshot().map { Self.comparable($0, calendar: calendar) }
   }
@@ -171,8 +179,14 @@ protocol LiveActivityPresenting: AnyObject {
     let year = WorkTimeModel.schoolYear(containing: today, in: years).map {
       WorkTimeBalance.yearTarget(for: $0, settings: settings, followingYears: years)
     }
-    return WorkTimeSnapshot.make(
+    var snapshot = WorkTimeSnapshot.make(
       entries: entries, teaching: teaching, settings: settings, year: year, now: current, calendar: calendar)
+    // Fortschritt des Korrekturstapels, wenn die laufende Erfassung zu einem gehört (FR-20.11).
+    if let stack = stacks.stack(forEntry: snapshot.running?.id) {
+      snapshot.running?.stackDone = stack.done
+      snapshot.running?.stackTotal = stack.total
+    }
+    return snapshot
   }
 
   /// Vergleichswert: Von `updatedAt`, das sich bei jedem Bauen ändert, zählt nur der Kalendertag. Am neuen Tag

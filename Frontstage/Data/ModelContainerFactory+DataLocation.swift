@@ -54,6 +54,22 @@ extension ModelContainerFactory {
   /// SwiftData große Werte mit `@Attribute(.externalStorage)` ablegt (Tafelbilder, Zeichnungen) – sonst bliebe
   /// er bei jedem erneuten Beitreten liegen und wüchse. Fehlende Dateien sind kein Fehler.
   static func removeOneDriveStore(url: URL = oneDriveStoreURL) throws {
+    try removeStoreFiles(at: url)
+  }
+
+  /// Entfernt den örtlichen Spiegel der iCloud-Daten; in iCloud bleibt alles. Es verschwindet die Datei, kein
+  /// Datensatz: Gelöschte Datensätze würde die Spiegelung auf allen Geräten löschen. Nur aufrufen, solange kein
+  /// Container diese Datei offen hat (beim Start mit Datenort OneDrive, ADR-0025).
+  static func removeICloudMirror() throws {
+    guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+    #if DEBUG
+      if DebugLaunch.demoData { return }
+    #endif
+    guard let identifier = cloudKitContainerIdentifier() else { return }
+    try removeStoreFiles(at: cloudConfiguration(identifier: identifier).url)
+  }
+
+  static func removeStoreFiles(at url: URL) throws {
     let manager = FileManager.default
     for suffix in ["", "-shm", "-wal"] {
       let file = URL(fileURLWithPath: url.path + suffix)
@@ -61,6 +77,10 @@ extension ModelContainerFactory {
     }
     let support = externalStorageFolder(for: url)
     if manager.fileExists(atPath: support.path) { try manager.removeItem(at: support) }
+    // Zwischenablage der iCloud-Spiegelung für große Werte; gibt es nur neben der gespiegelten Datei.
+    let assets = url.deletingLastPathComponent().appending(
+      path: url.deletingPathExtension().lastPathComponent + "_ckAssets", directoryHint: .isDirectory)
+    if manager.fileExists(atPath: assets.path) { try manager.removeItem(at: assets) }
   }
 
   /// `Frontstage-onedrive.store` → `.Frontstage-onedrive_SUPPORT` im selben Ordner (Ablage von Core Data,

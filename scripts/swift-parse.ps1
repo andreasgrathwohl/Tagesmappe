@@ -72,37 +72,37 @@ Write-Host "OK  $($files.Count) Dateien" -ForegroundColor Green
 
 # [3/3] Parsen
 Write-Host "[3/3] swiftc -frontend -parse ..." -ForegroundColor Cyan
-$badFiles = 0
-$errorLines = 0
-foreach ($f in $files) {
-    $rel = $f.FullName
-    if ($rel.StartsWith($repoRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
-        $rel = $rel.Substring($repoRoot.Length).TrimStart('\', '/')
-    }
+# Alle Dateien in einem Aufruf: Ein Compilerprozess je Datei kostet mehrere Minuten, einer fuer alle rund eine Sekunde.
+# Die Dateiliste geht ueber eine Antwortdatei (@datei), weil die Befehlszeile sonst zu lang wird.
+$listFile = [System.IO.Path]::GetTempFileName()
+$errFile = [System.IO.Path]::GetTempFileName()
+try {
+    $quoted = @($files | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' })
+    [System.IO.File]::WriteAllLines($listFile, [string[]]$quoted)
     # Stderr ohne 2>&1 abfangen: ErrorAction lokal auf Continue, Ausgabe in Datei umleiten.
-    $errFile = [System.IO.Path]::GetTempFileName()
-    try {
-        $ErrorActionPreference = 'Continue'
-        & swiftc -frontend -parse $f.FullName 2> $errFile | Out-Null
-        $code = $LASTEXITCODE
-        $ErrorActionPreference = 'Stop'
-        $lines = @(Get-Content -Path $errFile | Where-Object { $_ -match ': error:' })
-    } finally {
-        $ErrorActionPreference = 'Stop'
-        Remove-Item $errFile -ErrorAction SilentlyContinue
-    }
-    if ($code -ne 0 -or $lines.Count -gt 0) {
-        $badFiles++
-        if ($lines.Count -eq 0) {
-            Write-Host "FEHLER: $rel (swiftc Exit-Code $code, keine Fehlerzeile)" -ForegroundColor Red
-            $errorLines++
-        }
-        foreach ($l in $lines) {
-            $shown = $l.Replace($f.FullName, $rel)
-            Write-Host "FEHLER: $shown" -ForegroundColor Red
-            $errorLines++
-        }
-    }
+    $ErrorActionPreference = 'Continue'
+    & swiftc -frontend -parse "@$listFile" 2> $errFile | Out-Null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    $output = @(Get-Content -Path $errFile)
+} finally {
+    $ErrorActionPreference = 'Stop'
+    Remove-Item $listFile, $errFile -ErrorAction SilentlyContinue
+}
+$rootPrefix = $repoRoot.Replace('\', '/') + '/'
+# Windows PowerShell stellt der ersten Fehlerzeile "swiftc.exe : " voran.
+$lines = @($output | Where-Object { $_ -match ':\d+:\d+: error:' } | ForEach-Object { $_ -replace '^swiftc(\.exe)? : ', '' })
+foreach ($l in $lines) {
+    Write-Host "FEHLER: $($l.Replace($rootPrefix, ''))" -ForegroundColor Red
+}
+$errorLines = $lines.Count
+$badFiles = @($lines | ForEach-Object { $_ -replace ':\d+:\d+: error:.*$', '' } | Sort-Object -Unique).Count
+if ($code -ne 0 -and $errorLines -eq 0) {
+    # Der Compiler ist gescheitert, ohne eine Stelle zu nennen: nie als bestanden werten.
+    Write-Host "FEHLER: swiftc Exit-Code $code ohne Fehlerstelle. Ausgabe:" -ForegroundColor Red
+    $output | Select-Object -First 20 | ForEach-Object { Write-Host "        $_" }
+    $errorLines = 1
+    $badFiles = 1
 }
 
 Write-Host ""

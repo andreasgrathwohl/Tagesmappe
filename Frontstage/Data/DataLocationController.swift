@@ -62,6 +62,8 @@ extension MicrosoftAccount: DataLocationAccount {}
   @ObservationIgnored private let canUseICloud: @MainActor () -> Bool
   @ObservationIgnored private let ledgerStore: LedgerStore
   @ObservationIgnored private let deviceID: String
+  /// Was dieses Gerät mit OneDrive abgleicht (iPhone: nur Stundenplan und Arbeitszeit, ADR-0025).
+  @ObservationIgnored private let scope: SyncScope
   @ObservationIgnored private var trigger: SyncMergeTrigger?
 
   private static let logger = Logger(
@@ -77,7 +79,9 @@ extension MicrosoftAccount: DataLocationAccount {}
     removeOneDriveStore: @escaping @MainActor () throws -> Void = {
       try ModelContainerFactory.removeOneDriveStore()
     },
-    canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable }
+    removeICloudMirror: @MainActor () throws -> Void = { try ModelContainerFactory.removeICloudMirror() },
+    canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable },
+    scope: SyncScope? = nil
   ) throws {
     self.settings = settings
     self.account = account
@@ -87,8 +91,17 @@ extension MicrosoftAccount: DataLocationAccount {}
     self.canUseICloud = canUseICloud
     self.ledgerStore = ledgerStore
     self.deviceID = deviceID
+    let scope = scope ?? .current
+    self.scope = scope
 
     let initialLocation = settings.location
+    // iPhone mit OneDrive: Der frühere iCloud-Spiegel enthält auch Klassenlisten und wird hier nicht mehr gebraucht
+    // (ADR-0025, E2). Erst beim Start, weil die Datei während des Wechsels noch offen ist.
+    if initialLocation == .oneDrive, scope != .full {
+      do { try removeICloudMirror() } catch {
+        Self.logger.error("iCloud-Spiegel nicht entfernt: \(LogSafeError.describe(error), privacy: .public)")
+      }
+    }
     // Kein Absturz, wenn sich der Speicher nicht öffnen lässt: Der Aufrufer zeigt eine Fehleransicht.
     let initialContainer = try makeContainer(initialLocation)
     let initialStore = DataStore(modelContext: initialContainer.mainContext)
@@ -97,7 +110,8 @@ extension MicrosoftAccount: DataLocationAccount {}
     self.store = initialStore
     self.trigger = SyncMergeTrigger(store: initialStore)
     if initialLocation == .oneDrive {
-      self.folderSync = DataFolderSync(store: initialStore, remote: makeRemote(), ledger: ledgerStore)
+      self.folderSync = DataFolderSync(
+        store: initialStore, remote: makeRemote(), ledger: ledgerStore, scope: scope)
     }
   }
 
@@ -195,8 +209,16 @@ extension MicrosoftAccount: DataLocationAccount {}
       _ = try await remote.upload(try Self.encodeMarker(library), to: RemoteLayout.libraryPath, ifMatch: nil)
     }
 
-    // 5. Umzug: alles aus dem aktuellen Container in den neuen OneDrive-Container
+    // 5. Umzug: alles aus dem aktuellen Container in den neuen OneDrive-Container. Mit kleinem Umfang (iPhone) bleibt
+    //    der Rest in iCloud; dort holt ihn das iPad bei seinem eigenen Wechsel ab. Tritt das iPhone einem gefüllten
+    //    Datenordner bei, bringt es nur Arbeitszeit-Einträge mit: Alles Übrige pflegen iPad und Mac, und ein alter
+    //    iCloud-Stand brächte dort längst gelöschte Stunden zurück.
+    let joinsLibrary = marker != nil
     let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
+      .filter { record in
+        let model = record.payload.model
+        return scope == .full || (scope.contains(model) && (!joinsLibrary || model == .workTimeEntry))
+      }
     let states = try records.map { try RecordCodec.state(of: $0) }
     try removeOneDriveStore()
     let newContainer = try makeContainer(.oneDrive)
@@ -217,7 +239,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     store = newStore
     let newTrigger = SyncMergeTrigger(store: newStore)
     trigger = newTrigger
-    let sync = DataFolderSync(store: newStore, remote: remote, ledger: ledgerStore)
+    let sync = DataFolderSync(store: newStore, remote: remote, ledger: ledgerStore, scope: scope)
     folderSync = sync
     generation += 1
 

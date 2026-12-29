@@ -75,6 +75,12 @@ struct WorkTimeCSVFile: Transferable, Sendable {
 /// Abschnitte der Auswertung.
 struct WorkTimeView: View {
   @Bindable var model: WorkTimeModel
+  let layout: Layout
+
+  /// `.report` (iPhone, UI-32): ohne Uhr und „Nachtragen“ – beides steht dort unter „Heute“.
+  enum Layout {
+    case full, report
+  }
 
   @Environment(\.themeStyle) private var style
   @State private var sheet: WorkTimeSheet?
@@ -86,18 +92,19 @@ struct WorkTimeView: View {
   }
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
-  init(model: WorkTimeModel) {
+  init(model: WorkTimeModel, layout: Layout = .full) {
     self.model = model
+    self.layout = layout
   }
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
-          WorkTimeClockCard(model: model)
-          WorkTimePeriodBar(model: model)
+          if layout == .full { WorkTimeClockCard(model: model) }
+          WorkTimePeriodBar(model: model, layout: layout)
           if let report = model.report, let period = model.period {
-            WorkTimeKeyFigures(model: model, report: report)
+            WorkTimeKeyFigures(model: model, report: report, layout: layout)
             WorkTimeReportSections(model: model, report: report, period: period)
           } else {
             WorkTimeNoSchoolYear()
@@ -106,8 +113,12 @@ struct WorkTimeView: View {
         .padding(DayViewLayout.detailPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
+      #if DEBUG
+        // Nur für die Bildschirmfotos im CI-Lauf: das Ende der Auswertung statt des Anfangs.
+        .defaultScrollAnchor(DebugLaunch.showsReportEnd ? .bottom : nil)
+      #endif
       .themedBackground()
-      .navigationTitle(Text("app.section.workTime"))
+      .navigationTitle(Text(layout == .full ? "app.section.workTime" : "phone.tab.report"))
       .toolbar { toolbar }
     }
     .sheet(item: $sheet) { item in
@@ -149,9 +160,11 @@ struct WorkTimeView: View {
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     // Swift-Hinweis: `.help` zeigt am Mac beim Verweilen einen Hilfetext (Tooltip); die Symbolknöpfe der Leiste
     // tragen dort sonst kein Wort.
-    ToolbarItem {
-      Button("workTime.add", systemImage: "plus") { sheet = .add }
-        .help("workTime.add.help")
+    if layout == .full {
+      ToolbarItem {
+        Button("workTime.add", systemImage: "plus") { sheet = .add }
+          .help("workTime.add.help")
+      }
     }
     ToolbarItem {
       Button("workTime.entries", systemImage: "list.bullet") { sheet = .entries }
@@ -186,6 +199,7 @@ struct WorkTimeView: View {
 /// Zeitraum-Umschalter (UI-18): Woche · Monat · Schuljahr, Vor/Zurück und der Zeitraum als Text.
 private struct WorkTimePeriodBar: View {
   @Bindable var model: WorkTimeModel
+  let layout: WorkTimeView.Layout
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -210,6 +224,9 @@ private struct WorkTimePeriodBar: View {
           Text(verbatim: WorkTimeFormat.periodTitle(period))
             .scaledFont(.listTitle)
             .monospacedDigit()
+            .multilineTextAlignment(layout == .report ? .center : .leading)
+            // Am iPhone stehen die Pfeile fest am Rand, statt mit der Textlänge zu wandern.
+            .frame(maxWidth: layout == .report ? .infinity : nil)
           Button {
             model.shift(by: 1)
           } label: {
@@ -243,6 +260,7 @@ private struct WorkTimeNoSchoolYear: View {
 private struct WorkTimeKeyFigures: View {
   let model: WorkTimeModel
   let report: WorkTimeReport
+  let layout: WorkTimeView.Layout
 
   @Environment(\.showSetup) private var showSetup
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -284,6 +302,7 @@ private struct WorkTimeKeyFigures: View {
           } ?? Text(verbatim: "–"),
           label: Text("workTime.figure.average"))
       }
+      .environment(\.isCompactFigure, layout == .report)
       .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: figures)
       if model.yearBalanceMinutes == nil {
         Text("workTime.yearHint")
@@ -301,6 +320,11 @@ private struct WorkTimeKeyFigures: View {
   }
 }
 
+extension EnvironmentValues {
+  /// Kennzahlen in der Größe fürs iPhone; setzt `WorkTimeKeyFigures` für alle Kacheln zugleich.
+  @Entry var isCompactFigure = false
+}
+
 /// Eine Kennzahl: Zahl groß, Bezeichnung klein; Fläche in der Auswahlfarbe, nicht getönt – Kennzahlen sind keine
 /// Ziele zum Antippen (UI-9).
 private struct WorkTimeFigureTile<Accessory: View>: View {
@@ -312,6 +336,8 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
   @ViewBuilder var accessory: () -> Accessory
 
   @Environment(\.themeStyle) private var style
+  @Environment(\.isCompactFigure) private var isCompact
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(value: Text, label: Text, @ViewBuilder accessory: @escaping () -> Accessory) {
     self.init(value: value, label: label, hasAccessory: true, accessory: accessory)
@@ -327,19 +353,21 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       value
-        .scaledFont(.detailTitle)
+        // Am iPhone eine Stufe kleiner: „10 Std., 10 Min.“ bleibt in der halben Breite eine Zeile.
+        .scaledFont(isCompact ? .materialName : .detailTitle, weight: .semibold)
         .monospacedDigit()
         // Zahlenübergang (UI-28.11); die Animation liefert `WorkTimeKeyFigures`.
         .contentTransition(.numericText())
-        .lineLimit(2)
-        .minimumScaleFactor(0.8)
+        .lineLimit(isCompact && !dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+        .minimumScaleFactor(isCompact ? 0.7 : 0.8)
       label
         .scaledFont(.detailMeta)
       accessory()
     }
     .foregroundStyle(style.text)
     .padding(12)
-    .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+    // `maxHeight` füllt die Rasterzeile: Kacheln nebeneinander sind gleich hoch, auch bei längerer Bezeichnung.
+    .frame(maxWidth: .infinity, minHeight: isCompact ? 72 : 96, maxHeight: .infinity, alignment: .topLeading)
     .background(
       RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(style.selection))
     .accessibilityElement(children: hasAccessory ? .contain : .combine)

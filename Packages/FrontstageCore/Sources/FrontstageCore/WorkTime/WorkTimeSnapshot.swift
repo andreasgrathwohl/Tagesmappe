@@ -9,12 +9,20 @@ public struct WorkTimeSnapshot: Codable, Hashable, Sendable {
     public var activityRaw: String
     public var start: Date
     public var schoolClassText: String?
+    /// Fertige und alle Hefte, wenn die Erfassung zu einem Korrekturstapel gehört (FR-20.11).
+    public var stackDone: Int?
+    public var stackTotal: Int?
 
-    public init(id: UUID, activityRaw: String, start: Date, schoolClassText: String?) {
+    public init(
+      id: UUID, activityRaw: String, start: Date, schoolClassText: String?, stackDone: Int? = nil,
+      stackTotal: Int? = nil
+    ) {
       self.id = id
       self.activityRaw = activityRaw
       self.start = start
       self.schoolClassText = schoolClassText
+      self.stackDone = stackDone
+      self.stackTotal = stackTotal
     }
   }
 

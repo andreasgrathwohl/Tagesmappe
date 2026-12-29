@@ -1,8 +1,8 @@
 import SwiftUI
 import WidgetKit
 
-/// Einstieg der Widget-Erweiterung (FR-20.7): das Widget „Arbeitszeit“ auf iPad und Mac, am iPad zusätzlich die
-/// Live-Aktivität der laufenden Erfassung.
+/// Einstieg der Widget-Erweiterung (FR-20.7): das Widget „Arbeitszeit“ auf iPad, iPhone und Mac, unter iOS
+/// zusätzlich die Live-Aktivität der laufenden Erfassung und das Steuerelement fürs Kontrollzentrum.
 ///
 /// Swift-Hinweis: Eine Erweiterung hat kein eigenes `App`; `@main` steht am `WidgetBundle`. Live-Aktivitäten gibt es
 /// am Mac erst ab macOS 27.3 (`ActivityConfiguration`), deshalb nur unter iOS.
@@ -12,6 +12,7 @@ struct FrontstageWidgetsBundle: WidgetBundle {
     WorkTimeWidget()
     #if os(iOS)
       WorkTimeLiveActivity()
+      WorkTimeControl()
     #endif
   }
 }
