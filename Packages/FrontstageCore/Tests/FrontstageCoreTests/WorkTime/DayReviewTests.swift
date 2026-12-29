@@ -79,6 +79,14 @@ struct DayReviewTests {
     #expect(later.last?.latestEnd == at(13))
   }
 
+  @Test("Vergangener Tag: Das späteste Ende liegt am selben Tag, nicht bei jetzt")
+  func latestEndStaysOnTheSameDay() {
+    let tuesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 9))!
+    let result = gaps(now: tuesday)
+    #expect(result.last?.end == at(13, 30))
+    #expect(result.last?.latestEnd == calendar.date(from: DateComponents(year: 2026, month: 12, day: 1))!)
+  }
+
   @Test("„Frei“ blendet genau diese Lücke aus und lässt sich zurücknehmen")
   func dismissAndRestore() {
     let all = gaps(now: at(15))

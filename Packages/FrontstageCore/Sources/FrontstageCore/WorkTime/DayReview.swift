@@ -12,7 +12,7 @@ public struct DayGap: Hashable, Sendable, Identifiable {
   public let day: CalendarDay
   public let start: Date
   public let end: Date
-  /// Spätestes sinnvolles Ende (nächster Eintrag oder jetzt); bei `.between` gleich `end`.
+  /// Spätestes sinnvolles Ende (nächster Eintrag, jetzt oder Mitternacht); bei `.between` gleich `end`.
   public let latestEnd: Date
   public let kind: Kind
 
@@ -93,8 +93,10 @@ public enum DayReview {
 
     // Nach der letzten Stunde: nur das Stück, das direkt an sie anschließt. Sonst fragte die App nach einem kurzen
     // Eintrag gleich nach dem Rest, obwohl die Lehrkraft den Tag damit schon erklärt hat.
-    if now > last.upperBound,
-      let piece = remaining(from: last.upperBound, to: now, covered: covered).first,
+    let startOfDay = gregorian.startOfDay(for: last.upperBound)
+    let limit = min(now, gregorian.date(byAdding: .day, value: 1, to: startOfDay) ?? now)
+    if limit > last.upperBound,
+      let piece = remaining(from: last.upperBound, to: limit, covered: covered).first,
       piece.lowerBound == last.upperBound, isLongEnough(piece)
     {
       let suggested = last.upperBound.addingTimeInterval(TimeInterval(afterTeachingMinutes * 60))
