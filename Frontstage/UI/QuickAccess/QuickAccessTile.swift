@@ -8,6 +8,11 @@
     let title: String
     var subtitle: String?
     var systemImage: String?
+    /// Hält oben rechts Platz für den Knopf „…“ frei, den die Kachel darüberlegt.
+    var hasMenu = false
+
+    /// Kantenlänge des Knopfs „…“, die Mindestgröße für Tippflächen.
+    static let menuWidth: CGFloat = 44
 
     @Environment(\.themeStyle) private var style
 
@@ -32,6 +37,7 @@
         .fixedSize(horizontal: false, vertical: true)
       }
       .padding(DayViewLayout.tilePadding)
+      .padding(.trailing, hasMenu ? Self.menuWidth - DayViewLayout.tilePadding : 0)
       .frame(maxWidth: .infinity, minHeight: DayViewLayout.rowHeight, alignment: .topLeading)
       .contentShape(Rectangle())
     }

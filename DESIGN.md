@@ -1629,7 +1629,9 @@ Tastatur ⌘K. Der Mac behält seine sechs Bereiche, Menüs und Kürzel. Ohne Ei
   und die Kapseln „Tafel“ und „Stunde zeigen“.
 - **Angeheftet**, **Zuletzt geöffnet**, **Klassen**, **Schnell erledigt** als Kacheln in einem Raster, das der Breite
   folgt: Titel im Akzent, eine Zeile darunter in Textfarbe. Leere Abschnitte fehlen.
-- Gedrückt halten: „Anheften“ bzw. „Nicht mehr anheften“, und solange eine Stunde läuft „In die laufende Stunde legen“.
+- Knopf „…“ oben rechts an jeder Materialkachel, ebenso gedrückt halten: „Anheften“ bzw. „Nicht mehr anheften“, und
+  solange eine Stunde läuft „In die laufende Stunde legen“. Nur gedrückt halten wurde verworfen: ruhigere Kacheln, aber
+  niemand fände das Anheften (`apple-design`, Kontextmenüs).
 
 Mit Eingabe stehen dieselben Kacheln als Treffer: Material, Stunden, Bereiche. Alles öffnet in „Heute“; eine eigene Anzeige
 gibt es hier nicht. Bei großer Schrift brechen Kacheln und Knöpfe um, gekürzt wird nichts.

@@ -120,10 +120,24 @@
       Button {
         QuickAccessRouter.shared.open(.material(linkID: item.id, key: item.key))
       } label: {
-        QuickAccessTileLabel(title: item.title, subtitle: item.subtitle)
+        QuickAccessTileLabel(title: item.title, subtitle: item.subtitle, hasMenu: true)
       }
       .buttonStyle(TileButtonStyle())
       .contextMenu { materialMenu(item) }
+      // Dieselben Befehle sichtbar: Langes Drücken allein findet niemand, der es nicht kennt (UI-34).
+      .overlay(alignment: .topTrailing) {
+        Menu {
+          materialMenu(item)
+        } label: {
+          Label("quickAccess.more \(item.title)", systemImage: "ellipsis")
+            .labelStyle(.iconOnly)
+            .scaledFont(.listTitle)
+            .foregroundStyle(style.accent)
+            .frame(width: QuickAccessTileLabel.menuWidth, height: QuickAccessTileLabel.menuWidth)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+      }
     }
 
     @ViewBuilder private func materialMenu(_ item: QuickAccessMaterial) -> some View {

@@ -14756,6 +14756,16 @@
         }
       }
     },
+    "quickAccess.more %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr zu %@"
+          }
+        }
+      }
+    },
     "quickAccess.results.materials" : {
       "localizations" : {
         "de" : {
