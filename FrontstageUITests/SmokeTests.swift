@@ -145,6 +145,27 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
+  /// Schnellzugriff (FR-23): „Tafel“ wechselt nach „Heute“ und öffnet dort das Vollbild; „Fertig“ führt zur Stunde. Der
+  /// Weg beginnt mit „Heute“ noch ungebaut – der heikle Fall, weil ein versteckter Bereich nichts zeigen kann.
+  @MainActor func testQuickAccessOpensBoard() throws {
+    let app = launchApp(section: "quickAccess")
+    // Um 10:10 läuft die 9c; ihre Fläche steht oben.
+    tap(app.buttons["Tafel"].firstMatch, "Tafel")
+    // „Fertig“ steht mit und ohne Freischaltung über der Tafel.
+    let done = app.buttons["Fertig"].firstMatch
+    tap(done, "Fertig")
+    XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout), "Tafel schließt nicht")
+    let stageShows9c = app.descendants(matching: .any)
+      .matching(
+        NSPredicate(
+          format: "(identifier == %@ OR identifier == %@) AND label CONTAINS %@", "lesson.stage.title",
+          "lesson.stage.meta", "9c · ")
+      )
+      .firstMatch
+    XCTAssertTrue(stageShows9c.waitForExistence(timeout: Self.timeout), "„Heute“ zeigt nicht die Stunde der 9c")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
   // MARK: - Hilfen
 
   @MainActor private func assertSelected(
