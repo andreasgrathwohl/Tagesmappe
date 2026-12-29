@@ -114,10 +114,12 @@ den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 ge
   Export für App Store Connect setzt Xcode sie aus dem Verteilungsprofil auf `production`. Am Mac überschreibt eine
   nicht versionierte `Config/Local.xcconfig` die Platzhalter (eingebunden über `Config/LocalOverrides.xcconfig` auf
   Zielebene, `#include?`).
-- **Signieren und Hochladen** (`release.yml`, macOS-Runner): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
+- **Testen vor dem Signieren** (`release.yml`, Job `tests`, macOS-Runner, ohne Secrets): Kerntests und App-Tests im
+  iPad-Simulator (seit dem Review 2026-12-03; vorher nur in `ci.yml`). Eigener Job mit eigenem Zeitlimit, weil Tests und
+  Bau zusammen an die 60 Minuten eines Jobs stießen (v0.1.4: 58). Nur wenn er grün ist, startet `release`.
+- **Signieren und Hochladen** (`release.yml`, Job `release`, macOS-Runner): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
   beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
-  eindeutig auch bei Wiederholung), XcodeGen (Version und Prüfsumme festgeschrieben), Kerntests, App-Tests im
-  iPad-Simulator (seit dem Review 2026-12-03; vorher nur in `ci.yml`), dann je Plattform
+  eindeutig auch bei Wiederholung), XcodeGen (Version und Prüfsumme festgeschrieben), dann je Plattform
   `xcodebuild archive` (Release) und `xcodebuild -exportArchive` mit `Config/ExportOptions.plist`
   (`app-store-connect`, `upload`; Team-ID zur Laufzeit per `plutil`). Signiert wird automatisch über einen
   App-Store-Connect-API-Schlüssel (`-allowProvisioningUpdates`, `-authenticationKey*`): Xcode legt Profile an und
@@ -1105,3 +1107,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-17: dienst changed — Anleitung als gebaute statische Seiten (FR-19.2: `guide/`, `tools/build_guide.py`, `landing/anleitung/`), Einladung zum Testen über `TESTFLIGHT_URL` und `landing_page.py` (FR-19.3), Größenbudget neu geschnitten
 - 2026-12-17: plattform new — Verteilen: Job `distribute` in `release.yml` fügt neue Builds über die App Store Connect API der externen TestFlight-Gruppe hinzu (Apple verteilt nur an interne Gruppen von selbst; fastlane verworfen)
 - 2026-12-17: dienst changed — Verweise auf Stil- und Skriptdateien tragen eine Prüfsumme (`tools/build_guide.py`), weil der Zwischenspeicher vor dem Dienst nach einer Auslieferung noch die alte Stildatei zu den neuen Seiten lieferte
+- 2026-12-29: plattform changed — `release.yml` testet in einem eigenen Job `tests` vor `release` (Zeitlimit je Job statt gemeinsam)

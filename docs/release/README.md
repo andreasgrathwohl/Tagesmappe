@@ -194,9 +194,10 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Der Workflow **Release** (`.github/workflows/release.yml`) läuft an: prüft zuerst alle Werte (fehlt einer, bricht er
-nach Sekunden mit deutscher Meldung ab), setzt Version `0.1.0` aus dem Tag, erzeugt das Xcode-Projekt, testet den
-Kern, archiviert und lädt iPad und Mac hoch. Ein Tag startet **nur** diesen Workflow (`ci.yml` läuft nur noch von
+Der Workflow **Release** (`.github/workflows/release.yml`) läuft an. Der Job **Tests** testet
+Kern und App (rund 20 Minuten, ohne Secrets). Ist er grün, prüft der Job **release** alle Werte (fehlt einer, bricht er
+nach Sekunden mit deutscher Meldung ab), setzt Version `0.1.0` aus dem Tag, erzeugt das Xcode-Projekt, archiviert und
+lädt iPad und Mac hoch. Ein Tag startet **nur** diesen Workflow (`ci.yml` läuft nur noch von
 Hand). Jede neue Version: neuer Tag (`v0.1.1`, …).
 
 **Build-Nummer** = Laufnummer × 10 + Versuch (`run_number * 10 + run_attempt`), z. B. Lauf 7 → 71, dessen
@@ -210,6 +211,9 @@ einer Rolle angelegt sind und die Einladung angenommen haben (Rolle *Entwickler*
 Die interne Gruppe heißt *Team* und verteilt neue Builds automatisch. Lehrkräfte als Testerinnen sind in der Regel **externe** Tester (Einladung per E-Mail oder
 öffentlichem Link); dafür prüft Apple den ersten Build kurz (Beta App Review).
 Die Exportfrage beantwortet die App selbst (`ITSAppUsesNonExemptEncryption = NO`, siehe Schritt 8).
+
+Meldet GitHub „The job was not acquired by Runner“, gab es keinen freien macOS-Rechner; gebaut wurde nichts, und
+*Re-run failed jobs* genügt.
 
 Schlägt ein Lauf fehl: Artefakt **ReleaseLogs** laden und lesen, Ursache beheben, dann **ein** neuer Lauf
 (CLAUDE.md, Sparregeln). Das Artefakt enthält nur die Logs von Archiv und Export, gefiltert: Zeilen mit einem
@@ -241,7 +245,7 @@ Die Testfassung schaltet alles ohne Kauf frei (FR-13).
 ### Neue Builds automatisch der externen Gruppe hinzufügen
 
 Apple verteilt neue Builds nur an *interne* Gruppen von selbst. Damit die externe Gruppe mit dem öffentlichen Link
-immer den neuesten Build bekommt, hat `release.yml` einen zweiten Job **TestFlight verteilen** (`distribute`,
+immer den neuesten Build bekommt, hat `release.yml` einen eigenen Job **TestFlight verteilen** (`distribute`,
 `scripts/testflight_distribute.py`, nur Python-Standardbibliothek und `openssl`). Er läuft auf einem Linux-Runner, weil
 das Warten auf Apples Verarbeitung (10–30 Minuten) keine macOS-Minuten kosten soll, und startet erst, wenn `release`
 mindestens eine Plattform hochgeladen hat – auch wenn `release` danach an einem späteren Schritt scheiterte.
