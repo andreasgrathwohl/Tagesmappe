@@ -260,7 +260,7 @@
       return Button {
         model.select(item.day)
       } label: {
-        VStack(spacing: 2) {
+        VStack(spacing: 4) {
           Text(verbatim: date.formatted(.dateTime.weekday(.abbreviated)))
             .scaledFont(.detailMeta)
             .foregroundStyle(style.text)

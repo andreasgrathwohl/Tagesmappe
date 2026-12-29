@@ -153,11 +153,11 @@
           HStack(spacing: 24) {
             otherMenu(choices.others, range: range)
             Spacer(minLength: 0)
-            freeButton(range: range)
+            freeButton(range: range, alignment: .trailing)
           }
           VStack(alignment: .leading, spacing: 0) {
             otherMenu(choices.others, range: range)
-            freeButton(range: range)
+            freeButton(range: range, alignment: .leading)
           }
         }
         .scaledFont(.action)
@@ -209,13 +209,14 @@
       .accessibilityLabel(Text("review.other.named \(range)"))
     }
 
-    private func freeButton(range: String) -> some View {
+    /// Der Text schließt mit dem Rand der Kacheln ab, an dem er steht.
+    private func freeButton(range: String, alignment: Alignment) -> some View {
       Button {
         model.dismiss(gap)
       } label: {
         Text("review.free")
           .foregroundStyle(style.accent)
-          .frame(minWidth: 44, minHeight: 44)
+          .frame(minWidth: 44, minHeight: 44, alignment: alignment)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)

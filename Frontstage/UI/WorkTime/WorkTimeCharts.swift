@@ -201,6 +201,13 @@ private struct WorkTimeHistoryChart: View {
     return max(totals.max() ?? 0, target) * 1.1
   }
 
+  /// Die ganze gezeigte Woche, Montag bis Sonntag; `nil` bei Monat und Schuljahr.
+  private var weekDomain: ClosedRange<Date>? {
+    guard byDay else { return nil }
+    return WorkTimeFormat.date(period.range.lowerBound)
+      ... WorkTimeFormat.date(period.range.upperBound.adding(days: 1))
+  }
+
   /// Tätigkeiten, die im Zeitraum vorkommen, in fester Reihenfolge – Farbe folgt der Tätigkeit, nie dem Rang.
   private var present: [WorkActivity] {
     WorkActivity.allCases.filter { (report.minutesByActivity[$0] ?? 0) > 0 }
@@ -268,6 +275,7 @@ private struct WorkTimeHistoryChart: View {
       .chartForegroundStyleScale(domain: present.map(\.titleText), range: present.map { $0.color(style) })
       .chartLegend(position: .bottom, alignment: .leading)
       .chartYAxisLabel("workTime.chart.hoursAxis")
+      .modifier(WorkTimeWeekAxis(week: weekDomain))
       .frame(height: chartHeight)
       // Die Hinterlegung erklärt sich sichtbar (HIG-Gutachten I-7): eigener Legendeneintrag in derselben Fläche.
       if !holidayWeeks.isEmpty {
@@ -280,6 +288,26 @@ private struct WorkTimeHistoryChart: View {
         }
         .accessibilityHidden(true)
       }
+    }
+  }
+}
+
+/// X-Achse der Wochenansicht: immer sieben Tage mit dem Wochentag unter der Säule. Ohne feste Spanne streckte Swift
+/// Charts zwei erfasste Tage über die ganze Breite und beschriftete Uhrzeiten („28. Dez., 12 Uhr“).
+private struct WorkTimeWeekAxis: ViewModifier {
+  let week: ClosedRange<Date>?
+
+  func body(content: Content) -> some View {
+    if let week {
+      content
+        .chartXScale(domain: week)
+        .chartXAxis {
+          AxisMarks(values: .stride(by: .day)) { _ in
+            AxisValueLabel(format: .dateTime.weekday(.abbreviated), centered: true)
+          }
+        }
+    } else {
+      content
     }
   }
 }
@@ -383,7 +411,16 @@ private struct WorkTimeHeatmapChart: View {
       .formatted(.dateTime.weekday(.wide))
   }
 
-  private static func hourText(_ hour: Int) -> String { String(hour) }
+  /// Lage einer Stunde auf der Y-Achse. Negativ, damit der Morgen oben steht.
+  ///
+  /// Zahlen statt Text: Mit Text als Achse und `height: .ratio` zeichnete Swift Charts die Zellen als haarfeine Striche
+  /// (Bildschirmfoto vom 2026-12-29); mit Anfang und Ende je Zelle steht die Höhe fest.
+  private static func position(_ hour: Int) -> Double { -Double(hour) }
+
+  /// Beschriftet wird jede zweite Stunde, an der Oberkante ihrer Zelle.
+  private var labelledPositions: [Double] {
+    stride(from: hours.first ?? 6, through: 23, by: 2).map { Self.position($0) }
+  }
 
   private func share(_ minutes: Int) -> String {
     let ratio = report.totalMinutes > 0 ? Double(minutes) / Double(report.totalMinutes) : 0
@@ -406,8 +443,9 @@ private struct WorkTimeHeatmapChart: View {
         ForEach(cells) { cell in
           RectangleMark(
             x: .value("workTime.chart.weekday", Self.weekdayText(cell.weekday)),
-            y: .value("workTime.chart.hour", Self.hourText(cell.hour)),
-            width: .ratio(0.9), height: .ratio(0.85)
+            yStart: .value("workTime.chart.hour", Self.position(cell.hour)),
+            yEnd: .value("workTime.chart.hour", Self.position(cell.hour) - 0.85),
+            width: .ratio(0.9)
           )
           .foregroundStyle(
             cell.minutes == 0
@@ -422,7 +460,14 @@ private struct WorkTimeHeatmapChart: View {
       // Swift-Hinweis: Closures statt `map(Self.weekdayText)`: Ein unangewandter, an den Main Actor gebundener
       // statischer Methodenwert als Argument des nicht isolierten `map` ist ein Grenzfall der Isolationsprüfung.
       .chartXScale(domain: Weekday.allCases.map { Self.weekdayText($0) })
-      .chartYScale(domain: hours.map { Self.hourText($0) })
+      .chartYScale(domain: Self.position(24)...Self.position(hours.first ?? 6))
+      .chartYAxis {
+        AxisMarks(position: .leading, values: labelledPositions) { mark in
+          AxisValueLabel {
+            if let position = mark.as(Double.self) { Text(verbatim: String(Int(-position))) }
+          }
+        }
+      }
       .chartYAxisLabel("workTime.chart.hourAxis")
       .chartLegend(.hidden)
       // Zeilenhöhe bleibt gleich, auch wenn das Raster früher beginnt (18 Zeilen = 6 bis 23 Uhr).

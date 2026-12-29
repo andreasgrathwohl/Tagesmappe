@@ -11,6 +11,12 @@ on:
         description: "Nur Mac (ohne iPad-Simulator)"
         type: boolean
         default: false
+      nur_iphone:
+        # Günstiger Lauf ohne Mac-Job, App-Tests und iPad-Fotos: baut für den Simulator und fotografiert das iPhone.
+        # Nur nach einem vollen grünen Lauf, nie als Ersatz für ihn.
+        description: "Nur iPhone-Fotos (ohne Tests, Mac und iPad)"
+        type: boolean
+        default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
@@ -18,6 +24,7 @@ jobs:
   # fehlt hier der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`); den übersetzt der iPad-Bau in release.yml.
   mac:
     name: Kern und Mac
+    if: ${{ !inputs.nur_iphone }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
@@ -133,16 +140,16 @@ jobs:
     name: iPad
     if: ${{ !inputs.nur_mac }}
     runs-on: macos-26-intel
-    # Obergrenze, kein Verbrauch: App-Tests 60, Bildschirmfotos 12 (iPad) und 12 min (iPhone), dazu Vorbereitung und
+    # Obergrenze, kein Verbrauch: App-Tests 60, Bildschirmfotos 12 (iPad) und 25 min (iPhone), dazu Vorbereitung und
     # Diagnose.
-    timeout-minutes: 100
+    timeout-minutes: 115
     steps:
       - *checkout
       - *toolversions
       - *xcodegen
       - *project
       - name: Pick iPad simulator
-        if: ${{ !inputs.nur_mac }}
+        if: ${{ !inputs.nur_mac && !inputs.nur_iphone }}
         id: sim
         run: |
           # Nur major.minor des SDK; Laufzeit-Schlüssel enden auf iOS-26-0 oder iOS-26-0-1 (Patch-Laufzeit)
@@ -180,6 +187,7 @@ jobs:
         # 32 statt 22 min seit dem UI-Testziel FrontstageUITests (Teilplan 28): Lauf 49554824909 brach nach 22 min
         # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
         # 60 min auf den Intel-Rechnern (2026-12-29), die langsamer sind als die mit Apple-Chip.
+        if: ${{ !inputs.nur_iphone }}
         timeout-minutes: 60
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
@@ -190,23 +198,9 @@ jobs:
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
           xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
-      - name: Screenshots (iPad simulator)
-        # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
-        # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
-        # gilt `com.example.frontstage`, und `simctl launch` mit falscher ID bricht ab, statt zu fotografieren).
-        # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
-        # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
-        # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
-        if: success()
-        continue-on-error: true
-        timeout-minutes: 12
+      - name: Foto-Skript
+        # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
         run: |
-          UDID="${{ steps.sim.outputs.udid }}"
-          APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
-          # Kennung aus dem Bau lesen statt festschreiben (echte Kennungen stehen nie im Repo).
-          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
-          echo "Bundle-ID im Bau: $BID"
-          mkdir -p Screenshots
           # Foto erst, wenn etwas zu sehen ist: Auf den Intel-Rechnern war die App nach festen 4 s noch leer (Lauf
           # 52596872898: 12 von 14 Bildern weiß). Eine leere Fläche ergibt rund 31 Byte je 1000 Pixel, eine gefüllte
           # Ansicht mindestens 47. Nach 40 s wird das Bild genommen, wie es ist, mit Warnung.
@@ -229,6 +223,23 @@ jobs:
           echo "::warning::$2: vermutlich leer, auch nach 40 s"
           SH
           chmod +x "$RUNNER_TEMP/shot.sh"
+      - name: Screenshots (iPad simulator)
+        # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
+        # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
+        # gilt `com.example.frontstage`, und `simctl launch` mit falscher ID bricht ab, statt zu fotografieren).
+        # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
+        # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
+        # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
+        if: ${{ success() && !inputs.nur_iphone }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
+          # Kennung aus dem Bau lesen statt festschreiben (echte Kennungen stehen nie im Repo).
+          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          echo "Bundle-ID im Bau: $BID"
+          mkdir -p Screenshots
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           FAILED=0
@@ -270,12 +281,19 @@ jobs:
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
           # Erscheinungsbild zurück, falls später noch etwas im Simulator läuft.
           xcrun simctl ui "$UDID" appearance light
+      - name: Build (iPhone simulator)
+        # Im vollen Lauf bauen die App-Tests mit.
+        if: ${{ inputs.nur_iphone }}
+        timeout-minutes: 45
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO
       - name: Screenshots (iPhone simulator)
         # Derselbe Bau am iPhone (ADR-0025): Heute, Auswertung, Einrichten, dazu Heute dunkel und mit sehr großer Schrift.
         # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
+        # 25 min: Am 2026-12-29 brauchte der Simulator auf dem Intel-Rechner über 5 min zum Starten, nach 12 min fehlten
+        # drei von fünf Fotos (Lauf 52608159022).
         if: success()
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 25
         run: |
           APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
           BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
@@ -291,20 +309,23 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          shoot() { # <Name> <Bereich>
+          shoot() { # <Name> <Bereich> [weitere Startargumente]
+            local NAME="$1" TAB="$2"
+            shift 2
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
-            if ! xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstagePhoneTab "$2"; then
-              echo "::warning::iphone-$1: simctl launch scheitert"
+            if ! xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstagePhoneTab "$TAB" "$@"; then
+              echo "::warning::iphone-$NAME: simctl launch scheitert"
               return 0
             fi
-            "$RUNNER_TEMP/shot.sh" "$UDID" "Screenshots/iphone-$1.png"
+            "$RUNNER_TEMP/shot.sh" "$UDID" "Screenshots/iphone-$NAME.png"
             if ! xcrun simctl spawn "$UDID" launchctl list | awk -v label="UIKitApplication:$BID[" 'index($3, label) == 1 && $1 != "-" { found = 1 } END { exit !found }'; then
-              echo "::warning::iphone-$1: App läuft nach dem Start nicht mehr. Log siehe Screenshots/diagnose-iphone.txt"
+              echo "::warning::iphone-$NAME: App läuft nach dem Start nicht mehr. Log siehe Screenshots/diagnose-iphone.txt"
               xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Frontstage"' 2>&1 | tail -80 > Screenshots/diagnose-iphone.txt || true
             fi
           }
           xcrun simctl ui "$UDID" appearance light
           for TAB in today report setup; do shoot "light-$TAB" "$TAB"; done
+          shoot light-report-end report -FrontstageReportEnd YES
           xcrun simctl ui "$UDID" appearance dark
           shoot dark-today today
           xcrun simctl ui "$UDID" appearance light

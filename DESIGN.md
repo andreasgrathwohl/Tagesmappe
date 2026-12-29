@@ -774,6 +774,12 @@ In der Liste sind die Tagessummen über Mitternacht aufgeteilt wie in der Auswer
 Folgetag kann eine Summe ohne Zeile haben. Die Soll-Linie rechnet wie die Kacheln. „Wann“ beginnt früher, wenn vor
 6 Uhr gearbeitet wurde.
 
+*Geändert 2026-12-29 (nach den ersten echten Bildern vom iPhone, delegiert):* „Verlauf“ zeigt in der Woche immer sieben
+Tage mit dem Wochentag unter der Säule; vorher füllten zwei erfasste Tage die Breite, beschriftet mit „00 Uhr“ und „12
+Uhr“. „Wann“ füllt seine Zellen wieder, statt haarfeine Striche zu zeigen, und beschriftet jede zweite Stunde. Kacheln
+nebeneinander sind gleich hoch. Am iPhone stehen die Zahlen der Kacheln eine Stufe kleiner und einzeilig (20 statt
+34 pt), die Pfeile des Zeitraums fest am Rand. Kosten: Die Zahlen sind am iPhone weniger plakativ als am iPad.
+
 ---
 
 ### UI-19 — Arbeitszeit außerhalb der App: Widget, Live-Aktivität, Menüleiste
@@ -1747,3 +1753,4 @@ mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine e
 - 2026-12-29: UI-32 new — iPhone mit Heute, Auswertung und Einrichten; Lücken füllen statt Uhr bedienen (FR-20.10, ADR-0025), delegiert
 - 2026-12-29: UI-33 new — iPhone „Heute“ mit Wochenleiste, Tagesband und einer Frage auf einmal, Hefte als Striche, Uhr als Leiste über den Tabs; delegiert; verworfen: Uhr zuerst, Zeitachse, eine Frage je Bildschirm
 - 2026-12-29: UI-32 changed — Aufbau von „Heute“ durch UI-33 ersetzt
+- 2026-12-29: UI-18 changed — Woche mit sieben beschrifteten Tagen, „Wann“ mit gefüllten Zellen, gleich hohe Kacheln; am iPhone kleinere, einzeilige Zahlen; delegiert
