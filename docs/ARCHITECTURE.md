@@ -20,7 +20,7 @@ Abgeleitet aus den Bereichen unten; bei Abweichung gilt der Bereich.
 
 ```mermaid
 flowchart TB
-    subgraph Geraet["Gerät der Lehrkraft (iPad oder Mac)"]
+    subgraph Geraet["Gerät der Lehrkraft (iPad, Mac oder iPhone)"]
         subgraph UI["Oberflächen (SwiftUI) — Area plattform"]
             Tag["Tagesansicht"]
             Vorb["Vorbereiten"]
@@ -88,6 +88,11 @@ Zugangsdaten verlassen das Gerät nie.
 Gemäß ADR-0001: eine native SwiftUI-App in einem Xcode-Projekt mit zwei Zielen, iPadOS und macOS, aus
 gemeinsamem Code. Geräteunterschiede (Stift nur am Tablet, Ziehen aus dem Finder nur am Mac) liegen in
 den Oberflächen, nicht im Datenmodell. Mindestversion iPadOS 26 und macOS 26 gemäß ADR-0007.
+
+Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), dort nur mit der Arbeitszeit:
+`FrontstageApp` wählt nach `userInterfaceIdiom` die Wurzel `PhoneRootView` (`Frontstage/UI/Phone/`, nur unter
+`#if os(iOS)`) statt `RootView`. Umgebung, Datenort und Abgleich sind dieselben; Startargument für Bilder:
+`-FrontstagePhoneTab today|report|setup`.
 
 ### Bauen und Verteilen
 
@@ -416,6 +421,14 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
   `WorkTimeSurfaces` den Schnappschuss neu, lädt die Widgets neu und startet, aktualisiert oder beendet die
   Live-Aktivität. Speicherdatei und Abgleich bleiben unberührt. An einem neuen Tag wird der
   Schnappschuss auch bei gleichem Inhalt neu geschrieben.
+- **iPhone** (gemäß ADR-0025, FR-20.10 bis FR-20.12): Die Regeln liegen im Kern. `DayReview` zieht von den nicht
+  ausgefallenen Stunden eines Tages Einträge und „Frei“ (`DismissedGaps`) ab und liefert `DayGap`s samt Vorschlägen;
+  gespeichert wird keine Lücke. `GradingStack` zählt Hefte und rechnet die Restzeit aus den Einträgen, die er gestartet
+  hat (`entryIDs`). `ReviewReminderPlan` nennt die nächsten Erinnerungstage, `ReviewReminder` plant sie als lokale
+  Mitteilungen ohne Klasse und Tätigkeit. „Frei“, Stapel und Erinnerung liegen in den `UserDefaults` des Geräts.
+- **Umschalter und Heft zählen:** `WorkTimeControl` (Kontrollzentrum, Aktionstaste) und „Heft fertig“ in der
+  Live-Aktivität folgen ADR-0018: Schnappschuss lesen, Aktion als `LiveActivityIntent` im App-Prozess
+  (`SetWorkTimeRunningIntent`, `MarkGradedIntent`). `ToggleWorkTimeIntent` steht für Kurzbefehle und NFC-Aufkleber bereit.
 - **Mac:** Menü „Arbeitszeit“ (`CommandMenu`, auch Tastaturkürzel am iPad) und `MenuBarExtra` im App-Prozess.
 - **Löschen** wirkt sofort; Rückgängig stellt den Eintrag mit derselben Kennung wieder her (`restoreWorkTimeEntry`).
 
@@ -439,6 +452,11 @@ OneDrive-Abgleich:
   (inhaltsadressiert: nie überschrieben, also nie im Konflikt; verwaiste erst nach 7 Tagen entfernt, und nur, wenn alle
   Datensatzdateien der Kennung – Original und Kopien – im selben Durchgang gelesen wurden; eine abgelaufene Löschmarke
   wird ebenfalls erst dann entfernt).
+- **Umfang** (`SyncScope`, gemäß ADR-0025): Das iPhone gleicht mit `.workTime` nur Stundenplan, Stunden,
+  unterrichtsfreie Zeiten, Änderungen, Schuljahre, Jahrespläne mit Wochen und Leistungsnachweisen, Erscheinungsbild und
+  Arbeitszeit ab. Alles andere im Datenordner wird weder geladen noch geschrieben noch entfernt, auch keine verwaisten
+  Anhänge. Eltern und Kinder einer Beziehung liegen immer auf derselben Seite. Auch der Wechsel von iCloud zu OneDrive
+  nimmt am iPhone nur den Umfang mit. iCloud kennt keinen Umfang.
 - Der Baustein spricht nur Graph (`graph.microsoft.com`) über die Anmeldung aus dem Bereich ablage
   (MSAL); Berechtigung `Files.ReadWrite`, erst bei der Wahl von OneDrive angefordert. Er schreibt nur in
   den App-Ordner, nie in Material.
@@ -1108,3 +1126,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-17: plattform new — Verteilen: Job `distribute` in `release.yml` fügt neue Builds über die App Store Connect API der externen TestFlight-Gruppe hinzu (Apple verteilt nur an interne Gruppen von selbst; fastlane verworfen)
 - 2026-12-17: dienst changed — Verweise auf Stil- und Skriptdateien tragen eine Prüfsumme (`tools/build_guide.py`), weil der Zwischenspeicher vor dem Dienst nach einer Auslieferung noch die alte Stildatei zu den neuen Seiten lieferte
 - 2026-12-29: plattform changed — `release.yml` testet in einem eigenen Job `tests` vor `release` (Zeitlimit je Job statt gemeinsam)
+- 2026-12-29: plattform, daten changed — iPhone nur für die Arbeitszeit (`PhoneRootView`), Umfang des OneDrive-Abgleichs (`SyncScope`), Tagesrückblick, Korrekturstapel, Umschalter im Kontrollzentrum (ADR-0025, FR-20.10 bis FR-20.12)

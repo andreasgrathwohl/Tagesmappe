@@ -52,8 +52,8 @@ public struct DismissedGaps: Codable, Hashable, Sendable {
   public func ranges(on: CalendarDay) -> [ClosedRange<Date>]
   public mutating func prune(before: CalendarDay) }
 ```
-- [ ] Tests (Mo 30.11.2026, Berlin, Blöcke 8:00–8:45, 8:50–9:35, 11:45–12:30): Lücke 9:35–11:45 und danach 12:30–13:30 bei `now` 15:00; Fünf-Minuten-Pause nie; vor 11:45 noch keine Lücke dazwischen; `now` 12:50 noch keine danach, 13:10 → 12:30–13:10; Eintrag 9:35–10:30 → Rest 10:30–11:45; Eintrag bis 11:20 → kein Rest (25 min); laufende Erfassung seit 12:30 → keine danach; Eintrag ab 13:00 → danach 12:30–13:00; „Frei“ entfernt genau diese Lücke, `restore` bringt sie zurück, `prune` räumt auf; Eintrag vom Vorabend über Mitternacht stört nicht; ohne Blöcke keine Lücken; Vorschläge: selber Wochentag und Uhrzeit vor meistgenutzt, `.teaching` nie bei `countsTeaching`.
-- [ ] FAIL sehen, umsetzen, grün, Commit `feat(kern): Lücken des Tages für den Rückblick (FR-20.10)`.
+- [x] Tests (Mo 30.11.2026, Berlin, Blöcke 8:00–8:45, 8:50–9:35, 11:45–12:30): Lücke 9:35–11:45 und danach 12:30–13:30 bei `now` 15:00; Fünf-Minuten-Pause nie; vor 11:45 noch keine Lücke dazwischen; `now` 12:50 noch keine danach, 13:10 → 12:30–13:10; Eintrag 9:35–10:30 → Rest 10:30–11:45; Eintrag bis 11:20 → kein Rest (25 min); laufende Erfassung seit 12:30 → keine danach; Eintrag ab 13:00 → danach 12:30–13:00; „Frei“ entfernt genau diese Lücke, `restore` bringt sie zurück, `prune` räumt auf; Eintrag vom Vorabend über Mitternacht stört nicht; ohne Blöcke keine Lücken; Vorschläge: selber Wochentag und Uhrzeit vor meistgenutzt, `.teaching` nie bei `countsTeaching`.
+- [x] FAIL sehen, umsetzen, grün, Commit `feat(kern): Lücken des Tages für den Rückblick (FR-20.10)`.
 
 ### Task 2: Kern – Umfang des Abgleichs
 
@@ -65,8 +65,8 @@ public enum SyncScope: Hashable, Sendable { case full, workTime
   public var models: Set<SyncModel>; public func contains(_: SyncModel) -> Bool; public func contains(path: String) -> Bool }
 ```
 Beide Funktionen bekommen `scope: SyncScope = .full`. `contains(path:)` ist für `library.json` wahr, für fremde Dateien falsch.
-- [ ] Tests: Umfang genau wie im Entwurf; Eltern-Kind-Paare (`timetable/timetableEntry`, `coursePlan/planWeek`, `coursePlan/assessment`, `materialLink/penNote`) liegen je auf derselben Seite; `filesToRead` lässt `Student/…` und `MaterialLink/…` weg; `resolve` entfernt bei `.workTime` weder verwaiste Anhänge noch Kopien ausgeschlossener Modelle, bei `.full` schon.
-- [ ] FAIL, umsetzen, grün, Commit `feat(kern): Abgleich auf einen Umfang begrenzen (FR-20.10)`.
+- [x] Tests: Umfang genau wie im Entwurf; Eltern-Kind-Paare (`timetable/timetableEntry`, `coursePlan/planWeek`, `coursePlan/assessment`, `materialLink/penNote`) liegen je auf derselben Seite; `filesToRead` lässt `Student/…` und `MaterialLink/…` weg; `resolve` entfernt bei `.workTime` weder verwaiste Anhänge noch Kopien ausgeschlossener Modelle, bei `.full` schon.
+- [x] FAIL, umsetzen, grün, Commit `feat(kern): Abgleich auf einen Umfang begrenzen (FR-20.10)`.
 
 ### Task 3: Kern – Korrekturstapel und Erinnerungstage
 
@@ -86,14 +86,14 @@ public enum ReviewReminderPlan {
   /// Tage mit Unterricht in `horizon` Tagen ab heute, deren Uhrzeit noch kommt; heute nur bei `todayNeedsReview`.
   public static func days(now: Date, time: TimeOfDay, teachingDays: Set<CalendarDay>, todayNeedsReview: Bool, horizon: Int, calendar: Calendar) -> [CalendarDay] }
 ```
-- [ ] Tests: 7 von 28 in 35 min → 105 min; zwei Einträge summieren; gelöschter Eintrag zählt 0; `markDone` über `total` und `undoDone` unter 0 wirkungslos; alter Schnappschuss ohne Stapelfelder dekodiert; Erinnerung: heute nach 18:00 nicht, Wochenende nicht, heute ohne Lücke nicht.
-- [ ] FAIL, umsetzen, grün, Commit `feat(kern): Korrekturstapel und Erinnerungstage (FR-20.11, FR-20.12)`.
+- [x] Tests: 7 von 28 in 35 min → 105 min; zwei Einträge summieren; gelöschter Eintrag zählt 0; `markDone` über `total` und `undoDone` unter 0 wirkungslos; alter Schnappschuss ohne Stapelfelder dekodiert; Erinnerung: heute nach 18:00 nicht, Wochenende nicht, heute ohne Lücke nicht.
+- [x] FAIL, umsetzen, grün, Commit `feat(kern): Korrekturstapel und Erinnerungstage (FR-20.11, FR-20.12)`.
 
 ### Task 4: App – Umfang im Abgleich und im Umzug
 
 **Files:** Modify `Frontstage/Data/Folder/DataFolderSync.swift` (`scope: SyncScope = .full` im `init`; `readChangedFiles`, `resolve`, `captureLocalChanges`, `writeOutgoing`), `Frontstage/Data/DataLocationController.swift` (`scope` im `init`, Vorgabe `SyncScope.current`; Schritt 5 und beide `DataFolderSync(…)`), Create `Frontstage/Data/Folder/SyncScope+Device.swift` (`@MainActor static var current`: iPhone → `.workTime`); Tests in `FrontstageTests/Data/Folder/DataFolderSyncTests.swift`, `FrontstageTests/Data/DataLocationControllerTests.swift`
-- [ ] Tests: `workTimeScopeIgnoresExcludedFiles`, `workTimeScopeDoesNotUploadExcludedRecords`, `moveWithWorkTimeScopeLeavesMaterialOut`.
-- [ ] Umsetzen, `swift-parse`, Commit `feat(abgleich): iPhone lädt nur Stundenplan und Arbeitszeit (FR-20.10)`.
+- [x] Tests: `workTimeScopeIgnoresExcludedFiles`, `workTimeScopeDoesNotUploadExcludedRecords`, `moveWithWorkTimeScopeLeavesMaterialOut`.
+- [x] Umsetzen, `swift-parse`, Commit `feat(abgleich): iPhone lädt nur Stundenplan und Arbeitszeit (FR-20.10)`.
 
 ### Task 5: App – Modelle für Rückblick, Stapel, Erinnerung
 
@@ -113,19 +113,19 @@ public enum ReviewReminderPlan {
 protocol ReviewNotificationCenter: AnyObject, Sendable { requestPermission() async -> Bool; replaceAll(with: [DateComponents]) async }
 @MainActor final class ReviewReminder { func refresh(store: any WorkTimeStore) async }   // Schlüssel review.reminderEnabled, review.reminderMinutes (1080)
 ```
-- [ ] Tests: `fillCreatesManualEntryAndRemovesGap`, `fillTwiceCreatesOneEntry`, `dismissHidesGapUntilUndo`, `undoRemovesFilledEntry`, `openDaysListsEarlierGaps`, `stackSurvivesReloadFromDefaults`, `stackForUnknownEntryIsNil`, `reminderSchedulesNothingWhenDisabled`.
-- [ ] Umsetzen, `swift-parse`, Commit.
+- [x] Tests: `fillCreatesManualEntryAndRemovesGap`, `fillTwiceCreatesOneEntry`, `dismissHidesGapUntilUndo`, `undoRemovesFilledEntry`, `openDaysListsEarlierGaps`, `stackSurvivesReloadFromDefaults`, `stackForUnknownEntryIsNil`, `reminderSchedulesNothingWhenDisabled`.
+- [x] Umsetzen, `swift-parse`, Commit.
 
 ### Task 6: App und Erweiterung – Stapel in der Live-Aktivität, Steuerelement
 
 **Files:** Modify `Shared/WorkTime/WorkTimeIntents.swift` (`ToggleWorkTimeIntent: SetValueIntent, LiveActivityIntent`, `MarkGradedIntent: LiveActivityIntent`, nur iOS), `Shared/WorkTime/WorkTimeActivityAttributes.swift` (`stackDone`, `stackTotal` optional), `Frontstage/WorkTime/WorkTimeIntentBridge.swift` (`toggle(_ on: Bool)`, `markGraded()`), `WorkTimeSurfaces.swift` (Stapel in `running`, Steuerelement neu laden), `WorkTimeLiveActivityController.swift`, `FrontstageWidgets/WorkTimeLiveActivity.swift`, `FrontstageWidgets/FrontstageWidgetsBundle.swift`; Create `FrontstageWidgets/WorkTimeControl.swift` (Art `WorkTimeControl`); Tests in `WorkTimeIntentBridgeTests.swift`, `WorkTimeSurfacesTests.swift`
-- [ ] Tests: `toggleOnStartsMostUsed`, `toggleOffStops`, `toggleOnWhileRunningDoesNothing`, `markGradedWithoutStackDoesNothing`, `snapshotCarriesStackProgress`.
-- [ ] Umsetzen, `swift-parse`, Commit.
+- [x] Tests: `toggleOnStartsMostUsed`, `toggleOffStops`, `toggleOnWhileRunningDoesNothing`, `markGradedWithoutStackDoesNothing`, `snapshotCarriesStackProgress`.
+- [x] Umsetzen, `swift-parse`, Commit.
 
 ### Task 7: App – iPhone-Oberfläche
 
 **Files:** Create in `Frontstage/UI/Phone/`: `PhoneRootView.swift`, `PhoneTodayView.swift`, `DayReviewCard.swift`, `GradingStackCard.swift`, `PhoneSetupView.swift`; Modify `Frontstage/App/FrontstageApp.swift` (Verzweigung), `Frontstage/App/RootView.swift` (gemeinsame Umgebung als Modifikator herausziehen), `Frontstage/App/DebugLaunch.swift` (Startbereich, Demo mit Lücke), `project.yml` (`TARGETED_DEVICE_FAMILY: "1,2"` für App und Widgets, iPhone-Ausrichtung Hochformat und quer), `Localizable.xcstrings`, Hilfeartikel
-- [ ] Umsetzen; Startargument `-FrontstagePhoneTab today|report|setup`; `swift-parse`; xcstrings gültig; alle benutzten Schlüssel vorhanden; Commit.
+- [x] Umsetzen; Startargument `-FrontstagePhoneTab today|report|setup`; `swift-parse`; xcstrings gültig; alle benutzten Schlüssel vorhanden; Commit.
 
 ### Task 8: Dokumente
 

@@ -35,7 +35,7 @@ iPad in der Präsentation schreibt und zeichnet.
 | Lehrkraft im Unterricht | den heutigen Tag auf einen Blick, Material mit einem Tipp öffnen und zeigen, an die Tafel schreiben | FR-4, FR-5, FR-6, FR-11, FR-12 |
 | Lehrkraft beim Vorplanen des Schuljahrs | je Fach und Jahrgang festlegen, in welcher Woche welches Thema und welcher Leistungsnachweis dran ist; sehen, was frühere Jahre gemacht wurde | FR-15 |
 | Lehrkraft vor dem Laden | auf der Startseite sehen, wie die App einen Schultag erleichtert | FR-19 |
-| Lehrkraft, die ihre Arbeitszeit kennen will | mit einem Tipp erfassen, an iPad oder Mac, und sehen, wie viel, wofür und wann sie arbeitet | FR-20 |
+| Lehrkraft, die ihre Arbeitszeit kennen will | mit einem Tipp erfassen, an iPad, Mac oder iPhone, und sehen, wie viel, wofür und wann sie arbeitet | FR-20 |
 | Betreiber (Entwickler) | Rückmeldungen lesen, bearbeiten und fristgerecht löschen | FR-18, FR-18.1, FR-18.2 |
 
 Nicht Zielgruppe: Schülerinnen und Schüler, Eltern, Schulverwaltung.
@@ -136,6 +136,10 @@ Person (Q-13).
 | Jahreskonto | Arbeitszeit im Schuljahr bis heute minus anteiliges Soll; zeigt, ob Schul- und Ferienwochen sich ausgleichen | Wochensoll | `WorkTimeBalance` |
 | Auswertung | Übersicht über die Arbeitszeit eines Zeitraums (Woche, Monat, Schuljahr) | Jahresplan | `WorkTimeReport` |
 | Schnappschuss der Arbeitszeit | kleiner Auszug (laufende Erfassung, heute, diese Woche, Schnellstart-Tätigkeiten), den die App für Widget und Live-Aktivität ablegt; nie Quelle von Änderungen | Arbeitszeit-Eintrag | `WorkTimeSnapshot` |
+| Tagesrückblick | die Ansicht am iPhone, die Unterricht, erfasste Zeiten und Lücken eines Tages zeigt | Auswertung (über einen Zeitraum) | `DayReview` |
+| Lücke | eine Zeitspanne eines Schultags, die weder Unterricht noch Eintrag noch „Frei“ erklärt, mindestens 30 Minuten; nie gespeichert | Freistunde im Stundenplan | `DayGap` |
+| Korrekturstapel | Klasse und Anzahl Hefte, die gerade korrigiert werden, mit der Zahl der fertigen; ohne Namen und Noten | Leistungsnachweis | `GradingStack` |
+| Abgleich-Umfang | welche Arten von Daten ein Gerät mit dem Datenordner abgleicht: alle oder nur die für die Arbeitszeit | Datenort | `SyncScope` |
 | Klassenliste | die Schülerinnen und Schüler einer Klasse in einem Schuljahr, nur mit Anzeigenamen | Notenverwaltung (Out of Scope) | `[Student]` je `schoolClassText` und `startYear` (`ClassYear`) |
 | Schülerin/Schüler | eine Person der Klassenliste: Anzeigename, wahlweise Geschlecht, Reihenfolge – sonst nichts | Lehrkraft | `Student` |
 | Anzeigename | wie eine Person in der Klassenliste heißt, frei eingegeben, Vorschlag „Vorname und Anfangsbuchstabe“ (1 bis 40 Zeichen); darf auch „Vorname und Nachname“ sein (FR-22.9) | eigene Felder für Vor- und Nachname (gibt es nicht) | `displayName` |
@@ -1024,6 +1028,9 @@ Abgleich. Wunsch von Andreas, 2026-11-30 („bauen“); Einzelregeln delegiert, 
 Ergänzt 2026-12-16 (Review-Behebung, delegiert): Läuft die gewählte Tätigkeit schon, beginnt nichts Neues („… läuft
 schon“); eine andere Klasse ist ein Wechsel.
 
+Ergänzt 2026-12-29: Widget und Live-Aktivität gibt es auch am iPhone, die Live-Aktivität dort auch in der Dynamic
+Island; dazu ein Umschalter im Kontrollzentrum (FR-20.12).
+
 ### FR-20.8 — Mac: Menü, Tastenkürzel und Uhr in der Menüleiste [MVP]
 
 Ein Menü „Arbeitszeit“ bietet Starten, Stoppen, Nachtragen, Einträge und Arbeitszeit zeigen mit Tastenkürzeln (am Mac
@@ -1034,6 +1041,42 @@ Wechseln und Starten; abschaltbar.
 
 Ein gelöschter Eintrag lässt sich zurückholen: über einen Hinweis mit „Rückgängig“ und über ⌘Z. Am Mac löscht die
 Entf-Taste den ausgewählten Eintrag. Eine Rückfrage vor dem Löschen gibt es nicht.
+
+### FR-20.10 — Tagesrückblick am iPhone [MVP]
+
+Frontstage läuft auch auf dem iPhone und zeigt dort nur die Arbeitszeit (ADR-0025). Statt eine Uhr zu bedienen, füllt die
+Lehrkraft Lücken: Der Tagesrückblick zieht vom Schultag ab, was schon erklärt ist – Unterricht aus dem Stundenplan,
+erfasste Zeiten, die laufende Erfassung –, und fragt nur nach dem Rest. Ein Tipp trägt eine von drei vorgeschlagenen
+Tätigkeiten ein, „Andere Tätigkeit“ bietet alle, „Frei“ nimmt die Lücke weg; alles mit „Rückgängig“ (FR-20.9). Auch die
+sechs Tage davor lassen sich nachholen. Wunsch von Andreas, 2026-12-29; Einzelregeln delegiert:
+
+- Lücken liegen zwischen zwei Unterrichtsstunden (sobald die nächste begonnen hat) und nach der letzten (Vorschlag
+  60 Minuten, höchstens bis jetzt, Dauer änderbar). Reste unter 30 Minuten zählen nicht, damit große Pausen nicht als
+  Lücke erscheinen. Tage ohne Unterricht haben keine Lücken; eine ausgefallene Stunde wird zur Lücke.
+- Nach der letzten Stunde fragt der Rückblick nur nach der Zeit, die direkt daran anschließt. Beginnt dort schon ein
+  Eintrag, gilt der Tag als erklärt, auch wenn der Eintrag kurz ist.
+- Vorschläge: zuerst, was in den letzten 30 Tagen am selben Wochentag zu dieser Uhrzeit erfasst wurde, dann die
+  meistgenutzten Tätigkeiten.
+- „Frei“ merkt sich das iPhone nur für sich (Q-105). Der Stundenplan wird am iPad oder Mac gepflegt; fehlt er, sagt der
+  Rückblick das.
+- Mit OneDrive lädt das iPhone nur, was Rückblick und Arbeitszeit brauchen; mit iCloud den ganzen Bestand (ADR-0025, E2
+  und E3; RISK-21). „Einrichten“ sagt, was davon gilt.
+- Keine Standortabfrage.
+
+### FR-20.11 — Korrekturstapel [MVP]
+
+Am iPhone legt die Lehrkraft einen Stapel aus Klasse und Anzahl Hefte an, startet damit die Korrektur und zählt mit einem
+Tipp je Heft, auch in der Live-Aktivität. Aus dem eigenen Tempo entsteht die Restzeit („Noch etwa 1 Std., 45 Min.“), ab
+dem ersten fertigen Heft. Die Zeit kommt aus den Arbeitszeit-Einträgen, die der Stapel gestartet hat, und stimmt deshalb
+auch, wenn am iPad gestoppt oder später berichtigt wird. Der Stapel kennt weder Namen noch Noten noch einzelne Hefte
+(ADR-0021) und bleibt auf dem iPhone (Q-105). Delegiert, 2026-12-29.
+
+### FR-20.12 — Start ohne App und Erinnerung am Abend [MVP]
+
+Ein Umschalter für Kontrollzentrum, Sperrbildschirm und Aktionstaste stoppt die laufende Erfassung oder startet die
+häufigste Tätigkeit; derselbe Umschalter steht als Kurzbefehl bereit und lässt sich dort an einen NFC-Aufkleber binden.
+Auf Wunsch erinnert das iPhone abends (Vorgabe 18:00, aus) an Tagen mit Unterricht an den Rückblick; heute nur, wenn noch
+eine Lücke offen ist. Die Mitteilung nennt weder Klasse noch Tätigkeit und entsteht auf dem Gerät. Delegiert, 2026-12-29.
 
 ### FR-21 — Notenschlüssel [MVP]
 
@@ -1342,7 +1385,7 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.9, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3 (geprüfte Zahl: 104). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.12, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3 (geprüfte Zahl: 107). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1583,6 +1626,14 @@ Fehlern oder leerer Antwort, übernommene Zeiträume bleiben bei einem Ausfall s
 entfernen und von Hand eintragen (FR-7). Kern-Tests halten das Antwortformat fest. Bricht der Dienst dauerhaft weg,
 ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselben Rohdaten, ODbL).
 
+### RISK-21 — Klassenlisten auf dem iPhone
+
+Mit dem Datenort iCloud liegt der ganze Datenbestand auch auf dem iPhone, also auch die Anzeigenamen der Klassenlisten
+(RISK-18), obwohl die App dort nichts davon zeigt. Ein Telefon geht eher verloren als ein iPad und wird öfter
+herumgereicht. Umgang: „Einrichten“ sagt es am iPhone und nennt OneDrive als Ausweg, denn damit lädt das iPhone keine
+Klassenliste (ADR-0025, E2); die Daten schützt die Gerätesperre von iOS. Restrisiko: Ob die Schule Namen auf einem privaten
+Telefon zulässt, regelt die Schule (RISK-15).
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1645,6 +1696,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - Q-85: Das Widget „Heute“ zählt beendete Unterrichtsstunden erst, wenn die App läuft. — Empfehlung: der Schnappschuss trägt die Endzeiten der heutigen Stunden, das Widget legt je Ende einen Zeitleisten-Eintrag an.
 - Q-86: Bei Bildmaterial bestimmt iPad die Seitengröße aus Pixeln, der Mac aus der Auflösungsangabe; Stiftnotizen könnten am Mac verschoben liegen (plausibel, nicht am Gerät belegt). — Empfehlung: am Gerät mit einem 300-dpi-Bild prüfen und die Seitengröße auf beiden aus den Pixelmaßen ableiten (berührt Notiz-Dateien).
 - Q-87: Schreiben zwei Geräte auf verschiedenen Seiten, fehlen im Notiz-PDF des zuletzt schließenden Geräts die Seiten des anderen, weil es aus dem lokalen Stand entsteht. — Empfehlung: das Notiz-PDF aus dem zusammengeführten Stand der Notiz-Datei erzeugen (Dateien der Lehrkraft).
+- Q-105: Sollen „Frei“ und Korrekturstapel zwischen den Geräten abgeglichen werden und auch am iPad erscheinen? Bisher liegen beide nur auf dem iPhone. — Empfehlung: erst die Erfahrung der Testerinnen abwarten; dann als neue Modelle nach ADR-0020, mit dem CloudKit-Schritt aus `docs/release/README.md`.
 
 ## Abnahmekriterien
 
@@ -1769,6 +1821,10 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - AK-124 (FR-22.5, FR-22.1): Aufbau: Stundenplan mit 8b und 9c; 8b mit Klassenliste und aktuellem Sitzplan, 9c ohne Personen; keine Stunde läuft. Handlung: den Bereich „Sitzpläne“ öffnen (am Mac auch mit ⌘5), 8b, „Sitzplan ansehen“, „Sicht der Klasse“, „Fertig“; dann 9c öffnen; dann „Einrichten“ öffnen (am Mac ⌘6). Ergebnis: Leiste bzw. Seitenleiste zeigen sechs Bereiche, „Sitzpläne“ direkt vor „Einrichten“; das Blatt zeigt den aktuellen Sitzplan der 8b wie in der Stunde (AK-90), die Sicht der Klasse ist gedreht; bei der 9c gibt es „Sitzplan ansehen“ nicht; unter „Einrichten“ steht kein Eintrag „Klassen“.
 - AK-125 (FR-19.2): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: „Anleitung“ wählen, die Übersicht und jede Themenseite öffnen, auf der Seite „Klassenliste und Sitzplan“ den Schritten folgen und über „Weiter“ blättern; `/anleitung/gibt-es-nicht/` aufrufen. Ergebnis: Übersicht und sieben Themenseiten sind erreichbar und verweisen aufeinander und auf die Startseite; die Sitzplan-Seite führt von „Namen hinzufügen“ über „Neuer Sitzplan“, „Erzeugen“, „Aufbau“ und „Sitzregeln“ bis „Als aktuellen Sitzplan nutzen“, „Am Smartboard zeigen“ und „Drucken“; jede Beispielansicht ist als solche bezeichnet und hat eine Beschreibung; Klassen nur 8b, 9c und andere erfundene, Namen nur erfundene Anzeigenamen; nichts wird von fremden Servern geladen, kein Cookie; keine waagerechte Scrollleiste; die unbekannte Adresse meldet 404.
 - AK-126 (FR-19.3): Aufbau: Dienst einmal ohne `TESTFLIGHT_URL`, einmal mit einem öffentlichen TestFlight-Link, einmal mit einer anderen Adresse. Handlung: die Startseite öffnen und zum Abschnitt am Ende gehen. Ergebnis: Ohne Link und mit der anderen Adresse steht „Bald im App Store“, und die Seite enthält keinen Verweis zu TestFlight; mit dem Link heißen die Knöpfe „Jetzt testen“, der Abschnitt nennt drei Schritte, sein Knopf führt zu genau diesem Link, und der Satz „Die Anmeldung läuft bei Apple, nicht bei uns“ steht da; die Seite hat in keinem Fall ein Formular.
+- AK-127 (FR-20.10): Aufbau: iPad und iPhone mit demselben Datenort, Stundenplan mit Unterricht heute um 8:00, 8:50 und 11:45, Uhrzeit nach 14 Uhr, keine Einträge heute. Handlung: am iPhone „Heute“ öffnen, bei 9:35–11:45 einen Vorschlag antippen, „Rückgängig“, noch einmal antippen; die Lücke nach der letzten Stunde mit „Frei“ schließen. Ergebnis: Der Rückblick zeigt Unterricht und genau zwei Lücken; nach dem Tipp steht der Eintrag nach dem Abgleich auch am iPad; „Rückgängig“ nimmt ihn zurück; danach steht „Keine offene Lücke“.
+- AK-128 (FR-20.10, ADR-0025): Aufbau: iPad mit Datenort OneDrive, Klassenliste, Sitzplan und Material; iPhone frisch installiert. Handlung: am iPhone denselben Datenordner koppeln, eine Zeit eintragen, „Einrichten“ ansehen. Ergebnis: Stundenplan und Arbeitszeit sind da, „Einrichten“ sagt, dass Material, Klassenlisten und Sitzpläne nicht geladen werden; am iPad fehlt danach nichts, und die Zeit vom iPhone ist da.
+- AK-129 (FR-20.11): Aufbau: iPhone mit Stundenplan. Handlung: „Neuer Stapel“, 8b, 28 Hefte, „Korrektur starten“, nach einigen Minuten „Heft fertig“ in der App und einmal in der Live-Aktivität; am iPad stoppen. Ergebnis: Der Stapel steht bei 2 von 28 Heften und nennt eine Restzeit; am iPad läuft „Korrektur“ für die 8b und lässt sich stoppen; der Stapel zählt danach keine Zeit weiter.
+- AK-130 (FR-20.12): Aufbau: iPhone, Umschalter „Arbeitszeit“ im Kontrollzentrum und auf der Aktionstaste, „Abends erinnern“ an mit einer Uhrzeit in wenigen Minuten, heute Unterricht mit offener Lücke. Handlung: bei geschlossener App umschalten, noch einmal umschalten; auf die Mitteilung warten und sie antippen. Ergebnis: Die Erfassung startet und stoppt, ohne dass die App aufgeht; die Mitteilung nennt weder Klasse noch Tätigkeit und öffnet „Heute“.
 
 ## Changes
 
@@ -1905,6 +1961,8 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 - 2026-12-17: FR-19.3 new — Einladung zum Testen über einen öffentlichen TestFlight-Link aus `TESTFLIGHT_URL` (Andreas: „wäre cool wenn man sich hier für testflight registrieren könnte“; Umsetzung delegiert); Verworfen: eigenes Anmeldeformular mit E-Mail-Adresse (erhebt personenbezogene Daten, braucht Einwilligung, Datenschutztext, Aufbewahrung und Löschweg, und die Einladung müsste danach trotzdem von Hand über App Store Connect gehen)
 - 2026-12-17: AK-64 changed — Abschnitte Sitzplan und Arbeitszeit, Verweis auf die Anleitung, erfundene Anzeigenamen im Sitzplan; AK-125, AK-126 new
 - 2026-12-17: Glossar changed — Anleitung new
+- 2026-12-29: FR-20.10, FR-20.11, FR-20.12 new [MVP] — iPhone mit Tagesrückblick, Korrekturstapel, Umschalter im Kontrollzentrum und Erinnerung (Wunsch von Andreas, ADR-0025; Einzelregeln delegiert); FR-20.7 changed (iPhone, Dynamic Island); Glossar um Tagesrückblick, Lücke, Korrekturstapel und Abgleich-Umfang ergänzt; Nutzerschaft, Lieferstufen (107) und Abdeckung angepasst; AK-127 bis AK-130, RISK-21, Q-105 new
+- 2026-12-29: Verworfen (FR-20.10): zweite App nur für Arbeitszeit, iPad-Oberfläche auf iPhone-Größe, Ankunft und Weggang per Standort erkennen, „Frei“ und Stapel als abgeglichene Modelle (vorerst, Q-105) — Gründe in ADR-0025
 
 ## Anhang A — Abdeckung
 
@@ -1919,7 +1977,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
-| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.9 |
+| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.12 |
 | 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
 | 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8, FR-22.9, FR-22.10 |
 | 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6, FR-22.11 |
@@ -2014,6 +2072,9 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-20.7 | AK-77 |
 | FR-20.8 | AK-78 |
 | FR-20.9 | AK-79 |
+| FR-20.10 | AK-127, AK-128 |
+| FR-20.11 | AK-129 |
+| FR-20.12 | AK-130 |
 | FR-21 | AK-85 |
 | FR-21.1 | AK-85 |
 | FR-21.2 | kein AK; Tests `copierCarriesGradingKey`, `mergerTransfersGradingKey` (Kern), `mergeTransfersGradingKey`, `saveAssessmentKeepsGradingKey` (App, CI) |

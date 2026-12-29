@@ -1,6 +1,6 @@
 # Frontstage — Projektregeln
 
-Tagesbegleiter für Lehrkräfte (iPad und Mac). Überblick: `README.md`. Der Code liegt unter `Frontstage/` und
+Tagesbegleiter für Lehrkräfte (iPad und Mac; am iPhone nur die Arbeitszeit, ADR-0025). Überblick: `README.md`. Der Code liegt unter `Frontstage/` und
 `Packages/FrontstageCore`; der Stand jeder Ebene steht im Frontmatter des jeweiligen Dokuments.
 
 ## Bauen und Testen

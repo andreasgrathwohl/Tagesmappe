@@ -46,7 +46,7 @@ ist. Es fragt nur nach dem Rest: **Lücken füllen statt Uhr bedienen.** Die Uhr
 
 **Oberfläche.** `PhoneRootView`, wenn `UIDevice.current.userInterfaceIdiom == .phone`. Drei Bereiche: **Heute** (Uhr,
 Stapel, Rückblick), **Auswertung** (vorhandene Arbeitszeit-Ansicht), **Einrichten** (Datenort samt Koppeln,
-Arbeitszeit, Erinnerung, Hilfe, Rückmeldung). Der Stundenplan wird am iPad oder Mac gepflegt; fehlt er, sagt der
+Erinnerung, Hilfe, Rückmeldung). Der Stundenplan wird am iPad oder Mac gepflegt; fehlt er, sagt der
 Rückblick das und führt zum Koppeln.
 
 **Lücke.** Gerechnet wird aus den nicht ausgefallenen Stunden des Tages:

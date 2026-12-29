@@ -1,14 +1,14 @@
 # Frontstage
 
-Tagesbegleiter für Lehrkräfte auf iPad und Mac: Unterrichtsmaterial vorab den Stunden des festen
+Tagesbegleiter für Lehrkräfte auf iPad und Mac, mit der Arbeitszeit auch am iPhone: Unterrichtsmaterial vorab den Stunden des festen
 Stundenplans zuordnen – und im Unterricht nur den heutigen Tag sehen. Eine Stunde antippen, das
 Material öffnet sich (z. B. in PowerPoint) und wird über die Klassenraum-Technik gezeigt. Das Material
 bleibt in der eigenen Ablage (iCloud Drive, OneDrive, Google Drive, …) und ist immer der aktuelle
 Stand.
 
 > **Stand:** Umsetzung. Anforderungen und Architektur sind freigegeben (`docs/PRD.md`, `docs/ARCHITECTURE.md`);
-> vierundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–28 sind umgesetzt (`docs/superpowers/plans/`),
-> zuletzt Absichern und Datenformat (18, 19), der Notenschlüssel (20), der Sitzplan (21), OneDrive direkt (22), der Ferien-Import (23), Mac-Oberfläche, iPad-Bühne und Zweitbildschirm (24 bis 27) und die Raumvorlagen (28): SwiftUI-App für iPad und Mac unter `Frontstage/`, Kernlogik im
+> fünfundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–29 sind umgesetzt (`docs/superpowers/plans/`),
+> zuletzt Absichern und Datenformat (18, 19), der Notenschlüssel (20), der Sitzplan (21), OneDrive direkt (22), der Ferien-Import (23), Mac-Oberfläche, iPad-Bühne und Zweitbildschirm (24 bis 27) die Raumvorlagen (28) und die Arbeitszeit am iPhone (29): SwiftUI-App für iPad, Mac und iPhone unter `Frontstage/`, Kernlogik im
 > Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
 > Die Verteilung zu TestFlight läuft (`docs/release/README.md`), der erste Build 0.1.0 (11) liegt seit 2026-12-12 in TestFlight. Offen sind Prüfungen auf
 > echten Geräten, die Gestaltungsrunden und die Anbieterangaben in Impressum und Datenschutz (Q-44). Die Schulmanager-Anbindung ist abgeschaltet, bis ihre Zulässigkeit geklärt ist (ADR-0016). Unter `mockup/` liegen HTML-Mockups.
@@ -54,6 +54,10 @@ Stand.
   und für welche Klasse gearbeitet wurde; Ausfuhr als CSV. Auch ohne die App zu öffnen: Widget, Live-Aktivität
   auf dem Sperrbildschirm und Siri bzw. Kurzbefehle; am Mac Menü mit Tastenkürzeln und eine Uhr in der Menüleiste;
   Löschen mit Rückgängig. Die Daten bleiben im eigenen Datenort.
+- **Arbeitszeit am iPhone**: dieselbe App, dort nur für die Arbeitszeit. Der Tagesrückblick kennt den Unterricht und fragt
+  nur nach den Lücken, ein Tipp füllt sie; ein Korrekturstapel zählt Hefte und schätzt die Restzeit; Umschalter für
+  Kontrollzentrum und Aktionstaste, auf Wunsch eine Erinnerung am Abend. Mit OneDrive lädt das iPhone nur Stundenplan,
+  Jahrespläne und Arbeitszeit (ADR-0025).
 - **Erscheinungsbild**: warmer Standard; Grundton, Akzentfarbe (frei, mit Kontrastschutz) und Hell/Dunkel
   einstellbar, außerhalb des Standards per Einmalkauf.
 - **Hilfe und Rückmeldung**: ein Fragezeichen an jedem Bildschirm öffnet die passende Erklärung, auch ohne Netz;
@@ -73,7 +77,7 @@ Stand.
 | [docs/PRD.md](docs/PRD.md) | Was, für wen, warum: Glossar, Anforderungen, Lieferstufen, Risiken, offene Fragen, Abnahmekriterien |
 | [docs/adr/](docs/adr/) | Architekturentscheidungen, je Entscheidung eine Datei |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Wie gebaut wird, je Bereich: Bausteinbild, Datenmodell, Abgleich, Dateizugriff, Stundenplan-Quellen, Rückmeldedienst, Anzeige |
-| [DESIGN.md](DESIGN.md) | Gestaltungsbeschlüsse UI-1 bis UI-30 (App-Icon, Tagesansicht, Farben, Schrift, Formen, Sprache, Mac- und iPad-Oberflächen); offen u. a.: Klassenbildschirm, Tafel, Kaufangebot |
+| [DESIGN.md](DESIGN.md) | Gestaltungsbeschlüsse UI-1 bis UI-32 (App-Icon, Tagesansicht, Farben, Schrift, Formen, Sprache, Mac- und iPad-Oberflächen); offen u. a.: Klassenbildschirm, Tafel, Kaufangebot |
 | [mockup/](mockup/LIESMICH.md) | HTML-Mockups von Tagesansicht, Vorbereiten und Einrichten – Veranschaulichung, kein Beschluss |
 | [CLAUDE.md](CLAUDE.md) | Projektregeln: Bauen, Skills, Dokument-Konvention |
 | [docs/release/](docs/release/README.md) | Verteilen: Apple-Konto, Kennungen, App Store Connect, GitHub-Werte, Tag → TestFlight; [Prüfliste vor jedem Release](docs/release/pruefliste.md) |
@@ -86,7 +90,7 @@ Maßgeblich sind immer die Dokumente unter `docs/` und `DESIGN.md`; das Wiki ver
 - Verteilung: Tag `vX.Y.Z` pushen → `release.yml` baut, signiert und lädt iPad- und Mac-App zu TestFlight hoch und
   fügt sie der externen Testgruppe hinzu (Job `distribute`);
   einmalige Einrichtung in [docs/release/README.md](docs/release/README.md).
-- Native Apple-App für iPad und Mac (ADR-0001); App-Daten wahlweise in iCloud oder in OneDrive, direkt über
+- Native Apple-App für iPad und Mac (ADR-0001), am iPhone nur die Arbeitszeit (ADR-0025); App-Daten wahlweise in iCloud oder in OneDrive, direkt über
   Microsoft Graph, ein zweites Gerät koppelt per QR-Code (ADR-0012); Stiftnotizen neben dem Dokument (ADR-0011); Material über die Dateien-App, mit
   Microsoft-Anmeldung OneDrive-Material direkt über Graph, ohne Ordnerfreigabe (ADR-0003, ADR-0022).
 - Projektlokaler Claude-Code-Skill `apple-design` (Apple Human Interface Guidelines). Er ist nicht im

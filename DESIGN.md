@@ -1521,6 +1521,37 @@ Schülerverwaltung aus (Out of Scope); der Name „Sitzpläne“ nennt das Werkz
 Bereiche kommen dazu (dann die Leiste insgesamt prüfen), oder Lehrkräfte suchen die Klassenliste weiter unter
 „Einrichten“.
 
+### UI-32 — iPhone: Lücken füllen statt Uhr bedienen
+
+- category: navigation
+- Constrained by: UI-2, UI-15, UI-19, FR-20.10, FR-20.11, FR-20.12, ADR-0025
+
+**Entscheidung:** Das iPhone hat drei Bereiche in der Tab-Leiste: „Heute“, „Auswertung“ und „Einrichten“. „Heute“ ist
+eine Spalte aus drei Karten: oben die Uhr („Was machst du gerade?“, UI-19), darunter der Tagesrückblick, darunter der
+Korrekturstapel. Eine Lücke steht als Zeile mit Zeitspanne und Dauer, darunter drei vorgeschlagene Tätigkeiten als Kapseln
+und, randlos, „Andere Tätigkeit“ und „Frei“ – „Frei“ trägt nichts ein und soll nicht wie eine vierte Tätigkeit aussehen.
+Ein Tipp trägt ein, ohne Blatt und ohne Rückfrage; „Rückgängig“ steht sechs Sekunden unten
+(UI-19). Ist der Tag erklärt, steht dort „Keine offene Lücke“. „Auswertung“ ist die vorhandene Ansicht ohne Uhr. In der
+Live-Aktivität steht bei einem Stapel „Heft fertig“ gefüllt neben „Stoppen“. Einen Stapel entfernt die App erst nach
+Rückfrage, weil sein Stand nicht zurückzuholen ist. Geprüft mit dem Skill `apple-design` am Code. Delegiert, 2026-12-29; am Gerät bestätigen (UI-2).
+
+**Kontext:** Ist-Zustand: kein iPhone. Die Uhr aus UI-19 verlangt, dass man an sie denkt; vergessene Zeiten lassen sich
+nur im Blatt „Nachtragen“ mit fünf Feldern nachholen. Der Stundenplan erklärt den größten Teil des Schultags schon.
+
+**Verworfen, jeweils mit Vorzug:**
+- Nur die Uhr, wie am iPad: vertraut und am schnellsten gebaut. Aber sie löst das Vergessen nicht.
+- Zeitstrahl des Tages mit Ziehen: zeigt den Tag auf einen Blick. Aber Ziehen ist auf dem Telefon ungenau und mit
+  VoiceOver schwer zu bedienen.
+- Alle Tätigkeiten je Lücke zeigen: kein zweiter Tipp für seltene. Aber acht Knöpfe je Lücke verdecken den Tag.
+
+**Konsequenzen mit Kosten:**
+- Drei Vorschläge können falsch liegen; dann kostet es zwei Tipps mehr.
+- Die Uhr sieht am iPhone anders aus als am iPad (Knöpfe ohne Symbol, schmaler).
+- „Frei“ und Stapel fehlen am iPad (Q-105).
+
+**Revisit if:** Testerinnen füllen Lücken meist über „Andere Tätigkeit“ (dann Vorschläge ändern), oder der Rückblick soll
+auch am iPad erscheinen.
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1661,3 +1692,4 @@ Bereiche kommen dazu (dann die Leiste insgesamt prüfen), oder Lehrkräfte suche
 - 2026-12-17: UI-24 changed — der Editor liegt unter „Sitzpläne › 8b“ statt „Einrichten › Klassen › 8b“ (UI-31)
 - 2026-12-17: UI-24.1 changed — die Aussage ohne Sitzplan nennt den Bereich „Sitzpläne“; dasselbe Blatt öffnet auch ohne Stunde aus der Liste einer Klasse (UI-31)
 - 2026-12-17: UI-26.1 changed — Menü „Darstellung“ mit sechs Bereichen, ⌘5 „Sitzpläne“, ⌘6 „Einrichten“ (vorher ⌘5); betrifft auch den Verweis in UI-29 (UI-31)
+- 2026-12-29: UI-32 new — iPhone mit Heute, Auswertung und Einrichten; Lücken füllen statt Uhr bedienen (FR-20.10, ADR-0025), delegiert

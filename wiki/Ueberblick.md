@@ -72,6 +72,10 @@ sich übers Schuljahr ausgleichen. Start und Stopp gehen auch ohne die App zu ö
 am Mac per Menü mit Tastenkürzeln und Uhr in der Menüleiste. Gelöscht wird ohne Rückfrage, mit Rückgängig.
 Die Daten bleiben im eigenen Datenort; die Schule sieht nur, was die Lehrkraft selbst als CSV weitergibt.
 
+Am iPhone zeigt Frontstage nur die Arbeitszeit. Der Tagesrückblick kennt den Unterricht aus dem Stundenplan und fragt nur
+nach den Lücken; ein Tipp füllt sie oder merkt „Frei“. Beim Korrigieren zählt ein Stapel die Hefte und schätzt, wie lange
+der Rest dauert. Ein Umschalter im Kontrollzentrum startet und stoppt, und auf Wunsch erinnert das iPhone abends.
+
 ## Am Smartboard
 
 Das Smartboard ist ein Zweitbildschirm: Es zeigt nie die Tagesansicht, sondern genau eines von fünf
@@ -91,7 +95,7 @@ Verwaltungsseite; nach zwölf Monaten werden sie gelöscht. Eine Startseite erkl
 
 ## Für wen
 
-Lehrkräfte mit eigenem iPad, mit oder ohne Mac, mit oder ohne Microsoft 365. Nicht für Schüler,
+Lehrkräfte mit eigenem iPad, mit oder ohne Mac oder iPhone, mit oder ohne Microsoft 365. Nicht für Schüler,
 Eltern oder Verwaltung; einzige Ausnahme sind die Anzeigenamen für den Sitzplan (ADR-0021).
 
 ## Grundsätze
