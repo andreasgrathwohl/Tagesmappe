@@ -306,3 +306,21 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
       Tätigkeit; Lücken geschlossen › keine Mitteilung
 - [ ] [iPhone] Größte Schrift (Bedienungshilfen) › nichts abgeschnitten in Heute
 - [ ] [iPhone] Bildschirm per AirPlay spiegeln › notieren, was der Fernseher zeigt (Spiegelbild oder Klassenbildschirm)
+- [ ] [iPhone] Heute › nach rechts und links wischen, auch über einer Kachel beginnend › Tag und Wochenleiste wechseln
+      gemeinsam, keine Lücke wird beantwortet; Auswertung › wischen blättert den Zeitraum; Einträge › vom linken Rand
+      zurückwischen (AK-144)
+
+## 15. Schnellzugriff und direktes Speichern (nur iPad, AK-131 bis AK-143)
+
+- [ ] [iPad] In laufender Stunde, Bereich Sitzpläne › Lupe › erstes Material › öffnet in der Anzeige › **Fertig** › Heute
+      zeigt diese Stunde (AK-131)
+- [ ] [iPad] Schnellzugriff › „…“ an einem Material › **Anheften** › App neu starten › steht unter Angeheftet (AK-132);
+      **In die laufende Stunde legen** › öffnet dort (AK-133)
+- [ ] [iPad] Mit Tastatur ⌘K › Schreibmarke im Suchfeld › „8b eng“ › nur Treffer der 8b in Englisch (AK-134)
+- [ ] [iPad] Vorbereiten und Jahresplan quer öffnen › passende Stunde bzw. passender Plan gewählt, Wochenleiste und
+      Uhrzeiten vollständig lesbar (AK-135); Bühne › **Letzte Stunde** öffnet das damalige Material (AK-136)
+- [ ] [iPad] **Kopie** einer Präsentation, am Mac geschlossen › auf Folie 2 schreiben › **Fertig** › **Direkt speichern** ›
+      Heute meldet „gespeichert“ › in PowerPoint stehen die Striche an derselben Stelle, genau einmal (AK-140)
+- [ ] [iPad] Dasselbe im Flugmodus, App beenden, Netz an, App öffnen › speichert von selbst, nichts doppelt (AK-141)
+- [ ] [iPad] Schreiben, iPad sperren ohne **Fertig** › nach einer Minute am Mac prüfen; danach weiterschreiben (AK-142)
+- [ ] [iPad] Einrichten › direktes Speichern aus › Striche bleiben in der Stunde wie bisher
