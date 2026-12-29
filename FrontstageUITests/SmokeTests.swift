@@ -12,8 +12,10 @@ final class SmokeTests: XCTestCase {
 
   override func setUpWithError() throws {
     continueAfterFailure = false
-    // App-Start auf frisch gebootetem Simulator plus Weg; CI setzt sonst 60 s je Test (Obergrenze dort 120 s).
-    executionTimeAllowance = 120
+    // App-Start auf frisch gebootetem Simulator plus Weg; CI setzt sonst 60 s je Test (Obergrenze dort 300 s).
+    // 300 statt 120 s seit den Intel-Rechnern (2026-12-29): Der Weg über die Vorlage brauchte dort 111 und 169 s, ohne zu
+    // hängen (v0.1.7). Einen Hänger fängt weiter die 10-s-Frist je Schritt.
+    executionTimeAllowance = 300
   }
 
   /// „Heute“ → Stunde der 8b → Stundenbühne der 8b.
