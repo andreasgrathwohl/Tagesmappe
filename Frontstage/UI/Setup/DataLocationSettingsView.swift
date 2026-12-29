@@ -30,6 +30,8 @@ struct DataLocationSettingsView: View {
         }
       }
       .pickerStyle(.inline)
+      // Das Wort steht schon als Überschrift des Abschnitts; VoiceOver behält es.
+      .labelsHidden()
       .disabled(model.isMoving)
 
       if model.isMoving {

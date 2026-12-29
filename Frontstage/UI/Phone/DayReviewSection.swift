@@ -41,13 +41,10 @@
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
 
-        if !model.band.segments.isEmpty {
-          // Bei Bedienungshilfe-Größen trägt das Band seine Beschriftung nicht mehr; dort stehen die Zeiten als Text.
-          if dynamicTypeSize.isAccessibilitySize {
-            DayTimesList(band: model.band, onEdit: onEdit)
-          } else {
-            DayBandView(model: model, onEdit: onEdit)
-          }
+        // Bei Bedienungshilfe-Größen trägt das Band seine Beschriftung nicht mehr; dort stehen die Zeiten als Text, und
+        // zwar unter der Frage: Darüber schöbe die Liste sie mehrere Bildschirme nach unten.
+        if !dynamicTypeSize.isAccessibilitySize, !model.band.segments.isEmpty {
+          DayBandView(model: model, onEdit: onEdit)
         }
 
         if !model.hasTimetable {
@@ -74,13 +71,17 @@
             .accessibilityFocused($focus, equals: .nothingOpen)
         }
 
-        if !dynamicTypeSize.isAccessibilitySize, !model.band.segments.isEmpty {
-          DisclosureGroup("review.times", isExpanded: $showsTimes) {
+        if !model.band.segments.isEmpty {
+          if dynamicTypeSize.isAccessibilitySize {
             DayTimesList(band: model.band, onEdit: onEdit)
-              .padding(.top, 4)
+          } else {
+            DisclosureGroup("review.times", isExpanded: $showsTimes) {
+              DayTimesList(band: model.band, onEdit: onEdit)
+                .padding(.top, 4)
+            }
+            .scaledFont(.action)
+            .tint(style.accent)
           }
-          .scaledFont(.action)
-          .tint(style.accent)
         }
       }
       // Nach einer Antwort steht VoiceOver auf der nächsten Frage, nach der letzten auf der Aussage.

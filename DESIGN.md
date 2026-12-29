@@ -1581,7 +1581,8 @@ Antworten je Lücke, „Rückgängig“ und die Live-Aktivität gelten weiter.
 - **Die Uhr** steht als Glasleiste über den Tabs, in jedem Bereich: links „Was machst du gerade?“ oder Tätigkeit, Klasse
   und Dauer, rechts Start (Menü) oder Stopp. Ein Tipp auf den Text öffnet ein Blatt mit Klasse, Fach und allen Tätigkeiten.
 
-Geprüft mit dem Skill `apple-design` am Code. Delegiert, 2026-12-29, auf den Wunsch „mach sie richtig geil“; am Gerät bestätigen (UI-2).
+Geprüft mit dem Skill `apple-design` am Code und an echten Bildern aus dem Simulator (hell, dunkel, sehr große Schrift; Lauf
+52620512722). Delegiert, 2026-12-29, auf den Wunsch „mach sie richtig geil“; am Gerät bestätigen (UI-2).
 
 **Kontext:** Ist-Zustand (UI-32) waren drei Karten. Oben nahm die Uhr rund ein Drittel des Bildschirms ein, obwohl die App
 gerade ohne Uhr auskommen soll. Bei zwei Lücken standen neun gleich aussehende Kapseln untereinander, der Tag selbst war
@@ -1600,7 +1601,7 @@ mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine e
 - Eine zweite Lücke ist nicht sofort beantwortbar; sie kommt nach der ersten oder nach einem Tipp im Band.
 - An langen Tagen (etwa mit Elternabend) werden die Stücke schmal; dann fehlen Klasse und Symbol. Dieselben Zeiten stehen
   ausklappbar unter „Zeiten des Tages“ als Text, Einträge dort mit ganzer Zeile zum Antippen; bei Bedienungshilfe-Größen
-  ersetzt diese Liste das Band. Lücken behalten 44 pt Trefferfläche.
+  ersetzt diese Liste das Band und steht unter der Frage. Lücken behalten 44 pt Trefferfläche.
 - Nach einer Antwort nimmt die nächste Frage 0,35 s lang keinen Tipp an, damit ein Doppeltipp nicht zwei Lücken füllt.
 - Vier Kachelsymbole erreichen hell nur etwa 2,6:1 auf der Kachel; das Wort darunter trägt die Bedeutung (UI-11).
 - Schrift im Band, in der Wochenleiste und in der Uhr-Leiste wächst nur bis zur größten Größe vor den Bedienungshilfen.
