@@ -1,4 +1,5 @@
 import Foundation
+import FrontstageCore
 
 extension FeedbackContext {
   /// Kontext der Rückmeldung für die laufende App (iPad, Mac und iPhone). Die Geräteangaben werden erst beim Start einer

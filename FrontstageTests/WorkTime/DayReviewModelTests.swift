@@ -170,10 +170,12 @@ import Testing
 
   @Test("Am neuen Tag zeigt der Rückblick wieder heute")
   func followsTheDay() {
-    var now = Fixtures.at(15)
+    // Als Klasse, weil die Closure eine Variable nicht nachträglich geändert sehen darf (Swift 6).
+    @MainActor final class Clock { var now = Fixtures.at(15) }
+    let clock = Clock()
     let model = DayReviewModel(
-      store: Fixtures.makeStore(), defaults: Fixtures.makeDefaults(), now: { now }, calendar: Fixtures.calendar)
-    now = Fixtures.at(24 + 9)
+      store: Fixtures.makeStore(), defaults: Fixtures.makeDefaults(), now: { clock.now }, calendar: Fixtures.calendar)
+    clock.now = Fixtures.at(24 + 9)
     model.reload()
     #expect(model.day == Fixtures.monday.adding(days: 1))
     #expect(model.gaps.isEmpty)

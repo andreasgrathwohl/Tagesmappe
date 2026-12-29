@@ -109,7 +109,7 @@
         set: { wanted in
           isEnabled = wanted
           isDenied = false
-          Task {
+          Task { @MainActor in
             if wanted, await !ReviewReminder.shared.requestPermission() {
               // Ohne Erlaubnis käme nie eine Erinnerung: Der Schalter soll das nicht vortäuschen.
               isEnabled = false
@@ -129,7 +129,7 @@
         set: { date in
           let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
           minutes = (parts.hour ?? 18) * 60 + (parts.minute ?? 0)
-          Task { await ReviewReminder.shared.refresh(store: dataLocation.store) }
+          Task { @MainActor in await ReviewReminder.shared.refresh(store: dataLocation.store) }
         })
     }
   }
