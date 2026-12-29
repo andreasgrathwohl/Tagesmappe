@@ -195,9 +195,10 @@ git push origin v0.1.0
 ```
 
 Der Workflow **Release** (`.github/workflows/release.yml`) läuft an. Der Job **Tests** testet
-Kern und App (rund 20 Minuten, ohne Secrets). Ist er grün, prüft der Job **release** alle Werte (fehlt einer, bricht er
-nach Sekunden mit deutscher Meldung ab), setzt Version `0.1.0` aus dem Tag, erzeugt das Xcode-Projekt, archiviert und
-lädt iPad und Mac hoch. Ein Tag startet **nur** diesen Workflow (`ci.yml` läuft nur noch von
+Kern und App (rund 20 Minuten, ohne Secrets). Ist er grün, starten gleichzeitig **iPad bauen und
+hochladen** und **Mac bauen und hochladen**. Jeder prüft alle Werte (fehlt einer, bricht er nach Sekunden mit deutscher
+Meldung ab), setzt Version `0.1.0` aus dem Tag, erzeugt das Xcode-Projekt, archiviert und lädt seine App hoch. Der
+iPad-Bau braucht einen `xcode-27`-Rechner, alles andere läuft auf Intel; der Mac wartet nicht auf das iPad. Ein Tag startet **nur** diesen Workflow (`ci.yml` läuft nur noch von
 Hand). Jede neue Version: neuer Tag (`v0.1.1`, …).
 
 **Build-Nummer** = Laufnummer × 10 + Versuch (`run_number * 10 + run_attempt`), z. B. Lauf 7 → 71, dessen
@@ -215,7 +216,7 @@ Die Exportfrage beantwortet die App selbst (`ITSAppUsesNonExemptEncryption = NO`
 Meldet GitHub „The job was not acquired by Runner“, gab es keinen freien macOS-Rechner; gebaut wurde nichts, und
 *Re-run failed jobs* genügt.
 
-Schlägt ein Lauf fehl: Artefakt **ReleaseLogs** laden und lesen, Ursache beheben, dann **ein** neuer Lauf
+Schlägt ein Lauf fehl: Artefakt **ReleaseLogs-iOS** bzw. **ReleaseLogs-macOS** laden und lesen, Ursache beheben, dann **ein** neuer Lauf
 (CLAUDE.md, Sparregeln). Das Artefakt enthält nur die Logs von Archiv und Export, gefiltert: Zeilen mit einem
 Secret-Wert fehlen, Tokens sind geschwärzt; die ausführlichen Export-Protokolle von Xcode werden nie hochgeladen. Es
 bleibt drei Tage.
@@ -239,16 +240,16 @@ bei. Die Startseite zeigt ihn, sobald er im Dienst hinterlegt ist. Die Beschrift
 
 Abschalten: in der Gruppe *Manage* neben *Public Link*, oder `TESTFLIGHT_URL` im Stack leeren; die Startseite zeigt
 dann wieder „Bald im App Store“. Der Link gilt je Gruppe, nicht je Build: Ein neuer Build muss der Gruppe hinzugefügt
-werden (macht der Job `distribute`), der Link bleibt gleich. Den iPad- und den Mac-Build fügt der Job der Gruppe je für sich hinzu (nächster Abschnitt); von Hand nur, wenn er abgeschaltet ist oder scheitert.
+werden (machen die Jobs `distribute-…`), der Link bleibt gleich. iPad- und Mac-Build kommen je für sich in die Gruppe (nächster Abschnitt); von Hand nur, wenn das Verteilen abgeschaltet ist oder scheitert.
 Die Testfassung schaltet alles ohne Kauf frei (FR-13).
 
 ### Neue Builds automatisch der externen Gruppe hinzufügen
 
 Apple verteilt neue Builds nur an *interne* Gruppen von selbst. Damit die externe Gruppe mit dem öffentlichen Link
-immer den neuesten Build bekommt, hat `release.yml` einen eigenen Job **TestFlight verteilen** (`distribute`,
+immer den neuesten Build bekommt, hat `release.yml` je Plattform einen Job **TestFlight verteilen** (`distribute-ipad`, `distribute-mac`,
 `scripts/testflight_distribute.py`, nur Python-Standardbibliothek und `openssl`). Er läuft auf einem Linux-Runner, weil
-das Warten auf Apples Verarbeitung (10–30 Minuten) keine macOS-Minuten kosten soll, und startet erst, wenn `release`
-mindestens eine Plattform hochgeladen hat – auch wenn `release` danach an einem späteren Schritt scheiterte.
+das Warten auf Apples Verarbeitung (10–30 Minuten) keine macOS-Minuten kosten soll, und startet erst, wenn seine
+Plattform hochgeladen ist – auch wenn das Bauen danach an einem späteren Schritt scheiterte.
 
 Was der Job tut, je hochgeladener Plattform:
 
@@ -308,7 +309,7 @@ gelockert wird, entscheidest du.
 
 ### Festes Signierzertifikat (optional, empfohlen)
 
-Ohne `.p12` legt Xcode in jedem Lauf ein **neues** Entwicklungszertifikat an, weil der frische Runner keinen privaten
+Ohne `.p12` legt Xcode in jedem Lauf je Plattform ein **neues** Entwicklungszertifikat an (zwei je Lauf), weil der frische Runner keinen privaten
 Schlüssel hat. Die sammeln sich an; ist Apples Obergrenze erreicht, scheitert der Lauf mit „maximum number of
 certificates“.
 

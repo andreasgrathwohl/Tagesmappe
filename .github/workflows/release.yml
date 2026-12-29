@@ -11,16 +11,17 @@
 # - bei einem Fehler werden nur gefilterte Logs hochgeladen (Secret-Werte und Tokens geschwärzt, 3 Tage).
 #
 # Variablen (vars.*, nicht geheim): FRONTSTAGE_BUNDLE_ID, FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID, APP_GROUP_ID;
-# optional für den Job `distribute`: TESTFLIGHT_GROUP (Name der externen Gruppe), TESTFLIGHT_DISTRIBUTE (`false` schaltet
+# optional für das Verteilen: TESTFLIGHT_GROUP (Name der externen Gruppe), TESTFLIGHT_DISTRIBUTE (`false` schaltet
 # ihn ab). Beide als Repository-Variablen: Eine Variable des Environments sähe die `if:`-Bedingung des Jobs noch nicht.
 # Secrets im Environment `release`: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (Pflicht); MSAL_CLIENT_ID,
 # FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY (ohne sie Warnung und Platzhalter); SIGNING_CERT_P12_BASE64 und
 # SIGNING_CERT_PASSWORD (optional: festes Signierzertifikat statt eines neuen je Lauf).
 #
-# Drei Jobs: `tests` (macOS, ohne Secrets), danach `release` (macOS: bauen, signieren, hochladen) und `distribute`
-# (Linux: den neuen Build der externen TestFlight-Gruppe hinzufügen und zur Beta-Prüfung einreichen,
-# scripts/testflight_distribute.py). `distribute` wartet auf Apples Verarbeitung und soll dafür keine macOS-Minuten
-# kosten; sein Fehlschlag macht den Release nicht rot (`continue-on-error`) und lässt sich einzeln neu starten.
+# Jobs: `tests` (macOS, ohne Secrets), danach gleichzeitig `release-ipad` und `release-mac` (bauen, signieren,
+# hochladen) und je Plattform `distribute-…` (Linux: den neuen Build der externen TestFlight-Gruppe hinzufügen und zur
+# Beta-Prüfung einreichen, scripts/testflight_distribute.py). Das Verteilen wartet auf Apples Verarbeitung und soll dafür
+# keine macOS-Minuten kosten; sein Fehlschlag macht den Release nicht rot (`continue-on-error`) und lässt sich einzeln
+# neu starten. Gleiche Schritte stehen einmal (YAML-Anker `&name`) und werden im zweiten Job mit `*name` wiederverwendet.
 name: Release
 on:
   push:
@@ -39,14 +40,19 @@ jobs:
     # Eigener Job mit eigenem Zeitlimit (2026-12-29): Zusammen mit dem Bau brauchte v0.1.4 58 von 60 min. Nach einem
     # Fehler beim Signieren oder Hochladen laufen mit „Re-run failed jobs“ die Tests nicht noch einmal.
     name: Tests
-    runs-on: xcode-27
-    timeout-minutes: 60
+    # Intel-Rechner (2026-12-29): Für `xcode-27` war über Stunden kein Rechner frei. Das Image hat Xcode 26; der
+    # iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) wird erst im Job `release-ipad` übersetzt.
+    runs-on: macos-26-intel
+    timeout-minutes: 80
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - &checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
-      - run: xcodebuild -version && swift --version
-      - name: XcodeGen (Version festgeschrieben)
+      - &toolversions
+        run: xcodebuild -version && swift --version
+      - &xcodegen
+        name: XcodeGen (Version festgeschrieben)
         # Feste Version mit Prüfsumme statt `brew install` (Review 2026-12-03): sonst baut der signierte Lauf mit
         # dem, was gerade neu ist. Neue Version: XCODEGEN_VERSION und XCODEGEN_SHA256 gemeinsam ändern.
         env:
@@ -57,7 +63,8 @@ jobs:
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-      - run: xcodegen generate
+      - &project
+        run: xcodegen generate
       - name: Pick iPad simulator
         id: sim
         run: |
@@ -91,11 +98,10 @@ jobs:
         run: swift test --package-path Packages/FrontstageCore
       # Schritte wie in ci.yml.
       - name: App tests (iPad simulator)
-        # Start des Simulators, Bau für den Simulator, Tests: bisher rund 18 min. Das Image vom 2026-12-16 bremst
-        # Simulatoren stark (actions/runner-images#15609), daher mehr Luft; unter dem Job-Limit bleibt Zeit für den
-        # Upload des xcresult. Start nacheinander statt früh parallel: Ein startender Simulator bremste in ci.yml alles, was
+        # Start des Simulators, Bau für den Simulator, Tests: auf Apple-Chip rund 18 min, auf Intel länger. Unter dem
+        # Job-Limit bleibt Zeit für den Upload des xcresult. Start nacheinander statt früh parallel: Ein startender Simulator bremste in ci.yml alles, was
         # gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min).
-        timeout-minutes: 40
+        timeout-minutes: 60
         run: |
           echo "Simulator-Start: $(date -u +%T)"
           xcrun simctl boot "${{ steps.sim.outputs.udid }}" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
@@ -113,28 +119,29 @@ jobs:
           path: TestResults.xcresult
           if-no-files-found: ignore
           retention-days: 3
-  release:
+  release-ipad:
+    name: iPad bauen und hochladen
     needs: tests
-    # Image mit Xcode 27 (Standard-Xcode des Images, iOS-/macOS-SDK 27): Apple verlangt ab April 2027 das iOS-27-SDK
-    # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
-    # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
+    # Image mit Xcode 27 (iOS-SDK 27): Apple verlangt ab April 2027 das iOS-27-SDK (ITMS-90725), und nur damit wird der
+    # iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut. Für Intel gibt es dieses Xcode nicht.
     runs-on: xcode-27
     timeout-minutes: 60
     environment: release
-    # Für den Job `distribute`: Version, Build-Nummer und welche Plattformen tatsächlich hochgeladen wurden.
+    # Für `distribute-ipad`: Version, Build-Nummer und ob der Upload gelang.
     outputs:
       version: ${{ steps.values.outputs.version }}
       build: ${{ steps.values.outputs.build }}
-      ios_uploaded: ${{ steps.ios_upload.outcome == 'success' }}
-      mac_uploaded: ${{ steps.mac_upload.outcome == 'success' }}
+      uploaded: ${{ steps.upload.outcome == 'success' }}
     # Nur nicht geheime Werte auf Job-Ebene; sie stehen ohnehin in den Logs (Bundle-ID, Team-ID).
     env:
+      PLATFORM: iOS
       FRONTSTAGE_BUNDLE_ID: ${{ vars.FRONTSTAGE_BUNDLE_ID }}
       FRONTSTAGE_TEAM_ID: ${{ vars.FRONTSTAGE_TEAM_ID }}
       CLOUDKIT_CONTAINER_ID: ${{ vars.CLOUDKIT_CONTAINER_ID }}
       APP_GROUP_ID: ${{ vars.APP_GROUP_ID }}
     steps:
-      - name: Werte prüfen
+      - &values
+        name: Werte prüfen
         id: values
         # Vor dem Checkout: Fehlt etwas, endet der Job nach Sekunden statt nach dem Bau.
         env:
@@ -200,23 +207,12 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           echo "Version $VERSION, Build $BUILD"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with:
-          persist-credentials: false
-      - run: xcodebuild -version && swift --version
-      - name: XcodeGen (Version festgeschrieben)
-        # Feste Version mit Prüfsumme statt `brew install` (Review 2026-12-03): sonst baut der signierte Lauf mit
-        # dem, was gerade neu ist. Neue Version: XCODEGEN_VERSION und XCODEGEN_SHA256 gemeinsam ändern.
-        env:
-          XCODEGEN_VERSION: "2.49.0"
-          XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip"             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
-          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-      - run: xcodegen generate
-      - name: API-Schlüssel, Exportoptionen, Build-Secrets
+      - *checkout
+      - *toolversions
+      - *xcodegen
+      - *project
+      - &secrets
+        name: API-Schlüssel, Exportoptionen, Build-Secrets
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
@@ -261,7 +257,8 @@ jobs:
             exit 1
           fi
           echo "Build-Secrets: $(grep -c . "$SECRETS_FILE" || true) Werte geschrieben (Inhalt nicht ausgegeben)."
-      - name: Signierzertifikat importieren (optional)
+      - &certificate
+        name: Signierzertifikat importieren (optional)
         # Mit festem Zertifikat legt Xcode nicht bei jedem Lauf ein neues Entwicklungszertifikat an
         # (docs/release/README.md, „Signierzertifikat“). Ohne die Secrets: automatische Erstellung wie bisher.
         env:
@@ -303,7 +300,7 @@ jobs:
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
             2>&1 | tee "$RUNNER_TEMP/archive-ios.log"
       - name: Upload iPad
-        id: ios_upload
+        id: upload
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -314,58 +311,29 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee "$RUNNER_TEMP/export-ios.log"
-      - name: Archive Mac
-        id: mac_archive
-        # Läuft auch, wenn der iPad-Teil scheiterte: ein Lauf zeigt dann beide Befunde.
-        if: ${{ !cancelled() && env.ASC_KEY_PATH != '' }}
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          set -o pipefail
-          xcodebuild archive -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Release \
-            -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            FRONTSTAGE_BUNDLE_ID="$FRONTSTAGE_BUNDLE_ID" FRONTSTAGE_TEAM_ID="$FRONTSTAGE_TEAM_ID" \
-            CLOUDKIT_CONTAINER_ID="$CLOUDKIT_CONTAINER_ID" APP_GROUP_ID="$APP_GROUP_ID" \
-            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
-            2>&1 | tee "$RUNNER_TEMP/archive-macos.log"
-      - name: Upload Mac
-        id: mac_upload
-        if: ${{ !cancelled() && steps.mac_archive.outcome == 'success' }}
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          set -o pipefail
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export-macos" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            2>&1 | tee "$RUNNER_TEMP/export-macos.log"
-      - name: Symbole sammeln
+      - &collectsymbols
+        name: Symbole sammeln
         # App Store Connect bietet die dSYM eines Builds nicht mehr zum Herunterladen an (nur für Bitcode). Ohne sie
         # bleibt eine Prozess-Stichprobe vom Mac eine Liste von Adressen (2026-12-15). Gesichert wird nur die
-        # DWARF-Datei der App je Plattform, ohne Info.plist: Das Repo ist öffentlich, die Bundle-ID bleibt draußen.
+        # DWARF-Datei der App, ohne Info.plist: Das Repo ist öffentlich, die Bundle-ID bleibt draußen.
         if: ${{ !cancelled() }}
         run: |
           out="$RUNNER_TEMP/symbols"
           mkdir -p "$out"
-          for platform in iOS macOS; do
-            dwarf="$RUNNER_TEMP/Frontstage-$platform.xcarchive/dSYMs/Frontstage.app.dSYM/Contents/Resources/DWARF/Frontstage"
-            if [ -f "$dwarf" ]; then cp "$dwarf" "$out/Frontstage-$platform"; else echo "Keine Symbole für $platform."; fi
-          done
+          dwarf="$RUNNER_TEMP/Frontstage-$PLATFORM.xcarchive/dSYMs/Frontstage.app.dSYM/Contents/Resources/DWARF/Frontstage"
+          if [ -f "$dwarf" ]; then cp "$dwarf" "$out/Frontstage-$PLATFORM"; else echo "Keine Symbole für $PLATFORM."; fi
           ls -l "$out"
-      - name: Symbole hochladen
+      - &uploadsymbols
+        name: Symbole hochladen
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: Symbols
+          name: Symbols-${{ env.PLATFORM }}
           path: ${{ runner.temp }}/symbols
           if-no-files-found: ignore
           retention-days: 90
-      - name: Logs filtern
+      - &filterlogs
+        name: Logs filtern
         # Nur die eigenen tee-Logs von Archiv und Export; die ausführlichen Export-Protokolle (IDEDistribution*.log)
         # nie, weil sie Anfragen an Apples Dienste samt Token enthalten können. Secret-Werte und JWTs werden
         # geschwärzt; die Werte kommen aus der Umgebung und werden nicht ausgegeben.
@@ -401,28 +369,91 @@ jobs:
                   f.writelines(kept)
           print(f"{len(glob.glob(os.path.join(out, '*.log')))} Logs gefiltert.")
           PY
-      - name: Logs hochladen
+      - &uploadlogs
+        name: Logs hochladen
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: ReleaseLogs
+          name: ReleaseLogs-${{ env.PLATFORM }}
           path: ${{ runner.temp }}/release-logs
           if-no-files-found: ignore
           retention-days: 3
-      - name: Aufräumen
+      - &cleanup
+        name: Aufräumen
         if: always()
         run: |
           rm -rf "$RUNNER_TEMP/asc" "$RUNNER_TEMP/signing.p12"
           rm -f Config/Release.secrets.xcconfig
           if [ -n "${SIGNING_KEYCHAIN:-}" ]; then security delete-keychain "$SIGNING_KEYCHAIN" || true; fi
 
-  distribute:
+
+  release-mac:
+    # Eigener Job auf einem Intel-Rechner: wartet nicht auf einen freien `xcode-27`-Rechner. Die Mac-App nutzt nichts
+    # aus dem SDK 27; gebaut wird wie bisher für Apple-Chip und Intel (universal).
+    name: Mac bauen und hochladen
+    needs: tests
+    runs-on: macos-26-intel
+    timeout-minutes: 80
+    environment: release
+    outputs:
+      version: ${{ steps.values.outputs.version }}
+      build: ${{ steps.values.outputs.build }}
+      uploaded: ${{ steps.upload.outcome == 'success' }}
+    env:
+      PLATFORM: macOS
+      FRONTSTAGE_BUNDLE_ID: ${{ vars.FRONTSTAGE_BUNDLE_ID }}
+      FRONTSTAGE_TEAM_ID: ${{ vars.FRONTSTAGE_TEAM_ID }}
+      CLOUDKIT_CONTAINER_ID: ${{ vars.CLOUDKIT_CONTAINER_ID }}
+      APP_GROUP_ID: ${{ vars.APP_GROUP_ID }}
+    steps:
+      - *values
+      - *checkout
+      - *toolversions
+      - *xcodegen
+      - *project
+      - *secrets
+      - *certificate
+      - name: Archive Mac
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Release \
+            -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            FRONTSTAGE_BUNDLE_ID="$FRONTSTAGE_BUNDLE_ID" FRONTSTAGE_TEAM_ID="$FRONTSTAGE_TEAM_ID" \
+            CLOUDKIT_CONTAINER_ID="$CLOUDKIT_CONTAINER_ID" APP_GROUP_ID="$APP_GROUP_ID" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION" \
+            2>&1 | tee "$RUNNER_TEMP/archive-macos.log"
+      - name: Upload Mac
+        id: upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Frontstage-macOS.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export-macos" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export-macos.log"
+      - *collectsymbols
+      - *uploadsymbols
+      - *filterlogs
+      - *uploadlogs
+      - *cleanup
+
+  distribute-ipad:
     # Externe TestFlight-Gruppe: neuester Build automatisch (Apple verteilt nur an interne Gruppen von selbst).
-    # Läuft auch, wenn `release` nach dem Upload an einem späteren Schritt scheiterte (`!cancelled()`), aber nur, wenn
-    # mindestens ein Upload gelang. `TESTFLIGHT_DISTRIBUTE=false` (Repository-Variable) schaltet ihn ab.
-    name: TestFlight verteilen
-    needs: release
-    if: ${{ !cancelled() && vars.TESTFLIGHT_DISTRIBUTE != 'false' && (needs.release.outputs.ios_uploaded == 'true' || needs.release.outputs.mac_uploaded == 'true') }}
+    # Je Plattform ein Job: Der Mac-Build wartet nicht auf das iPad, und nach einem Neustart nur einer Plattform stimmt
+    # jede Build-Nummer. Läuft auch, wenn das Bauen nach dem Upload an einem späteren Schritt scheiterte
+    # (`!cancelled()`), aber nur, wenn der Upload gelang. `TESTFLIGHT_DISTRIBUTE=false` (Repository-Variable) schaltet
+    # beide ab.
+    name: TestFlight verteilen (iPad)
+    needs: release-ipad
+    if: ${{ !cancelled() && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-ipad.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
@@ -430,10 +461,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Werte prüfen und maskieren
+      - &maskvalues
+        name: Werte prüfen und maskieren
         # Das Repository ist öffentlich: Secrets und die Bundle-ID (gilt hier als nicht öffentlich) zuerst maskieren.
         # Das Protokoll dieses ersten Schritts zeigt die Variable noch im Klartext (die Maske gilt erst danach);
-        # in `release` steht sie ohnehin sichtbar.
+        # in `release-…` steht sie ohnehin sichtbar.
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -449,15 +481,18 @@ jobs:
           done
           exit $missing
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - &checkout_d
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
 
-      - name: Skript testen
+      - &testscript
+        name: Skript testen
         # Ohne Secrets: der Test läuft mit eigenem Schlüssel und Fake-Antworten.
         run: python3 -m unittest scripts/test_testflight_distribute.py
 
-      - name: API-Schlüssel schreiben
+      - &writekey
+        name: API-Schlüssel schreiben
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
@@ -476,19 +511,43 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_BUNDLE_ID: ${{ vars.FRONTSTAGE_BUNDLE_ID }}
-          MARKETING_VERSION: ${{ needs.release.outputs.version }}
-          BUILD_NUMBER: ${{ needs.release.outputs.build }}
-          IOS_UPLOADED: ${{ needs.release.outputs.ios_uploaded }}
-          MAC_UPLOADED: ${{ needs.release.outputs.mac_uploaded }}
+          MARKETING_VERSION: ${{ needs.release-ipad.outputs.version }}
+          BUILD_NUMBER: ${{ needs.release-ipad.outputs.build }}
+          PLATFORMS: IOS
           TESTFLIGHT_GROUP: ${{ vars.TESTFLIGHT_GROUP }}
           WHATS_NEW_FILE: docs/release/testhinweise.txt
-        run: |
-          platforms=""
-          if [ "$IOS_UPLOADED" = "true" ]; then platforms="IOS"; fi
-          if [ "$MAC_UPLOADED" = "true" ]; then platforms="${platforms:+$platforms,}MAC_OS"; fi
-          export PLATFORMS="$platforms"
-          python3 scripts/testflight_distribute.py
+        run: python3 scripts/testflight_distribute.py
 
-      - name: Aufräumen
+      - &cleanupkey
+        name: Aufräumen
         if: always()
         run: rm -rf "$RUNNER_TEMP/asc"
+
+  distribute-mac:
+    name: TestFlight verteilen (Mac)
+    needs: release-mac
+    if: ${{ !cancelled() && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-mac.outputs.uploaded == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - *maskvalues
+      - *checkout_d
+      - *testscript
+      - *writekey
+      - name: Build der externen Gruppe hinzufügen
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_BUNDLE_ID: ${{ vars.FRONTSTAGE_BUNDLE_ID }}
+          MARKETING_VERSION: ${{ needs.release-mac.outputs.version }}
+          BUILD_NUMBER: ${{ needs.release-mac.outputs.build }}
+          PLATFORMS: MAC_OS
+          TESTFLIGHT_GROUP: ${{ vars.TESTFLIGHT_GROUP }}
+          WHATS_NEW_FILE: docs/release/testhinweise.txt
+        run: python3 scripts/testflight_distribute.py
+
+      - *cleanupkey
