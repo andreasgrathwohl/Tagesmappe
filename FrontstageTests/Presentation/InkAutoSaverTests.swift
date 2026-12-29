@@ -36,7 +36,9 @@ import Testing
 
 /// Direktes Speichern neuer Striche in die Präsentation (ADR-0026, FR-6.6).
 @MainActor struct InkAutoSaverTests {
-  struct Setup {
+  /// Swift-Hinweis: Verschachtelte Typen erben `@MainActor` nicht vom äußeren; ohne eigene Angabe verbietet Swift 6 den
+  /// Aufruf von `slideIDsInNotes()` aus den Tests.
+  @MainActor struct Setup {
     let saver: InkAutoSaver
     let store: DataStore
     let link: MaterialLinkRecord
