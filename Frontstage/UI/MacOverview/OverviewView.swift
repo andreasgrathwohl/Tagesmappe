@@ -1,10 +1,5 @@
 import SwiftUI
 
-extension EnvironmentValues {
-  /// Wechselt in den Bereich „Vorbereiten“ (Knopf „In der Woche öffnen“ der Übersicht, UI-29.1). Setzt `RootView`.
-  @Entry var showPreparation: @MainActor () -> Void = {}
-}
-
 #if os(macOS)
   import FrontstageCore
 

@@ -129,6 +129,31 @@ jobs:
             if [ "$FAILED" = "1" ]; then break; fi
           done
           defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true
+      - name: Stunde öffnen (macOS)
+        # Wächter gegen die Endlosschleife beim Öffnen einer Stunde (0.1.4, `ShowSectionAction`): Danach muss ein Fenster
+        # stehen und die App zur Ruhe kommen. Mit dem Fehler bleibt das Fenster aus und die Last bei 100 %.
+        timeout-minutes: 4
+        run: |
+          APP=DerivedDataMac/Build/Products/Debug/Frontstage.app/Contents/MacOS/Frontstage
+          # Verbrauchte Rechenzeit in Sekunden ("m:ss.cc" von ps).
+          cpu() { ps -o time= -p "$1" | awk -F: '{ print $1 * 60 + $2 }'; }
+          "$APP" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageInitialSection dayView -FrontstageOpenStage YES > "$RUNNER_TEMP/stage.log" 2>&1 &
+          PID=$!
+          CALM=0
+          for TRY in $(seq 1 12); do
+            if ! kill -0 "$PID" 2> /dev/null; then break; fi
+            BEFORE=$(cpu "$PID"); sleep 5; AFTER=$(cpu "$PID")
+            WID=$("$RUNNER_TEMP/windowid" "$PID" 2> /dev/null || true)
+            echo "Versuch $TRY: Fenster ${WID:-keins}, Rechenzeit $BEFORE -> $AFTER s"
+            if [ -n "$WID" ] && awk -v a="$BEFORE" -v b="$AFTER" 'BEGIN { exit !(a != "" && b != "" && b - a < 1) }'; then CALM=1; break; fi
+          done
+          if [ "$CALM" != "1" ]; then
+            echo "::error::Mac: Nach dem Öffnen einer Stunde kein Fenster, keine Ruhe oder App beendet."
+            tail -40 "$RUNNER_TEMP/stage.log"
+          fi
+          kill -9 "$PID" 2> /dev/null || true
+          wait "$PID" 2> /dev/null || true
+          [ "$CALM" = "1" ]
       - name: Upload screenshots
         if: always() && hashFiles('Screenshots/*.png') != ''
         uses: actions/upload-artifact@v4

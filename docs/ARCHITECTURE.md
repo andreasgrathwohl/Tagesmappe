@@ -125,6 +125,11 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Runner** (`ci.yml`, `release.yml`): Tests und Mac-Bau laufen auf Intel (`macos-26-intel`, Xcode 26), nur der iPad-Bau
   auf `xcode-27`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
   gebaut fehlte er in der App ohne Fehlermeldung. `ci.yml` prüft ihn deshalb nicht mit.
+- **Wächter „Stunde öffnen (macOS)“** (`ci.yml`): startet den Mac-Bau mit Beispieldaten, öffnet eine Stunde und verlangt,
+  dass ein Fenster steht und die Rechenzeit zur Ruhe kommt; sonst ist der Lauf rot.
+- **Umgebungswerte mit Aktionen sind vergleichbar** (`ShowSectionAction` für `showSetup` und `showPreparation`), keine
+  nackten Closures: SwiftUI hält eine Closure bei jedem Durchreichen für geändert. Liest eine Ansicht mit
+  `NavigationStack` sie, kann sie sich am Mac endlos neu aufbauen.
 - **Signieren und Hochladen** (`release.yml`, je Plattform ein Job, `release-ipad` und `release-mac`, gleichzeitig): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
   beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
   eindeutig auch bei Wiederholung), XcodeGen (Version und Prüfsumme festgeschrieben), dann je Plattform
@@ -1136,3 +1141,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: plattform, daten changed — iPhone nur für die Arbeitszeit (`PhoneRootView`), Umfang des OneDrive-Abgleichs (`SyncScope`), Tagesrückblick, Korrekturstapel, Umschalter im Kontrollzentrum (ADR-0025, FR-20.10 bis FR-20.12)
 - 2026-12-29: arbeitszeit changed — `DayBand` und Uhr-Leiste am iPhone (UI-33)
 - 2026-12-29: plattform changed — Tests und Mac-Bau auf Intel-Runnern, iPad-Bau weiter mit Xcode 27; `release.yml` baut und verteilt je Plattform in eigenen Jobs, `ci.yml` prüft Mac und iPad gleichzeitig
+- 2026-12-29: plattform changed — `showSetup` und `showPreparation` als vergleichbarer Typ statt Closure (Endlosschleife am Mac beim Öffnen einer Stunde); CI-Wächter „Stunde öffnen (macOS)“

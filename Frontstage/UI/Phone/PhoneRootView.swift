@@ -82,7 +82,7 @@
       }
       // Eigener Hintergrund: ein Blatt am selben View wie das Hilfecenter-Blatt verträgt SwiftUI nicht.
       .background { Color.clear.feedbackSheet($support.feedbackSession) }
-      .environment(\.showSetup, { selection = .setup })
+      .environment(\.showSetup, ShowSectionAction(.setup) { selection = .setup })
       // Widget und Live-Aktivität führen nach „Heute“, Blätter („Einträge“, „Nachtragen“) öffnet die Auswertung.
       .onChange(of: WorkTimeCommandCenter.shared.requestID, initial: true) { _, _ in
         // Ein offenes Uhr-Blatt verdeckte den Bereich und hielte dessen Blätter zurück.
