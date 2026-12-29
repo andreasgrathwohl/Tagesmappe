@@ -30,10 +30,15 @@ struct WorkTimeUndoBanner: View {
       Text(verbatim: text)
         .scaledFont(.listMeta)
       if !isLarge { Spacer(minLength: 8) }
-      Button("workTime.undo") { undo() }
-        .buttonStyle(.borderless)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+      // Die Größe gehört in die Beschriftung: Außen am Knopf vergrößerte sie nur das Layout, nicht die Trefferfläche.
+      Button {
+        undo()
+      } label: {
+        Text("workTime.undo")
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.borderless)
     }
     .padding(.horizontal, 16)
     .padding(.vertical, isLarge ? 12 : 0)

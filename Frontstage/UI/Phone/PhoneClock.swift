@@ -58,6 +58,14 @@
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text("phone.clock.hint"))
+        // Swift-Hinweis: Bei Bedienungshilfe-Größen zeigt langes Drücken den Inhalt groß in der Bildschirmmitte.
+        .accessibilityShowsLargeContentViewer {
+          if let running = model.running {
+            Label(running.activity.title, systemImage: running.activity.systemImage)
+          } else {
+            Label("phone.clock.title", systemImage: "clock")
+          }
+        }
 
         if let running = model.running {
           Button {
@@ -67,6 +75,7 @@
           }
           .buttonStyle(.plain)
           .accessibilityLabel(Text("workTime.stop.named \(running.activity.titleText)"))
+          .accessibilityShowsLargeContentViewer { Label("workTime.stop", systemImage: "stop.fill") }
         } else {
           Menu {
             let quick = model.quickActivities(limit: 3)
@@ -80,6 +89,7 @@
             symbol("play.fill")
           }
           .accessibilityLabel(Text("phone.clock.start"))
+          .accessibilityShowsLargeContentViewer { Label("phone.clock.start", systemImage: "play.fill") }
         }
       }
       .scaledFont(.action, weight: .semibold)
@@ -97,9 +107,12 @@
         .fill(running.activity.color(style))
         .frame(width: 10, height: 10)
         .accessibilityHidden(true)
-      // Swift-Hinweis: `Text` mit eingesetztem Text statt zweier Texte, damit die Zeile als Ganzes kürzt.
-      Text(verbatim: Self.title(running))
-        .lineLimit(1)
+      // Swift-Hinweis: `ViewThatFits` nimmt die erste Variante, die passt – auf schmalen Geräten ohne Klasse.
+      ViewThatFits(in: .horizontal) {
+        Text(verbatim: Self.title(running))
+        Text(running.activity.shortTitle)
+      }
+      .lineLimit(1)
       Spacer(minLength: 4)
       // Swift-Hinweis: `TimelineView(.periodic(from:by:))` zeichnet seinen Inhalt jede Sekunde neu, ohne Timer.
       TimelineView(.periodic(from: .now, by: 1)) { context in

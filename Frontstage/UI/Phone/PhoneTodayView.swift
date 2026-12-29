@@ -95,7 +95,9 @@
             GradingStackSection(model: model, stacks: stacks) { sheet = .addStack }
           }
           .padding(DayViewLayout.detailPadding)
-          .frame(maxWidth: .infinity, alignment: .leading)
+          // Im Querformat bleibt der Inhalt eine lesbare Spalte.
+          .frame(maxWidth: 600, alignment: .leading)
+          .frame(maxWidth: .infinity)
         }
         .themedBackground()
         .navigationTitle(Text("phone.tab.today"))
@@ -106,16 +108,19 @@
           ToolbarItem { HelpButton(topic: .phone) }
         }
         .safeAreaInset(edge: .bottom) {
-          if let action = review.lastAction {
-            WorkTimeUndoBanner(
-              id: action.id, text: Self.text(action), undo: { review.undoLast() },
-              dismiss: { review.forgetLastAction() }
-            )
-            .transition(
-              reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
+          // Die Animation gilt nur dem Hinweis, nicht dem Inhalt darüber.
+          ZStack {
+            if let action = review.lastAction {
+              WorkTimeUndoBanner(
+                id: action.id, text: Self.text(action), undo: { review.undoLast() },
+                dismiss: { review.forgetLastAction() }
+              )
+              .transition(
+                reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
+            }
           }
+          .animation(.default, value: review.lastAction?.id)
         }
-        .animation(.default, value: review.lastAction?.id)
         // Der Hinweis zählt seine Sekunden nur, solange er zu sehen ist; nach einem Bereichswechsel gilt er nicht mehr.
         .onDisappear { review.forgetLastAction() }
       }

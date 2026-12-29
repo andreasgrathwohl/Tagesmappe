@@ -11,6 +11,12 @@
     @Environment(\.themeStyle) private var style
     @Environment(\.showSetup) private var showSetup
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var showsTimes = false
+    /// Swift-Hinweis: `@AccessibilityFocusState` liest und setzt, wo VoiceOver gerade steht.
+    @AccessibilityFocusState private var focus: FocusTarget?
+
+    private enum FocusTarget: Hashable { case question, nothingOpen }
 
     // Swift-Hinweis: Explizit, weil die privaten Eigenschaften den erzeugten Initialisierer privat machen.
     init(model: DayReviewModel, onEdit: @escaping @MainActor (UUID) -> Void) {
@@ -35,7 +41,14 @@
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
 
-        if !model.band.segments.isEmpty { DayBandView(model: model, onEdit: onEdit) }
+        if !model.band.segments.isEmpty {
+          // Bei Bedienungshilfe-Größen trägt das Band seine Beschriftung nicht mehr; dort stehen die Zeiten als Text.
+          if dynamicTypeSize.isAccessibilitySize {
+            DayTimesList(band: model.band, onEdit: onEdit)
+          } else {
+            DayBandView(model: model, onEdit: onEdit)
+          }
+        }
 
         if !model.hasTimetable {
           Text("review.noTimetable")
@@ -48,10 +61,31 @@
             .scaledFont(.detailMeta)
             .fixedSize(horizontal: false, vertical: true)
         } else if let gap = model.focusedGap {
-          DayGapQuestion(model: model, gap: gap)
+          // Swift-Hinweis: `.id` macht aus jeder Lücke eine neue Ansicht. So gilt kein Knopf still für die nächste.
+          DayGapQuestion(model: model, gap: gap) {
+            Text(verbatim: $0)
+              .scaledFont(.materialName, tabular: true)
+              .accessibilityAddTraits(.isHeader)
+              .accessibilityFocused($focus, equals: .question)
+          }
+          .id(gap.id)
         } else {
           nothingOpen
+            .accessibilityFocused($focus, equals: .nothingOpen)
         }
+
+        if !dynamicTypeSize.isAccessibilitySize, !model.band.segments.isEmpty {
+          DisclosureGroup("review.times", isExpanded: $showsTimes) {
+            DayTimesList(band: model.band, onEdit: onEdit)
+              .padding(.top, 4)
+          }
+          .scaledFont(.action)
+          .tint(style.accent)
+        }
+      }
+      // Nach einer Antwort steht VoiceOver auf der nächsten Frage, nach der letzten auf der Aussage.
+      .onChange(of: model.lastAction?.id) { _, new in
+        if new != nil { focus = model.focusedGap == nil ? .nothingOpen : .question }
       }
       .foregroundStyle(style.text)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,16 +113,21 @@
   }
 
   /// Die Frage nach einer Lücke mit ihren Antworten.
-  private struct DayGapQuestion: View {
+  private struct DayGapQuestion<Title: View>: View {
     let model: DayReviewModel
     let gap: DayGap
+    /// Überschrift aus der Zeitspanne; von außen, weil dort der Fokus von VoiceOver liegt.
+    let title: (String) -> Title
 
     @Environment(\.themeStyle) private var style
+    /// Die nächste Frage steht an derselben Stelle. Ohne kurze Sperre beantwortete ein Doppeltipp gleich zwei Lücken.
+    @State private var isReady = false
 
-    // Swift-Hinweis: Explizit, weil die private Eigenschaft den erzeugten Initialisierer privat macht.
-    init(model: DayReviewModel, gap: DayGap) {
+    // Swift-Hinweis: Explizit, weil die privaten Eigenschaften den erzeugten Initialisierer privat machen.
+    init(model: DayReviewModel, gap: DayGap, @ViewBuilder title: @escaping (String) -> Title) {
       self.model = model
       self.gap = gap
+      self.title = title
     }
 
     var body: some View {
@@ -97,8 +136,7 @@
       let range = "\(WorkTimeFormat.time(gap.start))–\(WorkTimeFormat.time(end))"
       VStack(alignment: .leading, spacing: 12) {
         VStack(alignment: .leading, spacing: 0) {
-          Text(verbatim: range)
-            .scaledFont(.materialName, tabular: true)
+          title(range)
           durationLine(end: end)
         }
 
@@ -123,18 +161,30 @@
         .scaledFont(.action)
         .tint(style.accent)
       }
+      .allowsHitTesting(isReady)
+      .task {
+        try? await Task.sleep(for: .milliseconds(350))
+        isReady = true
+      }
       // Die Lücke als Behälter, damit VoiceOver ihre Antworten zusammenhält.
       .accessibilityElement(children: .contain)
     }
 
     /// Zwischen zwei Stunden steht die Dauer fest. Nach der letzten kennt die App das Ende nicht: Sie ist wählbar.
     @ViewBuilder private func durationLine(end: Date) -> some View {
-      let text = WorkTimeFormat.duration(minutes: Int((end.timeIntervalSince(gap.start) / 60).rounded()))
+      let current = Int((end.timeIntervalSince(gap.start) / 60).rounded())
+      let text = WorkTimeFormat.duration(minutes: current)
       let durations = model.durations(for: gap)
       if durations.count > 1 {
         Menu {
-          ForEach(durations, id: \.self) { minutes in
-            Button(WorkTimeFormat.duration(minutes: minutes)) { model.setMinutes(minutes, for: gap) }
+          // Als Auswahl, damit das Menü die geltende Dauer mit einem Haken zeigt.
+          Picker(
+            "review.duration.label",
+            selection: Binding(get: { current }, set: { model.setMinutes($0, for: gap) })
+          ) {
+            ForEach(Set(durations).union([current]).sorted(), id: \.self) { minutes in
+              Text(verbatim: WorkTimeFormat.duration(minutes: minutes)).tag(minutes)
+            }
           }
         } label: {
           WorkTimePopUpLabel(text: Text("review.duration \(text)"))

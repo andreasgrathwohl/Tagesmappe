@@ -14223,6 +14223,26 @@
         }
       }
     },
+    "review.times" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeiten des Tages"
+          }
+        }
+      }
+    },
+    "review.duration.label" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer"
+          }
+        }
+      }
+    },
     "stack.remove.confirm %@" : {
       "extractionState" : "manual",
       "localizations" : {

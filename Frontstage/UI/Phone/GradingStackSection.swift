@@ -65,14 +65,20 @@
         if total <= Self.maximumBooklets {
           HStack(spacing: total > 32 ? 2 : 3) {
             ForEach(0..<total, id: \.self) { index in
-              RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(index < done ? WorkActivity.grading.color(style) : style.hairline)
+              let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+              // Offene Hefte als Kontur: Eine blasse Fläche hebt sich zu wenig von den fertigen ab.
+              shape
+                .fill(index < done ? WorkActivity.grading.color(style) : .clear)
+                .overlay {
+                  shape.strokeBorder(index < done ? .clear : style.text.opacity(0.55), lineWidth: 1)
+                }
             }
           }
         } else {
           GeometryReader { proxy in
             ZStack(alignment: .leading) {
-              RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous).fill(style.hairline)
+              RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous)
+                .strokeBorder(style.text.opacity(0.55), lineWidth: 1)
               Rectangle()
                 .fill(WorkActivity.grading.color(style))
                 .frame(width: proxy.size.width * Double(done) / Double(total))
@@ -95,6 +101,8 @@
     @Environment(\.themeStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmsRemoval = false
+    /// Nach „Korrektur starten“ steht VoiceOver auf „Heft fertig“.
+    @AccessibilityFocusState private var focusesMarkDone: Bool
 
     // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
     init(model: WorkTimeModel, stacks: GradingStackStore, stack: GradingStack) {
@@ -165,6 +173,9 @@
         }
         .buttonStyle(FilledCapsuleButtonStyle())
         .accessibilityLabel(Text("stack.markDone.named \(name)"))
+        // Der Stand als Wert: VoiceOver sagt ihn nach jedem Heft an.
+        .accessibilityValue(Text("stack.progress \(stack.done) \(stack.total)"))
+        .accessibilityFocused($focusesMarkDone)
         .sensoryFeedback(.increase, trigger: stack.done) { old, new in new > old }
       } else if !isActive, !stack.isFinished {
         Button {
@@ -198,6 +209,8 @@
     private func start() {
       guard let id = model.start(.grading, schoolClassText: stack.schoolClassText, subjectText: nil) else { return }
       change { stacks.attach(entryID: id, to: stack.id) }
+      // Erst im nächsten Durchlauf gibt es den Knopf „Heft fertig“.
+      Task { @MainActor in focusesMarkDone = true }
     }
 
     /// Nach jeder Änderung am Stapel zeigt auch die Live-Aktivität den neuen Stand. Der Stapel liegt nicht im

@@ -3,7 +3,7 @@
   import SwiftUI
 
   /// Der Tag als Band (UI-33): Unterricht im Akzent, Einträge in der Farbe ihrer Tätigkeit, Lücken als offene Stelle zum
-  /// Antippen. Nur Tippen, kein Ziehen; dieselben Zeiten stehen als Text darunter.
+  /// Antippen. Nur Tippen, kein Ziehen; dieselben Zeiten stehen als Text in `DayTimesList`.
   struct DayBandView: View {
     let model: DayReviewModel
     /// Öffnet den Eintrag mit dieser Kennung zum Bearbeiten.
@@ -41,7 +41,7 @@
         .animation(reduceMotion ? nil : .snappy, value: model.focusedGap?.id)
       }
       .frame(height: Self.height + Self.axisHeight)
-      // Die Beschriftung im Band hat eine feste Höhe; die Zeiten stehen darunter noch einmal in voller Schriftgröße.
+      // Die Beschriftung im Band hat eine feste Höhe; bei Bedienungshilfe-Größen steht statt des Bandes `DayTimesList`.
       .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       .accessibilityElement(children: .contain)
     }
@@ -72,30 +72,47 @@
           .accessibilityElement()
           .accessibilityLabel(Text(verbatim: "\(WorkActivity.teaching.shortTitleText) \(schoolClass), \(range)"))
       case .entry(let id, let activity, let isRunning):
-        Button {
-          onEdit(id)
-        } label: {
-          shape.fill(activity.color(style))
-            .overlay {
-              fitting {
-                Image(systemName: activity.systemImage)
-                  .font(.body.weight(.semibold))
-                  .foregroundStyle(style.background)
-              }
-            }
+        if isRunning {
+          // Eine laufende Erfassung bedient die Uhr unten, deshalb hier kein Knopf.
+          entryShape(activity)
+            .accessibilityElement()
+            .accessibilityLabel(
+              Text("workTime.clock.runningLabel \(activity.titleText) \(WorkTimeFormat.time(segment.start))"))
+        } else {
+          Button {
+            onEdit(id)
+          } label: {
+            entryShape(activity)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text(verbatim: "\(activity.shortTitleText), \(range)"))
+          .accessibilityHint(Text("review.entry.hint"))
         }
-        .buttonStyle(.plain)
-        // Eine laufende Erfassung bedient die Uhr unten.
-        .allowsHitTesting(!isRunning)
-        .accessibilityLabel(Text(verbatim: "\(activity.shortTitleText), \(range)"))
-        .accessibilityHint(isRunning ? Text(verbatim: "") : Text("review.entry.hint"))
       case .free:
-        shape.fill(style.hairline)
+        // Kontur statt blasser Fläche: Leer und „Frei“ dürfen nicht gleich aussehen.
+        shape.strokeBorder(style.text.opacity(0.55), lineWidth: 1)
+          .overlay {
+            fitting {
+              Image(systemName: "cup.and.saucer")
+                .foregroundStyle(style.text)
+            }
+          }
           .accessibilityElement()
           .accessibilityLabel(Text("review.free.named \(range)"))
       case .gap(let gap):
         gapButton(gap, range: range, width: width)
       }
+    }
+
+    private func entryShape(_ activity: WorkActivity) -> some View {
+      shape.fill(activity.color(style))
+        .overlay {
+          fitting {
+            Image(systemName: activity.systemImage)
+              .font(.body.weight(.semibold))
+              .foregroundStyle(style.background)
+          }
+        }
     }
 
     private func gapButton(_ gap: DayGap, range: String, width: CGFloat) -> some View {
@@ -146,6 +163,72 @@
             x: fraction * width - (isLeading ? 0 : isTrailing ? labelWidth : labelWidth / 2), y: Self.height + 4)
       }
       .accessibilityHidden(true)
+    }
+  }
+
+  /// Alle Zeiten des Tages als Text (UI-33): derselbe Inhalt wie im Band, in voller Schriftgröße und mit Zeilen, die
+  /// sich auch bei kurzen Einträgen sicher treffen lassen. Offene Lücken stehen nicht darin; nach ihnen wird gefragt.
+  struct DayTimesList: View {
+    let band: DayBand
+    let onEdit: @MainActor (UUID) -> Void
+
+    @Environment(\.themeStyle) private var style
+
+    // Swift-Hinweis: Explizit, weil die private Eigenschaft den erzeugten Initialisierer privat macht.
+    init(band: DayBand, onEdit: @escaping @MainActor (UUID) -> Void) {
+      self.band = band
+      self.onEdit = onEdit
+    }
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(band.segments) { segment in
+          switch segment.content {
+          case .lesson(let schoolClass, _):
+            row(
+              segment, title: "\(WorkActivity.teaching.shortTitleText) \(schoolClass)",
+              systemImage: WorkActivity.teaching.systemImage, color: style.accent)
+          case .entry(let id, let activity, let isRunning):
+            let content = row(
+              segment, title: activity.titleText, systemImage: activity.systemImage, color: activity.color(style))
+            if isRunning {
+              content
+            } else {
+              Button {
+                onEdit(id)
+              } label: {
+                content
+              }
+              .buttonStyle(.plain)
+              .accessibilityHint(Text("review.entry.hint"))
+            }
+          case .free:
+            row(
+              segment, title: String(localized: "review.free"), systemImage: "cup.and.saucer", color: style.text)
+          case .gap:
+            EmptyView()
+          }
+        }
+      }
+    }
+
+    private func row(_ segment: DayBand.Segment, title: String, systemImage: String, color: Color) -> some View {
+      HStack(alignment: .firstTextBaseline, spacing: 12) {
+        Image(systemName: systemImage)
+          .foregroundStyle(color)
+          .frame(minWidth: 28)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: title)
+            .scaledFont(.action)
+          Text(verbatim: "\(WorkTimeFormat.time(segment.start))–\(WorkTimeFormat.time(segment.end))")
+            .scaledFont(.detailMeta, tabular: true)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+      .contentShape(Rectangle())
+      .accessibilityElement(children: .combine)
     }
   }
 
