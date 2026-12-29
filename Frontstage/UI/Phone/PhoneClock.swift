@@ -50,8 +50,12 @@
           onOpen()
         } label: {
           HStack(spacing: 8) {
-            if let running = model.running { runningLabel(running) } else { Text("phone.clock.title") }
-            Spacer(minLength: 0)
+            if let running = model.running {
+              runningLabel(running)
+            } else {
+              Text("phone.clock.title")
+              Spacer(minLength: 0)
+            }
           }
           .frame(maxWidth: .infinity, minHeight: 44)
           .contentShape(Rectangle())

@@ -85,7 +85,9 @@
       }
       // Nach einer Antwort steht VoiceOver auf der nächsten Frage, nach der letzten auf der Aussage.
       .onChange(of: model.lastAction?.id) { _, new in
-        if new != nil { focus = model.focusedGap == nil ? .nothingOpen : .question }
+        guard new != nil else { return }
+        // Erst im nächsten Durchlauf steht die neue Frage da.
+        Task { @MainActor in focus = model.focusedGap == nil ? .nothingOpen : .question }
       }
       .foregroundStyle(style.text)
       .frame(maxWidth: .infinity, alignment: .leading)

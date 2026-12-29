@@ -24,7 +24,7 @@ public struct DayBand: Hashable, Sendable {
 
     /// Hängt nur am Beginn: Wird aus einer Lücke ein Eintrag, bleibt es dasselbe Stück und kann die Farbe wechseln.
     /// Stücke überlappen nie, deshalb ist der Beginn eindeutig.
-    public var id: Int { Int(start.timeIntervalSince1970) }
+    public var id: Date { start }
   }
 
   /// Nach Beginn sortiert, ohne Überlappung.

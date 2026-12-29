@@ -113,6 +113,11 @@ import Testing
     model.setMinutes(90, for: try #require(model.gaps.last))
     let end = try #require(model.band.end)
     #expect(end == Fixtures.at(14))
+
+    // „Frei“ gilt für dieselbe Zeit, nicht für den Vorschlag von einer Stunde.
+    model.dismiss(try #require(model.gaps.last))
+    let freeEnd = try #require(model.band.end)
+    #expect(freeEnd == Fixtures.at(14))
   }
 
   @Test("Die Wochenleiste endet mit heute und markiert Tage mit Lücken")

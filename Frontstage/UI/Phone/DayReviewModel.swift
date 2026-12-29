@@ -181,7 +181,9 @@ import Observation
   /// „Frei“: Die Lücke war keine Arbeitszeit.
   func dismiss(_ gap: DayGap) {
     dismissed.prune(before: today.adding(days: -14))
-    dismissed.dismiss(gap)
+    // Mit der gewählten Dauer, wie Frage und Band sie zeigen.
+    dismissed.dismiss(
+      DayGap(day: gap.day, start: gap.start, end: end(for: gap), latestEnd: gap.latestEnd, kind: gap.kind))
     dismissed.save(to: defaults)
     lastAction = .dismissed(gap)
     advance(after: gap)

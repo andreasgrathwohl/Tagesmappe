@@ -85,6 +85,8 @@
       .environment(\.showSetup, { selection = .setup })
       // Widget und Live-Aktivität führen nach „Heute“, Blätter („Einträge“, „Nachtragen“) öffnet die Auswertung.
       .onChange(of: WorkTimeCommandCenter.shared.requestID, initial: true) { _, _ in
+        // Ein offenes Uhr-Blatt verdeckte den Bereich und hielte dessen Blätter zurück.
+        if WorkTimeCommandCenter.shared.pendingAction != nil { showsClock = false }
         switch WorkTimeCommandCenter.shared.pendingAction {
         case .showSection:
           selection = .today

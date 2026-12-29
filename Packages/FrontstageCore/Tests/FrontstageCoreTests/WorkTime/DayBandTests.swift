@@ -94,6 +94,18 @@ struct DayBandTests {
     #expect(band.end == at(16))
   }
 
+  @Test("Zwei Stücke in derselben Sekunde behalten eigene Kennungen")
+  func distinctWithinOneSecond() {
+    let start = at(13, 40)
+    let band = make(
+      entries: [
+        entry(.grading, start, start.addingTimeInterval(0.4)),
+        entry(.meetings, start.addingTimeInterval(0.4), at(14)),
+      ], now: at(15))
+    let ids = band.segments.map(\.id)
+    #expect(Set(ids).count == ids.count)
+  }
+
   @Test("„Frei“, laufende Erfassung und gewählte Dauer")
   func freeRunningAndChosenEnd() {
     var dismissed = DismissedGaps()
