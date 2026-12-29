@@ -13,19 +13,20 @@ on:
         default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  build-and-test:
-    # Image mit Xcode 27 (Standard-Xcode des Images, iOS-/macOS-SDK 27): Apple verlangt ab April 2027 das iOS-27-SDK
-    # (ITMS-90725), und erst damit wird der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut.
-    # Die iOS-27.1-Laufzeit des Images hat keine iPads; die Simulatorwahl fällt dann auf die neueste mit iPad zurück.
-    runs-on: xcode-27
-    # Obergrenze, kein Verbrauch: Summe der Schritt-Limits plus Kern-Tests und Mac-Bau (~2 + ~6 + 22 + 8 + 4 min).
-    # 22 min reichten seit den Mac-Bildschirmfotos (Teilplan 24) auch für einen normalen Lauf nicht mehr sicher.
-    # 2026-12-15 (Teilplan 28): App-Test-Schritt von 22 auf 32 min, Job entsprechend von 44 auf 54 min.
-    timeout-minutes: 54
+  # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
+  # Intel-Rechner statt `xcode-27`: Dort war am 2026-12-29 über Stunden kein Rechner frei. Das Image hat Xcode 26, daher
+  # fehlt hier der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`); den übersetzt der iPad-Bau in release.yml.
+  mac:
+    name: Kern und Mac
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - run: xcodebuild -version && swift --version
-      - name: XcodeGen (Version festgeschrieben)
+      - &checkout
+        uses: actions/checkout@v4
+      - &toolversions
+        run: xcodebuild -version && swift --version
+      - &xcodegen
+        name: XcodeGen (Version festgeschrieben)
         # Feste Version mit Prüfsumme statt `brew install` (Review 2026-12-03): sonst baut der signierte Lauf mit
         # dem, was gerade neu ist. Neue Version: XCODEGEN_VERSION und XCODEGEN_SHA256 gemeinsam ändern.
         env:
@@ -36,123 +37,15 @@ jobs:
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-      - run: xcodegen generate
-      - name: Pick iPad simulator
-        if: ${{ !inputs.nur_mac }}
-        id: sim
-        run: |
-          # Nur major.minor des SDK; Laufzeit-Schlüssel enden auf iOS-26-0 oder iOS-26-0-1 (Patch-Laufzeit)
-          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1-2 | tr . -)
-          echo "iPhoneSimulator SDK: $SDK"
-          DEVICES=$(xcrun simctl list devices available --json)
-          PICK=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | to_entries[] | select(.key | test("iOS-" + $sdk + "(-[0-9]+)*$")) | .key as $rt | .value[] | select(.name | startswith("iPad")) | "\(.udid) \($rt) \(.name)"][0] // empty')
-          if [ -z "$PICK" ]; then
-            # 2026-12-13: Das Image hat für iOS 27.1 (= SDK) nur ein „iPhone Duo“. Der Rückfall auf iOS 27.2 kostete beim
-            # ersten Start ~10 min und bremste parallel alles andere (Läufe 49164159611, 49173650311). Deshalb zuerst
-            # ein iPad auf der Laufzeit des SDK anlegen, wenn es diese Laufzeit gibt.
-            RT=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | keys[] | select(test("iOS-" + $sdk + "(-[0-9]+)*$"))][0] // empty')
-            TYPE=$(xcrun simctl list devicetypes --json | jq -r '([.devicetypes[] | select(.name == "iPad (A16)")] + [.devicetypes[] | select(.name | startswith("iPad"))])[0].identifier // empty')
-            if [ -n "$RT" ] && [ -n "$TYPE" ]; then
-              if NEW=$(xcrun simctl create "CI iPad" "$TYPE" "$RT"); then
-                PICK="$NEW $RT CI iPad ($TYPE)"
-                echo "Neu angelegt auf der Laufzeit des SDK: $PICK"
-              fi
-            fi
-          fi
-          if [ -z "$PICK" ]; then
-            # Rückfall: neueste iOS-Laufzeit mit iPad, Versionen numerisch sortiert
-            PICK=$(echo "$DEVICES" | jq -r '[.devices | to_entries[] | select(.key | test("\\.iOS-[0-9-]+$")) | .key as $rt | ($rt | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $ver | .value[] | select(.name | startswith("iPad")) | {ver: $ver, line: "\(.udid) \($rt) \(.name)"}] | sort_by(.ver) | reverse | .[0].line // empty')
-            if [ -n "$PICK" ]; then echo "Rückfall: keine Laufzeit für iOS-$SDK, nehme neueste verfügbare iOS-Laufzeit."; fi
-          fi
-          if [ -z "$PICK" ]; then echo "Kein iPad-Simulator gefunden (SDK iOS-$SDK)."; xcrun simctl list devices available; exit 1; fi
-          UDID=${PICK%% *}
-          echo "Gewählt: $PICK"
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - &project
+        run: xcodegen generate
       - name: Core tests
         run: swift test --package-path Packages/FrontstageCore
       - name: Build macOS
         id: mac
-        continue-on-error: true
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
         # Alle Compilerfehler zeigen wie beim iPad-Bau (2026-12-15: ein Lauf zeigte nur die Fehler eines Stapels).
         run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
-      - name: App tests (iPad simulator)
-        if: ${{ !inputs.nur_mac }}
-        # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
-        # Umfasst Start des Simulators, Bau für den Simulator und Tests. Nacheinander, nicht parallel: Ein startender
-        # Simulator bremste alles, was gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min, Paketauflösung 10 min
-        # statt Sekunden). Die Startdauer steht im Log, damit ein langsamer Start erkennbar bleibt.
-        # 32 statt 22 min seit dem UI-Testziel FrontstageUITests (Teilplan 28): Lauf 49554824909 brach nach 22 min
-        # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
-        timeout-minutes: 32
-        run: |
-          UDID="${{ steps.sim.outputs.udid }}"
-          echo "Simulator-Start: $(date -u +%T)"
-          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
-          xcrun simctl bootstatus "$UDID" -b
-          echo "Simulator bereit: $(date -u +%T)"
-          # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
-          # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
-      - name: Screenshots (iPad simulator)
-        # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
-        # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
-        # gilt `com.example.frontstage`, und `simctl launch` mit falscher ID bricht ab, statt zu fotografieren).
-        # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
-        # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
-        # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
-        if: success() && !inputs.nur_mac
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          UDID="${{ steps.sim.outputs.udid }}"
-          APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
-          # Kennung aus dem Bau lesen statt festschreiben (echte Kennungen stehen nie im Repo).
-          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
-          echo "Bundle-ID im Bau: $BID"
-          mkdir -p Screenshots
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
-          FAILED=0
-          for MODE in light dark; do
-            xcrun simctl ui "$UDID" appearance "$MODE"
-            # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans setup controlRoom; do
-              NAME="ipad-$MODE-$SECTION"
-              xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
-              START_SECTION="$SECTION"
-              FAKE_ARGS=""
-              if [ "$SECTION" = "controlRoom" ]; then
-                START_SECTION="dayView"
-                FAKE_ARGS="-FrontstageFakeSecondScreen YES"
-              fi
-              # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
-              # $FAKE_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
-              # Auf Deutsch starten (Uhrzeiten 24-Stunden statt AM/PM): "(de)" in Anführungszeichen, sonst liest die Shell
-              # die Klammern als Unterschale.
-              if ! xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageForceLandscape YES -FrontstageInitialSection "$START_SECTION" $FAKE_ARGS; then
-                echo "::warning::$NAME: simctl launch scheitert (Bundle-ID $BID)"
-                FAILED=1
-                break
-              fi
-              sleep 4
-              # Läuft der Prozess noch? `launchctl list` zeigt in Spalte 1 die PID, sonst "-".
-              if ! xcrun simctl spawn "$UDID" launchctl list | awk -v label="UIKitApplication:$BID[" 'index($3, label) == 1 && $1 != "-" { found = 1 } END { exit !found }'; then
-                echo "::warning::$NAME: App läuft nach dem Start nicht mehr (abgestürzt oder beendet). Log siehe Screenshots/diagnose-ipad.txt"
-                xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Frontstage"' 2>&1 | tail -80 > Screenshots/diagnose-ipad.txt || true
-                FAILED=1
-                break
-              fi
-              xcrun simctl io "$UDID" screenshot "Screenshots/$NAME.png"
-              WIDTH=$(sips -g pixelWidth "Screenshots/$NAME.png" | awk '/pixelWidth/ { print $2 }')
-              HEIGHT=$(sips -g pixelHeight "Screenshots/$NAME.png" | awk '/pixelHeight/ { print $2 }')
-              if [ "$WIDTH" -lt "$HEIGHT" ]; then echo "::warning::$NAME: Hochformat ($WIDTH x $HEIGHT), Querlage wurde nicht übernommen"; fi
-            done
-            if [ "$FAILED" = "1" ]; then break; fi
-          done
-          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
-          # Erscheinungsbild zurück, falls später noch etwas im Simulator läuft.
-          xcrun simctl ui "$UDID" appearance light
       - name: Screenshots (macOS)
         # Nur Ansicht für die Abnahme. Nutzt den Bau aus "Build macOS" (DerivedDataMac), kein zweiter Bau.
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
@@ -233,7 +126,133 @@ jobs:
         if: always() && hashFiles('Screenshots/*.png') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: Screenshots
+          name: Screenshots-macOS
+          path: Screenshots
+          if-no-files-found: ignore
+  ipad:
+    name: iPad
+    if: ${{ !inputs.nur_mac }}
+    runs-on: macos-26-intel
+    # Obergrenze, kein Verbrauch: App-Tests 60 und Bildschirmfotos 8 min, dazu Vorbereitung und Diagnose.
+    timeout-minutes: 80
+    steps:
+      - *checkout
+      - *toolversions
+      - *xcodegen
+      - *project
+      - name: Pick iPad simulator
+        if: ${{ !inputs.nur_mac }}
+        id: sim
+        run: |
+          # Nur major.minor des SDK; Laufzeit-Schlüssel enden auf iOS-26-0 oder iOS-26-0-1 (Patch-Laufzeit)
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1-2 | tr . -)
+          echo "iPhoneSimulator SDK: $SDK"
+          DEVICES=$(xcrun simctl list devices available --json)
+          PICK=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | to_entries[] | select(.key | test("iOS-" + $sdk + "(-[0-9]+)*$")) | .key as $rt | .value[] | select(.name | startswith("iPad")) | "\(.udid) \($rt) \(.name)"][0] // empty')
+          if [ -z "$PICK" ]; then
+            # 2026-12-13: Das Image hat für iOS 27.1 (= SDK) nur ein „iPhone Duo“. Der Rückfall auf iOS 27.2 kostete beim
+            # ersten Start ~10 min und bremste parallel alles andere (Läufe 49164159611, 49173650311). Deshalb zuerst
+            # ein iPad auf der Laufzeit des SDK anlegen, wenn es diese Laufzeit gibt.
+            RT=$(echo "$DEVICES" | jq -r --arg sdk "$SDK" '[.devices | keys[] | select(test("iOS-" + $sdk + "(-[0-9]+)*$"))][0] // empty')
+            TYPE=$(xcrun simctl list devicetypes --json | jq -r '([.devicetypes[] | select(.name == "iPad (A16)")] + [.devicetypes[] | select(.name | startswith("iPad"))])[0].identifier // empty')
+            if [ -n "$RT" ] && [ -n "$TYPE" ]; then
+              if NEW=$(xcrun simctl create "CI iPad" "$TYPE" "$RT"); then
+                PICK="$NEW $RT CI iPad ($TYPE)"
+                echo "Neu angelegt auf der Laufzeit des SDK: $PICK"
+              fi
+            fi
+          fi
+          if [ -z "$PICK" ]; then
+            # Rückfall: neueste iOS-Laufzeit mit iPad, Versionen numerisch sortiert
+            PICK=$(echo "$DEVICES" | jq -r '[.devices | to_entries[] | select(.key | test("\\.iOS-[0-9-]+$")) | .key as $rt | ($rt | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $ver | .value[] | select(.name | startswith("iPad")) | {ver: $ver, line: "\(.udid) \($rt) \(.name)"}] | sort_by(.ver) | reverse | .[0].line // empty')
+            if [ -n "$PICK" ]; then echo "Rückfall: keine Laufzeit für iOS-$SDK, nehme neueste verfügbare iOS-Laufzeit."; fi
+          fi
+          if [ -z "$PICK" ]; then echo "Kein iPad-Simulator gefunden (SDK iOS-$SDK)."; xcrun simctl list devices available; exit 1; fi
+          UDID=${PICK%% *}
+          echo "Gewählt: $PICK"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: App tests (iPad simulator)
+        # Eigenes Limit unter dem Job-Limit: Hängt ein Test, bleiben Zeit für Diagnose und Upload des xcresult.
+        # Umfasst Start des Simulators, Bau für den Simulator und Tests. Allein in diesem Job: Ein startender
+        # Simulator bremste alles, was gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min, Paketauflösung 10 min
+        # statt Sekunden). Die Startdauer steht im Log, damit ein langsamer Start erkennbar bleibt.
+        # 32 statt 22 min seit dem UI-Testziel FrontstageUITests (Teilplan 28): Lauf 49554824909 brach nach 22 min
+        # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
+        # 60 min auf den Intel-Rechnern (2026-12-29), die langsamer sind als die mit Apple-Chip.
+        timeout-minutes: 60
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          echo "Simulator-Start: $(date -u +%T)"
+          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
+          xcrun simctl bootstatus "$UDID" -b
+          echo "Simulator bereit: $(date -u +%T)"
+          # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
+          # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+      - name: Screenshots (iPad simulator)
+        # Nur Ansicht für die Abnahme (Design-Runden), nie ein Grund für ein rotes CI.
+        # 2026-12-12: Die Bilder zeigten den Home-Bildschirm. Die Bundle-ID war es nicht (ohne Config/Local.xcconfig
+        # gilt `com.example.frontstage`, und `simctl launch` mit falscher ID bricht ab, statt zu fotografieren).
+        # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
+        # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
+        # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
+          # Kennung aus dem Bau lesen statt festschreiben (echte Kennungen stehen nie im Repo).
+          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          echo "Bundle-ID im Bau: $BID"
+          mkdir -p Screenshots
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          FAILED=0
+          for MODE in light dark; do
+            xcrun simctl ui "$UDID" appearance "$MODE"
+            # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
+            for SECTION in dayView preparation coursePlan workTime seatingPlans setup controlRoom; do
+              NAME="ipad-$MODE-$SECTION"
+              xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
+              START_SECTION="$SECTION"
+              FAKE_ARGS=""
+              if [ "$SECTION" = "controlRoom" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES"
+              fi
+              # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
+              # $FAKE_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
+              # Auf Deutsch starten (Uhrzeiten 24-Stunden statt AM/PM): "(de)" in Anführungszeichen, sonst liest die Shell
+              # die Klammern als Unterschale.
+              if ! xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageForceLandscape YES -FrontstageInitialSection "$START_SECTION" $FAKE_ARGS; then
+                echo "::warning::$NAME: simctl launch scheitert (Bundle-ID $BID)"
+                FAILED=1
+                break
+              fi
+              sleep 4
+              # Läuft der Prozess noch? `launchctl list` zeigt in Spalte 1 die PID, sonst "-".
+              if ! xcrun simctl spawn "$UDID" launchctl list | awk -v label="UIKitApplication:$BID[" 'index($3, label) == 1 && $1 != "-" { found = 1 } END { exit !found }'; then
+                echo "::warning::$NAME: App läuft nach dem Start nicht mehr (abgestürzt oder beendet). Log siehe Screenshots/diagnose-ipad.txt"
+                xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Frontstage"' 2>&1 | tail -80 > Screenshots/diagnose-ipad.txt || true
+                FAILED=1
+                break
+              fi
+              xcrun simctl io "$UDID" screenshot "Screenshots/$NAME.png"
+              WIDTH=$(sips -g pixelWidth "Screenshots/$NAME.png" | awk '/pixelWidth/ { print $2 }')
+              HEIGHT=$(sips -g pixelHeight "Screenshots/$NAME.png" | awk '/pixelHeight/ { print $2 }')
+              if [ "$WIDTH" -lt "$HEIGHT" ]; then echo "::warning::$NAME: Hochformat ($WIDTH x $HEIGHT), Querlage wurde nicht übernommen"; fi
+            done
+            if [ "$FAILED" = "1" ]; then break; fi
+          done
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
+          # Erscheinungsbild zurück, falls später noch etwas im Simulator läuft.
+          xcrun simctl ui "$UDID" appearance light
+      - name: Upload screenshots
+        if: always() && hashFiles('Screenshots/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots-iPad
           path: Screenshots
           if-no-files-found: ignore
       - name: Collect crash diagnostics
@@ -255,8 +274,3 @@ jobs:
           path: |
             TestResults.xcresult
             Diagnostics
-      - name: Fail if macOS build failed
-        if: steps.mac.outcome == 'failure'
-        run: |
-          echo "macOS-Bau fehlgeschlagen"
-          exit 1

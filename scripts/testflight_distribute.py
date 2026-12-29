@@ -3,7 +3,7 @@
 
 Warum: Apple verteilt neue Builds nur an *interne* Gruppen von selbst. Für die externe Gruppe mit dem öffentlichen
 Link (FR-19.3) muss jeder Build von Hand der Gruppe hinzugefügt und zur Beta-Prüfung eingereicht werden. Dieses
-Skript erledigt das im Job `distribute` von `release.yml`, nachdem der Job `release` den Build hochgeladen hat
+Skript erledigt das in den Jobs `distribute-…` von `release.yml`, nachdem `release-…` den Build hochgeladen hat
 (docs/release/README.md, Abschnitt 6).
 
 Ablauf: Anmelden (JWT, ES256, Signatur über die `openssl`-Kommandozeile) → App und externe Gruppe finden → auf die
