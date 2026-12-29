@@ -59,6 +59,17 @@ public enum DayReview {
     return blocks
   }
 
+  /// Fehlt einer gehaltenen Stunde die Uhrzeit? Dann ist unbekannt, welche Zeit sie erklärt; eine vermeintliche Lücke
+  /// zählte doppelt, weil die Unterrichtszeit die Stunde trotzdem mitrechnet (`TeachingTimeCalculator`).
+  public static func missesTimes(
+    on day: CalendarDay, timetable: Timetable, nonTeachingPeriods: [NonTeachingPeriod], changes: [ScheduleChange]
+  ) -> Bool {
+    TimetableCalculator.lessons(
+      on: day, timetable: timetable, nonTeachingPeriods: nonTeachingPeriods, changes: changes
+    )
+    .contains { !$0.isCancelled && $0.time == nil }
+  }
+
   /// Offene Lücken des Tages, nach Beginn sortiert. Eine Lücke zwischen zwei Stunden gilt erst, wenn sie vorbei ist.
   /// Eine laufende Erfassung zählt bis `now` als Eintrag. Ohne Unterricht gibt es keine Lücken.
   public static func gaps(

@@ -456,7 +456,8 @@ OneDrive-Abgleich:
   unterrichtsfreie Zeiten, Änderungen, Schuljahre, Jahrespläne mit Wochen und Leistungsnachweisen, Erscheinungsbild und
   Arbeitszeit ab. Alles andere im Datenordner wird weder geladen noch geschrieben noch entfernt, auch keine verwaisten
   Anhänge. Eltern und Kinder einer Beziehung liegen immer auf derselben Seite. Auch der Wechsel von iCloud zu OneDrive
-  nimmt am iPhone nur den Umfang mit. iCloud kennt keinen Umfang.
+  nimmt am iPhone nur den Umfang mit, beim Beitritt zu einem gefüllten Datenordner nur Arbeitszeit-Einträge; den
+  iCloud-Spiegel entfernt der nächste Start (`ModelContainerFactory.removeICloudMirror`). iCloud kennt keinen Umfang.
 - Der Baustein spricht nur Graph (`graph.microsoft.com`) über die Anmeldung aus dem Bereich ablage
   (MSAL); Berechtigung `Files.ReadWrite`, erst bei der Wahl von OneDrive angefordert. Er schreibt nur in
   den App-Ordner, nie in Material.

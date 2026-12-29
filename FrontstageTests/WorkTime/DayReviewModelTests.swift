@@ -81,6 +81,32 @@ import Testing
     #expect(model.lastAction == nil)
   }
 
+  @Test("Inzwischen geändert: „Rückgängig“ löscht den Eintrag nicht")
+  func undoKeepsEditedEntry() throws {
+    let store = Fixtures.makeStore()
+    let model = makeModel(store, now: Fixtures.at(15))
+    model.fill(try #require(model.gaps.first), with: .grading)
+    var edited = try #require(store.entries.first)
+    edited.note = "Diktat"
+    try store.saveWorkTimeEntry(edited)
+
+    model.undoLast()
+    #expect(store.entries.first?.note == "Diktat")
+    #expect(model.lastAction == nil)
+  }
+
+  @Test("Fehlt einer Stunde die Uhrzeit, fragt der Rückblick nicht und sagt warum")
+  func lessonWithoutTime() {
+    let store = Fixtures.makeStore()
+    store.timetableValue?.entries.append(
+      TimetableEntry(weekday: .monday, period: 3, schoolClass: SchoolClass("8b"), subject: Subject("Deutsch")))
+    let model = makeModel(store, now: Fixtures.at(15))
+    #expect(model.missesTimes)
+    #expect(model.hasTeaching)
+    #expect(model.gaps.isEmpty)
+    #expect(model.teachingCount == 4)
+  }
+
   @Test("Nach der letzten Stunde ist die Dauer wählbar, höchstens bis jetzt")
   func durationAfterTeaching() throws {
     let store = Fixtures.makeStore()

@@ -136,6 +136,24 @@ struct DayReviewTests {
     #expect(result == [block(8, 0, 9, 35)])
   }
 
+  @Test("Fehlende Uhrzeit fällt nur bei gehaltenen Stunden auf")
+  func missesTimesIgnoresCancelledLessons() {
+    let timetable = Timetable(
+      weekVariantCount: 1, referenceWeekA: monday,
+      bellSchedule: BellSchedule(periods: [1: block(8, 0, 8, 45)]),
+      entries: [
+        TimetableEntry(weekday: .monday, period: 1, schoolClass: SchoolClass("8b"), subject: Subject("Deutsch")),
+        TimetableEntry(weekday: .monday, period: 7, schoolClass: SchoolClass("9c"), subject: Subject("Kunst")),
+      ])
+    func misses(_ day: CalendarDay, _ changes: [ScheduleChange] = []) -> Bool {
+      DayReview.missesTimes(on: day, timetable: timetable, nonTeachingPeriods: [], changes: changes)
+    }
+    let untimed = LessonKey(date: monday, schoolClass: SchoolClass("9c"), subject: Subject("Kunst"), ordinal: 1)
+    #expect(misses(monday))
+    #expect(!misses(monday, [.cancellation(untimed, .manual)]))
+    #expect(!misses(monday.adding(days: 1)))
+  }
+
   @Test("Vorschläge: gleicher Wochentag und Uhrzeit vor meistgenutzt")
   func suggestionsPreferHabit() {
     let gap = gaps(now: at(15))[0]

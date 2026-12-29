@@ -75,6 +75,7 @@
     @AppStorage(ReviewReminder.minutesKey) private var minutes = ReviewReminder.defaultMinutes
     @State private var isDenied = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
     init(dataLocation: DataLocationController) {
@@ -95,6 +96,10 @@
         }
       } footer: {
         Text("review.reminder.footer")
+      }
+      // Beim Erscheinen und bei der Rückkehr aus den Einstellungen des Systems nachsehen.
+      .task(id: scenePhase) {
+        if scenePhase == .active, isEnabled { isDenied = await ReviewReminder.shared.isDenied() }
       }
     }
 

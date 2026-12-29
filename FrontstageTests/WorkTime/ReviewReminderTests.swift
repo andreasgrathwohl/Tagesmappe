@@ -11,6 +11,8 @@ import Testing
 
   func requestPermission() async -> Bool { true }
 
+  func isDenied() async -> Bool { false }
+
   func replaceAll(with dates: [DateComponents]) async {
     planned = dates
     replacements += 1

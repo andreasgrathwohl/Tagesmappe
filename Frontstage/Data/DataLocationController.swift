@@ -79,6 +79,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     removeOneDriveStore: @escaping @MainActor () throws -> Void = {
       try ModelContainerFactory.removeOneDriveStore()
     },
+    removeICloudMirror: @MainActor () throws -> Void = { try ModelContainerFactory.removeICloudMirror() },
     canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable },
     scope: SyncScope? = nil
   ) throws {
@@ -94,6 +95,13 @@ extension MicrosoftAccount: DataLocationAccount {}
     self.scope = scope
 
     let initialLocation = settings.location
+    // iPhone mit OneDrive: Der frühere iCloud-Spiegel enthält auch Klassenlisten und wird hier nicht mehr gebraucht
+    // (ADR-0025, E2). Erst beim Start, weil die Datei während des Wechsels noch offen ist.
+    if initialLocation == .oneDrive, scope != .full {
+      do { try removeICloudMirror() } catch {
+        Self.logger.error("iCloud-Spiegel nicht entfernt: \(LogSafeError.describe(error), privacy: .public)")
+      }
+    }
     // Kein Absturz, wenn sich der Speicher nicht öffnen lässt: Der Aufrufer zeigt eine Fehleransicht.
     let initialContainer = try makeContainer(initialLocation)
     let initialStore = DataStore(modelContext: initialContainer.mainContext)
@@ -202,9 +210,15 @@ extension MicrosoftAccount: DataLocationAccount {}
     }
 
     // 5. Umzug: alles aus dem aktuellen Container in den neuen OneDrive-Container. Mit kleinem Umfang (iPhone) bleibt
-    //    der Rest in iCloud; dort holt ihn das iPad bei seinem eigenen Wechsel ab.
+    //    der Rest in iCloud; dort holt ihn das iPad bei seinem eigenen Wechsel ab. Tritt das iPhone einem gefüllten
+    //    Datenordner bei, bringt es nur Arbeitszeit-Einträge mit: Alles Übrige pflegen iPad und Mac, und ein alter
+    //    iCloud-Stand brächte dort längst gelöschte Stunden zurück.
+    let joinsLibrary = marker != nil
     let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
-      .filter { scope.contains($0.payload.model) }
+      .filter { record in
+        let model = record.payload.model
+        return scope == .full || (scope.contains(model) && (!joinsLibrary || model == .workTimeEntry))
+      }
     let states = try records.map { try RecordCodec.state(of: $0) }
     try removeOneDriveStore()
     let newContainer = try makeContainer(.oneDrive)

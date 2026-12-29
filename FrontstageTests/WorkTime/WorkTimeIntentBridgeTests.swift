@@ -105,6 +105,20 @@ import Testing
     #expect(try setup.store.runningWorkTimeEntry() == nil)
   }
 
+  @Test("Eine vergessene Erfassung stoppt der Umschalter nicht")
+  func toggleLeavesForgottenEntry() async throws {
+    let setup = try makeSetup()
+    let start = WorkTimeSurfaceFixtures.t0.addingTimeInterval(-16 * 3600)
+    _ = try setup.store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: start)
+
+    await #expect(throws: WorkTimeIntentBridge.BridgeError.forgotten) { try await setup.bridge.toggle() }
+    #expect(try setup.store.runningWorkTimeEntry() != nil)
+
+    // Wer das Steuerelement ausdrücklich ausschaltet, stoppt auch sie.
+    try await setup.bridge.setRunning(false)
+    #expect(try setup.store.runningWorkTimeEntry() == nil)
+  }
+
   @Test("Das Steuerelement schreibt nur, wenn der gewünschte Zustand noch nicht gilt")
   func setRunningIsIdempotent() async throws {
     let setup = try makeSetup()

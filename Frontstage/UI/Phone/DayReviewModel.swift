@@ -31,6 +31,8 @@ import Observation
   private(set) var hasTimetable = false
   /// Ob am gezeigten Tag Unterricht stattfindet (auch später am Tag).
   private(set) var hasTeaching = false
+  /// Einer Stunde des Tages fehlt die Uhrzeit im Zeitraster; dann lassen sich keine Lücken bestimmen.
+  private(set) var missesTimes = false
   /// Frühere Tage mit Lücken, der jüngste zuerst.
   private(set) var openDays: [CalendarDay] = []
   private(set) var lastAction: LastAction?
@@ -73,7 +75,8 @@ import Observation
     loadedToday = today
     facts = DayReviewFacts(store: store)
     hasTimetable = facts.timetable != nil
-    hasTeaching = !facts.blocks(on: day).isEmpty
+    missesTimes = facts.missesTimes(on: day)
+    hasTeaching = missesTimes || !facts.blocks(on: day).isEmpty
     gaps = gaps(on: day)
     openDays = (1...Self.daysBack).map { today.adding(days: -$0) }.filter { !gaps(on: $0).isEmpty }
 
@@ -144,7 +147,17 @@ import Observation
   func undoLast() {
     switch lastAction {
     case .filled(let entry):
-      do { try store.removeWorkTimeEntry(id: entry.id) } catch { errorMessageKey = "workTime.error.save" }
+      // Nur zurücknehmen, was noch so dasteht: Inzwischen bearbeitet (hier oder am iPad), bliebe die Änderung sonst
+      // ohne Rückfrage auf der Strecke.
+      do {
+        if let current = try store.workTimeEntries().first(where: { $0.id == entry.id }),
+          Self.isUnchanged(current, since: entry)
+        {
+          try store.removeWorkTimeEntry(id: entry.id)
+        }
+      } catch {
+        errorMessageKey = "workTime.error.save"
+      }
     case .dismissed(let gap):
       dismissed.restore(gap)
       dismissed.save(to: defaults)
@@ -152,6 +165,12 @@ import Observation
     }
     lastAction = nil
     reload()
+  }
+
+  private static func isUnchanged(_ current: WorkTimeEntry, since entry: WorkTimeEntry) -> Bool {
+    current.start == entry.start && current.end == entry.end && current.activity == entry.activity
+      && current.schoolClassText == entry.schoolClassText && current.subjectText == entry.subjectText
+      && current.note == entry.note
   }
 
   func forgetLastAction() { lastAction = nil }

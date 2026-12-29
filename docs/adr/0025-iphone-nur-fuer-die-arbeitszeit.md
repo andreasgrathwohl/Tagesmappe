@@ -43,7 +43,10 @@ Frontstage aufs iPhone kommt, welche Daten dort liegen und wie sich die Erfassun
 - **E2 – Umfang des Abgleichs (`SyncScope`).** Mit dem Datenort OneDrive lädt und schreibt das iPhone nur Stundenplan
   mit Stunden, unterrichtsfreie Zeiten, Änderungen, Schuljahre, Jahrespläne mit Wochen und Leistungsnachweisen,
   Erscheinungsbild und Arbeitszeit. Dateien außerhalb des Umfangs werden weder geladen noch geschrieben noch entfernt.
-  Eltern und Kinder einer Beziehung liegen immer auf derselben Seite der Grenze.
+  Eltern und Kinder einer Beziehung liegen immer auf derselben Seite der Grenze. Zwei Folgen für den Wechsel von iCloud:
+  Beim nächsten Start entfernt das iPhone seinen örtlichen iCloud-Spiegel (die Datei, keine Datensätze; in iCloud bleibt
+  alles). Und tritt es einem schon gefüllten Datenordner bei, bringt es nur Arbeitszeit-Einträge mit, damit ein alter
+  iCloud-Stand keine längst gelöschten Stunden zurückbringt.
 - **E3 – iCloud gleicht alles ab.** Die Spiegelung von SwiftData kennt keinen Teilbestand. Der ganze Datenbestand samt
   Klassenlisten liegt dann auch auf dem iPhone, angezeigt wird davon nichts. „Einrichten“ sagt das und nennt OneDrive
   als Ausweg.
@@ -57,7 +60,8 @@ Frontstage aufs iPhone kommt, welche Daten dort liegen und wie sich die Erfassun
 ### Consequences
 
 - Good, because iCloud-Container, Microsoft-Anmeldung, Kopplung, Einmalkauf und Release bleiben dieselben.
-- Good, because mit OneDrive keine Klassenliste und kein Sitzplan auf das iPhone gelangt.
+- Good, because mit OneDrive keine Klassenliste und kein Sitzplan auf das iPhone gelangt. Ein frisches iPhone beginnt
+  allerdings mit iCloud: Bis zum Wechsel und dem Start danach können dort Klassenlisten liegen.
 - Bad, because **nicht umkehrbar:** Ist die App einmal mit iPhone-Unterstützung im App Store, darf kein Update sie
   wieder nehmen (Apple, Technical Q&A QA1623). Eine Verteilung über TestFlight allein löst das nach dieser Quelle nicht
   aus.

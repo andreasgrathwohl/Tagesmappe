@@ -25,8 +25,16 @@ struct DayReviewFacts {
       on: day, timetable: timetable, nonTeachingPeriods: nonTeachingPeriods, changes: changes)
   }
 
+  /// Einer Stunde des Tages fehlt die Uhrzeit; dann gibt es an diesem Tag keine Lücken.
+  func missesTimes(on day: CalendarDay) -> Bool {
+    guard let timetable else { return false }
+    return DayReview.missesTimes(
+      on: day, timetable: timetable, nonTeachingPeriods: nonTeachingPeriods, changes: changes)
+  }
+
   func gaps(on day: CalendarDay, dismissed: DismissedGaps, now: Date, calendar: Calendar) -> [DayGap] {
-    DayReview.gaps(
+    guard !missesTimes(on: day) else { return [] }
+    return DayReview.gaps(
       on: day, blocks: blocks(on: day), entries: entries, dismissed: dismissed, now: now, calendar: calendar)
   }
 }

@@ -31,9 +31,14 @@ enum ModelContainerFactory {
   /// Mit Spiegelung in die private CloudKit-Datenbank.
   static func makeCloudContainer(identifier: String) throws -> ModelContainer {
     let schema = Self.schema
-    let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(identifier))
+    let configuration = cloudConfiguration(identifier: identifier)
     return try ModelContainer(
       for: schema, migrationPlan: FrontstageMigrationPlan.self, configurations: [configuration])
+  }
+
+  /// Gemeinsam für Öffnen und Entfernen, damit beide dieselbe Datei meinen (den Ort bestimmt SwiftData).
+  static func cloudConfiguration(identifier: String) -> ModelConfiguration {
+    ModelConfiguration(schema: Self.schema, cloudKitDatabase: .private(identifier))
   }
 
   /// Für Tests und Vorschauen: nur im Speicher, ohne Spiegelung.

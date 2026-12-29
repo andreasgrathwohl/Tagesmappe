@@ -1057,6 +1057,8 @@ sechs Tage davor lassen sich nachholen. Wunsch von Andreas, 2026-12-29; Einzelre
   Eintrag, gilt der Tag als erklärt, auch wenn der Eintrag kurz ist.
 - Vorschläge: zuerst, was in den letzten 30 Tagen am selben Wochentag zu dieser Uhrzeit erfasst wurde, dann die
   meistgenutzten Tätigkeiten.
+- Fehlt einer Stunde des Tages die Uhrzeit im Zeitraster, fragt der Rückblick an diesem Tag nicht und sagt, was fehlt.
+- „Rückgängig“ nimmt nur einen unveränderten Eintrag zurück; wurde er inzwischen bearbeitet, bleibt er stehen.
 - „Frei“ merkt sich das iPhone nur für sich (Q-105). Der Stundenplan wird am iPad oder Mac gepflegt; fehlt er, sagt der
   Rückblick das.
 - Mit OneDrive lädt das iPhone nur, was Rückblick und Arbeitszeit brauchen; mit iCloud den ganzen Bestand (ADR-0025, E2
@@ -1074,7 +1076,9 @@ auch, wenn am iPad gestoppt oder später berichtigt wird. Der Stapel kennt weder
 ### FR-20.12 — Start ohne App und Erinnerung am Abend [MVP]
 
 Ein Umschalter für Kontrollzentrum, Sperrbildschirm und Aktionstaste stoppt die laufende Erfassung oder startet die
-häufigste Tätigkeit; derselbe Umschalter steht als Kurzbefehl bereit und lässt sich dort an einen NFC-Aufkleber binden.
+häufigste Tätigkeit. Läuft die Uhr so lange, dass sie wohl vergessen wurde (über zehn Stunden), stoppen Kurzbefehl
+und NFC-Aufkleber sie nicht, sondern verweisen auf die App; der Umschalter im Kontrollzentrum
+stoppt immer. Derselbe Umschalter steht als Kurzbefehl bereit und lässt sich dort an einen NFC-Aufkleber binden.
 Auf Wunsch erinnert das iPhone abends (Vorgabe 18:00, aus) an Tagen mit Unterricht an den Rückblick; heute nur, wenn noch
 eine Lücke offen ist. Die Mitteilung nennt weder Klasse noch Tätigkeit und entsteht auf dem Gerät. Delegiert, 2026-12-29.
 
@@ -1631,7 +1635,7 @@ ist der Rückweg die verworfene Option „mitgeliefert“ aus ADR-0023 (dieselbe
 Mit dem Datenort iCloud liegt der ganze Datenbestand auch auf dem iPhone, also auch die Anzeigenamen der Klassenlisten
 (RISK-18), obwohl die App dort nichts davon zeigt. Ein Telefon geht eher verloren als ein iPad und wird öfter
 herumgereicht. Umgang: „Einrichten“ sagt es am iPhone und nennt OneDrive als Ausweg, denn damit lädt das iPhone keine
-Klassenliste (ADR-0025, E2); die Daten schützt die Gerätesperre von iOS. Restrisiko: Ob die Schule Namen auf einem privaten
+Klassenliste (ADR-0025, E2), und was vorher über iCloud kam, entfernt die App beim nächsten Start; die Daten schützt die Gerätesperre von iOS. Restrisiko: Ob die Schule Namen auf einem privaten
 Telefon zulässt, regelt die Schule (RISK-15).
 
 ## Open Questions

@@ -13417,6 +13417,16 @@
         }
       }
     },
+    "workTime.intent.error.forgotten" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Uhr läuft schon sehr lange. Öffne Frontstage und lege das Ende fest."
+          }
+        }
+      }
+    },
     "workTime.intent.start.alreadyRunning %@" : {
       "localizations" : {
         "de" : {
@@ -13698,7 +13708,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit OneDrive liegen hier nur Stundenplan, Schuljahre, Jahrespläne und Arbeitszeit. Material, Stiftnotizen, Klassenlisten und Sitzpläne lädt das iPhone nicht."
+            "value" : "Mit OneDrive lädt dieses iPhone nur Stundenplan, Schuljahre, Jahrespläne und Arbeitszeit, keine Klassenlisten, Sitzpläne, Stiftnotizen und kein Material. Was vorher über iCloud hier lag, entfernt Frontstage beim nächsten Start von diesem iPhone; in iCloud bleibt es."
           }
         }
       }
@@ -13776,6 +13786,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kein Unterricht an diesem Tag"
+          }
+        }
+      }
+    },
+    "review.noTimes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einer Stunde fehlt die Uhrzeit. Trage sie am iPad oder Mac im Zeitraster ein, dann zeigt der Rückblick deine Lücken."
           }
         }
       }
@@ -13929,7 +13950,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kommt an Tagen mit Unterricht. Heute nur, wenn noch eine Lücke offen ist. Gilt nur für dieses iPhone."
+            "value" : "Kommt an Tagen mit Unterricht. Heute nur, wenn auf diesem iPhone noch eine Lücke offen ist. Gilt nur für dieses iPhone."
           }
         }
       }

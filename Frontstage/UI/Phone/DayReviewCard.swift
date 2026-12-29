@@ -33,6 +33,10 @@
             .fixedSize(horizontal: false, vertical: true)
           Button("review.noTimetable.action") { showSetup() }
             .buttonStyle(CapsuleActionButtonStyle())
+        } else if model.missesTimes {
+          Text("review.noTimes")
+            .scaledFont(.detailMeta)
+            .fixedSize(horizontal: false, vertical: true)
         } else if model.gaps.isEmpty {
           Label {
             Text(model.hasTeaching ? "review.complete" : "review.noTeaching")

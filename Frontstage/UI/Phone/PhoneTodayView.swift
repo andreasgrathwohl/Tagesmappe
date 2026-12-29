@@ -108,6 +108,8 @@
           }
         }
         .animation(.default, value: review.lastAction?.id)
+        // Der Hinweis zählt seine Sekunden nur, solange er zu sehen ist; nach einem Bereichswechsel gilt er nicht mehr.
+        .onDisappear { review.forgetLastAction() }
       }
       .sheet(item: $sheet) { item in
         switch item {
