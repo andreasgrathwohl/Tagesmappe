@@ -32,7 +32,7 @@ struct HelpTopicTests {
     #expect(HelpGroup.start.topics == [.gettingStarted])
     #expect(HelpGroup.teaching.topics == [.dayView, .openingMaterial, .penNotes])
     #expect(HelpGroup.about.topics == [.purchase, .privacy, .feedback])
-    #expect(HelpGroup.planning.topics == [.preparation, .coursePlan, .gradingKey, .seatingPlan, .workTime])
+    #expect(HelpGroup.planning.topics == [.preparation, .coursePlan, .gradingKey, .seatingPlan, .workTime, .phone])
     #expect(HelpTopic.gradingKey.related == [.coursePlan])
     #expect(HelpTopic.seatingPlan.related == [.privacy, .classScreen])
   }

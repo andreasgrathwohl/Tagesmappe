@@ -6963,7 +6963,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arbeitszeit, Zeiterfassung, Stoppuhr, Jahreskonto, Überstunden, Widget, Siri, Menüleiste, iPhone, Tagesrückblick, Lücken, Korrekturstapel, Hefte, Kontrollzentrum, Aktionstaste, NFC, Erinnerung"
+            "value" : "Arbeitszeit, Zeiterfassung, Stoppuhr, Jahreskonto, Überstunden, Widget, Siri, Menüleiste"
           }
         }
       }
@@ -6974,7 +6974,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Wähle im Hinweis **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- An iPad und iPhone erscheint die laufende Erfassung als **Live-Aktivität** auf dem Sperrbildschirm, am iPhone auch in der Dynamic Island.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am iPhone\nDas iPhone zeigt nur die Arbeitszeit. Stundenplan und Material richtest du am iPad oder Mac ein.\n- **Tagesrückblick**: Frontstage kennt deinen Unterricht und fragt nur nach den Lücken. Ein Tipp trägt eine Tätigkeit ein, **Frei** lässt die Zeit weg. Tage mit Lücken holst du bis zu sechs Tage lang nach.\n- **Korrekturstapel**: Lege Klasse und Anzahl der Hefte an und wähle **Korrektur starten**. Nach jedem Heft tippst du auf **Heft fertig**, auch auf dem Sperrbildschirm. Frontstage schätzt die restliche Zeit.\n- **Kontrollzentrum und Aktionstaste**: Füge das Steuerelement **Arbeitszeit** hinzu. Es startet deine häufigste Tätigkeit und stoppt sie wieder.\n- **NFC-Aufkleber**: Lege in der App Kurzbefehle eine Automation an und wähle **Arbeitszeit umschalten**.\n- **Abends erinnern** schaltest du unter **Einrichten** ein.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Wähle im Hinweis **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -14227,6 +14227,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Läuft"
+          }
+        }
+      }
+    },
+    "help.phone.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage am iPhone"
+          }
+        }
+      }
+    },
+    "help.phone.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am iPhone erfasst du deine Arbeitszeit, füllst Lücken mit einem Tipp und zählst Hefte beim Korrigieren."
+          }
+        }
+      }
+    },
+    "help.phone.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone, Tagesrückblick, Lücke, Korrekturstapel, Hefte, Aktionstaste, NFC, Erinnerung"
+          }
+        }
+      }
+    },
+    "help.phone.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iPhone zeigt nur die Arbeitszeit. Stundenplan, Zeitraster und Material richtest du am iPad oder Mac ein. Wähle auf allen Geräten denselben **Datenort**, dann kommt dein Stundenplan von selbst.\n\n## Tagesrückblick\nFrontstage kennt deinen Unterricht und fragt nur nach den Lücken.\n1. Öffne **Heute**.\n2. Tippe bei einer Lücke auf eine Tätigkeit. Nach der letzten Stunde wählst du dazu die Dauer.\n3. **Frei** lässt die Zeit weg.\n\nTage mit Lücken holst du bis zu sechs Tage lang nach. **Abends erinnern** schaltest du unter **Einrichten** ein.\n\n## Korrekturstapel\n1. Lege mit **Neuer Stapel** Klasse und Anzahl der Hefte an.\n2. Wähle **Korrektur starten**.\n3. Tippe nach jedem Heft auf **Heft fertig**, auch auf dem Sperrbildschirm. Frontstage schätzt, wie lange der Rest dauert.\n\n## Ohne die App zu öffnen\n- **Kontrollzentrum**: Füge das Steuerelement **Arbeitszeit** hinzu. Es startet deine häufigste Tätigkeit und stoppt sie wieder.\n- **Aktionstaste**: Wähle in den iOS-Einstellungen das Steuerelement oder den Kurzbefehl **Arbeitszeit umschalten**.\n- **NFC-Aufkleber**: Lege in der App Kurzbefehle eine Automation mit **Arbeitszeit umschalten** an.\n\n> Mit iCloud gleicht das iPhone alle Daten ab, auch Klassenlisten. Mit OneDrive lädt es nur Stundenplan, Jahrespläne und Arbeitszeit."
           }
         }
       }

@@ -51,7 +51,7 @@
         }
         .themedBackground()
         .navigationTitle(Text("app.section.setup"))
-        .toolbar { ToolbarItem { HelpButton(topic: .workTime) } }
+        .toolbar { ToolbarItem { HelpButton(topic: .phone) } }
         .navigationDestination(for: HelpTopic.self) { topic in
           if let article = HelpLibrary.shared.article(for: topic) {
             HelpArticleView(article: article) { shown in startFeedback(kind: .issue, topic: shown) }

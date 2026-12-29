@@ -95,7 +95,7 @@
           ToolbarItem {
             Button("workTime.add", systemImage: "plus") { sheet = .addEntry }
           }
-          ToolbarItem { HelpButton(topic: .workTime) }
+          ToolbarItem { HelpButton(topic: .phone) }
         }
         .safeAreaInset(edge: .bottom) {
           if let action = review.lastAction {
