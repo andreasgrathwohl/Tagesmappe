@@ -3,13 +3,6 @@ import SwiftUI
 import TipKit
 import UniformTypeIdentifiers
 
-extension EnvironmentValues {
-  /// Wechselt in den Bereich „Einrichten“ (z. B. um einen Ordner freizugeben). Setzt `RootView`.
-  ///
-  /// Swift-Hinweis: `@Entry` legt Schlüssel und Vorgabewert der Umgebung in einer Zeile an.
-  @Entry var showSetup: @MainActor () -> Void = {}
-}
-
 /// Hinweis nach einer Aktion; ein Alert mit einer Taste (bei „außerhalb“ zusätzlich „Ordner freigeben“).
 private enum DayNotice: Equatable {
   case openFailed
