@@ -25,6 +25,16 @@ struct DayReviewFacts {
       on: day, timetable: timetable, nonTeachingPeriods: nonTeachingPeriods, changes: changes)
   }
 
+  /// Nicht ausgefallene Stunden mit Uhrzeit, einzeln für das Tagesband (UI-33).
+  func lessons(on day: CalendarDay) -> [(schoolClassText: String, time: ClosedRange<TimeOfDay>)] {
+    guard let timetable else { return [] }
+    return TimetableCalculator.lessons(
+      on: day, timetable: timetable, nonTeachingPeriods: nonTeachingPeriods, changes: changes
+    )
+    .filter { !$0.isCancelled }
+    .compactMap { lesson in lesson.time.map { (schoolClassText: lesson.key.schoolClass.normalized, time: $0) } }
+  }
+
   /// Einer Stunde des Tages fehlt die Uhrzeit; dann gibt es an diesem Tag keine Lücken.
   func missesTimes(on day: CalendarDay) -> Bool {
     guard let timetable else { return false }

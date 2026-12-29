@@ -2,8 +2,8 @@ import Foundation
 import FrontstageCore
 import Observation
 
-/// Logik des Tagesrückblicks (FR-20.10, UI-32): Lücken eines Tages, Vorschläge, ein Tipp füllt. Gerechnet wird im Kern
-/// (`DayReview`); geschrieben wird ein gewöhnlicher Eintrag mit Herkunft `manual`.
+/// Logik des Tagesrückblicks (FR-20.10, UI-33): Band und Lücken eines Tages, Vorschläge, ein Tipp füllt. Gerechnet wird
+/// im Kern (`DayReview`, `DayBand`); geschrieben wird ein gewöhnlicher Eintrag mit Herkunft `manual`.
 @MainActor @Observable final class DayReviewModel {
   /// Letzter Schritt, solange der Hinweis „Rückgängig“ ihn anbietet.
   enum LastAction: Equatable {
@@ -18,6 +18,13 @@ import Observation
     }
   }
 
+  /// Ein Tag der Wochenleiste.
+  struct WeekDay: Hashable, Identifiable {
+    let day: CalendarDay
+    let hasGaps: Bool
+    var id: String { day.storageText }
+  }
+
   /// So viele Tage vor heute lassen sich nachholen.
   static let daysBack = 6
   /// Wahl der Dauer nach der letzten Stunde, in Minuten.
@@ -25,6 +32,12 @@ import Observation
 
   private(set) var day: CalendarDay
   private(set) var gaps: [DayGap] = []
+  /// Der Tag als Band (UI-33).
+  private(set) var band = DayBand.empty
+  /// Arbeitszeit des gezeigten Tages, gerechnet wie in der Auswertung.
+  private(set) var workedMinutes = 0
+  /// Die sechs Tage vor heute und heute, der älteste zuerst.
+  private(set) var week: [WeekDay] = []
   /// Gehaltene Stunden des Tages und ihre Minuten; `0`, wenn Unterricht nicht gezählt wird.
   private(set) var teachingCount = 0
   private(set) var teachingMinutes = 0
@@ -48,6 +61,10 @@ import Observation
   /// Von Hand gewählte Dauer je Lücke (`DayGap.id`).
   private var chosenMinutes: [String: Int] = [:]
   private var loadedToday: CalendarDay
+  /// Im Band angetippte Lücke; gibt es sie nicht mehr, gilt die erste offene.
+  private var focusedGapID: String?
+  /// Zuletzt beantwortete Lücke, damit „Rückgängig“ wieder zu ihr führt.
+  private var answeredGapID: String?
 
   init(
     store: any WorkTimeStore, defaults: UserDefaults = .standard, now: @escaping @MainActor () -> Date = { Date() },
@@ -68,6 +85,9 @@ import Observation
   var today: CalendarDay { CalendarDay(now(), calendar: calendar) }
   var isToday: Bool { day == today }
 
+  /// Die Lücke, nach der gerade gefragt wird.
+  var focusedGap: DayGap? { gaps.first { $0.id == focusedGapID } ?? gaps.first }
+
   func reload() {
     let today = self.today
     // Tageswechsel: Wer „heute“ ansah, sieht jetzt den neuen Tag.
@@ -79,6 +99,14 @@ import Observation
     hasTeaching = missesTimes || !facts.blocks(on: day).isEmpty
     gaps = gaps(on: day)
     openDays = (1...Self.daysBack).map { today.adding(days: -$0) }.filter { !gaps(on: $0).isEmpty }
+    week = (0...Self.daysBack).reversed().map { offset in
+      let weekDay = today.adding(days: -offset)
+      return WeekDay(day: weekDay, hasGaps: weekDay == today ? !gaps(on: today).isEmpty : openDays.contains(weekDay))
+    }
+    band = DayBand.make(
+      day: day, lessons: facts.lessons(on: day), entries: facts.entries, dismissed: dismissed, gaps: gaps,
+      gapEnds: Dictionary(uniqueKeysWithValues: gaps.map { ($0.id, self.end(for: $0)) }), now: now(),
+      calendar: calendar)
 
     let sessions = WorkTimeModel.teachingSessions(
       day...day, timetable: facts.settings.countsTeaching ? facts.timetable : nil,
@@ -86,14 +114,24 @@ import Observation
       now: (day: today, time: TimeOfDay(now(), calendar: calendar)))
     teachingCount = sessions.count
     teachingMinutes = sessions.reduce(0) { $0 + $1.minutes }
+    workedMinutes =
+      WorkTimeReport.make(
+        WorkTimeReportInput(
+          entries: facts.entries, teaching: sessions, range: day...day, now: now(), calendar: calendar,
+          nonTeachingPeriods: facts.nonTeachingPeriods, assessmentMondays: [])
+      ).totalMinutes
   }
 
   /// Heute oder einer der Tage davor; andere Tage werden ignoriert.
   func select(_ newDay: CalendarDay) {
     guard newDay <= today, newDay >= today.adding(days: -Self.daysBack) else { return }
     day = newDay
+    focusedGapID = nil
     reload()
   }
+
+  /// Fragt als Nächstes nach dieser Lücke (Tipp im Band).
+  func focus(_ gap: DayGap) { focusedGapID = gap.id }
 
   /// Drei Vorschläge aus Gewohnheit, dann der Rest für „Andere“.
   func activities(for gap: DayGap) -> (suggested: [WorkActivity], others: [WorkActivity]) {
@@ -116,7 +154,11 @@ import Observation
     return Self.durations.filter { Double($0) <= longest }
   }
 
-  func setMinutes(_ minutes: Int, for gap: DayGap) { chosenMinutes[gap.id] = minutes }
+  func setMinutes(_ minutes: Int, for gap: DayGap) {
+    chosenMinutes[gap.id] = minutes
+    // Das Band zeigt die gewählte Dauer.
+    reload()
+  }
 
   /// Trägt die Tätigkeit für die Lücke ein. Eine Lücke, die es inzwischen nicht mehr gibt (zweiter Tipp, Eintrag vom
   /// anderen Gerät), tut nichts.
@@ -129,6 +171,7 @@ import Observation
       try store.saveWorkTimeEntry(entry)
       errorMessageKey = nil
       lastAction = .filled(entry)
+      advance(after: gap)
     } catch {
       errorMessageKey = "workTime.error.save"
     }
@@ -141,7 +184,14 @@ import Observation
     dismissed.dismiss(gap)
     dismissed.save(to: defaults)
     lastAction = .dismissed(gap)
+    advance(after: gap)
     reload()
+  }
+
+  /// Weiter zur nächsten Lücke des Tages; nach der letzten wieder zur ersten offenen.
+  private func advance(after gap: DayGap) {
+    answeredGapID = gap.id
+    focusedGapID = gaps.first { $0.start > gap.start }?.id
   }
 
   func undoLast() {
@@ -164,6 +214,7 @@ import Observation
     case nil: return
     }
     lastAction = nil
+    focusedGapID = answeredGapID
     reload()
   }
 

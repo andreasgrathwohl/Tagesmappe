@@ -292,8 +292,12 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
       Einrichten
 - [ ] [iPhone] Einrichten › Datenort › OneDrive koppeln (QR-Code vom iPad mit der Kamera) › Stundenplan erscheint; am iPad
       und Mac sind Material, Klassenlisten und Sitzpläne **unverändert** da
-- [ ] [iPhone] Nach dem Unterricht › Rückblick zeigt nur die Lücken › Vorschlag antippen › Eintrag steht nach dem Abgleich
-      am iPad › **Rückgängig** nimmt ihn zurück › **Frei** schließt eine Lücke
+- [ ] [iPhone] Nach dem Unterricht › das Band zeigt Unterricht und gestrichelte Lücken › Vorschlag antippen › Lücke füllt
+      sich, die Arbeitszeit wächst, die nächste Lücke ist dran › Eintrag steht nach dem Abgleich am iPad › **Rückgängig**
+      nimmt ihn zurück › **Frei** schließt eine Lücke
+- [ ] [iPhone] Wochenleiste › Tag mit Ring wählen › dessen Lücken erscheinen; Eintrag im Band antippen › Blatt zum Ändern
+- [ ] [iPhone] Uhr-Leiste über den Tabs › Start im Menü › Dauer läuft in allen drei Bereichen › Tipp auf den Text öffnet das
+      Blatt mit Klasse, Fach und allen Tätigkeiten › Stopp
 - [ ] [iPhone] **Neuer Stapel** 8b, 5 Hefte › **Korrektur starten** › **Heft fertig** in der App, auf dem Sperrbildschirm und
       in der Dynamic Island › Stand stimmt überall, Restzeit erscheint
 - [ ] [iPhone] Kontrollzentrum › Steuerelement „Arbeitszeit“ hinzufügen › bei geschlossener App ein- und ausschalten ›

@@ -427,7 +427,9 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
   Schnappschuss auch bei gleichem Inhalt neu geschrieben.
 - **iPhone** (gemäß ADR-0025, FR-20.10 bis FR-20.12): Die Regeln liegen im Kern. `DayReview` zieht von den nicht
   ausgefallenen Stunden eines Tages Einträge und „Frei“ (`DismissedGaps`) ab und liefert `DayGap`s samt Vorschlägen;
-  gespeichert wird keine Lücke. `GradingStack` zählt Hefte und rechnet die Restzeit aus den Einträgen, die er gestartet
+  gespeichert wird keine Lücke. `DayBand` legt Unterricht, Einträge, „Frei“ und Lücken eines Tages überlappungsfrei auf
+  eine Achse (UI-33); die Uhr-Leiste (`PhoneClockAccessory`) hängt an der Tab-Leiste und liest denselben `WorkTimeModel`-Typ
+  wie „Heute“. `GradingStack` zählt Hefte und rechnet die Restzeit aus den Einträgen, die er gestartet
   hat (`entryIDs`). `ReviewReminderPlan` nennt die nächsten Erinnerungstage, `ReviewReminder` plant sie als lokale
   Mitteilungen ohne Klasse und Tätigkeit. „Frei“, Stapel und Erinnerung liegen in den `UserDefaults` des Geräts.
 - **Umschalter und Heft zählen:** `WorkTimeControl` (Kontrollzentrum, Aktionstaste) und „Heft fertig“ in der
@@ -1132,4 +1134,5 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-17: dienst changed — Verweise auf Stil- und Skriptdateien tragen eine Prüfsumme (`tools/build_guide.py`), weil der Zwischenspeicher vor dem Dienst nach einer Auslieferung noch die alte Stildatei zu den neuen Seiten lieferte
 - 2026-12-29: plattform changed — `release.yml` testet in einem eigenen Job `tests` vor `release` (Zeitlimit je Job statt gemeinsam)
 - 2026-12-29: plattform, daten changed — iPhone nur für die Arbeitszeit (`PhoneRootView`), Umfang des OneDrive-Abgleichs (`SyncScope`), Tagesrückblick, Korrekturstapel, Umschalter im Kontrollzentrum (ADR-0025, FR-20.10 bis FR-20.12)
+- 2026-12-29: arbeitszeit changed — `DayBand` und Uhr-Leiste am iPhone (UI-33)
 - 2026-12-29: plattform changed — Tests und Mac-Bau auf Intel-Runnern, iPad-Bau weiter mit Xcode 27; `release.yml` baut und verteilt je Plattform in eigenen Jobs, `ci.yml` prüft Mac und iPad gleichzeitig

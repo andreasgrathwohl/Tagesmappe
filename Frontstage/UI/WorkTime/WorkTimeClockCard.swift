@@ -5,7 +5,7 @@ import SwiftUI
 /// Kapselknöpfe, mit laufender Erfassung Tätigkeit, Klasse, Beginn und die Dauer groß in Tabellenziffern.
 struct WorkTimeClockCard: View {
   let model: WorkTimeModel
-  /// iPhone (UI-32): nur die drei meistgenutzten Tätigkeiten als Knöpfe, der Rest unter „Andere“.
+  /// iPhone (UI-33): alle Tätigkeiten als Kacheln mit Symbol statt als breite Kapseln.
   let compact: Bool
 
   @Environment(\.themeStyle) private var style
@@ -14,7 +14,6 @@ struct WorkTimeClockCard: View {
   /// Mindestbreite einer Spalte der Start-Knöpfe; wächst mit der Schrift, damit lange Tätigkeiten umbrechen
   /// statt gekürzt zu werden (HIG-Gutachten I-4).
   @ScaledMetric(relativeTo: .body) private var activityColumnWidth: CGFloat = 220
-  @ScaledMetric(relativeTo: .body) private var compactColumnWidth: CGFloat = 130
   @State private var schoolClassText: String?
   @State private var subjectText: String?
   /// Die vergessene Erfassung, für die „Ende festlegen …“ offen ist. Festgehalten beim Öffnen, damit eine
@@ -48,11 +47,6 @@ struct WorkTimeClockCard: View {
 
   private var idleContent: some View {
     VStack(alignment: .leading, spacing: 12) {
-      if compact {
-        Text("phone.clock.title")
-          .scaledFont(.materialName)
-          .accessibilityAddTraits(.isHeader)
-      }
       // Ohne Vorschläge aus dem Stundenplan entfällt das Menü, statt deaktiviert und unerklärt dazustehen.
       if !model.classSuggestions.isEmpty || !model.subjectSuggestions.isEmpty {
         // Swift-Hinweis: `ViewThatFits` nimmt die erste Variante, die in die Breite passt – bei großer Schrift
@@ -65,15 +59,20 @@ struct WorkTimeClockCard: View {
         .tint(style.accent)
       }
 
-      LazyVGrid(columns: activityColumns, alignment: .leading, spacing: 8) {
-        ForEach(shownActivities, id: \.self) { activity in
-          Button {
-            start(activity)
-          } label: {
-            if compact {
-              // Ohne Symbol: Zwei Spalten am iPhone lassen dem Wort sonst zu wenig Platz.
-              Text(activity.shortTitle).frame(maxWidth: .infinity)
-            } else {
+      if compact {
+        ActivityTileGrid(
+          activities: model.startableActivities, fill: style.background,
+          accessibilityLabel: { Text("workTime.clock.start \($0.titleText)") },
+          action: { start($0) })
+      } else {
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: activityColumnWidth), spacing: 8, alignment: .leading)],
+          alignment: .leading, spacing: 8
+        ) {
+          ForEach(model.startableActivities, id: \.self) { activity in
+            Button {
+              start(activity)
+            } label: {
               Label {
                 Text(activity.title)
                   .multilineTextAlignment(.leading)
@@ -82,43 +81,14 @@ struct WorkTimeClockCard: View {
                 Image(systemName: "play.fill")
               }
             }
+            .buttonStyle(OnTintCapsuleButtonStyle())
+            .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
+            // Die Sprachsteuerung hört auf das sichtbare Wort und auf den vollen Namen.
+            .accessibilityInputLabels([Text(activity.shortTitle), Text(activity.title)])
           }
-          .buttonStyle(OnTintCapsuleButtonStyle())
-          .accessibilityLabel(Text("workTime.clock.start \(activity.titleText)"))
-          // Die Sprachsteuerung hört auf das sichtbare Wort und auf den vollen Namen.
-          .accessibilityInputLabels([Text(activity.shortTitle), Text(activity.title)])
         }
       }
-
-      if compact {
-        let others = model.startableActivities.filter { !shownActivities.contains($0) }
-        Menu {
-          ForEach(others, id: \.self) { activity in
-            Button(activity.title) { start(activity) }
-          }
-        } label: {
-          WorkTimePopUpLabel(text: Text("phone.otherActivity"))
-        }
-        .scaledFont(.action)
-        .tint(style.accent)
-      }
     }
-  }
-
-  /// Eine anpassende Spalte wird nie schmaler als ihr Minimum; am iPhone wäre das bei Bedienungshilfe-Größen breiter
-  /// als die Karte, deshalb dort eine Spalte in Kartenbreite.
-  private var activityColumns: [GridItem] {
-    if compact, dynamicTypeSize.isAccessibilitySize {
-      return [GridItem(.flexible(), spacing: 8, alignment: .leading)]
-    }
-    return [
-      GridItem(
-        .adaptive(minimum: compact ? compactColumnWidth : activityColumnWidth), spacing: 8, alignment: .leading)
-    ]
-  }
-
-  private var shownActivities: [WorkActivity] {
-    compact ? model.quickActivities(limit: 3) : model.startableActivities
   }
 
   private func start(_ activity: WorkActivity) {

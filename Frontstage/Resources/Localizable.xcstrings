@@ -13735,24 +13735,22 @@
         }
       }
     },
-    "review.title" : {
-      "extractionState" : "manual",
+    "phone.clock.hint" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tagesrückblick"
+            "value" : "Öffnet die Uhr mit allen Tätigkeiten."
           }
         }
       }
     },
-    "review.teaching %lld %@" : {
-      "extractionState" : "manual",
+    "phone.clock.start" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unterrichtsstunden: %1$lld · %2$@"
+            "value" : "Uhr starten"
           }
         }
       }
@@ -13819,17 +13817,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tage mit Lücken: %lld"
-          }
-        }
-      }
-    },
-    "review.gap %@ %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -14186,6 +14173,56 @@
         }
       }
     },
+    "review.worked %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit · %@"
+          }
+        }
+      }
+    },
+    "review.gap.named %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Lücke, %@"
+          }
+        }
+      }
+    },
+    "review.day.open %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Lücken offen"
+          }
+        }
+      }
+    },
+    "review.complete.detail" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis jetzt ist alles eingetragen."
+          }
+        }
+      }
+    },
+    "review.entry.hint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den Eintrag zum Bearbeiten."
+          }
+        }
+      }
+    },
     "stack.remove.confirm %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14237,6 +14274,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zählt ein Heft im Korrekturstapel der laufenden Arbeitszeit."
+          }
+        }
+      }
+    },
+    "stack.count %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
           }
         }
       }

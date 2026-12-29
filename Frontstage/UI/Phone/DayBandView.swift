@@ -1,0 +1,219 @@
+#if os(iOS)
+  import FrontstageCore
+  import SwiftUI
+
+  /// Der Tag als Band (UI-33): Unterricht im Akzent, Einträge in der Farbe ihrer Tätigkeit, Lücken als offene Stelle zum
+  /// Antippen. Nur Tippen, kein Ziehen; dieselben Zeiten stehen als Text darunter.
+  struct DayBandView: View {
+    let model: DayReviewModel
+    /// Öffnet den Eintrag mit dieser Kennung zum Bearbeiten.
+    let onEdit: @MainActor (UUID) -> Void
+
+    static let height: CGFloat = 72
+    private static let axisHeight: CGFloat = 20
+    private static let spacing: CGFloat = 2
+
+    @Environment(\.themeStyle) private var style
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // Swift-Hinweis: Explizit, weil die privaten Eigenschaften den erzeugten Initialisierer privat machen.
+    init(model: DayReviewModel, onEdit: @escaping @MainActor (UUID) -> Void) {
+      self.model = model
+      self.onEdit = onEdit
+    }
+
+    var body: some View {
+      // Swift-Hinweis: `GeometryReader` gibt die verfügbare Breite; seine Höhe legt `.frame` außen fest.
+      GeometryReader { proxy in
+        ZStack(alignment: .topLeading) {
+          ForEach(model.band.segments) { segment in
+            let x = model.band.fraction(of: segment.start) * proxy.size.width
+            let width = max(4, model.band.fraction(of: segment.end) * proxy.size.width - x - Self.spacing)
+            segmentView(segment, width: width)
+              .frame(width: width, height: Self.height)
+              .offset(x: x)
+              // Lücken liegen oben, damit ihre vergrößerte Trefferfläche vor den Nachbarn gilt.
+              .zIndex(isGap(segment) ? 1 : 0)
+          }
+          axis(width: proxy.size.width)
+        }
+        .animation(reduceMotion ? nil : .snappy, value: model.band)
+        .animation(reduceMotion ? nil : .snappy, value: model.focusedGap?.id)
+      }
+      .frame(height: Self.height + Self.axisHeight)
+      // Die Beschriftung im Band hat eine feste Höhe; die Zeiten stehen darunter noch einmal in voller Schriftgröße.
+      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+      .accessibilityElement(children: .contain)
+    }
+
+    private func isGap(_ segment: DayBand.Segment) -> Bool {
+      if case .gap = segment.content { return true }
+      return false
+    }
+
+    private var shape: RoundedRectangle {
+      RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous)
+    }
+
+    @ViewBuilder private func segmentView(_ segment: DayBand.Segment, width: CGFloat) -> some View {
+      let range = "\(WorkTimeFormat.time(segment.start))–\(WorkTimeFormat.time(segment.end))"
+      switch segment.content {
+      case .lesson(let schoolClass, let isOver):
+        shape.fill(isOver ? style.accent : style.accentTint)
+          .overlay(alignment: .topLeading) {
+            fitting {
+              Text(verbatim: schoolClass)
+                .scaledFont(.detailMeta, weight: .semibold)
+                .foregroundStyle(isOver ? style.background : style.accent)
+            }
+            .padding(.top, 8)
+            .padding(.leading, 6)
+          }
+          .accessibilityElement()
+          .accessibilityLabel(Text(verbatim: "\(WorkActivity.teaching.shortTitleText) \(schoolClass), \(range)"))
+      case .entry(let id, let activity, let isRunning):
+        Button {
+          onEdit(id)
+        } label: {
+          shape.fill(activity.color(style))
+            .overlay {
+              fitting {
+                Image(systemName: activity.systemImage)
+                  .font(.body.weight(.semibold))
+                  .foregroundStyle(style.background)
+              }
+            }
+        }
+        .buttonStyle(.plain)
+        // Eine laufende Erfassung bedient die Uhr unten.
+        .allowsHitTesting(!isRunning)
+        .accessibilityLabel(Text(verbatim: "\(activity.shortTitleText), \(range)"))
+        .accessibilityHint(isRunning ? Text(verbatim: "") : Text("review.entry.hint"))
+      case .free:
+        shape.fill(style.hairline)
+          .accessibilityElement()
+          .accessibilityLabel(Text("review.free.named \(range)"))
+      case .gap(let gap):
+        gapButton(gap, range: range, width: width)
+      }
+    }
+
+    private func gapButton(_ gap: DayGap, range: String, width: CGFloat) -> some View {
+      let isFocused = model.focusedGap?.id == gap.id
+      return Button {
+        model.focus(gap)
+      } label: {
+        shape
+          .fill(isFocused ? style.accentTint : .clear)
+          .overlay {
+            shape.strokeBorder(
+              style.accent, style: StrokeStyle(lineWidth: 2, dash: isFocused ? [] : [5, 4]))
+          }
+          .overlay {
+            fitting {
+              Image(systemName: "plus")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(style.accent)
+            }
+          }
+          // Swift-Hinweis: Ein negativer Einzug vergrößert die Trefferfläche über den Rand hinaus, hier auf 44 pt.
+          .contentShape(Rectangle().inset(by: min(0, (width - 44) / 2)))
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text("review.gap.named \(range)"))
+      .accessibilityAddTraits(isFocused ? .isSelected : [])
+    }
+
+    /// Zeigt den Inhalt nur, wenn er in die Breite des Stücks passt.
+    private func fitting<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+      ViewThatFits(in: .horizontal) {
+        content().fixedSize()
+        Color.clear.frame(width: 0, height: 0)
+      }
+    }
+
+    /// Volle Stunden unter dem Band; am Rand bündig statt mittig.
+    private func axis(width: CGFloat) -> some View {
+      let labelWidth: CGFloat = 64
+      return ForEach(model.band.hourMarks(limit: 4, calendar: .current), id: \.self) { mark in
+        let fraction = model.band.fraction(of: mark)
+        let isLeading = fraction < 0.06
+        let isTrailing = fraction > 0.94
+        Text(verbatim: WorkTimeFormat.time(mark))
+          .scaledFont(.fileType, tabular: true)
+          .frame(width: labelWidth, alignment: isLeading ? .leading : isTrailing ? .trailing : .center)
+          .offset(
+            x: fraction * width - (isLeading ? 0 : isTrailing ? labelWidth : labelWidth / 2), y: Self.height + 4)
+      }
+      .accessibilityHidden(true)
+    }
+  }
+
+  /// Heute und die sechs Tage davor (UI-33): ein Ring unter dem Tag heißt „hier fehlt noch etwas“.
+  struct DayWeekStrip: View {
+    let model: DayReviewModel
+
+    @Environment(\.themeStyle) private var style
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    // Swift-Hinweis: Explizit, weil die privaten Eigenschaften den erzeugten Initialisierer privat machen.
+    init(model: DayReviewModel) { self.model = model }
+
+    var body: some View {
+      // Sieben Spalten tragen keine Bedienungshilfe-Größen; dort steht dieselbe Auswahl als Menü.
+      if dynamicTypeSize.isAccessibilitySize {
+        if !model.openDays.isEmpty || !model.isToday { menu }
+      } else {
+        HStack(spacing: 0) {
+          ForEach(model.week) { item in dayButton(item) }
+        }
+      }
+    }
+
+    private func dayButton(_ item: DayReviewModel.WeekDay) -> some View {
+      let isSelected = item.day == model.day
+      let date = WorkTimeFormat.date(item.day)
+      let title = WorkTimeFormat.longDate(item.day)
+      return Button {
+        model.select(item.day)
+      } label: {
+        VStack(spacing: 2) {
+          Text(verbatim: date.formatted(.dateTime.weekday(.abbreviated)))
+            .scaledFont(.detailMeta)
+            .foregroundStyle(style.text)
+          Text(verbatim: "\(item.day.day)")
+            .scaledFont(.listTitle, tabular: true)
+            .foregroundStyle(isSelected ? style.background : item.day == model.today ? style.accent : style.text)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(width: 38, height: 38)
+            .background(Circle().fill(isSelected ? style.accent : .clear))
+          Circle()
+            .strokeBorder(item.hasGaps ? style.accent : .clear, lineWidth: 1.5)
+            .frame(width: 7, height: 7)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(item.hasGaps ? Text("review.day.open \(title)") : Text(verbatim: title))
+      .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var menu: some View {
+      Menu {
+        if !model.isToday {
+          Button("phone.tab.today") { model.select(model.today) }
+        }
+        ForEach(model.openDays.filter { $0 != model.day }, id: \.self) { day in
+          Button(WorkTimeFormat.longDate(day)) { model.select(day) }
+        }
+      } label: {
+        WorkTimePopUpLabel(
+          text: model.openDays.isEmpty ? Text("review.otherDay") : Text("review.openDays \(model.openDays.count)"))
+      }
+      .scaledFont(.action)
+      .tint(style.accent)
+    }
+  }
+#endif

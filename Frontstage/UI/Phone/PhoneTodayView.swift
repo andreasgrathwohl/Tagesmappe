@@ -3,7 +3,7 @@
   import FrontstageCore
   import SwiftUI
 
-  /// Bereich „Heute“ am iPhone (UI-32): legt die Modelle je Datenort an (Muster wie `WorkTimeScreen`).
+  /// Bereich „Heute“ am iPhone (UI-33): legt die Modelle je Datenort an (Muster wie `WorkTimeScreen`).
   struct PhoneTodayScreen: View {
     @Environment(DataStore.self) private var dataStore
     @Environment(AppEnvironment.self) private var environment
@@ -13,7 +13,7 @@
     }
   }
 
-  /// Uhr und Rückblick lesen denselben Speicher; ein Eintrag aus dem einen erscheint über `revision` im anderen.
+  /// Stapel und Rückblick lesen denselben Speicher; ein Eintrag aus dem einen erscheint über `revision` im anderen.
   @MainActor private final class PhoneTodayModels {
     let workTime: WorkTimeModel
     let review: DayReviewModel
@@ -57,7 +57,8 @@
     }
   }
 
-  /// „Heute“ (UI-32): oben die Uhr, darunter der Tagesrückblick (FR-20.10) und die Korrekturstapel (FR-20.11).
+  /// „Heute“ (UI-33): der Tag als Band mit der nächsten offenen Lücke (FR-20.10), darunter die Korrekturstapel
+  /// (FR-20.11). Die Uhr steht als Leiste über den Tabs (`PhoneClockAccessory`).
   struct PhoneTodayView: View {
     let model: WorkTimeModel
     let review: DayReviewModel
@@ -68,7 +69,15 @@
 
     private enum PhoneTodaySheet: Identifiable {
       case addEntry, addStack
-      var id: Self { self }
+      case edit(WorkTimeEntry)
+
+      var id: String {
+        switch self {
+        case .addEntry: "addEntry"
+        case .addStack: "addStack"
+        case .edit(let entry): entry.id.uuidString
+        }
+      }
     }
 
     // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
@@ -81,10 +90,9 @@
     var body: some View {
       NavigationStack {
         ScrollView {
-          VStack(alignment: .leading, spacing: 16) {
-            WorkTimeClockCard(model: model, compact: true)
-            DayReviewCard(model: review)
-            GradingStackCard(model: model, stacks: stacks) { sheet = .addStack }
+          VStack(alignment: .leading, spacing: 32) {
+            DayReviewSection(model: review) { id in edit(id) }
+            GradingStackSection(model: model, stacks: stacks) { sheet = .addStack }
           }
           .padding(DayViewLayout.detailPadding)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +123,7 @@
         switch item {
         case .addEntry: WorkTimeEntrySheet(model: model, entry: nil)
         case .addStack: GradingStackSheet(model: model, stacks: stacks)
+        case .edit(let entry): WorkTimeEntrySheet(model: model, entry: entry)
         }
       }
       .alert(
@@ -123,6 +132,12 @@
         message: { Text(LocalizedStringKey(errorKey ?? "workTime.error.save")) })
       // Eine gelungene Antwort im Rückblick ist auch zu spüren; das Zurücknehmen nicht.
       .sensoryFeedback(.success, trigger: review.lastAction?.id) { _, new in new != nil }
+    }
+
+    /// Tipp auf einen Eintrag im Band. Eine laufende Erfassung bedient die Uhr.
+    private func edit(_ id: UUID) {
+      guard let entry = model.entries.first(where: { $0.id == id }), entry.end != nil else { return }
+      sheet = .edit(entry)
     }
 
     private var errorKey: String? { model.errorMessageKey ?? review.errorMessageKey }

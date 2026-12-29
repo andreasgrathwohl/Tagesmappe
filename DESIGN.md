@@ -1552,6 +1552,55 @@ nur im Blatt „Nachtragen“ mit fünf Feldern nachholen. Der Stundenplan erkl�
 **Revisit if:** Testerinnen füllen Lücken meist über „Andere Tätigkeit“ (dann Vorschläge ändern), oder der Rückblick soll
 auch am iPad erscheinen.
 
+*Geändert 2026-12-29 (UI-33):* „Heute“ ist keine Spalte aus drei Karten mit der Uhr oben mehr. Die drei Bereiche, die
+Antworten je Lücke, „Rückgängig“ und die Live-Aktivität gelten weiter.
+
+### UI-33 — iPhone „Heute“: Der Tag ist ein Band, eine Lücke ein Loch darin
+
+- category: 1
+- Constrained by: UI-7, UI-10, UI-11, UI-14, UI-28, UI-32, FR-20.10, FR-20.11, ADR-0025
+
+**Entscheidung:** „Heute“ zeigt zuerst den Tag, nicht die Uhr. Von oben nach unten:
+- **Wochenleiste:** heute und die sechs Tage davor. Ein Ring unter dem Tag heißt: hier ist noch eine Lücke offen. Bei
+  Bedienungshilfe-Größen steht dort das Menü „Tage mit Lücken“.
+- **Arbeitszeit des Tages** in der Größe des Detailtitels. Jede Antwort lässt die Zahl sichtbar wachsen.
+- **Tagesband**, 72 pt hoch: gehaltener Unterricht im Akzent mit der Klasse, kommender Unterricht getönt, Einträge in der
+  Farbe ihrer Tätigkeit mit Symbol, „Frei“ blass, Lücken als offene Stelle mit gestricheltem Rand und Plus. Die Lücke, nach
+  der gefragt wird, ist getönt und durchgezogen umrandet. Ein Tipp auf eine Lücke fragt nach ihr, ein Tipp auf einen
+  Eintrag öffnet ihn. Es wird nur getippt, nie gezogen.
+- **Eine Frage auf einmal:** Zeitspanne, Dauer und drei Tätigkeiten als Kacheln mit Symbol; randlos darunter „Andere
+  Tätigkeit“ und „Frei“. Nach einer Antwort folgt die nächste Lücke.
+- **Korrekturstapel ohne Karte:** Die Hefte stehen als Striche nebeneinander, fertige in der Farbe der Korrektur; ab 61
+  Heften ein durchgehender Balken. „Heft fertig“ geht über die ganze Breite.
+- **Die Uhr** steht als Glasleiste über den Tabs, in jedem Bereich: links „Was machst du gerade?“ oder Tätigkeit, Klasse
+  und Dauer, rechts Start (Menü) oder Stopp. Ein Tipp auf den Text öffnet ein Blatt mit Klasse, Fach und allen Tätigkeiten.
+
+Delegiert, 2026-12-29, auf den Wunsch „mach sie richtig geil“; am Gerät bestätigen (UI-2).
+
+**Kontext:** Ist-Zustand (UI-32) waren drei Karten. Oben nahm die Uhr rund ein Drittel des Bildschirms ein, obwohl die App
+gerade ohne Uhr auskommen soll. Bei zwei Lücken standen neun gleich aussehende Kapseln untereinander, der Tag selbst war
+nirgends zu sehen, und nach der letzten Antwort änderte sich fast nichts. Vier Aufbauten in echter iPhone-Breite (393 pt)
+mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine echten Renderings.
+
+**Verworfen, jeweils mit Vorzug:**
+- Uhr zuerst (UI-32): am schnellsten zu starten. Aber die Lücken, um die es geht, beginnen erst in der Mitte.
+- Zeitachse von oben nach unten: zeigt jede Stunde mit Fach und lässt Platz für Text. Aber der Tag ist länger als der
+  Bildschirm, und bei zwei Lücken stehen wieder zwei Knopfgruppen da.
+- Eine Frage füllt den Bildschirm: größte Trefferflächen, am schnellsten beantwortet. Aber der Tag ist nicht zu sehen, und
+  ohne Lücke bleibt der Bildschirm leer.
+- Zeitstrahl mit Ziehen (schon in UI-32): bleibt verworfen, das Band ist nur zum Tippen.
+
+**Konsequenzen mit Kosten:**
+- Eine zweite Lücke ist nicht sofort beantwortbar; sie kommt nach der ersten oder nach einem Tipp im Band.
+- An langen Tagen (etwa mit Elternabend) werden die Stücke schmal; dann fehlen Klasse und Symbol, die Zeiten stehen
+  weiter als Text darunter. Lücken behalten 44 pt Trefferfläche.
+- Schrift im Band, in der Wochenleiste und in der Uhr-Leiste wächst nur bis zur größten Größe vor den Bedienungshilfen.
+- Der Akzent trägt die größte Fläche; ein frei gewählter Akzent kann einer Tätigkeitsfarbe gleichen (Q-49).
+- Die Uhr sagt ihre Tätigkeit nur noch in einer Zeile; „Wechseln zu“ braucht einen Tipp mehr (Blatt).
+
+**Revisit if:** Testerinnen halten das Band für eine Anzeige und tippen nicht hinein, oder die Uhr-Leiste stört in
+„Auswertung“ und „Einrichten“.
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1693,3 +1742,5 @@ auch am iPad erscheinen.
 - 2026-12-17: UI-24.1 changed — die Aussage ohne Sitzplan nennt den Bereich „Sitzpläne“; dasselbe Blatt öffnet auch ohne Stunde aus der Liste einer Klasse (UI-31)
 - 2026-12-17: UI-26.1 changed — Menü „Darstellung“ mit sechs Bereichen, ⌘5 „Sitzpläne“, ⌘6 „Einrichten“ (vorher ⌘5); betrifft auch den Verweis in UI-29 (UI-31)
 - 2026-12-29: UI-32 new — iPhone mit Heute, Auswertung und Einrichten; Lücken füllen statt Uhr bedienen (FR-20.10, ADR-0025), delegiert
+- 2026-12-29: UI-33 new — iPhone „Heute“ mit Wochenleiste, Tagesband und einer Frage auf einmal, Hefte als Striche, Uhr als Leiste über den Tabs; delegiert; verworfen: Uhr zuerst, Zeitachse, eine Frage je Bildschirm
+- 2026-12-29: UI-32 changed — Aufbau von „Heute“ durch UI-33 ersetzt

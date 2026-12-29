@@ -2,26 +2,12 @@
   import FrontstageCore
   import SwiftUI
 
-  /// Fläche einer Karte am iPhone: neutral, nicht getönt; getönt ist nur die Uhr.
-  struct PhoneCard: ViewModifier {
-    @Environment(\.themeStyle) private var style
-
-    func body(content: Content) -> some View {
-      content
-        .foregroundStyle(style.text)
-        .padding(DayViewLayout.detailPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-          RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(style.selection))
-    }
-  }
-
   /// Bereiche der iPhone-App (UI-32).
   enum PhoneTab: String, Hashable {
     case today, report, setup
   }
 
-  /// Wurzel der Oberfläche am iPhone (ADR-0025, UI-32): nur die Arbeitszeit, in drei Bereichen. Kein Zweitbildschirm,
+  /// Wurzel der Oberfläche am iPhone (ADR-0025, UI-32, UI-33): nur die Arbeitszeit, in drei Bereichen. Kein Zweitbildschirm,
   /// kein Material und kein Abruf des Stundenplans – das bleibt an iPad und Mac.
   ///
   /// Wie in `RootView` steht die Leiste außerhalb des Datenorts; nur der Inhalt eines Bereichs hängt daran.
@@ -31,6 +17,7 @@
     @State private var services: ScopedServicesHolder
     @State private var selection: PhoneTab
     @State private var support = SupportCoordinator.shared
+    @State private var showsClock = false
     @Environment(\.scenePhase) private var scenePhase
 
     init(
@@ -64,6 +51,25 @@
         Tab(AppSection.setup.titleKey, systemImage: AppSection.setup.systemImage, value: PhoneTab.setup) {
           PhoneSetupView(dataLocation: dataLocation, account: account, services: services)
             .fontDesign(.rounded)
+        }
+      }
+      // Die Uhr über den Tabs (UI-33), in jedem Bereich gleich. Swift-Hinweis: `tabViewBottomAccessory` (iOS 26) setzt
+      // eine Leiste aus Glas über die Tab-Leiste; der Inhalt der Bereiche weicht ihr von selbst aus.
+      .tabViewBottomAccessory {
+        ScopedAppContent(controller: dataLocation, services: services) {
+          PhoneClockHost { PhoneClockAccessory(model: $0) { showsClock = true } }
+        }
+        .fontDesign(.rounded)
+      }
+      .tabBarMinimizeBehavior(.never)
+      // Vor `.appTheme`, damit das Blatt das Erscheinungsbild erbt; am eigenen Hintergrund, siehe unten.
+      .background {
+        Color.clear.sheet(isPresented: $showsClock) {
+          ScopedAppContent(controller: dataLocation, services: services) {
+            PhoneClockHost { PhoneClockSheet(model: $0) }
+          }
+          .fontDesign(.rounded)
+          .presentationDetents([.medium, .large])
         }
       }
       .environment(account)

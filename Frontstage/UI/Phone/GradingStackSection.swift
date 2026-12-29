@@ -2,12 +2,21 @@
   import FrontstageCore
   import SwiftUI
 
-  /// Korrekturstapel (FR-20.11, UI-32): Hefte zählen, während die Uhr läuft; aus Zeit je Heft wird die Restzeit.
+  /// Korrekturstapel (FR-20.11, UI-33): Hefte zählen, während die Uhr läuft; aus Zeit je Heft wird die Restzeit.
   /// Nur Klasse und Anzahl, keine Namen und keine Noten (ADR-0021).
-  struct GradingStackCard: View {
+  struct GradingStackSection: View {
     let model: WorkTimeModel
     let stacks: GradingStackStore
     let onAdd: @MainActor () -> Void
+
+    @Environment(\.themeStyle) private var style
+
+    // Swift-Hinweis: Explizit, weil die private Eigenschaft den erzeugten Initialisierer privat macht.
+    init(model: WorkTimeModel, stacks: GradingStackStore, onAdd: @escaping @MainActor () -> Void) {
+      self.model = model
+      self.stacks = stacks
+      self.onAdd = onAdd
+    }
 
     var body: some View {
       VStack(alignment: .leading, spacing: 16) {
@@ -29,7 +38,52 @@
         }
         .buttonStyle(CapsuleActionButtonStyle())
       }
-      .modifier(PhoneCard())
+      .foregroundStyle(style.text)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  /// Die Hefte eines Stapels nebeneinander (UI-33): fertige in der Farbe der Korrektur, offene blass. Bei mehr als 60
+  /// Heften wären die Striche zu dünn; dann steht dort ein durchgehender Balken.
+  private struct BookletRow: View {
+    let done: Int
+    let total: Int
+
+    static let maximumBooklets = 60
+
+    @Environment(\.themeStyle) private var style
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // Swift-Hinweis: Explizit, weil die privaten Eigenschaften den erzeugten Initialisierer privat machen.
+    init(done: Int, total: Int) {
+      self.done = done
+      self.total = total
+    }
+
+    var body: some View {
+      Group {
+        if total <= Self.maximumBooklets {
+          HStack(spacing: total > 32 ? 2 : 3) {
+            ForEach(0..<total, id: \.self) { index in
+              RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(index < done ? WorkActivity.grading.color(style) : style.hairline)
+            }
+          }
+        } else {
+          GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+              RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous).fill(style.hairline)
+              Rectangle()
+                .fill(WorkActivity.grading.color(style))
+                .frame(width: proxy.size.width * Double(done) / Double(total))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: DayViewLayout.selectionRadius, style: .continuous))
+          }
+        }
+      }
+      .frame(height: 40)
+      .animation(reduceMotion ? nil : .snappy, value: done)
+      .accessibilityHidden(true)
     }
   }
 
@@ -39,6 +93,7 @@
     let stack: GradingStack
 
     @Environment(\.themeStyle) private var style
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirmsRemoval = false
 
     // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
@@ -57,16 +112,19 @@
     private var name: String { stack.schoolClassText ?? String(localized: "stack.noClass") }
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 8) {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(verbatim: name)
-            .scaledFont(.listTitle)
-          ProgressView(value: Double(stack.done), total: Double(stack.total))
-            .tint(style.accent)
-            .accessibilityHidden(true)
-          Text("stack.progress \(stack.done) \(stack.total)")
-            .scaledFont(.detailMeta)
-            .monospacedDigit()
+      VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
+          HStack(alignment: .firstTextBaseline) {
+            Text(verbatim: name)
+            Spacer(minLength: 8)
+            Text("stack.count \(stack.done) \(stack.total)")
+              .monospacedDigit()
+              .contentTransition(.numericText())
+              .animation(reduceMotion ? nil : .snappy, value: stack.done)
+              .accessibilityLabel(Text("stack.progress \(stack.done) \(stack.total)"))
+          }
+          .scaledFont(.listTitle)
+          BookletRow(done: stack.done, total: stack.total)
           // Die Restzeit wandert mit der laufenden Erfassung; einmal je Minute reicht.
           TimelineView(.periodic(from: .now, by: 60)) { context in
             if stack.isFinished {
@@ -102,7 +160,8 @@
         Button {
           change { stacks.markDone(id: stack.id) }
         } label: {
-          Label("stack.markDone", systemImage: "checkmark")
+          // So breit wie möglich: Der Knopf wird bei jedem Heft getroffen, oft ohne hinzusehen.
+          Label("stack.markDone", systemImage: "checkmark").frame(maxWidth: .infinity)
         }
         .buttonStyle(FilledCapsuleButtonStyle())
         .accessibilityLabel(Text("stack.markDone.named \(name)"))
@@ -111,7 +170,7 @@
         Button {
           start()
         } label: {
-          Label("stack.start", systemImage: "play.fill")
+          Label("stack.start", systemImage: "play.fill").frame(maxWidth: .infinity)
         }
         .buttonStyle(CapsuleActionButtonStyle())
         .accessibilityLabel(Text("stack.start.named \(name)"))

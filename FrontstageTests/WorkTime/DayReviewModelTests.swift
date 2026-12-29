@@ -81,6 +81,51 @@ import Testing
     #expect(model.lastAction == nil)
   }
 
+  @Test("Band, Summe und Frage folgen jeder Antwort; „Rückgängig“ führt zur selben Lücke zurück")
+  func bandFollowsAnswers() throws {
+    let model = makeModel(Fixtures.makeStore(), now: Fixtures.at(15))
+    #expect(model.workedMinutes == 135)
+    #expect(model.band.segments.count == 5)
+    let first = try #require(model.gaps.first)
+    let last = try #require(model.gaps.last)
+    #expect(model.focusedGap == first)
+
+    model.fill(first, with: .grading)
+    #expect(model.workedMinutes == 135 + 130)
+    #expect(model.focusedGap == last)
+    #expect(model.band.segments.count == 5)
+
+    model.undoLast()
+    #expect(model.workedMinutes == 135)
+    #expect(model.focusedGap == first)
+
+    model.focus(last)
+    #expect(model.focusedGap == last)
+    // Nach der letzten Lücke geht es mit der ersten offenen weiter.
+    model.dismiss(last)
+    #expect(model.focusedGap == first)
+    #expect(model.workedMinutes == 135)
+  }
+
+  @Test("Das Band zeigt die gewählte Dauer")
+  func bandShowsChosenDuration() throws {
+    let model = makeModel(Fixtures.makeStore(), now: Fixtures.at(15))
+    model.setMinutes(90, for: try #require(model.gaps.last))
+    let end = try #require(model.band.end)
+    #expect(end == Fixtures.at(14))
+  }
+
+  @Test("Die Wochenleiste endet mit heute und markiert Tage mit Lücken")
+  func weekStrip() {
+    let model = makeModel(Fixtures.makeStore(), now: Fixtures.at(2 * 24 + 15))
+    #expect(model.week.count == 7)
+    #expect(model.week.last?.day == CalendarDay(year: 2026, month: 12, day: 2))
+    #expect(model.week.filter(\.hasGaps).map(\.day) == [Fixtures.monday])
+    // Die Marke hängt nicht am gewählten Tag.
+    model.select(Fixtures.monday)
+    #expect(model.week.filter(\.hasGaps).map(\.day) == [Fixtures.monday])
+  }
+
   @Test("Inzwischen geändert: „Rückgängig“ löscht den Eintrag nicht")
   func undoKeepsEditedEntry() throws {
     let store = Fixtures.makeStore()

@@ -1048,7 +1048,7 @@ Frontstage läuft auch auf dem iPhone und zeigt dort nur die Arbeitszeit (ADR-00
 Lehrkraft Lücken: Der Tagesrückblick zieht vom Schultag ab, was schon erklärt ist – Unterricht aus dem Stundenplan,
 erfasste Zeiten, die laufende Erfassung –, und fragt nur nach dem Rest. Ein Tipp trägt eine von drei vorgeschlagenen
 Tätigkeiten ein, „Andere Tätigkeit“ bietet alle, „Frei“ nimmt die Lücke weg; alles mit „Rückgängig“ (FR-20.9). Auch die
-sechs Tage davor lassen sich nachholen. Wunsch von Andreas, 2026-12-29; Einzelregeln delegiert:
+sechs Tage davor lassen sich nachholen. Der Tag steht als Band da, mit der Arbeitszeit des Tages darüber (UI-33). Wunsch von Andreas, 2026-12-29; Einzelregeln delegiert:
 
 - Lücken liegen zwischen zwei Unterrichtsstunden (sobald die nächste begonnen hat) und nach der letzten (Vorschlag
   60 Minuten, höchstens bis jetzt, Dauer änderbar). Reste unter 30 Minuten zählen nicht, damit große Pausen nicht als
@@ -1966,6 +1966,7 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - 2026-12-17: AK-64 changed — Abschnitte Sitzplan und Arbeitszeit, Verweis auf die Anleitung, erfundene Anzeigenamen im Sitzplan; AK-125, AK-126 new
 - 2026-12-17: Glossar changed — Anleitung new
 - 2026-12-29: FR-20.10, FR-20.11, FR-20.12 new [MVP] — iPhone mit Tagesrückblick, Korrekturstapel, Umschalter im Kontrollzentrum und Erinnerung (Wunsch von Andreas, ADR-0025; Einzelregeln delegiert); FR-20.7 changed (iPhone, Dynamic Island); Glossar um Tagesrückblick, Lücke, Korrekturstapel und Abgleich-Umfang ergänzt; Nutzerschaft, Lieferstufen (107) und Abdeckung angepasst; AK-127 bis AK-130, RISK-21, Q-105 new
+- 2026-12-29: FR-20.10 changed — der Rückblick zeigt den Tag als Band mit seiner Arbeitszeit und fragt nach einer Lücke auf einmal (UI-33)
 - 2026-12-29: Verworfen (FR-20.10): zweite App nur für Arbeitszeit, iPad-Oberfläche auf iPhone-Größe, Ankunft und Weggang per Standort erkennen, „Frei“ und Stapel als abgeglichene Modelle (vorerst, Q-105) — Gründe in ADR-0025
 
 ## Anhang A — Abdeckung
