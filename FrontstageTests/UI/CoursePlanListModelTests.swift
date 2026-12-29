@@ -58,4 +58,52 @@ import Testing
     #expect(options.grades.map(\.value) == [8, 11])
     #expect(options.startYears == [2026])
   }
+
+  // MARK: Vorauswahl (UI-35)
+
+  private func lesson(_ cls: String, _ subject: String) -> Lesson {
+    Lesson(
+      key: LessonKey(date: today, schoolClass: SchoolClass(cls), subject: Subject(subject), ordinal: 1), period: 1,
+      time: nil, isSubstituteLesson: false, isCancelled: false, cancellationOrigin: nil)
+  }
+
+  @Test("AK-135: Vorauswahl nach Fach und Jahrgang der Stunde, sonst der erste Plan")
+  func preselectsPlanOfLesson() throws {
+    store.years = [year(2026)]
+    let german = try store.createCoursePlan(key("Deutsch", 9, 2026))
+    let english = try store.createCoursePlan(key("Englisch", 8, 2026))
+    let model = CoursePlanListModel(store: store, today: today)
+    #expect(model.selection == nil)
+    model.preselect(for: lesson("8b", "Englisch"))
+    #expect(model.selection == english)
+    let other = CoursePlanListModel(store: store, today: today)
+    other.preselect(for: lesson("7a", "Mathe"))
+    #expect(other.selection == german)
+    let without = CoursePlanListModel(store: store, today: today)
+    without.preselect(for: nil)
+    #expect(without.selection == german)
+  }
+
+  @Test("Eine Wahl der Lehrkraft bleibt; eine Vorauswahl folgt beim erneuten Erscheinen")
+  func preselectKeepsChoice() throws {
+    store.years = [year(2026)]
+    let german = try store.createCoursePlan(key("Deutsch", 9, 2026))
+    let english = try store.createCoursePlan(key("Englisch", 8, 2026))
+    let model = CoursePlanListModel(store: store, today: today)
+    model.preselect(for: lesson("8b", "Englisch"))
+    model.preselect(for: lesson("9c", "Deutsch"))
+    #expect(model.selection == english)
+    model.preselect(for: lesson("9c", "Deutsch"), updatingAutomatic: true)
+    #expect(model.selection == german)
+    model.selection = english
+    model.preselect(for: lesson("9c", "Deutsch"), updatingAutomatic: true)
+    #expect(model.selection == english)
+  }
+
+  @Test("Ohne Pläne: keine Vorauswahl")
+  func preselectsNothingWithoutPlans() {
+    let model = CoursePlanListModel(store: store, today: today)
+    model.preselect(for: lesson("8b", "Englisch"))
+    #expect(model.selection == nil)
+  }
 }

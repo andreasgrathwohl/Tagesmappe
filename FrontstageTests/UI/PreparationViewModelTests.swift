@@ -110,4 +110,60 @@ import Testing
     #expect(lessons.map(\.period) == [2])
     #expect(lessons.first?.key.date == Fixtures.tue17)
   }
+
+  // MARK: Vorauswahl (UI-35)
+
+  private func seedWeek() throws {
+    try Fixtures.seed(
+      data, [Fixtures.entry(.tuesday, 2, "8b", "Englisch"), Fixtures.entry(.wednesday, 3, "9c", "Englisch")])
+  }
+
+  private func makeModel(_ day: CalendarDay, _ hour: Int, _ minute: Int) -> PreparationViewModel {
+    PreparationViewModel(
+      environment: Fixtures.environment(
+        store: data, storage: storage, today: day, now: Fixtures.date(day, hour, minute)))
+  }
+
+  @Test("AK-135: Vorauswahl laufende, sonst nächste Stunde; `init` und `reload` wählen nichts")
+  func preselectsRunningOrNext() throws {
+    try seedWeek()
+    let running = makeModel(.tue17, 8, 40)
+    running.reload()
+    #expect(running.selection == nil)
+    running.preselect()
+    #expect(running.selection == Fixtures.key(.tue17, "8b", "Englisch"))
+    let later = makeModel(.tue17, 10, 0)
+    later.preselect()
+    #expect(later.selection == Fixtures.key(.wed18, "9c", "Englisch"))
+  }
+
+  @Test("Eine Wahl der Lehrkraft bleibt, auch bei `reload` und beim erneuten Erscheinen")
+  func preselectKeepsChoice() throws {
+    try seedWeek()
+    let prep = makeModel(.tue17, 8, 40)
+    let chosen = Fixtures.key(.wed18, "9c", "Englisch")
+    prep.preselect()
+    prep.selection = chosen
+    prep.reload()
+    prep.preselect()
+    prep.preselect(updatingAutomatic: true)
+    #expect(prep.selection == chosen)
+  }
+
+  @Test("Nach dem Wochenwechsel: die erste Stunde der neuen Woche")
+  func preselectsFirstOfOtherWeek() throws {
+    try seedWeek()
+    let prep = makeModel(.wed18, 10, 0)
+    prep.showNextWeek()
+    prep.selection = nil
+    prep.preselect()
+    #expect(prep.selection == Fixtures.key(.tue24, "8b", "Englisch"))
+  }
+
+  @Test("Woche ohne Stunden: keine Vorauswahl")
+  func preselectsNothingInEmptyWeek() {
+    let prep = makeModel(.tue17, 8, 40)
+    prep.preselect()
+    #expect(prep.selection == nil)
+  }
 }
