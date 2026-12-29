@@ -7,7 +7,7 @@ PRD (`AK-n` in Klammern), ergänzt um Punkte, die früher schon einmal kaputt wa
 Kästchen anklicken. Was nicht geht, bekommt eine Zeile darunter: `❌ <was passiert ist>`. Was nicht prüfbar war
 (kein Apple TV zur Hand usw.): `– nicht geprüft`, nicht abhaken.
 
-Kennzeichen: **[iPad]**, **[Mac]**, **[beide]** (auf beiden Geräten prüfen). `›` heißt „dann antippen/anklicken“.
+Kennzeichen: **[iPad]**, **[Mac]**, **[beide]** (auf beiden Geräten prüfen), **[iPhone]** (nur Arbeitszeit, ADR-0025). `›` heißt „dann antippen/anklicken“.
 Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“) – keine echten Klassenlisten.
 
 ---
@@ -285,3 +285,20 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 Nicht in dieser Liste, weil nicht von Hand am Gerät prüfbar: Schulmanager-Import (abgeschaltet, ADR-0016),
 Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (AK-64, AK-65), Netzwerkmitschnitt
 (AK-18) und Schlüsselbund-Prüfung (AK-20).
+
+## 14. iPhone (nur Arbeitszeit, AK-127 bis AK-130)
+
+- [ ] [iPhone] Erster Start › drei Bereiche: Heute, Auswertung, Einrichten; ohne Stundenplan führt **Datenort wählen** nach
+      Einrichten
+- [ ] [iPhone] Einrichten › Datenort › OneDrive koppeln (QR-Code vom iPad mit der Kamera) › Stundenplan erscheint; am iPad
+      und Mac sind Material, Klassenlisten und Sitzpläne **unverändert** da
+- [ ] [iPhone] Nach dem Unterricht › Rückblick zeigt nur die Lücken › Vorschlag antippen › Eintrag steht nach dem Abgleich
+      am iPad › **Rückgängig** nimmt ihn zurück › **Frei** schließt eine Lücke
+- [ ] [iPhone] **Neuer Stapel** 8b, 5 Hefte › **Korrektur starten** › **Heft fertig** in der App, auf dem Sperrbildschirm und
+      in der Dynamic Island › Stand stimmt überall, Restzeit erscheint
+- [ ] [iPhone] Kontrollzentrum › Steuerelement „Arbeitszeit“ hinzufügen › bei geschlossener App ein- und ausschalten ›
+      Erfassung startet und stoppt, die App geht nicht auf; dasselbe über die Aktionstaste
+- [ ] [iPhone] Einrichten › **Abends erinnern** › Uhrzeit in wenigen Minuten, Lücke offen › Mitteilung ohne Klasse und
+      Tätigkeit; Lücken geschlossen › keine Mitteilung
+- [ ] [iPhone] Größte Schrift (Bedienungshilfen) › nichts abgeschnitten in Heute
+- [ ] [iPhone] Bildschirm per AirPlay spiegeln › notieren, was der Fernseher zeigt (Spiegelbild oder Klassenbildschirm)
