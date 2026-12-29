@@ -189,7 +189,7 @@ struct FrontstageApp: App {
   /// Oberfläche des Hauptfensters: am iPhone nur die Arbeitszeit (ADR-0025), an iPad und Mac die ganze App.
   @ViewBuilder private func root(_ dataLocation: DataLocationController) -> some View {
     #if os(iOS)
-      if UIDevice.current.userInterfaceIdiom == .phone {
+      if showsPhoneInterface {
         PhoneRootView(
           dataLocation: dataLocation, account: account, network: network, sourceCoordinators: sourceCoordinators)
       } else {
@@ -199,6 +199,16 @@ struct FrontstageApp: App {
       fullRoot(dataLocation)
     #endif
   }
+
+  #if os(iOS)
+    private var showsPhoneInterface: Bool {
+      #if DEBUG
+        // Der UI-Test des Wischens läuft am iPad-Simulator (`-FrontstagePhoneTab`).
+        if DebugLaunch.showsPhone { return true }
+      #endif
+      return UIDevice.current.userInterfaceIdiom == .phone
+    }
+  #endif
 
   private func fullRoot(_ dataLocation: DataLocationController) -> some View {
     RootView(

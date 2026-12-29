@@ -15,7 +15,7 @@
   ///   laufende Stunde zeigt.
   /// - `-FrontstageForceLandscape YES`: iPad dreht in die Querlage (`simctl` kann nicht drehen).
   /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
-  /// - `-FrontstagePhoneTab today|report|setup`: Bereich am iPhone (`PhoneRootView`). „Jetzt“ ist dann 15:10 Uhr, die
+  /// - `-FrontstagePhoneTab today|report|setup`: Bereich am iPhone (`PhoneRootView`), am iPad für die UI-Tests ebenso. „Jetzt“ ist dann 15:10 Uhr, die
   ///   vierte Stunde fehlt und ein Korrekturstapel ist angelegt, damit Rückblick und Stapel etwas zeigen.
   /// - `-FrontstageReportEnd YES`: Die Auswertung der Arbeitszeit steht am Ende der Seite, damit auch die unteren
   ///   Diagramme auf ein Foto kommen.

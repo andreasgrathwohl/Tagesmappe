@@ -1645,6 +1645,39 @@ ist das Muster des Systems für „dieses Dokument und seine Geschwister“ (`to
 
 ---
 
+### UI-37 — iPhone: Wischen führt zurück und blättert
+
+- category: navigation
+- Constrained by: UI-14, UI-28.11, UI-32, UI-33, FR-20.10, ADR-0025
+
+**Entscheidung:** Auf den Wunsch von Andreas („Navigation mit zurück wischen usw.“), Einzelheiten delegiert, 2026-12-29:
+- **Orte sind Seiten, Eingaben sind Blätter.** „Einträge“ und die Einstellungen der Arbeitszeit schieben sich am iPhone als
+  Seite herein; ein Wisch vom linken Rand oder „Zurück“ führt zurück. Was „Abbrechen“ und „Sichern“ hat (Nachtragen, Eintrag
+  ändern, neuer Stapel), bleibt ein Blatt. Die Einstellungen haben als Seite kein „Sichern“: Änderungen gelten sofort.
+- **„Heute“:** Die sieben Tage liegen nebeneinander. Nach rechts wischen zeigt den Tag davor, nach links geht es Richtung
+  heute. Die Seite folgt dem Finger und rastet ein, die Wochenleiste wandert mit. „Rückgängig“ führt zum Tag der Antwort.
+- **„Auswertung“:** Dieselben Richtungen blättern durch Wochen, Monate und Schuljahre, mit dem Übergang aus UI-28.11.
+- Jeder Wechsel ist kurz zu spüren. Wochenleiste und Pfeile bleiben: Wischen ist nie der einzige Weg.
+
+**Kontext:** Bisher öffnete am iPhone fast alles als Blatt; zurückwischen ging nur in „Einrichten“. Für den Tag davor
+musste man die kleine Zahl oben treffen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Zwischen den drei Bereichen wischen: ein Finger für alles. Aber dieselbe Geste blättert schon Tage, und Tab-Leisten
+  wischen am iPhone nirgends.
+- Auch Eingaben als Seite: überall dieselbe Geste. Aber ein Wisch verwürfe Eingetipptes, ohne dass es jemand merkt.
+- Lücken wegwischen für „Frei“: schnell. Aber die Geste ist nicht zu sehen und stieße mit dem Tageswechsel zusammen.
+
+**Konsequenzen mit Kosten:**
+- Die App rechnet bei jeder Änderung sieben Tage statt einem.
+- Die Auswertung folgt dem Finger nicht; sie blättert erst beim Loslassen.
+- Das Band (UI-33) bleibt nur zum Tippen; ein Wisch darüber wechselt den Tag.
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Testerinnen wechseln beim Scrollen versehentlich den Tag.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -1791,3 +1824,4 @@ ist das Muster des Systems für „dieses Dokument und seine Geschwister“ (`to
 - 2026-12-29: UI-18 changed — Woche mit sieben beschrifteten Tagen, „Wann“ mit gefüllten Zellen, gleich hohe Kacheln; am iPhone kleinere, einzeilige Zahlen; delegiert
 - 2026-12-29: UI-20 changed — einmalige Frage, danach direktes Speichern ohne Rückfrage, Stand in „Heute“ und an der Kachel (Vorgabe von Andreas, ADR-0026; Form delegiert)
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
+- 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)

@@ -430,6 +430,9 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
   `WorkTimeSurfaces` den Schnappschuss neu, lädt die Widgets neu und startet, aktualisiert oder beendet die
   Live-Aktivität. Speicherdatei und Abgleich bleiben unberührt. An einem neuen Tag wird der
   Schnappschuss auch bei gleichem Inhalt neu geschrieben.
+- **Wischen am iPhone** (UI-37): `DayReviewModel.pages` hält alle sieben Tage fertig; `DayReviewSection` legt sie in eine
+  seitenweise einrastende Scrollansicht, deren Position der gewählte Tag ist. In der Auswertung erkennt `PageSwipeGesture`
+  (UIKit-Geste, die senkrechte Bewegungen ablehnt) das Wischen; „Einträge“ und Einstellungen liegen im `NavigationStack`.
 - **iPhone** (gemäß ADR-0025, FR-20.10 bis FR-20.12): Die Regeln liegen im Kern. `DayReview` zieht von den nicht
   ausgefallenen Stunden eines Tages Einträge und „Frei“ (`DismissedGaps`) ab und liefert `DayGap`s samt Vorschlägen;
   gespeichert wird keine Lücke. `DayBand` legt Unterricht, Einträge, „Frei“ und Lücken eines Tages überlappungsfrei auf
@@ -1152,3 +1155,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: plattform changed — Tests und Mac-Bau auf Intel-Runnern, iPad-Bau weiter mit Xcode 27; `release.yml` baut und verteilt je Plattform in eigenen Jobs, `ci.yml` prüft Mac und iPad gleichzeitig
 - 2026-12-29: plattform changed — `showSetup` und `showPreparation` als vergleichbarer Typ statt Closure (Endlosschleife am Mac beim Öffnen einer Stunde); CI-Wächter „Stunde öffnen (macOS)“
 - 2026-12-29: anzeige changed — neue Striche beim Schließen direkt in die Präsentation (`InkAutoSaver`, ADR-0026), Schließen im Hintergrund, Materialwechsel über den Titel (UI-36); Notizen neben direkt gewähltem Material schreibt jetzt auch die Anzeige über Graph, mit letztem bekannten Stand ohne Netz (`DirectPenNoteCache`)
+- 2026-12-29: arbeitszeit changed — Wischen und Seiten am iPhone (UI-37)

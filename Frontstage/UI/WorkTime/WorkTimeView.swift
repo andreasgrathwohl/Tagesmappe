@@ -84,11 +84,20 @@ struct WorkTimeView: View {
 
   @Environment(\.themeStyle) private var style
   @State private var sheet: WorkTimeSheet?
+  /// Geöffnete Seiten am iPhone (UI-37); an iPad und Mac immer leer, dort öffnen Blätter.
+  @State private var path: [WorkTimePage] = []
+  /// Seite, von der der nächste Zeitraum hereinschiebt.
+  @State private var pagingEdge = Edge.trailing
 
   /// Welches Blatt offen ist.
   private enum WorkTimeSheet: Identifiable {
     case add, entries, settings
     var id: Self { self }
+  }
+
+  /// Orte, zu denen man am iPhone geht und zurückwischt. Eingaben mit „Abbrechen“ und „Sichern“ bleiben Blätter.
+  private enum WorkTimePage: Hashable {
+    case entries, settings
   }
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
@@ -98,16 +107,23 @@ struct WorkTimeView: View {
   }
 
   var body: some View {
-    NavigationStack {
+    // Swift-Hinweis: Mit `path` führt die App selbst auf eine Seite (auch per Link von außen). Wischen vom Rand zurück und
+    // der Zurück-Knopf kürzen den Pfad von allein.
+    NavigationStack(path: $path) {
       ScrollView {
         VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
           if layout == .full { WorkTimeClockCard(model: model) }
-          WorkTimePeriodBar(model: model, layout: layout)
-          if let report = model.report, let period = model.period {
-            WorkTimeKeyFigures(model: model, report: report, layout: layout)
-            WorkTimeReportSections(model: model, report: report, period: period)
+          WorkTimePeriodBar(model: model, layout: layout, shift: shift)
+          if layout == .report {
+            PagingContainer(page: model.period, edge: pagingEdge, alignment: .top) { report }
+              #if os(iOS)
+                // Seitliches Wischen blättert durch die Zeiträume (UI-37). Nicht über dem Umschalter „Woche · Monat ·
+                // Schuljahr“: Dessen Feld lässt sich selbst ziehen.
+                .contentShape(Rectangle())
+                .pageSwipe(isEnabled: true, onSwipe: shift)
+              #endif
           } else {
-            WorkTimeNoSchoolYear()
+            report
           }
         }
         .padding(DayViewLayout.detailPadding)
@@ -120,7 +136,16 @@ struct WorkTimeView: View {
       .themedBackground()
       .navigationTitle(Text(layout == .full ? "app.section.workTime" : "phone.tab.report"))
       .toolbar { toolbar }
+      .navigationDestination(for: WorkTimePage.self) { page in
+        switch page {
+        case .entries: WorkTimeEntriesView(model: model, isPushed: true)
+        case .settings: WorkTimeSettingsSheet(model: model, isPushed: true)
+        }
+      }
     }
+    #if os(iOS)
+      .sensoryFeedback(.selection, trigger: model.period) { _, _ in layout == .report }
+    #endif
     .sheet(item: $sheet) { item in
       switch item {
       case .add: WorkTimeEntrySheet(model: model, entry: nil)
@@ -140,13 +165,46 @@ struct WorkTimeView: View {
     }
   }
 
+  @ViewBuilder private var report: some View {
+    // Eigener Stapel: `PagingContainer` legte die Teile sonst übereinander.
+    VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
+      if let report = model.report, let period = model.period {
+        WorkTimeKeyFigures(model: model, report: report, layout: layout)
+        WorkTimeReportSections(model: model, report: report, period: period)
+      } else {
+        WorkTimeNoSchoolYear()
+      }
+    }
+  }
+
+  /// Einen Zeitraum vor oder zurück; am iPhone schiebt er sich aus der Richtung herein, in der er liegt.
+  private func shift(by steps: Int) {
+    guard model.canShift(by: steps) else { return }
+    guard layout == .report else {
+      model.shift(by: steps)
+      return
+    }
+    pagingEdge = steps < 0 ? .leading : .trailing
+    withAnimation(PagingMotion.animation) { model.shift(by: steps) }
+  }
+
+  private func open(_ page: WorkTimePage) {
+    if layout == .report {
+      path = [page]
+    } else {
+      sheet = page == .entries ? .entries : .settings
+    }
+  }
+
   /// Erledigt einen Wunsch aus dem Menü, der ein Blatt dieses Bereichs braucht.
   private func handle(_ action: WorkTimeCommandCenter.PendingAction?) {
     switch action {
     case .addEntry:
       sheet = .add
     case .showEntries:
-      sheet = .entries
+      // Am iPhone läge ein offenes Blatt sonst über der Seite.
+      if layout == .report { sheet = nil }
+      open(.entries)
     case .showSection, nil:
       return
     }
@@ -167,7 +225,7 @@ struct WorkTimeView: View {
       }
     }
     ToolbarItem {
-      Button("workTime.entries", systemImage: "list.bullet") { sheet = .entries }
+      Button("workTime.entries", systemImage: "list.bullet") { open(.entries) }
         .help("workTime.entries.help")
     }
     ToolbarItem {
@@ -189,7 +247,7 @@ struct WorkTimeView: View {
       #endif
     }
     ToolbarItem {
-      Button("workTime.settings", systemImage: "gearshape") { sheet = .settings }
+      Button("workTime.settings", systemImage: "gearshape") { open(.settings) }
         .help("workTime.settings.help")
     }
     ToolbarItem { HelpButton(topic: .workTime) }
@@ -200,6 +258,7 @@ struct WorkTimeView: View {
 private struct WorkTimePeriodBar: View {
   @Bindable var model: WorkTimeModel
   let layout: WorkTimeView.Layout
+  let shift: @MainActor (Int) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -213,7 +272,7 @@ private struct WorkTimePeriodBar: View {
       if let period = model.period {
         HStack(spacing: 8) {
           Button {
-            model.shift(by: -1)
+            shift(-1)
           } label: {
             Label("workTime.period.previous", systemImage: "chevron.left")
               .labelStyle(.iconOnly)
@@ -227,8 +286,13 @@ private struct WorkTimePeriodBar: View {
             .multilineTextAlignment(layout == .report ? .center : .leading)
             // Am iPhone stehen die Pfeile fest am Rand, statt mit der Textlänge zu wandern.
             .frame(maxWidth: layout == .report ? .infinity : nil)
+            .accessibilityIdentifier("workTime.period.title")
+            #if os(iOS)
+              .contentShape(Rectangle())
+              .pageSwipe(isEnabled: layout == .report, onSwipe: shift)
+            #endif
           Button {
-            model.shift(by: 1)
+            shift(1)
           } label: {
             Label("workTime.period.next", systemImage: "chevron.right")
               .labelStyle(.iconOnly)

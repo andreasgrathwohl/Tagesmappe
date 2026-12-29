@@ -20,20 +20,25 @@ enum PagingMotion {
 struct PagingContainer<Page: Hashable, Content: View>: View {
   let page: Page
   let edge: Edge
+  let alignment: Alignment
   let content: () -> Content
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   // Swift-Hinweis: Ausdrücklicher Initialisierer, damit er trotz der privaten Umgebungseigenschaft aus anderen Dateien
   // erreichbar ist; `@ViewBuilder` am Parameter erlaubt die nachgestellte Closure mit mehreren Ansichten.
-  init(page: Page, edge: Edge, @ViewBuilder content: @escaping () -> Content) {
+  // `alignment` zählt nur, solange alte und neue Fassung verschieden hoch nebeneinander stehen.
+  init(
+    page: Page, edge: Edge, alignment: Alignment = .center, @ViewBuilder content: @escaping () -> Content
+  ) {
     self.page = page
     self.edge = edge
+    self.alignment = alignment
     self.content = content
   }
 
   var body: some View {
-    ZStack {
+    ZStack(alignment: alignment) {
       content()
         .id(page)
         .transition(PagingMotion.transition(from: edge, reduceMotion: reduceMotion))

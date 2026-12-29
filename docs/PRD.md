@@ -1074,6 +1074,8 @@ sechs Tage davor lassen sich nachholen. Der Tag steht als Band da, mit der Arbei
 - Mit OneDrive lädt das iPhone nur, was Rückblick und Arbeitszeit brauchen; mit iCloud den ganzen Bestand (ADR-0025, E2
   und E3; RISK-21). „Einrichten“ sagt, was davon gilt.
 - Keine Standortabfrage.
+- Geändert 2026-12-29 (UI-37): Zwischen den sieben Tagen wechselt auch ein Wisch zur Seite, in der Auswertung ebenso zwischen
+  den Zeiträumen. „Einträge“ und die Einstellungen der Arbeitszeit sind am iPhone Seiten, die ein Wisch vom Rand schließt.
 
 ### FR-20.11 — Korrekturstapel [MVP]
 
@@ -1849,6 +1851,7 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - AK-140 (FR-6.6): Aufbau: Präsentation „Praesentation_8b.pptx“ in OneDrive, am Mac geschlossen; auf dem iPad noch nie direkt gespeichert. Handlung: auf Folie 2 schreiben, „Fertig“, „Direkt speichern“; die Datei am Mac öffnen; danach auf Folie 3 schreiben und „Fertig“. Ergebnis: Die Frage erscheint nur beim ersten Mal; „Fertig“ schließt sofort; „Heute“ meldet „gespeichert“; in PowerPoint stehen die Striche an derselben Stelle, in der Stunde nicht mehr.
 - AK-141 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an, Flugmodus. Handlung: schreiben, „Fertig“, App beenden, Flugmodus aus, App öffnen. Ergebnis: Die Kachel sagt „Striche noch nicht in PowerPoint“; mit Netz speichert die App von selbst, jeder Strich steht genau einmal in der Datei.
 - AK-142 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an. Handlung: schreiben und das iPad sperren, ohne „Fertig“; nach einer Minute die Datei am Mac öffnen. Danach das iPad entsperren und weiterschreiben. Ergebnis: Die Striche stehen in PowerPoint; auf dem iPad geht es auf derselben Folie weiter.
+- AK-144 (FR-20.10): Aufbau: iPhone mit Stundenplan. Handlung: in „Heute“ zweimal nach rechts und einmal nach links wischen, dabei über einer Kachel beginnen; in „Auswertung“ nach rechts wischen, „Einträge“ öffnen und vom linken Rand zurückwischen. Ergebnis: Tag und Wochenleiste wechseln gemeinsam, keine Lücke wird dabei beantwortet, senkrechtes Scrollen wechselt keinen Tag; die Auswertung zeigt die Woche davor; „Einträge“ schließt sich.
 
 ## Changes
 
@@ -1991,6 +1994,7 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - 2026-12-29: FR-6.6 changed, FR-3.4 changed, RISK-14 changed, AK-140 bis AK-142 new — neue Striche beim Schließen direkt in die Präsentation speichern (Vorgabe von Andreas, ADR-0026; Einzelregeln delegiert); Glossar „In die Präsentation übernehmen“ ergänzt
 - 2026-12-29: AK-143 new (FR-3.5) — Notizen neben direkt gewähltem Material auch ohne Netz zeigen und schreiben; dabei behoben: Die Anzeige behandelte diese Notizen ohne Graph, „Übernehmen“ war dort immer gesperrt
 - 2026-12-29: Verworfen (FR-6.6): nach jedem Strich speichern, ohne Frage für alle einschalten, beim Knopf bleiben und erinnern — Gründe in ADR-0026
+- 2026-12-29: FR-20.10 changed, AK-144 new — am iPhone durch Tage und Zeiträume wischen, Orte als Seiten mit Zurückwischen (Wunsch von Andreas, UI-37)
 
 ## Anhang A — Abdeckung
 
@@ -2100,7 +2104,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-20.7 | AK-77 |
 | FR-20.8 | AK-78 |
 | FR-20.9 | AK-79 |
-| FR-20.10 | AK-127, AK-128 |
+| FR-20.10 | AK-127, AK-128, AK-144 |
 | FR-20.11 | AK-129 |
 | FR-20.12 | AK-130 |
 | FR-21 | AK-85 |

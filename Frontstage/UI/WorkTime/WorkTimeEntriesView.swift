@@ -7,6 +7,8 @@ import SwiftUI
 /// (UI-19, FR-20.8; HIG: umkehrbare Aktionen nicht bestätigen lassen).
 struct WorkTimeEntriesView: View {
   let model: WorkTimeModel
+  /// Am iPhone eine Seite mit Zurück statt eines Blatts (UI-37); den Rahmen stellt dann der Aufrufer.
+  let isPushed: Bool
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.themeStyle) private var style
@@ -20,94 +22,17 @@ struct WorkTimeEntriesView: View {
   @State private var selection: UUID?
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
-  init(model: WorkTimeModel) {
+  init(model: WorkTimeModel, isPushed: Bool = false) {
     self.model = model
+    self.isPushed = isPushed
   }
 
   var body: some View {
-    NavigationStack {
-      // Swift-Hinweis: `List(selection:)` macht Zeilen auswählbar; die id aus `ForEach` (hier `WorkTimeEntry.id`)
-      // dient als Auswahlwert. Am iPad wählt ein Tippen ohne Bearbeitungsmodus nichts aus, sondern löst die
-      // Hauptaktion von `contextMenu(forSelectionType:)` aus.
-      List(selection: $selection) {
-        ForEach(model.entriesByDay, id: \.day) { group in
-          Section {
-            ForEach(group.entries) { entry in
-              row(entry)
-                // Swift-Hinweis: `role: .destructive` färbt die Wischaktion rot und lässt die Zeile sofort
-                // verschwinden – passend, seit Löschen ohne Rückfrage wirkt (UI-19).
-                .swipeActions {
-                  Button(role: .destructive) {
-                    delete(entry)
-                  } label: {
-                    Label("workTime.delete", systemImage: "trash")
-                  }
-                }
-            }
-          } header: {
-            HStack {
-              Text(verbatim: WorkTimeFormat.longDate(group.day))
-              Spacer()
-              Text(verbatim: WorkTimeFormat.duration(minutes: group.minutes))
-                .monospacedDigit()
-            }
-          }
-        }
-      }
-      // Swift-Hinweis: Kontextmenü und Hauptaktion für ausgewählte Zeilen: am Mac öffnet ein Doppelklick, am iPad ein
-      // Tippen das Blatt; ein leerer Satz heißt Rechtsklick ins Leere – dann kein Menü.
-      .contextMenu(forSelectionType: UUID.self) { ids in
-        if let entry = selectedEntry(for: ids) {
-          Button(role: .destructive) {
-            delete(entry)
-          } label: {
-            Label("workTime.delete", systemImage: "trash")
-          }
-        }
-      } primaryAction: { ids in
-        editing = selectedEntry(for: ids)
-      }
-      #if os(macOS)
-        // Swift-Hinweis: Nur am Mac verfügbar: reagiert auf ⌫/⌦ und „Bearbeiten › Löschen“, solange die Liste den
-        // Fokus hat.
-        .onDeleteCommand {
-          if let id = selection, let entry = model.entries.first(where: { $0.id == id }) { delete(entry) }
-        }
-      #endif
-      .themedBackground()
-      .overlay {
-        if model.entriesByDay.isEmpty {
-          ContentUnavailableView {
-            Label("workTime.entries.empty", systemImage: "clock")
-          } description: {
-            Text("workTime.entries.emptyHint")
-          }
-        }
-      }
-      // Swift-Hinweis: `safeAreaInset` legt den Hinweis unter die Liste, ohne die letzte Zeile zu verdecken.
-      .safeAreaInset(edge: .bottom) {
-        if let deleted = model.lastDeleted {
-          WorkTimeUndoBanner(
-            id: deleted.id.uuidString, text: String(localized: "workTime.undo.deleted"),
-            announcement: String(localized: "workTime.undo.deletedAnnouncement"), undo: { model.undoDelete() },
-            dismiss: { model.dismissUndo() }
-          )
-          .transition(
-            reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
-        }
-      }
-      .animation(.default, value: model.lastDeleted?.id)
-      .navigationTitle(Text("workTime.entries"))
-      #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-      #endif
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button("workTime.done") { dismiss() }
-        }
-      }
-      .sheet(item: $editing) { entry in
-        WorkTimeEntrySheet(model: model, entry: entry)
+    Group {
+      if isPushed {
+        list
+      } else {
+        NavigationStack { list }
       }
     }
     #if os(macOS)
@@ -115,6 +40,94 @@ struct WorkTimeEntriesView: View {
     #endif
     // Der Hinweis gehört zu dieser Liste; ⌘Z bleibt danach möglich.
     .onDisappear { model.dismissUndo() }
+  }
+
+  private var list: some View {
+    // Swift-Hinweis: `List(selection:)` macht Zeilen auswählbar; die id aus `ForEach` (hier `WorkTimeEntry.id`)
+    // dient als Auswahlwert. Am iPad wählt ein Tippen ohne Bearbeitungsmodus nichts aus, sondern löst die
+    // Hauptaktion von `contextMenu(forSelectionType:)` aus.
+    List(selection: $selection) {
+      ForEach(model.entriesByDay, id: \.day) { group in
+        Section {
+          ForEach(group.entries) { entry in
+            row(entry)
+              // Swift-Hinweis: `role: .destructive` färbt die Wischaktion rot und lässt die Zeile sofort
+              // verschwinden – passend, seit Löschen ohne Rückfrage wirkt (UI-19).
+              .swipeActions {
+                Button(role: .destructive) {
+                  delete(entry)
+                } label: {
+                  Label("workTime.delete", systemImage: "trash")
+                }
+              }
+          }
+        } header: {
+          HStack {
+            Text(verbatim: WorkTimeFormat.longDate(group.day))
+            Spacer()
+            Text(verbatim: WorkTimeFormat.duration(minutes: group.minutes))
+              .monospacedDigit()
+          }
+        }
+      }
+    }
+    // Swift-Hinweis: Kontextmenü und Hauptaktion für ausgewählte Zeilen: am Mac öffnet ein Doppelklick, am iPad ein
+    // Tippen das Blatt; ein leerer Satz heißt Rechtsklick ins Leere – dann kein Menü.
+    .contextMenu(forSelectionType: UUID.self) { ids in
+      if let entry = selectedEntry(for: ids) {
+        Button(role: .destructive) {
+          delete(entry)
+        } label: {
+          Label("workTime.delete", systemImage: "trash")
+        }
+      }
+    } primaryAction: { ids in
+      editing = selectedEntry(for: ids)
+    }
+    #if os(macOS)
+      // Swift-Hinweis: Nur am Mac verfügbar: reagiert auf ⌫/⌦ und „Bearbeiten › Löschen“, solange die Liste den
+      // Fokus hat.
+      .onDeleteCommand {
+        if let id = selection, let entry = model.entries.first(where: { $0.id == id }) { delete(entry) }
+      }
+    #endif
+    .themedBackground()
+    .overlay {
+      if model.entriesByDay.isEmpty {
+        ContentUnavailableView {
+          Label("workTime.entries.empty", systemImage: "clock")
+        } description: {
+          Text("workTime.entries.emptyHint")
+        }
+      }
+    }
+    // Swift-Hinweis: `safeAreaInset` legt den Hinweis unter die Liste, ohne die letzte Zeile zu verdecken.
+    .safeAreaInset(edge: .bottom) {
+      if let deleted = model.lastDeleted {
+        WorkTimeUndoBanner(
+          id: deleted.id.uuidString, text: String(localized: "workTime.undo.deleted"),
+          announcement: String(localized: "workTime.undo.deletedAnnouncement"), undo: { model.undoDelete() },
+          dismiss: { model.dismissUndo() }
+        )
+        .transition(
+          reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
+      }
+    }
+    .animation(.default, value: model.lastDeleted?.id)
+    .navigationTitle(Text("workTime.entries"))
+    #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .toolbar {
+      if !isPushed {
+        ToolbarItem(placement: .confirmationAction) {
+          Button("workTime.done") { dismiss() }
+        }
+      }
+    }
+    .sheet(item: $editing) { entry in
+      WorkTimeEntrySheet(model: model, entry: entry)
+    }
   }
 
   /// Eintrag zu einer Auswahl mit genau einer id; sonst `nil`.

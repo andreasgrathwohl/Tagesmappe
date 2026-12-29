@@ -93,8 +93,10 @@
           VStack(alignment: .leading, spacing: 32) {
             DayReviewSection(model: review) { id in edit(id) }
             GradingStackSection(model: model, stacks: stacks) { sheet = .addStack }
+              .padding(.horizontal, DayViewLayout.detailPadding)
           }
-          .padding(DayViewLayout.detailPadding)
+          // Seitlich ohne Rand: Die Tage wischen von Kante zu Kante und setzen ihren Rand selbst.
+          .padding(.vertical, DayViewLayout.detailPadding)
           // Im Querformat bleibt der Inhalt eine lesbare Spalte.
           .frame(maxWidth: 600, alignment: .leading)
           .frame(maxWidth: .infinity)
