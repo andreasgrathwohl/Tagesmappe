@@ -94,8 +94,9 @@ public enum DataFolderPlanner {
   }
 
   /// Zu lesen: Datensätze und Konfliktkopien aus `ledger.remote.files`, deren eTag von `seenETags` abweicht oder fehlt;
-  /// Reihenfolge `SyncModel.applyOrder`, dann Pfad.
-  public static func filesToRead(ledger: SyncLedger) -> [RemoteFile] {
+  /// Reihenfolge `SyncModel.applyOrder`, dann Pfad. Dateien außerhalb von `scope` fehlen.
+  public static func filesToRead(ledger: SyncLedger, scope: SyncScope = .full) -> [RemoteFile] {
+    let models = scope.models
     var ranked: [(rank: Int, file: RemoteFile)] = []
     for file in ledger.remote.files {
       guard let entry = RemoteLayout.classify(path: file.path) else { continue }
@@ -104,6 +105,7 @@ public enum DataFolderPlanner {
       case .record(let recordModel, _), .conflictCopy(let recordModel, _): model = recordModel
       default: continue  // library.json und Anhänge liest der Abgleich nicht als Datensatz
       }
+      guard models.contains(model) else { continue }
       if ledger.seenETags[file.path] == file.eTag { continue }
       ranked.append((modelRank(model), file))
     }

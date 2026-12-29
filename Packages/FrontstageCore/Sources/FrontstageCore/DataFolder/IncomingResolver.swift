@@ -46,8 +46,11 @@ public enum IncomingResolver {
   /// Zeitstempel weiter als 24 h in der Zukunft (falsche Geräteuhr) werden auf `now` gekappt (ADR-0020).
   public static let futureTolerance: TimeInterval = 24 * 60 * 60
 
-  /// Je Kennung über Original und alle Konfliktkopien.
-  public static func resolve(read rawRead: [ReadFile], ledger: SyncLedger, now: Date) -> IncomingResolution {
+  /// Je Kennung über Original und alle Konfliktkopien. Dateien außerhalb von `scope` gelten als nicht vorhanden: Ein
+  /// Gerät mit kleinem Umfang räumt nichts weg, was es nicht beurteilen kann.
+  public static func resolve(
+    read rawRead: [ReadFile], ledger: SyncLedger, now: Date, scope: SyncScope = .full
+  ) -> IncomingResolution {
     // Kappen vor jedem Vergleich, damit `isNewer`, `dirtySince` und das spätere Buch denselben Wert sehen.
     // Swift-Hinweis: `var copy = envelope` kopiert den Struct (Werttyp); das Original bleibt unberührt.
     let read = rawRead.map { item -> ReadFile in
@@ -59,7 +62,7 @@ public enum IncomingResolver {
       return ReadFile(file: item.file, outcome: .decoded(capped))
     }
     var result = IncomingResolution()
-    let remoteFiles = ledger.remote.files
+    let remoteFiles = scope == .full ? ledger.remote.files : ledger.remote.files.filter { scope.contains(path: $0.path) }
 
     // Dateien der Kennungen gruppieren: gelesene Datensätze/Kopien und Anhänge aus dem Bild des Ordners.
     struct Group {
