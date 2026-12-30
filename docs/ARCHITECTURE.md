@@ -793,8 +793,8 @@ gelöscht. Die Abschnitte unten beschreiben den Baustein für den Fall, dass er 
 
 Gemäß ADR-0015: ein Container „Frontstage-Dienst“ beim Betreiber, der Rückmeldungen annimmt (FR-18), die
 Verwaltungsseite trägt (FR-18.1) und Startseite, Impressum und Datenschutz ausliefert (FR-19, FR-19.1). Er hält keine
-Nutzerdaten der App (NFR-2) – nur, was eine Lehrkraft ausdrücklich als Rückmeldung sendet. Die App funktioniert ohne
-ihn vollständig.
+Nutzerdaten der App (NFR-2) – nur, was eine Lehrkraft ausdrücklich als Rückmeldung sendet, und Summen aus Nutzungsdaten nach
+Zustimmung (ADR-0029, noch nicht freigeschaltet). Die App funktioniert ohne ihn vollständig.
 
 ### Aufbau
 
@@ -823,6 +823,22 @@ ihn vollständig.
   Absender; eine Ablehnung an der gemeinsamen Grenze verbraucht kein Kontingent). Bilder werden vor dem Speichern dekodiert und ohne Metadaten neu
   geschrieben (EXIF entfernt).
 - Die Begrenzung lebt im Speicher des Prozesses (ADR-0015, Kosten).
+
+### Nutzungsdaten
+
+Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
+
+- **Dienst:** `POST /api/v1/usage` (JSON bis 8 KB, gleicher App-Schlüssel, eigene Begrenzer: 20 je Minute und 60 je Stunde je Absender,
+  2 000 je Stunde insgesamt). Angenommen werden die laufende und die zwei vorigen Wochen. `usage_repository.py` erhöht in einer
+  Transaktion die Summen in `usage_totals` und `usage_versions` und merkt sich nur eine Prüfsumme der Sendung. Vertrag und Namen:
+  `usage_metrics.py`. Aufräumen im vorhandenen Lauf (`purge.py`).
+- **Auswertung:** `usage_report.py` rechnet Anteile und blendet Werte unter fünf Geräten samt errechenbarer Nachbarn aus; `/admin/usage`
+  und die CSV nutzen dasselbe Ergebnis.
+- **Kern-Paket:** `Usage/` mit Namen (`UsageMetric`), Stufen, ISO-Wochen, Zählwerk (`UsageLog`), Sendung (`UsagePayload`) und den Regeln der
+  Frage. Ein Test vergleicht Namen und Geräte mit `usage_metrics.py`.
+- **App:** `UsageRecorder` (Antwort und Zähler in `UserDefaults`, je Gerät), `UsageUploader` (ein Versuch je Öffnen der App),
+  `UsageTracking` an beiden Wurzeln. Zählstellen rufen `UsageRecorder.shared.record(_:)`; ohne Zustimmung kehrt es sofort zurück.
+- **Freischaltung:** `UsageAvailability.isReleased`. Debug-Bau: `-FrontstageUsage ask|preview|on`, ohne Netz.
 
 ### Verwaltung
 

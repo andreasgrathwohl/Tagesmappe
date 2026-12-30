@@ -933,6 +933,18 @@ Rückmeldungen werden zwölf Monate nach Eingang automatisch gelöscht, samt Bil
 Bittet eine Lehrkraft um Löschung, löschen die Entwickler ihre Rückmeldung auf der Verwaltungsseite; dafür zeigt die
 App nach dem Senden eine kurze Kennung der Rückmeldung.
 
+### FR-18.3 — Nutzungsdaten annehmen [Later]
+
+Der Dienst nimmt Nutzungsdaten an, die eine App nach Zustimmung sendet (FR-24), addiert sie beim Empfang zu Summen je Woche und
+Geräteart und behält keine einzelne Sendung (ADR-0029). Eine wiederholte Sendung zählt einmal. Unbekannte Zählernamen verwirft er und
+zählt den Rest. Summen löscht er nach zwölf Monaten, die Prüfsummen gegen Doppelzählung nach 21 Tagen.
+
+### FR-18.4 — Seite „Nutzung“ [Later]
+
+Die Verwaltungsseite zeigt je Woche, welcher Anteil der sendenden Geräte eine Funktion benutzt hat, mit Veränderung zur Vorwoche und
+zwölf Wochen Verlauf, wahlweise für iPad und Mac, iPad, Mac oder iPhone, dazu eine Ausfuhr als CSV. Werte aus weniger als fünf Geräten
+erscheinen nirgends, auch nicht errechenbar aus Summe und übrigen Werten.
+
 ### FR-19 — Startseite [MVP]
 
 Eine öffentliche Webseite zeigt an einem realistischen Schultag, wie die App im Unterricht hilft: der Blick am
@@ -1461,6 +1473,20 @@ Inhalt und Suche folgen FR-23.1 bis FR-23.3. Vorgewählt ist die erste Zeile; w�
 öffnen ⌘K und ↩ also ihr erstes Material. Die Suche findet zusätzlich die Handgriffe, etwa jede Tätigkeit der
 Arbeitszeit. Angeheftetes und zuletzt Geöffnetes gelten je Gerät. Wunsch von Andreas, 2026-12-30; Aufbau delegiert (UI-40).
 
+### FR-24 — Nutzungsdaten mit Zustimmung [Later]
+
+Stimmt die Lehrkraft zu, zählt die App auf diesem Gerät, welche Funktionen sie wie oft benutzt, und sendet das einmal in der Woche in
+drei Stufen (1–2, 3–9, 10+) an den Rückmeldedienst. Ohne Zustimmung zählt, speichert und sendet sie nichts. Die Frage kommt einmal,
+frühestens nach fünf Tagen mit verknüpftem Material oder erfasster Arbeitszeit, nie im Unterricht und nie bei verbundenem
+Zweitbildschirm; „Nein danke“ und „Mitmachen“ sind gleich gestaltet, ein Nein wird nicht erneut gefragt. Namen, Klassen, Fächer, Dateinamen,
+Notizen, Arbeitszeiten und Kennungen sind nie dabei. Gebaut, aber ausgeschaltet bis zur Freischaltung (Q-107). Wunsch von
+Andreas, 2026-12-30 (Q-106); Einzelregeln delegiert (UI-45).
+
+### FR-24.1 — Schalter und „Das wird gesendet“ [Later]
+
+Unter „Einrichten“ schaltet ein Schalter die Nutzungsdaten ein und aus; Ausschalten löscht die Zähler auf dem Gerät und bricht ein
+laufendes Senden ab. „Das wird gesendet“ zeigt jede Angabe einer Sendung und den Stand der laufenden Woche.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -1486,6 +1512,10 @@ keine Nutzerdaten; der Dienst sieht die IP-Adresse. Er ist kein Server des Produ
 **Ergänzt 2026-12-30 (ADR-0027):** Das Gerätesignal läuft über die private iCloud-Datenbank der Lehrkraft und enthält nur
 einen Zeitpunkt. Die Entwickler können es nicht lesen.
 
+**Ergänzt 2026-12-30 (ADR-0029):** Zweite Ausnahme sind Nutzungsdaten (FR-24), nur nach Zustimmung und beim Dienst nur als Summen. Der
+Satz „Die App überträgt nie etwas von selbst dorthin“ gilt dann nur noch ohne Zustimmung. Bis zur Freischaltung (Q-107) gilt er für
+alle; kein ausgelieferter Bau sendet Nutzungsdaten.
+
 ### NFR-3 — Unabhängig vom Ablage-Anbieter [MVP]
 
 Das Produkt funktioniert mit jeder Ablage, die das Tablet einbindet, nicht nur mit OneDrive.
@@ -1502,7 +1532,7 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
   FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.13, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4 (geprüfte Zahl: 113). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107).
 
 ## Out of Scope
 
@@ -1520,6 +1550,8 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Kennzahlen
 
 - Q-12 (noch offen): Ohne eigene Server gibt es keine Nutzungsmessung; woran Erfolg gemessen wird, ist ungeklärt.
+- Ergänzt 2026-12-30: Mit FR-24 lässt sich nach der Freischaltung messen, welche Funktionen benutzt werden. Welche Zahl Erfolg bedeutet,
+  bleibt offen.
 
 ## Risiken
 
@@ -1651,6 +1683,9 @@ Entwurf; ein Container, keine weiteren Dienste; Begrenzung je Adresse und Größ
 Passwort, sicheren Cookies, CSRF-Schutz und begrenzten Anmeldeversuchen; Image regelmäßig neu bauen; tägliche Sicherung
 des Volumes; App Attest als spätere Stufe (ADR-0015). Domain `frontstage.grathwohl.dev` (bis 2026-12-02 `teach.grathwohl.dev`), eigener Server mit Cloudflare Tunnel (Q-43).
 
+Ergänzt 2026-12-30: Mit Nutzungsdaten (FR-24) kommt eine zweite, laufende Verarbeitung dazu. Umgang: nur mit Einwilligung, nur Summen,
+eigene Begrenzung, damit sie keine Rückmeldung verdrängt; Checkliste vor der Freischaltung in `docs/release/nutzungsdaten-texte.md`.
+
 ### RISK-13 — Unterrichtszeit früherer Wochen folgt dem heutigen Stundenplan
 
 Unterrichtsstunden werden berechnet, nicht gespeichert (Architektur, Datenmodell). Ändert sich der Stundenplan im
@@ -1765,6 +1800,12 @@ einem Stopp aus Widget oder Siri holt die App den aktuellen Stand; beim Öffnen 
 sie so lange, wie Microsoft verlangt (ADR-0027). Restrisiko: Ein Widget zeigt eine gestoppte Erfassung noch eine Weile als
 laufend. Die gespeicherten Zeiten stimmen trotzdem.
 
+### RISK-23 — Nutzungsdaten einer kleinen Testgruppe
+
+Senden nur wenige Geräte, lässt sich aus Summen auf Einzelne schließen, und die Zahlen sagen wenig über alle Lehrkräfte. Der auslesbare
+App-Schlüssel erlaubt zudem erfundene Sendungen. Umgang: Freischaltung erst ab etwa 20 Geräten (Q-107), nichts unter fünf Geräten
+anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1828,7 +1869,8 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - Q-86: Bei Bildmaterial bestimmt iPad die Seitengröße aus Pixeln, der Mac aus der Auflösungsangabe; Stiftnotizen könnten am Mac verschoben liegen (plausibel, nicht am Gerät belegt). — Empfehlung: am Gerät mit einem 300-dpi-Bild prüfen und die Seitengröße auf beiden aus den Pixelmaßen ableiten (berührt Notiz-Dateien).
 - Q-87: Schreiben zwei Geräte auf verschiedenen Seiten, fehlen im Notiz-PDF des zuletzt schließenden Geräts die Seiten des anderen, weil es aus dem lokalen Stand entsteht. — Empfehlung: das Notiz-PDF aus dem zusammengeführten Stand der Notiz-Datei erzeugen (Dateien der Lehrkraft).
 - Q-105: Sollen „Frei“ und Korrekturstapel zwischen den Geräten abgeglichen werden und auch am iPad erscheinen? Bisher liegen beide nur auf dem iPhone. — Empfehlung: erst die Erfahrung der Testerinnen abwarten; dann als neue Modelle nach ADR-0020, mit dem CloudKit-Schritt aus `docs/release/README.md`.
-- Q-106: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet.
+- ~~Q-106~~: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet. → answered 2026-12-30: ja; das Versprechen darf sich ändern, Dienst und App werden vorbereitet, die Texte prüft Claude (keine Rechtsberatung). FR-18.3, FR-18.4, FR-24, ADR-0029.
+- Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
 
 ## Abnahmekriterien
 
@@ -1979,6 +2021,10 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - AK-153 (FR-4.1): Aufbau: Mac, kleinstes Fenster, laufende Stunde mit vier Materialien, sieben offene Stunden. Handlung: „Heute“ öffnen. Ergebnis: „Klasse · Fach“ steht in einer Zeile, keine Kachel überdeckt eine andere, fünf offene Stunden mit Tag und Stunde sind lesbar, dazu „und 2 weitere“.
 - AK-156 (FR-20.13): Aufbau: iPad und iPhone mit demselben Datenort, Korrektur für die 8b läuft seit 14:05. Handlung: am iPad um 14:50 **Pausieren**, am iPhone um 15:05 **Fortsetzen**, um 15:20 **Stoppen**. Ergebnis: In der Pause steht die Uhr auf beiden Geräten bei 0:45 und zeigt „Pausiert seit 14:50“; danach zählt sie weiter und nennt 15 Minuten Pause. „Einträge“ zeigt 14:05–14:50 mit „Danach Pause 14:50–15:05 (15 Min.)“ und 15:05–15:20; der Tag zählt eine Stunde.
 - AK-157 (FR-20.13): Aufbau: iPhone gesperrt, Korrektur läuft, Live-Aktivität sichtbar. Handlung: in der Live-Aktivität pausieren, eine Minute warten, dort fortsetzen; erneut pausieren und stoppen. Ergebnis: Die Live-Aktivität bleibt in der Pause stehen und zeigt „Pausiert seit …“; nach dem Stoppen verschwindet sie. Der Kurzbefehl „Arbeitszeit umschalten“ setzt eine Pause fort, statt neu zu starten.
+- AK-158 (FR-18.3): Aufbau: laufender Dienst. Handlung: dieselbe Wochensendung zweimal schicken, dann eine mit unbekanntem Zählernamen, eine mit einer Woche in der Zukunft und eine ohne App-Schlüssel. Ergebnis: Die erste zählt genau einmal; bei der zweiten zählt alles außer dem unbekannten Namen, der nirgends gespeichert ist; Zukunft 422, ohne Schlüssel 401. In der Datenbank steht weder die Nummer der Sendung noch eine IP-Adresse.
+- AK-159 (FR-18.4): Aufbau: zwölf iPads und drei Macs haben für eine Woche gesendet. Handlung: „Nutzung“ für „iPad und Mac“, „iPad“ und „Mac“ ansehen, als CSV ausführen. Ergebnis: „Mac“ ist leer („zu wenige Geräte“); aus Gesamt und iPad lässt sich der Mac-Wert nicht errechnen; die CSV hat dieselben Lücken.
+- AK-160 (FR-24): Aufbau: freigeschalteter Bau, neues Gerät, an fünf Tagen Material verknüpft. Handlung: App in einer laufenden Stunde öffnen, danach in einer Pause; „Nein danke“; App neu starten. Ergebnis: In der Stunde keine Frage, in der Pause einmal; danach nie wieder; auf dem Gerät liegt kein Zähler. Beide Knöpfe sind auch bei größter Schrift ohne Scrollen zu sehen.
+- AK-161 (FR-24.1): Aufbau: freigeschalteter Bau, Zustimmung erteilt, Tafel dreimal geöffnet. Handlung: „Einrichten › Das wird gesendet“ ansehen; Schalter aus; wieder ansehen. Ergebnis: „Tafel geöffnet: 3–9-mal“; nach dem Ausschalten keine Zählerstände mehr, in der Folgewoche geht nichts hinaus.
 
 ## Changes
 
@@ -2133,6 +2179,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - 2026-12-30: RISK-16 changed — CloudKit-Schema nach Production übertragen (Freigabe durch Andreas)
 - 2026-12-30: FR-20.13 new [MVP], AK-156, AK-157 new — Arbeitszeit pausieren und fortsetzen (Wunsch von Andreas, Weg delegiert, ADR-0028, UI-44); Glossar Pause; Lieferstufen (113)
 - 2026-12-30: Q-106 new — Nutzungsdaten mit Zustimmung (Wunsch von Andreas), Vorschlag liegt vor
+- 2026-12-30: FR-18.3, FR-18.4, FR-24, FR-24.1 new [Later], NFR-2 und RISK-12 changed, RISK-23 new, AK-158 bis AK-161 new, Q-106 answered, Q-107 new — Nutzungsdaten mit Zustimmung vorbereitet, nicht freigeschaltet (Entscheidung von Andreas, Einzelregeln delegiert, ADR-0029, UI-45); Glossar Nutzungsdaten, Nutzungszähler, Zustimmung. Verworfen: nur Apples Zahlen, fremder Statistikdienst
 
 ## Anhang A — Abdeckung
 
@@ -2154,7 +2201,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
-Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseite und Anleitung liegen außerhalb der App).
+Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseite und Anleitung liegen außerhalb der App).
 
 | Anforderung | Abnahmekriterium |
 |---|---|
@@ -2228,6 +2275,8 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-18 | AK-61 |
 | FR-18.1 | AK-62 |
 | FR-18.2 | AK-63 |
+| FR-18.3 | AK-158 |
+| FR-18.4 | AK-159 |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65 |
 | FR-19.2 | AK-125 |
@@ -2268,6 +2317,8 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-23.2 | AK-132, AK-133 |
 | FR-23.3 | AK-134 |
 | FR-23.4 | AK-150 bis AK-152 |
+| FR-24 | AK-160 |
+| FR-24.1 | AK-161 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |

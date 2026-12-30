@@ -1960,6 +1960,28 @@ nicht, bleibt vom breiten Knopf nur Wort oder Symbol. Am Gerät bestätigen (UI-
 
 **Revisit if:** Lehrkräfte stoppen versehentlich, wenn sie pausieren wollten.
 
+### UI-45 — Einwilligung: zwei gleiche Knöpfe, nichts vorgewählt
+
+- category: 1
+- Constrained by: ADR-0029, FR-24, FR-24.1
+
+**Entscheidung:** Delegiert, 2026-12-30. Die Frage nach Nutzungsdaten ist ein Blatt mit Überschrift, drei kurzen Absätzen und den Wegen zu
+„Das wird gesendet“ und „Datenschutz“. „Nein danke“ und „Mitmachen“ stehen nebeneinander am unteren Rand: gleiche Breite, gleicher Stil,
+keiner gefüllt, keiner auf ↩, immer ohne Scrollen zu sehen. Wegwischen zählt nicht als Antwort. Unter „Einrichten“ genügt ein Schalter
+für an und aus.
+
+**Kontext:** Sonst ist bei uns die Hauptaktion gefüllt. Bei einer Einwilligung wäre das eine Lenkung; die Datenschutzkonferenz verlangt
+gleichwertige Antworten (OH Digitale Dienste, Rn. 58–60, 135–137).
+
+**Verworfen, jeweils mit Vorzug:**
+- „Mitmachen“ gefüllt: mehr Zustimmungen und das gewohnte Bild. Aber keine freie Wahl.
+- Systemabfrage (`alert`): kürzer. Aber sie trägt weder die Angaben noch die Vorschau.
+- Nur der Schalter, ohne Frage: am ruhigsten. Aber fast niemand fände ihn.
+
+**Konsequenzen mit Kosten:** Vermutlich machen weniger mit. Das Blatt erscheint einmal ungefragt.
+
+**Revisit if:** weniger als ein Viertel der Geräte antwortet überhaupt.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -2112,6 +2134,7 @@ nicht, bleibt vom breiten Knopf nur Wort oder Symbol. Am Gerät bestätigen (UI-
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-45 new — Frage nach Nutzungsdaten (FR-24, delegiert), noch nicht freigeschaltet
 - 2026-12-30: UI-44 new, UI-18 und UI-19 ergänzt — Pausieren und Fortsetzen (Wunsch von Andreas, Form delegiert, FR-20.13)
 - 2026-12-30: UI-43 new — Fachfarbe in Übersicht, Zeitstrahl und Bühne, Dateisymbole, Treffer in der Palette (Auftrag von Andreas nach Vorbildern zu suchen, delegiert); UI-29.1, UI-29.2, UI-30.1 changed
 - 2026-12-30: UI-40 new, UI-41 new, UI-42 new — Schnellzugriff am Mac, neue Übersicht, Mac-Feinschliff (Wunsch von Andreas, delegiert); UI-18, UI-26, UI-29.1, UI-34 und UI-35 am Mac changed
