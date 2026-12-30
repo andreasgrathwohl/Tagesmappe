@@ -458,7 +458,7 @@ private struct MaterialViewer: View {
         #endif
     }
     if let model, model.phase == .ready, let count = model.document?.pageCount {
-      ToolbarItemGroup(placement: .primaryAction) {
+      ToolbarItemGroup(placement: .sheetAction) {
         Button("viewer.previousPage", systemImage: "chevron.left") { go(to: model.pageIndex - 1, model) }
           .disabled(model.pageIndex <= 0)
           #if os(macOS)
@@ -477,13 +477,13 @@ private struct MaterialViewer: View {
       }
     }
     if let model, model.phase == .ready {
-      ToolbarItem(placement: .primaryAction) { solutionButton }
+      ToolbarItem(placement: .sheetAction) { solutionButton }
     }
     if let model, model.phase == .ready, model.isPresentation {
-      ToolbarItem(placement: .primaryAction) { notesMenu(model) }
+      ToolbarItem(placement: .sheetAction) { notesMenu(model) }
       // Immer da, damit die Leiste beim Blättern nicht springt (HIG-Review I-1); ohne Notiz gesperrt, außer die Spalte
       // ist offen – dann schließt der Knopf sie.
-      ToolbarItem(placement: .primaryAction) {
+      ToolbarItem(placement: .sheetAction) {
         Toggle(isOn: $showsSpeakerNotes) {
           Label("viewer.speakerNotes", systemImage: "note.text")
         }
@@ -492,7 +492,7 @@ private struct MaterialViewer: View {
         .disabled(model.currentSpeakerNote == nil && !showsSpeakerNotes)
       }
     }
-    ToolbarItem(placement: .primaryAction) { HelpButton(topic: .penNotes) }
+    ToolbarItem(placement: .sheetAction) { HelpButton(topic: .penNotes) }
   }
 
   /// „Lösung“ blendet die Spalte ein und aus (Hauptaktion); das Menü daneben ersetzt oder entfernt sie (Q-48).

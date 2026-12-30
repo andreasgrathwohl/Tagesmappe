@@ -310,14 +310,14 @@ struct GradingKeySheet: View {
         Button("grading.close") { dismiss() }
       }
     }
-    ToolbarItem(placement: .primaryAction) {
+    ToolbarItem(placement: .sheetAction) {
       // Teilt nur die Schlüsseltabelle als Text, nie den Notenspiegel.
       ShareLink(item: model.tableText()) {
         Label("grading.share", systemImage: "square.and.arrow.up")
       }
       .disabled(model.key == nil)
     }
-    ToolbarItem(placement: .primaryAction) { HelpButton(topic: .gradingKey) }
+    ToolbarItem(placement: .sheetAction) { HelpButton(topic: .gradingKey) }
   }
 
   private func save() {

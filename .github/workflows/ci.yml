@@ -92,7 +92,7 @@ jobs:
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
             # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
-            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips; do
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips viewer; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -132,6 +132,11 @@ jobs:
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageVideo editor"
               fi
+              # "viewer" ist die Anzeige eines PDF.
+              if [ "$SECTION" = "viewer" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageVideo pdf"
+              fi
               if [ "$SECTION" = "stageScreen" ]; then
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageOpenStage YES -FrontstageFakeSecondScreen YES"
@@ -158,7 +163,7 @@ jobs:
               fi
               sleep 2
               # Das Blatt der Nutzungsfrage und das Beispielvideo brauchen länger als das Fenster.
-              case "$SECTION" in usageAsk) sleep 4 ;; video*) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
+              case "$SECTION" in usageAsk) sleep 4 ;; video*|viewer) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
               if [ -n "$WID" ] && [ "$WID" != "0" ]; then
                 screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
               else

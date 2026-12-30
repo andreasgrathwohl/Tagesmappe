@@ -25,8 +25,8 @@
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   /// - `-FrontstageQuickAccess start|<Suchtext>`: Mac öffnet den Schnellzugriff, mit Suchtext gleich die Treffer (UI-40).
   /// - `-FrontstageClock running|paused`: Die Uhr der Arbeitszeit läuft nach einer Pause oder steht in einer (UI-44).
-  /// - `-FrontstageVideo viewer|editor`: legt an die Physikstunde der 9c ein erzeugtes Video mit zwei Ausschnitten und
-  ///   öffnet es beim Start, mit `editor` gleich das Blatt „Ausschnitte“ (UI-46).
+  /// - `-FrontstageVideo viewer|editor|pdf`: legt an die Physikstunde der 9c ein erzeugtes Video mit zwei Ausschnitten und
+  ///   öffnet es beim Start, mit `editor` gleich das Blatt „Ausschnitte“ (UI-46), mit `pdf` stattdessen ein erzeugtes PDF.
   /// - `-FrontstageUsage ask|preview|on`: Nutzungsdaten eingeschaltet, obwohl nicht freigeschaltet (ADR-0029): mit der
   ///   Frage, mit „Das wird gesendet“ oder nur mit dem Schalter. Eigener Speicher, sendet nie.
   /// - `-FrontstageDark YES`: Mac startet im dunklen Erscheinungsbild.
@@ -68,7 +68,7 @@
       UserDefaults.standard.string(forKey: "FrontstageUsage").flatMap(UsageMode.init(rawValue:))
     }
 
-    enum VideoMode: String { case viewer, editor }
+    enum VideoMode: String { case viewer, editor, pdf }
 
     /// Beispielvideo öffnen (`-FrontstageVideo`); ausgewertet von `RootView`, `QuickAccessPaletteHost` und `VideoViewer`.
     static var video: VideoMode? {
@@ -80,6 +80,19 @@
 
     /// Das Beispielvideo gilt als auf dem Gerät vorhanden.
     static func isDemoVideo(_ reference: MaterialReference) -> Bool { video != nil && reference.fileKind == .video }
+
+    private static let demoDocumentName = "Arbeitsblatt Linsen.pdf"
+
+    /// Ebenso das Beispiel-PDF (`-FrontstageVideo pdf`).
+    static func isDemoDocument(_ reference: MaterialReference) -> Bool {
+      video == .pdf && reference.displayName == demoDocumentName
+    }
+
+    static func demoDocumentFile() throws -> URL {
+      let url = FileManager.default.temporaryDirectory.appending(path: "frontstage-demo-\(UUID().uuidString).pdf")
+      try DebugDocument.write(to: url)
+      return url
+    }
 
     /// Schritte bis zum Beispielvideo auf der Standardausgabe; `ci.yml` zeigt sie neben dem Bildschirmfoto.
     static func traceVideo(_ step: String) {
@@ -282,6 +295,14 @@
     /// Zwei Ausschnitte: „Messung“ ist mit drei Sekunden so kurz, dass der UI-Test ihr Ende abwarten kann.
     @MainActor private static func seedVideo(_ store: DataStore) throws {
       let key = LessonKey(date: demoDay, schoolClass: SchoolClass("9c"), subject: Subject("Physik"), ordinal: 1)
+      if video == .pdf {
+        let link = try store.assign(
+          MaterialReference(
+            folderGrantName: "Demo", relativePath: "Demo/\(demoDocumentName)", displayName: demoDocumentName,
+            fileKind: .pdf), to: key)
+        videoRequest = .material(linkID: link.id, key: key)
+        return
+      }
       let name = "Versuch Lichtbrechung.mp4"
       let link = try store.assign(
         MaterialReference(

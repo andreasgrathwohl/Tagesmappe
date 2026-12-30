@@ -91,6 +91,15 @@ private struct VideoClipsEditor: View {
           player(model)
           Divider()
           clipList(model)
+          #if os(macOS)
+            // Unter der Liste statt als Fußzeile: Die kürzt eine `List` am Mac auf eine Zeile.
+            Text("video.clips.hint")
+              .scaledFont(.detailMeta)
+              .foregroundStyle(style.text)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding(DayViewLayout.tilePadding)
+          #endif
         }
       }
     }
@@ -147,7 +156,9 @@ private struct VideoClipsEditor: View {
         Button("video.clip.add", systemImage: "plus") { add(model) }
           .frame(minHeight: DayViewLayout.rowHeight)
       } footer: {
-        Text("video.clips.hint")
+        #if os(iOS)
+          Text("video.clips.hint")
+        #endif
       }
     }
   }

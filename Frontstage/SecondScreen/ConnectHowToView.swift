@@ -29,7 +29,7 @@
           ToolbarItem(placement: .confirmationAction) {
             Button("viewer.done") { dismiss() }
           }
-          ToolbarItem(placement: .primaryAction) { HelpButton(topic: .secondScreen) }
+          ToolbarItem(placement: .sheetAction) { HelpButton(topic: .secondScreen) }
         }
       }
       // Verbindung hergestellt → Anleitung wird überflüssig.

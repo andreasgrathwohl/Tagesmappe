@@ -114,12 +114,12 @@ struct VideoViewer: View {
         #endif
     }
     if model?.phase == .ready {
-      ToolbarItem(placement: .primaryAction) {
+      ToolbarItem(placement: .sheetAction) {
         Button("video.clips", systemImage: "scissors") { editClips() }
           .help("video.clips.help")
       }
     }
-    ToolbarItem(placement: .primaryAction) { HelpButton(topic: .openingMaterial) }
+    ToolbarItem(placement: .sheetAction) { HelpButton(topic: .openingMaterial) }
   }
 
   // MARK: Ablauf
