@@ -8,6 +8,7 @@ from .db import connect
 from .repository import FeedbackRepository
 from .retention import purge_expired
 from .settings import Settings
+from .usage_repository import UsageRepository
 
 
 def main() -> None:
@@ -19,6 +20,7 @@ def main() -> None:
         count = purge_expired(
             repository, store, now=datetime.now(UTC), retention_days=settings.retention_days
         )
+        UsageRepository(connection, lambda: datetime.now(UTC)).purge(datetime.now(UTC))
     finally:
         connection.close()
     print(f"{count} Rückmeldungen gelöscht")  # noqa: T201

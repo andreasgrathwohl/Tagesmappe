@@ -8,6 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .usage_metrics import week_monday
+
 
 class FeedbackKind(StrEnum):
     idea = "idea"
@@ -62,6 +64,31 @@ class FeedbackIn(BaseModel):
         # Wie die App (canSend): mindestens ein Zeichen außer Leerraum. Gespeichert wird der Text unverändert.
         if not value.strip():
             raise ValueError("Der Text besteht nur aus Leerraum.")
+        return value
+
+
+class UsageIn(BaseModel):
+    """Nutzungsdaten einer Woche (ADR-0029). Unbekannte Felder werden abgelehnt, unbekannte Zählernamen beim
+    Speichern übergangen: Die App kennt neue Zähler womöglich vor dem Dienst, und ein 422 verlöre die Woche.
+    """
+
+    # ``schema`` heißt eine alte Methode von BaseModel; daher anderer Name mit Alias
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Annotated[Literal[1], Field(alias="schema")]
+    batch: UUID
+    week: str
+    platform: Literal["ipad", "mac", "iphone"]
+    appVersion: Annotated[str, Field(pattern=r"^[0-9]{1,3}(\.[0-9]{1,3}){1,2}$")]  # noqa: N815
+    counts: Annotated[
+        dict[Annotated[str, Field(pattern=r"^[A-Za-z.]{1,64}$")], Literal["1-2", "3-9", "10+"]],
+        Field(min_length=1, max_length=100),
+    ]
+
+    @field_validator("week")
+    @classmethod
+    def _week_exists(cls, value: str) -> str:
+        week_monday(value)
         return value
 
 

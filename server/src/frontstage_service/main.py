@@ -31,6 +31,8 @@ from .repository import FeedbackRepository
 from .retention import purge_expired
 from .security_headers import SecurityHeadersMiddleware
 from .settings import Settings
+from .usage_api import router as usage_router
+from .usage_repository import UsageRepository
 
 logger = logging.getLogger(__name__)
 
@@ -60,10 +62,12 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             )
             if count:
                 logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
+            UsageRepository(connection, clock).purge(clock())
         finally:
             # Die Adressen der Absender verfallen auch dann, wenn das Aufräumen scheitert
             app.state.limiter.sweep()
             app.state.login_limiter.sweep()
+            app.state.usage_limiter.sweep()
 
     async def run_purge_safely() -> None:
         # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft)
@@ -103,6 +107,11 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.limiter = SlidingWindowLimiter([(10, timedelta(minutes=1)), (30, timedelta(hours=1))], clock)
     # Über alle Absender zusammen (Schlüssel "*"); darum ohne Aufräumen in der Schleife.
     app.state.global_limiter = SlidingWindowLimiter([(200, timedelta(hours=1))], clock)
+    # Nutzungsdaten: eigene Begrenzer, damit sie nie eine Rückmeldung verdrängen (ADR-0029)
+    app.state.usage_limiter = SlidingWindowLimiter(
+        [(20, timedelta(minutes=1)), (60, timedelta(hours=1))], clock
+    )
+    app.state.usage_global_limiter = SlidingWindowLimiter([(2000, timedelta(hours=1))], clock)
     # Höchstens zwei Anfragen kodieren gleichzeitig Bilder (Speicher, siehe images.py).
     app.state.image_slots = asyncio.Semaphore(2)
     # Sitzungen der Verwaltung gelten nur zu dieser Kennung; Abmelden und Neustart erneuern sie (auth.py).
@@ -126,6 +135,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         https_only=settings.cookie_secure,
     )
     app.include_router(feedback_router)
+    app.include_router(usage_router)
     app.include_router(admin_auth_router)
     app.include_router(admin_feedback_router)
     app.mount("/admin/static", StaticFiles(directory=STATIC_DIR), name="admin-static")

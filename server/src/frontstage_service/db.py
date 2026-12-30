@@ -25,6 +25,29 @@ _MIGRATIONS: list[str] = [
     CREATE INDEX idx_feedback_status ON feedback (status);
     CREATE INDEX idx_feedback_kind ON feedback (kind);
     """,
+    # Nutzungsdaten (ADR-0029): nur Summen, ohne Verbindung zwischen den Tabellen. WITHOUT ROWID legt die
+    # Zeilen nach ihrem Schlüssel ab, sonst verriete die Zeilennummer die Reihenfolge des Eingangs.
+    """
+    CREATE TABLE usage_totals (
+        week TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        metric TEXT NOT NULL,
+        band TEXT NOT NULL,
+        devices INTEGER NOT NULL,
+        PRIMARY KEY (week, platform, metric, band)
+    ) WITHOUT ROWID;
+    CREATE TABLE usage_versions (
+        week TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        version TEXT NOT NULL,
+        devices INTEGER NOT NULL,
+        PRIMARY KEY (week, platform, version)
+    ) WITHOUT ROWID;
+    CREATE TABLE usage_batches (
+        digest TEXT PRIMARY KEY,
+        received_on TEXT NOT NULL
+    ) WITHOUT ROWID;
+    """,
 ]
 
 

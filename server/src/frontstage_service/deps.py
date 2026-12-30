@@ -10,6 +10,7 @@ from .db import open_connection
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
 from .settings import Settings
+from .usage_repository import UsageRepository
 
 
 def get_settings(request: Request) -> Settings:
@@ -29,6 +30,14 @@ def get_repository(request: Request) -> Iterator[FeedbackRepository]:
         connection.close()
 
 
+def get_usage_repository(request: Request) -> Iterator[UsageRepository]:
+    connection = open_connection(request.app.state.settings.data_dir)
+    try:
+        yield UsageRepository(connection, request.app.state.clock)
+    finally:
+        connection.close()
+
+
 def get_attachment_store(request: Request) -> AttachmentStore:
     return request.app.state.attachment_store
 
@@ -39,5 +48,6 @@ def get_limiter(request: Request) -> SlidingWindowLimiter:
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 RepositoryDep = Annotated[FeedbackRepository, Depends(get_repository)]
+UsageRepositoryDep = Annotated[UsageRepository, Depends(get_usage_repository)]
 AttachmentStoreDep = Annotated[AttachmentStore, Depends(get_attachment_store)]
 LimiterDep = Annotated[SlidingWindowLimiter, Depends(get_limiter)]
