@@ -102,13 +102,10 @@ jobs:
         # Start des Simulators, Bau für den Simulator, Tests: auf Apple-Chip rund 18 min, auf Intel länger. Unter dem
         # Job-Limit bleibt Zeit für den Upload des xcresult. Start nacheinander statt früh parallel: Ein startender Simulator bremste in ci.yml alles, was
         # gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min).
-        # 75 min und Bau ohne Index wie in ci.yml (Lauf 52721095032).
+        # 75 min, Bau ohne Index und Simulatorstart mit Grenze und zweitem Versuch wie in ci.yml.
         timeout-minutes: 75
         run: |
-          echo "Simulator-Start: $(date -u +%T)"
-          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
-          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
-          echo "Simulator bereit: $(date -u +%T)"
+          bash scripts/boot-simulator.sh "${{ steps.sim.outputs.udid }}"
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
           xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO

@@ -228,15 +228,13 @@ jobs:
         # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
         # 60 min auf den Intel-Rechnern (2026-12-29), die langsamer sind als die mit Apple-Chip.
         if: ${{ !inputs.nur_iphone }}
-        # 75 min seit Lauf 52721095032 (2026-12-30): nach 51 min noch im selben Schritt, sonst 27 bis 39. Die Zeit geht in
-        # den Bau (18 bis 28 min), die Tests brauchen rund eine; deshalb auch kein Index für Xcode (INDEX_STORE).
+        # 75 min (2026-12-30): üblich sind 27 bis 39, und ein zweiter Simulatorstart kostet bis zu 12 dazu. Im Lauf
+        # 52721095032 hing der Start eine Stunde, der Bau begann nie; seitdem hat er eine Grenze (boot-simulator.sh).
+        # Die meiste Zeit braucht der Bau (18 bis 28 min), deshalb kein Index für Xcode (INDEX_STORE).
         timeout-minutes: 75
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
-          echo "Simulator-Start: $(date -u +%T)"
-          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
-          xcrun simctl bootstatus "$UDID" -b
-          echo "Simulator bereit: $(date -u +%T)"
+          bash scripts/boot-simulator.sh "$UDID"
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
           xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
@@ -355,8 +353,7 @@ jobs:
           if [ -z "$PICK" ]; then echo "::warning::Kein iPhone-Simulator für iOS-$SDK, keine iPhone-Fotos."; exit 0; fi
           UDID=${PICK%% *}
           echo "Gewählt: $PICK"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
+          bash scripts/boot-simulator.sh "$UDID"
           xcrun simctl install "$UDID" "$APP"
           shoot() { # <Name> <Bereich> [weitere Startargumente]
             local NAME="$1" TAB="$2"
@@ -390,6 +387,10 @@ jobs:
           if-no-files-found: ignore
       - name: Collect crash diagnostics
         if: failure() && steps.sim.outputs.udid != ''
+        # Antwortet der Simulator nicht mehr, wartet `simctl spawn` ohne Ende (Lauf 52721095032: über 10 min). Der Upload
+        # danach läuft trotzdem.
+        continue-on-error: true
+        timeout-minutes: 3
         run: |
           mkdir -p Diagnostics
           # Absturzberichte des Simulators landen im Diagnoseordner des Hosts (.ips, JSON)
