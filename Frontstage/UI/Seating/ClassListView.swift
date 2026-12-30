@@ -241,6 +241,8 @@ private struct ClassTileLabel: View {
             Text("seating.classes.count \(summary.studentCount)")
           } else {
             Text("seating.classes.noNames")
+            // Hält die Kachel so hoch wie ihre Nachbarn: Alle anderen haben zwei Zeilen unter dem Klassennamen.
+            if plan == nil { Text(verbatim: " ").accessibilityHidden(true) }
           }
         }
         .scaledFont(.listMeta, tabular: true)
