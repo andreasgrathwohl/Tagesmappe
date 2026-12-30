@@ -170,12 +170,26 @@ jobs:
           wait "$PID" 2> /dev/null || true
           [ "$CALM" = "1" ]
       - name: Upload screenshots
+        id: upload_mac
+        # Antwortete der Artefaktdienst nicht, waren die Bilder verloren (Lauf 52729536996, 2026-12-30): später noch einmal.
+        continue-on-error: true
         if: always() && hashFiles('Screenshots/*.png') != ''
         uses: actions/upload-artifact@v4
         with:
           name: Screenshots-macOS
           path: Screenshots
           if-no-files-found: ignore
+      - name: Wait before second upload
+        if: always() && steps.upload_mac.outcome == 'failure'
+        run: sleep 120
+      - name: Upload screenshots (second attempt)
+        if: always() && steps.upload_mac.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots-macOS
+          path: Screenshots
+          if-no-files-found: ignore
+          overwrite: true
   ipad:
     name: iPad
     if: ${{ !inputs.nur_mac }}
@@ -379,12 +393,26 @@ jobs:
           shoot light-today-large today
           xcrun simctl shutdown "$UDID" || true
       - name: Upload screenshots
+        id: upload_ipad
+        # Antwortete der Artefaktdienst nicht, waren die Bilder verloren (Lauf 52729536996, 2026-12-30): später noch einmal.
+        continue-on-error: true
         if: always() && hashFiles('Screenshots/*.png') != ''
         uses: actions/upload-artifact@v4
         with:
           name: Screenshots-iPad
           path: Screenshots
           if-no-files-found: ignore
+      - name: Wait before second upload
+        if: always() && steps.upload_ipad.outcome == 'failure'
+        run: sleep 120
+      - name: Upload screenshots (second attempt)
+        if: always() && steps.upload_ipad.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots-iPad
+          path: Screenshots
+          if-no-files-found: ignore
+          overwrite: true
       - name: Collect crash diagnostics
         if: failure() && steps.sim.outputs.udid != ''
         # Antwortet der Simulator nicht mehr, wartet `simctl spawn` ohne Ende (Lauf 52721095032: über 10 min). Der Upload
