@@ -73,11 +73,11 @@
   <tbody>
     <tr class="group"><th scope="rowgroup" colspan="{{ history.weeks|length + 1 }}">{{ label }}</th></tr>
     {% for metric, shares in rows %}
-    <tr><th scope="row">{{ metric.label }}</th>{% for value in shares %}<td class="num">{{ value if value is not none else "–" }}</td>{% endfor %}</tr>
+    <tr><th scope="row">{{ metric.label }}</th>{% for value in shares %}<td class="num">{{ "fast alle" if value == few_missing else value if value is not none else "–" }}</td>{% endfor %}</tr>
     {% endfor %}
   </tbody>
   {% endfor %}
 </table>
 </div>
-<p class="muted">„–“ heißt: zu wenige Geräte oder keine Sendung.</p>
+<p class="muted">„–“ heißt: zu wenige Geräte oder keine Sendung. „fast alle“ heißt: {{ few_missing }}.</p>
 {% endif %}
