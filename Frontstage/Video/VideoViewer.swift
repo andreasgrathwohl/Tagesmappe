@@ -126,6 +126,9 @@ struct VideoViewer: View {
 
   private func start() async {
     guard model == nil else { return }
+    #if DEBUG
+      DebugLaunch.traceVideo("Anzeige erschienen")
+    #endif
     guard let link = try? dataStore.link(id: linkID) else { return }
     let source = link.reference
     title = link.displayName
@@ -138,6 +141,9 @@ struct VideoViewer: View {
     let created = VideoPlaybackModel(linkID: linkID) { try await storage.openVideoFile(for: source) }
     model = created
     await created.load()
+    #if DEBUG
+      DebugLaunch.traceVideo("geladen: \(created.phase)")
+    #endif
     guard created.phase == .ready else { return }
     secondScreen.openVideo(created)
     secondScreen.setBoardLesson(key)

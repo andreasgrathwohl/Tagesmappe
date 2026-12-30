@@ -9,11 +9,9 @@
   enum DebugVideo {
     enum Failure: Error { case notWritten }
 
-    static let framesPerSecond: Int32 = 10
-
     /// Swift-Hinweis: `nonisolated`, damit das Kodieren nicht den Hauptthread belegt.
     nonisolated static func write(
-      to url: URL, seconds: Int, size: CGSize = CGSize(width: 640, height: 360), transform: CGAffineTransform = .identity
+      to url: URL, seconds: Int, framesPerSecond: Int32 = 10, size: CGSize, transform: CGAffineTransform = .identity
     ) async throws {
       try? FileManager.default.removeItem(at: url)
       let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)

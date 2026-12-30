@@ -81,11 +81,20 @@
     /// Das Beispielvideo gilt als auf dem Gerät vorhanden.
     static func isDemoVideo(_ reference: MaterialReference) -> Bool { video != nil && reference.fileKind == .video }
 
+    /// Schritte bis zum Beispielvideo auf der Standardausgabe; `ci.yml` zeigt sie neben dem Bildschirmfoto.
+    static func traceVideo(_ step: String) {
+      guard video != nil else { return }
+      FileHandle.standardError.write(Data("Video-Foto: \(step)\n".utf8))
+    }
+
     /// Datei des Beispielvideos; entsteht beim ersten Öffnen.
     @MainActor static func demoVideoFile(for reference: MaterialReference) async throws -> ScopedFile {
       let folder = FileManager.default.temporaryDirectory
       let url = folder.appending(path: "frontstage-demo-\(UUID().uuidString).mp4")
-      try await DebugVideo.write(to: url, seconds: 40)
+      // Klein und mit zwei Bildern je Sekunde: Der Simulator kodiert in Software; 400 Bilder in 640 × 360 dauerten auf den
+      // Intel-Rechnern 65 s (Lauf 52833809292).
+      try await DebugVideo.write(
+        to: url, seconds: 40, framesPerSecond: 2, size: CGSize(width: 480, height: 270))
       return ScopedFile(url: url, reference: reference, grantURL: folder)
     }
 

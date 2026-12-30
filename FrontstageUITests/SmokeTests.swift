@@ -134,7 +134,7 @@ final class SmokeTests: XCTestCase {
     // Über Bildschirmpunkte: Die Auswertung ist höher als der Bildschirm, ihre Mitte läge außerhalb.
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6))
       .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
-    XCTAssertTrue(waitUntil { period.exists && period.label != current }, "Wischen blättert den Zeitraum nicht")
+    XCTAssertTrue(waitUntil(Self.timeout) { period.exists && period.label != current }, "Wischen blättert den Zeitraum nicht")
 
     tap(app.buttons["Einträge"].firstMatch, "Einträge")
     let entries = app.navigationBars["Einträge"].firstMatch
@@ -213,8 +213,8 @@ final class SmokeTests: XCTestCase {
   @MainActor func testVideoClip() throws {
     let app = launchApp(extra: ["-FrontstageVideo", "viewer"])
     let clip = app.buttons["Messung"].firstMatch
-    // Das Beispielvideo entsteht erst beim Öffnen, auf den Intel-Rechnern in einigen Sekunden.
-    XCTAssertTrue(clip.waitForExistence(timeout: 60), "Video mit Ausschnitten erscheint nicht")
+    // Das Beispielvideo entsteht erst beim Öffnen; eine einzelne Abfrage dauert auf den Intel-Rechnern bis zu 25 s.
+    XCTAssertTrue(clip.waitForExistence(timeout: 120), "Video mit Ausschnitten erscheint nicht")
     XCTAssertFalse(clip.isSelected, "Ein Ausschnitt ist schon gewählt")
     clip.tap()
     assertSelected(clip, "Ausschnitt „Messung“")
@@ -222,7 +222,7 @@ final class SmokeTests: XCTestCase {
     let playPause = app.buttons["video.playPause"].firstMatch
     // Die letzte Meldung des Players liegt mitunter ein Bild vor dem Ende, dann steht dort noch 0:22.
     XCTAssertTrue(
-      waitUntil { ["0:22", "0:23"].contains(time.label) && playPause.label == "Abspielen" },
+      waitUntil(60) { ["0:22", "0:23"].contains(time.label) && playPause.label == "Abspielen" },
       "Ausschnitt hält nicht bei 0:23 an: \(time.label), Knopf „\(playPause.label)“")
 
     tap(app.buttons["Ausschnitte"].firstMatch, "Ausschnitte")
@@ -241,12 +241,12 @@ final class SmokeTests: XCTestCase {
   @MainActor private func assertSelected(
     _ element: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line
   ) {
-    XCTAssertTrue(waitUntil { element.isSelected }, "Nicht gewählt: \(name)", file: file, line: line)
+    XCTAssertTrue(waitUntil(60) { element.isSelected }, "Nicht gewählt: \(name)", file: file, line: line)
   }
 
-  /// Sieht bis zu 10 s lang immer wieder nach.
-  @MainActor private func waitUntil(_ condition: @MainActor () -> Bool) -> Bool {
-    let deadline = Date().addingTimeInterval(Self.timeout)
+  /// Sieht bis zu `limit` Sekunden lang immer wieder nach.
+  @MainActor private func waitUntil(_ limit: TimeInterval, _ condition: @MainActor () -> Bool) -> Bool {
+    let deadline = Date().addingTimeInterval(limit)
     while !condition() {
       if Date() > deadline { return false }
       Thread.sleep(forTimeInterval: 0.25)

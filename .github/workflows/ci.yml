@@ -158,7 +158,7 @@ jobs:
               fi
               sleep 2
               # Das Blatt der Nutzungsfrage und das Beispielvideo brauchen länger als das Fenster.
-              case "$SECTION" in usageAsk) sleep 4 ;; video*) sleep 15 ;; esac
+              case "$SECTION" in usageAsk) sleep 4 ;; video*) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
               if [ -n "$WID" ] && [ "$WID" != "0" ]; then
                 screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
               else
@@ -221,7 +221,7 @@ jobs:
     name: iPad
     if: ${{ !inputs.nur_mac }}
     runs-on: macos-26-intel
-    # Obergrenze, kein Verbrauch: App-Tests 75, Bildschirmfotos 20 (iPad) und 25 min (iPhone), dazu Vorbereitung und
+    # Obergrenze, kein Verbrauch: App-Tests 75, Bildschirmfotos je 25 min (iPad, iPhone), dazu Vorbereitung und
     # Diagnose.
     timeout-minutes: 130
     steps:
@@ -310,7 +310,7 @@ jobs:
         # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
         if: ${{ success() && !inputs.nur_iphone }}
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
           APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app

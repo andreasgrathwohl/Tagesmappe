@@ -72,7 +72,14 @@
         }
         #if DEBUG
           .onAppear {
-            if let request = DebugLaunch.videoRequest { presenter.router.open(request) }
+            if let request = DebugLaunch.videoRequest {
+              // Erst wenn das Fenster steht: Beim Start verwirft SwiftUI ein Blatt still (Lauf 52833809292).
+              Task {
+                try? await Task.sleep(for: .seconds(4))
+                DebugLaunch.traceVideo("Wunsch gestellt")
+                presenter.router.open(request)
+              }
+            }
             guard let text = DebugLaunch.quickAccessText else { return }
             presenter.initialText = text
             presenter.isPresented = true

@@ -703,6 +703,9 @@ struct DayView: View {
   /// Öffnet die Anzeige einer Zuordnung. In der Regieansicht wird nie ausgetauscht: Ist dort schon Anzeige oder Tafel
   /// offen, bleibt der Wunsch ohne Wirkung („Fertig“ zuerst). Als Vollbild wie bisher.
   private func presentViewer(_ linkID: UUID) {
+    #if DEBUG
+      DebugLaunch.traceVideo("Anzeige angefordert")
+    #endif
     #if os(iOS)
       guard beginPresenting() else { return }
     #endif
