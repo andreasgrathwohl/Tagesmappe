@@ -352,6 +352,7 @@ private struct WorkTimeSetEndSheet: View {
           "workTime.entry.end", selection: $end, in: running.start...max(running.start, Date()),
           displayedComponents: [.date, .hourAndMinute])
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("workTime.clock.setEnd"))
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -369,7 +370,7 @@ private struct WorkTimeSetEndSheet: View {
       }
     }
     #if os(macOS)
-      .frame(minWidth: 360, minHeight: 200)
+      .frame(minWidth: 420, minHeight: 220)
     #endif
   }
 }

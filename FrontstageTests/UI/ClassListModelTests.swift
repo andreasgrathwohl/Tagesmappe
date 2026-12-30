@@ -31,6 +31,24 @@ private func freshDefaults() -> UserDefaults {
     #expect(model.expired.isEmpty)
   }
 
+  @Test("UI-38: Die Übersicht zeigt je Klasse den aktuellen Sitzplan, sonst den ersten, ohne Sitzplan keinen")
+  func previewsLeadingPlan() throws {
+    let store = FakeSeatingStore()
+    let model = makeModel(store: store)
+    #expect(model.plans.isEmpty)
+    let layout = try #require(SeatingLayout(text: "xx.xx"))
+    let now = Date(timeIntervalSinceReferenceDate: 0)
+    let first = SeatingPlan(name: "A", layout: layout, updatedAt: now)
+    try store.saveSeatingPlan(first, classYear: class8b)
+    model.reload()
+    #expect(model.plans[class8b]?.id == first.id)
+    let current = SeatingPlan(name: "B", layout: layout, activatedAt: now, updatedAt: now)
+    try store.saveSeatingPlan(current, classYear: class8b)
+    model.reload()
+    #expect(model.plans[class8b]?.id == current.id)
+    #expect(model.plans.count == 1)
+  }
+
   @Test("FR-22.1: Eingefügter Text – eine Zeile je Name, leere und doppelte Zeilen entfallen")
   func addStudentsFromPastedText() {
     let store = FakeSeatingStore()

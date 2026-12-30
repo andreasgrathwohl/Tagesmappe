@@ -5253,6 +5253,26 @@
         }
       }
     },
+    "coursePlan.topic.prompt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worum geht es in dieser Woche?"
+          }
+        }
+      }
+    },
+    "coursePlan.weekNotes.prompt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du dir für diese Woche merken willst"
+          }
+        }
+      }
+    },
     "coursePlan.weekNotes" : {
       "localizations" : {
         "de" : {
@@ -13653,6 +13673,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sitzpläne"
+          }
+        }
+      }
+    },
+    "seating.plans.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan bearbeiten"
+          }
+        }
+      }
+    },
+    "seating.plans.others" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Sitzpläne"
+          }
+        }
+      }
+    },
+    "seating.plans.more %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr zu „%@“"
+          }
+        }
+      }
+    },
+    "seating.plans.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Sitzplan. Lege mit „Neuer Sitzplan“ den ersten an."
+          }
+        }
+      }
+    },
+    "seating.classes.noNames" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Namen"
+          }
+        }
+      }
+    },
+    "seating.classes.noPlan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Sitzplan"
+          }
+        }
+      }
+    },
+    "seating.students.removeAction" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person löschen"
           }
         }
       }

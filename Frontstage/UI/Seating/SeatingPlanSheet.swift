@@ -104,7 +104,7 @@ struct SeatingPlanSheet: View {
   private var plan: SeatingPlan? {
     let all = plans
     if let selectedPlanID, let chosen = all.first(where: { $0.id == selectedPlanID }) { return chosen }
-    return latestActivatedPlan(all) ?? all.first
+    return leadingPlan(all)
   }
 
   var body: some View {

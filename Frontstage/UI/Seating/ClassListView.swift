@@ -57,86 +57,44 @@ private struct ClassListHost: View {
   }
 }
 
-/// Wurzel des Bereichs „Sitzpläne“ (FR-22.1, FR-22.7, UI-31): Klassen des laufenden Schuljahrs mit der Zahl der
-/// Personen, darunter vergangene Schuljahre mit „Klassenliste löschen“. Systemstandard im Rahmen UI-4 bis UI-15. Zeigt
-/// keine Namen.
+/// Wurzel des Bereichs „Sitzpläne“ (FR-22.1, FR-22.7, UI-31, UI-38): Klassen des laufenden Schuljahrs als Kacheln mit
+/// der Miniatur ihres Sitzplans, darunter vergangene Schuljahre mit „Klassenliste löschen“. Zeigt keine Namen.
 struct ClassListView: View {
   @Bindable var model: ClassListModel
   let store: any SeatingStore
   @State private var pendingRemoval: ClassListSummary?
+  #if DEBUG
+    /// Bildschirmfotos (`-FrontstageOpenClass YES`): gleich die erste Klasse mit Sitzplan.
+    @State private var demoClass: ClassListSummary?
+  #endif
   @Environment(\.themeStyle) private var theme
 
   var body: some View {
-    List {
-      // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11), wie in der Klassenliste einer Klasse;
-      // sonst scheiterte etwa „Klassenliste löschen“ lautlos.
-      if let key = model.errorKey {
-        Section {
-          Label {
-            Text(LocalizedStringKey(key))
-          } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.unavailableSymbol)
-          }
+    ScrollView {
+      VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
+        // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11), wie in der Klassenliste einer Klasse;
+        // sonst scheiterte etwa „Klassenliste löschen“ lautlos.
+        if let key = model.errorKey {
+          InlineErrorLabel(Text(LocalizedStringKey(key)))
         }
+        currentClasses
+        if !model.expired.isEmpty { expiredClasses }
       }
-      Section {
-        if model.current.isEmpty {
-          // Ruhige Aussage statt leerer Fläche (UI-13).
-          Text("seating.classes.empty")
-            .foregroundStyle(theme.text)
-        }
-        ForEach(model.current) { summary in
-          NavigationLink {
-            StudentListView(model: model, store: store, summary: summary)
-          } label: {
-            LabeledContent {
-              Text("seating.classes.count \(summary.studentCount)")
-            } label: {
-              // Klasse als Listentitel (mittel), Zahl der Schüler als Angabe (UI-28.2).
-              Text(verbatim: summary.displayClass)
-                .scaledFont(.listTitle)
-            }
-          }
-          // UI-Rauchtest: Die Klasse steht auch im Stundenplan anderer Bereiche.
-          .accessibilityIdentifier("seating.class.\(summary.displayClass)")
-        }
-      } header: {
-        Text("seating.classes.current \(Self.yearTitle(model.startYear))")
-      } footer: {
-        Text("seating.classes.footer")
-      }
-
-      if !model.expired.isEmpty {
-        Section {
-          ForEach(model.expired) { summary in
-            HStack {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: summary.displayClass)
-                  .scaledFont(.listTitle)
-                HStack(spacing: 4) {
-                  Text("seating.classes.current \(Self.yearTitle(summary.classYear.startYear))")
-                  Text(verbatim: "·")
-                  Text("seating.classes.count \(summary.studentCount)")
-                }
-                .scaledFont(.listMeta, tabular: true)
-              }
-              .foregroundStyle(theme.text)
-              Spacer()
-              Button("seating.classes.remove", role: .destructive) { pendingRemoval = summary }
-                .buttonStyle(.borderless)
-                // VoiceOver: mehrere gleichlautende Knöpfe, deshalb mit Klasse und Schuljahr.
-                .accessibilityLabel(
-                  Text("seating.classes.removeAccessibility \(summary.displayClass) \(Self.yearTitle(summary.classYear.startYear))"))
-            }
-            .frame(minHeight: 44)
-          }
-        } header: {
-          Text("seating.classes.expired")
-        } footer: {
-          Text("seating.classes.expiredFooter")
-        }
-      }
+      .foregroundStyle(theme.text)
+      .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
+      .padding(.vertical, DayViewLayout.detailVerticalPadding)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
+    #if DEBUG
+      .navigationDestination(item: $demoClass) { summary in
+        StudentListView(model: model, store: store, summary: summary)
+      }
+      .onAppear {
+        if DebugLaunch.openClass, demoClass == nil {
+          demoClass = model.current.first { model.plans[$0.classYear] != nil }
+        }
+      }
+    #endif
     .themedBackground()
     .navigationTitle(Text("app.section.seatingPlans"))
     .toolbar { ToolbarItem { HelpButton(topic: .privacy) } }
@@ -157,6 +115,65 @@ struct ClassListView: View {
     }
   }
 
+  private var currentClasses: some View {
+    VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+      SeatingSectionTitle(Text("seating.classes.current \(Self.yearTitle(model.startYear))"))
+      if model.current.isEmpty {
+        // Ruhige Aussage statt leerer Fläche (UI-13).
+        Text("seating.classes.empty")
+      }
+      LazyVGrid(
+        columns: [
+          GridItem(.adaptive(minimum: DayViewLayout.tileMinWidth), spacing: DayViewLayout.tileSpacing, alignment: .top)
+        ],
+        alignment: .leading, spacing: DayViewLayout.tileSpacing
+      ) {
+        ForEach(model.current) { summary in
+          NavigationLink {
+            StudentListView(model: model, store: store, summary: summary)
+          } label: {
+            ClassTileLabel(summary: summary, plan: model.plans[summary.classYear])
+          }
+          .buttonStyle(TileButtonStyle())
+          // UI-Rauchtest: Die Klasse steht auch im Stundenplan anderer Bereiche.
+          .accessibilityIdentifier("seating.class.\(summary.displayClass)")
+        }
+      }
+      Text("seating.classes.footer")
+        .scaledFont(.detailMeta)
+    }
+  }
+
+  private var expiredClasses: some View {
+    VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+      SeatingSectionTitle(Text("seating.classes.expired"))
+      ForEach(model.expired) { summary in
+        HStack {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: summary.displayClass)
+              .scaledFont(.listTitle)
+            HStack(spacing: 4) {
+              Text("seating.classes.current \(Self.yearTitle(summary.classYear.startYear))")
+              Text(verbatim: "·")
+              Text("seating.classes.count \(summary.studentCount)")
+            }
+            .scaledFont(.listMeta, tabular: true)
+          }
+          Spacer()
+          Button("seating.classes.remove", role: .destructive) { pendingRemoval = summary }
+            .buttonStyle(.borderless)
+            // VoiceOver: mehrere gleichlautende Knöpfe, deshalb mit Klasse und Schuljahr.
+            .accessibilityLabel(
+              Text("seating.classes.removeAccessibility \(summary.displayClass) \(Self.yearTitle(summary.classYear.startYear))"))
+        }
+        .frame(minHeight: 44)
+        Divider()
+      }
+      Text("seating.classes.expiredFooter")
+        .scaledFont(.detailMeta)
+    }
+  }
+
   private var isConfirmingRemoval: Binding<Bool> {
     Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } })
   }
@@ -164,6 +181,72 @@ struct ClassListView: View {
   /// „2026/27“.
   static func yearTitle(_ startYear: Int) -> String {
     "\(startYear)/\(String(format: "%02d", (startYear + 1) % 100))"
+  }
+}
+
+/// Überschrift eines Abschnitts im Bereich „Sitzpläne“, wie im Schnellzugriff (UI-28.2).
+struct SeatingSectionTitle: View {
+  let text: Text
+
+  init(_ text: Text) {
+    self.text = text
+  }
+
+  var body: some View {
+    text
+      .scaledFont(.materialName)
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
+/// Kachel einer Klasse (UI-38): Miniatur des Sitzplans, darunter Klasse, Sitzplan und Zahl der Personen. Ohne Namen
+/// oder Sitzplan sagt sie das und zeigt statt der Miniatur ein Symbol.
+private struct ClassTileLabel: View {
+  let summary: ClassListSummary
+  let plan: SeatingPlan?
+  @Environment(\.themeStyle) private var theme
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+      Group {
+        if let plan {
+          SeatingMiniature(plan: plan)
+        } else {
+          Image(systemName: summary.studentCount == 0 ? "person.badge.plus" : "rectangle.grid.3x2")
+            .font(.largeTitle)
+            .foregroundStyle(theme.accent.opacity(0.55))
+            .accessibilityHidden(true)
+        }
+      }
+      .frame(maxWidth: .infinity)
+      .frame(height: DayViewLayout.previewHeight)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: summary.displayClass)
+          .scaledFont(.materialName, weight: .semibold)
+          .foregroundStyle(theme.accent)
+        Group {
+          if let plan {
+            Text(verbatim: plan.name)
+          } else if summary.studentCount > 0 {
+            Text("seating.classes.noPlan")
+          }
+          if summary.studentCount > 0 {
+            Text("seating.classes.count \(summary.studentCount)")
+          } else {
+            Text("seating.classes.noNames")
+          }
+        }
+        .scaledFont(.listMeta, tabular: true)
+        .foregroundStyle(theme.text)
+      }
+      .multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(DayViewLayout.tilePadding)
+    .frame(maxWidth: .infinity, alignment: .topLeading)
+    .contentShape(Rectangle())
+    // Eine Aussage je Kachel für VoiceOver: „8b, Sitzplan, 24 Personen“.
+    .accessibilityElement(children: .combine)
   }
 }
 

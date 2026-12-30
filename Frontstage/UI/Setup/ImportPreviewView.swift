@@ -118,6 +118,7 @@ struct ImportPreviewView: View {
           }
         }
       }
+      .formStyle(.grouped)
       .themedBackground()
       .navigationTitle("timetableSource.preview.title")
       #if os(iOS)

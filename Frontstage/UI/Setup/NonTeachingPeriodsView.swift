@@ -168,6 +168,7 @@ private struct AddPeriodSheet: View {
           }
         }
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("setup.nonTeaching.add"))
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

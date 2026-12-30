@@ -20,6 +20,9 @@ import Observation
   private(set) var current: [ClassListSummary] = []
   /// Klassenlisten vergangener Schuljahre (Löschangebot, FR-22.7).
   private(set) var expired: [ClassListSummary] = []
+  /// Je Klasse der Übersicht der Sitzplan für die Miniatur (UI-38): der aktuelle, sonst der erste. Enthält nur
+  /// Kennungen, keine Namen; Klassen ohne Sitzplan fehlen.
+  private(set) var plans: [ClassYear: SeatingPlan] = [:]
   /// Startjahr des laufenden Schuljahrs.
   private(set) var startYear: Int
   /// Schlüssel einer Meldung (`Localizable.xcstrings`), etwa `seating.error.limit`; `nil` ohne Meldung.
@@ -55,6 +58,10 @@ import Observation
       byKey[list.classYear] = list
     }
     current = byKey.values.sorted(by: classListOrder)
+    plans = [:]
+    for summary in current {
+      plans[summary.classYear] = leadingPlan((try? store.seatingPlans(of: summary.classYear)) ?? [])
+    }
     expired = lists.filter { $0.classYear.startYear < startYear }.sorted(by: classListOrder)
   }
 

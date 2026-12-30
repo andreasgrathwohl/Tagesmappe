@@ -60,6 +60,11 @@ func latestActivatedPlan(_ plans: [SeatingPlan]) -> SeatingPlan? {
   }?.plan
 }
 
+/// Der Sitzplan, den Übersicht, Klassenseite und Blatt zuerst zeigen: der aktuelle, sonst der erste.
+func leadingPlan(_ plans: [SeatingPlan]) -> SeatingPlan? {
+  latestActivatedPlan(plans) ?? plans.first
+}
+
 /// Reihenfolge der Klassenlisten: Startjahr, dann Klasse.
 func classListOrder(_ lhs: ClassListSummary, _ rhs: ClassListSummary) -> Bool {
   (lhs.classYear.startYear, lhs.classYear.schoolClass.normalized)
