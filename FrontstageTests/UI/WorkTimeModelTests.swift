@@ -31,8 +31,25 @@ import Testing
     return entry.id
   }
 
-  func stopWork(at: Date) throws {
+  func pauseWork(at: Date) throws {
     guard entries.contains(where: \.isRunning) else { return }
+    for index in entries.indices where entries[index].isRunning {
+      entries[index].end = max(at, entries[index].start)
+      entries[index].origin = .timerPaused
+    }
+    revision += 1
+  }
+
+  /// Wie `DataStore`: Ohne laufende Erfassung endet eine offene Pause.
+  func stopWork(at: Date) throws {
+    guard entries.contains(where: \.isRunning) else {
+      guard let paused = WorkTimePause.paused(in: entries, now: at),
+        let index = entries.firstIndex(where: { $0.id == paused.id })
+      else { return }
+      entries[index].origin = .timer
+      revision += 1
+      return
+    }
     for index in entries.indices where entries[index].isRunning {
       entries[index].end = max(at, entries[index].start)
     }
@@ -105,6 +122,12 @@ import Testing
     calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: hour, minute: minute))!
   }
 
+  /// Stellbare Uhr.
+  @MainActor private final class Clock {
+    var now: Date
+    init(_ now: Date) { self.now = now }
+  }
+
   private func makeModel(_ store: FakeWorkTimeStore, now: Date) -> WorkTimeModel {
     WorkTimeModel(store: store, now: { now }, calendar: calendar)
   }
@@ -118,6 +141,50 @@ import Testing
 
     model.updateSettings(WorkTimeSettings(weeklyTargetMinutes: 2460, daysOffPerYear: 40, countsTeaching: false))
     #expect(model.startableActivities.contains(.teaching))
+  }
+
+  @Test("Pausieren und Fortsetzen: Die Uhr zählt weiter, die Pause steht am ersten Eintrag")
+  func pauseAndResume() throws {
+    let store = FakeWorkTimeStore()
+    let clock = Clock(monday(14))
+    let model = WorkTimeModel(store: store, now: { clock.now }, calendar: calendar)
+    let first = try #require(model.start(.grading, schoolClassText: "8b", subjectText: "Deutsch"))
+
+    clock.now = monday(14, 30)
+    model.pause()
+    #expect(model.running == nil)
+    #expect(model.paused?.id == first)
+    #expect(model.session?.workedSeconds(now: monday(14, 40)) == 30 * 60)
+    #expect(model.pauses[first] == WorkTimePause.Interval(start: monday(14, 30), end: nil))
+
+    clock.now = monday(14, 45)
+    model.resume()
+    let running = try #require(model.running)
+    #expect(running.id != first)
+    #expect(running.activity == .grading)
+    #expect(running.schoolClassText == "8b")
+    #expect(running.subjectText == "Deutsch")
+    #expect(model.paused == nil)
+    #expect(model.session?.id == first)
+    #expect(model.session?.pauseSeconds == 15 * 60)
+    #expect(model.session?.workedSeconds(now: monday(15)) == 45 * 60)
+    #expect(model.pauses[first]?.end == monday(14, 45))
+  }
+
+  @Test("Stoppen in der Pause beendet sie, ohne Zeiten zu ändern; Fortsetzen tut danach nichts")
+  func stopEndsPause() throws {
+    let store = FakeWorkTimeStore()
+    let clock = Clock(monday(14))
+    let model = WorkTimeModel(store: store, now: { clock.now }, calendar: calendar)
+    model.start(.grading, schoolClassText: nil, subjectText: nil)
+    clock.now = monday(14, 30)
+    model.pause()
+    clock.now = monday(14, 50)
+    model.stop()
+    #expect(model.session == nil)
+    #expect(store.entries.map(\.end) == [monday(14, 30)])
+    model.resume()
+    #expect(store.entries.count == 1)
   }
 
   @Test("Woche: zwei Stunden heute vor jetzt zählen als 90 Minuten Unterricht")

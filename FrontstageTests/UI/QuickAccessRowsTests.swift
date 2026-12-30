@@ -67,7 +67,7 @@ import Testing
     #expect(withScreen.map(\.id) == ["focus", "commands", "classes"])
   }
 
-  @Test("Läuft die Uhr, steht Stoppen statt Starten da")
+  @Test("Läuft die Uhr, stehen Pausieren und Stoppen statt Starten da, in der Pause Fortsetzen")
   func runningClockOffersStop() throws {
     let activities = Array(WorkActivity.allCases.prefix(3))
     let running = try #require(activities.first)
@@ -75,7 +75,9 @@ import Testing
     let idle = rowGroups(model, commands: QuickAccessRows.Commands(startable: activities))
     #expect(idle.first { $0.id == "commands" }?.rows.map(\.action) == [.chooseWork])
     let busy = rowGroups(model, commands: QuickAccessRows.Commands(running: running, startable: activities))
-    #expect(busy.first { $0.id == "commands" }?.rows.map(\.action) == [.stopWork])
+    #expect(busy.first { $0.id == "commands" }?.rows.map(\.action) == [.pauseWork, .stopWork])
+    let resting = rowGroups(model, commands: QuickAccessRows.Commands(paused: running, startable: activities))
+    #expect(resting.first { $0.id == "commands" }?.rows.map(\.action) == [.resumeWork, .stopWork])
   }
 
   @Test("AK-151: „Arbeitszeit starten“ als Suchtext zeigt die Tätigkeiten")

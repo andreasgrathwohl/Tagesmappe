@@ -42,7 +42,7 @@ public enum WorkTimeCSV {
               dateText(slice.day), timeText(begin), timeText(TimeOfDay(slice.end, calendar: calendar)),
               hoursText(minutes), labels.activity[entry.activity] ?? entry.activity.rawValue,
               entry.schoolClass?.normalized ?? "", entry.subjectText ?? "", entry.note ?? "",
-              entry.origin == .timer ? labels.timer : labels.manual,
+              entry.origin == .manual ? labels.manual : labels.timer,
             ]
           ))
       }

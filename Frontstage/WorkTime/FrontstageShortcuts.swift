@@ -21,6 +21,16 @@ struct FrontstageShortcuts: AppShortcutsProvider {
       shortTitle: "workTime.intent.stop.title",
       systemImageName: "stop.circle")
     AppShortcut(
+      intent: PauseWorkTimeIntent(),
+      phrases: ["Arbeitszeit pausieren in \(.applicationName)"],
+      shortTitle: "workTime.intent.pause.title",
+      systemImageName: "pause.circle")
+    AppShortcut(
+      intent: ResumeWorkTimeIntent(),
+      phrases: ["Arbeitszeit fortsetzen in \(.applicationName)"],
+      shortTitle: "workTime.intent.resume.title",
+      systemImageName: "play.circle.fill")
+    AppShortcut(
       intent: ToggleWorkTimeIntent(),
       phrases: ["Arbeitszeit umschalten in \(.applicationName)"],
       shortTitle: "workTime.intent.toggle.title",

@@ -203,7 +203,7 @@
       return QuickAccessRows.groups(
         model: model, query: text,
         commands: QuickAccessRows.Commands(
-          running: center.running?.activity, startable: center.startableActivities,
+          running: center.running?.activity, paused: center.paused?.activity, startable: center.startableActivities,
           hasSecondScreen: secondScreen.isConnected))
     }
 
@@ -367,6 +367,12 @@
         presenter.router.show(section)
       case .stopWork:
         WorkTimeCommandCenter.shared.stop()
+        close()
+      case .pauseWork:
+        WorkTimeCommandCenter.shared.pause()
+        close()
+      case .resumeWork:
+        WorkTimeCommandCenter.shared.resume()
         close()
       case .startWork(let activity):
         WorkTimeCommandCenter.shared.start(activity)

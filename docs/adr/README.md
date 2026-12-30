@@ -85,3 +85,6 @@ fort.
 
 Ergänzt 2026-12-30: ADR-0027 (Arbeitszeit sofort auf allen Geräten: schnelle Abfrage und inhaltsloses Gerätesignal,
 `Amends: ADR-0017`) ist `two-way` und **`accepted`**: Auftrag von Andreas vom 2026-12-30, der Weg ist delegiert.
+
+Ergänzt 2026-12-30: ADR-0028 (Pause der Arbeitszeit als Kennzeichnung am Eintrag, `Amends: ADR-0017`) ist `two-way` und
+**`accepted`**: Wunsch von Andreas vom 2026-12-30, der Weg ist delegiert.

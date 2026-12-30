@@ -68,14 +68,19 @@
       // Takt höchstens 30 s wie die Tagesansicht, bei laufender Erfassung zur nächsten vollen Minute der Dauer;
       // beim Einblenden und bei Start oder Ende einer Erfassung sofort rechnen.
       // Swift-Hinweis: `.task(id:)` bricht die laufende Aufgabe ab und startet neu, sobald sich `id` ändert.
-      .task(id: center.running?.start) {
+      .task(id: clockStart) {
         while !Task.isCancelled {
           let date = Date()
           now = date
           lessonStatus.refresh(now: date)
-          try? await Task.sleep(for: .seconds(Self.secondsUntilNextTick(running: center.running?.start, now: date)))
+          try? await Task.sleep(for: .seconds(Self.secondsUntilNextTick(running: clockStart, now: date)))
         }
       }
+    }
+
+    /// Gedachter Beginn der laufenden Erfassung ohne Pausen; `nil`, wenn nichts läuft.
+    private var clockStart: Date? {
+      center.running.map { $0.start.addingTimeInterval(-(center.session?.earlierSeconds ?? 0)) }
     }
 
     /// Gelbe Kapsel „9c · 23 Min.“ als farbiges Bild; fällt auf schlichten Text zurück, wenn das Rendern scheitert.
@@ -109,18 +114,30 @@
     }
 
     /// Laufende Dauer minutengenau als „1:23“ (Stunden:Minuten).
-    static func elapsedText(since start: Date, now: Date) -> String {
-      let minutes = max(0, Int(now.timeIntervalSince(start) / 60))
+    static func elapsedText(seconds: TimeInterval) -> String {
+      let minutes = max(0, Int(seconds / 60))
       return Duration.seconds(minutes * 60).formatted(.time(pattern: .hourMinute))
     }
 
     @ViewBuilder private var clock: some View {
-      if let running = center.running {
+      if let session = center.session, let paused = center.paused {
+        Label {
+          Text(verbatim: Self.elapsedText(seconds: session.workedSeconds(now: now)))
+            .monospacedDigit()
+        } icon: {
+          Image(systemName: "pause.circle")
+        }
+        .labelStyle(.titleAndIcon)
+        .accessibilityLabel(
+          Text(
+            "workTime.clock.pausedLabel \(paused.activity.titleText) \(WorkTimeFormat.time(paused.end ?? paused.start))"))
+      } else if let running = center.running {
         // Kein `Text(timerInterval:)`: In der Menüleiste fordert SwiftUI damit nach jedem Zeichnen sofort das nächste an,
         // die App kommt nicht mehr zum Bedienen (Mitschnitt vom 2026-12-15, `MenuBarExtraHost.requestUpdate`, 98 % der
         // Stichproben). Die Dauer steht deshalb minutengenau als fester Text, der Takt der `.task` rechnet sie neu.
         Label {
-          Text(verbatim: Self.elapsedText(since: running.start, now: max(now, running.start)))
+          Text(verbatim: Self.elapsedText(
+              seconds: center.session?.workedSeconds(now: now) ?? running.duration(now: now)))
             .monospacedDigit()
         } icon: {
           Image(systemName: "clock")
@@ -162,9 +179,18 @@
       if let running = center.running {
         // Kopfzeile ohne Aktion: im Systemmenü ausgegraut, wie Statuszeilen anderer Menüleisten-Uhren.
         Text("workTime.clock.runningLabel \(running.activity.titleText) \(WorkTimeFormat.time(running.start))")
+        Button("workTime.pause") { center.pause() }
         Button("workTime.stop") { center.stop() }
         Menu("workTime.clock.switchTo") {
           activityButtons(excluding: running.activity)
+        }
+      } else if let paused = center.paused {
+        Text(
+          "workTime.clock.pausedLabel \(paused.activity.titleText) \(WorkTimeFormat.time(paused.end ?? paused.start))")
+        Button("workTime.resume") { center.resume() }
+        Button("workTime.stop") { center.stop() }
+        Menu("workTime.clock.switchTo") {
+          activityButtons(excluding: paused.activity)
         }
       } else {
         Menu("workTime.menu.start") {

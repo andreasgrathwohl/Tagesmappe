@@ -24,6 +24,7 @@
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   /// - `-FrontstageQuickAccess start|<Suchtext>`: Mac öffnet den Schnellzugriff, mit Suchtext gleich die Treffer (UI-40).
+  /// - `-FrontstageClock running|paused`: Die Uhr der Arbeitszeit läuft nach einer Pause oder steht in einer (UI-44).
   /// - `-FrontstageDark YES`: Mac startet im dunklen Erscheinungsbild.
   /// - `-FrontstageOpenClass YES`: „Sitzpläne“ öffnet gleich die Seite der ersten Klasse mit Sitzplan (UI-38).
   /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
@@ -116,6 +117,9 @@
         try seedCoursePlans(store)
         try seedWorkTime(store)
         if showsPhone { try seedGradingStack(store) }
+        if let clock = UserDefaults.standard.string(forKey: "FrontstageClock") {
+          try seedClock(store, isPaused: clock == "paused")
+        }
       } catch {
         logger.error("Beispieldaten unvollständig: \(LogSafeError.describe(error), privacy: .public)")
       }
@@ -278,6 +282,17 @@
       let stack = stacks.add(schoolClassText: "8b", total: 28, at: start)
       stacks.attach(entryID: entry.id, to: stack.id)
       for _ in 0..<7 { stacks.markDone(id: stack.id) }
+    }
+
+    /// Korrektur in zwei Teilen: 45 Minuten, 15 Minuten Pause, dann laufend oder wieder pausiert. Die Dauer rechnet die Karte mit
+    /// der echten Uhr, ob eine Pause noch gilt mit `demoNow`; daher zwei Bezugszeiten.
+    @MainActor private static func seedClock(_ store: DataStore, isPaused: Bool) throws {
+      let base = isPaused ? demoNow : Date()
+      func at(_ minutes: Double) -> Date { base.addingTimeInterval(-minutes * 60) }
+      _ = try store.startWork(.grading, schoolClassText: "8b", subjectText: "Mathematik", at: at(90))
+      try store.pauseWork(at: at(45))
+      _ = try store.startWork(.grading, schoolClassText: "8b", subjectText: "Mathematik", at: at(30))
+      if isPaused { try store.pauseWork(at: at(12)) }
     }
 
     @MainActor private static func seedWorkTime(_ store: DataStore) throws {

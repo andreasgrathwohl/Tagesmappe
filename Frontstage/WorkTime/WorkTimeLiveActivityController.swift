@@ -10,7 +10,8 @@
   /// (`workTime.liveActivityEnabled`, Vorgabe an). Laufende Erfassung ohne passende Aktivität → neue anfordern;
   /// Aktivität einer anderen Erfassung → beenden; keine laufende Erfassung → alle beenden, sofort. Hat die Lehrkraft
   /// die Aktivität einer Erfassung weggewischt, kommt sie für diese Erfassung nicht wieder
-  /// (`workTime.liveActivityDismissedEntryID`, UI-19).
+  /// (`workTime.liveActivityDismissedEntryID`, UI-19). Eine Pause behält die Aktivität und zeigt sie als pausiert; als
+  /// Kennung gilt deshalb die des ersten Teils (`stableID`, FR-20.13).
   ///
   /// Swift-Hinweis: `Activity.request` geht nur im Vordergrund oder während ein `LiveActivityIntent` läuft (Start
   /// per Widget, Siri). Kommt eine laufende Erfassung im Hintergrund vom anderen Gerät, scheitert die Anforderung;
@@ -41,28 +42,29 @@
         return
       }
 
-      let runningID = running.id.uuidString
+      let runningID = running.stableID.uuidString
       if dismissedEntryID != nil, dismissedEntryID != runningID {
         // Eine andere Erfassung läuft: die weggewischte gilt nicht mehr.
         defaults.removeObject(forKey: Self.dismissedEntryIDKey)
       }
       let userDismissed = all.contains {
-        $0.attributes.entryID == running.id && $0.activityState == .dismissed && !endedByApp.contains($0.id)
+        $0.attributes.entryID == running.stableID && $0.activityState == .dismissed && !endedByApp.contains($0.id)
       }
-      if userDismissed, !activities.contains(where: { $0.attributes.entryID == running.id }) {
+      if userDismissed, !activities.contains(where: { $0.attributes.entryID == running.stableID }) {
         defaults.set(runningID, forKey: Self.dismissedEntryIDKey)
       }
 
       let state = WorkTimeActivityAttributes.ContentState(
         activityRaw: running.activityRaw, start: running.start, schoolClassText: running.schoolClassText,
-        stackDone: running.stackDone, stackTotal: running.stackTotal)
-      let matching = activities.first { $0.attributes.entryID == running.id }
+        stackDone: running.stackDone, stackTotal: running.stackTotal,
+        sessionStart: running.sessionStart, earlierSeconds: running.earlierSeconds, pausedAt: running.pausedAt)
+      let matching = activities.first { $0.attributes.entryID == running.stableID }
       // Erst anfordern, dann warten: Die Anforderung geschieht ohne Unterbrechung auf dem Haupt-Actor, so fordert
       // ein zweiter, gleichzeitiger Abgleich keine zweite Aktivität an.
       if matching == nil, dismissedEntryID != runningID {
         do {
           _ = try Activity.request(
-            attributes: WorkTimeActivityAttributes(entryID: running.id),
+            attributes: WorkTimeActivityAttributes(entryID: running.stableID),
             content: ActivityContent(state: state, staleDate: nil), pushType: nil)
         } catch {
           Self.logger.notice(

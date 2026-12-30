@@ -172,6 +172,20 @@ struct WorkTimeEntriesView: View {
         Text(verbatim: Self.detail(entry))
           .scaledFont(.listMeta)
           .monospacedDigit()
+        if let pause = model.pauses[entry.id], let end = pause.end {
+          Label {
+            Text(
+              "workTime.entries.pauseAfter \(WorkTimeFormat.time(pause.start)) \(WorkTimeFormat.time(end)) \(WorkTimeFormat.duration(minutes: Int((end.timeIntervalSince(pause.start) / 60).rounded())))"
+            )
+            .monospacedDigit()
+          } icon: {
+            Image(systemName: "pause.fill").accessibilityHidden(true)
+          }
+          .scaledFont(.listMeta)
+        } else if model.pauses[entry.id] != nil {
+          Label("workTime.entries.paused", systemImage: "pause.fill")
+            .scaledFont(.listMeta)
+        }
       }
       Spacer()
       if entry.isRunning {

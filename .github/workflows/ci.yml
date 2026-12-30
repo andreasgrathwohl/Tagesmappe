@@ -92,7 +92,7 @@ jobs:
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
             # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
-            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime seatingPlans seatingClass setup stage stageScreen; do
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -104,6 +104,11 @@ jobs:
               if [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 EXTRA_ARGS="-FrontstageOpenClass YES"
+              fi
+              # "clockPaused" ist die Arbeitszeit mit pausierter Uhr (UI-44).
+              if [ "$SECTION" = "clockPaused" ]; then
+                START_SECTION="workTime"
+                EXTRA_ARGS="-FrontstageClock paused"
               fi
               if [ "$SECTION" = "quickAccess" ]; then
                 START_SECTION="dayView"
@@ -307,7 +312,7 @@ jobs:
             xcrun simctl ui "$UDID" appearance "$MODE"
             # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
             # "inkSave" ebenso: „Heute“ mit der Zeile „Striche warten“ (direktes Speichern, ADR-0026).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans seatingClass setup quickAccess controlRoom inkSave; do
+            for SECTION in dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom inkSave; do
               NAME="ipad-$MODE-$SECTION"
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
               START_SECTION="$SECTION"
@@ -318,6 +323,10 @@ jobs:
               elif [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 FAKE_ARGS="-FrontstageOpenClass YES"
+              elif [ "$SECTION" = "clockRunning" ] || [ "$SECTION" = "clockPaused" ]; then
+                # Uhr der Arbeitszeit, läuft nach einer Pause oder steht in einer (UI-44).
+                START_SECTION="workTime"
+                FAKE_ARGS="-FrontstageClock $([ "$SECTION" = "clockPaused" ] && echo paused || echo running)"
               elif [ "$SECTION" = "inkSave" ]; then
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageInkSaveWaiting YES"
@@ -392,6 +401,7 @@ jobs:
           xcrun simctl ui "$UDID" appearance light
           for TAB in today report setup; do shoot "light-$TAB" "$TAB"; done
           shoot light-report-end report -FrontstageReportEnd YES
+          for CLOCK in running paused; do shoot "light-clock-$CLOCK" today -FrontstageClock "$CLOCK"; done
           xcrun simctl ui "$UDID" appearance dark
           shoot dark-today today
           xcrun simctl ui "$UDID" appearance light

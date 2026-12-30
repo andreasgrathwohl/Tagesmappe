@@ -131,6 +131,7 @@ Person (Q-13).
 | Arbeitszeit-Eintrag | eine Zeitspanne mit Tätigkeit, optional Klasse, Fach und Notiz; ohne Ende läuft er noch | Unterrichtsstunde | `WorkTimeEntry` |
 | Tätigkeit | wofür gearbeitet wurde, aus einer festen Liste (Vor- und Nachbereitung, Korrektur, Konferenzen …) | Arbeitsform (FR-11.3) | `WorkActivity` |
 | laufende Erfassung | der Arbeitszeit-Eintrag ohne Ende; es gibt höchstens einen, auf allen Geräten derselbe | Timer (FR-11.2) | `runningEntry` |
+| Pause | Unterbrechung einer Erfassung: Der Arbeitszeit-Eintrag endet, bleibt aber bis zu acht Stunden fortsetzbar; zählt nie als Arbeitszeit | große Pause im Zeitraster; Lücke im Tagesrückblick | `WorkTimePause` |
 | Unterrichtszeit | aus Stundenplan, Zeitraster, Ausfällen und Vertretungsstunden berechnete Zeit des gehaltenen Unterrichts; nie gespeichert | Arbeitszeit-Eintrag mit Tätigkeit Unterricht | `TeachingTime` |
 | Wochensoll | vereinbarte Wochenarbeitszeit der Lehrkraft (z. B. 41 h, bei Teilzeit weniger) | Deputat (Zahl der Unterrichtsstunden) | `weeklyTargetMinutes` |
 | Jahreskonto | Arbeitszeit im Schuljahr bis heute minus anteiliges Soll; zeigt, ob Schul- und Ferienwochen sich ausgleichen | Wochensoll | `WorkTimeBalance` |
@@ -1121,6 +1122,23 @@ stoppt immer. Derselbe Umschalter steht als Kurzbefehl bereit und lässt sich do
 Auf Wunsch erinnert das iPhone abends (Vorgabe 18:00, aus) an Tagen mit Unterricht an den Rückblick; heute nur, wenn noch
 eine Lücke offen ist. Die Mitteilung nennt weder Klasse noch Tätigkeit und entsteht auf dem Gerät. Delegiert, 2026-12-29.
 
+### FR-20.13 — Pausieren und fortsetzen [MVP]
+
+„Pausieren“ hält die laufende Erfassung an, „Fortsetzen“ macht mit derselben Tätigkeit, Klasse und demselben Fach weiter.
+Eine Pause wirkt wie ein Stopp und zählt nirgends als Arbeitszeit; sie ist aber überall als Pause zu sehen. Wunsch von
+Andreas, 2026-12-30: „Funktioniert wie ein stop aber dass eben fortgesetzt werden kann und es ersichtlich ist.“
+Einzelregeln delegiert (ADR-0028):
+
+- In der Pause steht die Uhr. Sie zeigt „Pausiert seit 14:50“ mit der Dauer der Pause; nach dem Fortsetzen zählt sie ab dem
+  bisherigen Stand weiter und nennt die Pausen („seit 14:05, davon 15 Min. Pause“).
+- „Stoppen“ beendet auch eine Pause. „Wechseln zu“ beginnt eine andere Tätigkeit und beendet die Pause ebenfalls.
+- Nach acht Stunden ohne Fortsetzen gilt die Erfassung als beendet; Zeiten ändern sich dadurch nicht.
+- „Einträge“ zeigt die Teile einzeln, dazwischen „Danach Pause 14:50–15:05 (15 Min.)“. Der Tagesrückblick fragt nach einer
+  Pause nicht.
+- Pausieren und Fortsetzen gehen überall, wo Stoppen geht: Uhr, iPhone-Leiste, Widget, Live-Aktivität, Menüleiste (⌥⌘P),
+  Schnellzugriff und Siri. Der Umschalter (FR-20.12) setzt eine Pause fort. Ein Korrekturstapel (FR-20.11) zählt danach weiter.
+- Ausnahme: Das kleine Widget am Mac hat keine Knöpfe. Ein Klick stoppt wie bisher oder setzt eine Pause fort.
+
 ### FR-21 — Notenschlüssel [MVP]
 
 Die Lehrkraft legt an einem Leistungsnachweis (FR-15.2) einen Notenschlüssel an: aus der Höchstpunktzahl und einem
@@ -1480,7 +1498,7 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.12, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4 (geprüfte Zahl: 112). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.13, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4 (geprüfte Zahl: 113). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
@@ -1955,6 +1973,8 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - AK-151 (FR-23.4): Aufbau: wie AK-150, keine Erfassung läuft. Handlung: ⌘K, „arbeitszeit“ tippen, mit ↓ eine Tätigkeit wählen, ↩. Ergebnis: Die Uhr läuft mit dieser Tätigkeit, die Palette ist zu. Ein zweites ⌘K bietet „stoppen“ an; Esc schließt ohne Wirkung.
 - AK-152 (FR-23.4): Aufbau: Mac mit zwei Fenstern. Handlung: im vorderen ⌘K, „8b eng“, ↩. Ergebnis: Nur das vordere Fenster zeigt die Stunde. Über einem geöffneten Blatt bleibt ⌘K ohne Wirkung.
 - AK-153 (FR-4.1): Aufbau: Mac, kleinstes Fenster, laufende Stunde mit vier Materialien, sieben offene Stunden. Handlung: „Heute“ öffnen. Ergebnis: „Klasse · Fach“ steht in einer Zeile, keine Kachel überdeckt eine andere, fünf offene Stunden mit Tag und Stunde sind lesbar, dazu „und 2 weitere“.
+- AK-156 (FR-20.13): Aufbau: iPad und iPhone mit demselben Datenort, Korrektur für die 8b läuft seit 14:05. Handlung: am iPad um 14:50 **Pausieren**, am iPhone um 15:05 **Fortsetzen**, um 15:20 **Stoppen**. Ergebnis: In der Pause steht die Uhr auf beiden Geräten bei 0:45 und zeigt „Pausiert seit 14:50“; danach zählt sie weiter und nennt 15 Minuten Pause. „Einträge“ zeigt 14:05–14:50 mit „Danach Pause 14:50–15:05 (15 Min.)“ und 15:05–15:20; der Tag zählt eine Stunde.
+- AK-157 (FR-20.13): Aufbau: iPhone gesperrt, Korrektur läuft, Live-Aktivität sichtbar. Handlung: in der Live-Aktivität pausieren, eine Minute warten, dort fortsetzen; erneut pausieren und stoppen. Ergebnis: Die Live-Aktivität bleibt in der Pause stehen und zeigt „Pausiert seit …“; nach dem Stoppen verschwindet sie. Der Kurzbefehl „Arbeitszeit umschalten“ setzt eine Pause fort, statt neu zu starten.
 
 ## Changes
 
@@ -2107,6 +2127,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - 2026-12-30: FR-23.4 new [MVP], AK-150 bis AK-152 new — Schnellzugriff am Mac (Wunsch von Andreas, Aufbau delegiert, UI-40); FR-3.7 changed: darin aufgegangen; FR-23 changed; Glossar Schnellzugriff, Lieferstufen (112)
 - 2026-12-30: FR-4.1 changed, AK-153 new — Übersicht mit „Jetzt“ über die ganze Breite (UI-41, delegiert)
 - 2026-12-30: RISK-16 changed — CloudKit-Schema nach Production übertragen (Freigabe durch Andreas)
+- 2026-12-30: FR-20.13 new [MVP], AK-156, AK-157 new — Arbeitszeit pausieren und fortsetzen (Wunsch von Andreas, Weg delegiert, ADR-0028, UI-44); Glossar Pause; Lieferstufen (113)
 
 ## Anhang A — Abdeckung
 
@@ -2121,7 +2142,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
-| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.12 |
+| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.13 |
 | 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
 | 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8, FR-22.9, FR-22.10 |
 | 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6, FR-22.11 |
@@ -2219,6 +2240,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-20.10 | AK-127, AK-128, AK-144 |
 | FR-20.11 | AK-129 |
 | FR-20.12 | AK-130 |
+| FR-20.13 | AK-156, AK-157 |
 | FR-21 | AK-85 |
 | FR-21.1 | AK-85 |
 | FR-21.2 | kein AK; Tests `copierCarriesGradingKey`, `mergerTransfersGradingKey` (Kern), `mergeTransfersGradingKey`, `saveAssessmentKeepsGradingKey` (App, CI) |

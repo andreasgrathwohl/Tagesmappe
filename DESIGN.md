@@ -1934,6 +1934,34 @@ Galerie zum neuen Design ließ sich nicht auslesen.
 
 ---
 
+### UI-44 — Pause: Die Uhr steht, der Weg zurück ist der große Knopf
+
+- category: 1
+- Constrained by: UI-11, UI-15, UI-18, UI-19, UI-33, FR-20.13
+
+**Entscheidung:** Delegiert, 2026-12-30.
+- **Uhr-Karte:** Läuft die Uhr, steht „Pausieren“ (`pause.fill`, getönte Kapsel) unter dem gefüllten „Stoppen“. In der Pause
+  bleibt die Karte stehen: Dauer angehalten, darüber mit Pausensymbol „Pausiert seit 14:50 · 12 Min.“; gefüllt ist dann
+  „Fortsetzen“, „Stoppen“ steht getönt darunter. Beide Knöpfe sind gleich breit.
+- **Leiste am iPhone, Widget, Live-Aktivität:** die nachrangige Aktion nur als Symbol, die Hauptaktion als breite Kapsel bzw.
+  gefüllter Kreis. In der Pause ersetzt das Pausensymbol den farbigen Punkt.
+- **Menüleiste am Mac:** `pause.circle` neben der stehenden Dauer.
+- **Einträge:** zwei Zeilen; an der ersten „Danach Pause 14:50–15:05 (15 Min.)“, an einer offenen „Pausiert“.
+
+**Kontext:** Eine angehaltene Uhr sieht aus wie eine hängende. Symbol und Wort sagen deshalb immer, dass sie pausiert.
+
+**Verworfen, jeweils mit Vorzug:**
+- Ein Knopf, der zwischen Pausieren und Fortsetzen wechselt, „Stoppen“ im Menü: ruhiger. Aber Stoppen ist die häufigste Handlung.
+- Karte in der Pause grau: fällt auf. Aber Grau heißt hier „nicht verfügbar“, und Farbe allein trägt keinen Zustand.
+- Beide Teile zu einer Zeile zusammenfassen: kürzer. Aber Ändern und Löschen beträfen dann zwei Einträge auf einmal.
+
+**Konsequenzen mit Kosten:** Die Karte wird eine Zeile höher. Im kleinen Widget teilen sich zwei Knöpfe die Breite; reicht sie
+nicht, bleibt vom breiten Knopf nur Wort oder Symbol. Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte stoppen versehentlich, wenn sie pausieren wollten.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -2084,6 +2112,7 @@ Galerie zum neuen Design ließ sich nicht auslesen.
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-44 new, UI-18 und UI-19 ergänzt — Pausieren und Fortsetzen (Wunsch von Andreas, Form delegiert, FR-20.13)
 - 2026-12-30: UI-43 new — Fachfarbe in Übersicht, Zeitstrahl und Bühne, Dateisymbole, Treffer in der Palette (Auftrag von Andreas nach Vorbildern zu suchen, delegiert); UI-29.1, UI-29.2, UI-30.1 changed
 - 2026-12-30: UI-40 new, UI-41 new, UI-42 new — Schnellzugriff am Mac, neue Übersicht, Mac-Feinschliff (Wunsch von Andreas, delegiert); UI-18, UI-26, UI-29.1, UI-34 und UI-35 am Mac changed
 - 2026-12-30: UI-38 new, UI-39 new, UI-31 ergänzt — Sitzpläne als Kacheln, Sitzplan vor den Namen, Mac-Formulare gruppiert (fünf Rückmeldungen aus TestFlight, delegiert)

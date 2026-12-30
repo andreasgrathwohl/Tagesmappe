@@ -15,6 +15,9 @@ public enum WorkActivity: String, CaseIterable, Codable, Sendable {
 /// Wie ein Eintrag entstanden ist.
 public enum WorkTimeOrigin: String, Codable, Sendable {
   case timer, manual
+  /// Mit der Uhr erfasst und in die Pause gegangen (FR-20.13). Ältere App-Versionen lesen das als `.manual`, also als
+  /// gewöhnlichen beendeten Eintrag.
+  case timerPaused
 
   /// Unbekannter oder fehlender Wert wird zu `.manual`.
   public init(raw: String?) {

@@ -271,6 +271,8 @@ struct FrontstageApp: App {
     switch action {
     case .show: center.request(.showSection)
     case .start(let activity): center.start(activity)
+    case .pause: center.pause()
+    case .resume: center.resume()
     case .stop: center.stop()
     }
   }

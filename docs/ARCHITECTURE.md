@@ -284,7 +284,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Planwoche | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Position unter „nicht zugeordnet“, Thema, Notizen, Änderungszeit | FR-15.2; eine leere Planwoche (kein Thema, keine Notiz) wird nicht gespeichert bzw. gelöscht |
 | Leistungsnachweis | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Tag (optional, in dieser Woche), Art (`test`, `classTest`), Titel, Notenschlüssel (fünf optionale Felder, FR-21.2), Änderungszeit | FR-15.2, FR-15.6, FR-21.2 |
 | Erscheinungsbild | Grundton, Akzentfarbe (sRGB-Hex, leer = Standard), Hell/Dunkel, Änderungszeit | FR-16; ein Datensatz für alle Geräte, doppelte werden zusammengeführt |
-| Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017; höchstens einer ohne Ende |
+| Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `timerPaused`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017 und ADR-0028; höchstens einer ohne Ende |
 | Einstellungen der Arbeitszeit | Wochensoll (Minuten), freie Arbeitstage im Jahr, Unterricht aus dem Stundenplan zählen (ja/nein), Änderungszeit | FR-20.3, FR-20.4; ein Datensatz für alle Geräte, doppelte werden zusammengeführt wie das Erscheinungsbild |
 | Schülerin/Schüler | Klasse (Text wie im Stundenplan), `startYear`, Anzeigename, Geschlecht (`female`, `male` oder leer), Position, Änderungszeit | FR-22.1, gemäß ADR-0021; Klassenliste = alle mit derselben Klasse (normalisiert) und demselben `startYear`; höchstens 35; **kein Notizfeld, kein Freitext, kein Merkmal** |
 | Sitzregel | Klasse, `startYear`, Art (`fixedSeat`, `front`, `alone`, `apart`, `alternateGender`, `preferFront`), Kennung der Person, Kennung der zweiten Person (nur `apart`), Reihe und Spalte (nur `fixedSeat`), eingeschaltet, Änderungszeit | FR-22.3; **keine Begründung**; Verweise auf Personen als Kennung, keine Beziehung; eine Regel mit unbekannter Art oder fehlender Angabe wird übergangen |
@@ -413,6 +413,10 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
 - **Starten, Stoppen, Wechseln** sind Schreibvorgänge an Einträgen: Starten beendet eine laufende Erfassung beim
   Startzeitpunkt und legt einen Eintrag ohne Ende an; Stoppen setzt das Ende; Wechseln tut beides mit demselben
   Zeitpunkt. Die laufende Dauer rechnet jedes Gerät aus Beginn und eigener Uhr (`TimelineView`).
+- **Pause** (gemäß ADR-0028, FR-20.13): Pausieren setzt Ende und Herkunft `timerPaused`, Fortsetzen legt einen neuen Eintrag
+  an. `WorkTimePause` findet die pausierte Erfassung und die früheren Teile, `WorkTimeSession` rechnet Arbeit und Pause
+  zusammen; beide lesen nur Einträge. Der Schnappschuss trägt `paused` und an der laufenden Erfassung die Sekunden davor. Die
+  Live-Aktivität hängt an der Kennung des ersten Teils (`stableID`) und übersteht so die Pause.
 - **Laufende Erfassungen nach dem Abgleich** (`WorkTimeReconciler`): Laufen mehrere, läuft die mit dem spätesten
   Beginn weiter (Gleichstand: spätere Anlage, dann Kennung), jede andere endet beim Beginn der nächstjüngeren. Läuft
   im Zusammenführen nach jedem Abgleich (beide Datenorte), wie das Zusammenführen doppelter Datensätze.
@@ -1193,3 +1197,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-30: arbeitszeit changed — Widget, Siri und Kontrollzentrum holen vor einem Stopp den Stand der anderen Geräte und laden danach gleich hoch (`WorkTimeIntentBridge.willChange`, `didChange`)
 - 2026-12-30: plattform changed — Schnellzugriff am Mac als Palette mit Router je Fenster (FR-23.4, UI-40), Übersicht und Mac-Feinschliff (UI-41, UI-42)
 - 2026-12-30: daten changed — CloudKit-Schema (V5, `DeviceSignal`) nach Production übertragen; Weg über den Import in der Konsole statt über einen Token
+- 2026-12-30: daten changed — Pause der Arbeitszeit: Herkunft `timerPaused`, `WorkTimePause`, `WorkTimeSession`, Live-Aktivität über Pausen hinweg (ADR-0028)

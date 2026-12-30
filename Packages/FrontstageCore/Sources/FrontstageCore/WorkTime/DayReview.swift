@@ -85,9 +85,15 @@ public enum DayReview {
     }
     guard let last = teaching.last else { return [] }
 
-    // Alles, was schon erklärt ist: Einträge und „Frei“.
+    // Alles, was schon erklärt ist: Einträge, „Frei“ und Pausen.
+    // Eine Pause ist keine vergessene Arbeit (FR-20.13).
+    let pauses = WorkTimePause.intervals(in: entries, now: now).values.compactMap { pause -> ClosedRange<Date>? in
+      let end = pause.end ?? now
+      return end > pause.start ? pause.start...end : nil
+    }
     let covered =
-      entries.compactMap { entry -> ClosedRange<Date>? in
+      pauses
+      + entries.compactMap { entry -> ClosedRange<Date>? in
         let end = entry.end ?? now
         return end > entry.start ? entry.start...end : nil
       } + dismissed.ranges(on: day)

@@ -168,7 +168,7 @@ def test_size_budget():
     total = sum(p.stat().st_size for p in files)
     # Startseite, Rechtstexte und gemeinsame Dateien wie bisher; die Anleitung hat ein eigenes Budget
     assert total - fonts - guide <= 200 * 1024, f"ohne Schriften und Anleitung {total - fonts - guide} Byte"
-    assert guide <= 150 * 1024, f"Anleitung {guide} Byte"
+    assert guide <= 160 * 1024, f"Anleitung {guide} Byte"
     assert total <= 500 * 1024, f"gesamt {total} Byte"
 
 

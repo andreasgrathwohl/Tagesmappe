@@ -87,13 +87,59 @@ import FrontstageCore
 
   private func stopRunning() async throws -> Int? {
     let store = try currentStore()
-    guard let running = try store.runningWorkTimeEntry() else { return nil }
     let end = now()
+    // Auch eine Pause lässt sich so beenden (FR-20.13).
+    let running = try store.runningWorkTimeEntry()
+    let paused = try store.pausedWorkTimeEntry(now: end)
+    guard let current = running ?? paused else { return nil }
+    let minutes = Self.workedMinutes(current, entries: try store.workTimeEntries(), now: end)
     try store.stopWork(at: end)
+    await finish(store: store)
+    return minutes
+  }
+
+  /// Pausiert jetzt und liefert die bisher gearbeiteten Minuten; `nil`: es lief nichts.
+  func pause() async throws -> Int? {
+    await willChange?()
+    let store = try currentStore()
+    let end = now()
+    guard let running = try store.runningWorkTimeEntry() else {
+      await surfaces.bindAndRefresh(store: store)
+      return nil
+    }
+    let minutes = Self.workedMinutes(running, entries: try store.workTimeEntries(), now: end)
+    try store.pauseWork(at: end)
+    await finish(store: store)
+    return minutes
+  }
+
+  /// Setzt die Pause fort und liefert die Tätigkeit; `nil`: es war nichts pausiert.
+  func resume() async throws -> WorkActivity? {
+    await willChange?()
+    return try await resumePaused()
+  }
+
+  private func resumePaused() async throws -> WorkActivity? {
+    let store = try currentStore()
+    guard let paused = try store.pausedWorkTimeEntry(now: now()) else {
+      await surfaces.bindAndRefresh(store: store)
+      return nil
+    }
+    try store.resumeWork(at: now())
+    await finish(store: store)
+    return paused.activity
+  }
+
+  /// Nach jedem Schreiben: Anzeigen, Erinnerung, Abgleich.
+  private func finish(store: DataStore) async {
     await surfaces.bindAndRefresh(store: store)
     await planReminder(store: store)
     await didChange?()
-    return max(0, Int((end.timeIntervalSince(running.start) / 60).rounded(.down)))
+  }
+
+  /// Gearbeitete Minuten samt den Teilen vor einer Pause.
+  private static func workedMinutes(_ entry: WorkTimeEntry, entries: [WorkTimeEntry], now: Date) -> Int {
+    Int((WorkTimeSession(current: entry, entries: entries).workedSeconds(now: now) / 60).rounded(.down))
   }
 
   /// Ergebnis von `toggle()`.
@@ -102,7 +148,7 @@ import FrontstageCore
     case stopped(minutes: Int)
   }
 
-  /// Läuft etwas, wird gestoppt; sonst startet die meistgenutzte Tätigkeit (FR-20.12).
+  /// Läuft etwas, wird gestoppt; eine Pause wird fortgesetzt; sonst startet die meistgenutzte Tätigkeit (FR-20.12).
   ///
   /// Eine wahrscheinlich vergessene Erfassung stoppt der Umschalter nicht: Wer morgens den NFC-Aufkleber berührt, will
   /// beginnen und nicht die Nacht als Arbeitszeit eintragen.
@@ -113,7 +159,10 @@ import FrontstageCore
     {
       throw BridgeError.forgotten
     }
-    if let minutes = try await stopRunning() { return .stopped(minutes: minutes) }
+    if try currentStore().runningWorkTimeEntry() != nil, let minutes = try await stopRunning() {
+      return .stopped(minutes: minutes)
+    }
+    if let activity = try await resumePaused() { return .started(activity) }
     return .started(try await startMostUsed())
   }
 
@@ -137,7 +186,11 @@ import FrontstageCore
       await surfaces.bindAndRefresh(store: store)
       return
     }
-    if running { _ = try await startMostUsed() } else { _ = try await stopRunning() }
+    guard running else {
+      _ = try await stopRunning()
+      return
+    }
+    if try await resumePaused() == nil { _ = try await startMostUsed() }
   }
 
   /// Ein Heft mehr im Stapel der laufenden Erfassung; ohne laufende Erfassung oder ohne Stapel nichts (FR-20.11).

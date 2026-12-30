@@ -6983,7 +6983,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arbeitszeit, Zeiterfassung, Stoppuhr, Jahreskonto, Überstunden, Widget, Siri, Menüleiste"
+            "value" : "Arbeitszeit, Zeiterfassung, Stoppuhr, Pause, Jahreskonto, Überstunden, Widget, Siri"
           }
         }
       }
@@ -6994,7 +6994,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung.\n\n**Ändern …** berichtigt Beginn, Tätigkeit, Klasse und Fach der laufenden Uhr. Nach wenigen Sekunden geht das auch auf deinen anderen Geräten, ebenso **Stoppen**.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöschtes holst du mit **Rückgängig** zurück, am Mac mit ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; abschaltbar in den Einstellungen.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest oder schaltest diese Zählung ab. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Pausieren** hält die Uhr an, **Fortsetzen** zählt weiter.\n4. **Stoppen** beendet die Erfassung.\n\n**Ändern …** berichtigt Beginn, Tätigkeit, Klasse und Fach der laufenden Uhr. Alles geht auch auf deinen anderen Geräten.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöschtes holst du mit **Rückgängig** zurück, am Mac mit ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die Dauer und startet, pausiert oder stoppt. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Pausieren (⌥⌘P), Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; abschaltbar in den Einstellungen.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest oder schaltest diese Zählung ab. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -15052,6 +15052,196 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Letzte Stunde · %@"
+          }
+        }
+      }
+    },
+    "quickAccess.workTime.pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit pausieren"
+          }
+        }
+      }
+    },
+    "quickAccess.workTime.resume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit fortsetzen"
+          }
+        }
+      }
+    },
+    "workTime.pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausieren"
+          }
+        }
+      }
+    },
+    "workTime.pause.named %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausieren: %@"
+          }
+        }
+      }
+    },
+    "workTime.resume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        }
+      }
+    },
+    "workTime.resume.named %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen: %@"
+          }
+        }
+      }
+    },
+    "workTime.clock.pausedLabel %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert: %1$@, seit %2$@"
+          }
+        }
+      }
+    },
+    "workTime.clock.pausedSince %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert seit %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "workTime.clock.sinceWithPause %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %1$@, davon %2$@ Pause"
+          }
+        }
+      }
+    },
+    "workTime.entries.paused" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert"
+          }
+        }
+      }
+    },
+    "workTime.entries.pauseAfter %@ %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach Pause %1$@–%2$@ (%3$@)"
+          }
+        }
+      }
+    },
+    "workTime.widget.pausedSince %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert seit %@"
+          }
+        }
+      }
+    },
+    "workTime.intent.pause.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit pausieren"
+          }
+        }
+      }
+    },
+    "workTime.intent.pause.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert die laufende Erfassung. Sie lässt sich danach fortsetzen."
+          }
+        }
+      }
+    },
+    "workTime.intent.pause.dialog %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert nach %@."
+          }
+        }
+      }
+    },
+    "workTime.intent.resume.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit fortsetzen"
+          }
+        }
+      }
+    },
+    "workTime.intent.resume.description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setzt die pausierte Erfassung fort."
+          }
+        }
+      }
+    },
+    "workTime.intent.resume.dialog %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ läuft weiter."
+          }
+        }
+      }
+    },
+    "workTime.intent.resume.nothingPaused" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist nichts pausiert."
           }
         }
       }

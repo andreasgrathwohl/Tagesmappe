@@ -27,7 +27,7 @@
               .accessibilityLabel(Text(activity.title))
           }
           DynamicIslandExpandedRegion(.trailing) {
-            WorkTimeRunningTimer(start: context.state.start)
+            WorkTimeSessionClock(session: context.state.session)
               .font(.title3.weight(.semibold))
               .frame(maxWidth: 96, alignment: .trailing)
           }
@@ -41,15 +41,24 @@
           Image(systemName: activity.systemImage)
             .accessibilityLabel(Text(activity.title))
         } compactTrailing: {
-          WorkTimeRunningTimer(start: context.state.start)
+          WorkTimeSessionClock(session: context.state.session)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: 56)
         } minimal: {
-          Image(systemName: activity.systemImage)
+          Image(systemName: context.state.pausedAt == nil ? activity.systemImage : "pause.fill")
             .accessibilityLabel(Text(activity.title))
         }
       }
+    }
+  }
+
+  extension WorkTimeActivityAttributes.ContentState {
+    /// Dieselben Werte in der Form, die Widget und Live-Aktivität gemeinsam zeichnen. Die Kennung braucht die Ansicht nicht.
+    var session: WorkTimeSnapshot.Running {
+      WorkTimeSnapshot.Running(
+        id: UUID(), activityRaw: activityRaw, start: start, schoolClassText: schoolClassText,
+        sessionStart: sessionStart, earlierSeconds: earlierSeconds, pausedAt: pausedAt)
     }
   }
 
@@ -59,18 +68,12 @@
   struct WorkTimeLiveActivityView: View {
     let state: WorkTimeActivityAttributes.ContentState
 
-    private var running: WorkTimeSnapshot.Running {
-      // Die Kennung braucht die Ansicht nicht; die Zusammenfassung erwartet nur Tätigkeit, Beginn und Klasse.
-      WorkTimeSnapshot.Running(
-        id: UUID(), activityRaw: state.activityRaw, start: state.start, schoolClassText: state.schoolClassText)
-    }
-
     var body: some View {
       if state.stackTotal == nil {
         HStack(alignment: .center, spacing: 16) {
           summary
           WorkTimeLiveActivityControls(state: state)
-            .frame(maxWidth: 140)
+            .frame(maxWidth: 160)
         }
       } else {
         VStack(alignment: .leading, spacing: 8) {
@@ -84,7 +87,7 @@
     }
 
     private var summary: some View {
-      WorkTimeRunningSummary(running: running, detail: .classAndSince, usesShortTitle: true)
+      WorkTimeRunningSummary(running: state.session, detail: .classAndSince, usesShortTitle: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -100,8 +103,9 @@
 
     var body: some View {
       HStack(spacing: 12) {
-        if countsPapers { WorkTimeGradedControl() }
-        WorkTimeStopControl(activity: WorkActivity(raw: state.activityRaw), prominent: !countsPapers)
+        // In der Pause wird nicht gezählt; „Heft fertig“ fehlt dann.
+        if countsPapers, state.pausedAt == nil { WorkTimeGradedControl() }
+        WorkTimeSessionControls(session: state.session, prominent: !countsPapers)
       }
     }
   }

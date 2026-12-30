@@ -331,7 +331,7 @@
       .sheet(isPresented: $showsOffer) { PurchaseOfferView() }
     }
 
-    /// Läuft eine Erfassung, stoppt ein Tipp sie; sonst öffnet er die Wahl der Tätigkeit.
+    /// Läuft eine Erfassung, stoppt ein Tipp sie, eine Pause setzt er fort; sonst öffnet er die Wahl der Tätigkeit.
     @ViewBuilder private var workTime: some View {
       let center = WorkTimeCommandCenter.shared
       if let running = center.running {
@@ -341,6 +341,15 @@
           QuickAccessTileLabel(
             title: String(localized: "quickAccess.workTime.stop"), subtitle: running.activity.titleText,
             systemImage: "stop.circle")
+        }
+        .buttonStyle(TileButtonStyle())
+      } else if let paused = center.paused {
+        Button {
+          center.resume()
+        } label: {
+          QuickAccessTileLabel(
+            title: String(localized: "quickAccess.workTime.resume"), subtitle: paused.activity.titleText,
+            systemImage: "play.circle")
         }
         .buttonStyle(TileButtonStyle())
       } else {

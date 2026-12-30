@@ -16,6 +16,10 @@
       /// Vorversion lesbar bleibt.
       var stackDone: Int?
       var stackTotal: Int?
+      /// Nach oder in einer Pause (FR-20.13); Bedeutung wie in `WorkTimeSnapshot.Running`.
+      var sessionStart: Date?
+      var earlierSeconds: Double?
+      var pausedAt: Date?
     }
 
     var entryID: UUID

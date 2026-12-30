@@ -11,7 +11,7 @@ import WidgetKit
 /// Läuft der Intent im Hintergrund (Knopf in Widget oder Live-Aktivität), darf das System die App direkt nach
 /// `perform()` anhalten – eine nur angestoßene Aufgabe käme dann womöglich nie an.
 protocol LiveActivityPresenting: AnyObject {
-  /// `running == nil`: alle Live-Aktivitäten der Arbeitszeit beenden.
+  /// `running`: die laufende oder pausierte Erfassung (`pausedAt`); `nil`: alle Live-Aktivitäten der Arbeitszeit beenden.
   @MainActor func sync(running: WorkTimeSnapshot.Running?) async
 }
 
@@ -136,18 +136,19 @@ protocol LiveActivityPresenting: AnyObject {
     guard let snapshot = updateSnapshot() else { return }
     // Swift-Hinweis: Die Aufgabe erbt den Haupt-Actor der Klasse; mitgenommen werden nur `self` (Haupt-Actor, damit
     // `Sendable`) und der `Sendable`-Schnappschuss.
-    Task { await self.liveActivities?.sync(running: snapshot.running) }
+    Task { await self.liveActivities?.sync(running: snapshot.running ?? snapshot.paused) }
   }
 
   /// Wie `refresh()`, wartet aber, bis die Live-Aktivität abgeglichen ist.
   func refreshAndWait() async {
     guard let snapshot = updateSnapshot() else { return }
-    await liveActivities?.sync(running: snapshot.running)
+    await liveActivities?.sync(running: snapshot.running ?? snapshot.paused)
   }
 
   /// Schreibt Schnappschuss (Widget bei Änderung neu laden) und Menüstand; `nil` ohne gebundenen Store.
   private func updateSnapshot() -> WorkTimeSnapshot? {
     guard let store else { return nil }
+    carryStackOverPause(store: store)
     let snapshot = makeSnapshot(store: store)
     let content = Self.comparable(snapshot, calendar: calendar)
     if content != lastWritten {
@@ -186,7 +187,24 @@ protocol LiveActivityPresenting: AnyObject {
       snapshot.running?.stackDone = stack.done
       snapshot.running?.stackTotal = stack.total
     }
+    if let stack = stacks.stack(forEntry: snapshot.paused?.id) {
+      snapshot.paused?.stackDone = stack.done
+      snapshot.paused?.stackTotal = stack.total
+    }
     return snapshot
+  }
+
+  /// Nach einer Pause läuft ein neuer Eintrag; ein Korrekturstapel zählt ihn weiter mit (FR-20.11, FR-20.13). Hier statt
+  /// beim Fortsetzen, weil auch ein anderes Gerät fortgesetzt haben kann.
+  private func carryStackOverPause(store: any WorkTimeStore) {
+    guard !stacks.stacks.isEmpty, let running = try? store.runningWorkTimeEntry(),
+      stacks.stack(forEntry: running.id) == nil, let entries = try? store.workTimeEntries()
+    else { return }
+    for part in WorkTimePause.earlierParts(of: running, in: entries) {
+      guard let stack = stacks.stack(forEntry: part.id) else { continue }
+      stacks.attach(entryID: running.id, to: stack.id)
+      return
+    }
   }
 
   /// Vergleichswert: Von `updatedAt`, das sich bei jedem Bauen ändert, zählt nur der Kalendertag. Am neuen Tag

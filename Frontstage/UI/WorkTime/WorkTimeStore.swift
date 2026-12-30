@@ -26,8 +26,11 @@ enum WorkTimeError: Error, Equatable {
   @discardableResult
   func startWork(_ activity: WorkActivity, schoolClassText: String?, subjectText: String?, at: Date) throws
     -> UUID
-  /// Ohne laufende Erfassung: nichts (das andere Gerät hat schon gestoppt). Ende = max(at, Beginn).
+  /// Ende = max(at, Beginn). Ohne laufende Erfassung (das andere Gerät hat schon gestoppt): nichts, außer eine
+  /// Pause ist offen – dann lässt sie sich nicht mehr fortsetzen.
   func stopWork(at: Date) throws
+  /// Wie Stoppen, der Eintrag gilt aber als pausiert (FR-20.13). Ohne laufende Erfassung: nichts.
+  func pauseWork(at: Date) throws
   /// Beendet nur die laufende Erfassung `id` (Ende = max(at, Beginn)); läuft sie nicht mehr: nichts.
   func stopWork(id: UUID, at: Date) throws
   /// Nach `id` einfügen oder ersetzen; Ende vor Beginn ergibt `endBeforeStart`. Ohne Ende: ein inzwischen
@@ -50,6 +53,22 @@ enum WorkTimeError: Error, Equatable {
   func assessmentMondays() throws -> Set<CalendarDay>
   func timetableClasses() throws -> [SchoolClass]
   func timetableSubjects() throws -> [Subject]
+}
+
+extension WorkTimeStore {
+  /// Die pausierte Erfassung, solange sie sich fortsetzen lässt (FR-20.13).
+  func pausedWorkTimeEntry(now: Date) throws -> WorkTimeEntry? {
+    WorkTimePause.paused(in: try workTimeEntries(), now: now)
+  }
+
+  /// Setzt die pausierte Erfassung mit einem neuen Eintrag fort. `nil`: es war nichts pausiert.
+  @discardableResult
+  func resumeWork(at: Date) throws -> UUID? {
+    guard let paused = try pausedWorkTimeEntry(now: at) else { return nil }
+    return try startWork(
+      paused.activity, schoolClassText: paused.schoolClassText, subjectText: paused.subjectText,
+      at: max(at, paused.end ?? at))
+  }
 }
 
 extension DataStore: WorkTimeStore {}

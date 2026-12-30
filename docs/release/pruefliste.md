@@ -258,6 +258,12 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] iPad gesperrt, Widget sichtbar › am iPhone starten und stoppen › Widget zieht nach; notieren, wie lange es dauert
       (AK-146)
 
+- [ ] iPad und iPhone › Korrektur läuft › am iPad **Pausieren** › Uhr steht auf beiden, „Pausiert seit …“ › am iPhone
+      **Fortsetzen** › zählt ab dem alten Stand weiter › **Einträge** zeigt zwei Teile und die Pause dazwischen (AK-156)
+- [ ] [iPhone] Live-Aktivität und kleines Widget › pausieren, fortsetzen, stoppen; Knöpfe lesbar und treffbar (AK-157)
+- [ ] [Mac] ⌥⌘P pausiert und setzt fort; Menüleiste zeigt in der Pause das Pausensymbol; ⌘K bietet beides an
+- [ ] [iPad] Siri „Arbeitszeit pausieren in Frontstage“ und „Arbeitszeit fortsetzen in Frontstage“
+
 ## 11. Hilfe und Rückmeldung
 
 - [ ] [beide] „?“ in Heute, Vorbereiten, Jahresplan, Einrichten › jeweils passender Artikel (AK-56)
