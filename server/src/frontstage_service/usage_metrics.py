@@ -60,7 +60,7 @@ METRICS: dict[str, Metric] = {
     )
 }
 
-_WEEK = re.compile(r"(\d{4})-W(\d{2})")
+_WEEK = re.compile(r"([0-9]{4})-W([0-9]{2})")
 
 
 def iso_week(day: date) -> str:

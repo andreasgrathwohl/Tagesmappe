@@ -943,7 +943,8 @@ zählt den Rest. Summen löscht er nach zwölf Monaten, die Prüfsummen gegen Do
 
 Die Verwaltungsseite zeigt je Woche, welcher Anteil der sendenden Geräte eine Funktion benutzt hat, mit Veränderung zur Vorwoche und
 zwölf Wochen Verlauf, wahlweise für iPad und Mac, iPad, Mac oder iPhone, dazu eine Ausfuhr als CSV. Werte aus weniger als fünf Geräten
-erscheinen nirgends, auch nicht errechenbar aus Summe und übrigen Werten.
+erscheinen nirgends, auch nicht errechenbar aus Summe und übrigen Werten. Fehlen weniger als fünf Geräte zu allen, steht dort
+„höchstens 4 fehlen“.
 
 ### FR-19 — Startseite [MVP]
 
@@ -1475,8 +1476,8 @@ Arbeitszeit. Angeheftetes und zuletzt Geöffnetes gelten je Gerät. Wunsch von A
 
 ### FR-24 — Nutzungsdaten mit Zustimmung [Later]
 
-Stimmt die Lehrkraft zu, zählt die App auf diesem Gerät, welche Funktionen sie wie oft benutzt, und sendet das einmal in der Woche in
-drei Stufen (1–2, 3–9, 10+) an den Rückmeldedienst. Ohne Zustimmung zählt, speichert und sendet sie nichts. Die Frage kommt einmal,
+Stimmt die Lehrkraft zu, zählt die App auf diesem Gerät, welche Funktionen sie einrichtet und wie oft benutzt und wo Fehler auftreten,
+und sendet das einmal in der Woche in drei Stufen (1–2, 3–9, 10+) mit Geräteart und App-Version an den Rückmeldedienst. Ohne Zustimmung zählt, speichert und sendet sie nichts. Die Frage kommt einmal,
 frühestens nach fünf Tagen mit verknüpftem Material oder erfasster Arbeitszeit, nie im Unterricht und nie bei verbundenem
 Zweitbildschirm; „Nein danke“ und „Mitmachen“ sind gleich gestaltet, ein Nein wird nicht erneut gefragt. Namen, Klassen, Fächer, Dateinamen,
 Notizen, Arbeitszeiten und Kennungen sind nie dabei. Gebaut, aber ausgeschaltet bis zur Freischaltung (Q-107). Wunsch von
@@ -1485,7 +1486,7 @@ Andreas, 2026-12-30 (Q-106); Einzelregeln delegiert (UI-45).
 ### FR-24.1 — Schalter und „Das wird gesendet“ [Later]
 
 Unter „Einrichten“ schaltet ein Schalter die Nutzungsdaten ein und aus; Ausschalten löscht die Zähler auf dem Gerät und bricht ein
-laufendes Senden ab. „Das wird gesendet“ zeigt jede Angabe einer Sendung und den Stand der laufenden Woche.
+laufendes Senden ab. „Das wird gesendet“ zeigt jede Angabe einer Sendung und den Stand der laufenden und jeder noch nicht gesendeten Woche.
 
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 

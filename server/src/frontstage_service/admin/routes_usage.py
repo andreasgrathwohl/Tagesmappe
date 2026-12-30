@@ -11,6 +11,7 @@ from ..repository import BERLIN
 from ..usage_metrics import iso_week, week_monday
 from ..usage_report import (
     DEFAULT_SEGMENT,
+    FEW_MISSING,
     MIN_DEVICES,
     PRELIMINARY_WEEKS,
     SEGMENT_LABELS,
@@ -79,6 +80,7 @@ def usage_page(
         "report": report,
         "history": history,
         "min_devices": MIN_DEVICES,
+        "few_missing": FEW_MISSING,
         "preliminary_weeks": PRELIMINARY_WEEKS,
         "export_query": urlencode({"week": chosen or "", "segment": chosen_segment}),
     }

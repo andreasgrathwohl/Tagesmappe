@@ -1,7 +1,9 @@
 """Auswertung der Nutzungsdaten für die Verwaltung (FR-18.4, ADR-0029).
 
 Reine Rechnung ohne HTML. Alles, was Seite und Ausfuhr zeigen, kommt von hier und ist schon verborgen, wo zu
-wenige Geräte dahinterstehen: ``None`` heißt immer „zu wenige Geräte“, nie „null“.
+wenige Geräte dahinterstehen: ``None`` heißt immer „zu wenige Geräte“, nie „null“. Dieselbe Schwelle gilt für
+die Geräte, die etwas **nicht** benutzt haben: Fehlen weniger als fünf zu allen, steht ``FEW_MISSING`` statt
+einer Zahl.
 """
 
 from dataclasses import dataclass, field
@@ -11,6 +13,7 @@ from .usage_metrics import GROUPS, METRICS, Metric, iso_week, shifted
 from .usage_repository import UsageRepository
 
 MIN_DEVICES = 5
+FEW_MISSING = f"höchstens {MIN_DEVICES - 1} fehlen"
 HISTORY_WEEKS = 12
 # So lange nach ihrem Ende nimmt der Dienst eine Woche noch an (usage_api.MAX_WEEKS_BACK)
 PRELIMINARY_WEEKS = 2
@@ -54,11 +57,18 @@ def _visible(counts: dict[str, int], segment: str) -> int | None:
 
 
 @dataclass(frozen=True)
+class Share:
+    count: int
+    percent: int
+
+
+@dataclass(frozen=True)
 class Row:
     metric: Metric
     count: int | None
     share: int | None  # Prozent der Geräte der Auswahl
     change: int | None  # Prozentpunkte zur Vorwoche
+    few_missing: bool = False
 
 
 @dataclass(frozen=True)
@@ -75,7 +85,7 @@ class UsageReport:
 class History:
     weeks: list[str]
     devices: list[int | None]
-    groups: list[tuple[str, list[tuple[Metric, list[int | None]]]]]
+    groups: list[tuple[str, list[tuple[Metric, list[int | str | None]]]]]
 
 
 def _metrics(segment: str) -> list[Metric]:
@@ -85,17 +95,26 @@ def _metrics(segment: str) -> list[Metric]:
 
 def _shares(
     repository: UsageRepository, week: str, segment: str
-) -> tuple[int | None, dict[str, tuple[int, int] | None]]:
-    """Geräte der Auswahl und je Zähler (Anzahl, Prozent) oder ``None``."""
-    devices = _visible(repository.devices(week), segment)
+) -> tuple[int | None, dict[str, Share | str | None]]:
+    """Geräte der Auswahl und je Zähler Anteil, ``FEW_MISSING`` oder ``None``."""
+    per_device = repository.devices(week)
+    devices = _visible(per_device, segment)
     if devices is None:
         return None, {}
     counts = repository.metric_counts(week)
-    shares: dict[str, tuple[int, int] | None] = {}
+    shares: dict[str, Share | str | None] = {}
     for metric in _metrics(segment):
         per_platform = {p: counts.get((p, metric.name), 0) for p in ("ipad", "mac", "iphone")}
         count = _visible(per_platform, segment)
-        shares[metric.name] = None if count is None else (count, round(100 * count / devices))
+        missing = {p: per_device.get(p, 0) - per_platform[p] for p in per_platform}
+        if count is None:
+            shares[metric.name] = None
+        elif devices - count < MIN_DEVICES:
+            shares[metric.name] = FEW_MISSING
+        elif _visible(missing, segment) is None:
+            shares[metric.name] = None  # sonst ließen sich die Fehlenden der anderen Plattform errechnen
+        else:
+            shares[metric.name] = Share(count, round(100 * count / devices))
     return devices, shares
 
 
@@ -124,9 +143,10 @@ def build_report(repository: UsageRepository, *, week: str, segment: str, today:
 
     def row(metric: Metric) -> Row:
         now, before = shares.get(metric.name), previous.get(metric.name)
-        if now is None:
-            return Row(metric, None, None, None)
-        return Row(metric, now[0], now[1], None if before is None else now[1] - before[1])
+        if not isinstance(now, Share):
+            return Row(metric, None, None, None, few_missing=now == FEW_MISSING)
+        change = now.percent - before.percent if isinstance(before, Share) else None
+        return Row(metric, now.count, now.percent, change)
 
     groups = [
         (label, [row(metric) for metric in _metrics(segment) if metric.group == key])
@@ -142,6 +162,10 @@ def build_report(repository: UsageRepository, *, week: str, segment: str, today:
     )
 
 
+def _cell(share: Share | str | None) -> int | str | None:
+    return share.percent if isinstance(share, Share) else share
+
+
 def build_history(repository: UsageRepository, *, last_week: str, segment: str) -> History:
     """Anteile der zwölf Wochen bis ``last_week``, älteste zuerst; Wochen ohne Sendung bleiben leer."""
     weeks = [shifted(last_week, offset) for offset in range(1 - HISTORY_WEEKS, 1)]
@@ -149,7 +173,7 @@ def build_history(repository: UsageRepository, *, last_week: str, segment: str) 
     groups = []
     for key, label in GROUPS.items():
         rows = [
-            (metric, [None if (s := shares.get(metric.name)) is None else s[1] for _, shares in results])
+            (metric, [_cell(shares.get(metric.name)) for _, shares in results])
             for metric in _metrics(segment)
             if metric.group == key
         ]

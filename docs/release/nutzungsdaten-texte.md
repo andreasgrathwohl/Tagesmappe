@@ -31,10 +31,9 @@ lässt Fassung 1 stehen: Sie belegt, worin eingewilligt wurde (Art. 7 Abs. 1 DSG
 
 > **Hilfst du uns, Frontstage zu verbessern?**
 >
-> Wenn du mitmachst, zählt die App auf diesem Gerät, welche Funktionen du wie oft benutzt, und schickt das einmal in der Woche an
-> uns, die Entwickler von Frontstage. Wir sehen daran, was wir verbessern sollten.
+> Wenn du mitmachst, zählt die App auf diesem Gerät, welche Funktionen du einrichtest und wie oft du sie benutzt, und wo Fehler auftreten. Das schickt sie einmal in der Woche mit Geräteart und App-Version an uns, die Entwickler von Frontstage. Wir sehen daran, was wir verbessern sollten.
 >
-> Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir behalten nur Summen über alle Geräte und löschen sie nach zwölf Monaten.
+> Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir zählen die Angaben aller Geräte zusammen, behalten nur diese Summen und löschen sie nach zwölf Monaten.
 >
 > Du kannst jederzeit unter „Einrichten“ aufhören. Was schon in den Summen steckt, können wir dann nicht mehr herausrechnen.
 >
@@ -66,8 +65,8 @@ Monaten.“ Neu:
 > Wir möchten wissen, welche Funktionen gebraucht werden und wo etwas hakt. Dafür fragt dich die App einmal. Ohne deine Zustimmung
 > zählt und sendet sie nichts, und alles funktioniert genauso.
 >
-> **Was die App auf deinem Gerät zählt:** wie oft du bestimmte Bereiche und Funktionen benutzt und wie oft bestimmte Fehler
-> auftreten. Die ganze Liste steht in der App unter „Einrichten“ bei „Das wird gesendet“.
+> **Was die App auf deinem Gerät zählt:** wie oft du bestimmte Bereiche und Funktionen benutzt, ob Stundenplan und Material
+> eingerichtet sind und wie oft bestimmte Fehler auftreten. Die ganze Liste steht in der App unter „Einrichten“ bei „Das wird gesendet“.
 >
 > **Was gesendet wird:** einmal in der Woche die Kalenderwoche, die Art des Geräts (iPad, Mac oder iPhone), die App-Version und je
 > Funktion eine Stufe: 1–2-mal, 3–9-mal oder 10-mal und öfter. Dazu eine zufällige Nummer, die jede Woche neu entsteht; sie verhindert,
@@ -75,8 +74,8 @@ Monaten.“ Neu:
 >
 > **Was nicht dabei ist:** Namen, Klassen, Fächer, Dateinamen, Notizen, erfasste Arbeitszeiten und jede Kennung deines Geräts.
 >
-> **Was wir daraus machen:** Unser Server zählt die Werte beim Eintreffen zu Summen über alle Geräte zusammen und speichert die einzelne
-> Sendung nicht. Von der zufälligen Nummer behält er 21 Tage lang eine Prüfsumme, ohne Verbindung zu den Summen. Werte aus weniger
+> **Was wir daraus machen:** Unser Server zählt die Werte beim Eintreffen zu Summen je Woche, Geräteart und App-Version zusammen und speichert
+> die einzelne Sendung nicht. Von der zufälligen Nummer behält er 21 Tage lang eine Prüfsumme, ohne Verbindung zu den Summen. Werte aus weniger
 > als fünf Geräten zeigt unsere Auswertung nicht an.
 >
 > **Zweck:** die App verbessern.

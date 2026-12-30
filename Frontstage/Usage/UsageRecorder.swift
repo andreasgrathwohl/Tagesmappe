@@ -43,7 +43,14 @@ import Observation
     self.now = now
     self.timeZone = timeZone
     self.send = send
-    consent = Self.load(UsageConsent.self, key: Self.consentKey, from: defaults)
+    readStored()
+  }
+
+  /// Startet das System die App im Hintergrund vor dem ersten Entsperren, liefern die Einstellungen womöglich noch nichts.
+  /// Ohne gelesene Antwort wird deshalb nichts gelöscht und beim Aktivwerden noch einmal nachgesehen.
+  func readStored() {
+    guard consent == nil, let stored = Self.load(UsageConsent.self, key: Self.consentKey, from: defaults) else { return }
+    consent = stored
     if isCounting {
       log = Self.load(UsageLog.self, key: Self.logKey, from: defaults) ?? UsageLog()
     } else {
@@ -77,6 +84,11 @@ import Observation
   /// Was diese Woche bisher gezählt ist, in den Stufen, in denen es gesendet wird.
   var bandsThisWeek: [UsageMetric: UsageBand] { log.bands(in: currentWeek) }
 
+  /// Abgeschlossene Wochen, die noch hinausgehen, etwa weil das Netz fehlte.
+  var waitingWeeks: [UsageWeek] { log.waitingWeeks(before: currentWeek) }
+
+  func bands(in week: UsageWeek) -> [UsageMetric: UsageBand] { log.bands(in: week) }
+
   /// Sendet abgeschlossene Wochen. Läuft schon ein Versuch, wartet der Aufruf auf ihn, statt doppelt zu senden.
   func sendDue() async {
     if let sending { return await sending.value }
@@ -95,7 +107,7 @@ import Observation
       let outcome = await send(UsagePayload(batch: batch, platform: platform, appVersion: appVersion))
       // Währenddessen ausgeschaltet: Es ist schon alles gelöscht.
       if Task.isCancelled || outcome == .later { return }
-      log.remove(batch: batch.id)
+      log.remove(batch: batch.id, wasAccepted: outcome == .accepted)
       saveLog()
     }
   }

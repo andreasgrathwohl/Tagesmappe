@@ -270,7 +270,7 @@ struct FrontstageApp: App {
     let center = WorkTimeCommandCenter.shared
     switch action {
     case .show: center.request(.showSection)
-    case .start(let activity): center.start(activity)
+    case .start(let activity): center.start(activity, countedAs: .workTimeStartSystem)
     case .pause: center.pause()
     case .resume: center.resume()
     case .stop: center.stop()

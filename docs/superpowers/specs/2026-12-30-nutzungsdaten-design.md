@@ -66,9 +66,8 @@ Text. Unbekannte Felder lehnt der Dienst ab, unbekannte Zählernamen verwirft er
 Wortlaut (nach der Prüfung unten; Titel, Text, Knöpfe):
 
 > **Hilfst du uns, Frontstage zu verbessern?**
-> Wenn du mitmachst, zählt die App auf diesem Gerät, welche Funktionen du wie oft benutzt, und schickt das einmal in der Woche
-> an uns, die Entwickler von Frontstage. Wir sehen daran, was wir verbessern sollten.
-> Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir behalten nur Summen über alle Geräte und löschen sie nach zwölf Monaten.
+> Wenn du mitmachst, zählt die App auf diesem Gerät, welche Funktionen du einrichtest und wie oft du sie benutzt, und wo Fehler auftreten. Das schickt sie einmal in der Woche mit Geräteart und App-Version an uns, die Entwickler von Frontstage. Wir sehen daran, was wir verbessern sollten.
+> Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir zählen die Angaben aller Geräte zusammen, behalten nur diese Summen und löschen sie nach zwölf Monaten.
 > Du kannst jederzeit unter „Einrichten“ aufhören. Was schon in den Summen steckt, können wir dann nicht mehr herausrechnen.
 > [Das wird gesendet] [Datenschutz]
 > [Nein danke] [Mitmachen]
@@ -168,6 +167,11 @@ Delegiert, soweit nicht anders genannt.
 8. **Einrichtung:** `setup.timetable` und `setup.material` zählen je Woche höchstens einmal, solange der Zustand besteht. Dritte Stufe
    ist `material.open`.
 9. **Fehlerzähler** steigen beim Wechsel in den Fehler, nicht bei jedem erneuten Versuch.
+10. **Die Schwelle gilt auch für die Gegenseite** (nach der Prüfung vom 2026-12-30): Fehlen weniger als fünf Geräte zu allen, steht
+    „höchstens 4 fehlen“ statt einer Zahl. Angenommen bleibt: Dass auf einer Plattform niemand oder jeder etwas benutzt hat, kann aus
+    zwei Auswahlen ableitbar sein; das betrifft immer eine Gruppe von mindestens fünf.
+11. **Der Wortlaut nennt auch Einrichtung, Fehler, Geräteart und App-Version** (nach derselben Prüfung); der angenommene Entwurf nannte
+    nur Funktionen.
 
 ## Ablauf nach Zustimmung
 

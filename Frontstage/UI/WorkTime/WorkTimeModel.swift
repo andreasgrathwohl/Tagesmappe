@@ -262,8 +262,10 @@ enum WorkTimeStartCheck: Equatable {
 
   /// Pausiert die laufende Erfassung (FR-20.13); `stop()` beendet auch eine Pause endgültig.
   func pause() {
+    // Das andere Gerät kann schon gestoppt haben; dann tut der Store nichts, und nichts zählt.
+    let isRunning = (try? store.runningWorkTimeEntry()) != nil
     perform { try store.pauseWork(at: now()) }
-    if errorMessageKey == nil { UsageRecorder.shared.record(.workTimePause) }
+    if isRunning, errorMessageKey == nil { UsageRecorder.shared.record(.workTimePause) }
   }
 
   /// Setzt die pausierte Erfassung fort; ist inzwischen nichts mehr pausiert, geschieht nichts.

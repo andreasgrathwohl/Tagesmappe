@@ -105,6 +105,7 @@ def test_unknown_metric_is_dropped_and_the_rest_counted(client, settings, caplog
         {"counts": {"a" * 65: "1-2"}},
         {"week": "2026-46"},
         {"week": "2027-W53"},
+        {"week": "2026-W4\u0666"},
         {"week": "2026-W48"},  # Zukunft
         {"week": "2026-W44"},  # drei Wochen alt
     ],

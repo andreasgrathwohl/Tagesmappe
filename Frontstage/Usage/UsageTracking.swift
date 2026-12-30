@@ -1,5 +1,10 @@
 import FrontstageCore
 import SwiftUI
+#if os(iOS)
+  import UIKit
+#else
+  import AppKit
+#endif
 
 extension AppSection {
   /// `nil`: „Einrichten“ wird nicht gezählt.
@@ -36,6 +41,7 @@ struct UsageTracking: ViewModifier {
   let section: UsageMetric?
 
   @State private var isAsking = false
+  @State private var wasInBackground = true
   @Environment(\.scenePhase) private var scenePhase
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
@@ -49,7 +55,11 @@ struct UsageTracking: ViewModifier {
       // Eigener Hintergrund: ein Blatt am selben View wie andere Blätter verträgt SwiftUI nicht.
       .background { Color.clear.sheet(isPresented: $isAsking) { UsageConsentSheet() } }
       .onChange(of: scenePhase, initial: true) { _, phase in
-        if phase == .active { activate() }
+        switch phase {
+        case .active: activate()
+        case .background: wasInBackground = true
+        default: break
+        }
       }
       .onChange(of: section) { _, section in
         if let section { UsageRecorder.shared.record(section) }
@@ -59,9 +69,14 @@ struct UsageTracking: ViewModifier {
   private func activate() {
     let recorder = UsageRecorder.shared
     guard recorder.isAvailable else { return }
+    recorder.readStored()
     if recorder.isCounting {
-      // Der Schnellzugriff zählt nur, wenn ihn jemand öffnet, nicht beim Zurückkehren in die App.
-      if let section, section != .quickAccessOpen { recorder.record(section) }
+      // Kontrollzentrum oder ein anderes Fenster sind kein neues Öffnen. Bleibt die App über Wochen offen (Mac), zählt der
+      // Bereich trotzdem einmal je Woche. Der Schnellzugriff zählt nur, wenn ihn jemand öffnet.
+      if let section, section != .quickAccessOpen, wasInBackground || recorder.bandsThisWeek[section] == nil {
+        recorder.record(section)
+      }
+      wasInBackground = false
       countSetup(recorder)
       Task { await recorder.sendDue() }
     }
@@ -103,7 +118,8 @@ struct UsageTracking: ViewModifier {
     Task {
       // Nicht mitten in den Start der App hinein.
       try? await Task.sleep(for: .seconds(2))
-      guard !recorder.hasAskedThisLaunch,
+      // Über einem offenen Blatt ginge die Frage verloren; dann beim nächsten Aktivwerden.
+      guard !recorder.hasAskedThisLaunch, !Self.hasOpenSheet,
         UsagePromptRules.shouldAsk(consent: recorder.consent, activeDays: activeDays(), isTeaching: isTeaching())
       else { return }
       recorder.hasAskedThisLaunch = true
@@ -111,10 +127,20 @@ struct UsageTracking: ViewModifier {
     }
   }
 
+  private static var hasOpenSheet: Bool {
+    #if os(iOS)
+      return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        .contains { $0.rootViewController?.presentedViewController != nil }
+    #else
+      return NSApplication.shared.windows.contains { $0.attachedSheet != nil }
+    #endif
+  }
+
   /// Läuft gerade eine Stunde oder hängt ein Beamer am Gerät? Dann sieht womöglich die Klasse mit.
   private func isTeaching() -> Bool {
     let status = LessonStatusSource()
     status.bind(store: dataLocation.store)
-    return status.current != nil || SecondScreenState.shared.isConnected
+    let screen = SecondScreenState.shared
+    return status.current != nil || screen.isConnected || screen.isMirroring
   }
 }

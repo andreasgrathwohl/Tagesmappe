@@ -76,7 +76,7 @@ import Testing
     await restarted.sendDue()
     #expect(bench.sent.map(\.week) == ["2027-W03"])
     #expect(bench.sent.first?.counts == ["board.open": .some])
-    #expect(!bench.hasLog)
+    #expect(restarted.waitingWeeks.isEmpty)
   }
 
   @Test("Was es an diesem Gerät nicht gibt, zählt nicht")
@@ -125,7 +125,7 @@ import Testing
     bench.nextWeek()
     bench.outcome = .later
     await recorder.sendDue()
-    #expect(bench.hasLog)
+    #expect(recorder.waitingWeeks.map(\.description) == ["2027-W03"])
     bench.outcome = .rejected
     await bench.makeRecorder().sendDue()
     #expect(bench.sent.count == 2)

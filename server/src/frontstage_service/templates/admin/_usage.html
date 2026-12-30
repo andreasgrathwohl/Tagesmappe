@@ -26,7 +26,9 @@
       {% for row in rows %}
       <tr>
         <th scope="row">{{ row.metric.label }}</th>
-        {% if row.share is none %}
+        {% if row.few_missing %}
+        <td colspan="3">{{ few_missing }}</td>
+        {% elif row.share is none %}
         <td colspan="3" class="muted">zu wenige Geräte</td>
         {% else %}
         <td class="bar-cell" title="{{ row.count }} von {{ report.devices }} Geräten"><svg class="bar" aria-hidden="true" focusable="false">
@@ -54,7 +56,8 @@
 </div>
 <p class="muted">Balken: Anteil der Geräte, die etwas in dieser Woche mindestens einmal benutzt haben. Dahinter die Veränderung
   zur Vorwoche in Prozentpunkten. Gezählt werden nur Geräte, die zugestimmt haben; eine Person mit iPad und Mac zählt zweimal.
-  Werte unter {{ min_devices }} Geräten sind ausgeblendet.</p>
+  Werte unter {{ min_devices }} Geräten sind ausgeblendet. „{{ few_missing|capitalize }}“ heißt: fast alle Geräte; die genaue
+  Zahl verriete etwas über die wenigen übrigen.</p>
 {% endif %}
 {% if history %}
 <h2>Zwölf Wochen</h2>

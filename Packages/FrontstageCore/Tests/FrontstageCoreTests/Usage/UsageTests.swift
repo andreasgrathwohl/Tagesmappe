@@ -65,8 +65,28 @@ struct UsageTests {
     let first = try #require(log.due(at: now).first)
     var restored = try JSONDecoder().decode(UsageLog.self, from: JSONEncoder().encode(log))
     #expect(restored.due(at: now) == [first])
-    restored.remove(batch: first.id)
+    #expect(restored.waitingWeeks(before: now) == [first.week])
+    restored.remove(batch: first.id, wasAccepted: false)
     #expect(restored.isEmpty)
+  }
+
+  @Test("Eine angenommene Woche zählt nach zurückgestellter Uhr nicht noch einmal, eine abgelehnte sperrt nichts")
+  func sentWeekIsClosed() throws {
+    let sent = week(2027, 1, 13)
+    let now = week(2027, 1, 20)
+    var log = UsageLog()
+    log.record(.sectionToday, in: sent)
+    log.remove(batch: try #require(log.due(at: now).first).id, wasAccepted: true)
+    log.record(.sectionToday, in: sent)
+    #expect(log.bands(in: sent).isEmpty)
+    log.record(.sectionToday, in: now)
+    #expect(log.bands(in: now) == [.sectionToday: .few])
+
+    var rejected = UsageLog()
+    rejected.record(.sectionToday, in: now)
+    rejected.remove(batch: try #require(rejected.due(at: week(2027, 1, 27)).first).id, wasAccepted: false)
+    rejected.record(.sectionToday, in: sent)
+    #expect(!rejected.bands(in: sent).isEmpty)
   }
 
   @Test("Sendung enthält genau die vereinbarten Felder")

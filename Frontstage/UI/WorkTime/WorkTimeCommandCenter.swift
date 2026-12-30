@@ -76,7 +76,8 @@ import Observation
 
   /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Läuft sie schon, geschieht nichts;
   /// Unterricht, der aus dem Stundenplan zählt (etwa über eine Adresse), zeigt stattdessen den Bereich.
-  func start(_ activity: WorkActivity) {
+  /// `metric`: Weg für die Nutzungsdaten (FR-24); das Mac-Widget startet über eine Adresse und zählt als System.
+  func start(_ activity: WorkActivity, countedAs metric: UsageMetric = .workTimeStartCommand) {
     guard let store else { return }
     let settings = (try? store.workTimeSettings()) ?? .standard
     switch WorkTimeModel.startCheck(
@@ -94,7 +95,7 @@ import Observation
     }
     do {
       _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: now())
-      UsageRecorder.shared.record(.workTimeStartCommand)
+      UsageRecorder.shared.record(metric)
     } catch {
       Self.logger.error("Starten fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
@@ -107,6 +108,7 @@ import Observation
   /// Pausiert die laufende Erfassung (FR-20.13).
   func pause() {
     change("Pausieren") {
+      guard try $0.runningWorkTimeEntry() != nil else { return }
       try $0.pauseWork(at: now())
       UsageRecorder.shared.record(.workTimePause)
     }

@@ -61,11 +61,12 @@ def test_empty_state_and_navigation(admin):
 def test_shows_shares_without_inline_styles(admin, settings, clock):
     seed(settings, clock, 6, section_today="10+", board_open="1-2")
     seed(settings, clock, 6, section_today="10+")
-    seed(settings, clock, 3, section_seatingPlans="1-2")
+    seed(settings, clock, 3, section_seatingPlans="1-2", setup_material="1-2")
+    seed(settings, clock, 5, section_coursePlan="1-2")
     text = admin.get("/admin/usage").text
-    assert "<strong>15 Geräte</strong>" in text
-    assert "80 %" in text  # Heute
-    assert "40 %" in text  # Tafel
+    assert "<strong>20 Geräte</strong>" in text
+    assert "60 %" in text  # Heute
+    assert "30 %" in text  # Tafel
     assert "zu wenige Geräte" in text  # Sitzpläne
     assert "vorläufig" in text
     assert "style=" not in text
@@ -106,6 +107,6 @@ def test_csv_hides_the_same(admin, settings, clock):
     response = admin.get("/admin/usage/export.csv")
     assert response.headers["content-disposition"].endswith('nutzung-2026-11-16.csv"')
     lines = response.content.decode("utf-8-sig").splitlines()
-    assert "2026-W46;iPad und Mac;7;Bereiche;Heute;100" in lines
+    assert "2026-W46;iPad und Mac;7;Bereiche;Heute;höchstens 4 fehlen" in lines
     assert "2026-W46;iPad und Mac;7;Funktionen;Tafel;zu wenige Geräte" in lines
     assert "2026-W45;iPad und Mac;zu wenige Geräte;Bereiche;Heute;zu wenige Geräte" in lines

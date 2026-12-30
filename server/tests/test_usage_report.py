@@ -8,7 +8,7 @@ import pytest
 
 from frontstage_service.db import connect
 from frontstage_service.models import UsageIn
-from frontstage_service.usage_report import build_history, build_report, suppress
+from frontstage_service.usage_report import FEW_MISSING, build_history, build_report, suppress
 from frontstage_service.usage_repository import UsageRepository
 
 TODAY = date(2026, 11, 16)
@@ -64,18 +64,42 @@ def test_suppress(parts, hidden):
 
 def test_shares_and_change(repository):
     add(repository, 10, week="2026-W45", section_today="10+")
+    add(repository, 10, week="2026-W45", board_open="1-2")
     add(repository, 5, section_today="10+", quickAccess_open="1-2")
-    add(repository, 5, section_today="1-2")
+    add(repository, 10, section_today="1-2")
+    add(repository, 5, board_open="1-2")
     result = report(repository)
-    assert result.devices == 10
+    assert result.devices == 20
     rows = rows_of(result)
     assert (rows["section.today"].count, rows["section.today"].share, rows["section.today"].change) == (
-        10,
-        100,
-        0,
+        15,
+        75,
+        25,
     )
-    assert (rows["quickAccess.open"].count, rows["quickAccess.open"].share) == (5, 50)
+    assert (rows["quickAccess.open"].count, rows["quickAccess.open"].share) == (5, 25)
     assert rows["quickAccess.open"].change is None  # Vorwoche nicht sichtbar
+
+
+def test_few_missing_devices_are_not_counted_out(repository):
+    # 19 von 20 verriete, dass genau eines fehlt; 20 von 20 verriete es für alle.
+    add(repository, 19, section_today="1-2", section_workTime="1-2")
+    add(repository, 1, section_workTime="1-2")
+    rows = rows_of(report(repository))
+    for name in ("section.today", "section.workTime"):
+        assert rows[name].few_missing
+        assert (rows[name].count, rows[name].share, rows[name].change) == (None, None, None)
+
+
+def test_missing_devices_of_the_other_platform_are_not_derivable(repository):
+    add(repository, 10, platform="ipad", section_today="1-2")
+    add(repository, 10, platform="ipad", board_open="1-2")
+    add(repository, 8, platform="mac", section_today="1-2")
+    add(repository, 2, platform="mac", board_open="1-2")
+    assert rows_of(report(repository))["section.today"].count == 18
+    assert rows_of(report(repository, "mac"))["section.today"].few_missing
+    # Mit der Zahl vom iPad ergäbe 18 minus 10 die acht Macs.
+    ipad = rows_of(report(repository, "ipad"))["section.today"]
+    assert (ipad.count, ipad.few_missing) == (None, False)
 
 
 def test_few_or_no_devices_are_both_none(repository):
@@ -106,7 +130,8 @@ def test_metric_of_one_platform_is_hidden_when_derivable(repository):
     add(repository, 10, platform="ipad", section_today="1-2")
     add(repository, 3, platform="mac", section_today="1-2")
     add(repository, 7, platform="mac", section_workTime="1-2")
-    assert report(repository, "ipad").devices == 10
+    add(repository, 5, platform="ipad", section_workTime="1-2")
+    assert report(repository, "ipad").devices == 15
     assert rows_of(report(repository))["section.today"].count == 13
     assert rows_of(report(repository, "ipad"))["section.today"].count is None
 
@@ -118,7 +143,7 @@ def test_iphone_is_separate(repository):
     phone = report(repository, "iphone")
     assert phone.devices == 6
     assert "section.today" not in rows_of(phone)
-    assert rows_of(phone)["section.workTime"].share == 100
+    assert rows_of(phone)["section.workTime"].few_missing
 
 
 def test_versions_newest_first_and_suppressed(repository):
@@ -143,4 +168,4 @@ def test_history(repository):
     assert (history.weeks[0], history.weeks[-1]) == ("2026-W35", "2026-W46")
     assert history.devices[-2:] == [5, None]
     values = {metric.name: shares for _, rows in history.groups for metric, shares in rows}
-    assert values["section.today"][-3:] == [None, 100, None]
+    assert values["section.today"][-3:] == [None, FEW_MISSING, None]

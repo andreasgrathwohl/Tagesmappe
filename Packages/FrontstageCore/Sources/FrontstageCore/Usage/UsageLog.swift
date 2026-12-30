@@ -20,12 +20,15 @@ public struct UsageLog: Codable, Equatable, Sendable {
   }
 
   private var entries: [Entry] = []
+  /// Jüngste Woche, die der Dienst angenommen hat. Fällt das Gerät zurück (Uhr, Zeitzone), zählt sie nicht noch einmal.
+  private var lastSentWeek: UsageWeek?
 
   public init() {}
 
-  public var isEmpty: Bool { entries.isEmpty }
+  public var isEmpty: Bool { entries.isEmpty && lastSentWeek == nil }
 
   public mutating func record(_ metric: UsageMetric, in week: UsageWeek) {
+    if let lastSentWeek, week <= lastSentWeek { return }
     if !entries.contains(where: { $0.week == week }) { entries.append(Entry(week: week, counts: [:])) }
     guard let index = entries.firstIndex(where: { $0.week == week }) else { return }
     let count = entries[index].counts[metric.rawValue, default: 0]
@@ -43,6 +46,11 @@ public struct UsageLog: Codable, Equatable, Sendable {
     return bands
   }
 
+  /// Abgeschlossene, noch nicht gesendete Wochen, älteste zuerst.
+  public func waitingWeeks(before current: UsageWeek) -> [UsageWeek] {
+    entries.map(\.week).filter { (1...Self.maxWeeksBack).contains($0.weeks(until: current)) }.sorted()
+  }
+
   /// Abgeschlossene Wochen, älteste zuerst. Verwirft dabei zu alte Wochen und solche in der Zukunft (die Uhr des Geräts
   /// ging vor).
   public mutating func due(at current: UsageWeek, makeID: () -> UUID = { UUID() }) -> [UsageBatch] {
@@ -58,6 +66,11 @@ public struct UsageLog: Codable, Equatable, Sendable {
     return batches
   }
 
-  /// Entfernt eine gesendete oder endgültig abgelehnte Woche.
-  public mutating func remove(batch id: UUID) { entries.removeAll { $0.batchID == id } }
+  /// Entfernt eine Woche. `wasAccepted` nur, wenn der Dienst sie gezählt hat: Eine wegen vorgehender Uhr abgelehnte Woche
+  /// darf das Zählen nicht bis zu ihrem Datum sperren.
+  public mutating func remove(batch id: UUID, wasAccepted: Bool) {
+    guard let week = entries.first(where: { $0.batchID == id })?.week else { return }
+    entries.removeAll { $0.batchID == id }
+    if wasAccepted { lastSentWeek = max(lastSentWeek ?? week, week) }
+  }
 }

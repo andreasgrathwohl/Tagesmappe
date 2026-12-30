@@ -41,15 +41,26 @@ struct UsagePreviewView: View {
       } footer: {
         Text("usage.preview.batch.footer")
       }
+      // Noch nicht gesendete Wochen gehen als Nächstes hinaus, also stehen sie zuerst.
+      ForEach(recorder.waitingWeeks, id: \.self) { week in
+        Section {
+          let waiting = recorder.bands(in: week)
+          ForEach(UsageMetric.allCases.filter { waiting[$0] != nil }, id: \.self) { metric in
+            LabeledContent {
+              Text(Self.countKey(metric, waiting[metric]))
+            } label: {
+              Text(metric.title)
+            }
+          }
+        } header: {
+          Text("usage.preview.waiting \(week.description)")
+        }
+      }
       Section {
         ForEach(UsageMetric.allCases.filter { $0.platforms.contains(recorder.platform) }, id: \.self) { metric in
           LabeledContent {
             if recorder.isCounting {
-              if let band = bands[metric] {
-                Text(metric.isOncePerWeek ? "usage.band.yes" : band.titleKey)
-              } else {
-                Text("usage.band.none")
-              }
+              Text(Self.countKey(metric, bands[metric]))
             }
           } label: {
             Text(metric.title)
@@ -67,6 +78,11 @@ struct UsagePreviewView: View {
     #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
     #endif
+  }
+
+  private static func countKey(_ metric: UsageMetric, _ band: UsageBand?) -> LocalizedStringKey {
+    guard let band else { return "usage.band.none" }
+    return metric.isOncePerWeek ? "usage.band.yes" : band.titleKey
   }
 }
 

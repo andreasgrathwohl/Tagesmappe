@@ -15281,7 +15281,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eingeschaltet zählt die App auf diesem Gerät, welche Funktionen du wie oft benutzt, und schickt das einmal in der Woche an uns, die Entwickler von Frontstage, damit wir die App verbessern können. Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir behalten nur Summen über alle Geräte und löschen sie nach zwölf Monaten. Ausschalten löscht die Zähler auf diesem Gerät. Was schon in den Summen steckt, können wir dann nicht mehr herausrechnen."
+            "value" : "Eingeschaltet zählt die App auf diesem Gerät, welche Funktionen du einrichtest und wie oft du sie benutzt, und wo Fehler auftreten. Das schickt sie einmal in der Woche mit Geräteart und App-Version an uns, die Entwickler von Frontstage, damit wir die App verbessern können. Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir zählen die Angaben aller Geräte zusammen, behalten nur diese Summen und löschen sie nach zwölf Monaten. Ausschalten löscht die Zähler auf diesem Gerät. Was schon in den Summen steckt, können wir dann nicht mehr herausrechnen."
           }
         }
       }
@@ -15301,7 +15301,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du mitmachst, zählt die App auf diesem Gerät, welche Funktionen du wie oft benutzt, und schickt das einmal in der Woche an uns, die Entwickler von Frontstage. Wir sehen daran, was wir verbessern sollten."
+            "value" : "Wenn du mitmachst, zählt die App auf diesem Gerät, welche Funktionen du einrichtest und wie oft du sie benutzt, und wo Fehler auftreten. Das schickt sie einmal in der Woche mit Geräteart und App-Version an uns, die Entwickler von Frontstage. Wir sehen daran, was wir verbessern sollten."
           }
         }
       }
@@ -15311,7 +15311,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir behalten nur Summen über alle Geräte und löschen sie nach zwölf Monaten."
+            "value" : "Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir zählen die Angaben aller Geräte zusammen, behalten nur diese Summen und löschen sie nach zwölf Monaten."
           }
         }
       }
@@ -15712,6 +15712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "usage.preview.waiting %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, wird noch gesendet"
           }
         }
       }
