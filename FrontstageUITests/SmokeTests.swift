@@ -187,6 +187,23 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
+  /// „Als CSV teilen“ in der Arbeitszeit öffnet den Teilen-Dialog – in der Oberfläche von iPad und iPhone. Bis v0.1.10
+  /// geschah am Knopf in der Werkzeugleiste nichts.
+  @MainActor func testShareWorkTime() throws {
+    for isPhone in [false, true] {
+      let app = isPhone ? launchApp(phoneTab: "report") : launchApp(section: "workTime")
+      let share = app.buttons["Als CSV teilen"].firstMatch
+      if !share.waitForExistence(timeout: Self.timeout) {
+        // Bei wenig Platz liegt der Knopf im Menü „…“ der Leiste.
+        tap(app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Mehr", "More"])).firstMatch, "Mehr")
+      }
+      tap(share, "Als CSV teilen")
+      XCTAssertTrue(
+        anyElement("ActivityListView", in: app).waitForExistence(timeout: Self.timeout), "Teilen-Dialog erscheint nicht")
+      app.terminate()
+    }
+  }
+
   // MARK: - Hilfen
 
   @MainActor private func assertSelected(
