@@ -5,8 +5,17 @@ import SwiftUI
 /// Kapselknöpfe, mit laufender Erfassung Tätigkeit, Klasse, Beginn und die Dauer groß in Tabellenziffern.
 struct WorkTimeClockCard: View {
   let model: WorkTimeModel
-  /// iPhone (UI-33): alle Tätigkeiten als Kacheln mit Symbol statt als breite Kapseln.
+  /// Alle Tätigkeiten als gleich breite Kacheln mit Symbol statt als Kapseln: am iPhone (UI-33) und am Mac (UI-42).
   let compact: Bool
+
+  /// Vorgabe je Plattform: Am Mac waren die Kapseln verschieden breit und standen als Flattersatz im Raster.
+  static var usesTiles: Bool {
+    #if os(macOS)
+      true
+    #else
+      false
+    #endif
+  }
 
   @Environment(\.themeStyle) private var style
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -23,7 +32,7 @@ struct WorkTimeClockCard: View {
   @State private var editedEntry: WorkTimeEntry?
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
-  init(model: WorkTimeModel, compact: Bool = false) {
+  init(model: WorkTimeModel, compact: Bool = WorkTimeClockCard.usesTiles) {
     self.model = model
     self.compact = compact
   }
@@ -228,7 +237,7 @@ struct WorkTimeClockCard: View {
       editedEntry = running
     } label: {
       Text("workTime.clock.edit")
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.controlHeight)
         .contentShape(Rectangle())
     }
     #if os(macOS)
@@ -268,18 +277,21 @@ struct WorkTimeClockCard: View {
   }
 }
 
-/// Beschriftung eines Pop-up-Menüs: Text mit `chevron.up.chevron.down`, mindestens 44 pt hoch.
+/// Beschriftung eines Pop-up-Menüs: Text mit `chevron.up.chevron.down`, mindestens 44 pt hoch. Am Mac nur der Text: Dort
+/// zeichnet das System den Pop-up-Knopf samt Pfeil selbst.
 struct WorkTimePopUpLabel: View {
   let text: Text
 
   var body: some View {
     HStack(spacing: 4) {
       text
-      Image(systemName: "chevron.up.chevron.down")
-        .imageScale(.small)
-        .accessibilityHidden(true)
+      #if os(iOS)
+        Image(systemName: "chevron.up.chevron.down")
+          .imageScale(.small)
+          .accessibilityHidden(true)
+      #endif
     }
-    .frame(minHeight: 44)
+    .frame(minHeight: DayViewLayout.controlHeight)
     .contentShape(Rectangle())
   }
 }
@@ -299,7 +311,7 @@ struct FilledCapsuleButtonStyle: ButtonStyle {
         .scaledFont(.action)
         .foregroundStyle(style.background)
         .padding(.horizontal, 16)
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.controlHeight)
         .background(Capsule().fill(style.accent))
         .opacity(configuration.isPressed ? 0.7 : 1)
     }
@@ -323,7 +335,7 @@ private struct OnTintCapsuleButtonStyle: ButtonStyle {
         .foregroundStyle(style.accent)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .frame(minHeight: 44)
+        .frame(minHeight: DayViewLayout.controlHeight)
         .background(Capsule().fill(style.background))
         .opacity(configuration.isPressed ? 0.7 : 1)
     }

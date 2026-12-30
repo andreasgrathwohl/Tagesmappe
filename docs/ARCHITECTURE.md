@@ -228,7 +228,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 ### Oberflächen am Mac und iPad
 
 - **Übersicht** (`Overview`, `UI/MacOverview/`, FR-4.1): am Mac der Start von „Heute“; Zeitstrahl des Tages,
-  laufende oder nächste Stunde, Kacheln. Sie rechnet aus denselben Stunden wie die Tagesansicht.
+  laufende oder nächste Stunde über die ganze Breite, darunter Kacheln (UI-41). Sie rechnet aus denselben Stunden wie die Tagesansicht.
 - **Stundenbühne** (`LessonStage`, FR-4.2, FR-4.4): eine Unterrichtsstunde groß, am Mac mit der Glasspalte für den
   Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste.
 - **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das
@@ -244,6 +244,10 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   `DayView` nimmt den Wunsch erst an, wenn sie zu sehen ist und im Fenster hängt. Suche (`QuickAccessSearch`), Verlauf
   (`QuickAccessHistory`) und die Wahl der laufenden oder nächsten Stunde (`UpcomingLessons`) liegen im Kern-Paket.
   Den Verlauf hält `QuickAccessHistoryStore` in `UserDefaults`, nur als Kennungen von Zuordnungen (FR-23.2).
+  **Am Mac** (FR-23.4, UI-40) legt `QuickAccessPaletteHost` an der Wurzel eine Palette über das Fenster. Jedes Fenster hat
+  seinen `QuickAccessPresenter` mit eigenem Router, damit ⌘K nur im vorderen wirkt; das Menü erreicht ihn als Fokuswert der
+  Szene. `QuickAccessRows` baut die Zeilen plattformneutral aus demselben Modell. `DayView` öffnet die Bühne und wartet mit
+  Material und Tafel, bis sie zu sehen ist: Ein Blatt an einer unsichtbaren Ansicht verwirft SwiftUI still.
 - **Vorauswahl** (UI-35): Die Regel steht in `PreparationViewModel` und `CoursePlanListModel`; ob sie gilt, entscheidet
   die Ansicht nach ihrer Breite. **„Letzte Stunde“** (`LastLesson`) liest `TimetableCalculator.previousLesson`.
 
@@ -1182,4 +1186,5 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: arbeitszeit changed — Wischen und Seiten am iPhone (UI-37)
 - 2026-12-30: daten changed — Abfrage alle 5 s, Arbeitszeit ohne Entprellzeit, Gerätesignal über iCloud (`DeviceSignal`, ADR-0027); Koppeln mit OneDrive fragt nur einmal bei Microsoft an
 - 2026-12-30: arbeitszeit changed — Widget, Siri und Kontrollzentrum holen vor einem Stopp den Stand der anderen Geräte und laden danach gleich hoch (`WorkTimeIntentBridge.willChange`, `didChange`)
+- 2026-12-30: plattform changed — Schnellzugriff am Mac als Palette mit Router je Fenster (FR-23.4, UI-40), Übersicht und Mac-Feinschliff (UI-41, UI-42)
 - 2026-12-30: daten changed — CloudKit-Schema (V5, `DeviceSignal`) nach Production übertragen; Weg über den Import in der Konsole statt über einen Token

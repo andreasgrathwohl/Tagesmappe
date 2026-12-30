@@ -234,7 +234,7 @@ import Testing
 }
 
 /// Stellbare Uhr der Tests.
-@MainActor private final class QuickAccessClock {
+@MainActor final class QuickAccessClock {
   private(set) var today: CalendarDay
   private(set) var now: Date
 

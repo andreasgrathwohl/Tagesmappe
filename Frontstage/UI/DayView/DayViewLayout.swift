@@ -11,6 +11,12 @@ enum DayViewLayout {
   #else
     static let rowHeight: CGFloat = 44
   #endif
+  /// Mindesthöhe eigener Knöpfe: am iPad die Tippfläche von 44 pt, am Mac 32 pt für den Zeiger (HIG: 28 pt; UI-42).
+  #if os(macOS)
+    static let controlHeight: CGFloat = 32
+  #else
+    static let controlHeight: CGFloat = 44
+  #endif
   static let rowSpacing: CGFloat = 4
   /// Abstand zwischen Titel und Uhrzeit in einer Listenzeile.
   static let rowColumnSpacing: CGFloat = 16

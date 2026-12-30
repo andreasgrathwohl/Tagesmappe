@@ -3,7 +3,7 @@ import FrontstageCore
 import Observation
 
 /// Was der Schnellzugriff in „Heute“ öffnen lässt (FR-23): eine Stunde, ihre Tafel oder ein Material.
-enum QuickAccessRequest: Equatable {
+enum QuickAccessRequest: Hashable {
   case lesson(LessonKey)
   case board(LessonKey)
   case material(linkID: UUID, key: LessonKey)
@@ -22,6 +22,9 @@ enum QuickAccessRequest: Equatable {
 /// Ein Wunsch hat bis zu drei Teile mit je einem Abnehmer: Bereich (`QuickAccessNavigation` an der Wurzel), Stunde
 /// (`DayView`), Suchfeld (`QuickAccessView`). Die TabView hält besuchte Bereiche am Leben, also sehen alle denselben
 /// Zähler; jeder verbraucht nur seinen Teil und liest oder löscht nie den eines anderen (wie `LessonStatusSource`).
+///
+/// Am iPad gibt es einen für die App (`shared`), am Mac je Fenster einen eigenen (`QuickAccessPresenter`): Sonst öffnete
+/// ⌘K in einem Fenster das Material auch in allen anderen.
 @MainActor @Observable final class QuickAccessRouter {
   static let shared = QuickAccessRouter()
 

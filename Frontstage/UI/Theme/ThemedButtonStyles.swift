@@ -35,7 +35,12 @@ struct TileButtonStyle: ButtonStyle {
   }
 }
 
-/// Kapsel-Aktion (UI-9, UI-14): getönte Kapsel, Beschriftung in Akzent, mindestens 44 pt hoch.
+extension EnvironmentValues {
+  /// Kapseln füllen die Breite, damit sie in einer schmalen Spalte untereinander gleich breit stehen (UI-42).
+  @Entry var capsuleFillsWidth = false
+}
+
+/// Kapsel-Aktion (UI-9, UI-14): getönte Kapsel, Beschriftung in Akzent, mindestens 44 pt hoch (am Mac 32 pt, UI-42).
 struct CapsuleActionButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     CapsuleBody(configuration: configuration)
@@ -44,6 +49,7 @@ struct CapsuleActionButtonStyle: ButtonStyle {
   private struct CapsuleBody: View {
     let configuration: ButtonStyleConfiguration
     @Environment(\.themeStyle) private var style
+    @Environment(\.capsuleFillsWidth) private var fillsWidth
     #if os(macOS)
       @State private var isHovering = false
     #endif
@@ -53,11 +59,14 @@ struct CapsuleActionButtonStyle: ButtonStyle {
         .scaledFont(.action)
         .foregroundStyle(style.accent)
         .padding(.horizontal, 16)
-        // Nur bei umbrechender Beschriftung zu sehen; eine Zeile bleibt 44 pt hoch.
+        // Nur bei umbrechender Beschriftung zu sehen; eine Zeile bleibt in der Mindesthöhe.
         .padding(.vertical, 8)
-        .frame(minHeight: 44)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: DayViewLayout.controlHeight)
         .background(Capsule().fill(style.accentTint))
         #if os(macOS)
+          .contentShape(Capsule())
+          // Swift-Hinweis: `.focusEffect` bestimmt nur die Form des Fokusrings, sonst läge er eckig um die Kapsel.
+          .contentShape(.focusEffect, Capsule())
           // Wie bei der Kachel: dezente Hover-Tönung nur am Mac (UI-26).
           .overlay {
             Capsule().fill(style.accent.opacity(isHovering ? 0.08 : 0)).allowsHitTesting(false)
@@ -68,3 +77,33 @@ struct CapsuleActionButtonStyle: ButtonStyle {
     }
   }
 }
+
+#if os(macOS)
+  /// Anklickbare Zeile in einer Kachel (UI-41): ohne Fläche, unter dem Zeiger getönt – sonst sieht man ihr nicht an,
+  /// dass sie sich öffnen lässt. Die Tönung ragt seitlich über den Text hinaus, damit er bündig bleibt.
+  struct RowButtonStyle: ButtonStyle {
+    static let inset: CGFloat = 8
+
+    func makeBody(configuration: Configuration) -> some View {
+      RowBody(configuration: configuration)
+    }
+
+    private struct RowBody: View {
+      let configuration: ButtonStyleConfiguration
+      @Environment(\.themeStyle) private var style
+      @State private var isHovering = false
+
+      var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        configuration.label
+          .padding(.horizontal, RowButtonStyle.inset)
+          .background(shape.fill(style.accent.opacity(isHovering ? 0.1 : 0)))
+          .contentShape(shape)
+          .contentShape(.focusEffect, shape)
+          .onHover { isHovering = $0 }
+          .opacity(configuration.isPressed ? 0.7 : 1)
+          .padding(.horizontal, -RowButtonStyle.inset)
+      }
+    }
+  }
+#endif

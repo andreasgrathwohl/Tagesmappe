@@ -58,7 +58,7 @@ jobs:
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
         if: success() && steps.mac.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: |
           APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
           mkdir -p Screenshots
@@ -85,7 +85,8 @@ jobs:
             if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans seatingClass setup stage stageScreen; do
+            # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime seatingPlans seatingClass setup stage stageScreen; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -97,6 +98,14 @@ jobs:
               if [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 EXTRA_ARGS="-FrontstageOpenClass YES"
+              fi
+              if [ "$SECTION" = "quickAccess" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageQuickAccess start"
+              fi
+              if [ "$SECTION" = "quickSearch" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageQuickAccess 8b"
               fi
               if [ "$SECTION" = "stageScreen" ]; then
                 START_SECTION="dayView"

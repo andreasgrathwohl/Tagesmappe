@@ -21,6 +21,7 @@
   ///   Diagramme auf ein Foto kommen.
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
+  /// - `-FrontstageQuickAccess start|<Suchtext>`: Mac öffnet den Schnellzugriff, mit Suchtext gleich die Treffer (UI-40).
   /// - `-FrontstageOpenClass YES`: „Sitzpläne“ öffnet gleich die Seite der ersten Klasse mit Sitzplan (UI-38).
   /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
   ///   Präsentation in OneDrive braucht.
@@ -46,6 +47,11 @@
 
     /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
     static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }
+
+    /// Schnellzugriff beim Start öffnen; `nil` ohne Startargument, leer für die Startseite.
+    static var quickAccessText: String? {
+      UserDefaults.standard.string(forKey: "FrontstageQuickAccess").map { $0 == "start" ? "" : $0 }
+    }
 
     /// Klassenseite in „Sitzpläne“ öffnen (`-FrontstageOpenClass YES`); ausgewertet von `ClassListView`.
     static var openClass: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenClass") }

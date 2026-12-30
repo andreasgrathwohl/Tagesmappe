@@ -40,7 +40,7 @@ Mac oder iPad (Vorbereiten)                iPad (Unterricht)
 6. Vorplanen – je Fach und Jahrgang das Schuljahr in Wochen planen; Wochenthema und Klassenarbeiten
    erscheinen beim Vorbereiten und im Unterricht
 
-Am iPad führt der Schnellzugriff am Ende der Leiste (⌘K) aus jedem Bereich zur laufenden Stunde, zu angeheftetem und
+Der Schnellzugriff (⌘K; am iPad am Ende der Leiste, am Mac über dem Fenster) führt aus jedem Bereich zur laufenden Stunde, zu angeheftetem und
 zuletzt geöffnetem Material und per Suche zu Material und Stunden (FR-23).
 
 ## Jahresplanung

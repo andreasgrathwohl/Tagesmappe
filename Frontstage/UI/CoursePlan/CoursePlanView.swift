@@ -61,8 +61,8 @@ struct CoursePlanView: View {
   var onShowEarlierYears: ((UUID) -> Void)?
 
   @Environment(\.showSetup) private var showSetup
+  @Environment(AppEnvironment.self) private var environment
   #if os(iOS)
-    @Environment(AppEnvironment.self) private var environment
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   #endif
   @State private var showNewPlan = false
@@ -99,6 +99,10 @@ struct CoursePlanView: View {
   private var split: some View {
     NavigationSplitView {
       sidebar
+        #if os(macOS)
+          // „Mathematik · Jahrgang 8“ passt sonst nicht in die Spalte (UI-42).
+          .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 320)
+        #endif
         .navigationTitle(Text("app.section.coursePlan"))
         .toolbar {
           ToolbarItem {
@@ -131,14 +135,17 @@ struct CoursePlanView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .themedBackground(extendsUnderSidebar: true)
+        #if os(macOS)
+          .navigationTitle(Text("app.section.coursePlan"))
+        #endif
       }
     }
     .onAppear { preselect(updatingAutomatic: true) }
     #if os(iOS)
       .onChange(of: horizontalSizeClass) { preselect() }
-      // Der erste Plan kommt erst mit dem Abgleich.
-      .onChange(of: model.groups.isEmpty) { preselect() }
     #endif
+    // Der erste Plan kommt erst mit dem Abgleich.
+    .onChange(of: model.groups.isEmpty) { preselect() }
     .sheet(item: $comparison) { request in
       CoursePlanComparisonView(planID: request.id, store: store)
     }
@@ -152,12 +159,13 @@ struct CoursePlanView: View {
     }
   }
 
-  /// Vorauswahl nur am iPad bei regulärer Breite: Schmal schöbe sie den Plan ungefragt über die Liste (UI-35).
+  /// Vorauswahl am Mac und am iPad bei regulärer Breite (UI-35, UI-42): Schmal schöbe sie den Plan ungefragt über die
+  /// Liste.
   private func preselect(updatingAutomatic: Bool = false) {
     #if os(iOS)
       guard horizontalSizeClass == .regular else { return }
-      model.preselect(for: environment.currentOrNextLesson(), updatingAutomatic: updatingAutomatic)
     #endif
+    model.preselect(for: environment.currentOrNextLesson(), updatingAutomatic: updatingAutomatic)
   }
 
   private var sidebar: some View {
@@ -227,6 +235,9 @@ private struct CoursePlanDetailView: View {
     .toolbar { toolbar }
     #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
+    #else
+      // Ohne eigenen Titel trägt das Fenster am Mac den Namen der App (HIG „Toolbars“: nicht als Titel).
+      .navigationTitle(Text("app.section.coursePlan"))
     #endif
     .sheet(item: $sheet) { item in
       PlanWeekSheet(editor: item.editor)

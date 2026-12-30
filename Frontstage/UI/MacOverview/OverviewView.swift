@@ -3,9 +3,9 @@ import SwiftUI
 #if os(macOS)
   import FrontstageCore
 
-  /// Die Übersicht am Mac (UI-29.1, FR-4.1): „Heute“ startet mit Kacheln. Links über die ganze Höhe „Jetzt“ (laufende
-  /// Stunde mit Restzeit-Ring und den ersten drei Materialien, sonst die nächste Stunde, sonst die Aussage des Tages),
-  /// rechts „Heute“, „Arbeitszeit · diese Woche“, „Noch offen“ und „Bald“.
+  /// Die Übersicht am Mac (UI-41, FR-4.1): „Heute“ startet mit „Jetzt“ über die ganze Breite (laufende Stunde mit
+  /// Restzeit-Ring und Material, sonst die nächste Stunde, sonst die Aussage des Tages). Darunter drei Spalten: „Heute“,
+  /// „Noch offen“ und übereinander „Arbeitszeit · diese Woche“ und „Bald“. Jede Kachel ist so hoch wie ihr Inhalt.
   ///
   /// Die Ansicht rechnet nichts selbst: alles kommt aus `OverviewModel`. Öffnen einer Stunde, die Aktionen am Material
   /// und die Aussage ohne Unterricht (`statement`, aus `DayView`) reicht `DayView` herein – so bleiben Meldungen und
@@ -25,19 +25,19 @@ import SwiftUI
 
     /// Abstand der Kacheln (UI-29.1).
     static var spacing: CGFloat { 12 }
-    /// Breite der Kachel „Jetzt“ im Verhältnis zu einer der beiden Spalten rechts (1,55 : 1 : 1, UI-29.1).
-    private static var nowRatio: CGFloat { 1.55 }
+    /// Größte Breite des Inhalts: In einem sehr breiten Fenster liefen Zeile und Uhrzeit sonst weit auseinander.
+    private static var maxWidth: CGFloat { 1240 }
     /// So viele offene Stunden stehen in „Noch offen“; der Rest als „und 3 weitere“.
-    private static var openLimit: Int { 4 }
+    private static var openLimit: Int { 5 }
     /// So viele Materialien stehen als große Ziele in „Jetzt“.
-    private static var nowMaterialLimit: Int { 3 }
+    private static var nowMaterialLimit: Int { 4 }
 
     @Environment(\.themeStyle) private var style
     @Environment(\.showPreparation) private var showPreparation
     /// Was am Klassenbildschirm steht: Markierung „Am Smartboard“ an den Materialien, wie in der Tagesansicht.
     @Environment(SecondScreenState.self) private var secondScreen
-    /// Klasse · Fach in „Jetzt“: 40 pt halbfett (UI-29.1), skaliert mit der Schriftgröße des Systems.
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 40
+    /// Klasse · Fach in „Jetzt“: 34 pt halbfett wie das Thema der Bühne (UI-41), skaliert mit der Schriftgröße des Systems.
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 34
     /// Große Zahl in „Arbeitszeit“ und „Bald“.
     @ScaledMetric(relativeTo: .title) private var figureSize: CGFloat = 26
 
@@ -53,27 +53,27 @@ import SwiftUI
     }
 
     var body: some View {
-      // Swift-Hinweis: `Grid` kann eine Zelle nur über Spalten, nicht über Zeilen spannen. „Jetzt“ läuft über beide
-      // Zeilen, deshalb teilt ein `GeometryReader` die Breite selbst im Verhältnis 1,55 : 1 : 1 auf.
-      GeometryReader { proxy in
-        let spacing = Self.spacing
-        let unit = max((proxy.size.width - 2 * spacing) / (Self.nowRatio + 2), 0)
-        HStack(alignment: .top, spacing: spacing) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: Self.spacing) {
           nowTile
-            .frame(width: unit * Self.nowRatio)
-          VStack(spacing: spacing) {
-            HStack(alignment: .top, spacing: spacing) {
-              todayTile
+          HStack(alignment: .top, spacing: Self.spacing) {
+            // An Tagen ohne Stunden sagt schon „Jetzt“, warum; eine leere Kachel „Heute“ sagte nichts dazu.
+            if !model.rows.isEmpty { todayTile }
+            openTile
+            VStack(spacing: Self.spacing) {
               workWeekTile
-            }
-            HStack(alignment: .top, spacing: spacing) {
-              openTile
               soonTile
             }
           }
+          // Swift-Hinweis: `fixedSize(vertical:)` gibt der Reihe die Höhe der höchsten Spalte; die übrigen Kacheln
+          // füllen sie dank `maxHeight: .infinity` in `OverviewTile`. So enden alle auf einer Linie.
+          .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(Self.spacing + 8)
+        .frame(maxWidth: Self.maxWidth)
+        .frame(maxWidth: .infinity)
       }
-      .padding(Self.spacing + 8)
+      .scrollBounceBehavior(.basedOnSize)
     }
 
     // MARK: Jetzt
@@ -81,22 +81,24 @@ import SwiftUI
     private var nowTile: some View {
       VStack(alignment: .leading, spacing: 16) {
         if let focus = model.focus {
-          kicker(isRunning(focus) ? "overview.now" : "overview.next")
           focusHeader(focus)
           nowMaterials(focus.row)
-          Spacer(minLength: 0)
-          if let next = model.nextLesson {
-            Text("stage.next \(next.nextLine)")
-              .scaledFont(.detailMeta)
-              .foregroundStyle(style.text)
+          HStack(spacing: 16) {
+            Button("quickAccess.showLesson") { onOpen(focus.row.lesson.key) }
+              .buttonStyle(CapsuleActionButtonStyle())
+            if let next = model.nextLesson {
+              Text("stage.next \(next.nextLine)")
+                .scaledFont(.detailMeta, tabular: true)
+                .foregroundStyle(style.text)
+                .lineLimit(1)
+            }
           }
         } else {
-          kicker("overview.now")
           noFocus
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 180)
         }
       }
-      .modifier(OverviewTile())
+      .modifier(OverviewTile(padding: 20))
     }
 
     private func isRunning(_ focus: OverviewFocus) -> Bool {
@@ -113,10 +115,11 @@ import SwiftUI
       } label: {
         HStack(alignment: .top, spacing: 16) {
           VStack(alignment: .leading, spacing: 6) {
+            kicker(isRunning(focus) ? "overview.now" : "overview.next")
             Text(verbatim: "\(lesson.key.schoolClass.normalized) · \(lesson.key.subject.display)")
               .font(.system(size: titleSize, weight: .semibold))
-              .lineLimit(2)
-              .minimumScaleFactor(0.7)
+              .lineLimit(1)
+              .minimumScaleFactor(0.6)
               .accessibilityAddTraits(.isHeader)
             if let topic = row.info.topic ?? row.planHint?.plannedTopic {
               Text(verbatim: topic)
@@ -145,14 +148,15 @@ import SwiftUI
       .buttonStyle(.plain)
     }
 
-    /// Die ersten drei Materialien als große Ziele, das erste mit Rahmen im Akzent (UI-29.1).
+    /// Die ersten Materialien als große Ziele, das erste mit Rahmen im Akzent (UI-29.1). Zwei je Reihe im schmalen
+    /// Fenster, sonst bis zu vier; weiteres Material steht auf der Bühne.
     @ViewBuilder private func nowMaterials(_ row: LessonRow) -> some View {
       let materials = Array(row.materials.prefix(Self.nowMaterialLimit))
       if !materials.isEmpty {
         LazyVGrid(
-          columns: Array(
-            repeating: GridItem(.flexible(), spacing: DayViewLayout.tileSpacing, alignment: .top),
-            count: Self.nowMaterialLimit),
+          columns: [
+            GridItem(.adaptive(minimum: DayViewLayout.tileMinWidth), spacing: DayViewLayout.tileSpacing, alignment: .top)
+          ],
           alignment: .leading, spacing: DayViewLayout.tileSpacing
         ) {
           ForEach(materials) { material in
@@ -210,27 +214,23 @@ import SwiftUI
     private var todayTile: some View {
       VStack(alignment: .leading, spacing: 6) {
         kicker("overview.today")
-        ScrollView {
-          VStack(alignment: .leading, spacing: 2) {
-            ForEach(model.rows) { row in
-              switch row {
-              case .lesson(let lessonRow):
-                Button {
-                  onOpen(lessonRow.lesson.key)
-                } label: {
-                  todayLine(lessonRow)
-                }
-                .buttonStyle(.plain)
-                // Ausfall und „läuft jetzt“ auch für VoiceOver, nicht nur über Deckkraft und gelben Punkt.
-                .accessibilityLabel(todayAccessibilityLabel(lessonRow))
-              case .noLesson(let period, let time):
-                freeLine(period: period, time: time)
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(model.rows) { row in
+            switch row {
+            case .lesson(let lessonRow):
+              Button {
+                onOpen(lessonRow.lesson.key)
+              } label: {
+                todayLine(lessonRow)
               }
+              .buttonStyle(RowButtonStyle())
+              // Ausfall und „läuft jetzt“ auch für VoiceOver, nicht nur über Deckkraft und gelben Punkt.
+              .accessibilityLabel(todayAccessibilityLabel(lessonRow))
+            case .noLesson(let period, let time):
+              freeLine(period: period, time: time)
             }
           }
         }
-        // Swift-Hinweis: `scrollBounceBehavior(.basedOnSize)` federt nur, wenn der Inhalt wirklich länger ist.
-        .scrollBounceBehavior(.basedOnSize)
       }
       .modifier(OverviewTile())
     }
@@ -265,19 +265,17 @@ import SwiftUI
       return Text(verbatim: parts.joined(separator: ", "))
     }
 
-    /// „8:00 ● 8b Mathematik · Brüche“; die laufende Stunde mit gelbem Punkt (UI-29.1), eine ausgefallene
+    /// „8:00 ● 8b Mathematik“, darunter das Thema; die laufende Stunde mit gelbem Punkt (UI-29.1), eine ausgefallene
     /// durchgestrichen mit dem Symbol der Aussage „fällt aus“ (UI-11).
     private func todayLine(_ row: LessonRow) -> some View {
       let lesson = row.lesson
       let isFocus = isRunningLesson(lesson)
       let tint = SubjectTint.color(
         at: SubjectTint.index(for: lesson.key.subject.normalized, among: subjectsOfDay))
-      var title = "\(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)"
-      if let topic = row.info.topic { title += " · \(topic)" }
       return HStack(alignment: .firstTextBaseline, spacing: 8) {
         startText(lesson)
-          .scaledFont(.listMeta, weight: .medium, tabular: true)
-          .frame(minWidth: 40, alignment: .leading)
+          .scaledFont(.detailMeta, weight: .medium, tabular: true)
+          .frame(minWidth: 42, alignment: .leading)
         Circle()
           .fill(isFocus ? SignalCapsule.fill : tint)
           .frame(width: 8, height: 8)
@@ -287,16 +285,22 @@ import SwiftUI
             .foregroundStyle(style.cancellationSymbol)
             .accessibilityHidden(true)
         }
-        Text(verbatim: title)
-          .scaledFont(.listMeta, weight: isFocus ? .semibold : nil)
-          .strikethrough(lesson.isCancelled)
-          .lineLimit(1)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(verbatim: "\(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)")
+            .scaledFont(.listTitle, weight: isFocus ? .semibold : nil)
+            .strikethrough(lesson.isCancelled)
+          if let topic = row.info.topic {
+            Text(verbatim: topic)
+              .scaledFont(.listMeta)
+          }
+        }
+        .lineLimit(1)
         Spacer(minLength: 0)
       }
       .foregroundStyle(style.text)
       .opacity(lesson.isCancelled ? 0.6 : 1)
-      .padding(.vertical, 4)
-      .contentShape(Rectangle())
+      .padding(.vertical, 5)
+      .frame(minHeight: DayViewLayout.rowHeight)
     }
 
     private func freeLine(period: Int, time: ClosedRange<TimeOfDay>?) -> some View {
@@ -308,8 +312,8 @@ import SwiftUI
             Text("dayView.period \(period)")
           }
         }
-        .scaledFont(.listMeta, weight: .medium, tabular: true)
-        .frame(minWidth: 40, alignment: .leading)
+        .scaledFont(.detailMeta, weight: .medium, tabular: true)
+        .frame(minWidth: 42, alignment: .leading)
         Circle()
           .strokeBorder(style.hairline)
           .frame(width: 8, height: 8)
@@ -320,7 +324,7 @@ import SwiftUI
       }
       .foregroundStyle(style.text)
       .opacity(0.6)
-      .padding(.vertical, 4)
+      .frame(minHeight: DayViewLayout.rowHeight)
     }
 
     /// Beginn der Stunde, ohne Glockenzeit die Stunde („3. Stunde“).
@@ -381,7 +385,7 @@ import SwiftUI
           }
         }
       }
-      .frame(minHeight: 60, maxHeight: .infinity)
+      .frame(height: 96)
     }
 
     // MARK: Noch offen
@@ -394,27 +398,17 @@ import SwiftUI
           Text("overview.open.none")
             .scaledFont(.detailMeta)
         } else {
-          ForEach(Array(open.prefix(Self.openLimit))) { row in
-            // Jede offene Stunde öffnet sich wie die Zeilen in „Heute“ als Stundenbühne; dort lässt sich Material
-            // zuordnen. Der Knopf darunter wechselt in die Woche.
-            Button {
-              onOpen(row.lesson.key)
-            } label: {
-              Label {
-                Text(
-                  "dayView.assign.lesson \(PreparationFormat.shortDate(row.lesson.key.date)) \(row.lesson.period) \(row.lesson.key.schoolClass.normalized) \(row.lesson.key.subject.display)"
-                )
-                .lineLimit(1)
-              } icon: {
-                // Signalfarbe nur im Symbol (UI-11).
-                Image(systemName: "circle.dashed")
-                  .foregroundStyle(style.unavailableSymbol)
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(open.prefix(Self.openLimit))) { row in
+              // Jede offene Stunde öffnet sich wie die Zeilen in „Heute“ als Stundenbühne; dort lässt sich Material
+              // zuordnen. Der Knopf darunter wechselt in die Woche.
+              Button {
+                onOpen(row.lesson.key)
+              } label: {
+                openLine(row.lesson)
               }
-              .scaledFont(.listMeta)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .contentShape(Rectangle())
+              .buttonStyle(RowButtonStyle())
             }
-            .buttonStyle(.plain)
           }
           if open.count > Self.openLimit {
             Text("overview.open.more \(open.count - Self.openLimit)")
@@ -427,6 +421,31 @@ import SwiftUI
       }
       .foregroundStyle(style.text)
       .modifier(OverviewTile())
+    }
+
+    /// „8b Englisch“, darunter „Mi. 30. Dez. · 5. Stunde“: In einer Zeile schnitte die schmale Spalte das Fach ab.
+    private func openLine(_ lesson: Lesson) -> some View {
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        // Signalfarbe nur im Symbol (UI-11).
+        Image(systemName: "circle.dashed")
+          .scaledFont(.detailMeta)
+          .foregroundStyle(style.unavailableSymbol)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(verbatim: "\(lesson.key.schoolClass.normalized) \(lesson.key.subject.display)")
+            .scaledFont(.listTitle)
+          Text(
+            verbatim:
+              "\(PreparationFormat.shortDate(lesson.key.date)) · \(String(localized: "dayView.period \(lesson.period)"))"
+          )
+          .scaledFont(.listMeta, tabular: true)
+        }
+        .lineLimit(1)
+        Spacer(minLength: 0)
+      }
+      .padding(.vertical, 4)
+      .frame(minHeight: DayViewLayout.rowHeight)
+      .accessibilityElement(children: .combine)
     }
 
     // MARK: Bald
@@ -481,12 +500,19 @@ import SwiftUI
 
   /// Fläche einer Kachel der Übersicht: Radius 18 (UI-29.1), ruhige Tönung mit Haarlinie, Inhalt oben links.
   private struct OverviewTile: ViewModifier {
+    var padding = DayViewLayout.tilePadding
+
     @Environment(\.themeStyle) private var style
+
+    // Swift-Hinweis: Explizit, weil `private var style` den automatisch erzeugten Initialisierer privat macht.
+    init(padding: CGFloat = DayViewLayout.tilePadding) {
+      self.padding = padding
+    }
 
     func body(content: Content) -> some View {
       let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
       content
-        .padding(DayViewLayout.tilePadding)
+        .padding(padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(style.selection.opacity(0.45)))
         .overlay(shape.strokeBorder(style.hairline))

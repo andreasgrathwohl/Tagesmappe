@@ -1,7 +1,8 @@
 import FrontstageCore
 import SwiftUI
 
-/// Tätigkeiten als Kacheln mit Symbol in ihrer Farbe (UI-33): am iPhone die Vorschläge einer Lücke und die Uhr.
+/// Tätigkeiten als Kacheln mit Symbol in ihrer Farbe (UI-33): am iPhone die Vorschläge einer Lücke und die Uhr, am Mac die
+/// Uhr (UI-42).
 /// Das Symbol steht nie allein, das Wort trägt die Bedeutung (UI-11).
 struct ActivityTileGrid: View {
   let activities: [WorkActivity]
@@ -34,34 +35,52 @@ struct ActivityTileGrid: View {
   }
 
   var body: some View {
-    LazyVGrid(columns: columns, spacing: 8) {
-      ForEach(activities, id: \.self) { activity in
-        Button {
-          action(activity)
-        } label: {
-          VStack(spacing: 8) {
-            Image(systemName: activity.systemImage)
-              .font(.title2.weight(.medium))
-              .foregroundStyle(activity.color(style))
-              // Feste Höhe, damit die Wörter nebeneinander auf einer Linie stehen.
-              .frame(minHeight: 30)
-              .accessibilityHidden(true)
-            Text(activity.shortTitle)
-              .scaledFont(.action)
-              .foregroundStyle(style.text)
-              .lineLimit(1)
-              .minimumScaleFactor(0.8)
+    #if os(macOS)
+      // Am Mac alle in einer Reihe, im schmalen Fenster fünf je Reihe (UI-42); ein anpassendes Raster ließe eine einzelne
+      // Kachel in der zweiten Reihe stehen. Swift-Hinweis: `ViewThatFits` misst die Wunschbreite (`idealWidth`).
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 8) {
+          ForEach(activities, id: \.self) { activity in
+            tile(activity).frame(minWidth: 88, idealWidth: 88, maxWidth: .infinity)
           }
-          .padding(.horizontal, 6)
-          .padding(.vertical, 12)
-          .frame(maxWidth: .infinity, minHeight: 88)
         }
-        .buttonStyle(ActivityTileButtonStyle(fill: fill))
-        .accessibilityLabel(accessibilityLabel(activity))
-        // Die Sprachsteuerung hört auf das sichtbare Wort und auf den vollen Namen.
-        .accessibilityInputLabels([Text(activity.shortTitle), Text(activity.title)])
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+          ForEach(activities, id: \.self) { activity in tile(activity) }
+        }
       }
+    #else
+      LazyVGrid(columns: columns, spacing: 8) {
+        ForEach(activities, id: \.self) { activity in tile(activity) }
+      }
+    #endif
+  }
+
+  private func tile(_ activity: WorkActivity) -> some View {
+    Button {
+      action(activity)
+    } label: {
+      VStack(spacing: 8) {
+        Image(systemName: activity.systemImage)
+          .font(.title2.weight(.medium))
+          .foregroundStyle(activity.color(style))
+          // Feste Höhe, damit die Wörter nebeneinander auf einer Linie stehen.
+          .frame(minHeight: 30)
+          .accessibilityHidden(true)
+        Text(activity.shortTitle)
+          .scaledFont(.action)
+          .foregroundStyle(style.text)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+      }
+      .padding(.horizontal, 6)
+      .padding(.vertical, 12)
+      .frame(maxWidth: .infinity, minHeight: 88)
     }
+    .buttonStyle(ActivityTileButtonStyle(fill: fill))
+    .help(Text(activity.title))
+    .accessibilityLabel(accessibilityLabel(activity))
+    // Die Sprachsteuerung hört auf das sichtbare Wort und auf den vollen Namen.
+    .accessibilityInputLabels([Text(activity.shortTitle), Text(activity.title)])
   }
 }
 
@@ -70,9 +89,26 @@ private struct ActivityTileButtonStyle: ButtonStyle {
   let fill: Color
 
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .background(RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(fill))
-      .contentShape(RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous))
-      .opacity(configuration.isPressed ? 0.7 : 1)
+    TileBody(configuration: configuration, fill: fill)
+  }
+
+  private struct TileBody: View {
+    let configuration: ButtonStyleConfiguration
+    let fill: Color
+    @Environment(\.themeStyle) private var style
+    @State private var isHovering = false
+
+    var body: some View {
+      let shape = RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous)
+      configuration.label
+        .background(shape.fill(fill))
+        #if os(macOS)
+          .overlay { shape.fill(style.accent.opacity(isHovering ? 0.08 : 0)).allowsHitTesting(false) }
+          .onHover { isHovering = $0 }
+          .contentShape(.focusEffect, shape)
+        #endif
+        .contentShape(shape)
+        .opacity(configuration.isPressed ? 0.7 : 1)
+    }
   }
 }

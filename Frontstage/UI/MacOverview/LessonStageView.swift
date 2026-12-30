@@ -242,6 +242,8 @@
           .frame(maxWidth: .infinity, alignment: .topLeading)
       }
       .scrollIndicators(.hidden)
+      // Gleich breite Knöpfe untereinander (UI-42).
+      .environment(\.capsuleFillsWidth, true)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       // Swift-Hinweis: Glas wie der Zeitstrahl (`glassEffect(_:in:)`), in der Form der Bühne.
       .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.stageRadius, style: .continuous))

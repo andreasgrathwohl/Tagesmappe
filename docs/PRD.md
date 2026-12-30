@@ -165,7 +165,7 @@ Person (Q-13).
 | Stundenbühne | am Mac und am iPad eine Unterrichtsstunde groß: Zeitstrahl des Tages, Thema, Restzeit, Material als Vorschaubilder, daneben was zur Klasse gehört | Klassenbildschirm (zeigt die Klasse, nicht die Lehrkraft) | `LessonStage` |
 | Wochenraster | am Mac die Form von Vorbereiten: Tage als Spalten, Stunden als Zeilen, jede Unterrichtsstunde eine Karte | Stundenplan (die wiederkehrende Struktur, nicht eine bestimmte Woche) | `WeekGrid` |
 | Regieansicht | am iPad die Form einer Unterrichtsstunde, solange ein Zweitbildschirm verbunden ist: groß, was die Klasse sieht, daneben die Bedienung | Stundenbühne (ohne Zweitbildschirm) | `ControlRoom` |
-| Schnellzugriff | am iPad der letzte Eintrag der Leiste: die laufende oder nächste Unterrichtsstunde, angeheftetes und zuletzt geöffnetes Material, Klassen und Handgriffe, dazu eine Suche; öffnet alles in „Heute“ | Suche am Mac (FR-3.7), Tagesansicht | `QuickAccess` |
+| Schnellzugriff | am iPad der letzte Eintrag der Leiste, am Mac eine Palette über dem Fenster (⌘K): die laufende oder nächste Unterrichtsstunde, angeheftetes und zuletzt geöffnetes Material, Klassen und Handgriffe, dazu eine Suche; öffnet alles in „Heute“ | Tagesansicht, Übersicht | `QuickAccess` |
 | Angeheftet | Material (als Zuordnung), das die Lehrkraft im Schnellzugriff festhält, höchstens acht, nur auf diesem Gerät | Zuordnung (gehört zur Unterrichtsstunde) | `QuickAccessHistory.pinned` |
 | Materialregal | am Mac die Spalte neben dem Wochenraster mit Dateien aus OneDrive und den freigegebenen Ordnern, aus der Material auf Unterrichtsstunden gezogen wird | Ablage (wo die Dateien liegen) | `MaterialShelf` |
 
@@ -338,6 +338,8 @@ der Woche zuordnen.
 Am Mac öffnet ⌘K eine Suche über Material, Klassen und Stundenthemen, die zur gefundenen Unterrichtsstunde springt.
 Im Mockup zu UI-29 gezeigt, aber nicht Teil des ersten Baus.
 
+Geändert 2026-12-30: Aufgegangen in FR-23.4, dem Schnellzugriff am Mac. Die Nummer bleibt stehen.
+
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
 Auf dem Tablet zeigt das Produkt die Unterrichtsstunden eines Tages mit ihrem Material, mit
@@ -350,6 +352,10 @@ Fach, Thema, Restzeit und ihrem Material in Reihenfolge, daneben der Tag als kur
 (FR-20), die Unterrichtsstunden der nächsten fünf Schultage ohne Material und der Abstand bis zum nächsten
 unterrichtsfreien Zeitraum (FR-7). Ein Klick auf eine Unterrichtsstunde öffnet sie als Stundenbühne (FR-4.2), ein
 Klick auf eine offene Stunde öffnet sie in Vorbereiten (FR-3.6). Das Blättern durch die Tage (UI-26.1) bleibt.
+
+Geändert 2026-12-30 (UI-41, delegiert): Die laufende Unterrichtsstunde steht über die ganze Breite, höchstens vier
+Materialien groß; darunter Tag, offene Stunden, Arbeitszeit und unterrichtsfreier Zeitraum. Eine offene Stunde öffnet sich
+als Stundenbühne (so gebaut seit 2026-12-16, Q-74).
 
 ### FR-4.2 — Mac: Stundenbühne [MVP]
 
@@ -1397,6 +1403,8 @@ gebraucht wird, auch wenn es nicht am heutigen Tag hängt; ⌘K öffnet ihn mit 
 „Heute“ an der zugehörigen Unterrichtsstunde: Nach „Fertig“ steht man in dieser Stunde. Am Mac ändert sich nichts; die
 Suche dort bleibt FR-3.7. Wunsch von Andreas, 2026-12-29; Aufbau und Einzelregeln delegiert (UI-34).
 
+Geändert 2026-12-30: Den Schnellzugriff gibt es auch am Mac (FR-23.4); der Satz „Am Mac ändert sich nichts“ gilt nicht mehr.
+
 Abschnitte ohne Inhalt fehlen. Neben FR-23.1 und FR-23.2 zeigt die Startseite je Klasse ihre laufende oder nächste
 Unterrichtsstunde und Handgriffe: Arbeitszeit starten und stoppen, Klassenbildschirm zeigen, Sitzpläne, Einrichten.
 Kaufsperren (FR-13) gelten unverändert.
@@ -1423,6 +1431,14 @@ Die Suche findet Material (60 Tage zurück bis 28 Tage voraus), Unterrichtsstund
 Klasse, Fach und Thema) und die Bereiche der App. Jedes eingegebene Wort muss am Anfang eines Worts im Titel oder in der
 Zeile darunter stehen; Groß- und Kleinschreibung und Umlautpunkte zählen nicht („8b eng“ findet „8b · Englisch“).
 Treffer im Titel stehen vor Treffern in der Zeile darunter, bei Gleichstand der nähere Tag. Je Gruppe höchstens acht.
+
+### FR-23.4 — Schnellzugriff am Mac [MVP]
+
+Am Mac öffnet ⌘K, der Knopf oben in der Seitenleiste oder „Darstellung › Schnellzugriff“ aus jedem Bereich eine Palette über
+dem Fenster, die sich ganz mit der Tastatur bedienen lässt: tippen, mit ↑ und ↓ wählen, mit ↩ öffnen, mit Esc schließen.
+Inhalt und Suche folgen FR-23.1 bis FR-23.3. Vorgewählt ist die erste Zeile; während einer Unterrichtsstunde mit Material
+öffnen ⌘K und ↩ also ihr erstes Material. Die Suche findet zusätzlich die Handgriffe, etwa jede Tätigkeit der
+Arbeitszeit. Angeheftetes und zuletzt Geöffnetes gelten je Gerät. Wunsch von Andreas, 2026-12-30; Aufbau delegiert (UI-40).
 
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
@@ -1464,8 +1480,8 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.12, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.3 (geprüfte Zahl: 111). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.12, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4 (geprüfte Zahl: 112). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
 
 ## Out of Scope
 
@@ -1935,6 +1951,10 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - AK-147 (FR-14): Aufbau: iPhone mit Microsoft Authenticator, Frontstage neu installiert, Konto noch nicht verbunden. Handlung: Einrichten › Datenort › OneDrive. Ergebnis: Microsoft fragt genau einmal, kein Fehler, danach steht OneDrive als Datenort.
 - AK-148 (FR-22.1): Aufbau: Klasse 8b mit zwölf erfundenen Namen und zwei Sitzplänen, einer davon aktuell; Klasse 9c ohne Namen. Handlung: „Sitzpläne“ öffnen, 8b wählen, einen Namen antippen; am iPad quer und hochkant, am Mac in schmalem und breitem Fenster. Ergebnis: Die Kachel der 8b zeigt den aktuellen Sitzplan verkleinert und ohne Namen, die der 9c „Noch keine Namen“. Auf der Seite der 8b ist der Sitzplan ohne Scrollen zu sehen, darunter der zweite als Kachel und die Namen in mehreren Spalten; das Blatt der Person bietet „Person löschen“ mit Rückfrage.
 - AK-149 (FR-15.2): Aufbau: Mac mit Jahresplan der 8b. Handlung: eine Woche öffnen, Thema und mehrzeilige Notizen eintragen, einen Leistungsnachweis anlegen; danach „Einrichten“ öffnen und das Fenster breit ziehen. Ergebnis: Kein Feld und keine Beschriftung ist abgeschnitten; „Einrichten“ zeigt gruppierte Zeilen in einer mittigen Spalte, der Grundton füllt das Fenster.
+- AK-150 (FR-23.4): Aufbau: Mac, Dienstag 8:40, 8b Englisch läuft mit `Vokabeln Unit 4.pdf`; Bereich „Jahresplan“. Handlung: ⌘K, dann ↩. Ergebnis: Die Palette erscheint mit der Schreibmarke im Suchfeld, das Material ist vorgewählt und öffnet sich in „Heute“; nach „Fertig“ steht die Bühne der 8b da.
+- AK-151 (FR-23.4): Aufbau: wie AK-150, keine Erfassung läuft. Handlung: ⌘K, „arbeitszeit“ tippen, mit ↓ eine Tätigkeit wählen, ↩. Ergebnis: Die Uhr läuft mit dieser Tätigkeit, die Palette ist zu. Ein zweites ⌘K bietet „stoppen“ an; Esc schließt ohne Wirkung.
+- AK-152 (FR-23.4): Aufbau: Mac mit zwei Fenstern. Handlung: im vorderen ⌘K, „8b eng“, ↩. Ergebnis: Nur das vordere Fenster zeigt die Stunde. Über einem geöffneten Blatt bleibt ⌘K ohne Wirkung.
+- AK-153 (FR-4.1): Aufbau: Mac, kleinstes Fenster, laufende Stunde mit vier Materialien, sieben offene Stunden. Handlung: „Heute“ öffnen. Ergebnis: „Klasse · Fach“ steht in einer Zeile, keine Kachel überdeckt eine andere, fünf offene Stunden mit Tag und Stunde sind lesbar, dazu „und 2 weitere“.
 
 ## Changes
 
@@ -2084,6 +2104,8 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - 2026-12-30: FR-14 changed, AK-147 new — OneDrive verbinden fragt bei Microsoft nur noch einmal (Rückmeldung zu v0.1.9)
 - 2026-12-30: Verworfen (FR-20.1): eigener Server, Änderungsmeldungen von Graph, lokales Netz, iCloud-Schlüsselwertspeicher — Gründe in ADR-0027
 - 2026-12-30: FR-22.1 changed, FR-22.5 changed, AK-148, AK-149 new — fünf Rückmeldungen aus TestFlight zu Sitzplänen, „Einrichten“ und Wochen-Dialog (UI-38, UI-39, Form delegiert)
+- 2026-12-30: FR-23.4 new [MVP], AK-150 bis AK-152 new — Schnellzugriff am Mac (Wunsch von Andreas, Aufbau delegiert, UI-40); FR-3.7 changed: darin aufgegangen; FR-23 changed; Glossar Schnellzugriff, Lieferstufen (112)
+- 2026-12-30: FR-4.1 changed, AK-153 new — Übersicht mit „Jetzt“ über die ganze Breite (UI-41, delegiert)
 - 2026-12-30: RISK-16 changed — CloudKit-Schema nach Production übertragen (Freigabe durch Andreas)
 
 ## Anhang A — Abdeckung
@@ -2092,7 +2114,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
-| 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.3 |
+| 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
 | 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
@@ -2123,9 +2145,9 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-3.4 | AK-9 |
 | FR-3.5 | AK-100, AK-101, AK-102, AK-103, AK-104, AK-143 |
 | FR-3.6 | AK-112, AK-113 |
-| FR-3.7 | – (Later) |
+| FR-3.7 | – (in FR-23.4) |
 | FR-4 | AK-10 |
-| FR-4.1 | AK-110, AK-113 |
+| FR-4.1 | AK-110, AK-113, AK-153 |
 | FR-4.2 | AK-111, AK-117 |
 | FR-4.3 | AK-114 |
 | FR-4.4 | AK-115, AK-136 |
@@ -2218,6 +2240,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-23.1 | AK-131 |
 | FR-23.2 | AK-132, AK-133 |
 | FR-23.3 | AK-134 |
+| FR-23.4 | AK-150 bis AK-152 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |

@@ -1,7 +1,8 @@
 import FrontstageCore
 import SwiftUI
 
-/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den sechs Bereichen, am iPad dazu der Schnellzugriff (FR-23).
+/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den sechs Bereichen, dazu der Schnellzugriff (FR-23): am iPad als
+/// Eintrag der Leiste, am Mac als Palette über dem Fenster.
 ///
 /// Die Leiste selbst steht **außerhalb** von `DataScopedRoot`: Nur der datenabhängige Inhalt eines Bereichs
 /// hängt über `ScopedAppContent` am Datenort und wird beim Wechsel neu aufgebaut. Einrichten › Datenort und
@@ -15,6 +16,10 @@ struct RootView: View {
   @State private var selection: AppSection
   // Hilfecenter und Rückmeldung: Zustand außerhalb der Ansicht, damit auch das Menü „Hilfe“ ihn erreicht.
   @State private var support = SupportCoordinator.shared
+  #if os(macOS)
+    /// Schnellzugriff dieses Fensters (⌘K, UI-40).
+    @State private var quickAccess = QuickAccessPresenter()
+  #endif
   // Swift-Hinweis: `@Environment(\.scenePhase)` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
 
@@ -113,6 +118,12 @@ struct RootView: View {
       // Menü „Darstellung“ (⌘1 bis ⌘6) wählt den Bereich dieses Fensters (UI-26).
       // Swift-Hinweis: `focusedSceneValue` gilt für die ganze Szene, unabhängig davon, welches Feld den Fokus hat.
       .focusedSceneValue(\.appSection, $selection)
+      // Schnellzugriff als Palette (FR-23.4): innerhalb von `appTheme`, damit sie das Erscheinungsbild erbt.
+      .modifier(
+        QuickAccessPaletteHost(selection: $selection, presenter: quickAccess) {
+          scoped { QuickAccessPaletteScreen(presenter: quickAccess) }
+            .fontDesign(.rounded)
+        })
     #endif
     .environment(account)
     .environment(dataLocation)

@@ -340,3 +340,13 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [iPad] Dasselbe im Flugmodus, App beenden, Netz an, App öffnen › speichert von selbst, nichts doppelt (AK-141)
 - [ ] [iPad] Schreiben, iPad sperren ohne **Fertig** › nach einer Minute am Mac prüfen; danach weiterschreiben (AK-142)
 - [ ] [iPad] Einrichten › direktes Speichern aus › Striche bleiben in der Stunde wie bisher
+
+## 16. Mac: Schnellzugriff und neue Übersicht (AK-150 bis AK-153)
+
+- [ ] [Mac] Jahresplan, laufende Stunde mit Material › ⌘K › ↩ › Material öffnet sich › **Fertig** › Bühne dieser Stunde (AK-150)
+- [ ] [Mac] ⌘K › „8b“ tippen › ↓ und ↑ wandern durch die Zeilen, die Schreibmarke bleibt › ↩ öffnet › Esc und Klick daneben
+      schließen
+- [ ] [Mac] ⌘K › „arbeitszeit“ › Tätigkeit wählen › Uhr läuft; wieder ⌘K › stoppen (AK-151)
+- [ ] [Mac] Zwei Fenster › ⌘K wirkt nur im vorderen; mit offener Anzeige geschieht nichts (AK-152)
+- [ ] [Mac] VoiceOver an › ⌘K › ↓ sagt die gewählte Zeile an
+- [ ] [Mac] Kleinstes und sehr breites Fenster › Übersicht, Bühne, Arbeitszeit ohne Abgeschnittenes (AK-153)

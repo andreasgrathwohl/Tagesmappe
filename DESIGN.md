@@ -1409,7 +1409,8 @@ Mac-Laufs.
   „9c · 23 Min.“; ihr Menü nennt Stunde und „Danach“ (FR-4.3).
 - **UI-29.5 Hell und dunkel.** Alle drei Ansichten folgen dem Erscheinungsbild (UI-8, FR-16.2); das Mockup zeigte die
   Übersicht dunkel, hell steht sie auf Elfenbein. Entschieden nach UI-8, von Andreas delegiert.
-- Die Seitenleiste und ihre Bereiche bleiben (UI-26.1, ⌘1 bis ⌘5); ⌘K-Suche ist Later (FR-3.7).
+- Die Seitenleiste und ihre Bereiche bleiben (UI-26.1, ⌘1 bis ⌘5); ⌘K-Suche ist Later (FR-3.7). Geändert 2026-12-30: ⌘K
+  öffnet den Schnellzugriff (UI-40), die Übersicht folgt UI-41.
 
 **Kontext:** Rückmeldung von Andreas am 2026-12-13: „das UI für macOS ist wirklich Müll … ich will Design und
 Funktionalität“. Ist-Zustand: Der Mac zeigt die iPad-Form (Liste und Detail, UI-3) mit dem Mac-Feinschliff aus UI-26.
@@ -1631,7 +1632,7 @@ mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine e
 - Constrained by: UI-2, UI-6, UI-11, UI-14, UI-15, UI-23, UI-28, UI-30.1, UI-31, FR-23
 
 **Entscheidung:** Die Leiste am iPad endet mit einer Lupe, getrennt von den sechs Bereichen: „Schnellzugriff“, mit
-Tastatur ⌘K. Der Mac behält seine sechs Bereiche, Menüs und Kürzel. Das Suchfeld steht immer sichtbar unter dem Titel
+Tastatur ⌘K. Der Mac behält seine sechs Bereiche, Menüs und Kürzel (eigene Form seit 2026-12-30: UI-40). Das Suchfeld steht immer sichtbar unter dem Titel
 (im ersten Bild vom 2026-12-30 war es zu einer zweiten Lupe geschrumpft); die Tastatur erscheint erst beim Antippen
 oder mit ⌘K. Ohne Eingabe steht von oben nach unten:
 - **Jetzt / Als Nächstes:** eine deckende Fläche wie die Stundenbühne (Radius 30) mit Kapsel „Jetzt · noch 25 Min.“ oder
@@ -1825,6 +1826,81 @@ abgeschnitten. Fünf Blätter hatten den gruppierten Stil schon.
 
 **Revisit if:** „Einrichten“ zieht am Mac in die Einstellungen (⌘,) um.
 
+### UI-40 — Mac: Schnellzugriff als Befehlspalette über dem Fenster
+
+- category: navigation
+- Constrained by: UI-8, UI-11, UI-26, UI-34, FR-23.4
+
+**Entscheidung:** Delegiert, 2026-12-30. ⌘K legt eine 640 pt breite Palette (Glas im Grundton, Radius 22) oben mittig über das
+abgedunkelte Fenster. Oben das Suchfeld mit Fokus, darunter Zeilen in Gruppen, unten die drei Tasten ↑↓, ↩ und esc.
+- **Reihenfolge ohne Eingabe:** laufende oder nächste Stunde (höchstens vier Materialien, „Tafel“, „Stunde zeigen“),
+  Angeheftet, Zuletzt geöffnet, Handgriffe, Klassen. Mit Eingabe: Material, Stunden, Bereiche, Handgriffe.
+- **Wahl:** Die gewählte Zeile ist im Akzent gefüllt. Der Zeiger tönt nur, er wählt nicht. Der Fokus bleibt im Suchfeld.
+- **Anheften** steht als Nadel an der gewählten und der überfahrenen Zeile, dazu im Kontextmenü.
+- **Einstiege:** oben in der Seitenleiste ein Knopf in Form eines Suchfelds mit „⌘K“, dazu der Menüeintrag in „Darstellung“.
+
+**Kontext:** Der Schnellzugriff vom iPad fehlte am Mac. Am Mac liegen die Hände auf der Tastatur; die HIG empfiehlt, die Suche
+oben in der Seitenleiste anzubieten und beim Öffnen gleich ins Feld zu setzen (`search-fields.md`).
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigener Eintrag wie am iPad (UI-34): eine Form für beide. Aber der Bereich wechselte schon beim Suchen, und ⌘1 bis ⌘6
+  verlören ihre Entsprechung.
+- Blatt (`sheet`): Abdunkeln und Esc vom System. Aber es schiebt sich langsam herein, und ein Klick daneben schließt nicht.
+- Eigenes schwebendes Fenster (`NSPanel`) wie Spotlight: auch über anderen Apps. Aber Erscheinungsbild, Datenort und Fokus
+  müssten in ein zweites Fenster getragen werden.
+- Kacheln wie am iPad: größere Vorschau. Aber Pfeiltasten brauchen eine eindeutige Reihenfolge.
+
+**Konsequenzen mit Kosten:** Zwei Oberflächen für einen Bereich, gemeinsam sind Modell, Suche und Verlauf. Über einem offenen
+Blatt bleibt ⌘K ohne Wirkung. Am Gerät bestätigen (UI-2): Tastatur und VoiceOver zeigt kein Bildschirmfoto.
+
+**Revisit if:** Lehrkräfte wollen den Schnellzugriff aus anderen Apps öffnen.
+
+### UI-41 — Mac: Übersicht mit „Jetzt“ über die ganze Breite
+
+- category: 1
+- Constrained by: UI-6, UI-11, UI-13, UI-28, UI-29, FR-4.1
+
+**Entscheidung:** Delegiert, 2026-12-30; ändert UI-29.1. „Jetzt“ steht oben über die ganze Breite: Klasse · Fach in einer
+Zeile (34 pt), Thema, Zeit, Restzeit-Ring, bis zu vier Materialien, „Stunde zeigen“ und „Danach“. Darunter drei Spalten
+gleicher Höhe: „Heute“ (Thema in zweiter Zeile), „Noch offen“ (fünf Stunden, zweizeilig) und übereinander „Arbeitszeit“ und
+„Bald“. An Tagen ohne Stunden entfällt „Heute“. Jede Kachel ist so hoch wie ihr Inhalt, die Seite scrollt bei Bedarf und ist
+höchstens 1240 pt breit. Zeilen, die sich öffnen lassen, tönen sich unter dem Zeiger.
+
+**Kontext:** Das Kachelgitter füllte immer die Fensterhöhe. In den Bildern des Mac-Laufs standen große leere Flächen neben
+gekürzten Materialnamen, „9c · Mathematik“ brach um, und von den offenen Stunden waren nur vier zu sehen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Gitter behalten und nur die Schrift verkleinern: kleinster Eingriff. Aber die leeren Flächen blieben.
+- „Jetzt“ als Bühne mit Tafel und Glasspalte: ein Klick weniger. Aber zwei Bühnen verwischen, wo man gerade ist.
+
+**Konsequenzen mit Kosten:** In einem hohen Fenster bleibt unten Grundton frei. Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Die laufende Stunde hat regelmäßig mehr als vier Materialien.
+
+### UI-42 — Mac-Feinschliff: Knopfhöhe, Leisten und Titel
+
+- category: 8
+- Constrained by: UI-14, UI-18, UI-26, UI-29, UI-35
+
+**Entscheidung:** Delegiert, 2026-12-30, nach einer Durchsicht aller Mac-Bilder gegen die HIG:
+- **Knöpfe** sind am Mac mindestens 32 pt hoch statt 44 (HIG: 28 pt); der Fokusring folgt ihrer Form.
+- **Blättern** steht auch am Mac rechts, „Heute“ entfällt dort als Knopf (⌘T und Zurück bleiben); ändert UI-26.
+- **Bühne:** Kapseln in der Glasspalte sind gleich breit, der Sperrhinweis bricht um.
+- **Jahresplan:** Fenstertitel „Jahresplan“ statt „Frontstage“, breitere Liste, Vorauswahl wie am iPad (UI-35).
+- **Arbeitszeit:** Tätigkeiten als gleich breite Kacheln mit Symbol (UI-33), Umschalter und Zeitraum in einer Zeile, Pfeile ohne
+  Kasten, vier gleiche Kennzahlen in einer Reihe; ändert UI-18 am Mac.
+
+**Kontext:** Auf der Bühne standen zwei gleiche Pfeile „‹“ nebeneinander, der eine hieß Zurück, der andere Vortag. Tippflächen
+vom iPad zogen Mac-Knöpfe zu großen Kästen auf.
+
+**Verworfen, jeweils mit Vorzug:**
+- „Heute“ behalten: gewohnt aus Kalender. Aber der Titel der Übersicht heißt schon so, und Zurück führt dorthin.
+- Knöpfe mit 28 pt: Standardmaß. Aber neben Kacheln wirken sie verloren, und 32 pt trifft man leichter.
+
+**Konsequenzen mit Kosten:** Wer Blättern links gewohnt ist, sucht einmal. Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Rückmeldungen vom Mac nennen zu kleine Knöpfe.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -1977,4 +2053,5 @@ abgeschnitten. Fünf Blätter hatten den gruppierten Stil schon.
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-40 new, UI-41 new, UI-42 new — Schnellzugriff am Mac, neue Übersicht, Mac-Feinschliff (Wunsch von Andreas, delegiert); UI-18, UI-26, UI-29.1, UI-34 und UI-35 am Mac changed
 - 2026-12-30: UI-38 new, UI-39 new, UI-31 ergänzt — Sitzpläne als Kacheln, Sitzplan vor den Namen, Mac-Formulare gruppiert (fünf Rückmeldungen aus TestFlight, delegiert)
