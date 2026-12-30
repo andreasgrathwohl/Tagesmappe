@@ -43,7 +43,8 @@ jobs:
     # Intel-Rechner (2026-12-29): Für `xcode-27` war über Stunden kein Rechner frei. Das Image hat Xcode 26; der
     # iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) wird erst im Job `release-ipad` übersetzt.
     runs-on: macos-26-intel
-    timeout-minutes: 80
+    # 100 statt 80 min (2026-12-30): v0.1.9 brauchte schon 56, und der Bau auf Intel schwankt stark.
+    timeout-minutes: 100
     steps:
       - &checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
@@ -101,7 +102,8 @@ jobs:
         # Start des Simulators, Bau für den Simulator, Tests: auf Apple-Chip rund 18 min, auf Intel länger. Unter dem
         # Job-Limit bleibt Zeit für den Upload des xcresult. Start nacheinander statt früh parallel: Ein startender Simulator bremste in ci.yml alles, was
         # gleichzeitig lief (2026-12-13: Kern-Tests 14,5 statt 2 min).
-        timeout-minutes: 60
+        # 75 min und Bau ohne Index wie in ci.yml (Lauf 52721095032).
+        timeout-minutes: 75
         run: |
           echo "Simulator-Start: $(date -u +%T)"
           xcrun simctl boot "${{ steps.sim.outputs.udid }}" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
@@ -109,7 +111,7 @@ jobs:
           echo "Simulator bereit: $(date -u +%T)"
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Testergebnis hochladen
         # Erste Diagnosequelle bei roten App-Tests (CLAUDE.md). Dieser Job kennt keine Secrets.
         if: failure()
