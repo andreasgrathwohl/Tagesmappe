@@ -80,7 +80,7 @@ import Observation
     guard phase == .loading else { return }
     guard let info else {
       releaseFile()
-      phase = .notPlayable
+      phase = failedPhase
       return
     }
     duration = info.duration
@@ -95,8 +95,34 @@ import Observation
     // per AirPlay und ersetzte unser Bild dort.
     player.allowsExternalPlayback = false
     player.replaceCurrentItem(with: item)
+    let isReady = await waitUntilReady(item)
+    // „Fertig“ während des Wartens: `close()` hat schon aufgeräumt.
+    guard phase == .loading else { return }
+    guard isReady else {
+      frames?.detach()
+      frames = nil
+      tearDown()
+      phase = failedPhase
+      return
+    }
     observePlayer(item)
     phase = .ready
+  }
+
+  /// Verschwindet die Anzeige beim Laden, bricht SwiftUI die Aufgabe ab. Das sagt nichts über das Format; „nicht abspielbar“
+  /// öffnete sonst eine andere App.
+  private var failedPhase: Phase { Task.isCancelled ? .unavailable : .notPlayable }
+
+  /// Ein Sprung vor `readyToPlay` lässt AVFoundation mit einer Ausnahme abbrechen, die Swift nicht abfangen kann.
+  /// `false` bei einem Fehler oder nach 20 Sekunden.
+  private func waitUntilReady(_ item: AVPlayerItem) async -> Bool {
+    let clock = ContinuousClock()
+    let end = clock.now + .seconds(20)
+    while phase == .loading, item.status == .unknown, clock.now < end {
+      try? await Task.sleep(for: .milliseconds(20))
+      if Task.isCancelled { break }
+    }
+    return item.status == .readyToPlay
   }
 
   /// Beendet Bild, Ton und Dateizugriff. Danach ist das Objekt verbraucht.

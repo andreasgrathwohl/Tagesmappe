@@ -82,7 +82,7 @@ struct VideoScrubber: View {
     HStack(spacing: 12) {
       Text(verbatim: VideoTime.text(model.currentTime))
         .accessibilityIdentifier("video.time")
-      Slider(value: Binding(get: { bounds.clamped(model.currentTime) }, set: onSeek), in: bounds.start...upper) {
+      Slider(value: Binding(get: { bounds.clamped(model.currentTime) }, set: { onSeek($0) }), in: bounds.start...upper) {
         Text("video.position")
       }
       .labelsHidden()
