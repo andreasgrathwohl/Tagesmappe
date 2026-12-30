@@ -342,7 +342,8 @@ neuen mehr an:
   (`-legacy`: der Schlüsselbund von macOS liest die neuere Standardverschlüsselung von OpenSSL 3 nicht immer.)
   Danach `signing.key`, `signing.csr` und `signing.pem` löschen.
 
-**Stand 2026-12-30:** hinterlegt, gültig bis 2027-12-30. Der private Schlüssel liegt nur in den Secrets.
+**Stand 2026-12-30:** hinterlegt, gültig bis 2027-12-30, mit `v0.1.10` für iPad und Mac bewährt. Der private Schlüssel liegt nur
+in den Secrets.
 
 Dann `scripts/release-einrichten.ps1` erneut starten, bei der `.p12`-Frage Pfad und Passwort angeben (übrige Werte mit
 Enter überspringen). Der Workflow importiert die Datei in einen temporären Schlüsselbund und löscht ihn am Ende. Das
