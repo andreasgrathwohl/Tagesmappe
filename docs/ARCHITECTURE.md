@@ -125,6 +125,9 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Simulatorstart** (`scripts/boot-simulator.sh`, genutzt von `ci.yml` und `release.yml`): höchstens 10 Minuten je Versuch,
   danach einmal zurücksetzen und neu starten, dann Abbruch mit einer Meldung, die den Simulator nennt. `simctl bootstatus`
   allein wartet ohne Grenze; am 2026-12-30 kostete das einen Lauf von einer Stunde ohne Bau und Tests.
+- **App-Tests im iPad-Simulator** (`scripts/test-ipad.sh`, genutzt von `ci.yml` und `release.yml`): ohne Debugger (nur im
+  erzeugten Schema auf dem CI-Rechner, in Xcode bleibt er) und mit getrenntem Bau. Kommt acht Minuten nach dem Bau keine
+  Testzeile, wird der Simulator zurückgesetzt und nur der Test einmal wiederholt; ein fehlgeschlagener Test nie.
 - **Runner** (`ci.yml`, `release.yml`): Tests und Mac-Bau laufen auf Intel (`macos-26-intel`, Xcode 26), nur der iPad-Bau
   auf `xcode-27`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
   gebaut fehlte er in der App ohne Fehlermeldung. `ci.yml` prüft ihn deshalb nicht mit.

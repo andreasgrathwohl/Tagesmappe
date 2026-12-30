@@ -275,10 +275,7 @@ jobs:
         timeout-minutes: 75
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
-          bash scripts/boot-simulator.sh "$UDID"
-          # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
-          # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+          bash scripts/test-ipad.sh "$UDID"
       - name: Foto-Skript
         # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
         run: |

@@ -105,10 +105,7 @@ jobs:
         # 75 min, Bau ohne Index und Simulatorstart mit Grenze und zweitem Versuch wie in ci.yml.
         timeout-minutes: 75
         run: |
-          bash scripts/boot-simulator.sh "${{ steps.sim.outputs.udid }}"
-          # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
-          # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+          bash scripts/test-ipad.sh "${{ steps.sim.outputs.udid }}"
       - name: Testergebnis hochladen
         # Erste Diagnosequelle bei roten App-Tests (CLAUDE.md). Dieser Job kennt keine Secrets.
         if: failure()
