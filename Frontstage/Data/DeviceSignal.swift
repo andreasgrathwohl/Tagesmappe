@@ -120,5 +120,10 @@ struct CloudDeviceSignal: DeviceSignaling {
   /// `true`, wenn der Abgleich Neues brachte.
   var handler: (@MainActor () async -> Bool)?
 
-  func received() async -> Bool { await handler?() ?? false }
+  /// Höchstens 20 Sekunden: iOS gibt für eine stille Mitteilung 30 und weckt eine App, die überzieht, seltener.
+  func received() async -> Bool {
+    guard let handler else { return false }
+    let work = Task { await handler() }
+    return await BackgroundWork.wait(for: work, atMost: .seconds(20)) ?? false
+  }
 }

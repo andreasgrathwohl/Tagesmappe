@@ -320,7 +320,8 @@ extension MicrosoftAccount: DataLocationAccount {}
 
   private func hasAccess(to scopes: [String]) async throws -> Bool {
     do {
-      _ = try await account.accessToken(scopes: scopes, forceRefresh: false)
+      // Frisch vom Server: Ein gespeichertes Token kann er längst ablehnen, etwa nach einem Passwortwechsel.
+      _ = try await account.accessToken(scopes: scopes, forceRefresh: true)
       return true
     } catch MicrosoftAccountError.offline {
       throw DataLocationError.offline

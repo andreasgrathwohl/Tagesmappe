@@ -693,13 +693,14 @@ private actor PathFailingRemote: RemoteDataFolder {
 
   @Test("Schnelle Abfrage: ohne Neues kein Schreiben des Buchs, Neues kommt sofort an")
   func fastPollStopsEarly() async throws {
-    let mac = try makeDevice("mac", remote: remote, clock: clock, fastPollInterval: .milliseconds(30))
+    let mac = try makeDevice("mac", remote: remote, clock: clock, fastPollInterval: .milliseconds(300))
     let phone = try device("iphone")
     mac.sync.start()
-    #expect(await waitUntil { mac.sync.cycleCount == 1 && !mac.sync.isRunning })
+    #expect(await waitUntil { mac.sync.status.lastSuccess != nil && !mac.sync.isRunning })
     let lastSuccess = mac.sync.status.lastSuccess
+    let cycles = mac.sync.cycleCount
     clock.advance()
-    #expect(await waitUntil { mac.sync.cycleCount >= 4 })
+    #expect(await waitUntil { mac.sync.cycleCount >= cycles + 3 })
     #expect(mac.sync.status.lastSuccess == lastSuccess)  // kein voller Durchgang
 
     try phone.store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: clock.date)
@@ -718,6 +719,22 @@ private actor PathFailingRemote: RemoteDataFolder {
     try await Task.sleep(for: .milliseconds(300))
     #expect(mac.sync.cycleCount == cycles)
     mac.sync.stop()
+  }
+
+  @Test("Scheitert das Hochladen, holt es die nächste Abfrage nach, auch ohne Neues im Datenordner")
+  func failedUploadIsRetriedByPoll() async throws {
+    let phone = try device("iphone")
+    await phone.sync.runCycle()
+    await remote.failNextCalls(with: .throttled(retryAfter: 0))
+    let id = try phone.store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: clock.date)
+    await phone.sync.flush()
+    #expect(phone.sync.status.phase == .failed)
+
+    await phone.sync.pull(atMost: .seconds(5))
+
+    let path = RemoteLayout.recordPath(model: .workTimeEntry, id: id)
+    #expect(await remote.content(at: path) != nil)
+    #expect(phone.sync.status.phase == .idle)
   }
 
   /// Wie bei `SyncMergeTrigger`: Abfrage und Entprellung dürfen einen ohne `stop()` verworfenen Abgleich

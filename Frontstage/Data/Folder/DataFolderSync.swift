@@ -187,7 +187,7 @@ private struct SavedIdentifiers: Sendable {
   /// Fragt nach Neuem und wartet höchstens `limit`; war die letzte Abfrage eben erst, geschieht nichts.
   func pull(atMost limit: Duration) async {
     if isThrottled { return }
-    if let lastRemoteCheck, ContinuousClock.now - lastRemoteCheck < .seconds(10) { return }
+    if status.phase == .idle, let lastRemoteCheck, ContinuousClock.now - lastRemoteCheck < .seconds(10) { return }
     let work = Task { await runSerialized(writeOnly: false, quiet: true, probe: true) }
     await BackgroundWork.wait(for: work, atMost: limit)
   }
@@ -312,7 +312,8 @@ private struct SavedIdentifiers: Sendable {
         writeOnly = false
         continue
       }
-      if rerunRequested {
+      // Gedrosselt: Die Abfrage holt alles nach, sobald der Server es wieder erlaubt.
+      if rerunRequested, !isThrottled {
         writeOnly = false
         quiet = !rerunVisible
         continue
@@ -487,9 +488,9 @@ private struct SavedIdentifiers: Sendable {
   }
 
   /// Nichts Neues im Datenordner, und der letzte volle Durchgang ist jünger als `pollInterval`. Lokale Änderungen stößt
-  /// `contextDidSave` selbst an; was liegen blieb, holt der volle Durchgang nach.
+  /// `contextDidSave` selbst an. Nach einem Fehler zählt es nicht: Dann wartet womöglich noch eine Änderung aufs Schreiben.
   private func isUpToDate(_ ledger: SyncLedger) -> Bool {
-    guard let lastFullCycle, ContinuousClock.now - lastFullCycle < pollInterval else { return false }
+    guard status.phase == .idle, let lastFullCycle, ContinuousClock.now - lastFullCycle < pollInterval else { return false }
     return DataFolderPlanner.filesToRead(ledger: ledger, scope: scope).allSatisfy(leftoverFiles.contains)
   }
 
