@@ -170,7 +170,8 @@ enum RecordCodecError: Error, Equatable {
       position: record.position, folderGrantName: record.folderGrantName,
       relativePath: record.relativePath, displayName: record.displayName,
       fileKindRaw: record.fileKindRaw, oneDriveItemID: record.oneDriveItemID,
-      oneDriveDriveID: record.oneDriveDriveID, solution: record.solution)
+      oneDriveDriveID: record.oneDriveDriveID, solution: record.solution,
+      videoClips: record.videoClips.isEmpty ? nil : record.videoClips)
     return ExportedRecord(id: record.id, payload: .materialLink(payload), attachmentData: [:])
   }
 
@@ -364,6 +365,7 @@ enum RecordCodecError: Error, Equatable {
       record.oneDriveItemID = value.oneDriveItemID
       record.oneDriveDriveID = value.oneDriveDriveID
       record.setSolution(value.solution)
+      record.setVideoClips(value.videoClips ?? [])
 
     case .penNote(let value):
       let parent = try materialLink(value.materialLinkID, in: context)

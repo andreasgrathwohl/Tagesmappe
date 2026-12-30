@@ -16,10 +16,24 @@ protocol DirectOneDriveAccessing: Sendable {
   func entry(driveID: String, itemID: String) async throws -> OneDriveEntry?
   /// Inhalt der Datei.
   func content(driveID: String, itemID: String) async throws -> Data
+  /// Lädt die Datei auf die Platte statt in den Arbeitsspeicher (Videos, FR-25). Ergebnis ist eine temporäre Datei, die
+  /// dem Aufrufer gehört. `allowsExpensive: false` lädt nicht über Mobilfunk oder einen Hotspot.
+  func download(driveID: String, itemID: String, allowsExpensive: Bool) async throws -> URL
   /// Legt eine Datei unter `path` relativ zum Ordner `parentID` an oder ersetzt sie (Notiz-Dateien, `Files.ReadWrite`).
   func upload(_ data: Data, driveID: String, parentID: String, path: String) async throws
   /// Legt das Element in den Papierkorb; 404 gilt als erledigt.
   func delete(driveID: String, itemID: String) async throws
+}
+
+extension DirectOneDriveAccessing {
+  /// Vorgabe über `content` (Tests); der echte Zugang lädt unmittelbar auf die Platte.
+  func download(driveID: String, itemID: String, allowsExpensive: Bool) async throws -> URL {
+    let data = try await content(driveID: driveID, itemID: itemID)
+    let url = FileManager.default.temporaryDirectory.appending(
+      path: "download-\(UUID().uuidString)", directoryHint: .notDirectory)
+    try data.write(to: url)
+    return url
+  }
 }
 
 /// Umsetzung über Graph v1.0. Das Token geht nur an `graph.microsoft.com` (NFR-2): Folgelinks auf andere Hosts werden
@@ -85,6 +99,24 @@ struct DirectOneDriveClient: DirectOneDriveAccessing {
     guard let http = response as? HTTPURLResponse else { throw GraphError.invalidResponse }
     guard (200..<300).contains(http.statusCode) else { throw GraphError.httpStatus(http.statusCode) }
     return data
+  }
+
+  /// Swift-Hinweis: `download(for:)` legt die Datei selbst an und räumt sie nicht auf; wer die URL bekommt, verschiebt
+  /// oder löscht sie.
+  func download(driveID: String, itemID: String, allowsExpensive: Bool) async throws -> URL {
+    let address = "\(Self.base)/drives/\(seg(driveID))/items/\(seg(itemID))/content"
+    guard let url = URL(string: address) else { throw GraphError.invalidResponse }
+    // Die Frist gilt je Pause zwischen zwei Datenpaketen, nicht für das ganze Laden.
+    var request = URLRequest(url: url, timeoutInterval: GraphClient.renditionTimeout)
+    request.allowsExpensiveNetworkAccess = allowsExpensive
+    request.setValue("Bearer \(try await tokens.accessToken())", forHTTPHeaderField: "Authorization")
+    let (file, response) = try await session.download(for: request, delegate: RedirectWithoutAuthorization())
+    guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+      try? FileManager.default.removeItem(at: file)
+      guard let http = response as? HTTPURLResponse else { throw GraphError.invalidResponse }
+      throw GraphError.httpStatus(http.statusCode)
+    }
+    return file
   }
 
   func upload(_ data: Data, driveID: String, parentID: String, path: String) async throws {

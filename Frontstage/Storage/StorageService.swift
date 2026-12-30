@@ -336,6 +336,32 @@ enum OpenOutcome {
     }
   }
 
+  /// Videodatei zum Abspielen (FR-25): wartet, bis sie auf dem Gerät liegt, und hält den Zugriff offen, bis der Aufrufer
+  /// `close()` ruft. Anders als bei PDF und Bild wird der Inhalt nicht in den Arbeitsspeicher gelesen.
+  func openVideoFile(for reference: MaterialReference) async throws -> ScopedFile {
+    var current = reference
+    if reference.isDirectOneDrive {
+      guard let directMaterial else { throw StorageReadError.unresolvable }
+      guard let fetched = await directMaterial.localFile(for: reference) else {
+        if case .unavailable(let reason) = updateAvailability(of: reference) {
+          throw StorageReadError.unavailable(reason)
+        }
+        throw StorageReadError.unresolvable
+      }
+      if let updated = fetched.updated {
+        applyUpdates([(old: reference, new: updated)])
+        current = updated
+      }
+      updateAvailability(of: current)
+      return ScopedFile(url: fetched.url, reference: current, grantURL: directMaterial.cache.directory)
+    }
+    // Das koordinierte Lesen lädt eine Datei, die nur in der Cloud liegt.
+    try await withFileURL(for: reference) { _ in }
+    guard let file = resolver.open(reference) else { throw StorageReadError.unresolvable }
+    updateAvailability(of: reference)
+    return file
+  }
+
   /// Zugang zum Ordner des Dokuments (Teilplan 06, Stiftnotizen neben dem Dokument): löst nur die Ordner auf,
   /// öffnet den Zugriff auf die Freigabe, ruft `body` mit der (möglicherweise noch nicht vorhandenen)
   /// Dokument-URL außerhalb des Hauptthreads und beendet den Zugriff danach in jedem Fall. Keine
@@ -424,7 +450,7 @@ enum OpenOutcome {
     guard let links = try? references.linkedReferences(for: keys) else { return }
     let planned = PrefetchPlanner.references(for: keys, links: links)
     await prefetcher.prefetch(planned)
-    // Direkt gewählte PDFs und Bilder über Graph (FR-3.5); der Prefetcher überspringt sie (keine Freigabe).
+    // Direkt gewählte PDFs, Bilder und Videos über Graph (FR-3.5); der Prefetcher überspringt sie (keine Freigabe).
     if let directMaterial { applyUpdates(await directMaterial.prefetch(planned)) }
     refreshAvailability(for: planned)
 
@@ -593,7 +619,7 @@ enum OpenOutcome {
     _ reference: MaterialReference, context: OpenContext, anchor: HandOffAnchor
   ) async -> OpenOutcome {
     // Direkt gewählt: Es gibt keine Datei zum Übergeben, der Rückfall ist die Webadresse.
-    if reference.isDirectOneDrive, !reference.fileKind.opensInViewer {
+    if reference.isDirectOneDrive, !reference.fileKind.opensInApp {
       return await openWebAddress(of: reference)
     }
     var local = context

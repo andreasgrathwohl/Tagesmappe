@@ -11,6 +11,8 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   var reference: MaterialReference
   /// Lösung neben dem Blatt (FR-6.3); `nil` = keine.
   var solution: MaterialReference? = nil
+  /// Ausschnitte eines Videos (FR-25.1).
+  var videoClips: [VideoClip] = []
 }
 
 /// Schmale Sicht auf die Daten für Tagesansicht, Vorbereiten und Einrichten.
@@ -87,7 +89,7 @@ extension MaterialLinkItem {
   init(_ record: MaterialLinkRecord) {
     self.init(
       id: record.id, lessonKey: record.lessonKey, position: record.position, reference: record.reference,
-      solution: record.solution)
+      solution: record.solution, videoClips: record.videoClips)
   }
 }
 

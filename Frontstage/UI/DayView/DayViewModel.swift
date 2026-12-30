@@ -256,7 +256,7 @@ import OSLog
   /// Was ein Tipp auf die Zeile auslöst.
   func openAction(for row: MaterialRow) -> MaterialOpenAction {
     if case .unavailable? = row.availability { return .unavailable(row.item.reference) }
-    if environment.viewerAvailable && row.item.reference.fileKind.opensInViewer {
+    if environment.viewerAvailable && row.item.reference.fileKind.opensInApp {
       return .viewer(row.item)
     }
     return .open(row.item.reference)

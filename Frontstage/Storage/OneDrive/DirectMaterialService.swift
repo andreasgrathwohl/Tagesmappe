@@ -1,7 +1,7 @@
 import Foundation
 import FrontstageCore
 
-/// Zwischenspeicher direkt gewählter PDFs und Bilder (FR-3.5, NFR-1) unter `Caches/DirectMaterial/`: je Datei
+/// Zwischenspeicher direkt gewählter PDFs, Bilder und Videos (FR-3.5, FR-25, NFR-1) unter `Caches/DirectMaterial/`: je Datei
 /// `<Laufwerk>_<Element>.<endung>` und daneben `.json` mit dem eTag des gespeicherten Stands. Nie in der Ablage
 /// (FR-3.4). `Caches` darf das System leeren; dann lädt das nächste Bereithalten neu.
 struct DirectMaterialCache: Sendable {
@@ -41,11 +41,40 @@ struct DirectMaterialCache: Sendable {
   /// fehlt der Eintrag und wird neu geladen – nie passt ein alter eTag zu einer neuen Datei.
   @discardableResult
   func save(_ data: Data, eTag: String, fileExtension: String, for ids: OneDriveIdentifiers) throws -> URL {
+    try store(eTag: eTag, fileExtension: fileExtension, for: ids) { try data.write(to: $0, options: .atomic) }
+  }
+
+  /// Wie `save(_:…)`, übernimmt aber eine schon geladene Datei durch Verschieben (Videos).
+  @discardableResult
+  func save(fileAt source: URL, eTag: String, fileExtension: String, for ids: OneDriveIdentifiers) throws -> URL {
+    try store(eTag: eTag, fileExtension: fileExtension, for: ids) { target in
+      try? FileManager.default.removeItem(at: target)
+      try FileManager.default.moveItem(at: source, to: target)
+    }
+  }
+
+  /// Entfernt Videos, die vor `limit` geladen wurden: Sie sind groß, und nach zwei Wochen ist die Stunde gehalten.
+  func removeVideos(fetchedBefore limit: Date) {
+    let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+    for json in files where json.pathExtension == "json" {
+      guard let data = try? Data(contentsOf: json),
+        let metadata = try? JSONDecoder().decode(Metadata.self, from: data),
+        metadata.fetchedAt < limit, MaterialFileKind(fileExtension: metadata.fileExtension) == .video
+      else { continue }
+      try? FileManager.default.removeItem(at: json)
+      try? FileManager.default.removeItem(
+        at: json.deletingPathExtension().appendingPathExtension(metadata.fileExtension))
+    }
+  }
+
+  private func store(
+    eTag: String, fileExtension: String, for ids: OneDriveIdentifiers, write: (URL) throws -> Void
+  ) throws -> URL {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let ext = Self.safeExtension(fileExtension)
     try? FileManager.default.removeItem(at: metadataURL(for: ids))
     let file = fileURL(for: ids, fileExtension: ext)
-    try data.write(to: file, options: .atomic)
+    try write(file)
     try JSONEncoder().encode(Metadata(eTag: eTag, fileExtension: ext, fetchedAt: .now))
       .write(to: metadataURL(for: ids), options: .atomic)
     return file
@@ -84,6 +113,11 @@ struct DirectMaterialCache: Sendable {
   private var remoteETags: [OneDriveIdentifiers: String] = [:]
   /// Dateien, die Graph zuletzt nicht mehr fand (404): „nicht verfügbar“, Neu verknüpfen wird angeboten.
   private var missing: Set<OneDriveIdentifiers> = []
+  /// Videos, die gerade laden: Wer dasselbe Video öffnet, während es bereitgehalten wird, wartet auf dieses Laden.
+  private var videoDownloads: [OneDriveIdentifiers: Task<URL, any Error>] = [:]
+
+  /// So lange bleiben geladene Videos im Zwischenspeicher.
+  static let videoLifetime: TimeInterval = 14 * 24 * 60 * 60
 
   init(
     client: any DirectOneDriveAccessing, cache: DirectMaterialCache = DirectMaterialCache(),
@@ -113,7 +147,7 @@ struct DirectMaterialCache: Sendable {
       return .unavailable(.fileMissing)
     }
     return DirectOneDrive.availability(
-      isSignedIn: isSignedIn(), isOnline: isOnline(), needsLocalCopy: reference.fileKind.opensInViewer,
+      isSignedIn: isSignedIn(), isOnline: isOnline(), needsLocalCopy: reference.fileKind.opensInApp,
       cache: cacheState(of: reference))
   }
 
@@ -127,7 +161,8 @@ struct DirectMaterialCache: Sendable {
 
   /// Aktuelle Fassung im Zwischenspeicher. Online: Element abfragen (eTag, Name, Ort), bei neuem eTag neu laden.
   /// Offline oder bei einem Netzfehler: nur eine aktuelle gespeicherte Fassung. `nil` = nicht erreichbar.
-  func localFile(for reference: MaterialReference) async -> Fetched? {
+  /// `allowsExpensive: false` lädt ein Video nicht über Mobilfunk (Bereithalten).
+  func localFile(for reference: MaterialReference, allowsExpensive: Bool = true) async -> Fetched? {
     guard isSignedIn(), let ids = OneDriveIdentifiers(reference) else { return nil }
     if isOnline() {
       do {
@@ -142,9 +177,15 @@ struct DirectMaterialCache: Sendable {
         if let cached = cache.entry(for: ids), !eTag.isEmpty, cached.eTag == eTag {
           return Fetched(url: cached.url, updated: updated)
         }
-        let data = try await client.content(driveID: ids.driveID, itemID: ids.itemID)
-        let url = try cache.save(
-          data, eTag: eTag, fileExtension: (updated ?? reference).fileExtension, for: ids)
+        let current = updated ?? reference
+        let url: URL
+        if current.fileKind == .video {
+          url = try await downloadVideo(
+            ids, eTag: eTag, fileExtension: current.fileExtension, allowsExpensive: allowsExpensive)
+        } else {
+          let data = try await client.content(driveID: ids.driveID, itemID: ids.itemID)
+          url = try cache.save(data, eTag: eTag, fileExtension: current.fileExtension, for: ids)
+        }
         return Fetched(url: url, updated: updated)
       } catch {
         // Netz- oder Anmeldefehler: wie offline weiter.
@@ -154,15 +195,44 @@ struct DirectMaterialCache: Sendable {
     return Fetched(url: url, updated: nil)
   }
 
-  /// Hält PDFs und Bilder bereit (heute, nächster Unterrichtstag, beim Zuordnen). Liefert Paare (alt, neu) für
+  /// Lädt ein Video in den Zwischenspeicher. Läuft für dieselbe Datei schon ein Laden, wird darauf gewartet; scheitert
+  /// es (etwa weil das Bereithalten Mobilfunk meidet), lädt dieser Aufruf selbst.
+  ///
+  /// Swift-Hinweis: Der `Task` läuft unabhängig vom Aufrufer weiter. Schließt die Lehrkraft die Anzeige, ist das Video
+  /// beim nächsten Öffnen trotzdem da.
+  private func downloadVideo(
+    _ ids: OneDriveIdentifiers, eTag: String, fileExtension: String, allowsExpensive: Bool
+  ) async throws -> URL {
+    if let running = videoDownloads[ids], let url = try? await running.value,
+      let cached = cache.entry(for: ids), !eTag.isEmpty, cached.eTag == eTag
+    {
+      return url
+    }
+    let client = self.client
+    let cache = self.cache
+    let task = Task { () async throws -> URL in
+      let file = try await client.download(
+        driveID: ids.driveID, itemID: ids.itemID, allowsExpensive: allowsExpensive)
+      defer { try? FileManager.default.removeItem(at: file) }
+      return try cache.save(fileAt: file, eTag: eTag, fileExtension: fileExtension, for: ids)
+    }
+    videoDownloads[ids] = task
+    defer { if videoDownloads[ids] == task { videoDownloads[ids] = nil } }
+    return try await task.value
+  }
+
+  /// Hält PDFs, Bilder und Videos bereit (heute, nächster Unterrichtstag, beim Zuordnen). Videos kommen zuletzt, damit
+  /// ein großes Video die Arbeitsblätter nicht aufhält, und nur ohne Mobilfunk. Liefert Paare (alt, neu) für
   /// Verweise, deren Datei in OneDrive umbenannt oder verschoben wurde.
   func prefetch(_ references: [MaterialReference]) async -> [(old: MaterialReference, new: MaterialReference)] {
     guard isSignedIn(), isOnline() else { return [] }
     var updates: [(old: MaterialReference, new: MaterialReference)] = []
     var seen: Set<String> = []
-    for reference in references where reference.isDirectOneDrive && reference.fileKind.opensInViewer {
+    cache.removeVideos(fetchedBefore: Date(timeIntervalSinceNow: -Self.videoLifetime))
+    let direct = references.filter { $0.isDirectOneDrive && $0.fileKind.opensInApp }
+    for reference in direct.filter({ $0.fileKind != .video }) + direct.filter({ $0.fileKind == .video }) {
       guard seen.insert(reference.fileIdentity).inserted else { continue }
-      if let fetched = await localFile(for: reference), let new = fetched.updated {
+      if let fetched = await localFile(for: reference, allowsExpensive: false), let new = fetched.updated {
         updates.append((reference, new))
       }
     }

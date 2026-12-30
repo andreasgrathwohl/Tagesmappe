@@ -100,4 +100,18 @@ import Testing
     #expect(
       server.requests.first?.url?.absoluteString == "https://graph.microsoft.com/v1.0/drives/drive-1/items/i1/content")
   }
+
+  @Test("Video wird als Datei geladen; ein Fehlerstatus ergibt keinen Inhalt (FR-25)")
+  func downloadWritesFile() async throws {
+    let server = StubURLProtocol.Server { _ in (200, "FILM") }
+    let client = DirectOneDriveClient(tokens: FakeTokens(), session: server.session)
+    let file = try await client.download(driveID: "drive-1", itemID: "i1", allowsExpensive: false)
+    defer { try? FileManager.default.removeItem(at: file) }
+    #expect(try Data(contentsOf: file) == Data("FILM".utf8))
+    let broken = StubURLProtocol.Server { _ in (503, "") }
+    let failing = DirectOneDriveClient(tokens: FakeTokens(), session: broken.session)
+    await #expect(throws: GraphError.httpStatus(503)) {
+      try await failing.download(driveID: "drive-1", itemID: "i1", allowsExpensive: true)
+    }
+  }
 }
