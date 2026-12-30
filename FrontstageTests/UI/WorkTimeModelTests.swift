@@ -22,7 +22,10 @@ import Testing
   func startWork(_ activity: WorkActivity, schoolClassText: String?, subjectText: String?, at: Date) throws
     -> UUID
   {
-    try stopWork(at: at)
+    // Wie `DataStore`: beendet nur Laufendes; eine Pause behält ihre Kennzeichnung, sonst ginge ihr Zusammenhang verloren.
+    for index in entries.indices where entries[index].isRunning {
+      entries[index].end = max(at, entries[index].start)
+    }
     let entry = WorkTimeEntry(
       start: at, activity: activity, schoolClassText: schoolClassText, subjectText: subjectText,
       origin: .timer, createdAt: at)
@@ -154,7 +157,7 @@ import Testing
     model.pause()
     #expect(model.running == nil)
     #expect(model.paused?.id == first)
-    #expect(model.session?.workedSeconds(now: monday(14, 40)) == 30 * 60)
+    #expect(model.session?.workedSeconds(now: monday(14, 40)) == 1800.0)
     #expect(model.pauses[first] == WorkTimePause.Interval(start: monday(14, 30), end: nil))
 
     clock.now = monday(14, 45)
@@ -166,8 +169,8 @@ import Testing
     #expect(running.subjectText == "Deutsch")
     #expect(model.paused == nil)
     #expect(model.session?.id == first)
-    #expect(model.session?.pauseSeconds == 15 * 60)
-    #expect(model.session?.workedSeconds(now: monday(15)) == 45 * 60)
+    #expect(model.session?.pauseSeconds == 900.0)
+    #expect(model.session?.workedSeconds(now: monday(15)) == 2700.0)
     #expect(model.pauses[first]?.end == monday(14, 45))
   }
 

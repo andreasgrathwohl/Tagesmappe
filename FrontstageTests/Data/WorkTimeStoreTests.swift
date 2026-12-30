@@ -59,6 +59,10 @@ import Testing
     #expect(running.start == t1520)
     #expect(running.schoolClassText == "8b")
     #expect(running.subjectText == "Deutsch")
+    // Die Uhr zählt weiter: Der neue Eintrag gehört zum pausierten.
+    let session = WorkTimeSession(current: running, entries: try store.workTimeEntries())
+    #expect(session.id == first)
+    #expect(session.pauseSeconds == t1520.timeIntervalSince(t1510))
 
     try store.pauseWork(at: t1540)
     try store.stopWork(at: t1540.addingTimeInterval(60))
