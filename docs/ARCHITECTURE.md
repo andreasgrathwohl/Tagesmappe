@@ -122,6 +122,9 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Testen vor dem Signieren** (`release.yml`, Job `tests`, Intel-Runner `macos-26-intel`, ohne Secrets): Kerntests und App-Tests im
   iPad-Simulator (seit dem Review 2026-12-03; vorher nur in `ci.yml`). Eigener Job mit eigenem Zeitlimit, weil Tests und
   Bau zusammen an die 60 Minuten eines Jobs stießen (v0.1.4: 58). Nur wenn er grün ist, starten `release-ipad` und `release-mac`.
+- **Simulatorstart** (`scripts/boot-simulator.sh`, genutzt von `ci.yml` und `release.yml`): höchstens 10 Minuten je Versuch,
+  danach einmal zurücksetzen und neu starten, dann Abbruch mit einer Meldung, die den Simulator nennt. `simctl bootstatus`
+  allein wartet ohne Grenze; am 2026-12-30 kostete das einen Lauf von einer Stunde ohne Bau und Tests.
 - **Runner** (`ci.yml`, `release.yml`): Tests und Mac-Bau laufen auf Intel (`macos-26-intel`, Xcode 26), nur der iPad-Bau
   auf `xcode-27`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
   gebaut fehlte er in der App ohne Fehlermeldung. `ci.yml` prüft ihn deshalb nicht mit.
@@ -228,7 +231,9 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 ### Oberflächen am Mac und iPad
 
 - **Übersicht** (`Overview`, `UI/MacOverview/`, FR-4.1): am Mac der Start von „Heute“; Zeitstrahl des Tages,
-  laufende oder nächste Stunde, Kacheln. Sie rechnet aus denselben Stunden wie die Tagesansicht.
+  laufende oder nächste Stunde über die ganze Breite, darunter Kacheln (UI-41). Sie rechnet aus denselben Stunden wie die Tagesansicht.
+  Fachfarben vergibt `SubjectTint` unter allen Fächern des Stundenplans; `DayView` reicht sie als `timetableSubjects` an
+  Zeitstrahl und Bühne (UI-43).
 - **Stundenbühne** (`LessonStage`, FR-4.2, FR-4.4): eine Unterrichtsstunde groß, am Mac mit der Glasspalte für den
   Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste.
 - **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das
@@ -244,6 +249,10 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   `DayView` nimmt den Wunsch erst an, wenn sie zu sehen ist und im Fenster hängt. Suche (`QuickAccessSearch`), Verlauf
   (`QuickAccessHistory`) und die Wahl der laufenden oder nächsten Stunde (`UpcomingLessons`) liegen im Kern-Paket.
   Den Verlauf hält `QuickAccessHistoryStore` in `UserDefaults`, nur als Kennungen von Zuordnungen (FR-23.2).
+  **Am Mac** (FR-23.4, UI-40) legt `QuickAccessPaletteHost` an der Wurzel eine Palette über das Fenster. Jedes Fenster hat
+  seinen `QuickAccessPresenter` mit eigenem Router, damit ⌘K nur im vorderen wirkt; das Menü erreicht ihn als Fokuswert der
+  Szene. `QuickAccessRows` baut die Zeilen plattformneutral aus demselben Modell. `DayView` öffnet die Bühne und wartet mit
+  Material und Tafel, bis sie zu sehen ist: Ein Blatt an einer unsichtbaren Ansicht verwirft SwiftUI still.
 - **Vorauswahl** (UI-35): Die Regel steht in `PreparationViewModel` und `CoursePlanListModel`; ob sie gilt, entscheidet
   die Ansicht nach ihrer Breite. **„Letzte Stunde“** (`LastLesson`) liest `TimetableCalculator.previousLesson`.
 
@@ -1182,4 +1191,5 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: arbeitszeit changed — Wischen und Seiten am iPhone (UI-37)
 - 2026-12-30: daten changed — Abfrage alle 5 s, Arbeitszeit ohne Entprellzeit, Gerätesignal über iCloud (`DeviceSignal`, ADR-0027); Koppeln mit OneDrive fragt nur einmal bei Microsoft an
 - 2026-12-30: arbeitszeit changed — Widget, Siri und Kontrollzentrum holen vor einem Stopp den Stand der anderen Geräte und laden danach gleich hoch (`WorkTimeIntentBridge.willChange`, `didChange`)
+- 2026-12-30: plattform changed — Schnellzugriff am Mac als Palette mit Router je Fenster (FR-23.4, UI-40), Übersicht und Mac-Feinschliff (UI-41, UI-42)
 - 2026-12-30: daten changed — CloudKit-Schema (V5, `DeviceSignal`) nach Production übertragen; Weg über den Import in der Konsole statt über einen Token

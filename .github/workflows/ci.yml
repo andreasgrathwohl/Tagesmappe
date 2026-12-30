@@ -17,6 +17,12 @@ on:
         description: "Nur iPhone-Fotos (ohne Tests, Mac und iPad)"
         type: boolean
         default: false
+      nur_ipad:
+        # Ohne Mac-Job, sonst wie ein voller Lauf (App-Tests und Fotos). Nur, wenn der Mac-Teil desselben Stands schon grün
+        # ist und allein der iPad-Rechner ausfiel (Lauf 52729536996, 2026-12-30: GitHub verlor die Verbindung).
+        description: "Nur iPad (App-Tests und Fotos, ohne Mac)"
+        type: boolean
+        default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
@@ -24,7 +30,7 @@ jobs:
   # fehlt hier der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`); den übersetzt der iPad-Bau in release.yml.
   mac:
     name: Kern und Mac
-    if: ${{ !inputs.nur_iphone }}
+    if: ${{ !inputs.nur_iphone && !inputs.nur_ipad }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
@@ -52,13 +58,13 @@ jobs:
         id: mac
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
         # Alle Compilerfehler zeigen wie beim iPad-Bau (2026-12-15: ein Lauf zeigte nur die Fehler eines Stapels).
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Screenshots (macOS)
         # Nur Ansicht für die Abnahme. Nutzt den Bau aus "Build macOS" (DerivedDataMac), kein zweiter Bau.
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
         if: success() && steps.mac.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: |
           APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
           mkdir -p Screenshots
@@ -85,7 +91,8 @@ jobs:
             if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans seatingClass setup stage stageScreen; do
+            # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime seatingPlans seatingClass setup stage stageScreen; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -98,10 +105,19 @@ jobs:
                 START_SECTION="seatingPlans"
                 EXTRA_ARGS="-FrontstageOpenClass YES"
               fi
+              if [ "$SECTION" = "quickAccess" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageQuickAccess start"
+              fi
+              if [ "$SECTION" = "quickSearch" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageQuickAccess 8b"
+              fi
               if [ "$SECTION" = "stageScreen" ]; then
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageOpenStage YES -FrontstageFakeSecondScreen YES"
               fi
+              if [ "$MODE" = "dark" ]; then EXTRA_ARGS="$EXTRA_ARGS -FrontstageDark YES"; fi
               # $EXTRA_ARGS bewusst ohne Anführungszeichen: Es soll in einzelne Argumente zerfallen.
               # Auf Deutsch starten (Uhrzeiten 24-Stunden statt AM/PM); "(de)" in Anführungszeichen wegen der Klammern.
               "$APP/Contents/MacOS/Frontstage" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageInitialSection "$START_SECTION" $EXTRA_ARGS > "$RUNNER_TEMP/mac-app.log" 2>&1 &
@@ -160,19 +176,33 @@ jobs:
           wait "$PID" 2> /dev/null || true
           [ "$CALM" = "1" ]
       - name: Upload screenshots
+        id: upload_mac
+        # Antwortete der Artefaktdienst nicht, waren die Bilder verloren (Lauf 52729536996, 2026-12-30): später noch einmal.
+        continue-on-error: true
         if: always() && hashFiles('Screenshots/*.png') != ''
         uses: actions/upload-artifact@v4
         with:
           name: Screenshots-macOS
           path: Screenshots
           if-no-files-found: ignore
+      - name: Wait before second upload
+        if: always() && steps.upload_mac.outcome == 'failure'
+        run: sleep 120
+      - name: Upload screenshots (second attempt)
+        if: always() && steps.upload_mac.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots-macOS
+          path: Screenshots
+          if-no-files-found: ignore
+          overwrite: true
   ipad:
     name: iPad
     if: ${{ !inputs.nur_mac }}
     runs-on: macos-26-intel
-    # Obergrenze, kein Verbrauch: App-Tests 60, Bildschirmfotos 20 (iPad) und 25 min (iPhone), dazu Vorbereitung und
+    # Obergrenze, kein Verbrauch: App-Tests 75, Bildschirmfotos 20 (iPad) und 25 min (iPhone), dazu Vorbereitung und
     # Diagnose.
-    timeout-minutes: 115
+    timeout-minutes: 130
     steps:
       - *checkout
       - *toolversions
@@ -218,16 +248,16 @@ jobs:
         # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
         # 60 min auf den Intel-Rechnern (2026-12-29), die langsamer sind als die mit Apple-Chip.
         if: ${{ !inputs.nur_iphone }}
-        timeout-minutes: 60
+        # 75 min (2026-12-30): üblich sind 27 bis 39, und ein zweiter Simulatorstart kostet bis zu 12 dazu. Im Lauf
+        # 52721095032 hing der Start eine Stunde, der Bau begann nie; seitdem hat er eine Grenze (boot-simulator.sh).
+        # Die meiste Zeit braucht der Bau (18 bis 28 min), deshalb kein Index für Xcode (INDEX_STORE).
+        timeout-minutes: 75
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
-          echo "Simulator-Start: $(date -u +%T)"
-          xcrun simctl boot "$UDID" || echo "Simulator lief schon oder Start schlug fehl; bootstatus prüft gleich."
-          xcrun simctl bootstatus "$UDID" -b
-          echo "Simulator bereit: $(date -u +%T)"
+          bash scripts/boot-simulator.sh "$UDID"
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Foto-Skript
         # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
         run: |
@@ -322,7 +352,7 @@ jobs:
         # Im vollen Lauf bauen die App-Tests mit.
         if: ${{ inputs.nur_iphone }}
         timeout-minutes: 45
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Screenshots (iPhone simulator)
         # Derselbe Bau am iPhone (ADR-0025): Heute, Auswertung, Einrichten, dazu Heute dunkel und mit sehr großer Schrift.
         # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
@@ -343,8 +373,7 @@ jobs:
           if [ -z "$PICK" ]; then echo "::warning::Kein iPhone-Simulator für iOS-$SDK, keine iPhone-Fotos."; exit 0; fi
           UDID=${PICK%% *}
           echo "Gewählt: $PICK"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
+          bash scripts/boot-simulator.sh "$UDID"
           xcrun simctl install "$UDID" "$APP"
           shoot() { # <Name> <Bereich> [weitere Startargumente]
             local NAME="$1" TAB="$2"
@@ -370,14 +399,32 @@ jobs:
           shoot light-today-large today
           xcrun simctl shutdown "$UDID" || true
       - name: Upload screenshots
+        id: upload_ipad
+        # Antwortete der Artefaktdienst nicht, waren die Bilder verloren (Lauf 52729536996, 2026-12-30): später noch einmal.
+        continue-on-error: true
         if: always() && hashFiles('Screenshots/*.png') != ''
         uses: actions/upload-artifact@v4
         with:
           name: Screenshots-iPad
           path: Screenshots
           if-no-files-found: ignore
+      - name: Wait before second upload
+        if: always() && steps.upload_ipad.outcome == 'failure'
+        run: sleep 120
+      - name: Upload screenshots (second attempt)
+        if: always() && steps.upload_ipad.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots-iPad
+          path: Screenshots
+          if-no-files-found: ignore
+          overwrite: true
       - name: Collect crash diagnostics
         if: failure() && steps.sim.outputs.udid != ''
+        # Antwortet der Simulator nicht mehr, wartet `simctl spawn` ohne Ende (Lauf 52721095032: über 10 min). Der Upload
+        # danach läuft trotzdem.
+        continue-on-error: true
+        timeout-minutes: 3
         run: |
           mkdir -p Diagnostics
           # Absturzberichte des Simulators landen im Diagnoseordner des Hosts (.ips, JSON)

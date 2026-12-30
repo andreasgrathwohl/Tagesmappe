@@ -347,7 +347,7 @@ private struct OneDriveFolderList: View {
             }
           }
         } icon: {
-          Image(systemName: Self.symbol(for: entry.fileKind))
+          Image(systemName: entry.fileKind.symbolName)
         }
       }
       .foregroundStyle(.primary)
@@ -363,14 +363,4 @@ private struct OneDriveFolderList: View {
     }
   }
 
-  private static func symbol(for kind: MaterialFileKind) -> String {
-    switch kind {
-    case .pdf: "doc.richtext"
-    case .image: "photo"
-    case .presentation: "rectangle.on.rectangle"
-    case .document: "doc.text"
-    case .spreadsheet: "tablecells"
-    case .other: "doc"
-    }
-  }
 }

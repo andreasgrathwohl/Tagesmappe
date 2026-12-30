@@ -4,6 +4,8 @@
   import OSLog
   #if os(iOS)
     import UIKit
+  #else
+    import AppKit
   #endif
 
   /// Startargumente nur für den Debug-Bau, gedacht für die Bildschirmfotos im CI-Lauf (Design-Runden).
@@ -21,6 +23,8 @@
   ///   Diagramme auf ein Foto kommen.
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
+  /// - `-FrontstageQuickAccess start|<Suchtext>`: Mac öffnet den Schnellzugriff, mit Suchtext gleich die Treffer (UI-40).
+  /// - `-FrontstageDark YES`: Mac startet im dunklen Erscheinungsbild.
   /// - `-FrontstageOpenClass YES`: „Sitzpläne“ öffnet gleich die Seite der ersten Klasse mit Sitzplan (UI-38).
   /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
   ///   Präsentation in OneDrive braucht.
@@ -46,6 +50,11 @@
 
     /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
     static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }
+
+    /// Schnellzugriff beim Start öffnen; `nil` ohne Startargument, leer für die Startseite.
+    static var quickAccessText: String? {
+      UserDefaults.standard.string(forKey: "FrontstageQuickAccess").map { $0 == "start" ? "" : $0 }
+    }
 
     /// Klassenseite in „Sitzpläne“ öffnen (`-FrontstageOpenClass YES`); ausgewertet von `ClassListView`.
     static var openClass: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenClass") }
@@ -85,6 +94,10 @@
 
     /// Täuscht auf Wunsch einen Zweitbildschirm vor (iPad und Mac) und dreht das iPad in die Querlage.
     @MainActor static func applyOnAppear() {
+      #if os(macOS)
+        // `-FrontstageDark YES`: Die Umstellung des Systems erreicht die gestartete App am CI-Rechner nicht.
+        if UserDefaults.standard.bool(forKey: "FrontstageDark") { NSApplication.shared.appearance = NSAppearance(named: .darkAqua) }
+      #endif
       if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
       #if os(iOS)
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }

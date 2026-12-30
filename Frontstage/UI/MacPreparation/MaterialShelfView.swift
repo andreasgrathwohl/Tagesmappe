@@ -262,7 +262,7 @@ enum MaterialShelfNotice: Equatable {
         }
         ForEach(files, id: \.self) { url in
           let kind = MaterialFileKind(fileExtension: url.pathExtension)
-          row(name: url.lastPathComponent, symbol: Self.symbol(for: kind), usage: usageText(forFile: url))
+          row(name: url.lastPathComponent, symbol: kind.symbolName, usage: usageText(forFile: url))
             // Swift-Hinweis: `.draggable` macht die Zeile zur Quelle eines Ziehvorgangs; der Wert wird erst beim
             // Ziehen erzeugt. Ablegen auf einer Karte: `dropDestination(for: MaterialDrop.self)` im Wochenraster.
             .draggable(MaterialDrop.file(url))
@@ -360,7 +360,7 @@ enum MaterialShelfNotice: Equatable {
         }
         .buttonStyle(.plain)
       } else if let reference = entry.directReference {
-        row(name: entry.name, symbol: Self.symbol(for: entry.fileKind), usage: usageText(for: reference))
+        row(name: entry.name, symbol: entry.fileKind.symbolName, usage: usageText(for: reference))
           .draggable(MaterialDrop.reference(reference))
           .contextMenu { assignMenu(MaterialDrop.reference(reference)) }
       }
@@ -482,15 +482,5 @@ enum MaterialShelfNotice: Equatable {
       return summary.more > 0 ? Text("shelf.usage.more \(names) \(summary.more)") : Text("shelf.usage \(names)")
     }
 
-    private static func symbol(for kind: MaterialFileKind) -> String {
-      switch kind {
-      case .pdf: "doc.richtext"
-      case .image: "photo"
-      case .presentation: "rectangle.on.rectangle"
-      case .document: "doc.text"
-      case .spreadsheet: "tablecells"
-      case .other: "doc"
-      }
-    }
   }
 #endif

@@ -23,9 +23,9 @@
     @Entry var weekNavigation: TimeNavigation?
   }
 
-  /// Einträge im Menü „Darstellung“ (UI-26): die sechs Bereiche mit ⌘1 bis ⌘6 in der Reihenfolge von
-  /// `AppSection.allCases` (Sitzpläne ⌘5, Einrichten ⌘6; UI-31), darunter Heute (⌘T) und Blättern (⌘←, ⌘→). Höchstens
-  /// neun Bereiche passen auf die Zifferntasten. Nicht greifende Befehle sind ausgegraut, nicht versteckt (HIG Menüs).
+  /// Einträge im Menü „Darstellung“ (UI-26): zuerst der Schnellzugriff (⌘K, UI-40), dann die sechs Bereiche mit ⌘1
+  /// bis ⌘6 in der Reihenfolge von `AppSection.allCases` (Sitzpläne ⌘5, Einrichten ⌘6; UI-31), darunter Heute (⌘T) und
+  /// Blättern (⌘←, ⌘→). Höchstens neun Bereiche passen auf die Zifferntasten. Nicht greifende Befehle sind ausgegraut, nicht versteckt (HIG Menüs).
   ///
   /// Swift-Hinweis: `CommandGroup(after: .sidebar)` hängt die Einträge an das vom System angelegte Menü
   /// „Darstellung“ an, statt ein zweites Menü zu eröffnen. `@FocusedBinding` und `@FocusedValue` lesen, was das
@@ -34,11 +34,14 @@
     @FocusedBinding(\.appSection) private var section: AppSection?
     @FocusedValue(\.dayNavigation) private var dayNavigation: TimeNavigation?
     @FocusedValue(\.weekNavigation) private var weekNavigation: TimeNavigation?
+    @FocusedValue(\.quickAccess) private var quickAccess: QuickAccessPresenter?
 
     /// Die Ansicht, die zum gewählten Bereich gehört; die anderen Werte gelten nicht, auch wenn ihre Ansicht
     /// noch im Speicher steht.
     private var navigation: TimeNavigation? {
-      switch section {
+      // Bei offenem Schnellzugriff gehören ⌘← und ⌘→ der Schreibmarke im Suchfeld.
+      if quickAccess?.isPresented == true { return nil }
+      return switch section {
       case .dayView: dayNavigation
       case .preparation: weekNavigation
       default: nil
@@ -47,6 +50,10 @@
 
     var body: some Commands {
       CommandGroup(after: .sidebar) {
+        Divider()
+        Button("app.section.quickAccess") { quickAccess?.toggle() }
+          .keyboardShortcut("k", modifiers: .command)
+          .disabled(quickAccess == nil)
         Divider()
         ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, candidate in
           // Ein `Toggle` zeigt im Menü den Haken am gewählten Bereich.

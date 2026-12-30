@@ -261,47 +261,70 @@ private struct WorkTimePeriodBar: View {
   let shift: @MainActor (Int) -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Picker("workTime.period", selection: $model.periodKind) {
-        Text("workTime.period.week").tag(WorkTimePeriodKind.week)
-        Text("workTime.period.month").tag(WorkTimePeriodKind.month)
-        Text("workTime.period.schoolYear").tag(WorkTimePeriodKind.schoolYear)
+    #if os(macOS)
+      // Am Mac steht beides in einer Zeile (UI-42); das kleinste Fenster reicht dafür.
+      HStack(spacing: 20) {
+        kindPicker.fixedSize()
+        stepper
+        Spacer(minLength: 0)
       }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      if let period = model.period {
-        HStack(spacing: 8) {
-          Button {
-            shift(-1)
-          } label: {
-            Label("workTime.period.previous", systemImage: "chevron.left")
-              .labelStyle(.iconOnly)
-              .frame(minWidth: 44, minHeight: 44)
-          }
-          .disabled(!model.canShift(by: -1))
-          .help("workTime.period.previous")
-          Text(verbatim: WorkTimeFormat.periodTitle(period))
-            .scaledFont(.listTitle)
-            .monospacedDigit()
-            .multilineTextAlignment(layout == .report ? .center : .leading)
-            // Am iPhone stehen die Pfeile fest am Rand, statt mit der Textlänge zu wandern.
-            .frame(maxWidth: layout == .report ? .infinity : nil)
-            .accessibilityIdentifier("workTime.period.title")
-            #if os(iOS)
-              .contentShape(Rectangle())
-              .pageSwipe(isEnabled: layout == .report, onSwipe: shift)
-            #endif
-          Button {
-            shift(1)
-          } label: {
-            Label("workTime.period.next", systemImage: "chevron.right")
-              .labelStyle(.iconOnly)
-              .frame(minWidth: 44, minHeight: 44)
-          }
-          .disabled(!model.canShift(by: 1))
-          .help("workTime.period.next")
+    #else
+      VStack(alignment: .leading, spacing: 8) {
+        kindPicker
+        stepper
+      }
+    #endif
+  }
+
+  private var kindPicker: some View {
+    Picker("workTime.period", selection: $model.periodKind) {
+      Text("workTime.period.week").tag(WorkTimePeriodKind.week)
+      Text("workTime.period.month").tag(WorkTimePeriodKind.month)
+      Text("workTime.period.schoolYear").tag(WorkTimePeriodKind.schoolYear)
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+  }
+
+  /// Pfeile und Zeitraum. Am Mac ohne Rahmen: Der Systemknopf zöge sich um die Tippfläche zu einem großen Kasten auf.
+  @ViewBuilder private var stepper: some View {
+    if let period = model.period {
+      HStack(spacing: 8) {
+        Button {
+          shift(-1)
+        } label: {
+          Label("workTime.period.previous", systemImage: "chevron.left")
+            .labelStyle(.iconOnly)
+            .frame(minWidth: DayViewLayout.controlHeight, minHeight: DayViewLayout.controlHeight)
+            .contentShape(Rectangle())
         }
+        .disabled(!model.canShift(by: -1))
+        .help("workTime.period.previous")
+        Text(verbatim: WorkTimeFormat.periodTitle(period))
+          .scaledFont(.listTitle)
+          .monospacedDigit()
+          .multilineTextAlignment(layout == .report ? .center : .leading)
+          // Am iPhone stehen die Pfeile fest am Rand, statt mit der Textlänge zu wandern.
+          .frame(maxWidth: layout == .report ? .infinity : nil)
+          .accessibilityIdentifier("workTime.period.title")
+          #if os(iOS)
+            .contentShape(Rectangle())
+            .pageSwipe(isEnabled: layout == .report, onSwipe: shift)
+          #endif
+        Button {
+          shift(1)
+        } label: {
+          Label("workTime.period.next", systemImage: "chevron.right")
+            .labelStyle(.iconOnly)
+            .frame(minWidth: DayViewLayout.controlHeight, minHeight: DayViewLayout.controlHeight)
+            .contentShape(Rectangle())
+        }
+        .disabled(!model.canShift(by: 1))
+        .help("workTime.period.next")
       }
+      #if os(macOS)
+        .buttonStyle(.borderless)
+      #endif
     }
   }
 }
@@ -334,10 +357,20 @@ private struct WorkTimeKeyFigures: View {
     [report.totalMinutes, model.periodTargetMinutes, model.yearBalanceMinutes, report.averagePerWorkedDayMinutes]
   }
 
+  /// Am Mac vier gleiche Spalten über die ganze Breite (UI-42): Es sind immer vier Kacheln, und ein anpassendes Raster
+  /// ließe rechts eine leere Spalte.
+  private var columns: [GridItem] {
+    #if os(macOS)
+      Array(repeating: GridItem(.flexible(), spacing: DayViewLayout.tileSpacing, alignment: .top), count: 4)
+    #else
+      [GridItem(.adaptive(minimum: 150), spacing: DayViewLayout.tileSpacing, alignment: .top)]
+    #endif
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: 150), spacing: DayViewLayout.tileSpacing, alignment: .top)],
+        columns: columns,
         alignment: .leading, spacing: DayViewLayout.tileSpacing
       ) {
         WorkTimeFigureTile(
@@ -403,6 +436,24 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
   @Environment(\.isCompactFigure) private var isCompact
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+  /// Eine Zahl in einer Zeile: am Mac immer (UI-42), am iPhone außer bei Bedienungshilfe-Größen.
+  private var isSingleLine: Bool {
+    #if os(macOS)
+      true
+    #else
+      isCompact && !dynamicTypeSize.isAccessibilitySize
+    #endif
+  }
+
+  /// Einzeilige Zahlen brauchen weniger Höhe.
+  private var minHeight: CGFloat {
+    #if os(macOS)
+      76
+    #else
+      isCompact ? 72 : 96
+    #endif
+  }
+
   init(value: Text, label: Text, @ViewBuilder accessory: @escaping () -> Accessory) {
     self.init(value: value, label: label, hasAccessory: true, accessory: accessory)
   }
@@ -422,8 +473,8 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
         .monospacedDigit()
         // Zahlenübergang (UI-28.11); die Animation liefert `WorkTimeKeyFigures`.
         .contentTransition(.numericText())
-        .lineLimit(isCompact && !dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-        .minimumScaleFactor(isCompact ? 0.7 : 0.8)
+        .lineLimit(isSingleLine ? 1 : 2)
+        .minimumScaleFactor(isSingleLine ? 0.6 : 0.8)
       label
         .scaledFont(.detailMeta)
       accessory()
@@ -431,7 +482,7 @@ private struct WorkTimeFigureTile<Accessory: View>: View {
     .foregroundStyle(style.text)
     .padding(12)
     // `maxHeight` füllt die Rasterzeile: Kacheln nebeneinander sind gleich hoch, auch bei längerer Bezeichnung.
-    .frame(maxWidth: .infinity, minHeight: isCompact ? 72 : 96, maxHeight: .infinity, alignment: .topLeading)
+    .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .topLeading)
     .background(
       RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(style.selection))
     .accessibilityElement(children: hasAccessory ? .contain : .combine)

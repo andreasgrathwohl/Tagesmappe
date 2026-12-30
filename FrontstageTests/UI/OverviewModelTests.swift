@@ -53,6 +53,23 @@ import Testing
     #expect(startsIn == 10)
   }
 
+  @Test("Vergangene Stunden sind vorbei, die laufende nicht; Fächer kommen aus dem ganzen Stundenplan")
+  func pastLessonsAndSubjects() throws {
+    try Fixtures.seed(
+      data,
+      [
+        Fixtures.entry(.tuesday, 2, "8b", "Mathe"), Fixtures.entry(.tuesday, 3, "9c", "Englisch"),
+        Fixtures.entry(.friday, 1, "8b", "Physik"),
+      ])
+    let vm = makeModel(now: Fixtures.date(.tue17, 10, 0))
+    let past = vm.rows.compactMap { row -> Bool? in
+      if case .lesson(let lessonRow) = row { return vm.isPast(lessonRow.lesson) }
+      return nil
+    }
+    #expect(past == [true, false])
+    #expect(vm.subjects.count == 3)
+  }
+
   @Test("Danach: die Stunde nach der laufenden, ohne Ausfall")
   func nextLessonSkipsCancelled() throws {
     try Fixtures.seed(

@@ -71,12 +71,19 @@ struct MaterialTile: View {
           if isShown && !showsPreview {
             SignalCapsule(.onSmartboard).transition(.opacity)
           }
-          Text(verbatim: row.item.reference.displayName)
-            .scaledFont(.materialName)
-            .foregroundStyle(style.accent)
-            .lineLimit(2)
-            .truncationMode(.middle)
-            .multilineTextAlignment(.leading)
+          HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // Ohne Vorschaubild sagt das Symbol, was für eine Datei es ist (UI-43); wie bei der Tafel-Kachel.
+            if !showsPreview {
+              Image(systemName: row.item.reference.fileKind.symbolName)
+                .accessibilityHidden(true)
+            }
+            Text(verbatim: row.item.reference.displayName)
+              .lineLimit(2)
+              .truncationMode(.middle)
+              .multilineTextAlignment(.leading)
+          }
+          .scaledFont(.materialName)
+          .foregroundStyle(style.accent)
           Spacer(minLength: 0)
           footer
         }

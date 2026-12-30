@@ -165,6 +165,10 @@ struct DayView: View {
     @Environment(StorageService.self) private var storage
     /// Die Stundenbühne steht über der Übersicht (UI-29.2).
     @State private var showsStage = false
+    /// Die Bühne ist wirklich zu sehen (nicht nur angefordert); erst dann nimmt sie Anzeige und Tafel an.
+    @State private var isStageOnScreen = false
+    /// Schnellzugriff dieses Fensters (FR-23.4).
+    @Environment(\.quickAccessRouter) private var quickAccessRouter
     /// Der Debug-Start (`-FrontstageOpenStage`) öffnet die Bühne nur beim ersten Erscheinen.
     @State private var didOpenDebugStage = false
   #endif
@@ -324,22 +328,17 @@ struct DayView: View {
     return (date ?? .now).formatted(.dateTime.weekday(.wide).day().month(.wide).year())
   }
 
-  /// Blättern steht am Mac links (`.navigation`), wie in Kalender und Mail; am iPad bleibt es rechts (UI-26).
-  private var pagingPlacement: ToolbarItemPlacement {
-    #if os(macOS)
-      .navigation
-    #else
-      .primaryAction
-    #endif
-  }
-
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-    ToolbarItemGroup(placement: pagingPlacement) {
+    // Rechts, auch am Mac (UI-42): Links steht dort der Zurück-Knopf der Bühne, und zwei gleiche Pfeile nebeneinander
+    // hießen Verschiedenes. „Heute“ entfällt am Mac: Zurück führt zur Übersicht, und die zeigt heute (⌘T bleibt).
+    ToolbarItemGroup(placement: .primaryAction) {
       Button("dayView.previous", systemImage: "chevron.left") { page(.leading) { model.showPreviousDay() } }
         .help("dayView.previous")
-      Button("dayView.today") { showTodayFromMenu() }
-        // UI-Rauchtest: „Heute“ heißt auch der Tab.
-        .accessibilityIdentifier("dayView.today")
+      #if os(iOS)
+        Button("dayView.today") { showTodayFromMenu() }
+          // UI-Rauchtest: „Heute“ heißt auch der Tab.
+          .accessibilityIdentifier("dayView.today")
+      #endif
       Button("dayView.next", systemImage: "chevron.right") { page(.trailing) { model.showNextDay() } }
         .help("dayView.next")
     }
@@ -795,7 +794,9 @@ struct DayView: View {
         SourceStatusBar()
         DayTimelineView(
           rows: dayRows, selected: model.selection, now: model.currentTime,
-          onSelect: { key in model.selection = key })
+          onSelect: { key in model.selection = key }
+        )
+        .environment(\.timetableSubjects, model.subjects)
         withoutLessonLink
         if let row = model.selectedRow {
           DayLessonDetail(
@@ -978,6 +979,8 @@ struct DayView: View {
           openStage(key)
         }
       }
+      // Wünsche aus dem Schnellzugriff (FR-23.4), aus demselben Grund mit `initial: true`.
+      .onChange(of: quickAccessRouter?.requestID, initial: true) { _, _ in takeQuickAccessRequest() }
       // Zurück in der Übersicht: Sie zeigt heute, also auch das Modell der Bühne wieder auf heute.
       .onChange(of: showsStage) { _, shown in
         if !shown && model.day != environment.today() { model.showToday() }
@@ -1006,6 +1009,7 @@ struct DayView: View {
             row: row, rows: rows, now: stageNow, next: Self.lesson(after: row, in: rows), actions: rowActions,
             openingIDs: model.openingLinkIDs, onSelect: { key in model.selection = key }
           )
+          .environment(\.timetableSubjects, model.subjects)
           .id(row.id)
           .transition(.opacity)
         } else {
@@ -1025,6 +1029,8 @@ struct DayView: View {
       .boardPresentation($boardTarget)
       .navigationTitle(Text(dayTitle))
       .toolbar { toolbar }
+      .onAppear { isStageOnScreen = true }
+      .onDisappear { isStageOnScreen = false }
       // Absturz beim Öffnen einer Stunde (0.1.2): Am Mac hängt SwiftUI die geschobene Bühne in der TabView mit
       // Seitenleiste außerhalb von `ScopedAppContent` ein; dort fehlen die Objekte des Datenorts, und das erste
       // `@Environment(AppEnvironment.self)` bricht ab. Deshalb reicht die Übersicht sie hier ausdrücklich weiter.
@@ -1084,6 +1090,42 @@ struct DayView: View {
 
   // MARK: Schnellzugriff (FR-23)
 
+  #if os(macOS)
+    /// Öffnet die Bühne der gewünschten Stunde; Material und Tafel folgen, sobald sie steht (FR-23.4).
+    private func takeQuickAccessRequest() {
+      guard let request = quickAccessRouter?.takePendingLesson() else { return }
+      let key = request.key
+      model.tick()
+      // Auch am selben Tag neu lesen: Das Material kann eben erst zugeordnet worden sein.
+      if model.day == key.date { model.reload() }
+      openStage(key)
+      switch request {
+      case .lesson:
+        break
+      case .board:
+        Task {
+          await waitForStage()
+          presentBoard(key)
+        }
+      case .material(let linkID, _):
+        Task {
+          await waitForStage()
+          openMaterial(linkID: linkID, anchor: HandOffAnchor())
+        }
+      }
+    }
+
+    /// Wartet, bis die Bühne im Fenster steht (höchstens zwei Sekunden) und ihr Hereinschieben vorbei ist: Ein Blatt an
+    /// einer Ansicht, die noch nicht zu sehen ist, verwirft SwiftUI still.
+    private func waitForStage() async {
+      if isStageOnScreen { return }
+      for _ in 0..<80 where !isStageOnScreen {
+        try? await Task.sleep(for: .milliseconds(25))
+      }
+      try? await Task.sleep(for: .milliseconds(350))
+    }
+  #endif
+
   #if os(iOS)
     /// Zeigt Tag und Stunde des Wunsches; Material und Tafel gehen danach den gewohnten Weg dieser Ansicht. Ist in der
     /// Regieansicht schon etwas offen, gilt deren Regel (`beginPresenting`).
@@ -1107,7 +1149,7 @@ struct DayView: View {
       case .material(let linkID, _):
         Task {
           await waitForWindow()
-          openMaterial(linkID: linkID)
+          openMaterial(linkID: linkID, anchor: detailAnchor)
         }
       }
     }
@@ -1119,28 +1161,26 @@ struct DayView: View {
         try? await Task.sleep(for: .milliseconds(25))
       }
     }
-
-    private func openMaterial(linkID: UUID) {
-      let known = dayMaterialRows.first { $0.id == linkID } ?? storedRow(linkID: linkID)
-      guard let row = known else {
-        notice = .openFailed
-        return
-      }
-      open(row, anchor: detailAnchor)
-    }
-
-    /// Zeile einer Zuordnung, die nicht am angezeigten Tag hängt.
-    private func storedRow(linkID: UUID) -> MaterialRow? {
-      guard let item = try? environment.store.materialLinkItem(id: linkID) else { return nil }
-      return MaterialRow(item: item, availability: environment.storage.availability[item.reference.locationKey])
-    }
   #endif
 
-  /// Vermerkt wirklich geöffnetes Material für „Zuletzt geöffnet“ (FR-23.2); den Schnellzugriff gibt es nur am iPad.
+  private func openMaterial(linkID: UUID, anchor: HandOffAnchor) {
+    let known = dayMaterialRows.first { $0.id == linkID } ?? storedRow(linkID: linkID)
+    guard let row = known else {
+      notice = .openFailed
+      return
+    }
+    open(row, anchor: anchor)
+  }
+
+  /// Zeile einer Zuordnung, die nicht am angezeigten Tag hängt.
+  private func storedRow(linkID: UUID) -> MaterialRow? {
+    guard let item = try? environment.store.materialLinkItem(id: linkID) else { return nil }
+    return MaterialRow(item: item, availability: environment.storage.availability[item.reference.locationKey])
+  }
+
+  /// Vermerkt wirklich geöffnetes Material für „Zuletzt geöffnet“ (FR-23.2).
   private func noteOpened(_ row: MaterialRow) {
-    #if os(iOS)
-      QuickAccessHistoryStore.shared.noteOpened(row.id)
-    #endif
+    QuickAccessHistoryStore.shared.noteOpened(row.id)
   }
 
   // MARK: Aktionen

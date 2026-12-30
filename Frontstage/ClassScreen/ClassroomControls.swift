@@ -66,6 +66,10 @@ struct ClassroomControls: View {
         // Wie die Timer-Knöpfe: am iPad mindestens 44 × 44 pt Trefferfläche (HIG-iPad 3).
         lockedLabel.minimumHitArea()
       }
+      #if os(macOS)
+        // Der Systemknopf am Mac ist immer einzeilig und schnitt den Hinweis in der Glasspalte ab.
+        .buttonStyle(CapsuleActionButtonStyle())
+      #endif
       .sheet(isPresented: $showOffer) { PurchaseOfferView() }
     }
   }
