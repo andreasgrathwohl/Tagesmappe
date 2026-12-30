@@ -21,6 +21,7 @@ Tagesbegleiter für Lehrkräfte (iPad und Mac; am iPhone nur die Arbeitszeit, AD
   - Änderungen, die nur `Packages/FrontstageCore` berühren, brauchen keinen CI-Lauf – lokal mit
     `scripts/swift-test.ps1` prüfen; der nächste fällige Lauf bestätigt sie auf macOS mit.
   - Nur Bilder nötig, nachdem ein voller Lauf grün war: `ci.yml` mit `nur_mac` oder `nur_iphone` statt voll.
+    Fiel nur der iPad-Rechner aus und der Mac-Teil desselben Stands ist grün: `nur_ipad`.
   - Reine Dokument- oder Plan-PRs: kein CI-Lauf.
   - Wenn möglich mehrere Teilpläne gemeinsam in einem Lauf prüfen, statt je einen.
   - Schlägt ein Lauf fehl: erst das hochgeladene `TestResults.xcresult` und das Log lesen, Ursache

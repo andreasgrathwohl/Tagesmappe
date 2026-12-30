@@ -17,6 +17,12 @@ on:
         description: "Nur iPhone-Fotos (ohne Tests, Mac und iPad)"
         type: boolean
         default: false
+      nur_ipad:
+        # Ohne Mac-Job, sonst wie ein voller Lauf (App-Tests und Fotos). Nur, wenn der Mac-Teil desselben Stands schon grün
+        # ist und allein der iPad-Rechner ausfiel (Lauf 52729536996, 2026-12-30: GitHub verlor die Verbindung).
+        description: "Nur iPad (App-Tests und Fotos, ohne Mac)"
+        type: boolean
+        default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
@@ -24,7 +30,7 @@ jobs:
   # fehlt hier der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`); den übersetzt der iPad-Bau in release.yml.
   mac:
     name: Kern und Mac
-    if: ${{ !inputs.nur_iphone }}
+    if: ${{ !inputs.nur_iphone && !inputs.nur_ipad }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
