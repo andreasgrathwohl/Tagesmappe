@@ -57,7 +57,7 @@ struct WorkTimeSettingsSheet: View {
       }
     }
     #if os(macOS)
-      .frame(minWidth: 420, minHeight: 320)
+      .frame(minWidth: 480, minHeight: 440)
     #endif
   }
 
@@ -104,6 +104,7 @@ struct WorkTimeSettingsSheet: View {
         Text("workTime.settings.thisDevice.footer")
       }
     }
+    .formStyle(.grouped)
     .navigationTitle(Text("workTime.settings"))
     #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)

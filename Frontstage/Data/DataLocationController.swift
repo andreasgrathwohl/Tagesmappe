@@ -23,7 +23,9 @@ enum DataLocationError: Error, Equatable {
 @MainActor protocol DataLocationAccount: AnyObject {
   var signedInUsername: String? { get }
   var isSignedIn: Bool { get }
-  func signIn(anchor: AuthPresentationAnchor) async throws
+  func signIn(anchor: AuthPresentationAnchor, scopes: [String]) async throws
+  /// Still, ohne Oberfläche; wirft, wenn die Zustimmung zu `scopes` fehlt.
+  func accessToken(scopes: [String], forceRefresh: Bool) async throws -> String
   func requestScopes(_ scopes: [String], anchor: AuthPresentationAnchor) async throws
 }
 
@@ -65,6 +67,10 @@ extension MicrosoftAccount: DataLocationAccount {}
   /// Was dieses Gerät mit OneDrive abgleicht (iPhone: nur Stundenplan und Arbeitszeit, ADR-0025).
   @ObservationIgnored private let scope: SyncScope
   @ObservationIgnored private var trigger: SyncMergeTrigger?
+  /// Weckt die anderen Geräte nach einer geänderten Arbeitszeit (ADR-0027); nur bei OneDrive gebraucht, iCloud meldet
+  /// Änderungen selbst.
+  @ObservationIgnored private let signal: (any DeviceSignaling)?
+  @ObservationIgnored private var signalTask: Task<Void, Never>?
 
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "DataLocation")
@@ -81,9 +87,10 @@ extension MicrosoftAccount: DataLocationAccount {}
     },
     removeICloudMirror: @MainActor () throws -> Void = { try ModelContainerFactory.removeICloudMirror() },
     canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable },
-    scope: SyncScope? = nil
+    scope: SyncScope? = nil, signal: (any DeviceSignaling)? = nil
   ) throws {
     self.settings = settings
+    self.signal = signal
     self.account = account
     self.makeContainer = makeContainer
     self.makeRemote = makeRemote
@@ -110,9 +117,28 @@ extension MicrosoftAccount: DataLocationAccount {}
     self.store = initialStore
     self.trigger = SyncMergeTrigger(store: initialStore)
     if initialLocation == .oneDrive {
-      self.folderSync = DataFolderSync(
-        store: initialStore, remote: makeRemote(), ledger: ledgerStore, scope: scope)
+      self.folderSync = makeFolderSync(store: initialStore, remote: makeRemote())
     }
+  }
+
+  private func makeFolderSync(store: DataStore, remote: any RemoteDataFolder) -> DataFolderSync {
+    let sync = DataFolderSync(
+      store: store, remote: remote, ledger: ledgerStore, scope: scope, fastPollInterval: Self.fastPollInterval)
+    sync.onWorkTimeWritten = { [weak self] in self?.sendSignal() }
+    return sync
+  }
+
+  /// Abfrage, solange die App offen ist (ADR-0027). Eine Abfrage ohne Neues ist eine einzige kleine Anfrage.
+  static let fastPollInterval: Duration = .seconds(5)
+
+  private func sendSignal() {
+    guard let signal else { return }
+    signalTask = BackgroundWork.run("work-time-signal") { await signal.send() }
+  }
+
+  private func listenForSignals() {
+    guard location == .oneDrive, let signal else { return }
+    Task { await signal.subscribe() }
   }
 
   // MARK: - Lebenszyklus
@@ -121,6 +147,30 @@ extension MicrosoftAccount: DataLocationAccount {}
   func start() {
     trigger?.start()
     folderSync?.start()
+    listenForSignals()
+  }
+
+  /// Ein anderes Gerät hat etwas geändert (stille Mitteilung). `true`, wenn Neues ankam.
+  func remoteSignalReceived() async -> Bool {
+    if let folderSync { return await folderSync.remoteSignalReceived() }
+    // iCloud lädt nach derselben Mitteilung selbst; iOS darf die App erst danach wieder anhalten.
+    try? await Task.sleep(for: .seconds(8))
+    trigger?.sceneDidBecomeActive()
+    return true
+  }
+
+  /// Vor einem Stopp aus Widget, Siri oder Live-Aktivität: Hat ein anderes Gerät inzwischen etwas geändert?
+  func refreshBeforeIntent() async { await folderSync?.pull(atMost: .seconds(2)) }
+
+  /// Danach: gleich hochladen und melden. Nach dem Intent hält iOS die App an; mehr als drei Sekunden wartet der Knopf
+  /// nicht, der Rest läuft im Hintergrund zu Ende.
+  func flushAfterIntent() async {
+    guard let folderSync else { return }
+    let work = BackgroundWork.run("work-time-upload") { [weak self] in
+      await folderSync.flush()
+      await self?.signalTask?.value
+    }
+    await BackgroundWork.wait(for: work, atMost: .seconds(3))
   }
 
   func sceneDidBecomeActive() {
@@ -160,14 +210,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     -> PairingVerdict
   {
     // 1. Anmeldung und Zustimmung
-    if !account.isSignedIn {
-      do { try await account.signIn(anchor: anchor) } catch { throw DataLocationError.notSignedIn }
-    }
-    do {
-      try await account.requestScopes(MicrosoftAccount.dataLocationScopes, anchor: anchor)
-    } catch {
-      throw DataLocationError.consentMissing
-    }
+    try await authorize(anchor: anchor)
 
     // 2. App-Ordner und library.json
     let remote = makeRemote()
@@ -239,15 +282,52 @@ extension MicrosoftAccount: DataLocationAccount {}
     store = newStore
     let newTrigger = SyncMergeTrigger(store: newStore)
     trigger = newTrigger
-    let sync = DataFolderSync(store: newStore, remote: remote, ledger: ledgerStore, scope: scope)
+    let sync = makeFolderSync(store: newStore, remote: remote)
     folderSync = sync
     generation += 1
 
     newTrigger.start()
+    listenForSignals()
     // `start()` stößt selbst einen Durchgang an; unserer läuft zuerst und wird hier abgewartet.
     sync.start()
     await sync.runCycle()
     return .ok
+  }
+
+  /// Fragt höchstens einmal bei Microsoft nach. Bis v0.1.9 folgten Anmeldung und Zustimmung als zwei Anfragen direkt
+  /// aufeinander; die zweite scheiterte in der Authenticator-App oft, und beim nächsten Versuch war erneut zuzustimmen.
+  private func authorize(anchor: AuthPresentationAnchor) async throws {
+    let scopes = MicrosoftAccount.dataLocationScopes
+    guard account.isSignedIn else {
+      do {
+        try await account.signIn(anchor: anchor, scopes: MicrosoftAccount.scopes + scopes)
+      } catch MicrosoftAccountError.offline {
+        throw DataLocationError.offline
+      } catch {
+        throw DataLocationError.notSignedIn
+      }
+      return
+    }
+    // Schon zugestimmt (früher oder an einem anderen Gerät): keine weitere Seite zeigen.
+    if try await hasAccess(to: scopes) { return }
+    do {
+      try await account.requestScopes(scopes, anchor: anchor)
+    } catch {
+      // Die Authenticator-App kann einen Fehler melden, obwohl die Zustimmung schon gespeichert ist.
+      guard try await hasAccess(to: scopes) else { throw DataLocationError.consentMissing }
+    }
+  }
+
+  private func hasAccess(to scopes: [String]) async throws -> Bool {
+    do {
+      // Frisch vom Server: Ein gespeichertes Token kann er längst ablehnen, etwa nach einem Passwortwechsel.
+      _ = try await account.accessToken(scopes: scopes, forceRefresh: true)
+      return true
+    } catch MicrosoftAccountError.offline {
+      throw DataLocationError.offline
+    } catch {
+      return false
+    }
   }
 
   // MARK: - Wechsel auf iCloud

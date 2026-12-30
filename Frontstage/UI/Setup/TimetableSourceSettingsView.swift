@@ -51,6 +51,8 @@ struct TimetableSourceSettingsView: View {
         Text("timetableSource.unofficialNotice")
       }
     }
+    .formStyle(.grouped)
+    .settingsPageWidth()
     .themedBackground()
     .navigationTitle("timetableSource.title")
     .toolbar { ToolbarItem { HelpButton(topic: .schulmanager) } }

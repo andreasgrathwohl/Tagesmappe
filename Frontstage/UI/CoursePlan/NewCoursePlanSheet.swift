@@ -56,6 +56,7 @@ struct NewCoursePlanSheet: View {
           InlineErrorLabel(Text("coursePlan.error.save"))
         }
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("coursePlan.new"))
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -79,7 +80,7 @@ struct NewCoursePlanSheet: View {
       }
     }
     #if os(macOS)
-      .frame(minWidth: 360, minHeight: 240)
+      .frame(minWidth: 420, idealWidth: 480, minHeight: 300, idealHeight: 340)
     #endif
   }
 }

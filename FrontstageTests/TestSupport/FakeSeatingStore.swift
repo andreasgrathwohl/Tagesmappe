@@ -81,6 +81,15 @@ import FrontstageCore
     bump()
   }
 
+  func seatingPlansByClass() throws -> [ClassYear: [SeatingPlan]] {
+    var result: [ClassYear: [SeatingPlan]] = [:]
+    for key in plansByList.keys {
+      let plans = try seatingPlans(of: key)
+      if !plans.isEmpty { result[key] = plans }
+    }
+    return result
+  }
+
   func seatingPlans(of classYear: ClassYear) throws -> [SeatingPlan] {
     let present = Set((studentsByList[classYear] ?? []).map(\.id))
     return (plansByList[classYear] ?? []).map { plan in

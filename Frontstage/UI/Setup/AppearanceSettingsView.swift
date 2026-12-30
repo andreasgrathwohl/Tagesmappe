@@ -44,6 +44,8 @@ struct AppearanceSettingsView: View {
             }
           }
           .pickerStyle(.inline)
+          // Das Wort steht schon als Überschrift des Abschnitts; VoiceOver behält es.
+          .labelsHidden()
         } header: {
           Text("setup.appearance.baseTone")
         }
@@ -85,6 +87,8 @@ struct AppearanceSettingsView: View {
         }
       }
     }
+    .formStyle(.grouped)
+    .settingsPageWidth()
     .themedBackground()
     .navigationTitle(Text("setup.appearance.title"))
     .toolbar { ToolbarItem { HelpButton(topic: .appearance) } }

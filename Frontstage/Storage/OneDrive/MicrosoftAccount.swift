@@ -115,10 +115,13 @@ enum MicrosoftAccountError: Error, Equatable {
     let username: String?
   }
 
-  func signIn(anchor: AuthPresentationAnchor) async throws {
+  /// Meldet an und fragt dabei gleich nach `scopes`. Wer später mehr braucht, nennt hier alles auf einmal: Eine zweite
+  /// Anfrage direkt nach der ersten lässt die Microsoft-Authenticator-App scheitern („AADSTS165000“, Rückmeldung vom
+  /// 2026-12-30).
+  func signIn(anchor: AuthPresentationAnchor, scopes: [String] = MicrosoftAccount.scopes) async throws {
     let app = try requireApplication()
     let webParameters = MSALWebviewParameters(authPresentationViewController: anchor)
-    let parameters = MSALInteractiveTokenParameters(scopes: Self.scopes, webviewParameters: webParameters)
+    let parameters = MSALInteractiveTokenParameters(scopes: scopes, webviewParameters: webParameters)
     parameters.completionBlockQueue = .main
     let outcome: SignInOutcome = try await withCheckedThrowingContinuation { continuation in
       app.acquireToken(with: parameters) { result, error in

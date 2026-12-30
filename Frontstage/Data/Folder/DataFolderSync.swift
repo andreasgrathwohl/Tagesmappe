@@ -9,6 +9,11 @@ private struct SavedIdentifiers: Sendable {
   var changed: [PersistentIdentifier] = []
   var deleted: [PersistentIdentifier] = []
 
+  /// Start, Stopp oder Änderung einer Erfassung: soll sofort an den anderen Geräten ankommen (ADR-0027).
+  var touchesWorkTime: Bool {
+    (changed + deleted).contains { $0.entityName == Schema.entityName(for: WorkTimeEntryRecord.self) }
+  }
+
   init(_ notification: Notification) {
     changed =
       Self.identifiers(notification, .insertedIdentifiers) + Self.identifiers(notification, .updatedIdentifiers)
@@ -46,6 +51,10 @@ private struct SavedIdentifiers: Sendable {
   @ObservationIgnored private let now: @MainActor () -> Date
   @ObservationIgnored private let saveDebounce: Duration
   @ObservationIgnored private let pollInterval: Duration
+  /// Abstand der schnellen Abfragen; sie enden ohne Neues nach dem Delta.
+  @ObservationIgnored private let fastPollInterval: Duration
+  /// Arbeitszeit-Einträge sind im Datenordner angekommen: die anderen Geräte wecken (ADR-0027).
+  @ObservationIgnored var onWorkTimeWritten: (@MainActor () -> Void)?
   /// Schritt 6; `true`, wenn der Plan des `SyncMerger` etwas geändert hat. Austauschbar nur für Tests
   /// (ein scheiterndes Zusammenführen lässt sich mit einem echten Speicher nicht herbeiführen).
   @ObservationIgnored private let mergeDuplicates: @MainActor (DataStore) throws -> Bool
@@ -72,6 +81,19 @@ private struct SavedIdentifiers: Sendable {
   /// Zuletzt ausgelesene Datensätze mit lokaler Änderung (samt Anhängen), bis sie geschrieben sind.
   @ObservationIgnored private var exportCache: [UUID: ExportedRecord] = [:]
 
+  @ObservationIgnored private var wroteWorkTime = false
+  /// Der Abgleich speichert gerade selbst: kein sofortiges Schreiben auslösen.
+  @ObservationIgnored private var isApplyingRemote = false
+  /// Übernommene Datensätze seit dem Anlegen.
+  @ObservationIgnored private var appliedCount = 0
+  @ObservationIgnored private var lastRemoteCheck: ContinuousClock.Instant?
+  @ObservationIgnored private var lastFullCycle: ContinuousClock.Instant?
+  /// Nach dem letzten vollen Durchgang ungelesen geblieben (neueres Format, wartet auf Anhang): erst der nächste volle
+  /// Durchgang liest sie erneut.
+  @ObservationIgnored private var leftoverFiles: Set<RemoteFile> = []
+  /// Bis dahin bittet der Server um Ruhe (429, `Retry-After`).
+  @ObservationIgnored private var throttledUntil: ContinuousClock.Instant?
+
   /// Q-33: Der Server kennt Delta nicht (HTTP 400/501); gilt bis zum nächsten Start der App.
   @ObservationIgnored private var deltaUnsupported = false
   @ObservationIgnored private var lastWaitingCount = 0
@@ -83,7 +105,7 @@ private struct SavedIdentifiers: Sendable {
   init(
     store: DataStore, remote: any RemoteDataFolder, ledger: LedgerStore, scope: SyncScope = .full,
     now: @escaping @MainActor () -> Date = { .now },
-    saveDebounce: Duration = .seconds(1), pollInterval: Duration = .seconds(60),
+    saveDebounce: Duration = .seconds(1), pollInterval: Duration = .seconds(60), fastPollInterval: Duration? = nil,
     mergeDuplicates: @escaping @MainActor (DataStore) throws -> Bool = { try !$0.mergeDuplicates().isEmpty }
   ) {
     self.store = store
@@ -93,6 +115,7 @@ private struct SavedIdentifiers: Sendable {
     self.now = now
     self.saveDebounce = saveDebounce
     self.pollInterval = pollInterval
+    self.fastPollInterval = fastPollInterval ?? pollInterval
     self.mergeDuplicates = mergeDuplicates
   }
 
@@ -144,13 +167,43 @@ private struct SavedIdentifiers: Sendable {
     Task { await runSerialized(writeOnly: false, quiet: true) }
   }
 
-  /// Abfrage aus; ausstehende Änderungen sofort schreiben (Schritte 8–10).
+  /// Ausstehende Änderungen sofort schreiben (Schritte 8–10); am iPad und iPhone ruht die Abfrage, bis die App wieder
+  /// vorn ist. Am Mac läuft sie weiter: Dort zeigt die Menüleiste die Uhr auch ohne offenes Fenster.
   func sceneDidEnterBackground() {
-    pollTask?.cancel()
-    pollTask = nil
+    #if os(iOS)
+      pollTask?.cancel()
+      pollTask = nil
+    #endif
+    BackgroundWork.run("folder-sync-upload") { await self.flush() }
+  }
+
+  /// Ausstehende Änderungen jetzt schreiben, ohne Entprellzeit.
+  func flush() async {
     debounceTask?.cancel()
     debounceTask = nil
-    Task { await runSerialized(writeOnly: true, quiet: true) }
+    await runSerialized(writeOnly: true, quiet: true)
+  }
+
+  /// Fragt nach Neuem und wartet höchstens `limit`; war die letzte Abfrage eben erst, geschieht nichts.
+  func pull(atMost limit: Duration) async {
+    if isThrottled { return }
+    if status.phase == .idle, let lastRemoteCheck, ContinuousClock.now - lastRemoteCheck < .seconds(10) { return }
+    let work = Task { await runSerialized(writeOnly: false, quiet: true, probe: true) }
+    await BackgroundWork.wait(for: work, atMost: limit)
+  }
+
+  /// Ein anderes Gerät hat gemeldet, dass es Arbeitszeit geschrieben hat. OneDrive zeigt die Datei womöglich erst kurz
+  /// danach, deshalb bis zu zweimal nachfragen. `true`, wenn Neues ankam.
+  func remoteSignalReceived(retryAfter delays: [Duration] = [.seconds(2), .seconds(5)]) async -> Bool {
+    guard !isThrottled else { return false }
+    let before = appliedCount
+    await runSerialized(writeOnly: false, quiet: true, probe: true)
+    for delay in delays {
+      guard appliedCount == before, !isStopped, !isThrottled else { break }
+      try? await Task.sleep(for: delay)
+      await runSerialized(writeOnly: false, quiet: true, probe: true)
+    }
+    return appliedCount != before
   }
 
   func networkDidBecomeAvailable() {
@@ -162,24 +215,40 @@ private struct SavedIdentifiers: Sendable {
   /// Kontext ohne Speicher abgleichen (wie `SyncMergeTrigger`).
   private func startPolling() {
     pollTask?.cancel()
-    pollTask = Task { [weak self, pollInterval] in
+    pollTask = Task { [weak self] in
       while !Task.isCancelled {
-        do { try await Task.sleep(for: pollInterval) } catch { return }
+        guard let delay = self?.nextPollDelay else { return }
+        do { try await Task.sleep(for: delay) } catch { return }
         guard let self else { return }
-        await self.runSerialized(writeOnly: false, quiet: true)
+        // Die Wartezeit begann womöglich vor der Drosselung.
+        if self.isThrottled { continue }
+        await self.runSerialized(writeOnly: false, quiet: true, probe: true)
       }
     }
   }
 
-  /// Sammelt Kennungen und startet die Entprellzeit neu; danach werden die Schritte 7–10 ausgeführt.
+  private var isThrottled: Bool { throttledUntil.map { ContinuousClock.now < $0 } ?? false }
+
+  /// Schnell nur, solange der Abgleich gelingt und der Server Delta kennt; sonst jede Minute, nach 429 so lange, wie der
+  /// Server verlangt.
+  private var nextPollDelay: Duration {
+    if let throttledUntil, ContinuousClock.now < throttledUntil { return throttledUntil - ContinuousClock.now }
+    return status.phase == .idle && !deltaUnsupported ? fastPollInterval : pollInterval
+  }
+
+  /// Sammelt Kennungen und startet die Entprellzeit neu; danach werden die Schritte 7–10 ausgeführt. Arbeitszeit geht
+  /// ohne Wartezeit hinaus.
   private func contextDidSave(_ saved: SavedIdentifiers) {
     changedIDs.formUnion(saved.changed)
     // Gelöschte Datensätze nicht mehr exportieren; ihre Löschmarke ergibt sich aus der Prüfung der lebenden Kennungen.
     changedIDs.subtract(saved.deleted)
     localChangeSeen = true
+    let isUrgent = saved.touchesWorkTime && !isApplyingRemote
     debounceTask?.cancel()
     debounceTask = Task { [weak self, saveDebounce] in
-      do { try await Task.sleep(for: saveDebounce) } catch { return }
+      if !isUrgent {
+        do { try await Task.sleep(for: saveDebounce) } catch { return }
+      }
       guard let self else { return }
       await self.runSerialized(writeOnly: true, quiet: true)
     }
@@ -199,7 +268,9 @@ private struct SavedIdentifiers: Sendable {
   /// Swift-Hinweis: `Task { … }` in einer Methode des Hauptakteurs läuft selbst auf dem Hauptakteur. Der
   /// Durchgang steckt in einer eigenen Aufgabe, damit spätere Aufrufer auf genau diese warten können
   /// (`await currentRun.value`), statt sofort zurückzukehren.
-  private func runSerialized(writeOnly: Bool, quiet: Bool) async {
+  ///
+  /// `probe`: Die Abfrage endet nach dem Delta, wenn es nichts Neues gibt (`isUpToDate`).
+  private func runSerialized(writeOnly: Bool, quiet: Bool, probe: Bool = false) async {
     guard !isStopped else { return }
     if let currentRun {
       rerunRequested = true
@@ -211,17 +282,18 @@ private struct SavedIdentifiers: Sendable {
     // wartet. Wer bis dahin „noch einmal“ meldet, bekommt einen eigenen Durchgang nach dem ersten.
     rerunRequested = false
     rerunVisible = false
-    let run = Task { await self.runLoop(writeOnly: writeOnly, quiet: quiet) }
+    let run = Task { await self.runLoop(writeOnly: writeOnly, quiet: quiet, probe: probe) }
     currentRun = run
     await run.value
   }
 
-  private func runLoop(writeOnly: Bool, quiet: Bool) async {
+  private func runLoop(writeOnly: Bool, quiet: Bool, probe: Bool) async {
     // Im selben Hauptakteur-Schritt wie die letzte Prüfung von `rerunRequested`: Wer `currentRun` noch
     // gesetzt sieht, dessen Wunsch wird von dieser Schleife noch bedient.
     defer { currentRun = nil }
     var writeOnly = writeOnly
     var quiet = quiet
+    var probe = probe
     var directRerunUsed = false
     var firstPass = true
     while !isStopped {
@@ -231,7 +303,8 @@ private struct SavedIdentifiers: Sendable {
         rerunVisible = false
       }
       firstPass = false
-      let conflict = await execute(writeOnly: writeOnly, quiet: quiet)
+      let conflict = await execute(writeOnly: writeOnly, quiet: quiet, probe: probe)
+      probe = false
       if isStopped { return }
       // Nach einem 412 höchstens einmal direkt hintereinander noch einmal (Schritt 8).
       if conflict && !directRerunUsed {
@@ -239,7 +312,8 @@ private struct SavedIdentifiers: Sendable {
         writeOnly = false
         continue
       }
-      if rerunRequested {
+      // Gedrosselt: Die Abfrage holt alles nach, sobald der Server es wieder erlaubt.
+      if rerunRequested, !isThrottled {
         writeOnly = false
         quiet = !rerunVisible
         continue
@@ -265,8 +339,16 @@ private struct SavedIdentifiers: Sendable {
   /// `writeOnly`: nur die Schritte 7–10 (nach einem Speichern, beim Wechsel in den Hintergrund).
   /// `quiet`: „wird abgeglichen“ nur zeigen, wenn bisher noch gar keine Aussage steht (nie abgeglichen).
   /// Ein Fehlerstand bleibt bei Hintergrund-Durchgängen stehen, bis ein Durchgang gelingt (kein Flackern).
-  private func execute(writeOnly: Bool, quiet: Bool) async -> Bool {
+  /// `probe`: ohne neue Dateien nach Schritt 1 enden.
+  private func execute(writeOnly: Bool, quiet: Bool, probe: Bool) async -> Bool {
     cycleCount += 1
+    // Swift-Hinweis: `defer` läuft bei jedem Verlassen der Methode, auch nach einem Fehler mitten im Schreiben.
+    defer {
+      if wroteWorkTime {
+        wroteWorkTime = false
+        onWorkTimeWritten?()
+      }
+    }
     if !quiet || (status.phase == .idle && status.lastSuccess == nil) {
       status.phase = .syncing
     }
@@ -293,8 +375,18 @@ private struct SavedIdentifiers: Sendable {
     do {
       if !writeOnly {
         // 1. Delta abholen (bzw. auflisten).
+        let before = ledger
         try await fetchRemoteIndex(&ledger)
         try checkStopped()
+        lastRemoteCheck = .now
+        throttledUntil = nil
+        if probe, isUpToDate(ledger) {
+          // Nur schreiben, wenn sich mehr als der Delta-Link geändert hat; der alte Link bleibt gültig.
+          var remoteBefore = before.remote
+          remoteBefore.deltaLink = ledger.remote.deltaLink
+          if ledger.remote != remoteBefore || ledger.seenETags != before.seenETags { persist(ledger) }
+          return false
+        }
         // 2./3. Lesen und entscheiden.
         let read = try await readChangedFiles(ledger)
         try checkStopped()
@@ -319,6 +411,8 @@ private struct SavedIdentifiers: Sendable {
         // (`CoursePlanMerger`) oder das Erscheinungsbild (`ThemeMerger`), sieht diese Zeile nicht; die gelöschten Datensätze erfasst dann der
         // Speicher-Beobachter über `changedIDs`. Wer `mergeDuplicates()` ändert, muss das mitbedenken.
         do {
+          isApplyingRemote = true
+          defer { isApplyingRemote = false }
           let merged = try mergeDuplicates(store)
           forceFullScan = !resolution.apply.isEmpty || merged
         } catch {
@@ -373,6 +467,10 @@ private struct SavedIdentifiers: Sendable {
       // Gelesen und geschrieben ist; nur ein gescheitertes Zusammenführen (Schritt 6) meldet der Status als Fehler.
       ledger.lastSuccessfulSync = now()
       persist(ledger)
+      if !writeOnly {
+        lastFullCycle = .now
+        leftoverFiles = Set(DataFolderPlanner.filesToRead(ledger: ledger, scope: scope))
+      }
       status = DataFolderSyncStatus(
         phase: mergeFailed ? .failed : .idle, lastSuccess: ledger.lastSuccessfulSync,
         pendingCount: ledger.dirtyIDs.count,
@@ -389,6 +487,13 @@ private struct SavedIdentifiers: Sendable {
     }
   }
 
+  /// Nichts Neues im Datenordner, und der letzte volle Durchgang ist jünger als `pollInterval`. Lokale Änderungen stößt
+  /// `contextDidSave` selbst an. Nach einem Fehler zählt es nicht: Dann wartet womöglich noch eine Änderung aufs Schreiben.
+  private func isUpToDate(_ ledger: SyncLedger) -> Bool {
+    guard status.phase == .idle, let lastFullCycle, ContinuousClock.now - lastFullCycle < pollInterval else { return false }
+    return DataFolderPlanner.filesToRead(ledger: ledger, scope: scope).allSatisfy(leftoverFiles.contains)
+  }
+
   /// 10. Fehler protokollieren (nie Token oder Inhalte) und als Status melden.
   private func fail(with error: Error, pending: Int) {
     let phase: DataFolderSyncStatus.Phase
@@ -396,6 +501,9 @@ private struct SavedIdentifiers: Sendable {
     case .offline?: phase = .offline
     case .signInRequired?: phase = .signInRequired
     default: phase = .failed
+    }
+    if case .throttled(let seconds)? = error as? RemoteDataFolderError {
+      throttledUntil = ContinuousClock.now + .seconds(seconds ?? 60)
     }
     Self.logger.error("Abgleich fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     status.phase = phase
@@ -590,6 +698,8 @@ private struct SavedIdentifiers: Sendable {
     // Ab hier kein `await` mehr bis zum Fortschreiben des Buchs (Schritt 5).
     var applied: [(envelope: RecordEnvelope, hash: String?)] = []
     if !prepared.isEmpty {
+      isApplyingRemote = true
+      defer { isApplyingRemote = false }
       try store.applyExternalChanges { context in
         for item in prepared {
           do {
@@ -610,6 +720,7 @@ private struct SavedIdentifiers: Sendable {
     // 5. Im selben Haupt-Akteur-Schritt: Das `didSave` wirkt erst nach der Entprellzeit, dann stimmen die
     //    Prüfsummen schon mit dem Buch, und übernommene Stände werden nicht zurückgeschrieben.
     for item in applied { ledger.recordApplied(item.envelope, payloadHash: item.hash) }
+    appliedCount += applied.count
     let allWaiting = resolution.waitingIDs.union(extraWaiting)
     for file in resolution.seenFiles {
       switch RemoteLayout.classify(path: file.path) {
@@ -751,6 +862,7 @@ private struct SavedIdentifiers: Sendable {
         ledger.recordWritten(envelope, payloadHash: hash, file: file)
         exportCache[envelope.id] = nil
         writtenIDs.insert(envelope.id)
+        if envelope.model == .workTimeEntry { wroteWorkTime = true }
       } catch RemoteDataFolderError.preconditionFailed {
         conflict = true  // 412: nicht überschreiben, der nächste Durchgang liest und entscheidet
       } catch let error as RemoteDataFolderError where Self.isInfrastructure(error) || error == .resyncRequired {

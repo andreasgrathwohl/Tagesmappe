@@ -39,6 +39,7 @@ struct SubstituteLessonSheet: View {
         TextField("preparation.substitute.class", text: $className)
         TextField("preparation.substitute.subject", text: $subjectName)
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("preparation.substitute.title"))
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

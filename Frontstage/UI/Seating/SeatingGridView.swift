@@ -22,6 +22,9 @@ struct SeatingGridView: View {
   /// Ausdruck (`SeatingPrintout`): Schwarz auf Weiß unabhängig vom Erscheinungsbild, ohne Scrollen (die Druckseite
   /// gibt die Fläche vor), freie Plätze ohne „frei“.
   var isPrintout = false
+  /// `false` in der Vorschau der Klassenseite (UI-38): Sie liegt selbst in einer scrollenden Seite und gibt dem Raster
+  /// genug Fläche; ein zweiter Rollbereich darin finge am Mac das Scrollrad ab.
+  var scrolls = true
   var onTap: ((SeatPosition) -> Void)?
 
   @Environment(\.themeStyle) private var theme
@@ -36,7 +39,7 @@ struct SeatingGridView: View {
     GeometryReader { proxy in
       let metrics = Metrics(
         layout: layout, size: proxy.size, compactAisles: !showsEmptyCells, boardHeight: boardHeight)
-      if isPrintout {
+      if isPrintout || !scrolls {
         // Swift-Hinweis: `ImageRenderer` zeichnet keine Ansichten aus UIKit/AppKit, ein `ScrollView` bliebe leer.
         // Die Druckseite ist ohnehin so groß gewählt, dass alles hineinpasst (`SeatingPrintout`).
         rows(metrics: metrics)

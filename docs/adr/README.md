@@ -82,3 +82,6 @@ Q-105 („Frei“ und Korrekturstapel abgleichen).
 Ergänzt 2026-12-29: ADR-0026 (neue Striche beim Schließen direkt in die Präsentation speichern, `Amends: ADR-0019`) ist
 `one-way` und **`accepted`**: Vorgabe von Andreas vom 2026-12-29; die Einzelregeln sind delegiert. Die Freigabe oben gilt
 fort.
+
+Ergänzt 2026-12-30: ADR-0027 (Arbeitszeit sofort auf allen Geräten: schnelle Abfrage und inhaltsloses Gerätesignal,
+`Amends: ADR-0017`) ist `two-way` und **`accepted`**: Auftrag von Andreas vom 2026-12-30, der Weg ist delegiert.

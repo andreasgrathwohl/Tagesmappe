@@ -96,6 +96,8 @@ struct SetupView: View {
           }
         }
       }
+      .formStyle(.grouped)
+      .settingsPageWidth()
       .themedBackground()
       .navigationTitle(Text("app.section.setup"))
       .toolbar { ToolbarItem { HelpButton(topic: .gettingStarted) } }

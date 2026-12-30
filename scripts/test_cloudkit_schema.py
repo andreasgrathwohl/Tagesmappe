@@ -104,7 +104,8 @@ class GenerateTests(unittest.TestCase):
 
     def test_entity_name_comes_first(self) -> None:
         desired = self.desired({"NoteRecord": NOTE, "FolderRecord": FOLDER}, ["NoteRecord", "FolderRecord"])
-        self.assertTrue(all(item.fields[0].name == "CD_entityName" for item in desired))
+        models = [item for item in desired if item.name.startswith("CD_")]
+        self.assertTrue(models and all(item.fields[0].name == "CD_entityName" for item in models))
 
     def test_unknown_type_fails(self) -> None:
         body = NOTE.replace("var weight: Double = 0", "var place: CGPoint = .zero")
@@ -124,8 +125,9 @@ class GenerateTests(unittest.TestCase):
 
     def test_real_models_generate(self) -> None:
         desired = ck.load_desired(ck.DEFAULT_RECORDS_DIR, ck.DEFAULT_FACTORY_FILE)
-        self.assertEqual(len(desired), len(ck.parse_model_type_list(ck.DEFAULT_FACTORY_FILE)))
         names = {item.name for item in desired}
+        models = {f"CD_{name}" for name in ck.parse_model_type_list(ck.DEFAULT_FACTORY_FILE)}
+        self.assertEqual(names, models | {"DeviceSignal"})
         self.assertIn("CD_StudentRecord", names)
         plan_week = {item.name for item in next(i for i in desired if i.name == "CD_PlanWeekRecord").fields}
         self.assertIn("CD_coursePlan", plan_week)

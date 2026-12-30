@@ -180,6 +180,7 @@ struct TimetableEntryEditor: View {
         }
       }
     }
+    .formStyle(.grouped)
     // Ungesichertes nicht still verlieren: Wechsel im Raster fragt nach, das Blatt (schmale Breite) lässt sich
     // dann nicht wegwischen.
     .onChange(of: isDirty, initial: true) { _, dirty in hasUnsavedChanges = dirty }

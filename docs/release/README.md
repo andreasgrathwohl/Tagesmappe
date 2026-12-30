@@ -24,7 +24,7 @@ Vor jedem Release, der an andere geht: die [Prüfliste](pruefliste.md) am Gerät
 | `MSAL_CLIENT_ID` | Secret im Environment `release` | Microsoft Entra (Schritt 5) | UUID |
 | `FEEDBACK_EMAIL`, `FEEDBACK_URL`, `FEEDBACK_APP_KEY` | Secrets im Environment `release` | Rückmeldedienst (ADR-0015, Q-42); `FEEDBACK_URL` = `https://frontstage.grathwohl.dev` | – |
 | `SIGNING_CERT_P12_BASE64`, `SIGNING_CERT_PASSWORD` | Secrets im Environment `release`, optional | Signierzertifikat (Abschnitt „Festes Signierzertifikat“) | – |
-| `CLOUDKIT_MANAGEMENT_TOKEN` | Secret im Environment `cloudkit-schema` | CloudKit Console, Management Token (Abschnitt 7) | – |
+| `CLOUDKIT_MANAGEMENT_TOKEN` | Secret im Environment `cloudkit-schema`, optional | CloudKit Console, Management Token (Abschnitt 7, nur für den Workflow) | – |
 | `TESTFLIGHT_GROUP`, `TESTFLIGHT_DISTRIBUTE` | Repository-Variablen, optional | Name der externen TestFlight-Gruppe bzw. `false` zum Abschalten der automatischen Verteilung (Abschnitt 6) | – |
 
 Pflicht für einen Lauf sind die ersten sieben (`TESTFLIGHT_*` sind optional). Fehlen `MSAL_CLIENT_ID` oder die drei `FEEDBACK_*`, baut der Workflow
@@ -342,9 +342,19 @@ neuen mehr an:
   (`-legacy`: der Schlüsselbund von macOS liest die neuere Standardverschlüsselung von OpenSSL 3 nicht immer.)
   Danach `signing.key`, `signing.csr` und `signing.pem` löschen.
 
+**Stand 2026-12-30:** hinterlegt, gültig bis 2027-12-30. Der private Schlüssel liegt nur in den Secrets.
+
 Dann `scripts/release-einrichten.ps1` erneut starten, bei der `.p12`-Frage Pfad und Passwort angeben (übrige Werte mit
 Enter überspringen). Der Workflow importiert die Datei in einen temporären Schlüsselbund und löscht ihn am Ende. Das
 Zertifikat läuft nach einem Jahr ab; dann ebenso erneuern.
+
+### Rückmeldungen lesen
+
+Rückmeldungen kommen an **zwei** Orten an, beide ansehen:
+
+- **Aus der App** (Hilfecenter): Verwaltungsseite des Rückmeldedienstes (ADR-0015).
+- **Aus TestFlight** (Bildschirmfoto teilen oder Absturz melden): App Store Connect → *Apps* → Frontstage → *TestFlight* →
+  *Feedback* → *Screenshots* bzw. *Crashes*. Die Bilder können echte Namen zeigen: nichts davon ins Repo übernehmen.
 
 ## 7. CloudKit-Schema in die Produktion bringen
 
@@ -353,7 +363,26 @@ Datentypen von selbst; sie müssen in der Entwicklungsumgebung angelegt und dann
 Schritt gleicht der iCloud-Datenort zwischen iPad und Mac nicht ab.** Die App selbst arbeitet trotzdem: Die Daten
 bleiben lokal auf dem Gerät, nur die Spiegelung fehlt.
 
-### Ohne Mac: Workflow `CloudKit-Schema` (empfohlen)
+**Stand 2026-12-30: übertragen.** Alle 18 Modelltypen (Schemaversion 5) und `DeviceSignal` stehen in der Produktion, auf dem
+Weg „Import in der Konsole“. Ob die abgeleiteten Felder vollständig sind, zeigt der erste Abgleich zwischen zwei
+TestFlight-Geräten; er steht noch aus. Auch der Datenort OneDrive braucht das Schema: Das Gerätesignal (ADR-0027) schreibt
+den Typ `DeviceSignal`.
+
+### Ohne Mac: Import in der Konsole (empfohlen, ohne Token)
+
+1. [CloudKit Console](https://icloud.developer.apple.com) → *CloudKit Database* → Container → Umgebung *Development* →
+   **Export Schema…**, die Datei als `build/current.ckdb` ablegen.
+2. `python scripts/cloudkit_schema.py merge --current build/current.ckdb --output build/frontstage.ckdb --report build/report.md`
+   und den Bericht lesen: Er nennt die neuen Typen und Felder.
+3. **Import Schema…** mit `build/frontstage.ckdb`. Die Konsole prüft die Datei („Validation Passed“) und **ersetzt** damit das
+   Schema der Entwicklungsumgebung. Deshalb immer die zusammengeführte Datei nehmen, nie die Ausgabe von `generate`.
+4. **Deploy Schema Changes…** zeigt alle Änderungen; erst **Deploy** überträgt sie nach Production, unumkehrbar.
+5. Umgebung *Production* → *Record Types*: prüfen, ob die neuen Typen dort stehen. Die Konsole zählt je Typ sechs
+   Systemfelder mit.
+
+### Ohne Mac: Workflow `CloudKit-Schema` (Alternative, braucht einen Token)
+
+Der Workflow ist bisher nie gelaufen; das Environment `cloudkit-schema` gibt es noch nicht.
 
 Der Workflow `.github/workflows/cloudkit-schema.yml` leitet das Schema aus den Modellen ab
 (`scripts/cloudkit_schema.py`, Abbildung nach Apple „Reading CloudKit Records for Core Data“), liest das bestehende
@@ -390,13 +419,14 @@ abgelehnten Datensatz; dann Abbildung ergänzen und den Ablauf wiederholen.
 
 Ein Debug-Bau mit den echten Kennungen und angemeldetem iCloud-Konto legt die Typen beim ersten Datensatz selbst in
 der Entwicklungsumgebung an: `Config/Local.xcconfig.example` nach `Config/Local.xcconfig` kopieren, Werte eintragen,
-`xcodegen generate`, App starten, Datenort iCloud, jeden Bereich einmal mit Daten füllen. Danach Schritt 3 oben.
+`xcodegen generate`, App starten, Datenort iCloud, jeden Bereich einmal mit Daten füllen. Danach **Deploy Schema Changes…** wie oben.
 
 Erwartete Typen (SwiftData setzt `CD_` vor den Modellnamen, Liste wie `ModelContainerFactory.modelTypes`):
 `CD_AssessmentRecord`, `CD_BoardPageRecord`, `CD_CoursePlanRecord`, `CD_LessonInfoRecord`, `CD_MaterialLinkRecord`,
 `CD_NonTeachingPeriodRecord`, `CD_PenNoteRecord`, `CD_PlanWeekRecord`, `CD_ScheduleChangeRecord`,
 `CD_SchoolYearRecord`, `CD_SeatingPlanRecord`, `CD_SeatingRuleRecord`, `CD_StudentRecord`, `CD_ThemeRecord`,
-`CD_TimetableEntryRecord`, `CD_TimetableRecord`, `CD_WorkTimeEntryRecord`, `CD_WorkTimeSettingsRecord`.
+`CD_TimetableEntryRecord`, `CD_TimetableRecord`, `CD_WorkTimeEntryRecord`, `CD_WorkTimeSettingsRecord`. Dazu
+`DeviceSignal` mit dem Feld `sentAt` (kein Modell; steht in `scripts/cloudkit_schema.py`, `APP_RECORD_FIELDS`).
 
 Achtung: Das Produktionsschema lässt sich nur erweitern, nie zurückbauen (passt zu ADR-0020: Datenformat nur
 additiv). Jede neue Modell-Eigenschaft braucht denselben Weg erneut, **bevor** ein Build mit ihr zu TestFlight geht.

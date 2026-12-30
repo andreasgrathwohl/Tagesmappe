@@ -25,6 +25,34 @@ import Foundation
     #endif
   }
 
+  /// Wartet auf `task`, aber höchstens `limit`; die Aufgabe läuft danach weiter. `nil`: noch nicht fertig.
+  @discardableResult
+  static func wait<Value: Sendable>(for task: Task<Value, Never>, atMost limit: Duration) async -> Value? {
+    let gate = Gate<Value>()
+    return await withCheckedContinuation { (continuation: CheckedContinuation<Value?, Never>) in
+      gate.continuation = continuation
+      Task {
+        let value = await task.value
+        gate.open(value)
+      }
+      Task {
+        try? await Task.sleep(for: limit)
+        gate.open(nil)
+      }
+    }
+  }
+
+  /// Öffnet genau einmal, wer auch zuerst kommt. Swift-Hinweis: Eine `CheckedContinuation` darf nur einmal fortgesetzt
+  /// werden, ein zweites Mal bricht die App ab.
+  @MainActor private final class Gate<Value: Sendable> {
+    var continuation: CheckedContinuation<Value?, Never>?
+
+    func open(_ value: Value?) {
+      continuation?.resume(returning: value)
+      continuation = nil
+    }
+  }
+
   #if os(iOS)
     /// Hält die Kennung, damit Ablauf-Closure und Task dieselbe sehen und sie nur einmal beenden.
     @MainActor private final class Token {

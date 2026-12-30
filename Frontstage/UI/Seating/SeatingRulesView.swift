@@ -27,6 +27,7 @@ struct SeatingRulesView: View {
       wishesSection
       planSection
     }
+    .formStyle(.grouped)
     .sheet(item: $addingRule) { kind in
       AddRuleSheet(model: model, kind: kind)
     }
@@ -250,6 +251,7 @@ private struct AddRuleSheet: View {
           }
         }
       }
+      .formStyle(.grouped)
       .navigationTitle(Text(title))
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

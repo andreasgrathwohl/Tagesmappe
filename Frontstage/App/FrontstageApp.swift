@@ -26,6 +26,7 @@ struct FrontstageApp: App {
     // Swift-Hinweis: `@AppStorage` liest und schreibt `UserDefaults.standard`; `$menuBarEnabled` ist die Bindung,
     // die das System auch selbst auf `false` setzt, wenn die Uhr mit ⌘-Ziehen aus der Menüleiste genommen wird.
     @AppStorage(WorkTimeDeviceSettings.menuBarEnabledKey) private var menuBarEnabled = true
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
   #endif
   #if os(iOS)
     // Swift-Hinweis: verbindet einen UIKit-App-Delegate mit dem SwiftUI-Lebenszyklus (Szene des Zweitbildschirms).
@@ -74,7 +75,8 @@ struct FrontstageApp: App {
           if location == initialLocation, let container = preopened.take() { return container }
           return try ModelContainerFactory.makeContainer(for: location)
         },
-        makeRemote: { OneDriveDataClient(tokens: DataLocationTokenProvider(account: account)) })
+        makeRemote: { OneDriveDataClient(tokens: DataLocationTokenProvider(account: account)) },
+        signal: CloudDeviceSignal.makeDefault())
     } catch {
       // Für die Fehlersuche am Gerät (Konsole bzw. `log collect`); die Oberfläche zeigt nur die Fehleransicht.
       logger.fault(
@@ -101,7 +103,16 @@ struct FrontstageApp: App {
     // Bewusst beim Start und nicht in einer Ansicht: Startet das System die App nur für einen Intent (Widget-Knopf,
     // Siri), entsteht kein Fenster, `init` läuft aber trotzdem.
     WorkTimeIntentBridge.shared.storeProvider = { [weak controller] in controller?.store }
+    WorkTimeIntentBridge.shared.willChange = { [weak controller] in await controller?.refreshBeforeIntent() }
+    WorkTimeIntentBridge.shared.didChange = { [weak controller] in await controller?.flushAfterIntent() }
     WorkTimeSurfaces.shared.bind(to: controller)
+    DeviceSignalReceiver.shared.handler = { [weak controller] in
+      guard let controller else { return false }
+      let changed = await controller.remoteSignalReceived()
+      // Abwarten, nicht nur anstoßen: Danach hält iOS die App wieder an.
+      await WorkTimeSurfaces.shared.refreshAndWait()
+      return changed
+    }
     // Laufende Stunde in der Menüleiste (UI-29.4): gleicher Zeitpunkt wie die Arbeitszeit; nach einem Wechsel des
     // Datenorts bindet `RootView` den neuen Speicher.
     LessonStatusSource.shared.bind(store: controller.store)

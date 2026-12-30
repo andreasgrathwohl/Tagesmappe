@@ -45,6 +45,7 @@ struct GradingKeySheet: View {
         distributionSection
         if onRemove != nil { removeSection }
       }
+      .formStyle(.grouped)
       .navigationTitle(Text(titleKey))
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

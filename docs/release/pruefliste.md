@@ -82,6 +82,7 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 
 ### Datenort und Koppeln (AK-43, AK-44)
 - [ ] [beide] Einrichten › Datenort › iCloud / OneDrive wechseln › Rückfrage „Datenort wechseln?“
+- [ ] [beide] Datenort iCloud auf zwei Geräten mit derselben Apple-ID › Stundenthema, Sitzplan und Stiftnotiz an einem ändern › erscheint am anderen (erster Abgleich mit dem Schema in Production, 2026-12-30)
 - [ ] [beide] Bei OneDrive › **Anmelden** › **Jetzt abgleichen**
 - [ ] [Mac] **Gerät koppeln** › QR-Code; [iPad] **Mit anderem Gerät koppeln** › Code scannen › **Übernehmen** ›
       „Gekoppelt.“, Daten vom Mac erscheinen
@@ -252,6 +253,10 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [beide] Widget „Arbeitszeit“ › Starten/Stoppen ohne die App zu öffnen (iPad); [iPad] Live-Aktivität auf dem
       Sperrbildschirm (AK-77)
 - [ ] [iPad] Siri „Arbeitszeit heute“ › nennt Minuten
+- [ ] iPhone, iPad und Mac offen › am iPhone starten, am Mac **Ändern …** (Beginn, Klasse), am iPad **Stoppen** › jeweils
+      nach höchstens 10 Sekunden überall da, genau ein Eintrag (AK-145)
+- [ ] iPad gesperrt, Widget sichtbar › am iPhone starten und stoppen › Widget zieht nach; notieren, wie lange es dauert
+      (AK-146)
 
 ## 11. Hilfe und Rückmeldung
 
@@ -274,6 +279,15 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] Klassenliste, Sitzplan, Jahresplan, Erscheinungsbild am einen Gerät ändern › am anderen da
 - [ ] Beide Geräte offline ändern, dann online › nichts doppelt, nichts verloren (AK-71)
 
+### Sitzpläne und Formulare (UI-38, UI-39)
+
+- [ ] [beide] Sitzpläne › jede Klasse ist eine Kachel, mit Sitzplan zeigt sie ihn verkleinert **ohne Namen** (AK-148)
+- [ ] [beide] Klasse öffnen › Sitzplan steht oben, ohne Scrollen sichtbar; Namen mehrspaltig darunter; iPad quer, hochkant
+      und in Split View, Mac schmal und breit (AK-148)
+- [ ] [beide] Name antippen › **Person löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
+- [ ] [Mac] Einrichten und alle Unterseiten › gruppierte Zeilen in mittiger Spalte, nichts abgeschnitten, keine weißen Balken
+- [ ] [Mac] Jahresplan › Woche öffnen › Thema, mehrzeilige Notizen, Leistungsnachweis mit Notenschlüssel (AK-149)
+
 ## 13. Abschluss
 
 - [ ] Keine Absturzberichte in TestFlight für diesen Build
@@ -292,6 +306,8 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
       Einrichten
 - [ ] [iPhone] Einrichten › Datenort › OneDrive koppeln (QR-Code vom iPad mit der Kamera) › Stundenplan erscheint; am iPad
       und Mac sind Material, Klassenlisten und Sitzpläne **unverändert** da
+- [ ] [iPhone] Neu installiert, mit Microsoft Authenticator › Datenort OneDrive › Microsoft fragt genau **einmal**, kein
+      Fehler (AK-147)
 - [ ] [iPhone] Nach dem Unterricht › das Band zeigt Unterricht und gestrichelte Lücken › Vorschlag antippen › Lücke füllt
       sich, die Arbeitszeit wächst, die nächste Lücke ist dran › Eintrag steht nach dem Abgleich am iPad › **Rückgängig**
       nimmt ihn zurück › **Frei** schließt eine Lücke

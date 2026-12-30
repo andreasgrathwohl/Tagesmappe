@@ -144,6 +144,7 @@ private struct SchoolYearEditSheet: View {
         }
         gradeSection
       }
+      .formStyle(.grouped)
       .navigationTitle(Text(verbatim: model.draft?.title ?? ""))
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

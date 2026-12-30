@@ -58,6 +58,8 @@ struct StorageSettingsView: View {
         Section { InlineErrorLabel(Text(LocalizedStringKey(errorKey))) }
       }
     }
+    .formStyle(.grouped)
+    .settingsPageWidth()
     .themedBackground()
     .navigationTitle("setup.storage.title")
     .toolbar { ToolbarItem { HelpButton(topic: .storage) } }
@@ -261,6 +263,7 @@ private struct NameSheet: View {
           if grant.matchesMirroredName { Text("setup.storage.name.mirrored") }
         }
       }
+      .formStyle(.grouped)
       .navigationTitle("setup.storage.addFolder")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

@@ -1,8 +1,28 @@
 #if os(iOS)
   import UIKit
 
-  /// UIKit-App-Delegate für die Szene des Zweitbildschirms.
+  /// UIKit-App-Delegate für die Szene des Zweitbildschirms und stille Mitteilungen.
   final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Für stille Mitteilungen aus iCloud (ADR-0027). Sie zeigen nichts an und brauchen deshalb keine Erlaubnis.
+    func application(
+      _ application: UIApplication,
+      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+      application.registerForRemoteNotifications()
+      return true
+    }
+
+    /// iOS weckt die App dafür bis zu 30 Sekunden im Hintergrund und wartet auf `completionHandler`.
+    func application(
+      _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+      Task {
+        let changed = await DeviceSignalReceiver.shared.received()
+        completionHandler(changed ? .newData : .noData)
+      }
+    }
+
     func application(
       _ application: UIApplication,
       configurationForConnecting connectingSceneSession: UISceneSession,
@@ -30,6 +50,19 @@
       // `AppSceneDelegate` in sich selbst und läuft in endlose Rekursion (Stapelüberlauf, SIGSEGV beim Start,
       // CI-Lauf 43586699822).
       return configuration
+    }
+  }
+#else
+  import AppKit
+
+  /// AppKit-App-Delegate für stille Mitteilungen aus iCloud (ADR-0027).
+  final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+      NSApplication.shared.registerForRemoteNotifications()
+    }
+
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+      Task { _ = await DeviceSignalReceiver.shared.received() }
     }
   }
 #endif

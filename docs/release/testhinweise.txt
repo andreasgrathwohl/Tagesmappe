@@ -1,10 +1,11 @@
 Danke fürs Testen! Probiere vor allem aus, wie sich Frontstage an deinem echten Schultag anfühlt: Stundenplan anlegen, in Heute und Vorbereiten arbeiten, einen Sitzplan erstellen.
 
-Neu am iPad:
-- Schnellzugriff: die Lupe am Ende der Leiste (mit Tastatur ⌘K). Laufende Stunde, zuletzt geöffnetes und angeheftetes Material, Suche.
-- Stiftzeichnungen auf PowerPoint-Folien speichert Frontstage direkt in die Präsentation, sobald du sie schließt. Beim ersten Mal fragt die App. Probiere es zuerst mit einer Kopie, und schließe die Präsentation vorher am Mac. Gespeicherte Striche sieht jede Klasse, die dieselbe Datei nutzt; löschen kannst du sie nur in PowerPoint.
-- „Letzte Stunde“ unter dem Material zeigt, was die Klasse beim vorigen Mal hatte.
-Neu am iPhone: Tage und Zeiträume wechselst du durch Wischen, von Einträge und Einstellungen wischst du vom Rand zurück.
+Neu:
+- Arbeitszeit auf allen Geräten: Startest du am iPhone, siehst du die Uhr nach wenigen Sekunden auch am iPad und kannst sie dort stoppen oder ändern. Bitte probiere es mit zwei Geräten aus, einmal mit offener App und einmal nur mit Widget oder Sperrbildschirm. Dafür brauchen beide Geräte diese Version und denselben Datenort.
+- „Ändern …“ an der laufenden Uhr berichtigt Beginn, Tätigkeit, Klasse und Fach, ohne zu stoppen.
+- Sitzpläne neu aufgebaut: Jede Klasse zeigt ihren Sitzplan als kleine Vorschau. In der Klasse steht der Sitzplan ganz oben, die Namen darunter in Spalten.
+- Mac: Einrichten, der Wochen-Dialog im Jahresplan und die übrigen Eingabefenster sind aufgeräumt.
+- OneDrive verbinden: Microsoft fragt nur noch einmal nach deiner Zustimmung. Kommt trotzdem ein Fehler, schick uns bitte eine Rückmeldung mit Bild.
 
 Wie die einzelnen Bereiche funktionieren, steht unter https://frontstage.grathwohl.dev/anleitung/
 Rückmeldungen schickst du direkt aus der App: Fragezeichen im Hilfecenter, dann Rückmeldung geben (auch mit Bildschirmfoto).

@@ -85,13 +85,18 @@ jobs:
             if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans setup stage stageScreen; do
+            for SECTION in dayView preparation coursePlan workTime seatingPlans seatingClass setup stage stageScreen; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
               if [ "$SECTION" = "stage" ]; then
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageOpenStage YES"
+              fi
+              # "seatingClass" ist „Sitzpläne“ mit geöffneter Klasse (UI-38).
+              if [ "$SECTION" = "seatingClass" ]; then
+                START_SECTION="seatingPlans"
+                EXTRA_ARGS="-FrontstageOpenClass YES"
               fi
               if [ "$SECTION" = "stageScreen" ]; then
                 START_SECTION="dayView"
@@ -272,7 +277,7 @@ jobs:
             xcrun simctl ui "$UDID" appearance "$MODE"
             # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
             # "inkSave" ebenso: „Heute“ mit der Zeile „Striche warten“ (direktes Speichern, ADR-0026).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans setup quickAccess controlRoom inkSave; do
+            for SECTION in dayView preparation coursePlan workTime seatingPlans seatingClass setup quickAccess controlRoom inkSave; do
               NAME="ipad-$MODE-$SECTION"
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
               START_SECTION="$SECTION"
@@ -280,6 +285,9 @@ jobs:
               if [ "$SECTION" = "controlRoom" ]; then
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageFakeSecondScreen YES"
+              elif [ "$SECTION" = "seatingClass" ]; then
+                START_SECTION="seatingPlans"
+                FAKE_ARGS="-FrontstageOpenClass YES"
               elif [ "$SECTION" = "inkSave" ]; then
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageInkSaveWaiting YES"

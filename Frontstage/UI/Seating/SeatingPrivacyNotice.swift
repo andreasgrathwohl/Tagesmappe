@@ -23,6 +23,7 @@ struct SeatingPrivacyNotice: View {
           }
         }
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("seating.notice.title"))
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

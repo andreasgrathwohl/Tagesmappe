@@ -1,9 +1,10 @@
 import FrontstageCore
 import SwiftUI
 
-/// Klassenliste einer Klasse (FR-22.1): Personen in ihrer Reihenfolge, „Namen hinzufügen“ (eine Zeile je Name),
-/// Bearbeiten im Blatt, Löschen per Wischen. Vor der ersten Namenseingabe auf diesem Gerät erscheint einmal der
-/// Datenschutz-Hinweis (ADR-0021, E3). Systemstandard im Rahmen UI-4 bis UI-15.
+/// Seite einer Klasse (FR-22.1, UI-38): oben ihr Sitzplan groß und mit Namen, darunter weitere Sitzpläne als Kacheln,
+/// zuletzt die Personen in ihrer Reihenfolge, mehrspaltig. „Namen hinzufügen“ (eine Zeile je Name), Bearbeiten und
+/// Löschen im Blatt. Vor der ersten Namenseingabe auf diesem Gerät erscheint einmal der Datenschutz-Hinweis
+/// (ADR-0021, E3).
 struct StudentListView: View {
   @Bindable var model: ClassListModel
   let store: any SeatingStore
@@ -13,12 +14,17 @@ struct StudentListView: View {
   @State private var showsAdd = false
   @State private var editing: Student?
   @State private var planToRemove: SeatingPlan?
+  /// Geöffneter Editor. Der Zustand liegt hier und nicht in einem `NavigationLink` am Knopf: „Als aktuellen Sitzplan
+  /// nutzen“ oder Umbenennen im Editor ordnet diese Seite um, und mit dem Link verschwände womöglich auch sein Ziel.
+  @State private var openEditor: EditorTarget?
   /// Blatt „Sitzplan“ ohne Stunde (UI-31): dasselbe Blatt wie aus der Unterrichtsstunde (FR-22.5).
   @State private var showsPlan = false
   /// Person, deren Löschen auf die Rückfrage wartet: Sie nimmt ihre Sitzregeln mit und lässt sich nicht
   /// wiederherstellen (FR-22.1).
   @State private var studentToRemove: Student?
   @Environment(\.themeStyle) private var theme
+  /// Mindestbreite eines Namens; wächst mit der Schriftgröße des Systems.
+  @ScaledMetric(relativeTo: .body) private var nameWidth: CGFloat = 160
 
   private var students: [Student] {
     _ = model.current  // nach `reload()` neu lesen
@@ -30,98 +36,29 @@ struct StudentListView: View {
     return (try? store.seatingPlans(of: summary.classYear)) ?? []
   }
 
-  private var currentPlanID: UUID? {
-    _ = store.revision
-    return (try? store.currentSeatingPlan(of: summary.classYear))?.id
-  }
-
   var body: some View {
-    List {
-      // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11); so bleibt er nach dem Schließen eines
-      // Blatts sichtbar, auch bei langer Liste.
-      if let key = model.errorKey {
-        Section {
-          Label {
-            Text(LocalizedStringKey(key))
-          } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.unavailableSymbol)
-          }
+    // Einmal je Auswertung lesen: Beides kommt aus dem Speicher und wird unten mehrfach gebraucht.
+    let students = self.students
+    let plans = self.plans
+    return ScrollView {
+      VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
+        // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11); so bleibt er nach dem Schließen eines
+        // Blatts sichtbar.
+        if let key = model.errorKey {
+          InlineErrorLabel(Text(LocalizedStringKey(key)))
         }
+        if !students.isEmpty || !plans.isEmpty {
+          planSection(plans, students: students)
+        }
+        nameSection(students)
       }
-      Section {
-        if students.isEmpty {
-          Text("seating.students.empty")
-            .foregroundStyle(theme.text)
-        }
-        ForEach(students) { student in
-          Button {
-            editing = student
-          } label: {
-            Text(verbatim: student.displayName)
-              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .swipeActions {
-            Button("seating.students.remove", role: .destructive) { studentToRemove = student }
-          }
-          // Maus, Trackpad und Mac: Wischen ist dort kaum zu finden (HIG).
-          .contextMenu {
-            Button("seating.students.remove", systemImage: "trash", role: .destructive) { studentToRemove = student }
-          }
-        }
-      } header: {
-        Text("seating.students.count \(students.count) \(SeatingGenerator.studentLimit)")
-      }
-
-      Section {
-        ForEach(plans) { plan in
-          NavigationLink {
-            SeatingEditorScreen(store: store, classYear: summary.classYear, planID: plan.id)
-          } label: {
-            LabeledContent {
-              if plan.id == currentPlanID {
-                Text("seating.plans.current")
-              }
-            } label: {
-              Text(verbatim: plan.name)
-              if let room = plan.roomName {
-                Text(verbatim: room)
-              }
-            }
-          }
-          .swipeActions {
-            Button("seating.plans.remove", role: .destructive) { planToRemove = plan }
-          }
-          .contextMenu {
-            Button("seating.plans.remove", systemImage: "trash", role: .destructive) { planToRemove = plan }
-          }
-        }
-        NavigationLink {
-          SeatingEditorScreen(store: store, classYear: summary.classYear, planID: nil)
-        } label: {
-          Label("seating.plans.new", systemImage: "plus")
-        }
-        .disabled(students.isEmpty)
-        // Ansehen ohne Stunde (UI-31): nur mit Klassenliste, wie der Knopf „Sitzplan“ in der Stunde. Lesend, mit
-        // „Sicht der Klasse“, „Drucken …“ und „Am Smartboard zeigen“ samt Rückfrage (ADR-0024).
-        if !students.isEmpty {
-          Button {
-            showsPlan = true
-          } label: {
-            Label("seating.plans.show", systemImage: "person.3.sequence")
-              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-              .contentShape(Rectangle())
-          }
-          // Randlos: am Mac sonst ein umrandeter Knopf über die ganze Zeilenbreite.
-          .buttonStyle(.borderless)
-          .accessibilityIdentifier("seating.plans.show")
-        }
-      } header: {
-        Text("seating.plans.title")
-      } footer: {
-        Text("seating.plans.footer")
-      }
+      .foregroundStyle(theme.text)
+      .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
+      .padding(.vertical, DayViewLayout.detailVerticalPadding)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .navigationDestination(item: $openEditor) { target in
+      SeatingEditorScreen(store: store, classYear: summary.classYear, planID: target.planID)
     }
     .themedBackground()
     .navigationTitle(Text(verbatim: summary.displayClass))
@@ -146,7 +83,7 @@ struct StudentListView: View {
       }
     }
     .sheet(item: $editing) { student in
-      StudentEditSheet(model: model, classYear: summary.classYear, student: student)
+      StudentEditSheet(model: model, classYear: summary.classYear, student: student) { removeStudent(student) }
     }
     // Wie `SeatingPlanButton` in der Stunde; `Unlock` und `SecondScreenState` erbt das Blatt aus der Umgebung des
     // Fensters (`secondScreenEnvironment()` in `FrontstageApp`).
@@ -173,6 +110,173 @@ struct StudentListView: View {
     }
     .onAppear { model.clearError() }
     .containsPersonalData()
+  }
+
+  // MARK: - Sitzpläne
+
+  /// Der Sitzplan der Klasse zuerst (aktuell, sonst der erste), weitere darunter als Kacheln.
+  @ViewBuilder private func planSection(_ plans: [SeatingPlan], students: [Student]) -> some View {
+    let leading = leadingPlan(plans)
+    let currentID = latestActivatedPlan(plans)?.id
+    VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+      if let leading {
+        HStack(alignment: .firstTextBaseline) {
+          VStack(alignment: .leading, spacing: 2) {
+            SeatingSectionTitle(Text(verbatim: leading.name))
+            planMeta(leading, isCurrent: leading.id == currentID)
+          }
+          Spacer()
+          planMenu(leading)
+        }
+        SeatingPlanPreview(plan: leading, students: students)
+          // Die Namen stehen unten und im Blatt „Sitzplan ansehen“; VoiceOver liest sie nicht dreimal.
+          .accessibilityHidden(true)
+      } else {
+        SeatingSectionTitle(Text("seating.plans.title"))
+        // Ruhige Aussage statt leerer Fläche (UI-13).
+        Text("seating.plans.empty")
+      }
+      // Nebeneinander, bei großer Schrift oder schmaler Breite untereinander.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: DayViewLayout.tileSpacing) { planActions(leading, students: students) }
+        VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) { planActions(leading, students: students) }
+      }
+    }
+    let others = plans.filter { $0.id != leading?.id }
+    if !others.isEmpty {
+      VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+        SeatingSectionTitle(Text("seating.plans.others"))
+        LazyVGrid(
+          columns: [
+            GridItem(
+              .adaptive(minimum: DayViewLayout.tileMinWidth), spacing: DayViewLayout.tileSpacing, alignment: .top)
+          ],
+          alignment: .leading, spacing: DayViewLayout.tileSpacing
+        ) {
+          ForEach(others) { plan in planTile(plan) }
+        }
+        Text("seating.plans.footer")
+          .scaledFont(.detailMeta)
+      }
+    }
+  }
+
+  @ViewBuilder private func planActions(_ plan: SeatingPlan?, students: [Student]) -> some View {
+    // Ansehen ohne Stunde (UI-31): nur mit Klassenliste, wie der Knopf „Sitzplan“ in der Stunde. Lesend, mit
+    // „Sicht der Klasse“, „Drucken …“ und „Am Smartboard zeigen“ samt Rückfrage (ADR-0024).
+    if plan != nil, !students.isEmpty {
+      Button("seating.plans.show", systemImage: "person.3.sequence") { showsPlan = true }
+        .buttonStyle(CapsuleActionButtonStyle())
+        .accessibilityIdentifier("seating.plans.show")
+    }
+    if let plan {
+      Button("seating.plans.edit", systemImage: "pencil") { openEditor = EditorTarget(planID: plan.id) }
+        .buttonStyle(CapsuleActionButtonStyle())
+    }
+    // Ohne Personen gibt es nichts zu setzen (nur, wenn nach dem Löschen aller Namen noch ein Sitzplan steht).
+    if !students.isEmpty {
+      Button("seating.plans.new", systemImage: "plus") { openEditor = EditorTarget(planID: nil) }
+        .buttonStyle(CapsuleActionButtonStyle())
+    }
+  }
+
+  /// „Aktuell · Raum 12“; ohne beides nichts.
+  @ViewBuilder private func planMeta(_ plan: SeatingPlan, isCurrent: Bool) -> some View {
+    if isCurrent || plan.roomName != nil {
+      HStack(spacing: 4) {
+        if isCurrent { Text("seating.plans.current") }
+        if isCurrent, plan.roomName != nil { Text(verbatim: "·") }
+        if let room = plan.roomName { Text(verbatim: room) }
+      }
+      .scaledFont(.listMeta)
+    }
+  }
+
+  private func planTile(_ plan: SeatingPlan) -> some View {
+    Button {
+      openEditor = EditorTarget(planID: plan.id)
+    } label: {
+      VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+        SeatingMiniature(plan: plan)
+          .frame(maxWidth: .infinity)
+          .frame(height: DayViewLayout.previewHeight)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: plan.name)
+            .scaledFont(.listTitle)
+            .foregroundStyle(theme.accent)
+          planMeta(plan, isCurrent: false)
+            .foregroundStyle(theme.text)
+        }
+        .multilineTextAlignment(.leading)
+        // Platz für „…“, das die Kachel unten rechts darüberlegt.
+        .padding(.trailing, Self.menuWidth)
+      }
+      .padding(DayViewLayout.tilePadding)
+      .frame(maxWidth: .infinity, alignment: .topLeading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(TileButtonStyle())
+    // Über der Kachel statt darin: Ein Menü im Knopf käme an seinen Tipp nicht heran.
+    .overlay(alignment: .bottomTrailing) { planMenu(plan) }
+    .contextMenu { removePlanButton(plan) }
+  }
+
+  /// Kantenlänge des Knopfs „…“, die Mindestgröße für Tippflächen.
+  private static let menuWidth: CGFloat = 44
+
+  private func planMenu(_ plan: SeatingPlan) -> some View {
+    Menu {
+      removePlanButton(plan)
+    } label: {
+      Image(systemName: "ellipsis")
+        .foregroundStyle(theme.accent)
+        .frame(width: Self.menuWidth, height: Self.menuWidth)
+        .contentShape(Rectangle())
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .accessibilityLabel(Text("seating.plans.more \(plan.name)"))
+  }
+
+  private func removePlanButton(_ plan: SeatingPlan) -> some View {
+    Button("seating.plans.remove", systemImage: "trash", role: .destructive) { planToRemove = plan }
+  }
+
+  // MARK: - Personen
+
+  private func nameSection(_ students: [Student]) -> some View {
+    VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+      SeatingSectionTitle(Text("seating.students.count \(students.count) \(SeatingGenerator.studentLimit)"))
+      if students.isEmpty {
+        Text("seating.students.empty")
+        Button("seating.students.add", systemImage: "plus") { startAdding() }
+          .buttonStyle(CapsuleActionButtonStyle())
+      }
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: nameWidth), spacing: 8, alignment: .top)], alignment: .leading, spacing: 8
+      ) {
+        ForEach(students) { student in
+          Button {
+            editing = student
+          } label: {
+            Text(verbatim: student.displayName)
+              .foregroundStyle(theme.text)
+              .multilineTextAlignment(.leading)
+              .padding(.horizontal, 12)
+              .padding(.vertical, 6)
+              .frame(maxWidth: .infinity, minHeight: DayViewLayout.rowHeight, alignment: .leading)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(TileButtonStyle())
+          // Löschen steht sichtbar im Blatt; hier der kurze Weg für Maus, Trackpad und langes Drücken.
+          .contextMenu {
+            Button("seating.students.remove", systemImage: "trash", role: .destructive) { studentToRemove = student }
+          }
+        }
+      }
+    }
   }
 
   private var isConfirmingPlanRemoval: Binding<Bool> {
@@ -209,6 +313,41 @@ struct StudentListView: View {
     } else {
       showsAdd = true
     }
+  }
+}
+
+/// Ziel des Editors auf der Klassenseite; ohne `planID` ein neuer Sitzplan.
+private struct EditorTarget: Hashable {
+  let planID: UUID?
+}
+
+/// Der Sitzplan der Klasse groß auf ihrer Seite (UI-38), Lehrersicht mit Namen. Reicht die Breite nicht für lesbare
+/// Namen, steht dort die Miniatur.
+private struct SeatingPlanPreview: View {
+  let plan: SeatingPlan
+  let students: [Student]
+
+  /// Ab dieser Breite je Platz passt ein üblicher Anzeigename.
+  private static let minimumSeatWidth: CGFloat = 72
+
+  var body: some View {
+    let byID = Dictionary(students.map { ($0.id, $0.displayName) }, uniquingKeysWith: { first, _ in first })
+    let minimum = SeatingGridView.minimumSize(of: plan.layout, minimumSeatWidth: Self.minimumSeatWidth)
+    // Bei wenigen Reihen etwas höhere Plätze als die 44 pt der Mindestgröße.
+    let extra: CGFloat = plan.layout.rowCount > 5 ? 0 : 14 * CGFloat(plan.layout.rowCount)
+    // Swift-Hinweis: `ViewThatFits` nimmt die erste Ansicht, deren *ideale* Größe passt; das Raster hat von sich aus
+    // keine (`GeometryReader`), deshalb steht sie hier ausdrücklich.
+    ViewThatFits(in: .horizontal) {
+      SeatingGridView(
+        layout: plan.layout, names: plan.arrangement.seats.compactMapValues { byID[$0] }, scrolls: false
+      )
+      .frame(minWidth: minimum.width, idealWidth: minimum.width, maxWidth: max(960, minimum.width))
+      .frame(height: minimum.height + extra)
+      SeatingMiniature(plan: plan)
+        .frame(maxWidth: .infinity)
+        .frame(height: 180)
+    }
+    .frame(maxWidth: .infinity)
   }
 }
 
@@ -328,14 +467,17 @@ private struct StudentEditSheet: View {
   let model: ClassListModel
   let classYear: ClassYear
   let student: Student
+  let onRemove: () -> Void
   @State private var name: String
   @State private var gender: Gender?
+  @State private var isConfirmingRemoval = false
   @Environment(\.dismiss) private var dismiss
 
-  init(model: ClassListModel, classYear: ClassYear, student: Student) {
+  init(model: ClassListModel, classYear: ClassYear, student: Student, onRemove: @escaping () -> Void) {
     self.model = model
     self.classYear = classYear
     self.student = student
+    self.onRemove = onRemove
     _name = State(initialValue: student.displayName)
     _gender = State(initialValue: student.gender)
   }
@@ -366,7 +508,24 @@ private struct StudentEditSheet: View {
         } footer: {
           Text("seating.students.genderFooter")
         }
+        Section {
+          Button("seating.students.removeAction", systemImage: "trash", role: .destructive) {
+            isConfirmingRemoval = true
+          }
+          // Eine Person lässt sich nicht wiederherstellen; ihre Sitzregeln gehen mit (FR-22.1).
+          .confirmationDialog(
+            Text("seating.students.removeConfirm"), isPresented: $isConfirmingRemoval, titleVisibility: .visible
+          ) {
+            Button("seating.students.remove", role: .destructive) {
+              dismiss()
+              onRemove()
+            }
+          } message: {
+            Text("seating.students.removeMessage \(student.displayName)")
+          }
+        }
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("seating.students.edit"))
       .onAppear { model.clearError() }
       .toolbar {
@@ -389,7 +548,7 @@ private struct StudentEditSheet: View {
       }
     }
     #if os(macOS)
-      .frame(minWidth: 380, idealWidth: 440, minHeight: 300, idealHeight: 360)
+      .frame(minWidth: 420, idealWidth: 480, minHeight: 360, idealHeight: 440)
     #endif
     .containsPersonalData()
   }

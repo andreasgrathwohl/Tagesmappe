@@ -141,9 +141,9 @@
       .sensoryFeedback(.success, trigger: review.lastAction?.id) { _, new in new != nil }
     }
 
-    /// Tipp auf einen Eintrag im Band. Eine laufende Erfassung bedient die Uhr.
+    /// Tipp auf einen Eintrag im Band, auch auf die laufende Erfassung.
     private func edit(_ id: UUID) {
-      guard let entry = model.entries.first(where: { $0.id == id }), entry.end != nil else { return }
+      guard let entry = model.entries.first(where: { $0.id == id }) else { return }
       sheet = .edit(entry)
     }
 

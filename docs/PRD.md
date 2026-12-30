@@ -140,6 +140,7 @@ Person (Q-13).
 | Lücke | eine Zeitspanne eines Schultags, die weder Unterricht noch Eintrag noch „Frei“ erklärt, mindestens 30 Minuten; nie gespeichert | Freistunde im Stundenplan | `DayGap` |
 | Korrekturstapel | Klasse und Anzahl Hefte, die gerade korrigiert werden, mit der Zahl der fertigen; ohne Namen und Noten | Leistungsnachweis | `GradingStack` |
 | Abgleich-Umfang | welche Arten von Daten ein Gerät mit dem Datenordner abgleicht: alle oder nur die für die Arbeitszeit | Datenort | `SyncScope` |
+| Gerätesignal | Hinweis ohne Inhalt über das iCloud der Lehrkraft, dass ein anderes ihrer Geräte die Arbeitszeit geändert hat; weckt den Abgleich | Mitteilung (die sieht die Lehrkraft) | `DeviceSignal` |
 | Klassenliste | die Schülerinnen und Schüler einer Klasse in einem Schuljahr, nur mit Anzeigenamen | Notenverwaltung (Out of Scope) | `[Student]` je `schoolClassText` und `startYear` (`ClassYear`) |
 | Schülerin/Schüler | eine Person der Klassenliste: Anzeigename, wahlweise Geschlecht, Reihenfolge – sonst nichts | Lehrkraft | `Student` |
 | Anzeigename | wie eine Person in der Klassenliste heißt, frei eingegeben, Vorschlag „Vorname und Anfangsbuchstabe“ (1 bis 40 Zeichen); darf auch „Vorname und Nachname“ sein (FR-22.9) | eigene Felder für Vor- und Nachname (gibt es nicht) | `displayName` |
@@ -717,6 +718,9 @@ OneDrive gescheitert ist oder Änderungen noch ausstehen; die App sagt dann, das
 haben. Was ein Wechsel des Datenorts an
 Gelöschtem zurückbringen kann, ist offen (Q-78, Q-79).
 
+Ergänzt 2026-12-30 (Rückmeldung einer Testerin oder eines Testers): Wer OneDrive als Datenort wählt, stimmt bei Microsoft
+genau einmal zu. Bis v0.1.9 fragte die App zweimal direkt hintereinander, und die zweite Frage scheiterte oft.
+
 ### FR-14.1 — Geräte per QR-Code koppeln [MVP]
 
 Auf dem ersten Gerät (Mac oder iPad) zeigt Einrichten einen QR-Code. Das zweite Gerät scannt ihn mit der
@@ -994,6 +998,12 @@ Geräte ohne Verbindung je eine gestartet, läuft nach dem Abgleich die zuletzt 
 Beginn. Läuft eine Erfassung länger als 10 Stunden, fragt die App „vergessen?“ und bietet an, das Ende festzulegen –
 sie beendet nichts selbst.
 
+**Geändert 2026-12-30 (Auftrag von Andreas, ADR-0027):** „Nach dem Abgleich“ heißt jetzt sofort: Bei offener App erscheinen
+Start, Stopp und Änderung innerhalb weniger Sekunden auf den anderen Geräten. Ruht die App dort, weckt sie ein
+Gerätesignal, und Widget und Live-Aktivität ziehen nach; das gelingt nicht immer (RISK-22), spätestens beim Öffnen stimmt
+der Stand. Die laufende Erfassung lässt sich auf jedem Gerät auch ändern: „Ändern …“ an der Uhr berichtigt Tätigkeit,
+Beginn, Klasse, Fach und Notiz, ohne sie zu stoppen. „Wechseln zu“ beginnt weiterhin eine neue.
+
 ### FR-20.2 — Nachtragen und korrigieren [MVP]
 
 Einträge lassen sich nachträglich anlegen (Tätigkeit, Datum, Beginn und Ende oder Dauer, Klasse, Fach, Notiz), in
@@ -1197,8 +1207,9 @@ Klassenliste, Sitzregeln und Sitzpläne sind kostenlos, das Zeigen auf dem Zweit
 
 ### FR-22.1 — Klassenliste mit Anzeigenamen [MVP]
 
-Im Bereich „Sitzpläne“ (UI-31) stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen. Je Klasse
-legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
+Im Bereich „Sitzpläne“ (UI-31) stehen die Klassen des Stundenplans im laufenden Schuljahr als Kacheln (UI-38), auch ohne
+Personen; die Kachel zeigt den Sitzplan der Klasse verkleinert und ohne Namen. Die Seite der Klasse beginnt mit dem
+Sitzplan, darunter stehen die Namen mehrspaltig. Je Klasse legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
 wahlweise Geschlecht (`female`, `male`, keine Angabe; einziger Zweck ist der Wunsch „Junge/Mädchen gemischt“). Mehrere
 Namen lassen sich auf einmal einfügen, eine Zeile je Name; leere Zeilen und doppelte Zeilen der Eingabe entfallen.
 Höchstens 35 Personen je Klassenliste. Vor der ersten Namenseingabe erscheint einmal ein Hinweis: Die Namen liegen am
@@ -1215,6 +1226,10 @@ Anzeigenamen zweier Personen: Q-77.
 Geändert 2026-12-17 (UI-31, Andreas): Klassenliste, Sitzpläne und Sitzregeln haben einen eigenen Hauptbereich
 „Sitzpläne“; der Eintrag unter „Einrichten“ entfällt. Ursprünglicher Wortlaut (bleibt stehen): „Unter ‚Einrichten ›
 Klassen‘ stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen.“
+
+Geändert 2026-12-30 (Rückmeldungen aus TestFlight, UI-38, delegiert): Kacheln statt Zeilen, Sitzplan vor den Namen, Löschen
+einer Person auch im Blatt „Person bearbeiten“. Ursprünglicher Wortlaut (bleibt stehen): „Im Bereich ‚Sitzpläne‘ (UI-31)
+stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen.“
 
 ### FR-22.2 — Raumaufbau aus Reihen und Tischen [MVP]
 
@@ -1268,8 +1283,8 @@ kann mehrere Sitzpläne haben (etwa je Raum); aktuell ist der zuletzt aktivierte
 Aus einer Unterrichtsstunde, deren Klasse eine Klassenliste hat, öffnet „Sitzplan“ den aktuellen Sitzplan der Klasse:
 nur Anzeigenamen an Plätzen, keine Sitzregeln, kein Geschlecht. Ein Umschalter zeigt die Sicht der Klasse (um 180 Grad
 gedreht); andere Sitzpläne der Klasse sind wählbar. Ohne Sitzplan steht eine ruhige Aussage mit dem Weg in den
-Bereich „Sitzpläne“. Dasselbe Blatt öffnet auch ohne Stunde „Sitzplan ansehen“ in der Liste einer Klasse im Bereich
-„Sitzpläne“, sobald die Klasse mindestens eine Person hat.
+Bereich „Sitzpläne“. Dasselbe Blatt öffnet auch ohne Stunde „Sitzplan ansehen“ auf der Seite einer Klasse im Bereich
+„Sitzpläne“, sobald die Klasse einen Sitzplan und mindestens eine Person hat.
 
 Geändert 2026-12-17 (UI-31, Andreas): Ansehen auch ohne Stunde; der Weg führt in den Bereich „Sitzpläne“. Ursprünglicher
 Wortlaut (bleibt stehen): „Ohne Sitzplan steht eine ruhige Aussage mit dem Weg zu ‚Einrichten › Klassen‘.“
@@ -1430,6 +1445,9 @@ eigenes Apple-Konto) — das Produkt betreibt keine eigenen Server für Nutzerda
 **Ergänzt 2026-12-12 (ADR-0023):** Der Ferienabruf (FR-7.1) fragt auf Tipp der Lehrkraft einen fremden Dienst
 (OpenHolidays API) nach den Ferien eines Bundeslands und Schuljahrs. Dabei gehen Land, Bundesland und Zeitraum hinaus,
 keine Nutzerdaten; der Dienst sieht die IP-Adresse. Er ist kein Server des Produkts.
+
+**Ergänzt 2026-12-30 (ADR-0027):** Das Gerätesignal läuft über die private iCloud-Datenbank der Lehrkraft und enthält nur
+einen Zeitpunkt. Die Entwickler können es nicht lesen.
 
 ### NFR-3 — Unabhängig vom Ablage-Anbieter [MVP]
 
@@ -1653,7 +1671,7 @@ Datenordners (ADR-0012) kennt bisher nur Version 1. Ohne Versionsplan für das S
 beiden Wege verlieren oder den Start verhindern (heute endet ein nicht zu öffnender Datenspeicher in einem Absturz bei
 jedem Start). Umgang: vor dem ersten TestFlight-Lauf mit Production-Schema einen Versionsplan festlegen (ADR), nur
 additive optionale Felder, unbekannte Felder im Datenordner beim Zurückschreiben erhalten, ein Test „alte Version
-liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Umgesetzt mit Teilplan 19 (ADR-0020). Aus dem Review vom 2026-12-03. Grenzen des Umgesetzten (Abschlussprüfung Teilplan 19): Das Kappen von Zeitstempeln wirkt nur beim Lesen fremder Dateien; ein Gerät mit falscher Uhr hat im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb lange keine fremden Änderungen an diesen Datensätzen und überschreibt sie bei seiner nächsten Änderung. Gekappt wird auf `now`, das nie vor `dirtySince` und vor dem Zeitpunkt der letzten lokalen Änderung liegt (ergänzt 2026-12-16), sodass eine Datei mit Zukunftsdatum eine ausstehende lokale Änderung schlägt. Hinnehmbar bis zum Pilot; zeigt er falsch gehende Uhren, wird Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufgegriffen. Außerdem bleiben nur Schlüssel der obersten Ebene von `payload` erhalten (siehe `docs/ARCHITECTURE.md`, Datenformat erweitern).
+liest neuen Datensatz“ und ein Wiederherstellungsweg statt Absturz. Umgesetzt mit Teilplan 19 (ADR-0020). Seit 2026-12-30 ist das Schema in Production, die Grenze gilt also ab jetzt. Aus dem Review vom 2026-12-03. Grenzen des Umgesetzten (Abschlussprüfung Teilplan 19): Das Kappen von Zeitstempeln wirkt nur beim Lesen fremder Dateien; ein Gerät mit falscher Uhr hat im eigenen Buch `updatedAt` in der Zukunft, übernimmt deshalb lange keine fremden Änderungen an diesen Datensätzen und überschreibt sie bei seiner nächsten Änderung. Gekappt wird auf `now`, das nie vor `dirtySince` und vor dem Zeitpunkt der letzten lokalen Änderung liegt (ergänzt 2026-12-16), sodass eine Datei mit Zukunftsdatum eine ausstehende lokale Änderung schlägt. Hinnehmbar bis zum Pilot; zeigt er falsch gehende Uhren, wird Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufgegriffen. Außerdem bleiben nur Schlüssel der obersten Ebene von `payload` erhalten (siehe `docs/ARCHITECTURE.md`, Datenformat erweitern).
 
 ### RISK-17 — Zuordnungen früherer Tage folgen dem heutigen Stundenplan
 
@@ -1700,6 +1718,15 @@ Mit dem Datenort iCloud liegt der ganze Datenbestand auch auf dem iPhone, also a
 herumgereicht. Umgang: „Einrichten“ sagt es am iPhone und nennt OneDrive als Ausweg, denn damit lädt das iPhone keine
 Klassenliste (ADR-0025, E2), und was vorher über iCloud kam, entfernt die App beim nächsten Start; die Daten schützt die Gerätesperre von iOS. Restrisiko: Ob die Schule Namen auf einem privaten
 Telefon zulässt, regelt die Schule (RISK-15).
+
+### RISK-22 — Der Sofort-Abgleich hängt an Apple und Microsoft
+
+Ruhende Geräte erfahren von einer Änderung nur durch eine stille Mitteilung aus iCloud (FR-20.1). Apple sichert sie nicht zu:
+Stromsparmodus, eine von Hand beendete App oder eine andere Apple-ID verhindern sie. Bei offener App fragt Frontstage
+OneDrive alle fünf Sekunden; sehr viele gleichzeitig offene Geräte einer Schule könnte Microsoft drosseln. Umgang: Vor
+einem Stopp aus Widget oder Siri holt die App den aktuellen Stand; beim Öffnen gleicht sie immer ab; bei Drosselung wartet
+sie so lange, wie Microsoft verlangt (ADR-0027). Restrisiko: Ein Widget zeigt eine gestoppte Erfassung noch eine Weile als
+laufend. Die gespeicherten Zeiten stimmen trotzdem.
 
 ## Open Questions
 
@@ -1903,6 +1930,11 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - AK-141 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an, Flugmodus. Handlung: schreiben, „Fertig“, App beenden, Flugmodus aus, App öffnen. Ergebnis: Die Kachel sagt „Striche noch nicht in PowerPoint“; mit Netz speichert die App von selbst, jeder Strich steht genau einmal in der Datei.
 - AK-142 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an. Handlung: schreiben und das iPad sperren, ohne „Fertig“; nach einer Minute die Datei am Mac öffnen. Danach das iPad entsperren und weiterschreiben. Ergebnis: Die Striche stehen in PowerPoint; auf dem iPad geht es auf derselben Folie weiter.
 - AK-144 (FR-20.10): Aufbau: iPhone mit Stundenplan. Handlung: in „Heute“ zweimal nach rechts und einmal nach links wischen, dabei über einer Kachel beginnen; in „Auswertung“ nach rechts wischen, „Einträge“ öffnen und vom linken Rand zurückwischen. Ergebnis: Tag und Wochenleiste wechseln gemeinsam, keine Lücke wird dabei beantwortet, senkrechtes Scrollen wechselt keinen Tag; die Auswertung zeigt die Woche davor; „Einträge“ schließt sich.
+- AK-145 (FR-20.1): Aufbau: iPhone, iPad und Mac mit demselben Datenort OneDrive, Frontstage überall offen. Handlung: am iPhone „Korrektur“ starten; am Mac „Ändern …“, Beginn 10 Minuten früher, Klasse 8b; am iPad „Stoppen“. Ergebnis: Jede Handlung erscheint innerhalb von 10 Sekunden auf den beiden anderen Geräten; am Ende steht genau ein Eintrag mit dem geänderten Beginn.
+- AK-146 (FR-20.1): Aufbau: wie AK-145, dieselbe Apple-ID, iPad gesperrt mit Widget „Arbeitszeit“. Handlung: am iPhone starten, eine Minute warten, stoppen; danach am iPad im Widget tippen. Ergebnis: Das Widget zieht ohne Öffnen der App nach; war es noch veraltet, ändert der Tipp das Ende vom iPhone nicht.
+- AK-147 (FR-14): Aufbau: iPhone mit Microsoft Authenticator, Frontstage neu installiert, Konto noch nicht verbunden. Handlung: Einrichten › Datenort › OneDrive. Ergebnis: Microsoft fragt genau einmal, kein Fehler, danach steht OneDrive als Datenort.
+- AK-148 (FR-22.1): Aufbau: Klasse 8b mit zwölf erfundenen Namen und zwei Sitzplänen, einer davon aktuell; Klasse 9c ohne Namen. Handlung: „Sitzpläne“ öffnen, 8b wählen, einen Namen antippen; am iPad quer und hochkant, am Mac in schmalem und breitem Fenster. Ergebnis: Die Kachel der 8b zeigt den aktuellen Sitzplan verkleinert und ohne Namen, die der 9c „Noch keine Namen“. Auf der Seite der 8b ist der Sitzplan ohne Scrollen zu sehen, darunter der zweite als Kachel und die Namen in mehreren Spalten; das Blatt der Person bietet „Person löschen“ mit Rückfrage.
+- AK-149 (FR-15.2): Aufbau: Mac mit Jahresplan der 8b. Handlung: eine Woche öffnen, Thema und mehrzeilige Notizen eintragen, einen Leistungsnachweis anlegen; danach „Einrichten“ öffnen und das Fenster breit ziehen. Ergebnis: Kein Feld und keine Beschriftung ist abgeschnitten; „Einrichten“ zeigt gruppierte Zeilen in einer mittigen Spalte, der Grundton füllt das Fenster.
 
 ## Changes
 
@@ -2048,6 +2080,11 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - 2026-12-29: AK-143 new (FR-3.5) — Notizen neben direkt gewähltem Material auch ohne Netz zeigen und schreiben; dabei behoben: Die Anzeige behandelte diese Notizen ohne Graph, „Übernehmen“ war dort immer gesperrt
 - 2026-12-29: Verworfen (FR-6.6): nach jedem Strich speichern, ohne Frage für alle einschalten, beim Knopf bleiben und erinnern — Gründe in ADR-0026
 - 2026-12-29: FR-20.10 changed, AK-144 new — am iPhone durch Tage und Zeiträume wischen, Orte als Seiten mit Zurückwischen (Wunsch von Andreas, UI-37)
+- 2026-12-30: FR-20.1 changed, AK-145, AK-146, RISK-22 new — laufende Erfassung innerhalb von Sekunden auf allen Geräten sichtbar, stoppbar und änderbar (Auftrag von Andreas, ADR-0027; Weg delegiert); Glossar Gerätesignal new; NFR-2 ergänzt
+- 2026-12-30: FR-14 changed, AK-147 new — OneDrive verbinden fragt bei Microsoft nur noch einmal (Rückmeldung zu v0.1.9)
+- 2026-12-30: Verworfen (FR-20.1): eigener Server, Änderungsmeldungen von Graph, lokales Netz, iCloud-Schlüsselwertspeicher — Gründe in ADR-0027
+- 2026-12-30: FR-22.1 changed, FR-22.5 changed, AK-148, AK-149 new — fünf Rückmeldungen aus TestFlight zu Sitzplänen, „Einrichten“ und Wochen-Dialog (UI-38, UI-39, Form delegiert)
+- 2026-12-30: RISK-16 changed — CloudKit-Schema nach Production übertragen (Freigabe durch Andreas)
 
 ## Anhang A — Abdeckung
 
@@ -2122,11 +2159,11 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-12.7 | AK-39 |
 | FR-13 | AK-40 |
 | FR-13.1 | AK-41 |
-| FR-14 | AK-43 |
+| FR-14 | AK-43, AK-147 |
 | FR-14.1 | AK-44 |
 | FR-15 | AK-45 |
 | FR-15.1 | AK-46 |
-| FR-15.2 | AK-47, AK-135 |
+| FR-15.2 | AK-47, AK-135, AK-149 |
 | FR-15.3 | AK-48 |
 | FR-15.4 | AK-49 |
 | FR-15.5 | AK-50 |
@@ -2148,7 +2185,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-19.2 | AK-125 |
 | FR-19.3 | AK-126 |
 | FR-20 | AK-70 |
-| FR-20.1 | AK-70, AK-71 |
+| FR-20.1 | AK-70, AK-71, AK-145, AK-146 |
 | FR-20.2 | AK-72 |
 | FR-20.3 | AK-73 |
 | FR-20.4 | AK-74 |
@@ -2166,7 +2203,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-21.3 | AK-87 |
 | FR-21.4 | AK-86 |
 | FR-22 | AK-88 |
-| FR-22.1 | AK-92 |
+| FR-22.1 | AK-92, AK-148 |
 | FR-22.2 | AK-92 |
 | FR-22.3 | AK-88, AK-89, AK-121 |
 | FR-22.4 | AK-88, AK-93 |

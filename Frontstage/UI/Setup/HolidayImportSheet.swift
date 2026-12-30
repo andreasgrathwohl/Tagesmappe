@@ -26,6 +26,7 @@ struct HolidayImportSheet: View {
         selection
         preview
       }
+      .formStyle(.grouped)
       .navigationTitle(Text("holidays.title"))
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
