@@ -82,6 +82,7 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 
 ### Datenort und Koppeln (AK-43, AK-44)
 - [ ] [beide] Einrichten › Datenort › iCloud / OneDrive wechseln › Rückfrage „Datenort wechseln?“
+- [ ] [beide] Datenort iCloud auf zwei Geräten mit derselben Apple-ID › Stundenthema, Sitzplan und Stiftnotiz an einem ändern › erscheint am anderen (erster Abgleich mit dem Schema in Production, 2026-12-30)
 - [ ] [beide] Bei OneDrive › **Anmelden** › **Jetzt abgleichen**
 - [ ] [Mac] **Gerät koppeln** › QR-Code; [iPad] **Mit anderem Gerät koppeln** › Code scannen › **Übernehmen** ›
       „Gekoppelt.“, Daten vom Mac erscheinen

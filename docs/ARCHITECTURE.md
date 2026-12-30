@@ -160,9 +160,10 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Datenschutzmanifeste `PrivacyInfo.xcprivacy` für App und Widget-Erweiterung (UserDefaults CA92.1 und 1C8F.1; die
   Rückmeldung als Kundensupport, Bilder und Diagnosedaten, nicht verknüpft, kein Tracking);
   `ITSAppUsesNonExemptEncryption = NO` (nur Verschlüsselung des Systems); Mac-Kategorie Bildung.
-- CloudKit: TestFlight und App Store nutzen nur die Produktionsumgebung. Das Schema entsteht in der
-  Entwicklungsumgebung durch einen Debug-Bau mit echten Kennungen und wird vor jedem Build mit geänderten Modellen in
-  der CloudKit Console nach Production übertragen (nur erweiterbar, ADR-0002).
+- CloudKit: TestFlight und App Store nutzen nur die Produktionsumgebung. Das Schema leitet
+  `scripts/cloudkit_schema.py` aus den Modellen ab; es kommt per Import in die Entwicklungsumgebung und wird vor jedem Build
+  mit geänderten Modellen in der CloudKit Console nach Production übertragen (nur erweiterbar, ADR-0002;
+  `docs/release/README.md`, Abschnitt 7). Stand 2026-12-30: Schemaversion 5 und `DeviceSignal` sind in Production.
 - Texte der Oberfläche liegen von Anfang an in einer Übersetzungstabelle (deutsch als erste Sprache),
   damit weitere Sprachen ohne Umbau möglich sind (Q-10).
 
@@ -320,8 +321,8 @@ Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei
   `SeatingTemplate` (`.rows`, `.uShape`, `.uShapeWithInner`, `.groups`; `layout(kind:)`, `seatCount(kind:)`) sind
   reine Funktionen im Kern: Vorlage plus Zahlen plus Tischart ergibt Raster, Tische und „vorne“; Unpassendes wird vorher
   abgewiesen. Schemaversion **V5** trägt die beiden Felder (`FrontstageSchemaV4` ist eingefroren, Migration
-  `MigrationStage.lightweight`, Test V4 → V5). **Vor dem nächsten Release** muss das CloudKit-Schema neu bereitgestellt
-  werden (`scripts/cloudkit_schema.py`, Workflow `cloudkit-schema.yml`, `docs/release/README.md` Abschnitt 7).
+  `MigrationStage.lightweight`, Test V4 → V5). Das CloudKit-Schema mit V5 ist seit
+  2026-12-30 in Production (`docs/release/README.md`, Abschnitt 7).
 - **Übersicht und Klassenseite** (FR-22.1, UI-38): `ClassListModel.plans` hält je Klasse den Sitzplan für `SeatingMiniature`
   (`leadingPlan`: aktuell, sonst der erste) und liest ihn bei jedem `reload()` neu. Die Vorschau auf der Klassenseite ist
   dasselbe `SeatingGridView` mit `scrolls: false`.
@@ -1181,3 +1182,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: arbeitszeit changed — Wischen und Seiten am iPhone (UI-37)
 - 2026-12-30: daten changed — Abfrage alle 5 s, Arbeitszeit ohne Entprellzeit, Gerätesignal über iCloud (`DeviceSignal`, ADR-0027); Koppeln mit OneDrive fragt nur einmal bei Microsoft an
 - 2026-12-30: arbeitszeit changed — Widget, Siri und Kontrollzentrum holen vor einem Stopp den Stand der anderen Geräte und laden danach gleich hoch (`WorkTimeIntentBridge.willChange`, `didChange`)
+- 2026-12-30: daten changed — CloudKit-Schema (V5, `DeviceSignal`) nach Production übertragen; Weg über den Import in der Konsole statt über einen Token

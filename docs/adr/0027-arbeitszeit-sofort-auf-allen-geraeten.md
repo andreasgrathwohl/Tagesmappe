@@ -61,7 +61,7 @@ entscheiden ist, wie eine Änderung die anderen Geräte sofort erreicht, ohne da
   das reicht für rund 100 gleichzeitig offene Geräte je Schule. Darüber wird der Abgleich langsamer, nicht falsch.
 - Schlecht: Bis der Record-Typ `DeviceSignal` in der Produktionsumgebung von CloudKit steht (`docs/release/README.md`,
   Abschnitt 7), legt die App statt des Datensatzes eine leere Zone an. Ob iCloud auch dafür eine Mitteilung schickt, ist
-  nicht belegt.
+  nicht belegt. Seit 2026-12-30 steht der Typ dort; der Ausweg bleibt für den Fehlerfall.
 
 ### Confirmation
 
