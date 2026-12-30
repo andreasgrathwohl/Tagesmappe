@@ -89,9 +89,15 @@ struct UsageTests {
     for _ in 0..<6 { root.deleteLastPathComponent() }
     let source = try String(
       contentsOf: root.appending(path: "server/src/frontstage_service/usage_metrics.py"), encoding: .utf8)
-    let names = source.matches(of: /Metric\("([A-Za-z.]+)"/).map { String($0.1) }
-    #expect(Set(names) == Set(UsageMetric.allCases.map(\.rawValue)))
-    #expect(names.count == UsageMetric.allCases.count)
+    let platforms: [String: Set<UsagePlatform>] = [
+      "_DESK": [.iPad, .mac], "_ALL": [.iPad, .mac, .iPhone], "_PHONE": [.iPhone],
+    ]
+    let entries = source.matches(of: /Metric\("([A-Za-z.]+)", "[^"]+", "[A-Za-z]+", (_[A-Z]+)\)/)
+    #expect(entries.count == UsageMetric.allCases.count)
+    #expect(Set(entries.map { String($0.1) }) == Set(UsageMetric.allCases.map(\.rawValue)))
+    for entry in entries {
+      #expect(UsageMetric(rawValue: String(entry.1))?.platforms == platforms[String(entry.2)], "\(entry.1)")
+    }
   }
 
   @Test("Zustimmung gilt nur für die jetzige Fassung")

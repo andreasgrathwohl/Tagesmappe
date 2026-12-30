@@ -94,6 +94,7 @@ import Observation
     }
     do {
       _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: now())
+      UsageRecorder.shared.record(.workTimeStartCommand)
     } catch {
       Self.logger.error("Starten fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
@@ -104,7 +105,12 @@ import Observation
   func stop() { change("Stoppen") { try $0.stopWork(at: now()) } }
 
   /// Pausiert die laufende Erfassung (FR-20.13).
-  func pause() { change("Pausieren") { try $0.pauseWork(at: now()) } }
+  func pause() {
+    change("Pausieren") {
+      try $0.pauseWork(at: now())
+      UsageRecorder.shared.record(.workTimePause)
+    }
+  }
 
   /// Setzt die pausierte Erfassung fort.
   func resume() { change("Fortsetzen") { _ = try $0.resumeWork(at: now()) } }

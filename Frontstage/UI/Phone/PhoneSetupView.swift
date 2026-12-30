@@ -43,6 +43,7 @@
           } footer: {
             Text("phone.setup.elsewhere")
           }
+          UsageSettingsSection()
           Section {
             NavigationLink("help.center.title") {
               HelpCenterView { kind in startFeedback(kind: kind, topic: nil) }

@@ -19,6 +19,7 @@
     func toggle() {
       guard NSApp.mainWindow?.attachedSheet == nil else { return }
       isPresented.toggle()
+      if isPresented { UsageRecorder.shared.record(.quickAccessOpen) }
     }
   }
 

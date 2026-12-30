@@ -25,6 +25,8 @@
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   /// - `-FrontstageQuickAccess start|<Suchtext>`: Mac öffnet den Schnellzugriff, mit Suchtext gleich die Treffer (UI-40).
   /// - `-FrontstageClock running|paused`: Die Uhr der Arbeitszeit läuft nach einer Pause oder steht in einer (UI-44).
+  /// - `-FrontstageUsage ask|preview|on`: Nutzungsdaten eingeschaltet, obwohl nicht freigeschaltet (ADR-0029): mit der
+  ///   Frage, mit „Das wird gesendet“ oder nur mit dem Schalter. Eigener Speicher, sendet nie.
   /// - `-FrontstageDark YES`: Mac startet im dunklen Erscheinungsbild.
   /// - `-FrontstageOpenClass YES`: „Sitzpläne“ öffnet gleich die Seite der ersten Klasse mit Sitzplan (UI-38).
   /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
@@ -55,6 +57,13 @@
     /// Schnellzugriff beim Start öffnen; `nil` ohne Startargument, leer für die Startseite.
     static var quickAccessText: String? {
       UserDefaults.standard.string(forKey: "FrontstageQuickAccess").map { $0 == "start" ? "" : $0 }
+    }
+
+    enum UsageMode: String { case ask, preview, on }
+
+    /// Nutzungsdaten für Bildschirmfotos (`-FrontstageUsage`); ausgewertet von `UsageRecorder` und `UsageTracking`.
+    static var usage: UsageMode? {
+      UserDefaults.standard.string(forKey: "FrontstageUsage").flatMap(UsageMode.init(rawValue:))
     }
 
     /// Klassenseite in „Sitzpläne“ öffnen (`-FrontstageOpenClass YES`); ausgewertet von `ClassListView`.

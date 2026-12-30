@@ -27,6 +27,17 @@ public enum UsageMetric: String, CaseIterable, Codable, Sendable {
 
   /// Zustände statt Handlungen: höchstens einmal je Woche, sonst zählte jedes Öffnen der App mit.
   public var isOncePerWeek: Bool { self == .setupTimetable || self == .setupMaterial }
+
+  /// Geräte, an denen es das Gezählte gibt (am iPhone nur die Arbeitszeit, ADR-0025).
+  public var platforms: Set<UsagePlatform> {
+    switch self {
+    case .sectionWorkTime, .workTimePause, .workTimeStartApp, .workTimeStartSystem, .errorSyncFailed,
+      .errorSignInRequired:
+      [.iPad, .mac, .iPhone]
+    case .sectionWorkTimeReport, .gradingStackAdd: [.iPhone]
+    default: [.iPad, .mac]
+    }
+  }
 }
 
 /// Wie oft etwas benutzt wurde, in drei Stufen statt als genaue Zahl.

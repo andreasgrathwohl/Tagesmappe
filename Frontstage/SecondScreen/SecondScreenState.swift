@@ -217,6 +217,7 @@ struct SeatingPlanRequest: Equatable {
     isConnected = true
     if aspectRatio.isFinite, aspectRatio > 0 { screenAspectRatio = aspectRatio }
     state.displayConnected()
+    UsageRecorder.shared.record(.secondScreenConnect)
   }
 
   /// Nur das Bildformat aktualisieren (Drehung, Auflösung). Hebt „Dunkel“ nicht auf und ändert `isConnected` nicht.

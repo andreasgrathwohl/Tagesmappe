@@ -15245,6 +15245,476 @@
           }
         }
       }
+    },
+    "usage.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsdaten"
+          }
+        }
+      }
+    },
+    "usage.toggle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsdaten senden"
+          }
+        }
+      }
+    },
+    "usage.privacy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz"
+          }
+        }
+      }
+    },
+    "usage.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeschaltet zählt die App auf diesem Gerät, welche Funktionen du wie oft benutzt, und schickt das einmal in der Woche an uns, die Entwickler von Frontstage, damit wir die App verbessern können. Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir behalten nur Summen über alle Geräte und löschen sie nach zwölf Monaten. Ausschalten löscht die Zähler auf diesem Gerät. Was schon in den Summen steckt, können wir dann nicht mehr herausrechnen."
+          }
+        }
+      }
+    },
+    "usage.ask.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfst du uns, Frontstage zu verbessern?"
+          }
+        }
+      }
+    },
+    "usage.ask.what" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du mitmachst, zählt die App auf diesem Gerät, welche Funktionen du wie oft benutzt, und schickt das einmal in der Woche an uns, die Entwickler von Frontstage. Wir sehen daran, was wir verbessern sollten."
+          }
+        }
+      }
+    },
+    "usage.ask.without" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Namen, Klassen, Inhalte und Arbeitszeiten. Wir behalten nur Summen über alle Geräte und löschen sie nach zwölf Monaten."
+          }
+        }
+      }
+    },
+    "usage.ask.stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst jederzeit unter „Einrichten“ aufhören. Was schon in den Summen steckt, können wir dann nicht mehr herausrechnen."
+          }
+        }
+      }
+    },
+    "usage.ask.decline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nein danke"
+          }
+        }
+      }
+    },
+    "usage.ask.accept" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitmachen"
+          }
+        }
+      }
+    },
+    "usage.preview.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das wird gesendet"
+          }
+        }
+      }
+    },
+    "usage.preview.week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderwoche"
+          }
+        }
+      }
+    },
+    "usage.preview.device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät"
+          }
+        }
+      }
+    },
+    "usage.preview.version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version der App"
+          }
+        }
+      }
+    },
+    "usage.preview.batch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nummer der Sendung"
+          }
+        }
+      }
+    },
+    "usage.preview.batch.value" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zufällig"
+          }
+        }
+      }
+    },
+    "usage.preview.batch.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Nummer entsteht jede Woche neu. Sie verhindert, dass eine wiederholte Sendung doppelt zählt."
+          }
+        }
+      }
+    },
+    "usage.preview.counts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche bisher"
+          }
+        }
+      }
+    },
+    "usage.preview.list" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das zählt die App, wenn du mitmachst"
+          }
+        }
+      }
+    },
+    "usage.preview.never" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie dabei: Namen, Klassen, Fächer, Dateinamen, Notizen und erfasste Arbeitszeiten."
+          }
+        }
+      }
+    },
+    "usage.band.few" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1–2-mal"
+          }
+        }
+      }
+    },
+    "usage.band.some" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3–9-mal"
+          }
+        }
+      }
+    },
+    "usage.band.many" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10-mal oder öfter"
+          }
+        }
+      }
+    },
+    "usage.band.yes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ja"
+          }
+        }
+      }
+    },
+    "usage.band.none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht gezählt"
+          }
+        }
+      }
+    },
+    "usage.metric.section.today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Heute“ geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.section.preparation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Vorbereiten“ geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.section.coursePlan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Jahresplan“ geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.section.workTime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Arbeitszeit“ geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.section.seatingPlans" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Sitzpläne“ geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.section.workTimeReport" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Auswertung“ geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.setup.timetable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stundenplan ist eingetragen"
+          }
+        }
+      }
+    },
+    "usage.metric.setup.material" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material ist verknüpft"
+          }
+        }
+      }
+    },
+    "usage.metric.material.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.quickAccess.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellzugriff geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.board.open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafel geöffnet"
+          }
+        }
+      }
+    },
+    "usage.metric.secondScreen.connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zweiten Bildschirm verbunden"
+          }
+        }
+      }
+    },
+    "usage.metric.seating.generate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan erzeugt"
+          }
+        }
+      }
+    },
+    "usage.metric.workTime.pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit pausiert"
+          }
+        }
+      }
+    },
+    "usage.metric.gradingStack.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrekturstapel angelegt"
+          }
+        }
+      }
+    },
+    "usage.metric.workTime.start.app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit in der App gestartet"
+          }
+        }
+      }
+    },
+    "usage.metric.workTime.start.command" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit über Menü oder Schnellzugriff gestartet"
+          }
+        }
+      }
+    },
+    "usage.metric.workTime.start.system" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit über Widget, Siri oder Kurzbefehle gestartet"
+          }
+        }
+      }
+    },
+    "usage.metric.error.materialUnavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material war nicht verfügbar"
+          }
+        }
+      }
+    },
+    "usage.metric.error.syncFailed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgleich ist fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "usage.metric.error.signInRequired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung war abgelaufen"
+          }
+        }
+      }
+    },
+    "usage.preview.done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

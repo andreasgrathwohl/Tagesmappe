@@ -72,6 +72,7 @@ import FrontstageCore
     }
     _ = try store.startWork(
       activity, schoolClassText: WorkTimeModel.cleaned(schoolClassText), subjectText: nil, at: now())
+    UsageRecorder.shared.record(.workTimeStartSystem)
     await surfaces.bindAndRefresh(store: store)
     await planReminder(store: store)
     await didChange?()
@@ -109,6 +110,7 @@ import FrontstageCore
     }
     let minutes = Self.workedMinutes(running, entries: try store.workTimeEntries(), now: end)
     try store.pauseWork(at: end)
+    UsageRecorder.shared.record(.workTimePause)
     await finish(store: store)
     return minutes
   }

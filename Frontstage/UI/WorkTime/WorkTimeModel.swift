@@ -249,6 +249,7 @@ enum WorkTimeStartCheck: Equatable {
         activity, schoolClassText: Self.cleaned(schoolClassText), subjectText: Self.cleaned(subjectText),
         at: now())
     }
+    if id != nil { UsageRecorder.shared.record(.workTimeStartApp) }
     return id
   }
 
@@ -262,6 +263,7 @@ enum WorkTimeStartCheck: Equatable {
   /// Pausiert die laufende Erfassung (FR-20.13); `stop()` beendet auch eine Pause endgültig.
   func pause() {
     perform { try store.pauseWork(at: now()) }
+    if errorMessageKey == nil { UsageRecorder.shared.record(.workTimePause) }
   }
 
   /// Setzt die pausierte Erfassung fort; ist inzwischen nichts mehr pausiert, geschieht nichts.

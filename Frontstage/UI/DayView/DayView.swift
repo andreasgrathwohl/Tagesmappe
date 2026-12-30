@@ -1181,6 +1181,7 @@ struct DayView: View {
   /// Vermerkt wirklich geöffnetes Material für „Zuletzt geöffnet“ (FR-23.2).
   private func noteOpened(_ row: MaterialRow) {
     QuickAccessHistoryStore.shared.noteOpened(row.id)
+    UsageRecorder.shared.record(.materialOpen)
   }
 
   // MARK: Aktionen
@@ -1291,6 +1292,7 @@ struct DayView: View {
   /// Angebot je Grund (Review-Schwerpunkt 3): fehlende Freigabe → „Ordner freigeben“, offline nicht geladen →
   /// Hinweis, sonst (Datei fehlt, Laden gescheitert) „Neu verknüpfen“.
   private func offer(for reason: UnavailableReason, row: MaterialRow?) {
+    UsageRecorder.shared.record(.errorMaterialUnavailable)
     switch reason {
     case .grantMissing:
       notice = row?.item.reference.isDirectOneDrive == true ? .directSignInRequired : .grantMissing
