@@ -769,6 +769,11 @@ nach oben, weil sie die häufigste Handlung ist (mehrmals täglich), die Auswert
 **Revisit if:** Die Uhr wird vor allem aus anderen Bereichen heraus gebraucht (dann FR-20.7 vorziehen) oder die
 Seite wird am iPad hochkant unübersichtlich.
 
+*Geändert 2026-12-30 (ADR-0027, delegiert):* Neben „Wechseln zu“ steht „Ändern …“, randlos in derselben Schrift; reicht die
+Breite nicht, untereinander. Es öffnet das Blatt zum Ändern eines Eintrags, ohne Ende. Verworfen: Beginn direkt in der Karte
+verstellen (schneller, aber ein versehentlicher Tipp verfälscht die Zeit); nur über „Einträge“ (nichts Neues, aber zwei
+Schritte weiter weg und dort nicht erwartet).
+
 *Geändert 2026-12-16 (Review-Behebung, delegiert):* Die Ansicht lädt bei Tageswechsel und Rückkehr neu; wer die laufende Periode sah, sieht die neue.
 In der Liste sind die Tagessummen über Mitternacht aufgeteilt wie in der Auswertung; die Zeile bleibt am Starttag, der
 Folgetag kann eine Summe ohne Zeile haben. Die Soll-Linie rechnet wie die Kacheln. „Wann“ beginnt früher, wenn vor
@@ -1590,6 +1595,9 @@ Antworten je Lücke, „Rückgängig“ und die Live-Aktivität gelten weiter.
 Geprüft mit dem Skill `apple-design` am Code und an echten Bildern aus dem Simulator (hell, dunkel, sehr große Schrift; Lauf
 52620512722). Delegiert, 2026-12-29, auf den Wunsch „mach sie richtig geil“; am Gerät bestätigen (UI-2).
 
+*Geändert 2026-12-30 (delegiert):* Auch die laufende Erfassung im Tagesband und in der Liste öffnet auf Tipp ihr Blatt. Vorher
+tat sie als einzige nichts.
+
 **Kontext:** Ist-Zustand (UI-32) waren drei Karten. Oben nahm die Uhr rund ein Drittel des Bildschirms ein, obwohl die App
 gerade ohne Uhr auskommen soll. Bei zwei Lücken standen neun gleich aussehende Kapseln untereinander, der Tag selbst war
 nirgends zu sehen, und nach der letzten Antwort änderte sich fast nichts. Vier Aufbauten in echter iPhone-Breite (393 pt)
@@ -1908,3 +1916,4 @@ musste man die kleine Zahl oben treffen.
 - 2026-12-29: UI-20 changed — einmalige Frage, danach direktes Speichern ohne Rückfrage, Stand in „Heute“ und an der Kachel (Vorgabe von Andreas, ADR-0026; Form delegiert)
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
+- 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)

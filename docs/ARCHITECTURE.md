@@ -490,8 +490,17 @@ OneDrive-Abgleich:
   Zeitpunkt ihrer letzten Änderung; bei gleicher Kennung gilt der erste Treffer, sie werden nicht als Doppelte geführt),
   dann dasselbe Zusammenführen wie nach einem iCloud-Abgleich (Nebenläufigkeit
   unten), dann lokale Änderungen schreiben (`PUT …:/content` mit `If-Match` auf das bekannte eTag).
-- Auslöser: Start, Wechsel in den Vordergrund, Rückkehr des Netzes, 1 s nach jedem lokalen Speichern
-  (nur Schreiben) und alle 60 s im Vordergrund.
+- Auslöser: Start, Wechsel in den Vordergrund, Rückkehr des Netzes, 1 s nach jedem lokalen Speichern (nur Schreiben;
+  bei einem Arbeitszeit-Eintrag sofort) und die Abfrage: gemäß ADR-0027 alle 5 s bei offener App, am Mac auch ohne Fenster.
+  Eine Abfrage endet nach dem Delta, wenn es nichts Neues gibt; mindestens jede Minute läuft ein voller Durchgang. Nach
+  einem Fehler und ohne Delta gilt eine Minute, nach 429 die Zeit aus `Retry-After`.
+- **Gerätesignal** (gemäß ADR-0027, nur Datenort OneDrive): `DataFolderSync.onWorkTimeWritten` → `CloudDeviceSignal.send()`
+  schreibt einen Datensatz `DeviceSignal` (nur `sentAt`) in eine eigene Zone der privaten iCloud-Datenbank. Ein
+  `CKDatabaseSubscription` schickt den anderen Geräten eine stille Mitteilung; der App-Delegate reicht sie an
+  `DeviceSignalReceiver` weiter, der Abgleich fragt bis zu dreimal nach (sofort, nach 2 s, nach 5 s) und frischt dann
+  Widget und Live-Aktivität auf. Ohne iCloud bleibt nur die Abfrage; Fehler stehen im Protokoll.
+- **Anmeldung beim Koppeln:** `DataLocationController.authorize` stellt höchstens eine sichtbare Anfrage an Microsoft.
+  Zwei direkt nacheinander lässt die Authenticator-App scheitern (AADSTS165000).
 - Fehler brechen nicht den ganzen Durchgang ab: Scheitert das Zusammenführen, wird das protokolliert, der Durchgang
   läuft mit Vollscan weiter und endet mit dem Status `failed`; der Zeitpunkt des letzten Abgleichs wird wie beim
   iCloud-Abgleich trotzdem gesetzt. Beim Schreiben gilt ein Fehler je Datensatz (er bleibt ausstehend); abgebrochen wird
@@ -1166,3 +1175,5 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: plattform changed — Schnellzugriff am iPad (`QuickAccessRouter`, FR-23), Vorauswahl und „Letzte Stunde“ (UI-35)
 - 2026-12-29: anzeige changed — neue Striche beim Schließen direkt in die Präsentation (`InkAutoSaver`, ADR-0026), Schließen im Hintergrund, Materialwechsel über den Titel (UI-36); Notizen neben direkt gewähltem Material schreibt jetzt auch die Anzeige über Graph, mit letztem bekannten Stand ohne Netz (`DirectPenNoteCache`)
 - 2026-12-29: arbeitszeit changed — Wischen und Seiten am iPhone (UI-37)
+- 2026-12-30: daten changed — Abfrage alle 5 s, Arbeitszeit ohne Entprellzeit, Gerätesignal über iCloud (`DeviceSignal`, ADR-0027); Koppeln mit OneDrive fragt nur einmal bei Microsoft an
+- 2026-12-30: arbeitszeit changed — Widget, Siri und Kontrollzentrum holen vor einem Stopp den Stand der anderen Geräte und laden danach gleich hoch (`WorkTimeIntentBridge.willChange`, `didChange`)

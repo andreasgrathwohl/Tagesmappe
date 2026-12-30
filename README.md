@@ -51,8 +51,8 @@ Stand.
   Sitzregeln (vorne, Einzelplatz, nicht nebeneinander, fester Platz) hält jeder erzeugte Sitzplan ein, Wünsche so gut
   wie möglich. In der Stunde ein Tipp zum Nachsehen, ohne Stunde „Sitzplan ansehen“, auch aus Sicht der Klasse, und auf Wunsch, nach Bestätigung, am Smartboard. Kein
   Notizfeld, keine Noten zu Personen; die Namen liegen nur am Datenort der Lehrkraft (ADR-0021).
-- **Arbeitszeit**: mit einem Tipp starten und stoppen – am iPad oder am Mac, das andere Gerät sieht und stoppt
-  dieselbe Erfassung; nachtragen und korrigieren. Der Unterricht zählt automatisch aus dem Stundenplan mit. Die
+- **Arbeitszeit**: mit einem Tipp starten und stoppen – an iPad, iPhone oder Mac; die anderen Geräte sehen dieselbe
+  Erfassung nach wenigen Sekunden und können sie stoppen oder ändern (ADR-0027); nachtragen und korrigieren. Der Unterricht zählt automatisch aus dem Stundenplan mit. Die
   Übersicht zeigt Woche, Monat und Schuljahr: Jahreskonto mit Ferienausgleich, wofür, wann (Abende, Wochenende)
   und für welche Klasse gearbeitet wurde; Ausfuhr als CSV. Auch ohne die App zu öffnen: Widget, Live-Aktivität
   auf dem Sperrbildschirm und Siri bzw. Kurzbefehle; am Mac Menü mit Tastenkürzeln und eine Uhr in der Menüleiste;

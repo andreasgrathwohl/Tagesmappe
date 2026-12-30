@@ -252,6 +252,10 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [beide] Widget „Arbeitszeit“ › Starten/Stoppen ohne die App zu öffnen (iPad); [iPad] Live-Aktivität auf dem
       Sperrbildschirm (AK-77)
 - [ ] [iPad] Siri „Arbeitszeit heute“ › nennt Minuten
+- [ ] iPhone, iPad und Mac offen › am iPhone starten, am Mac **Ändern …** (Beginn, Klasse), am iPad **Stoppen** › jeweils
+      nach höchstens 10 Sekunden überall da, genau ein Eintrag (AK-145)
+- [ ] iPad gesperrt, Widget sichtbar › am iPhone starten und stoppen › Widget zieht nach; notieren, wie lange es dauert
+      (AK-146)
 
 ## 11. Hilfe und Rückmeldung
 
@@ -292,6 +296,8 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
       Einrichten
 - [ ] [iPhone] Einrichten › Datenort › OneDrive koppeln (QR-Code vom iPad mit der Kamera) › Stundenplan erscheint; am iPad
       und Mac sind Material, Klassenlisten und Sitzpläne **unverändert** da
+- [ ] [iPhone] Neu installiert, mit Microsoft Authenticator › Datenort OneDrive › Microsoft fragt genau **einmal**, kein
+      Fehler (AK-147)
 - [ ] [iPhone] Nach dem Unterricht › das Band zeigt Unterricht und gestrichelte Lücken › Vorschlag antippen › Lücke füllt
       sich, die Arbeitszeit wächst, die nächste Lücke ist dran › Eintrag steht nach dem Abgleich am iPad › **Rückgängig**
       nimmt ihn zurück › **Frei** schließt eine Lücke

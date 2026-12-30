@@ -353,6 +353,10 @@ Datentypen von selbst; sie müssen in der Entwicklungsumgebung angelegt und dann
 Schritt gleicht der iCloud-Datenort zwischen iPad und Mac nicht ab.** Die App selbst arbeitet trotzdem: Die Daten
 bleiben lokal auf dem Gerät, nur die Spiegelung fehlt.
 
+**Stand 2026-12-30: noch nicht geschehen.** Der Workflow ist nie gelaufen, das Environment `cloudkit-schema` gibt es noch
+nicht. Betroffen ist auch der Datenort OneDrive: Das Gerätesignal (ADR-0027) schreibt den Record-Typ `DeviceSignal`; ohne
+ihn nutzt es einen unbelegten Ausweg, und Widgets ruhender Geräte ziehen womöglich nicht nach.
+
 ### Ohne Mac: Workflow `CloudKit-Schema` (empfohlen)
 
 Der Workflow `.github/workflows/cloudkit-schema.yml` leitet das Schema aus den Modellen ab
@@ -396,7 +400,8 @@ Erwartete Typen (SwiftData setzt `CD_` vor den Modellnamen, Liste wie `ModelCont
 `CD_AssessmentRecord`, `CD_BoardPageRecord`, `CD_CoursePlanRecord`, `CD_LessonInfoRecord`, `CD_MaterialLinkRecord`,
 `CD_NonTeachingPeriodRecord`, `CD_PenNoteRecord`, `CD_PlanWeekRecord`, `CD_ScheduleChangeRecord`,
 `CD_SchoolYearRecord`, `CD_SeatingPlanRecord`, `CD_SeatingRuleRecord`, `CD_StudentRecord`, `CD_ThemeRecord`,
-`CD_TimetableEntryRecord`, `CD_TimetableRecord`, `CD_WorkTimeEntryRecord`, `CD_WorkTimeSettingsRecord`.
+`CD_TimetableEntryRecord`, `CD_TimetableRecord`, `CD_WorkTimeEntryRecord`, `CD_WorkTimeSettingsRecord`. Dazu
+`DeviceSignal` mit dem Feld `sentAt` (kein Modell; steht in `scripts/cloudkit_schema.py`, `APP_RECORD_FIELDS`).
 
 Achtung: Das Produktionsschema lässt sich nur erweitern, nie zurückbauen (passt zu ADR-0020: Datenformat nur
 additiv). Jede neue Modell-Eigenschaft braucht denselben Weg erneut, **bevor** ein Build mit ihr zu TestFlight geht.

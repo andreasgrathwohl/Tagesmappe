@@ -68,8 +68,8 @@ Personen (ADR-0021).
 ## Arbeitszeit
 
 Die Lehrkraft startet und stoppt ihre Arbeitszeit mit einem Tipp – Korrektur, Vorbereitung, Konferenz … –,
-am iPad oder am Mac; das andere Gerät sieht dieselbe laufende Erfassung und kann sie stoppen. Vergessenes
-lässt sich nachtragen. Den Unterricht rechnet die App aus dem Stundenplan selbst. Die Übersicht zeigt, wie
+an iPad, iPhone oder Mac; die anderen Geräte sehen dieselbe laufende Erfassung nach wenigen Sekunden und können sie
+stoppen oder ändern. Vergessenes lässt sich nachtragen. Den Unterricht rechnet die App aus dem Stundenplan selbst. Die Übersicht zeigt, wie
 viel, wofür, wann und für welche Klasse gearbeitet wurde, und mit dem Jahreskonto, ob Schul- und Ferienwochen
 sich übers Schuljahr ausgleichen. Start und Stopp gehen auch ohne die App zu öffnen: per Widget, Live-Aktivität auf dem Sperrbildschirm und Siri;
 am Mac per Menü mit Tastenkürzeln und Uhr in der Menüleiste. Gelöscht wird ohne Rückfrage, mit Rückgängig.

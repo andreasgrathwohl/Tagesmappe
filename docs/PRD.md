@@ -140,6 +140,7 @@ Person (Q-13).
 | Lücke | eine Zeitspanne eines Schultags, die weder Unterricht noch Eintrag noch „Frei“ erklärt, mindestens 30 Minuten; nie gespeichert | Freistunde im Stundenplan | `DayGap` |
 | Korrekturstapel | Klasse und Anzahl Hefte, die gerade korrigiert werden, mit der Zahl der fertigen; ohne Namen und Noten | Leistungsnachweis | `GradingStack` |
 | Abgleich-Umfang | welche Arten von Daten ein Gerät mit dem Datenordner abgleicht: alle oder nur die für die Arbeitszeit | Datenort | `SyncScope` |
+| Gerätesignal | Hinweis ohne Inhalt über das iCloud der Lehrkraft, dass ein anderes ihrer Geräte die Arbeitszeit geändert hat; weckt den Abgleich | Mitteilung (die sieht die Lehrkraft) | `DeviceSignal` |
 | Klassenliste | die Schülerinnen und Schüler einer Klasse in einem Schuljahr, nur mit Anzeigenamen | Notenverwaltung (Out of Scope) | `[Student]` je `schoolClassText` und `startYear` (`ClassYear`) |
 | Schülerin/Schüler | eine Person der Klassenliste: Anzeigename, wahlweise Geschlecht, Reihenfolge – sonst nichts | Lehrkraft | `Student` |
 | Anzeigename | wie eine Person in der Klassenliste heißt, frei eingegeben, Vorschlag „Vorname und Anfangsbuchstabe“ (1 bis 40 Zeichen); darf auch „Vorname und Nachname“ sein (FR-22.9) | eigene Felder für Vor- und Nachname (gibt es nicht) | `displayName` |
@@ -717,6 +718,9 @@ OneDrive gescheitert ist oder Änderungen noch ausstehen; die App sagt dann, das
 haben. Was ein Wechsel des Datenorts an
 Gelöschtem zurückbringen kann, ist offen (Q-78, Q-79).
 
+Ergänzt 2026-12-30 (Rückmeldung einer Testerin oder eines Testers): Wer OneDrive als Datenort wählt, stimmt bei Microsoft
+genau einmal zu. Bis v0.1.9 fragte die App zweimal direkt hintereinander, und die zweite Frage scheiterte oft.
+
 ### FR-14.1 — Geräte per QR-Code koppeln [MVP]
 
 Auf dem ersten Gerät (Mac oder iPad) zeigt Einrichten einen QR-Code. Das zweite Gerät scannt ihn mit der
@@ -993,6 +997,12 @@ auf dem anderen Gerät und lässt sich dort stoppen oder wechseln. Es gibt höch
 Geräte ohne Verbindung je eine gestartet, läuft nach dem Abgleich die zuletzt begonnene, die ältere endet bei deren
 Beginn. Läuft eine Erfassung länger als 10 Stunden, fragt die App „vergessen?“ und bietet an, das Ende festzulegen –
 sie beendet nichts selbst.
+
+**Geändert 2026-12-30 (Auftrag von Andreas, ADR-0027):** „Nach dem Abgleich“ heißt jetzt sofort: Bei offener App erscheinen
+Start, Stopp und Änderung innerhalb weniger Sekunden auf den anderen Geräten. Ruht die App dort, weckt sie ein
+Gerätesignal, und Widget und Live-Aktivität ziehen nach; das gelingt nicht immer (RISK-22), spätestens beim Öffnen stimmt
+der Stand. Die laufende Erfassung lässt sich auf jedem Gerät auch ändern: „Ändern …“ an der Uhr berichtigt Tätigkeit,
+Beginn, Klasse, Fach und Notiz, ohne sie zu stoppen. „Wechseln zu“ beginnt weiterhin eine neue.
 
 ### FR-20.2 — Nachtragen und korrigieren [MVP]
 
@@ -1431,6 +1441,9 @@ eigenes Apple-Konto) — das Produkt betreibt keine eigenen Server für Nutzerda
 (OpenHolidays API) nach den Ferien eines Bundeslands und Schuljahrs. Dabei gehen Land, Bundesland und Zeitraum hinaus,
 keine Nutzerdaten; der Dienst sieht die IP-Adresse. Er ist kein Server des Produkts.
 
+**Ergänzt 2026-12-30 (ADR-0027):** Das Gerätesignal läuft über die private iCloud-Datenbank der Lehrkraft und enthält nur
+einen Zeitpunkt. Die Entwickler können es nicht lesen.
+
 ### NFR-3 — Unabhängig vom Ablage-Anbieter [MVP]
 
 Das Produkt funktioniert mit jeder Ablage, die das Tablet einbindet, nicht nur mit OneDrive.
@@ -1701,6 +1714,15 @@ herumgereicht. Umgang: „Einrichten“ sagt es am iPhone und nennt OneDrive als
 Klassenliste (ADR-0025, E2), und was vorher über iCloud kam, entfernt die App beim nächsten Start; die Daten schützt die Gerätesperre von iOS. Restrisiko: Ob die Schule Namen auf einem privaten
 Telefon zulässt, regelt die Schule (RISK-15).
 
+### RISK-22 — Der Sofort-Abgleich hängt an Apple und Microsoft
+
+Ruhende Geräte erfahren von einer Änderung nur durch eine stille Mitteilung aus iCloud (FR-20.1). Apple sichert sie nicht zu:
+Stromsparmodus, eine von Hand beendete App oder eine andere Apple-ID verhindern sie. Bei offener App fragt Frontstage
+OneDrive alle fünf Sekunden; sehr viele gleichzeitig offene Geräte einer Schule könnte Microsoft drosseln. Umgang: Vor
+einem Stopp aus Widget oder Siri holt die App den aktuellen Stand; beim Öffnen gleicht sie immer ab; bei Drosselung wartet
+sie so lange, wie Microsoft verlangt (ADR-0027). Restrisiko: Ein Widget zeigt eine gestoppte Erfassung noch eine Weile als
+laufend. Die gespeicherten Zeiten stimmen trotzdem.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1903,6 +1925,9 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - AK-141 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an, Flugmodus. Handlung: schreiben, „Fertig“, App beenden, Flugmodus aus, App öffnen. Ergebnis: Die Kachel sagt „Striche noch nicht in PowerPoint“; mit Netz speichert die App von selbst, jeder Strich steht genau einmal in der Datei.
 - AK-142 (FR-6.6): Aufbau: wie AK-140, direktes Speichern an. Handlung: schreiben und das iPad sperren, ohne „Fertig“; nach einer Minute die Datei am Mac öffnen. Danach das iPad entsperren und weiterschreiben. Ergebnis: Die Striche stehen in PowerPoint; auf dem iPad geht es auf derselben Folie weiter.
 - AK-144 (FR-20.10): Aufbau: iPhone mit Stundenplan. Handlung: in „Heute“ zweimal nach rechts und einmal nach links wischen, dabei über einer Kachel beginnen; in „Auswertung“ nach rechts wischen, „Einträge“ öffnen und vom linken Rand zurückwischen. Ergebnis: Tag und Wochenleiste wechseln gemeinsam, keine Lücke wird dabei beantwortet, senkrechtes Scrollen wechselt keinen Tag; die Auswertung zeigt die Woche davor; „Einträge“ schließt sich.
+- AK-145 (FR-20.1): Aufbau: iPhone, iPad und Mac mit demselben Datenort OneDrive, Frontstage überall offen. Handlung: am iPhone „Korrektur“ starten; am Mac „Ändern …“, Beginn 10 Minuten früher, Klasse 8b; am iPad „Stoppen“. Ergebnis: Jede Handlung erscheint innerhalb von 10 Sekunden auf den beiden anderen Geräten; am Ende steht genau ein Eintrag mit dem geänderten Beginn.
+- AK-146 (FR-20.1): Aufbau: wie AK-145, dieselbe Apple-ID, iPad gesperrt mit Widget „Arbeitszeit“. Handlung: am iPhone starten, eine Minute warten, stoppen; danach am iPad im Widget tippen. Ergebnis: Das Widget zieht ohne Öffnen der App nach; war es noch veraltet, ändert der Tipp das Ende vom iPhone nicht.
+- AK-147 (FR-14): Aufbau: iPhone mit Microsoft Authenticator, Frontstage neu installiert, Konto noch nicht verbunden. Handlung: Einrichten › Datenort › OneDrive. Ergebnis: Microsoft fragt genau einmal, kein Fehler, danach steht OneDrive als Datenort.
 
 ## Changes
 
@@ -2048,6 +2073,9 @@ Telefon zulässt, regelt die Schule (RISK-15).
 - 2026-12-29: AK-143 new (FR-3.5) — Notizen neben direkt gewähltem Material auch ohne Netz zeigen und schreiben; dabei behoben: Die Anzeige behandelte diese Notizen ohne Graph, „Übernehmen“ war dort immer gesperrt
 - 2026-12-29: Verworfen (FR-6.6): nach jedem Strich speichern, ohne Frage für alle einschalten, beim Knopf bleiben und erinnern — Gründe in ADR-0026
 - 2026-12-29: FR-20.10 changed, AK-144 new — am iPhone durch Tage und Zeiträume wischen, Orte als Seiten mit Zurückwischen (Wunsch von Andreas, UI-37)
+- 2026-12-30: FR-20.1 changed, AK-145, AK-146, RISK-22 new — laufende Erfassung innerhalb von Sekunden auf allen Geräten sichtbar, stoppbar und änderbar (Auftrag von Andreas, ADR-0027; Weg delegiert); Glossar Gerätesignal new; NFR-2 ergänzt
+- 2026-12-30: FR-14 changed, AK-147 new — OneDrive verbinden fragt bei Microsoft nur noch einmal (Rückmeldung zu v0.1.9)
+- 2026-12-30: Verworfen (FR-20.1): eigener Server, Änderungsmeldungen von Graph, lokales Netz, iCloud-Schlüsselwertspeicher — Gründe in ADR-0027
 
 ## Anhang A — Abdeckung
 
@@ -2122,7 +2150,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-12.7 | AK-39 |
 | FR-13 | AK-40 |
 | FR-13.1 | AK-41 |
-| FR-14 | AK-43 |
+| FR-14 | AK-43, AK-147 |
 | FR-14.1 | AK-44 |
 | FR-15 | AK-45 |
 | FR-15.1 | AK-46 |
@@ -2148,7 +2176,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-19.2 | AK-125 |
 | FR-19.3 | AK-126 |
 | FR-20 | AK-70 |
-| FR-20.1 | AK-70, AK-71 |
+| FR-20.1 | AK-70, AK-71, AK-145, AK-146 |
 | FR-20.2 | AK-72 |
 | FR-20.3 | AK-73 |
 | FR-20.4 | AK-74 |
