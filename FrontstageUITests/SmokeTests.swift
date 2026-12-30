@@ -194,12 +194,16 @@ final class SmokeTests: XCTestCase {
       let app = isPhone ? launchApp(phoneTab: "report") : launchApp(section: "workTime")
       let share = app.buttons["Als CSV teilen"].firstMatch
       if !share.waitForExistence(timeout: Self.timeout) {
-        // Bei wenig Platz liegt der Knopf im Menü „…“ der Leiste.
-        tap(app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Mehr", "More"])).firstMatch, "Mehr")
+        // Bei wenig Platz liegt der Knopf im Menü „…“ der Leiste (so am iPad im Hochformat). Gesucht über die Kennung
+        // des Systems: Vorgelesen heißt das Menü je nach Sprache „Weitere“ oder „More“.
+        tap(app.buttons["OverflowBarButtonItem"].firstMatch, "Menü „…“")
       }
       tap(share, "Als CSV teilen")
+      // Den Dialog zeichnet das System; seine Kennung wechselte schon zwischen Versionen, deshalb gelten beide.
+      let shareDialog = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "identifier IN %@", ["ActivityListView", "UIActivityContentView"])).firstMatch
       XCTAssertTrue(
-        anyElement("ActivityListView", in: app).waitForExistence(timeout: Self.timeout), "Teilen-Dialog erscheint nicht")
+        shareDialog.waitForExistence(timeout: Self.timeout), "Teilen-Dialog erscheint nicht")
       app.terminate()
     }
   }
