@@ -6974,7 +6974,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung. Nach dem Abgleich läuft sie auch auf dem anderen Gerät.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöscht ist ohne Rückfrage: Wähle im Hinweis **Rückgängig** oder drücke am Mac ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; du schaltest sie in den Einstellungen ab.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest und kannst die Zählung des Unterrichts abschalten. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter steht die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Stoppen** beendet die Erfassung.\n\n**Ändern …** berichtigt Beginn, Tätigkeit, Klasse und Fach der laufenden Uhr. Nach wenigen Sekunden geht das auch auf deinen anderen Geräten, ebenso **Stoppen**.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöschtes holst du mit **Rückgängig** zurück, am Mac mit ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die laufende Dauer und startet oder stoppt mit einem Tipp. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp auf die Fläche.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; abschaltbar in den Einstellungen.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest oder schaltest diese Zählung ab. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -9393,6 +9393,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ende festlegen …"
+          }
+        }
+      }
+    },
+    "workTime.clock.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändern …"
+          }
+        }
+      }
+    },
+    "workTime.clock.edit.named %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ändern"
           }
         }
       }

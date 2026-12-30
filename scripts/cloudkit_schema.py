@@ -54,6 +54,10 @@ SCALAR_TYPES: dict[str, tuple[str, bool]] = {
 }
 
 
+# Typen, die die App selbst schreibt, ohne SwiftData: das Gerätesignal (ADR-0027, `CloudDeviceSignal`).
+APP_RECORD_FIELDS: dict[str, dict[str, str]] = {"DeviceSignal": {"sentAt": "TIMESTAMP"}}
+
+
 class SchemaError(Exception):
     """Fehler, der den Lauf abbrechen muss: lieber kein Schema als ein falsches in der Produktion."""
 
@@ -412,7 +416,9 @@ def load_desired(records_dir: Path, factory_file: Path) -> list[RecordType]:
         raise SchemaError(
             "Modellliste und Record-Dateien passen nicht zusammen. "
             f"In modelTypes, aber ohne Datei: {missing or '-'}; mit Datei, aber nicht in modelTypes: {extra or '-'}.")
-    return desired_record_types(models)
+    return desired_record_types(models) + [
+        RecordType(name, [FieldDef(key, value) for key, value in fields.items()])
+        for name, fields in APP_RECORD_FIELDS.items()]
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -17,16 +17,33 @@ import Testing
   var isSignedIn: Bool { signedInUsername != nil }
   /// Gesetzt: `requestScopes` wirft diesen Fehler (Zustimmung abgelehnt).
   var consentError: (any Error)?
+  /// `nil`: Die Zustimmung liegt schon vor. Vorgabe: Sie fehlt.
+  var silentError: (any Error)? = MicrosoftAccountError.interactionRequired
   private(set) var requestedScopes: [[String]] = []
+  private(set) var signInScopes: [[String]] = []
 
-  func signIn(anchor: AuthPresentationAnchor) async throws {
+  func signIn(anchor: AuthPresentationAnchor, scopes: [String]) async throws {
+    signInScopes.append(scopes)
     signedInUsername = "max@example.com"
+  }
+
+  func accessToken(scopes: [String], forceRefresh: Bool) async throws -> String {
+    if let silentError { throw silentError }
+    return "test-token"
   }
 
   func requestScopes(_ scopes: [String], anchor: AuthPresentationAnchor) async throws {
     requestedScopes.append(scopes)
     if let consentError { throw consentError }
   }
+}
+
+/// Zählt Gerätesignale, ohne iCloud.
+private actor FakeDeviceSignal: DeviceSignaling {
+  private(set) var subscribeCount = 0
+  private(set) var sendCount = 0
+  func subscribe() async { subscribeCount += 1 }
+  func send() async { sendCount += 1 }
 }
 
 @MainActor private func makeAnchor() -> AuthPresentationAnchor {
@@ -47,7 +64,7 @@ import Testing
 
 @MainActor private func makeDevice(
   _ name: String, remote: any RemoteDataFolder, account: FakeDataLocationAccount = .init(),
-  iCloudAvailable: Bool = true, scope: SyncScope = .full
+  iCloudAvailable: Bool = true, scope: SyncScope = .full, signal: (any DeviceSignaling)? = nil
 ) -> Device {
   let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
   let settings = DataLocationSettings(defaults: defaults)
@@ -57,7 +74,7 @@ import Testing
     settings: settings, account: account,
     makeContainer: { _ in try ModelContainerFactory.makeInMemoryContainer() },
     makeRemote: { remote }, ledgerStore: ledger, deviceID: name,
-    removeOneDriveStore: {}, canUseICloud: { iCloudAvailable }, scope: scope)
+    removeOneDriveStore: {}, canUseICloud: { iCloudAvailable }, scope: scope, signal: signal)
   return Device(controller: controller, settings: settings, ledger: ledger, account: account)
 }
 
@@ -294,6 +311,59 @@ import Testing
     let cycles = oldSync.cycleCount
     await oldSync.runCycle()
     #expect(oldSync.cycleCount == cycles)
+  }
+
+  @Test("Erste Kopplung: genau eine Anfrage bei Microsoft, mit allen Berechtigungen (Rückmeldung 2026-12-30)")
+  func firstConnectionAsksOnce() async throws {
+    let account = FakeDataLocationAccount()
+    account.signedInUsername = nil
+    let device = makeDevice("iphone", remote: remote, account: account)
+
+    #expect(try await device.controller.switchToOneDrive(anchor: makeAnchor()) == .ok)
+
+    #expect(account.signInScopes == [["Files.Read", "Files.ReadWrite"]])
+    #expect(account.requestedScopes.isEmpty)
+  }
+
+  @Test("Schon zugestimmt: Der Wechsel zeigt keine Microsoft-Seite")
+  func existingConsentAsksNothing() async throws {
+    let account = FakeDataLocationAccount()
+    account.silentError = nil
+    let device = makeDevice("iphone", remote: remote, account: account)
+
+    #expect(try await device.controller.switchToOneDrive(anchor: makeAnchor()) == .ok)
+
+    #expect(account.signInScopes.isEmpty)
+    #expect(account.requestedScopes.isEmpty)
+  }
+
+  @Test("Ohne Netz meldet der Wechsel „offline“ statt fehlender Zustimmung")
+  func offlineIsNotMissingConsent() async throws {
+    let account = FakeDataLocationAccount()
+    account.silentError = MicrosoftAccountError.offline
+    let device = makeDevice("iphone", remote: remote, account: account)
+    let anchor = makeAnchor()
+
+    await #expect(throws: DataLocationError.offline) {
+      _ = try await device.controller.switchToOneDrive(anchor: anchor)
+    }
+    #expect(account.requestedScopes.isEmpty)
+  }
+
+  @Test("OneDrive: Eine gestartete Erfassung weckt die anderen Geräte, eine Zuordnung nicht (ADR-0027)")
+  func workTimeSendsSignal() async throws {
+    let signal = FakeDeviceSignal()
+    let device = makeDevice("iphone", remote: remote, signal: signal)
+    #expect(try await device.controller.switchToOneDrive(anchor: makeAnchor()) == .ok)
+
+    try device.controller.store.assign(reference("Vokabeln.pdf"), to: di8b)
+    await device.controller.flushAfterIntent()
+    #expect(await signal.sendCount == 0)
+
+    try device.controller.store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: .now)
+    await device.controller.flushAfterIntent()
+    #expect(await signal.sendCount == 1)
+    #expect(await signal.subscribeCount == 1)
   }
 
   @Test("Zustimmung abgelehnt → Datenort bleibt iCloud, nichts geändert")

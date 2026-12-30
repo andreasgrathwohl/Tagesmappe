@@ -19,6 +19,8 @@ struct WorkTimeClockCard: View {
   /// Die vergessene Erfassung, für die „Ende festlegen …“ offen ist. Festgehalten beim Öffnen, damit eine
   /// inzwischen per Abgleich gekommene neuere Erfassung nicht an ihre Stelle tritt (Final-Review M-2).
   @State private var forgottenEntry: WorkTimeEntry?
+  /// Die laufende Erfassung, deren Beginn, Tätigkeit, Klasse oder Fach gerade geändert wird.
+  @State private var editedEntry: WorkTimeEntry?
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
   init(model: WorkTimeModel, compact: Bool = false) {
@@ -40,6 +42,9 @@ struct WorkTimeClockCard: View {
       RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(style.accentTint))
     .sheet(item: $forgottenEntry) { entry in
       WorkTimeSetEndSheet(running: entry) { end in model.stop(id: entry.id, at: end) }
+    }
+    .sheet(item: $editedEntry) { entry in
+      WorkTimeEntrySheet(model: model, entry: entry)
     }
   }
 
@@ -195,16 +200,9 @@ struct WorkTimeClockCard: View {
         }
       }
 
-      let others = model.startableActivities.filter { $0 != running.activity }
-      Menu {
-        ForEach(others, id: \.self) { activity in
-          Button(activity.title) {
-            model.start(
-              activity, schoolClassText: running.schoolClassText, subjectText: running.subjectText)
-          }
-        }
-      } label: {
-        WorkTimePopUpLabel(text: Text("workTime.clock.switchTo"))
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 24) { runningActions(running) }
+        VStack(alignment: .leading, spacing: 0) { runningActions(running) }
       }
       .scaledFont(.action)
       .tint(style.accent)
@@ -213,6 +211,30 @@ struct WorkTimeClockCard: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel(
       Text("workTime.clock.runningLabel \(running.activity.titleText) \(WorkTimeFormat.time(running.start))"))
+  }
+
+  /// „Wechseln zu“ beginnt eine neue Erfassung, „Ändern …“ berichtigt die laufende (FR-20.1).
+  @ViewBuilder private func runningActions(_ running: WorkTimeEntry) -> some View {
+    Menu {
+      ForEach(model.startableActivities.filter { $0 != running.activity }, id: \.self) { activity in
+        Button(activity.title) {
+          model.start(activity, schoolClassText: running.schoolClassText, subjectText: running.subjectText)
+        }
+      }
+    } label: {
+      WorkTimePopUpLabel(text: Text("workTime.clock.switchTo"))
+    }
+    Button {
+      editedEntry = running
+    } label: {
+      Text("workTime.clock.edit")
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    #if os(macOS)
+      .buttonStyle(.borderless)
+    #endif
+    .accessibilityLabel(Text("workTime.clock.edit.named \(running.activity.titleText)"))
   }
 
   /// „Läuft seit … – vergessen?“ mit „Ende festlegen …“; bei großer Schrift untereinander (HIG-Gutachten M-11).

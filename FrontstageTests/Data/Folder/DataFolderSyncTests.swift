@@ -19,7 +19,8 @@ import Testing
 }
 
 @MainActor private func makeDevice(
-  _ name: String, remote: any RemoteDataFolder, clock: TestClock, scope: SyncScope = .full
+  _ name: String, remote: any RemoteDataFolder, clock: TestClock, scope: SyncScope = .full,
+  saveDebounce: Duration = .milliseconds(20), fastPollInterval: Duration? = nil
 ) throws -> Device {
   let store = try makeStore()
   let fileURL = FileManager.default.temporaryDirectory.appending(path: "ledger-\(UUID().uuidString).json")
@@ -27,7 +28,7 @@ import Testing
   ledger.ledger = SyncLedger(deviceID: name, appFolderID: InMemoryRemoteDataFolder.appFolderID)
   let sync = DataFolderSync(
     store: store, remote: remote, ledger: ledger, scope: scope, now: { clock.date },
-    saveDebounce: .milliseconds(20), pollInterval: .seconds(3600))
+    saveDebounce: saveDebounce, pollInterval: .seconds(3600), fastPollInterval: fastPollInterval)
   return Device(store: store, sync: sync, ledger: ledger)
 }
 
@@ -627,6 +628,96 @@ private actor PathFailingRemote: RemoteDataFolder {
 
     let written = await waitUntil { await remote.paths.contains { $0.hasPrefix("MaterialLink/") } }
     #expect(written)
+  }
+
+  @Test("Start und Stopp gehen ohne Entprellzeit in den Datenordner (AK-145)")
+  func workTimeIsWrittenAtOnce() async throws {
+    let phone = try makeDevice("iphone", remote: remote, clock: clock, scope: .workTime, saveDebounce: .seconds(30))
+    phone.sync.start()
+    #expect(await waitUntil { phone.sync.cycleCount == 1 && !phone.sync.isRunning })
+    var signals = 0
+    phone.sync.onWorkTimeWritten = { signals += 1 }
+
+    let id = try phone.store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: clock.date)
+
+    let path = RemoteLayout.recordPath(model: .workTimeEntry, id: id)
+    #expect(await waitUntil { await remote.content(at: path) != nil && signals == 1 })
+    phone.sync.stop()
+  }
+
+  @Test("Ein Signal bringt Start, Änderung und Stopp des anderen Geräts; das Übernehmen löst keins aus (ADR-0027)")
+  func signalBringsRunningEntry() async throws {
+    let mac = try device("mac"), phone = try device("iphone")
+    await syncBoth(mac, phone)
+    var signals = 0
+    mac.sync.onWorkTimeWritten = { signals += 1 }
+
+    let id = try phone.store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: clock.date)
+    clock.advance()
+    await phone.sync.flush()
+    #expect(await mac.sync.remoteSignalReceived(retryAfter: []))
+    var running = try #require(try mac.store.runningWorkTimeEntry())
+    #expect(running.id == id)
+    #expect(signals == 0)
+
+    running.activity = .preparation
+    try mac.store.saveWorkTimeEntry(running)
+    clock.advance()
+    await mac.sync.flush()
+    #expect(signals == 1)
+    #expect(await phone.sync.remoteSignalReceived(retryAfter: []))
+    #expect(try phone.store.runningWorkTimeEntry()?.activity == .preparation)
+
+    try mac.store.stopWork(at: clock.date)
+    clock.advance()
+    await mac.sync.flush()
+    #expect(await phone.sync.remoteSignalReceived(retryAfter: []))
+    #expect(try phone.store.runningWorkTimeEntry() == nil)
+  }
+
+  @Test("Kommt die Datei erst nach dem Signal an, fragt das Gerät noch einmal nach")
+  func signalRetriesUntilFileArrives() async throws {
+    let mac = try device("mac"), phone = try device("iphone")
+    await syncBoth(mac, phone)
+    try phone.store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: clock.date)
+    let cycles = mac.sync.cycleCount
+
+    async let changed = mac.sync.remoteSignalReceived(
+      retryAfter: [.milliseconds(200), .milliseconds(200), .milliseconds(200)])
+    #expect(await waitUntil { mac.sync.cycleCount > cycles && !mac.sync.isRunning })
+    await phone.sync.flush()
+
+    #expect(await changed)
+    #expect(try mac.store.runningWorkTimeEntry() != nil)
+  }
+
+  @Test("Schnelle Abfrage: ohne Neues kein Schreiben des Buchs, Neues kommt sofort an")
+  func fastPollStopsEarly() async throws {
+    let mac = try makeDevice("mac", remote: remote, clock: clock, fastPollInterval: .milliseconds(30))
+    let phone = try device("iphone")
+    mac.sync.start()
+    #expect(await waitUntil { mac.sync.cycleCount == 1 && !mac.sync.isRunning })
+    let lastSuccess = mac.sync.status.lastSuccess
+    clock.advance()
+    #expect(await waitUntil { mac.sync.cycleCount >= 4 })
+    #expect(mac.sync.status.lastSuccess == lastSuccess)  // kein voller Durchgang
+
+    try phone.store.startWork(.grading, schoolClassText: nil, subjectText: nil, at: clock.date)
+    await phone.sync.runCycle()
+    #expect(await waitUntil { (try? mac.store.runningWorkTimeEntry()) != nil })
+    mac.sync.stop()
+  }
+
+  @Test("Gedrosselt (429): Die Abfrage wartet, statt schnell weiterzufragen")
+  func throttledPollBacksOff() async throws {
+    let mac = try makeDevice("mac", remote: remote, clock: clock, fastPollInterval: .milliseconds(30))
+    await remote.failNextCalls(with: .throttled(retryAfter: 120))
+    mac.sync.start()
+    #expect(await waitUntil { mac.sync.status.phase == .failed })
+    let cycles = mac.sync.cycleCount
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(mac.sync.cycleCount == cycles)
+    mac.sync.stop()
   }
 
   /// Wie bei `SyncMergeTrigger`: Abfrage und Entprellung dürfen einen ohne `stop()` verworfenen Abgleich

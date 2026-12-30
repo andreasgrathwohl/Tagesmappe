@@ -17,6 +17,11 @@ import FrontstageCore
 
   /// Liefert den Store des aktuellen Datenorts; `nil`, wenn der Datenspeicher nicht geöffnet werden konnte.
   var storeProvider: (@MainActor () -> DataStore?)?
+  /// Vor einem Stopp: Stand der anderen Geräte holen (ADR-0027). Sonst beendete ein veraltetes Widget eine Erfassung, die
+  /// am Mac längst gestoppt ist, noch einmal und damit zu spät.
+  var willChange: (@MainActor () async -> Void)?
+  /// Nach dem Schreiben: hochladen und die anderen Geräte wecken, bevor iOS die App wieder anhält.
+  var didChange: (@MainActor () async -> Void)?
 
   enum BridgeError: Error, CustomLocalizedStringResourceConvertible {
     /// Kein Datenspeicher (Fehler beim Öffnen).
@@ -69,18 +74,25 @@ import FrontstageCore
       activity, schoolClassText: WorkTimeModel.cleaned(schoolClassText), subjectText: nil, at: now())
     await surfaces.bindAndRefresh(store: store)
     await planReminder(store: store)
+    await didChange?()
     return true
   }
 
   /// Stoppt jetzt und liefert die Dauer der gestoppten Erfassung in Minuten. `nil`: es lief nichts, nichts wurde
   /// geschrieben.
   func stop() async throws -> Int? {
+    await willChange?()
+    return try await stopRunning()
+  }
+
+  private func stopRunning() async throws -> Int? {
     let store = try currentStore()
     guard let running = try store.runningWorkTimeEntry() else { return nil }
     let end = now()
     try store.stopWork(at: end)
     await surfaces.bindAndRefresh(store: store)
     await planReminder(store: store)
+    await didChange?()
     return max(0, Int((end.timeIntervalSince(running.start) / 60).rounded(.down)))
   }
 
@@ -95,12 +107,13 @@ import FrontstageCore
   /// Eine wahrscheinlich vergessene Erfassung stoppt der Umschalter nicht: Wer morgens den NFC-Aufkleber berührt, will
   /// beginnen und nicht die Nacht als Arbeitszeit eintragen.
   func toggle() async throws -> ToggleResult {
+    await willChange?()
     if let running = try currentStore().runningWorkTimeEntry(),
       WorkTimeRules.isProbablyForgotten(running, now: now())
     {
       throw BridgeError.forgotten
     }
-    if let minutes = try await stop() { return .stopped(minutes: minutes) }
+    if let minutes = try await stopRunning() { return .stopped(minutes: minutes) }
     return .started(try await startMostUsed())
   }
 
@@ -118,12 +131,13 @@ import FrontstageCore
   /// Bringt die Uhr in den gewünschten Zustand; ist er schon erreicht (anderes Gerät, veraltete Anzeige), wird nichts
   /// geschrieben und nur die Anzeige aufgefrischt.
   func setRunning(_ running: Bool) async throws {
+    await willChange?()
     let store = try currentStore()
     guard (try store.runningWorkTimeEntry() != nil) != running else {
       await surfaces.bindAndRefresh(store: store)
       return
     }
-    if running { _ = try await startMostUsed() } else { _ = try await stop() }
+    if running { _ = try await startMostUsed() } else { _ = try await stopRunning() }
   }
 
   /// Ein Heft mehr im Stapel der laufenden Erfassung; ohne laufende Erfassung oder ohne Stapel nichts (FR-20.11).

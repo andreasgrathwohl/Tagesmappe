@@ -16,7 +16,7 @@ import OSLog
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "sync")
 
-  init(store: DataStore, debounce: Duration = .seconds(2)) {
+  init(store: DataStore, debounce: Duration = .milliseconds(500)) {
     self.store = store
     self.debounce = debounce
   }

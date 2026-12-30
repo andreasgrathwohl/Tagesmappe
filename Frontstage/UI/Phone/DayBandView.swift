@@ -75,22 +75,17 @@
           .accessibilityElement()
           .accessibilityLabel(Text(verbatim: "\(WorkActivity.teaching.shortTitleText) \(schoolClass), \(range)"))
       case .entry(let id, let activity, let isRunning):
-        if isRunning {
-          // Eine laufende Erfassung bedient die Uhr unten, deshalb hier kein Knopf.
+        Button {
+          onEdit(id)
+        } label: {
           entryShape(activity)
-            .accessibilityElement()
-            .accessibilityLabel(
-              Text("workTime.clock.runningLabel \(activity.titleText) \(WorkTimeFormat.time(segment.start))"))
-        } else {
-          Button {
-            onEdit(id)
-          } label: {
-            entryShape(activity)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel(Text(verbatim: "\(activity.shortTitleText), \(range)"))
-          .accessibilityHint(Text("review.entry.hint"))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+          isRunning
+            ? Text("workTime.clock.runningLabel \(activity.titleText) \(WorkTimeFormat.time(segment.start))")
+            : Text(verbatim: "\(activity.shortTitleText), \(range)"))
+        .accessibilityHint(Text("review.entry.hint"))
       case .free:
         // Kontur statt blasser Fläche: Leer und „Frei“ dürfen nicht gleich aussehen.
         shape.strokeBorder(style.text.opacity(0.55), lineWidth: 1)
@@ -191,20 +186,15 @@
             row(
               segment, title: "\(WorkActivity.teaching.shortTitleText) \(schoolClass)",
               systemImage: WorkActivity.teaching.systemImage, color: style.accent)
-          case .entry(let id, let activity, let isRunning):
-            let content = row(
-              segment, title: activity.titleText, systemImage: activity.systemImage, color: activity.color(style))
-            if isRunning {
-              content
-            } else {
-              Button {
-                onEdit(id)
-              } label: {
-                content
-              }
-              .buttonStyle(.plain)
-              .accessibilityHint(Text("review.entry.hint"))
+          case .entry(let id, let activity, _):
+            Button {
+              onEdit(id)
+            } label: {
+              row(
+                segment, title: activity.titleText, systemImage: activity.systemImage, color: activity.color(style))
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("review.entry.hint"))
           case .free:
             row(
               segment, title: String(localized: "review.free"), systemImage: "cup.and.saucer", color: style.text)

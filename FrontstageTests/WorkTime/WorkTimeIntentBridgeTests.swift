@@ -47,6 +47,24 @@ import Testing
     #expect(try setup.store.runningWorkTimeEntry()?.id == running.id)
   }
 
+  @Test("Stoppt ein anderes Gerät zuerst, ändert ein veraltetes Widget dessen Ende nicht (ADR-0027)")
+  func bridgeStopSeesOtherDevice() async throws {
+    let setup = try makeSetup()
+    try await setup.bridge.start(.grading, schoolClassText: nil)
+    let end = WorkTimeSurfaceFixtures.t0.addingTimeInterval(600)
+    var writes = 0
+    // Der Abgleich vor dem Stopp bringt das Ende vom anderen Gerät.
+    setup.bridge.willChange = { try? setup.store.stopWork(at: end) }
+    setup.bridge.didChange = { writes += 1 }
+
+    #expect(try await setup.bridge.stop() == nil)
+
+    #expect(try setup.store.workTimeEntries().first?.end == end)
+    #expect(writes == 0)
+    try await setup.bridge.start(.preparation, schoolClassText: nil)
+    #expect(writes == 1)
+  }
+
   @Test("Starten mit leerer Klasse speichert keine Klasse")
   func bridgeStartWithBlankClass() async throws {
     let setup = try makeSetup()
