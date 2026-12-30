@@ -313,6 +313,12 @@ Ohne `.p12` legt Xcode in jedem Lauf je Plattform ein **neues** Entwicklungszert
 Schlüssel hat. Die sammeln sich an; ist Apples Obergrenze erreicht, scheitert der Lauf mit „maximum number of
 certificates“.
 
+**„Revoke certificate: Your account already has an Apple Development signing certificate for this machine“** (Archive Mac,
+zuerst bei `v0.1.9`): Apple ordnet dem Rechner schon ein Zertifikat zu, dessen Schlüssel mit einem früheren Lauf
+verschwunden ist. Neu starten hilft nicht. Entweder das Zertifikat des letzten Mac-Laufs widerrufen (nächster Absatz;
+hilft voraussichtlich nur für einen Lauf) oder das feste Zertifikat hinterlegen. Danach genügt *Re-run failed jobs*,
+ein neuer Tag ist nicht nötig.
+
 **Aufräumen:** *Certificates, Identifiers & Profiles → Certificates* → Typ *Apple Development* → die Zertifikate aus
 den Laufzeiten des Workflows (Erstellungsdatum = Lauf) öffnen → *Revoke*. Ein widerrufenes Entwicklungszertifikat
 berührt keine ausgelieferte App.
