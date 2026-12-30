@@ -1623,7 +1623,9 @@ mit den Beispieldaten der App verglichen, hell und dunkel; HTML-Nachbau, keine e
 - Constrained by: UI-2, UI-6, UI-11, UI-14, UI-15, UI-23, UI-28, UI-30.1, UI-31, FR-23
 
 **Entscheidung:** Die Leiste am iPad endet mit einer Lupe, getrennt von den sechs Bereichen: „Schnellzugriff“, mit
-Tastatur ⌘K. Der Mac behält seine sechs Bereiche, Menüs und Kürzel. Ohne Eingabe steht von oben nach unten:
+Tastatur ⌘K. Der Mac behält seine sechs Bereiche, Menüs und Kürzel. Das Suchfeld steht immer sichtbar unter dem Titel
+(im ersten Bild vom 2026-12-30 war es zu einer zweiten Lupe geschrumpft); die Tastatur erscheint erst beim Antippen
+oder mit ⌘K. Ohne Eingabe steht von oben nach unten:
 - **Jetzt / Als Nächstes:** eine deckende Fläche wie die Stundenbühne (Radius 30) mit Kapsel „Jetzt · noch 25 Min.“ oder
   „Als Nächstes“, Klasse und Fach, Zeit, Thema; darunter höchstens vier Materialkacheln, die erste mit Akzentrahmen,
   und die Kapseln „Tafel“ und „Stunde zeigen“.

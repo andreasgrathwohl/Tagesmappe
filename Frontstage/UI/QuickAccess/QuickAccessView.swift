@@ -48,9 +48,12 @@
         .toolbar {
           ToolbarItem { HelpButton(topic: .dayView) }
         }
-        // Swift-Hinweis: Im Such-Tab (`Tab(role: .search)`) setzt das System das Feld dorthin, wo es bei der Breite
-        // hingehört. `isPresented` steuert es an: Mit `true` bekommt es den Fokus.
-        .searchable(text: $text, isPresented: $isSearchPresented, prompt: Text("quickAccess.prompt"))
+        // Swift-Hinweis: Ohne `placement` schrumpft das Feld am iPad zu einer Lupe oben rechts, neben der Lupe der
+        // Leiste. `navigationBarDrawer(displayMode: .always)` stellt es fest unter den Titel. `isPresented` steuert es
+        // an: Mit `true` bekommt es den Fokus; beim Öffnen des Bereichs bleibt es ohne, sonst käme die Tastatur.
+        .searchable(
+          text: $text, isPresented: $isSearchPresented, placement: .navigationBarDrawer(displayMode: .always),
+          prompt: Text("quickAccess.prompt"))
       }
       .onChange(of: text) { _, new in model.search(new) }
       .onAppear {

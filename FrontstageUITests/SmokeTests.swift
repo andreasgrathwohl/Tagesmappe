@@ -166,6 +166,27 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
+  /// Suche im Schnellzugriff (FR-23.3): Das Feld steht ohne weiteren Tipp da; „8b eng“ findet die Stunde, ein Tipp zeigt
+  /// sie in „Heute“.
+  @MainActor func testQuickAccessSearch() throws {
+    let app = launchApp(section: "quickAccess")
+    let field = app.searchFields.firstMatch
+    tap(field, "Suchfeld")
+    field.typeText("8b eng")
+    let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "8b · Englisch")).firstMatch
+    tap(hit, "Treffer 8b · Englisch")
+    // Laufend ist um 10:10 die 9c; die Bühne muss also wirklich wechseln.
+    let stageShowsEnglish = app.descendants(matching: .any)
+      .matching(
+        NSPredicate(
+          format: "(identifier == %@ OR identifier == %@) AND label CONTAINS %@", "lesson.stage.title",
+          "lesson.stage.meta", "8b · Englisch")
+      )
+      .firstMatch
+    XCTAssertTrue(stageShowsEnglish.waitForExistence(timeout: Self.timeout), "„Heute“ zeigt nicht 8b Englisch")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
   // MARK: - Hilfen
 
   @MainActor private func assertSelected(
