@@ -176,6 +176,14 @@ struct DayView: View {
   #endif
 
   var body: some View {
+    #if os(macOS)
+      presentations(on: content, isActive: !showsStage)
+    #else
+      presentations(on: content, isActive: true)
+    #endif
+  }
+
+  private var content: some View {
     root
     // Direktes Speichern in die Präsentation (ADR-0026): über der Smartboard-Leiste.
     .overlay(alignment: .bottom) { InkSaveStatusView() }
@@ -252,7 +260,17 @@ struct DayView: View {
     #if os(iOS)
       .sensoryFeedback(.selection, trigger: secondScreen.shownMaterialLinkID)
     #endif
-    .fileImporter(isPresented: $isImporting, allowedContentTypes: [.item]) { result in
+  }
+
+  /// Alle Blätter, Meldungen und Auswahlen der Tagesansicht. Am Mac hängen sie zweimal: an der Übersicht und an der
+  /// Bühne, aktiv ist nur die sichtbare Seite. Grund: Liegt die Bühne über der Übersicht, nimmt SwiftUI die Übersicht aus
+  /// dem Fenster, und was an ihr hängt, erscheint nie – Material ließ sich von der Bühne aus nicht öffnen (gemessen in
+  /// Lauf 52845934519).
+  ///
+  /// Swift-Hinweis: `.constant(nil)` ist eine Bindung, die nie etwas zeigt und Schreiben ignoriert.
+  private func presentations(on content: some View, isActive: Bool) -> some View {
+    content
+    .fileImporter(isPresented: isActive ? $isImporting : .constant(false), allowedContentTypes: [.item]) { result in
       guard let target = relinkTarget else { return }
       relinkTarget = nil
       if case .success(let url) = result {
@@ -261,7 +279,7 @@ struct DayView: View {
     }
     // Eigener Knoten für das Blatt (mehrere Präsentationen am selben Knoten stören sich).
     .background {
-      Color.clear.sheet(item: $oneDriveRelinkTarget) { target in
+      Color.clear.sheet(item: isActive ? $oneDriveRelinkTarget : .constant(nil)) { target in
         OneDrivePickerSheet(kinds: nil, startPath: DirectOneDrive.folderPath(of: target.item.reference)) {
           reference in
           Task { await relink(target, toDirect: reference) }
@@ -269,7 +287,7 @@ struct DayView: View {
       }
     }
     .alert(
-      Text(notice?.messageKey ?? ""), isPresented: isPresent($notice), presenting: notice
+      Text(notice?.messageKey ?? ""), isPresented: isPresent(isActive ? $notice : .constant(nil)), presenting: notice
     ) { notice in
       if notice == .outsideGrantedFolders || notice == .grantMissing {
         Button("dayView.grantFolder") { showSetup() }
@@ -280,14 +298,16 @@ struct DayView: View {
       Button("dayView.ok", role: .cancel) {}
     }
     .confirmationDialog(
-      Text("lesson.relink.carryNotes \(carryOffer?.count ?? 0)"), isPresented: isPresent($carryOffer),
+      Text("lesson.relink.carryNotes \(carryOffer?.count ?? 0)"),
+      isPresented: isPresent(isActive ? $carryOffer : .constant(nil)),
       titleVisibility: .visible, presenting: carryOffer
     ) { offer in
       Button("lesson.relink.carryNotes.yes") { Task { await carryNotes(offer) } }
       Button("lesson.relink.carryNotes.no", role: .cancel) {}
     }
     .confirmationDialog(
-      Text("dayView.openWithoutAutoSave.title"), isPresented: isPresent($autoSaveOffer),
+      Text("dayView.openWithoutAutoSave.title"),
+      isPresented: isPresent(isActive ? $autoSaveOffer : .constant(nil)),
       titleVisibility: .visible, presenting: autoSaveOffer
     ) { reference in
       Button("dayView.openWithoutAutoSave") {
@@ -305,16 +325,16 @@ struct DayView: View {
     #else
       // Eigener Knoten für das Blatt (mehrere Präsentationen am selben Knoten stören sich, siehe oben).
       .background {
-        Color.clear.sheet(item: $viewerTarget) { target in
+        Color.clear.sheet(item: isActive ? $viewerTarget : .constant(nil)) { target in
           ViewerView(linkID: target.id).frame(minWidth: 720, minHeight: 560)
         }
       }
     #endif
-    .solutionPicking(target: $solutionTarget) { model.reload() }
-    .videoClipsEditing(target: $clipsTarget) { model.reload() }
+    .solutionPicking(target: isActive ? $solutionTarget : .constant(nil)) { model.reload() }
+    .videoClipsEditing(target: isActive ? $clipsTarget : .constant(nil)) { model.reload() }
     // Eigener Knoten, nicht neben `fileImporter` und dem Blatt des Betrachters am Wurzelknoten.
     .background {
-      Color.clear.sheet(item: $assignTarget) { item in
+      Color.clear.sheet(item: isActive ? $assignTarget : .constant(nil)) { item in
         AssignLessonSheet(item: item, lessons: model.assignableLessons()) { lesson in
           model.actions.move(linkID: item.id, to: lesson.key)
           model.reload()
@@ -1009,6 +1029,18 @@ struct DayView: View {
 
     /// Die Bühne der gewählten Stunde des angezeigten Tages; ohne Stunde die Aussage des Tages (UI-13).
     private var stage: some View {
+      presentations(on: stageContent, isActive: showsStage)
+        // Absturz beim Öffnen einer Stunde (0.1.2): Am Mac hängt SwiftUI die geschobene Bühne in der TabView mit
+        // Seitenleiste außerhalb von `ScopedAppContent` ein; dort fehlen die Objekte des Datenorts, und das erste
+        // `@Environment(AppEnvironment.self)` bricht ab. Deshalb reicht die Übersicht sie hier ausdrücklich weiter,
+        // außen um die Präsentationen, damit auch die Blätter sie bekommen.
+        .environment(environment)
+        .environment(dataStore)
+        .environment(storage)
+        .environment(coordinator)
+    }
+
+    private var stageContent: some View {
       Group {
         if case .rows(let rows) = model.content, let row = model.selectedRow {
           LessonStageView(
@@ -1031,19 +1063,12 @@ struct DayView: View {
       .animation(.smooth(duration: 0.2), value: model.selection)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .extendedThemedBackground()
-      // Die Tafel hängt an der Bühne, nicht am Wurzelknoten (dort sitzt die Anzeige des Betrachters).
+      // Die Tafel hängt an der Bühne, nicht am Wurzelknoten (der ist unter der Bühne nicht im Fenster).
       .boardPresentation($boardTarget)
       .navigationTitle(Text(dayTitle))
       .toolbar { toolbar }
       .onAppear { isStageOnScreen = true }
       .onDisappear { isStageOnScreen = false }
-      // Absturz beim Öffnen einer Stunde (0.1.2): Am Mac hängt SwiftUI die geschobene Bühne in der TabView mit
-      // Seitenleiste außerhalb von `ScopedAppContent` ein; dort fehlen die Objekte des Datenorts, und das erste
-      // `@Environment(AppEnvironment.self)` bricht ab. Deshalb reicht die Übersicht sie hier ausdrücklich weiter.
-      .environment(environment)
-      .environment(dataStore)
-      .environment(storage)
-      .environment(coordinator)
     }
 
     /// Uhrzeit für Zeitstrahl und Restzeit, nur am heutigen Tag. `currentMoment` wird mitgelesen, damit der

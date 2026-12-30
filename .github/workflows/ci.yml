@@ -196,6 +196,27 @@ jobs:
           kill -9 "$PID" 2> /dev/null || true
           wait "$PID" 2> /dev/null || true
           [ "$CALM" = "1" ]
+      - name: Material auf der Bühne öffnen (macOS)
+        # Wächter: Die Anzeige hing an der Übersicht, die unter der Bühne nicht im Fenster ist, und erschien nie
+        # (Lauf 52845934519). Gilt für jedes Material, das Beispielvideo steht stellvertretend.
+        timeout-minutes: 3
+        run: |
+          APP=DerivedDataMac/Build/Products/Debug/Frontstage.app/Contents/MacOS/Frontstage
+          "$APP" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageInitialSection dayView -FrontstageVideo viewer > "$RUNNER_TEMP/viewer.log" 2>&1 &
+          PID=$!
+          SHOWN=0
+          for TRY in $(seq 1 60); do
+            sleep 1
+            if grep -q "Video-Foto: Anzeige erschienen" "$RUNNER_TEMP/viewer.log"; then SHOWN=1; break; fi
+            if ! kill -0 "$PID" 2> /dev/null; then break; fi
+          done
+          if [ "$SHOWN" != "1" ]; then
+            echo "::error::Mac: Material von der Bühne geöffnet, aber die Anzeige erscheint nicht."
+            tail -40 "$RUNNER_TEMP/viewer.log"
+          fi
+          kill -9 "$PID" 2> /dev/null || true
+          wait "$PID" 2> /dev/null || true
+          [ "$SHOWN" = "1" ]
       - name: Upload screenshots
         id: upload_mac
         # Antwortete der Artefaktdienst nicht, waren die Bilder verloren (Lauf 52729536996, 2026-12-30): später noch einmal.
