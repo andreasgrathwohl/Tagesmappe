@@ -40,6 +40,9 @@ Mac oder iPad (Vorbereiten)                iPad (Unterricht)
 6. Vorplanen – je Fach und Jahrgang das Schuljahr in Wochen planen; Wochenthema und Klassenarbeiten
    erscheinen beim Vorbereiten und im Unterricht
 
+Am iPad führt der Schnellzugriff am Ende der Leiste (⌘K) aus jedem Bereich zur laufenden Stunde, zu angeheftetem und
+zuletzt geöffnetem Material und per Suche zu Material und Stunden (FR-23).
+
 ## Jahresplanung
 
 Ein Jahresplan gilt für ein Fach, einen Jahrgang und ein Schuljahr (z. B. Englisch, Jahrgang 8, 2026/27);
@@ -104,5 +107,5 @@ Eltern oder Verwaltung; einzige Ausnahme sind die Anzeigenamen für den Sitzplan
 - **Notizen neben dem Dokument** – Stiftnotizen liegen als Notiz-Datei und lesbares PDF im Ordner des Materials.
 - **Ein Stand je Datei** – Zuordnen verweist, kopiert nie.
 - **Folien bearbeiten bleibt in PowerPoint** – die App zeigt Präsentationen aus OneDrive selbst, mit Stift, und schreibt
-  Striche nur auf ausdrücklichen Wunsch als Freihand in die Datei; Inhalt und Animationen bleiben PowerPoints Sache.
+  neue Striche nach einmaliger Zustimmung beim Schließen als Freihand in die Datei; Inhalt und Animationen bleiben PowerPoints Sache.
 - **Kein Abo** – der Kern ist kostenlos, Klassenbildschirm und Tafel kosten einmal.

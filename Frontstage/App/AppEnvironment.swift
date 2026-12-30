@@ -14,6 +14,12 @@ import Observation
   var viewerAvailable: Bool = false
   /// Setzt Teilplan 06; Vorgabe `NoPenNoteFileRelocation()`.
   var penNotes: any PenNoteFileRelocating = NoPenNoteFileRelocation()
+  /// Notiz-Dateien neben dem Material, auch neben direkt gewähltem aus OneDrive (ADR-0022). Setzt `ScopedAppContent`.
+  @ObservationIgnored var penNoteFiles: (any PenNoteFileAccessing)?
+  /// Direktes Speichern neuer Striche in die Präsentation (ADR-0026); `nil` in Tests und ohne OneDrive.
+  @ObservationIgnored var inkAutoSaver: InkAutoSaver?
+  /// Geschlossene Anzeigen, die im Hintergrund noch schreiben.
+  let viewerClosings = ViewerClosings()
   let today: @MainActor () -> CalendarDay
   /// Aktueller Datenort (Teilplan 08) – für den Hinweis beim Abmelden von Microsoft.
   let dataLocation: @MainActor () -> DataLocation
@@ -32,5 +38,17 @@ import Observation
     self.today = today
     self.dataLocation = dataLocation
     self.now = now
+  }
+}
+
+extension AppEnvironment {
+  /// Laufende, sonst nächste stattfindende Unterrichtsstunde (UI-35); `nil` ohne Stundenplan oder bei einem Lesefehler.
+  func currentOrNextLesson() -> Lesson? {
+    guard let timetable = try? store.timetable(), let periods = try? store.nonTeachingPeriods(),
+      let changes = try? store.scheduleChanges()
+    else { return nil }
+    return UpcomingLessons.currentOrNext(
+      from: today(), now: TimeOfDay(now(), calendar: .current), timetable: timetable, nonTeachingPeriods: periods,
+      changes: changes)
   }
 }

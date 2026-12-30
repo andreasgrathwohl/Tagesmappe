@@ -165,7 +165,7 @@ jobs:
     name: iPad
     if: ${{ !inputs.nur_mac }}
     runs-on: macos-26-intel
-    # Obergrenze, kein Verbrauch: App-Tests 60, Bildschirmfotos 12 (iPad) und 25 min (iPhone), dazu Vorbereitung und
+    # Obergrenze, kein Verbrauch: App-Tests 60, Bildschirmfotos 20 (iPad) und 25 min (iPhone), dazu Vorbereitung und
     # Diagnose.
     timeout-minutes: 115
     steps:
@@ -257,7 +257,7 @@ jobs:
         # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
         if: ${{ success() && !inputs.nur_iphone }}
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
           APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
@@ -271,7 +271,8 @@ jobs:
           for MODE in light dark; do
             xcrun simctl ui "$UDID" appearance "$MODE"
             # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans setup controlRoom; do
+            # "inkSave" ebenso: „Heute“ mit der Zeile „Striche warten“ (direktes Speichern, ADR-0026).
+            for SECTION in dayView preparation coursePlan workTime seatingPlans setup quickAccess controlRoom inkSave; do
               NAME="ipad-$MODE-$SECTION"
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
               START_SECTION="$SECTION"
@@ -279,6 +280,9 @@ jobs:
               if [ "$SECTION" = "controlRoom" ]; then
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageFakeSecondScreen YES"
+              elif [ "$SECTION" = "inkSave" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageInkSaveWaiting YES"
               fi
               # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
               # $FAKE_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.

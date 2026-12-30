@@ -3,9 +3,11 @@
   import SwiftUI
 
   /// Der Tag als Band (UI-33): Unterricht im Akzent, Einträge in der Farbe ihrer Tätigkeit, Lücken als offene Stelle zum
-  /// Antippen. Nur Tippen, kein Ziehen; dieselben Zeiten stehen als Text in `DayTimesList`.
+  /// Antippen. Nur Tippen, kein Ziehen im Band (Wischen wechselt den Tag, UI-37); dieselben Zeiten stehen als Text in
+  /// `DayTimesList`.
   struct DayBandView: View {
     let model: DayReviewModel
+    let page: DayReviewModel.DayPage
     /// Öffnet den Eintrag mit dieser Kennung zum Bearbeiten.
     let onEdit: @MainActor (UUID) -> Void
 
@@ -17,8 +19,9 @@
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // Swift-Hinweis: Explizit, weil die privaten Eigenschaften den erzeugten Initialisierer privat machen.
-    init(model: DayReviewModel, onEdit: @escaping @MainActor (UUID) -> Void) {
+    init(model: DayReviewModel, page: DayReviewModel.DayPage, onEdit: @escaping @MainActor (UUID) -> Void) {
       self.model = model
+      self.page = page
       self.onEdit = onEdit
     }
 
@@ -26,9 +29,9 @@
       // Swift-Hinweis: `GeometryReader` gibt die verfügbare Breite; seine Höhe legt `.frame` außen fest.
       GeometryReader { proxy in
         ZStack(alignment: .topLeading) {
-          ForEach(model.band.segments) { segment in
-            let x = model.band.fraction(of: segment.start) * proxy.size.width
-            let width = max(4, model.band.fraction(of: segment.end) * proxy.size.width - x - Self.spacing)
+          ForEach(page.band.segments) { segment in
+            let x = page.band.fraction(of: segment.start) * proxy.size.width
+            let width = max(4, page.band.fraction(of: segment.end) * proxy.size.width - x - Self.spacing)
             segmentView(segment, width: width)
               .frame(width: width, height: Self.height)
               .offset(x: x)
@@ -37,8 +40,8 @@
           }
           axis(width: proxy.size.width)
         }
-        .animation(reduceMotion ? nil : .snappy, value: model.band)
-        .animation(reduceMotion ? nil : .snappy, value: model.focusedGap?.id)
+        .animation(reduceMotion ? nil : .snappy, value: page.band)
+        .animation(reduceMotion ? nil : .snappy, value: model.focusedGap(on: page)?.id)
       }
       .frame(height: Self.height + Self.axisHeight)
       // Die Beschriftung im Band hat eine feste Höhe; bei Bedienungshilfe-Größen steht statt des Bandes `DayTimesList`.
@@ -116,7 +119,7 @@
     }
 
     private func gapButton(_ gap: DayGap, range: String, width: CGFloat) -> some View {
-      let isFocused = model.focusedGap?.id == gap.id
+      let isFocused = model.focusedGap(on: page)?.id == gap.id
       return Button {
         model.focus(gap)
       } label: {
@@ -152,8 +155,8 @@
     /// Volle Stunden unter dem Band; am Rand bündig statt mittig.
     private func axis(width: CGFloat) -> some View {
       let labelWidth: CGFloat = 64
-      return ForEach(model.band.hourMarks(limit: 4, calendar: .current), id: \.self) { mark in
-        let fraction = model.band.fraction(of: mark)
+      return ForEach(page.band.hourMarks(limit: 4, calendar: .current), id: \.self) { mark in
+        let fraction = page.band.fraction(of: mark)
         let isLeading = fraction < 0.06
         let isTrailing = fraction > 0.94
         Text(verbatim: WorkTimeFormat.time(mark))
@@ -238,9 +241,15 @@
 
     @Environment(\.themeStyle) private var style
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // Swift-Hinweis: Explizit, weil die privaten Eigenschaften den erzeugten Initialisierer privat machen.
     init(model: DayReviewModel) { self.model = model }
+
+    /// Die Seiten darunter fahren mit (UI-37).
+    private func select(_ day: CalendarDay) {
+      withAnimation(reduceMotion ? nil : .snappy) { model.select(day) }
+    }
 
     var body: some View {
       // Sieben Spalten tragen keine Bedienungshilfe-Größen; dort steht dieselbe Auswahl als Menü.
@@ -258,7 +267,7 @@
       let date = WorkTimeFormat.date(item.day)
       let title = WorkTimeFormat.longDate(item.day)
       return Button {
-        model.select(item.day)
+        select(item.day)
       } label: {
         VStack(spacing: 4) {
           Text(verbatim: date.formatted(.dateTime.weekday(.abbreviated)))
@@ -279,6 +288,8 @@
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      // Für den UI-Test: 6 ist heute, 5 gestern.
+      .accessibilityIdentifier("review.day.\(model.week.firstIndex(of: item) ?? 0)")
       .accessibilityLabel(item.hasGaps ? Text("review.day.open \(title)") : Text(verbatim: title))
       .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -286,10 +297,10 @@
     private var menu: some View {
       Menu {
         if !model.isToday {
-          Button("phone.tab.today") { model.select(model.today) }
+          Button("phone.tab.today") { select(model.today) }
         }
         ForEach(model.openDays.filter { $0 != model.day }, id: \.self) { day in
-          Button(WorkTimeFormat.longDate(day)) { model.select(day) }
+          Button(WorkTimeFormat.longDate(day)) { select(day) }
         }
       } label: {
         WorkTimePopUpLabel(

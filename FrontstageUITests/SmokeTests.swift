@@ -109,15 +109,110 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
+  /// iPhone-Oberfläche (UI-37): Tage und Zeiträume wischen, „Einträge“ mit Wischen vom Rand verlassen. Läuft am
+  /// iPad-Simulator; `-FrontstagePhoneTab` zeigt dort die Oberfläche des iPhones.
+  @MainActor func testPhoneSwipeNavigation() throws {
+    var app = launchApp(phoneTab: "today")
+    let today = app.buttons["review.day.6"].firstMatch
+    let yesterday = app.buttons["review.day.5"].firstMatch
+    XCTAssertTrue(today.waitForExistence(timeout: Self.timeout), "Wochenleiste fehlt")
+    XCTAssertTrue(today.isSelected, "Der Rückblick beginnt nicht mit heute")
+    let pager = anyElement("review.pager", in: app)
+    XCTAssertTrue(pager.waitForExistence(timeout: Self.timeout), "Tage zum Wischen fehlen")
+    pager.swipeRight()
+    assertSelected(yesterday, "gestern nach Wischen nach rechts")
+    pager.swipeLeft()
+    assertSelected(today, "heute nach Wischen nach links")
+    // Das Wischen beginnt über Knöpfen und darf keinen davon auslösen.
+    XCTAssertFalse(app.buttons["Rückgängig"].exists, "Wischen hat eine Lücke beantwortet")
+    app.terminate()
+
+    app = launchApp(phoneTab: "report")
+    let period = app.staticTexts["workTime.period.title"].firstMatch
+    XCTAssertTrue(period.waitForExistence(timeout: Self.timeout), "Zeitraum fehlt")
+    let current = period.label
+    // Über Bildschirmpunkte: Die Auswertung ist höher als der Bildschirm, ihre Mitte läge außerhalb.
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
+    XCTAssertTrue(waitUntil { period.exists && period.label != current }, "Wischen blättert den Zeitraum nicht")
+
+    tap(app.buttons["Einträge"].firstMatch, "Einträge")
+    let entries = app.navigationBars["Einträge"].firstMatch
+    XCTAssertTrue(entries.waitForExistence(timeout: Self.timeout), "Seite „Einträge“ öffnet nicht")
+    let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+    edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+    XCTAssertTrue(entries.waitForNonExistence(timeout: Self.timeout), "Wischen vom Rand führt nicht zurück")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
+  /// Schnellzugriff (FR-23): „Tafel“ wechselt nach „Heute“ und öffnet dort das Vollbild; „Fertig“ führt zur Stunde. Der
+  /// Weg beginnt mit „Heute“ noch ungebaut – der heikle Fall, weil ein versteckter Bereich nichts zeigen kann.
+  @MainActor func testQuickAccessOpensBoard() throws {
+    let app = launchApp(section: "quickAccess")
+    // Um 10:10 läuft die 9c; ihre Fläche steht oben.
+    tap(app.buttons["Tafel"].firstMatch, "Tafel")
+    // „Fertig“ steht mit und ohne Freischaltung über der Tafel.
+    let done = app.buttons["Fertig"].firstMatch
+    tap(done, "Fertig")
+    XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout), "Tafel schließt nicht")
+    let stageShows9c = app.descendants(matching: .any)
+      .matching(
+        NSPredicate(
+          format: "(identifier == %@ OR identifier == %@) AND label CONTAINS %@", "lesson.stage.title",
+          "lesson.stage.meta", "9c · ")
+      )
+      .firstMatch
+    XCTAssertTrue(stageShows9c.waitForExistence(timeout: Self.timeout), "„Heute“ zeigt nicht die Stunde der 9c")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
+  /// Suche im Schnellzugriff (FR-23.3): Das Feld steht ohne weiteren Tipp da; „8b eng“ findet die Stunde, ein Tipp zeigt
+  /// sie in „Heute“.
+  @MainActor func testQuickAccessSearch() throws {
+    let app = launchApp(section: "quickAccess")
+    let field = app.searchFields.firstMatch
+    tap(field, "Suchfeld")
+    field.typeText("8b eng")
+    let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "8b · Englisch")).firstMatch
+    tap(hit, "Treffer 8b · Englisch")
+    // Laufend ist um 10:10 die 9c; die Bühne muss also wirklich wechseln.
+    let stageShowsEnglish = app.descendants(matching: .any)
+      .matching(
+        NSPredicate(
+          format: "(identifier == %@ OR identifier == %@) AND label CONTAINS %@", "lesson.stage.title",
+          "lesson.stage.meta", "8b · Englisch")
+      )
+      .firstMatch
+    XCTAssertTrue(stageShowsEnglish.waitForExistence(timeout: Self.timeout), "„Heute“ zeigt nicht 8b Englisch")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
   // MARK: - Hilfen
+
+  @MainActor private func assertSelected(
+    _ element: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line
+  ) {
+    XCTAssertTrue(waitUntil { element.isSelected }, "Nicht gewählt: \(name)", file: file, line: line)
+  }
+
+  /// Sieht bis zu 10 s lang immer wieder nach.
+  @MainActor private func waitUntil(_ condition: @MainActor () -> Bool) -> Bool {
+    let deadline = Date().addingTimeInterval(Self.timeout)
+    while !condition() {
+      if Date() > deadline { return false }
+      Thread.sleep(forTimeInterval: 0.25)
+    }
+    return true
+  }
 
   /// Startet die App mit den Testdaten auf Deutsch, wahlweise in einem Bereich (`-FrontstageInitialSection`, siehe
   /// `RootView`). `-FrontstageUITestSeed` steht zuletzt: Als Argument ohne Wert darf es kein folgendes Paar
   /// verschlucken.
-  @MainActor private func launchApp(section: String? = nil) -> XCUIApplication {
+  @MainActor private func launchApp(section: String? = nil, phoneTab: String? = nil) -> XCUIApplication {
     let app = XCUIApplication()
     var arguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
     if let section { arguments += ["-FrontstageInitialSection", section] }
+    if let phoneTab { arguments += ["-FrontstagePhoneTab", phoneTab] }
     app.launchArguments = arguments + ["-FrontstageUITestSeed"]
     app.launch()
     return app

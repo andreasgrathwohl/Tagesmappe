@@ -13,6 +13,8 @@ import PencilKit
 struct PresentationViewerSource {
   let renditions: any PresentationRenditionProviding
   var inkCommits: (any InkCommitting)? = nil
+  /// Merkt sich beschriebene Folien für das direkte Speichern (ADR-0026); `nil` = nur von Hand.
+  var inkAutoSaver: InkAutoSaver? = nil
 }
 
 /// Was „Übernehmen“ in die Präsentation schreibt (FR-6.6, UI-20).
@@ -21,6 +23,8 @@ enum InkCommitScope: Equatable, Sendable {
   case currentSlide
   /// Die Striche aller gezeigten Folien.
   case allSlides
+  /// Die Striche dieser Folien (`sldId`): direktes Speichern, während die App im Hintergrund liegt (ADR-0026).
+  case slides(Set<Int>)
 }
 
 /// Zustand einer geöffneten Anzeige: lädt das Material, hält Seite und Notizen, führt den Zweitbildschirm nach
@@ -315,29 +319,20 @@ enum InkCommitScope: Equatable, Sendable {
     guard canDraw, let page = document?.page(at: pageIndex) else { return }
     notes.scheduleSave(drawingInPageSpace, pageIndex: pageIndex, pageSize: DrawingGeometry.pageSize(of: page))
     secondScreen.updateDrawing(drawingInPageSpace, pageIndex: pageIndex)
+    // Nur bei sicherer Zuordnung merken: Sonst wäre geraten, zu welcher Folie die Striche gehören.
+    if let map = presentation?.map, map.isReliable, let slide = map.slide(forPage: pageIndex) {
+      presentationSource?.inkAutoSaver?.mark(linkID, slideID: slide.slideID)
+    }
     notesRevision += 1
   }
 
-  /// Ziel eines Seitenwechsels, der noch auf das Schreiben der Notizen wartet; `nil` ohne offenen Wechsel.
-  @ObservationIgnored private var pendingPageIndex: Int?
-  /// Zählt die Wechsel; nur der jüngste wird nach dem Schreiben übernommen.
-  @ObservationIgnored private var pageChangeGeneration = 0
-
-  /// Die Seite, von der „Weiter“ und „Zurück“ aus rechnen: Ein noch laufender Wechsel zählt schon, sonst gingen zwei
-  /// schnelle Tipps auf dasselbe Ziel (Review 2026-12-16, Befund 13).
-  var navigationPageIndex: Int { pendingPageIndex ?? pageIndex }
-
-  /// Seitenwechsel oder neuer Ausschnitt; die Notizen der verlassenen Seite werden zuerst geschrieben. Kommt während
-  /// des Schreibens ein jüngerer Wechsel, gilt nur dieser.
+  /// Seitenwechsel oder neuer Ausschnitt: sofort an Tablet und Zweitbildschirm, danach die Notizen der verlassenen Seite
+  /// schreiben. Bis dahin hält `PenNoteStore` sie im Speicher – neben direkt gewähltem Material läuft das Schreiben über
+  /// das Netz, und Blättern darf darauf nicht warten.
   func pageChanged(to pageIndex: Int, visibleRect: CGRect?) async {
-    pageChangeGeneration += 1
-    let generation = pageChangeGeneration
-    pendingPageIndex = pageIndex
-    await notes.flush()
-    guard generation == pageChangeGeneration else { return }
-    pendingPageIndex = nil
     self.pageIndex = pageIndex
     secondScreen.showPage(pageIndex, visibleRect: visibleRect)
+    await notes.flush()
   }
 
   /// Schreibt ausstehende Notizen sofort (App geht in den Hintergrund).
@@ -354,7 +349,12 @@ enum InkCommitScope: Equatable, Sendable {
     // Nie aus einem unsicheren Stand übernehmen: welche Striche zu welcher Folie gehören, wäre geraten.
     guard presentation.map.isReliable else { return .slidesUnclear }
     guard notes.displayLocation == .besideDocument else { return .notesNotWritable }
-    let pages = scope == .currentSlide ? [pageIndex] : Array(0..<document.pageCount)
+    let pages: [Int]
+    switch scope {
+    case .currentSlide: pages = [pageIndex]
+    case .allSlides: pages = Array(0..<document.pageCount)
+    case .slides(let slideIDs): pages = slideIDs.compactMap { presentation.map.page(forSlideID: $0) }
+    }
     // Nur Striche, die beim Übernehmen mitgingen: Notizseiten mit Folienkennung (T5-2). Ältere Notizen ohne Kennung
     // hängen an der Seitenzahl und bleiben in der Stunde.
     let shown = pages.filter { presentation.map.slide(forPage: $0) != nil }
@@ -381,6 +381,8 @@ enum InkCommitScope: Equatable, Sendable {
       slideIDs = presentation.map.slide(forPage: pageIndex).map { [$0.slideID] } ?? []
     case .allSlides:
       slideIDs = (0..<document.pageCount).compactMap { presentation.map.slide(forPage: $0)?.slideID }
+    case .slides(let wanted):
+      slideIDs = wanted.sorted()
     }
     let pages = notes.pagesAnchored(to: Set(slideIDs))
     let inks = Self.slideInks(
@@ -397,6 +399,8 @@ enum InkCommitScope: Equatable, Sendable {
       try await notes.removeCommitted(committedPages)
       // Eine Seite blieb, weil ein anderes Gerät sie inzwischen geändert hat: melden statt still doppelt lassen.
       if !notes.pagesAnchored(to: committedIDs).isEmpty { outcome = .committedNotesKept }
+      // Schon gespeichert: Beim Schließen bleibt für diese Folien nichts zu tun (ADR-0026).
+      presentationSource?.inkAutoSaver?.resolve(linkID, slideIDs: Set(slideIDs))
     } catch {
       // Die Striche stehen jetzt in der Präsentation und weiter in der Stunde: melden statt still doppelt lassen.
       Self.logger.error("Übernommene Striche konnten nicht aus der Notiz-Datei entfernt werden")
@@ -528,19 +532,24 @@ enum InkCommitScope: Equatable, Sendable {
 
   // MARK: - Schließen
 
-  /// Speichert, schreibt bei Bedarf das Notiz-PDF und gibt den Zweitbildschirm frei (AK-13, AK-23).
+  /// Gibt den Zweitbildschirm frei, speichert und schreibt bei Bedarf das Notiz-PDF (AK-13, AK-23).
   func close() async {
     // Zuerst, vor jedem `await`: ein noch laufendes Laden darf danach nichts mehr öffnen.
     isClosed = true
     loadTask?.cancel()
+    // Den Bildschirm sofort freigeben: Die Klasse soll nicht warten, bis die Notizen geschrieben sind.
+    releaseSecondScreen()
     // Scheitert die Notiz-Datei, landen ausstehende Seiten im Datenort statt verloren zu gehen.
     await notes.flushBeforeClose()
     await writeNotesPDFIfNeeded()
+  }
+
+  private func releaseSecondScreen() {
     // Eine gescheiterte Anzeige hat nichts geöffnet und nimmt deshalb auch nichts weg (z. B. die Tafel).
     guard presentsOnSecondScreen else { return }
     presentsOnSecondScreen = false
-    // Das Schließen läuft erst nach dem Schreiben der Notizen zu Ende. Zeigt der Bildschirm inzwischen das Material
-    // einer anderen Anzeige, gehört er dieser: nichts wegnehmen (Review 2026-12-16, Befund 7).
+    // Zeigt der Bildschirm inzwischen das Material einer anderen Anzeige, gehört er dieser: nichts wegnehmen (Review
+    // 2026-12-16, Befund 7).
     guard secondScreen.material?.linkID == linkID else { return }
     secondScreen.closeMaterial()
     secondScreen.setBoardLesson(nil)

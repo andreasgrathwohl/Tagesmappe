@@ -32,6 +32,7 @@ private struct StorageSettingsHost: View {
 /// (security-scoped). Das Bookmark entsteht in `FolderGrantStore.add` innerhalb des Zugriffsfensters.
 struct StorageSettingsView: View {
   let model: StorageSettingsViewModel
+  @Environment(AppEnvironment.self) private var environment: AppEnvironment?
 
   /// Vorbelegter Name der nächsten Freigabe: bei „Hier freigeben“ der fehlende gespiegelte Name.
   @State private var requestedName: String?
@@ -47,6 +48,12 @@ struct StorageSettingsView: View {
       grantsSection
       if !model.missingOnThisDevice.isEmpty { missingSection }
       if model.isConfigured { microsoftSection }
+      #if os(iOS)
+        // Nur am iPad: Am Mac wird nicht gezeichnet.
+        if model.isConfigured, model.signedInUsername != nil, let saver = environment?.inkAutoSaver {
+          presentationsSection(saver)
+        }
+      #endif
       if let errorKey {
         Section { InlineErrorLabel(Text(LocalizedStringKey(errorKey))) }
       }
@@ -157,6 +164,26 @@ struct StorageSettingsView: View {
       Text("setup.microsoft.directFooter")
     }
   }
+
+  #if os(iOS)
+    /// Direktes Speichern der Striche (ADR-0026); dieselbe Einstellung wie im Menü „Notizen“ der Anzeige.
+    private func presentationsSection(_ saver: InkAutoSaver) -> some View {
+      Section {
+        Toggle(
+          "setup.presentations.autoSave",
+          isOn: Binding(
+            get: { saver.preference == .on },
+            set: { isOn in
+              saver.setPreference(isOn ? .on : .off)
+              if isOn, let anchor = holder.anchor { Task { _ = await saver.ensureAccess(anchor: anchor) } }
+            }))
+      } header: {
+        Text("setup.presentations.title")
+      } footer: {
+        Text("setup.presentations.autoSave.footer")
+      }
+    }
+  #endif
 
   // MARK: Aktionen
 

@@ -15,12 +15,14 @@
   ///   laufende Stunde zeigt.
   /// - `-FrontstageForceLandscape YES`: iPad dreht in die Querlage (`simctl` kann nicht drehen).
   /// - `-FrontstageInitialSection <Bereich>`: siehe `RootView` (alle Bereiche von `AppSection`).
-  /// - `-FrontstagePhoneTab today|report|setup`: Bereich am iPhone (`PhoneRootView`). „Jetzt“ ist dann 15:10 Uhr, die
+  /// - `-FrontstagePhoneTab today|report|setup`: Bereich am iPhone (`PhoneRootView`), am iPad für die UI-Tests ebenso. „Jetzt“ ist dann 15:10 Uhr, die
   ///   vierte Stunde fehlt und ein Korrekturstapel ist angelegt, damit Rückblick und Stapel etwas zeigen.
   /// - `-FrontstageReportEnd YES`: Die Auswertung der Arbeitszeit steht am Ende der Seite, damit auch die unteren
   ///   Diagramme auf ein Foto kommen.
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
+  /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
+  ///   Präsentation in OneDrive braucht.
   /// - `-FrontstageFakeSecondScreen YES`: iPad und Mac tun so, als sei ein Bildschirm mit eigenem Bild verbunden
   ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
   /// - `-FrontstageUITestSeed` (ohne Wert): für die UI-Rauchtests (`FrontstageUITests`). Wirkt wie
@@ -55,6 +57,9 @@
 
     /// Auswertung am Ende der Seite öffnen (`-FrontstageReportEnd YES`); ausgewertet von `WorkTimeView`.
     static var showsReportEnd: Bool { UserDefaults.standard.bool(forKey: "FrontstageReportEnd") }
+
+    /// Wartendes Speichern vortäuschen (`-FrontstageInkSaveWaiting YES`); ausgewertet von `InkSaveStatusView`.
+    static var showsInkSaveWaiting: Bool { UserDefaults.standard.bool(forKey: "FrontstageInkSaveWaiting") }
 
     /// Zweitbildschirm vortäuschen (`-FrontstageFakeSecondScreen YES`); siehe `applyOnAppear()`.
     static var fakeSecondScreen: Bool { UserDefaults.standard.bool(forKey: "FrontstageFakeSecondScreen") }

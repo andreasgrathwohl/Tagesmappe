@@ -15,6 +15,20 @@ extension DataStore {
     try infoRecords(for: key).first?.makeInfo() ?? LessonInfo()
   }
 
+  /// Thema je Stunde wie auf der Stundenbühne: das eingetragene, sonst das geplante aus dem Jahresplan. Für viele
+  /// Stunden auf einmal (Suche im Schnellzugriff, FR-23.3); liest Angaben und Pläne je nur einmal.
+  func lessonTopics(for lessons: [Lesson]) throws -> [LessonKey: String] {
+    guard !lessons.isEmpty else { return [:] }
+    let records = try modelContext.fetch(FetchDescriptor<LessonInfoRecord>())
+    let byKey = Dictionary(grouping: records, by: \.lessonKeyText)
+    var topics = try plannedTopics(for: lessons)
+    for lesson in lessons {
+      guard let own = byKey[lesson.key.storageText] else { continue }
+      if let topic = own.min(by: { Self.isOlder($0, $1) })?.makeInfo().topic { topics[lesson.key] = topic }
+    }
+    return topics
+  }
+
   /// Normalisiert und schreibt. Zwei Geräte können je einen Datensatz angelegt haben: Der älteste
   /// wird beschrieben (das Zusammenführen räumt die übrigen auf), sonst entsteht ein neuer.
   func setLessonInfo(_ info: LessonInfo, for key: LessonKey) throws {
@@ -100,9 +114,11 @@ extension DataStore {
   private func infoRecords(for key: LessonKey) throws -> [LessonInfoRecord] {
     let text = key.storageText
     return try modelContext.fetch(FetchDescriptor<LessonInfoRecord>(predicate: #Predicate { $0.lessonKeyText == text }))
-      .sorted {
-        if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
-        return $0.id.uuidString < $1.id.uuidString
-      }
+      .sorted { Self.isOlder($0, $1) }
+  }
+
+  private static func isOlder(_ lhs: LessonInfoRecord, _ rhs: LessonInfoRecord) -> Bool {
+    if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
+    return lhs.id.uuidString < rhs.id.uuidString
   }
 }

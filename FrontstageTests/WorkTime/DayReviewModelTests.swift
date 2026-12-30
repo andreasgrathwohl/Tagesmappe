@@ -131,6 +131,46 @@ import Testing
     #expect(model.week.filter(\.hasGaps).map(\.day) == [Fixtures.monday])
   }
 
+  @Test("Alle sieben Tage liegen bereit; Blättern wechselt nur den gezeigten")
+  func pagesForSwiping() throws {
+    let model = makeModel(Fixtures.makeStore(), now: Fixtures.at(2 * 24 + 15))
+    let wednesday = CalendarDay(year: 2026, month: 12, day: 2)
+    #expect(model.pages.map(\.day) == (0...6).reversed().map { wednesday.adding(days: -$0) })
+    let monday = try #require(model.pages.first { $0.day == Fixtures.monday })
+    #expect(monday.gaps.count == 2)
+    #expect(monday.workedMinutes == 135)
+    #expect(model.focusedGap(on: monday) == monday.gaps.first)
+    #expect(model.gaps.isEmpty)
+
+    model.select(Fixtures.monday)
+    #expect(model.gaps == monday.gaps)
+    #expect(model.band == monday.band)
+  }
+
+  @Test("„Rückgängig“ führt auch nach dem Weiterwischen zum Tag der Antwort zurück")
+  func undoReturnsToTheDay() throws {
+    let store = Fixtures.makeStore()
+    let model = makeModel(store, now: Fixtures.at(2 * 24 + 15))
+    model.select(Fixtures.monday)
+    let gap = try #require(model.gaps.first)
+    model.fill(gap, with: .grading)
+    model.select(model.today)
+
+    model.undoLast()
+    #expect(store.entries.isEmpty)
+    #expect(model.day == Fixtures.monday)
+    #expect(model.focusedGap == gap)
+  }
+
+  @Test("Wischen: weit oder schnell genug blättert, Zurückziehen nicht")
+  func swipeSteps() {
+    #expect(PageSwipeGesture.step(distance: 120, speed: 0) == -1)
+    #expect(PageSwipeGesture.step(distance: -120, speed: -50) == 1)
+    #expect(PageSwipeGesture.step(distance: 40, speed: 900) == -1)
+    #expect(PageSwipeGesture.step(distance: 40, speed: 50) == nil)
+    #expect(PageSwipeGesture.step(distance: 120, speed: -600) == nil)
+  }
+
   @Test("Inzwischen geändert: „Rückgängig“ löscht den Eintrag nicht")
   func undoKeepsEditedEntry() throws {
     let store = Fixtures.makeStore()

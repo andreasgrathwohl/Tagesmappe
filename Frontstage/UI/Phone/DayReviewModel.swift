@@ -18,6 +18,27 @@ import Observation
     }
   }
 
+  /// Alles, was die Seite eines Tages zeigt. Alle sieben Tage liegen fertig nebeneinander, damit beim Wischen der
+  /// Nachbartag schon zu sehen ist (UI-37).
+  struct DayPage: Identifiable {
+    let day: CalendarDay
+    var gaps: [DayGap] = []
+    /// Der Tag als Band (UI-33).
+    var band = DayBand.empty
+    /// Arbeitszeit des Tages, gerechnet wie in der Auswertung.
+    var workedMinutes = 0
+    /// Gehaltene Stunden des Tages und ihre Minuten; `0`, wenn Unterricht nicht gezählt wird.
+    var teachingCount = 0
+    var teachingMinutes = 0
+    /// Ob an dem Tag Unterricht stattfindet (auch später am Tag).
+    var hasTeaching = false
+    /// Einer Stunde des Tages fehlt die Uhrzeit im Zeitraster; dann lassen sich keine Lücken bestimmen.
+    var missesTimes = false
+
+    /// Der Tag selbst, damit `scrollPosition(id:)` ihn als Ziel kennt.
+    var id: CalendarDay { day }
+  }
+
   /// Ein Tag der Wochenleiste.
   struct WeekDay: Hashable, Identifiable {
     let day: CalendarDay
@@ -31,21 +52,11 @@ import Observation
   static let durations = [30, 60, 90, 120, 180]
 
   private(set) var day: CalendarDay
-  private(set) var gaps: [DayGap] = []
-  /// Der Tag als Band (UI-33).
-  private(set) var band = DayBand.empty
-  /// Arbeitszeit des gezeigten Tages, gerechnet wie in der Auswertung.
-  private(set) var workedMinutes = 0
+  /// Die sechs Tage vor heute und heute, der älteste zuerst.
+  private(set) var pages: [DayPage] = []
   /// Die sechs Tage vor heute und heute, der älteste zuerst.
   private(set) var week: [WeekDay] = []
-  /// Gehaltene Stunden des Tages und ihre Minuten; `0`, wenn Unterricht nicht gezählt wird.
-  private(set) var teachingCount = 0
-  private(set) var teachingMinutes = 0
   private(set) var hasTimetable = false
-  /// Ob am gezeigten Tag Unterricht stattfindet (auch später am Tag).
-  private(set) var hasTeaching = false
-  /// Einer Stunde des Tages fehlt die Uhrzeit im Zeitraster; dann lassen sich keine Lücken bestimmen.
-  private(set) var missesTimes = false
   /// Frühere Tage mit Lücken, der jüngste zuerst.
   private(set) var openDays: [CalendarDay] = []
   private(set) var lastAction: LastAction?
@@ -63,8 +74,8 @@ import Observation
   private var loadedToday: CalendarDay
   /// Im Band angetippte Lücke; gibt es sie nicht mehr, gilt die erste offene.
   private var focusedGapID: String?
-  /// Zuletzt beantwortete Lücke, damit „Rückgängig“ wieder zu ihr führt.
-  private var answeredGapID: String?
+  /// Zuletzt beantwortete Lücke, damit „Rückgängig“ wieder zu ihr führt, auch von einem anderen Tag aus.
+  private var answeredGap: DayGap?
 
   init(
     store: any WorkTimeStore, defaults: UserDefaults = .standard, now: @escaping @MainActor () -> Date = { Date() },
@@ -85,49 +96,67 @@ import Observation
   var today: CalendarDay { CalendarDay(now(), calendar: calendar) }
   var isToday: Bool { day == today }
 
+  /// Der gezeigte Tag.
+  var page: DayPage { pages.first { $0.day == day } ?? DayPage(day: day) }
+  var gaps: [DayGap] { page.gaps }
+  var band: DayBand { page.band }
+  var workedMinutes: Int { page.workedMinutes }
+  var teachingCount: Int { page.teachingCount }
+  var teachingMinutes: Int { page.teachingMinutes }
+  var hasTeaching: Bool { page.hasTeaching }
+  var missesTimes: Bool { page.missesTimes }
+
   /// Die Lücke, nach der gerade gefragt wird.
-  var focusedGap: DayGap? { gaps.first { $0.id == focusedGapID } ?? gaps.first }
+  var focusedGap: DayGap? { focusedGap(on: page) }
+
+  /// Die Lücke, nach der die Seite eines Tages fragt.
+  func focusedGap(on page: DayPage) -> DayGap? { page.gaps.first { $0.id == focusedGapID } ?? page.gaps.first }
 
   func reload() {
     let today = self.today
     // Tageswechsel: Wer „heute“ ansah, sieht jetzt den neuen Tag.
     if loadedToday != today, day == loadedToday { day = today }
     loadedToday = today
+    // Über Nacht aus den sieben Tagen gefallen: Dafür gibt es keine Seite mehr.
+    if day < today.adding(days: -Self.daysBack) { day = today }
     facts = DayReviewFacts(store: store)
     hasTimetable = facts.timetable != nil
-    missesTimes = facts.missesTimes(on: day)
-    hasTeaching = missesTimes || !facts.blocks(on: day).isEmpty
-    gaps = gaps(on: day)
-    openDays = (1...Self.daysBack).map { today.adding(days: -$0) }.filter { !gaps(on: $0).isEmpty }
-    week = (0...Self.daysBack).reversed().map { offset in
-      let weekDay = today.adding(days: -offset)
-      return WeekDay(day: weekDay, hasGaps: weekDay == today ? !gaps(on: today).isEmpty : openDays.contains(weekDay))
-    }
-    band = DayBand.make(
-      day: day, lessons: facts.lessons(on: day), entries: facts.entries, dismissed: dismissed, gaps: gaps,
-      gapEnds: Dictionary(uniqueKeysWithValues: gaps.map { ($0.id, self.end(for: $0)) }), now: now(),
+    pages = (0...Self.daysBack).reversed().map { makePage(today.adding(days: -$0), today: today) }
+    openDays = pages.reversed().filter { $0.day != today && !$0.gaps.isEmpty }.map(\.day)
+    week = pages.map { WeekDay(day: $0.day, hasGaps: !$0.gaps.isEmpty) }
+  }
+
+  private func makePage(_ day: CalendarDay, today: CalendarDay) -> DayPage {
+    var page = DayPage(day: day)
+    page.missesTimes = facts.missesTimes(on: day)
+    page.hasTeaching = page.missesTimes || !facts.blocks(on: day).isEmpty
+    page.gaps = gaps(on: day)
+    page.band = DayBand.make(
+      day: day, lessons: facts.lessons(on: day), entries: facts.entries, dismissed: dismissed, gaps: page.gaps,
+      gapEnds: Dictionary(uniqueKeysWithValues: page.gaps.map { ($0.id, self.end(for: $0)) }), now: now(),
       calendar: calendar)
 
     let sessions = WorkTimeModel.teachingSessions(
       day...day, timetable: facts.settings.countsTeaching ? facts.timetable : nil,
       nonTeaching: facts.nonTeachingPeriods, changes: facts.changes,
       now: (day: today, time: TimeOfDay(now(), calendar: calendar)))
-    teachingCount = sessions.count
-    teachingMinutes = sessions.reduce(0) { $0 + $1.minutes }
-    workedMinutes =
+    page.teachingCount = sessions.count
+    page.teachingMinutes = sessions.reduce(0) { $0 + $1.minutes }
+    page.workedMinutes =
       WorkTimeReport.make(
         WorkTimeReportInput(
           entries: facts.entries, teaching: sessions, range: day...day, now: now(), calendar: calendar,
           nonTeachingPeriods: facts.nonTeachingPeriods, assessmentMondays: [])
       ).totalMinutes
+    return page
   }
 
-  /// Heute oder einer der Tage davor; andere Tage werden ignoriert.
+  /// Heute oder einer der Tage davor; andere Tage werden ignoriert. Rechnet nichts neu: Beim Wischen kommt der Aufruf
+  /// mitten in der Bewegung, und die Seiten liegen schon bereit.
   func select(_ newDay: CalendarDay) {
-    guard newDay <= today, newDay >= today.adding(days: -Self.daysBack) else { return }
+    guard newDay != day, pages.contains(where: { $0.day == newDay }) else { return }
     day = newDay
     focusedGapID = nil
-    reload()
   }
 
   /// Fragt als Nächstes nach dieser Lücke (Tipp im Band).
@@ -192,8 +221,8 @@ import Observation
 
   /// Weiter zur nächsten Lücke des Tages; nach der letzten wieder zur ersten offenen.
   private func advance(after gap: DayGap) {
-    answeredGapID = gap.id
-    focusedGapID = gaps.first { $0.start > gap.start }?.id
+    answeredGap = gap
+    focusedGapID = gaps(on: gap.day).first { $0.start > gap.start }?.id
   }
 
   func undoLast() {
@@ -216,7 +245,9 @@ import Observation
     case nil: return
     }
     lastAction = nil
-    focusedGapID = answeredGapID
+    // Zurück zu der Lücke, auch wenn inzwischen ein anderer Tag zu sehen ist.
+    if let answeredGap { day = answeredGap.day }
+    focusedGapID = answeredGap?.id
     reload()
   }
 

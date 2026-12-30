@@ -23,4 +23,11 @@ func sectionOrder() {
 func sectionRawValues() {
   #expect(AppSection(rawValue: "seatingPlans") == .seatingPlans)
   #expect(AppSection(rawValue: "setup") == .setup)
+  #expect(AppSection(rawValue: "quickAccess") == .quickAccess)
+}
+
+@Test("Der Schnellzugriff ist kein Bereich: Menü und Kürzel am Mac behalten ihre sechs (UI-34)")
+func quickAccessIsNoSection() {
+  #expect(!AppSection.allCases.contains(.quickAccess))
+  #expect(AppSection.allCases.count == 6)
 }

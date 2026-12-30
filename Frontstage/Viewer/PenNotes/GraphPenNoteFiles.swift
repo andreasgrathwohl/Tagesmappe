@@ -15,15 +15,20 @@ import FrontstageCore
 @MainActor final class GraphPenNoteFiles {
   private let client: any DirectOneDriveAccessing
   private let stagingRoot: URL
+  /// Zuletzt gelesener oder geschriebener Stand je Stunde: Ohne Netz zeigt die Anzeige ihn, statt das Zeichnen zu
+  /// sperren.
+  private let lastKnown: DirectPenNoteCache
 
   /// `client` mit Schreibrecht (`Files.ReadWrite`, `DataLocationTokenProvider`).
   init(
     client: any DirectOneDriveAccessing,
     stagingRoot: URL = FileManager.default.temporaryDirectory.appending(
-      path: "DirectPenNotes", directoryHint: .isDirectory)
+      path: "DirectPenNotes", directoryHint: .isDirectory),
+    lastKnown: DirectPenNoteCache = DirectPenNoteCache()
   ) {
     self.client = client
     self.stagingRoot = stagingRoot
+    self.lastKnown = lastKnown
   }
 
   /// Das Dokument gibt es in OneDrive nicht (mehr).
@@ -44,37 +49,61 @@ import FrontstageCore
 
   func read(_ reference: MaterialReference, key: LessonKey) async -> PenNoteFileRead {
     do {
-      return try await withMirror(reference, includePDFs: false, writes: false) { url in
+      let read = try await withMirror(reference, includePDFs: false, writes: false) { url in
         PenNoteFileStore().read(documentURL: url, key: key)
       }
+      switch read {
+      case .notes(let file, let path): await remember(file, path: path, for: reference, key: key)
+      case .none: lastKnown.remove(for: reference, key: key)
+      case .blocked: break
+      }
+      return read
     } catch is DocumentMissing {
       return .none
+    } catch MicrosoftAccountError.interactionRequired {
+      // Ohne Zustimmung zu `Files.ReadWrite` liegt nichts neben dem Dokument: zeichnen geht, das Schreiben meldet
+      // `.notWritable`, und die Notizen bleiben in den App-Daten (AK-102).
+      return .none
+    } catch GraphError.httpStatus(403) {
+      return .none
     } catch {
-      // Ohne Netz oder Anmeldung lässt sich nicht prüfen, ob es Notizen gibt: wie eine noch nicht geladene Datei –
-      // die Anzeige überschreibt nichts, was sie nicht gelesen hat.
-      return .blocked(.notDownloaded)
+      // Ohne Netz: der zuletzt bekannte Stand. War die Stunde auf diesem Gerät noch nie offen, beginnt sie leer; das
+      // Schreiben scheitert vorläufig, die Striche warten in den App-Daten und werden später seitenweise abgeglichen
+      // (`PenNoteStore.reconcileFallback`). Zeichnen im Unterricht darf nicht am Netz hängen (NFR-1).
+      let lastKnown = lastKnown
+      return await Task.detached { lastKnown.read(for: reference, key: key) }.value ?? PenNoteFileRead.none
     }
+  }
+
+  /// Merkt den Stand abseits des Hauptthreads: Während des Schreibens mit dem Stift läuft das nach jeder Pause.
+  private func remember(_ file: PenNoteFile, path: String, for reference: MaterialReference, key: LessonKey) async {
+    let lastKnown = lastKnown
+    await Task.detached { lastKnown.save(file, path: path, for: reference, key: key) }.value
   }
 
   func write(
     _ file: PenNoteFile, changedPages: Set<Int>, moves: [PenNotePageMove], reference: MaterialReference,
     key: LessonKey
   ) async throws -> PenNoteFile {
-    try await mapped {
+    let written = try await mapped {
       try await self.withMirror(reference, includePDFs: false, writes: true) { url in
         try PenNoteFileStore().write(file, changedPages: changedPages, moves: moves, documentURL: url, key: key)
       }
     }
+    await remember(written, path: "", for: reference, key: key)
+    return written
   }
 
   func removeCommitted(_ pages: [PenNotePage], reference: MaterialReference, key: LessonKey) async throws
     -> PenNoteFile?
   {
-    try await mapped {
+    let written = try await mapped {
       try await self.withMirror(reference, includePDFs: false, writes: true) { url in
         try PenNoteFileStore().removeCommitted(pages, documentURL: url, key: key)
       }
     }
+    if let written { await remember(written, path: "", for: reference, key: key) }
+    return written
   }
 
   func writePDF(_ data: Data, reference: MaterialReference, key: LessonKey) async throws {
@@ -104,6 +133,11 @@ import FrontstageCore
     _ plan: PenNoteRelocationPlan, from source: MaterialReference, to target: MaterialReference,
     combine: @escaping @Sendable (Data, Data) -> Data
   ) async throws {
+    // Danach gehören die Notizen zu anderen Stunden oder Dokumenten: nichts Altes behalten.
+    defer {
+      lastKnown.removeAll(for: source)
+      lastKnown.removeAll(for: target)
+    }
     try await mapped {
       if source.fileIdentity == target.fileIdentity {
         try await self.withMirror(source, includePDFs: true, writes: true) { url in

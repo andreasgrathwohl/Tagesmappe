@@ -1,7 +1,7 @@
 import FrontstageCore
 import SwiftUI
 
-/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den sechs Bereichen.
+/// Wurzel der Oberfläche: Tab- bzw. Seitenleiste mit den sechs Bereichen, am iPad dazu der Schnellzugriff (FR-23).
 ///
 /// Die Leiste selbst steht **außerhalb** von `DataScopedRoot`: Nur der datenabhängige Inhalt eines Bereichs
 /// hängt über `ScopedAppContent` am Datenort und wird beim Wechsel neu aufgebaut. Einrichten › Datenort und
@@ -89,6 +89,18 @@ struct RootView: View {
         setup
           .fontDesign(.rounded)
       }
+      #if os(iOS)
+        // Schnellzugriff (FR-23, UI-34): eigener Eintrag am Ende der Leiste, nur am iPad.
+        // Swift-Hinweis: Mit `role: .search` heftet das System den Eintrag ans Ende und zeigt ihn immer, auch wenn die
+        // übrigen Bereiche nicht alle in die Leiste passen.
+        Tab(
+          AppSection.quickAccess.titleKey, systemImage: AppSection.quickAccess.systemImage,
+          value: AppSection.quickAccess, role: .search
+        ) {
+          scoped { QuickAccessScreen() }
+            .fontDesign(.rounded)
+        }
+      #endif
     }
     // iPad: Leiste oder Seitenleiste nach Wahl der Lehrkraft; Mac: Seitenleiste.
     .tabViewStyle(.sidebarAdaptable)
@@ -144,7 +156,11 @@ struct RootView: View {
     }
     // Nicht `network.onBecameOnline`: die Closure ist einzeln und gehört dem `DataLocationController`.
     .onChange(of: network.isOnline) { _, isOnline in
-      if isOnline { prepareForTeaching(currentServices()) }
+      guard isOnline else { return }
+      let current = currentServices()
+      prepareForTeaching(current)
+      // Striche, die ohne Netz warten mussten (ADR-0026).
+      Task { await current.environment.inkAutoSaver?.processPending() }
     }
     // Neuer Datenort: neue Dienste, neu bereithalten.
     // Der Szenen-Haken sitzt außerhalb des Teilbaums und feuert dabei nicht neu: der Abruf des neuen
@@ -178,6 +194,9 @@ struct RootView: View {
       .onChange(of: LessonStatusSource.shared.stageRequestID, initial: true) { _, _ in
         if LessonStatusSource.shared.takePendingSection() { selection = .dayView }
       }
+    #else
+      // Wünsche aus dem Schnellzugriff und ⌘K (FR-23).
+      .modifier(QuickAccessNavigation(selection: $selection))
     #endif
     // Das Szenen-Zubehör für den Zweitbildschirm hängt in `FrontstageApp` an dieser Ansicht (Teilplan 06).
   }
@@ -204,7 +223,11 @@ struct RootView: View {
   private func activate(_ current: ScopedServices) {
     Task { await current.coordinator.refresh(.appBecameActive) }
     // Ausstehende Umbenennungen von Notiz-Dateien nachholen (Aktivwerden und neuer Datenort, ADR-0011).
-    Task { await current.environment.penNotes.retryPending() }
+    // Danach wartende Striche in ihre Präsentationen schreiben (ADR-0026) – erst müssen die Notizen am richtigen Ort liegen.
+    BackgroundWork.run("save-ink") {
+      await current.environment.penNotes.retryPending()
+      await current.environment.inkAutoSaver?.processPending()
+    }
     prepareForTeaching(current)
   }
 

@@ -144,9 +144,17 @@ struct DayView: View {
     @State private var frozenMode: LessonDetailMode?
     /// Gastgeber, in dem Anzeige oder Tafel gerade eingebettet offen ist; `nil` = nichts eingebettet (zu oder Vollbild).
     @State private var embeddedHost: EmbeddedHost?
+    /// Die Tagesansicht ist zu sehen. Erst dann erfüllt sie Wünsche aus dem Schnellzugriff (FR-23): Ein versteckter Tab
+    /// kann nichts präsentieren.
+    @State private var isOnScreen = false
+    /// Ort in der Detailspalte für „Öffnen in …“, wenn keine angetippte Kachel den Anker liefert (Schnellzugriff).
+    @State private var detailAnchor = HandOffAnchor()
   #endif
   /// Anker der zuletzt geöffneten Zeile – für „ohne AutoSpeichern öffnen“ nach der Rückkehr.
   @State private var lastAnchor = HandOffAnchor()
+  /// Zuletzt geöffnete Zeile. Sie kann von einem anderen Tag sein („Letzte Stunde“ auf der Bühne, UI-35) oder dieselbe
+  /// Datei an einer anderen Stunde dieses Tages meinen; `currentRow(for:)` nimmt sie deshalb zuerst.
+  @State private var lastOpenedRow: MaterialRow?
   /// Verbindet die Material-Kachel mit dem Betrachter (Zoom-Übergang, UI-14).
   @Namespace private var zoomNamespace
   /// Richtung des letzten Tageswechsels (UI-28.11).
@@ -163,6 +171,8 @@ struct DayView: View {
 
   var body: some View {
     root
+    // Direktes Speichern in die Präsentation (ADR-0026): über der Smartboard-Leiste.
+    .overlay(alignment: .bottom) { InkSaveStatusView() }
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
     // In der Regieansicht entfällt sie, ihre Funktionen stehen dort in der Spalte (UI-30.3).
     #if os(iOS)
@@ -401,7 +411,19 @@ struct DayView: View {
         list
       } detail: {
         detail
+          .overlay(alignment: .top) {
+            HandOffAnchorReader { resolved, _ in detailAnchor = resolved }
+              .frame(width: 1, height: 1)
+              .accessibilityHidden(true)
+          }
       }
+      // Wünsche aus dem Schnellzugriff (FR-23): beim Erscheinen nach dem Bereichswechsel, sonst sofort.
+      .onAppear {
+        isOnScreen = true
+        takeQuickAccessRequest()
+      }
+      .onDisappear { isOnScreen = false }
+      .onChange(of: QuickAccessRouter.shared.requestID) { _, _ in takeQuickAccessRequest() }
     #else
       NavigationSplitView {
         list
@@ -1055,7 +1077,70 @@ struct DayView: View {
         }
       }
     }
-    return model.materialsWithoutLesson.first { $0.id == linkID }?.reference.displayName
+    if let item = model.materialsWithoutLesson.first(where: { $0.id == linkID }) { return item.reference.displayName }
+    // Material der letzten Stunde (UI-35) gehört nicht zum angezeigten Tag.
+    return lastOpenedRow?.id == linkID ? lastOpenedRow?.item.reference.displayName : nil
+  }
+
+  // MARK: Schnellzugriff (FR-23)
+
+  #if os(iOS)
+    /// Zeigt Tag und Stunde des Wunsches; Material und Tafel gehen danach den gewohnten Weg dieser Ansicht. Ist in der
+    /// Regieansicht schon etwas offen, gilt deren Regel (`beginPresenting`).
+    private func takeQuickAccessRequest() {
+      guard isOnScreen, let request = QuickAccessRouter.shared.takePendingLesson() else { return }
+      let key = request.key
+      // Zuerst der Takt: Ist seit dem letzten Blick ein neuer Tag angebrochen, springt er auf heute – nach dem Wunsch
+      // (`.task` beim Erscheinen) nähme er ihm Tag und Stunde wieder weg.
+      model.tick()
+      // Auch am selben Tag neu lesen: Das Material kann eben erst zugeordnet worden sein.
+      if model.day == key.date { model.reload() } else { model.show(key.date) }
+      model.selection = key
+      switch request {
+      case .lesson:
+        break
+      case .board:
+        Task {
+          await waitForWindow()
+          presentBoard(key)
+        }
+      case .material(let linkID, _):
+        Task {
+          await waitForWindow()
+          openMaterial(linkID: linkID)
+        }
+      }
+    }
+
+    /// Wartet, bis die Ansicht nach dem Bereichswechsel im Fenster hängt (höchstens eine halbe Sekunde): Vorher nimmt das
+    /// System kein Vollbild an, und „Öffnen in …“ hätte keinen Ort.
+    private func waitForWindow() async {
+      for _ in 0..<20 where detailAnchor.view?.window == nil {
+        try? await Task.sleep(for: .milliseconds(25))
+      }
+    }
+
+    private func openMaterial(linkID: UUID) {
+      let known = dayMaterialRows.first { $0.id == linkID } ?? storedRow(linkID: linkID)
+      guard let row = known else {
+        notice = .openFailed
+        return
+      }
+      open(row, anchor: detailAnchor)
+    }
+
+    /// Zeile einer Zuordnung, die nicht am angezeigten Tag hängt.
+    private func storedRow(linkID: UUID) -> MaterialRow? {
+      guard let item = try? environment.store.materialLinkItem(id: linkID) else { return nil }
+      return MaterialRow(item: item, availability: environment.storage.availability[item.reference.locationKey])
+    }
+  #endif
+
+  /// Vermerkt wirklich geöffnetes Material für „Zuletzt geöffnet“ (FR-23.2); den Schnellzugriff gibt es nur am iPad.
+  private func noteOpened(_ row: MaterialRow) {
+    #if os(iOS)
+      QuickAccessHistoryStore.shared.noteOpened(row.id)
+    #endif
   }
 
   // MARK: Aktionen
@@ -1110,6 +1195,9 @@ struct DayView: View {
     case .viewer(let item):
       // Eigener Betrachter (Teilplan 06): liest die Datei selbst, ohne Übergabe an eine andere App.
       lastAnchor = anchor
+      lastOpenedRow = row
+      // Ist in der Regieansicht schon etwas offen, bleibt der Tipp ohne Wirkung (`presentViewer`).
+      if !isEmbedded { noteOpened(row) }
       presentViewer(item.id)
     case .open(let reference):
       start(reference, row: row, anchor: anchor)
@@ -1118,7 +1206,15 @@ struct DayView: View {
 
   private func start(_ reference: MaterialReference, row: MaterialRow, anchor: HandOffAnchor) {
     lastAnchor = anchor
-    Task { handle(await model.open(row, anchor: anchor), reference) }
+    lastOpenedRow = row
+    Task {
+      let outcome = await model.open(row, anchor: anchor)
+      switch outcome {
+      case .handedOff, .openedAsCloudDocument, .showPresentation, .showInViewer: noteOpened(row)
+      case .waitingForDownload, .failed, .unavailable: break
+      }
+      handle(outcome, reference)
+    }
   }
 
   /// Übersetzt das Ergebnis von `StorageService.open` in Anzeige oder Meldung.
@@ -1165,8 +1261,19 @@ struct DayView: View {
     }
   }
 
-  /// Die Zeile zum Verweis (Zuordnung desselben Orts) – für „Neu verknüpfen“ nach `.unavailable`.
+  /// Die Zeile zum Verweis (Zuordnung desselben Orts) – für die Anzeige und für „Neu verknüpfen“ nach `.unavailable`.
+  /// Zuerst die zuletzt geöffnete Zeile: Dieselbe Datei kann an mehreren Stunden hängen, jede mit eigenen Notizen.
   private func currentRow(for reference: MaterialReference) -> MaterialRow? {
+    let candidates = dayMaterialRows
+    if let last = lastOpenedRow, last.item.reference.locationKey == reference.locationKey {
+      // Am angezeigten Tag den frischen Stand derselben Zuordnung nehmen.
+      return candidates.first { $0.id == last.id } ?? last
+    }
+    return candidates.first { $0.item.reference.locationKey == reference.locationKey }
+  }
+
+  /// Alles Material des angezeigten Tages, auch das ohne Stunde.
+  private var dayMaterialRows: [MaterialRow] {
     var candidates: [MaterialRow] = []
     if case .rows(let rows) = model.content {
       for case .lesson(let lesson) in rows { candidates += lesson.materials }
@@ -1174,7 +1281,7 @@ struct DayView: View {
     candidates += model.materialsWithoutLesson.map {
       MaterialRow(item: $0, availability: environment.storage.availability[$0.reference.locationKey])
     }
-    return candidates.first { $0.item.reference.locationKey == reference.locationKey }
+    return candidates
   }
 
   private func relink(_ row: MaterialRow, to url: URL) async {

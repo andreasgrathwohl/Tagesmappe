@@ -236,6 +236,15 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Kontextmenü zugeordnet.
 - **Regieansicht** (`ControlRoom`, FR-11.8): am iPad bei verbundenem Zweitbildschirm mit eigenem Bild; ersetzt
   Zeitstrahl, Bühne und Leiste. Anzeige und Tafel laufen dort eingebettet an der Stelle des Live-Bilds (Q-69).
+- **Schnellzugriff** (`QuickAccess`, `UI/QuickAccess/`, FR-23): nur am iPad ein siebter Tab mit der Rolle `.search`;
+  `AppSection.allCases` bleibt bei den sechs Bereichen, damit Menü und Kürzel am Mac unverändert sind. Er öffnet nichts
+  selbst, sondern stellt einen Wunsch in den `QuickAccessRouter`: Die Wurzel verbraucht daraus den Bereich
+  (`QuickAccessNavigation`), `DayView` die Stunde, die Tafel oder das Material und geht dann den gewohnten Öffnen-Weg.
+  `DayView` nimmt den Wunsch erst an, wenn sie zu sehen ist und im Fenster hängt. Suche (`QuickAccessSearch`), Verlauf
+  (`QuickAccessHistory`) und die Wahl der laufenden oder nächsten Stunde (`UpcomingLessons`) liegen im Kern-Paket.
+  Den Verlauf hält `QuickAccessHistoryStore` in `UserDefaults`, nur als Kennungen von Zuordnungen (FR-23.2).
+- **Vorauswahl** (UI-35): Die Regel steht in `PreparationViewModel` und `CoursePlanListModel`; ob sie gilt, entscheidet
+  die Ansicht nach ihrer Breite. **„Letzte Stunde“** (`LastLesson`) liest `TimetableCalculator.previousLesson`.
 
 ## Area: daten
 
@@ -430,6 +439,9 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
   `WorkTimeSurfaces` den Schnappschuss neu, lädt die Widgets neu und startet, aktualisiert oder beendet die
   Live-Aktivität. Speicherdatei und Abgleich bleiben unberührt. An einem neuen Tag wird der
   Schnappschuss auch bei gleichem Inhalt neu geschrieben.
+- **Wischen am iPhone** (UI-37): `DayReviewModel.pages` hält alle sieben Tage fertig; `DayReviewSection` legt sie in eine
+  seitenweise einrastende Scrollansicht, deren Position der gewählte Tag ist. In der Auswertung erkennt `PageSwipeGesture`
+  (UIKit-Geste, die senkrechte Bewegungen ablehnt) das Wischen; „Einträge“ und Einstellungen liegen im `NavigationStack`.
 - **iPhone** (gemäß ADR-0025, FR-20.10 bis FR-20.12): Die Regeln liegen im Kern. `DayReview` zieht von den nicht
   ausgefallenen Stunden eines Tages Einträge und „Frei“ (`DismissedGaps`) ab und liefert `DayGap`s samt Vorschlägen;
   gespeichert wird keine Lücke. `DayBand` legt Unterricht, Einträge, „Frei“ und Lücken eines Tages überlappungsfrei auf
@@ -1016,6 +1028,15 @@ Gemäß ADR-0019 (FR-6.4 bis FR-6.7). Reine Logik im Kern (`Presentation/`), mit
   geschrieben. Hochladen über eine Upload-Sitzung mit `If-Match` (eTag); bei 412 einmal neu laden und erneut anfügen.
   Danach Striche aus der Notiz-Datei der Stunde entfernen, Fassung neu holen. Geprüft in PowerPoint für das Web
   (2026-12-01, `docs/research/2026-12-01-pptx-freihand-und-graph-pdf.md`).
+- **Direkt speichern (gemäß ADR-0026):** `ViewerModel.drawingChanged` merkt je Zuordnung die beschriebene Folie in
+  `InkAutoSaver` (`UserDefaults`, nur dieses Gerät). Nach dem Schließen, beim Aktivwerden und mit neuem Netz arbeitet
+  `processPending` die Aufträge nacheinander ab: Fassung und Struktur holen, Notizseiten der Folien umrechnen, über
+  `InkCommitService` hochladen, dann aus der Notiz-Datei entfernen und das Notiz-PDF nachziehen. Solange eine Anzeige offen
+  ist (`beginEditing`), gehören Notizen und Datei ihr. `PresentationInkWriter.contains` vergleicht die InkML-Bytes, damit
+  eine Wiederholung nichts doppelt anfügt.
+- **Schließen im Hintergrund:** `ViewerClosings` führt `ViewerModel.close()` nach dem Verschwinden der Anzeige aus und lässt
+  ein erneutes Öffnen derselben Zuordnung darauf warten; `BackgroundWork` bittet iOS um Zeit. Blättern und Freigeben des
+  Zweitbildschirms warten nicht auf das Schreiben.
 - **Sprechernotizen:** eigene Spalte neben der Folie wie die Lösung (UI-17), gleiche Sichtbarkeitsregel; nie in
   `SecondScreenState`.
 
@@ -1142,3 +1163,6 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-29: arbeitszeit changed — `DayBand` und Uhr-Leiste am iPhone (UI-33)
 - 2026-12-29: plattform changed — Tests und Mac-Bau auf Intel-Runnern, iPad-Bau weiter mit Xcode 27; `release.yml` baut und verteilt je Plattform in eigenen Jobs, `ci.yml` prüft Mac und iPad gleichzeitig
 - 2026-12-29: plattform changed — `showSetup` und `showPreparation` als vergleichbarer Typ statt Closure (Endlosschleife am Mac beim Öffnen einer Stunde); CI-Wächter „Stunde öffnen (macOS)“
+- 2026-12-29: plattform changed — Schnellzugriff am iPad (`QuickAccessRouter`, FR-23), Vorauswahl und „Letzte Stunde“ (UI-35)
+- 2026-12-29: anzeige changed — neue Striche beim Schließen direkt in die Präsentation (`InkAutoSaver`, ADR-0026), Schließen im Hintergrund, Materialwechsel über den Titel (UI-36); Notizen neben direkt gewähltem Material schreibt jetzt auch die Anzeige über Graph, mit letztem bekannten Stand ohne Netz (`DirectPenNoteCache`)
+- 2026-12-29: arbeitszeit changed — Wischen und Seiten am iPhone (UI-37)
