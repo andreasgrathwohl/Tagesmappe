@@ -52,7 +52,7 @@ jobs:
         id: mac
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
         # Alle Compilerfehler zeigen wie beim iPad-Bau (2026-12-15: ein Lauf zeigte nur die Fehler eines Stapels).
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Screenshots (macOS)
         # Nur Ansicht für die Abnahme. Nutzt den Bau aus "Build macOS" (DerivedDataMac), kein zweiter Bau.
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
@@ -180,9 +180,9 @@ jobs:
     name: iPad
     if: ${{ !inputs.nur_mac }}
     runs-on: macos-26-intel
-    # Obergrenze, kein Verbrauch: App-Tests 60, Bildschirmfotos 20 (iPad) und 25 min (iPhone), dazu Vorbereitung und
+    # Obergrenze, kein Verbrauch: App-Tests 75, Bildschirmfotos 20 (iPad) und 25 min (iPhone), dazu Vorbereitung und
     # Diagnose.
-    timeout-minutes: 115
+    timeout-minutes: 130
     steps:
       - *checkout
       - *toolversions
@@ -228,7 +228,9 @@ jobs:
         # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
         # 60 min auf den Intel-Rechnern (2026-12-29), die langsamer sind als die mit Apple-Chip.
         if: ${{ !inputs.nur_iphone }}
-        timeout-minutes: 60
+        # 75 min seit Lauf 52721095032 (2026-12-30): nach 51 min noch im selben Schritt, sonst 27 bis 39. Die Zeit geht in
+        # den Bau (18 bis 28 min), die Tests brauchen rund eine; deshalb auch kein Index für Xcode (INDEX_STORE).
+        timeout-minutes: 75
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
           echo "Simulator-Start: $(date -u +%T)"
@@ -237,7 +239,7 @@ jobs:
           echo "Simulator bereit: $(date -u +%T)"
           # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
           # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Foto-Skript
         # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
         run: |
@@ -332,7 +334,7 @@ jobs:
         # Im vollen Lauf bauen die App-Tests mit.
         if: ${{ inputs.nur_iphone }}
         timeout-minutes: 45
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Screenshots (iPhone simulator)
         # Derselbe Bau am iPhone (ADR-0025): Heute, Auswertung, Einrichten, dazu Heute dunkel und mit sehr großer Schrift.
         # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
