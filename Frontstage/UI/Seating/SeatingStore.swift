@@ -41,6 +41,9 @@ struct ClassListSummary: Identifiable, Hashable, Sendable {
   func removeRule(id: UUID) throws
   /// Nach Name; ohne Sitzpläne mit unlesbarem Raumaufbau; Belegung nur mit Personen der Liste.
   func seatingPlans(of classYear: ClassYear) throws -> [SeatingPlan]
+  /// Alle Klassen auf einmal, je Klasse wie `seatingPlans(of:)`; Klassen ohne Sitzplan fehlen. Für die Übersicht: Einzeln
+  /// gefragt, läse sie für jede Klasse sämtliche Personen und Sitzpläne.
+  func seatingPlansByClass() throws -> [ClassYear: [SeatingPlan]]
   func saveSeatingPlan(_ plan: SeatingPlan, classYear: ClassYear) throws
   func removeSeatingPlan(id: UUID) throws
   /// Der Sitzplan mit dem jüngsten `activatedAt`; `nil`, wenn keiner aktiviert ist.

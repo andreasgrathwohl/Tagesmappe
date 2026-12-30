@@ -278,6 +278,15 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] Klassenliste, Sitzplan, Jahresplan, Erscheinungsbild am einen Gerät ändern › am anderen da
 - [ ] Beide Geräte offline ändern, dann online › nichts doppelt, nichts verloren (AK-71)
 
+### Sitzpläne und Formulare (UI-38, UI-39)
+
+- [ ] [beide] Sitzpläne › jede Klasse ist eine Kachel, mit Sitzplan zeigt sie ihn verkleinert **ohne Namen** (AK-148)
+- [ ] [beide] Klasse öffnen › Sitzplan steht oben, ohne Scrollen sichtbar; Namen mehrspaltig darunter; iPad quer, hochkant
+      und in Split View, Mac schmal und breit (AK-148)
+- [ ] [beide] Name antippen › **Person löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
+- [ ] [Mac] Einrichten und alle Unterseiten › gruppierte Zeilen in mittiger Spalte, nichts abgeschnitten, keine weißen Balken
+- [ ] [Mac] Jahresplan › Woche öffnen › Thema, mehrzeilige Notizen, Leistungsnachweis mit Notenschlüssel (AK-149)
+
 ## 13. Abschluss
 
 - [ ] Keine Absturzberichte in TestFlight für diesen Build

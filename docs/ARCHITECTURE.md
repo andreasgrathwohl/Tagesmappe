@@ -322,6 +322,9 @@ Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei
   abgewiesen. Schemaversion **V5** trägt die beiden Felder (`FrontstageSchemaV4` ist eingefroren, Migration
   `MigrationStage.lightweight`, Test V4 → V5). **Vor dem nächsten Release** muss das CloudKit-Schema neu bereitgestellt
   werden (`scripts/cloudkit_schema.py`, Workflow `cloudkit-schema.yml`, `docs/release/README.md` Abschnitt 7).
+- **Übersicht und Klassenseite** (FR-22.1, UI-38): `ClassListModel.plans` hält je Klasse den Sitzplan für `SeatingMiniature`
+  (`leadingPlan`: aktuell, sonst der erste) und liest ihn bei jedem `reload()` neu. Die Vorschau auf der Klassenseite ist
+  dasselbe `SeatingGridView` mit `scrolls: false`.
 - **Drucken** (FR-22.11): `SeatingPrintout` (`Frontstage/UI/Seating/`) zeichnet den Sitzplan (eine Seite A4 quer, Schwarz
   auf Weiß, ohne Regeln und Geschlecht); „Drucken …“ im Editor (Lehrersicht) und im Blatt der Stunde (gezeigte Sicht)
   öffnet den Druckdialog des Systems. macOS braucht dafür die Berechtigung `com.apple.security.print`.
@@ -1164,6 +1167,7 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-16: Q-88 bis Q-94 new
 - 2026-12-16: Q-94 answered — alle Fehlerprotokolle über `LogSafeError.describe`
 - 2026-12-17: daten changed — UI-Rauchtest des Sitzplans startet im neuen Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“ (UI-31)
+- 2026-12-30: daten changed — Übersicht und Klassenseite der Sitzpläne: Miniatur, Vorschau ohne eigenes Scrollen (UI-38)
 - 2026-12-17: dienst changed — Anleitung als gebaute statische Seiten (FR-19.2: `guide/`, `tools/build_guide.py`, `landing/anleitung/`), Einladung zum Testen über `TESTFLIGHT_URL` und `landing_page.py` (FR-19.3), Größenbudget neu geschnitten
 - 2026-12-17: plattform new — Verteilen: Job `distribute` in `release.yml` fügt neue Builds über die App Store Connect API der externen TestFlight-Gruppe hinzu (Apple verteilt nur an interne Gruppen von selbst; fastlane verworfen)
 - 2026-12-17: dienst changed — Verweise auf Stil- und Skriptdateien tragen eine Prüfsumme (`tools/build_guide.py`), weil der Zwischenspeicher vor dem Dienst nach einer Auslieferung noch die alte Stildatei zu den neuen Seiten lieferte

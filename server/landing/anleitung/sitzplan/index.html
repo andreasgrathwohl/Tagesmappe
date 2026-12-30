@@ -52,28 +52,26 @@
 </nav>
 <h2 id="bereich">Wo du alles findest</h2>
 <p>Klassenlisten, Sitzpläne und Sitzregeln stehen im Bereich <b>Sitzpläne</b>. Am iPad erreichst du ihn über die Leiste oben, am Mac über die Seitenleiste oder mit ⌘5. Hältst du das iPad hochkant, passen nicht alle Bereiche in die Leiste. Die übrigen stehen dann hinter dem Pfeil am Rand der Leiste.</p>
-<p>Der Bereich zeigt zuerst die Klassen aus deinem Stundenplan, geordnet nach Schuljahr, mit der Zahl der Personen. Tippst du auf eine Klasse, siehst du ihre Klassenliste und darunter ihre Sitzpläne. Die Sitzregeln stehen im Sitzplan selbst.</p>
+<p>Der Bereich zeigt zuerst die Klassen aus deinem Stundenplan als Kacheln, jede mit einer kleinen Vorschau ihres Sitzplans und der Zahl der Personen. Tippst du auf eine Klasse, steht ihr Sitzplan oben. Darunter folgen die Namen. Die Sitzregeln stehen im Sitzplan selbst.</p>
 <figure class="guide-fig">
-<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Die Klasse 8b im Bereich „Sitzpläne“ am iPad, als Ausschnitt: oben die Leiste mit den sechs Bereichen, gewählt ist „Sitzpläne“. Darunter der Weg zurück zur Übersicht, der Titel „8b“ und rechts das Plus für „Namen hinzufügen“. Es folgen die Klassenliste mit 16 von 35 Personen und die Sitzpläne „Reihen“ (aktuell) und „Gruppenarbeit“ mit den Zeilen „Neuer Sitzplan“ und „Sitzplan ansehen“."><div class="app-screen">
+<div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Die Klasse 8b im Bereich „Sitzpläne“ am iPad, als Ausschnitt: oben rechts das Plus für „Namen hinzufügen“. Darunter der aktuelle Sitzplan „Reihen“ mit zwölf Namen und der Tafel unten, die Knöpfe „Sitzplan ansehen“, „Sitzplan bearbeiten“ und „Neuer Sitzplan“ und die Namen."><div class="app-screen">
 <div class="ui-top"><div class="ui-tabs"><span>Heute</span><span>Vorbereiten</span><span>Jahresplan</span><span>Arbeitszeit</span><span class="on">Sitzpläne</span><span>Einrichten</span></div></div>
 <div class="ui-main">
-<p class="ui-sub">‹ Sitzpläne</p>
 <div class="ui-head"><p class="ui-title">8b</p><div class="ui-actions"><span class="ui-btn ui-mark">＋</span></div></div>
-<div class="ui-split ui-split--even">
-<div class="ui-col">
-<p class="ui-label">16 von 35 Personen</p>
-<div class="ui-group"><p class="ui-cell"><span>Bela M.</span></p><p class="ui-cell"><span>Enno R.</span></p><p class="ui-cell"><span>Fenja P.</span></p><p class="ui-cell"><span>Jorin A.</span></p></div>
+<p class="ui-label">Reihen · Aktuell</p>
+<div class="seats">
+<span class="seat">Bela M.</span><span class="seat">Smilla D.</span><span></span><span class="seat">Tarek N.</span><span class="seat">Oda V.</span><span></span><span class="seat">Milo F.</span><span class="seat">Ronja H.</span>
+<span class="seat">Mira K.</span><span class="seat">Juri S.</span><span></span><span class="seat">Tilda B.</span><span class="seat">Enno R.</span><span></span><span class="seat">Nele T.</span><span class="seat">Kai W.</span>
+<span class="seats__board">Tafel</span>
 </div>
-<div class="ui-col">
-<p class="ui-label">Sitzpläne</p>
-<div class="ui-group"><p class="ui-cell ui-cell--go"><span>Reihen</span><span>Aktuell</span></p><p class="ui-cell ui-cell--go"><span>Gruppenarbeit</span></p><p class="ui-cell ui-cell--accent"><span>Neuer Sitzplan</span></p><p class="ui-cell ui-cell--accent"><span>Sitzplan ansehen</span></p></div>
-</div>
-</div>
+<div class="ui-actions"><span class="ui-btn">Sitzplan ansehen</span><span class="ui-btn">Sitzplan bearbeiten</span><span class="ui-btn">Neuer Sitzplan</span></div>
+<p class="ui-label">12 von 35 Personen</p>
+<div class="ui-actions"><span class="ui-btn">Bela M.</span><span class="ui-btn">Enno R.</span><span class="ui-btn">Juri S.</span></div>
 </div>
 </div></div></div>
-<figcaption>Beispielansicht mit erfundenen Namen, zusammengerückt: In der App stehen die Sitzpläne unter der Klassenliste.</figcaption>
+<figcaption>Beispielansicht mit erfundenen Namen: der Sitzplan zuerst, darunter die Namen.</figcaption>
 </figure>
-<div class="guide-note"><p><b>Ältere Version?</b> Bis Version 0.1.4 liegt dasselbe unter Einrichten › Klassen. Die Schritte sind dort gleich.</p></div>
+<div class="guide-note"><p><b>Ältere Version?</b> Bis Version 0.1.9 steht die Klassenliste über den Sitzplänen. Bis 0.1.4 liegt alles unter Einrichten.</p></div>
 <p>Steht deine Klasse nicht in der Liste, fehlt sie im Stundenplan. Trag sie dort zuerst ein, siehe <a href="/anleitung/erste-schritte/#stundenplan">Erste Schritte</a>.</p>
 
 <h2 id="klassenliste">Namen eintragen</h2>
@@ -122,7 +120,7 @@
 <h3>Eine Person ändern oder löschen</h3>
 <ul>
 <li>Tippe auf einen Namen, um ihn zu ändern. Unter <b>Geschlecht</b> wählst du nur etwas aus, wenn du den Wunsch <b>Junge/Mädchen gemischt</b> nutzt.</li>
-<li>Zum Löschen wischst du am iPad die Zeile nach links, am Mac klickst du mit der rechten Maustaste. Frontstage fragt nach. Die Sitzregeln der Person fallen weg, ihr Platz in den Sitzplänen bleibt leer.</li>
+<li>Zum Löschen tippst du auf den Namen und wählst <b>Person löschen</b>. Frontstage fragt nach. Die Sitzregeln der Person fallen weg, ihr Platz in den Sitzplänen bleibt leer.</li>
 </ul>
 <div class="guide-note"><p><b>Datenschutz.</b> Frontstage speichert zu einer Person nur den Namen und, wenn du es einträgst, das Geschlecht. Es gibt kein Notizfeld und keine Noten. Die Namen liegen an deinem Datenort in iCloud oder OneDrive, nicht bei uns. Ob du Namen so speichern darfst, regelt deine Schule.</p></div>
 
@@ -164,7 +162,7 @@
 <li><b>Festhalten:</b> Wähle einen Platz und rechts <b>Festhalten</b>. Er bleibt beim nächsten Erzeugen, wie er ist. Mit <b>Nicht mehr festhalten</b> gibst du ihn wieder frei.</li>
 <li><b>Ohne Platz:</b> Wer noch nirgends sitzt, steht rechts unter „Ohne Platz“. Wähle den Namen und dann einen Platz.</li>
 </ul>
-<p>Eine Klasse kann mehrere Sitzpläne haben, etwa einen für Gruppenarbeit oder einen für den Fachraum. Aktuell ist immer genau einer. Einen Sitzplan, den du nicht mehr brauchst, löschst du in der Liste der Klasse: am iPad wischst du nach links, am Mac klickst du mit der rechten Maustaste. Klassenliste und Sitzregeln bleiben.</p>
+<p>Eine Klasse kann mehrere Sitzpläne haben, etwa einen für Gruppenarbeit oder einen für den Fachraum. Aktuell ist immer genau einer. Einen Sitzplan, den du nicht mehr brauchst, löschst du auf der Seite der Klasse über die drei Punkte am Sitzplan. Klassenliste und Sitzregeln bleiben.</p>
 
 <h2 id="aufbau">Den Raum nachbauen</h2>
 <p>Unter <b>Aufbau</b> legst du fest, wo im Raum Plätze stehen. Das Raster hat höchstens 10 Reihen und 14 Spalten.</p>

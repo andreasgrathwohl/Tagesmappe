@@ -56,7 +56,8 @@ Notenspiegel zählt nur, wie oft jede Note vorkommt – ohne Namen, und gespeich
 ## Sitzplan
 
 Im eigenen Bereich „Sitzpläne“ legt die Lehrkraft je Klasse und Schuljahr eine Klassenliste mit Anzeigenamen wie
-„Max M.“ an und dazu Sitzpläne auf einem Raster aus Tischen. Eine Vorlage („Reihen“, „U-Form“, „U mit Tischen im U“,
+„Max M.“ an und dazu Sitzpläne auf einem Raster aus Tischen. Jede Klasse erscheint als Kachel mit einer Vorschau ihres
+Sitzplans ohne Namen; auf ihrer Seite steht der Sitzplan zuerst (UI-38). Eine Vorlage („Reihen“, „U-Form“, „U mit Tischen im U“,
 „Gruppen“) legt den Raum in wenigen Tipps an, auf iPad und Mac; Tische zählen als Einheit, an den Seiten eines U sitzen
 auch die Plätze darüber und darunter „neben“ einander. Sitzregeln (vorne, Einzelplatz, nicht nebeneinander,
 fester Platz) hält jeder erzeugte Sitzplan ein; Wünsche wie „Junge/Mädchen gemischt“ so gut wie möglich. Passen die

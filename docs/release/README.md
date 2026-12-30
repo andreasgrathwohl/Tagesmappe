@@ -342,9 +342,19 @@ neuen mehr an:
   (`-legacy`: der Schlüsselbund von macOS liest die neuere Standardverschlüsselung von OpenSSL 3 nicht immer.)
   Danach `signing.key`, `signing.csr` und `signing.pem` löschen.
 
+**Stand 2026-12-30:** hinterlegt, gültig bis 2027-12-30. Der private Schlüssel liegt nur in den Secrets.
+
 Dann `scripts/release-einrichten.ps1` erneut starten, bei der `.p12`-Frage Pfad und Passwort angeben (übrige Werte mit
 Enter überspringen). Der Workflow importiert die Datei in einen temporären Schlüsselbund und löscht ihn am Ende. Das
 Zertifikat läuft nach einem Jahr ab; dann ebenso erneuern.
+
+### Rückmeldungen lesen
+
+Rückmeldungen kommen an **zwei** Orten an, beide ansehen:
+
+- **Aus der App** (Hilfecenter): Verwaltungsseite des Rückmeldedienstes (ADR-0015).
+- **Aus TestFlight** (Bildschirmfoto teilen oder Absturz melden): App Store Connect → *Apps* → Frontstage → *TestFlight* →
+  *Feedback* → *Screenshots* bzw. *Crashes*. Die Bilder können echte Namen zeigen: nichts davon ins Repo übernehmen.
 
 ## 7. CloudKit-Schema in die Produktion bringen
 

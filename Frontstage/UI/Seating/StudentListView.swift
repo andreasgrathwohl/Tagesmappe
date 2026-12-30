@@ -14,6 +14,9 @@ struct StudentListView: View {
   @State private var showsAdd = false
   @State private var editing: Student?
   @State private var planToRemove: SeatingPlan?
+  /// Geöffneter Editor. Der Zustand liegt hier und nicht in einem `NavigationLink` am Knopf: „Als aktuellen Sitzplan
+  /// nutzen“ oder Umbenennen im Editor ordnet diese Seite um, und mit dem Link verschwände womöglich auch sein Ziel.
+  @State private var openEditor: EditorTarget?
   /// Blatt „Sitzplan“ ohne Stunde (UI-31): dasselbe Blatt wie aus der Unterrichtsstunde (FR-22.5).
   @State private var showsPlan = false
   /// Person, deren Löschen auf die Rückfrage wartet: Sie nimmt ihre Sitzregeln mit und lässt sich nicht
@@ -53,6 +56,9 @@ struct StudentListView: View {
       .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
       .padding(.vertical, DayViewLayout.detailVerticalPadding)
       .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .navigationDestination(item: $openEditor) { target in
+      SeatingEditorScreen(store: store, classYear: summary.classYear, planID: target.planID)
     }
     .themedBackground()
     .navigationTitle(Text(verbatim: summary.displayClass))
@@ -164,21 +170,13 @@ struct StudentListView: View {
         .accessibilityIdentifier("seating.plans.show")
     }
     if let plan {
-      NavigationLink {
-        SeatingEditorScreen(store: store, classYear: summary.classYear, planID: plan.id)
-      } label: {
-        Label("seating.plans.edit", systemImage: "pencil")
-      }
-      .buttonStyle(CapsuleActionButtonStyle())
+      Button("seating.plans.edit", systemImage: "pencil") { openEditor = EditorTarget(planID: plan.id) }
+        .buttonStyle(CapsuleActionButtonStyle())
     }
     // Ohne Personen gibt es nichts zu setzen (nur, wenn nach dem Löschen aller Namen noch ein Sitzplan steht).
     if !students.isEmpty {
-      NavigationLink {
-        SeatingEditorScreen(store: store, classYear: summary.classYear, planID: nil)
-      } label: {
-        Label("seating.plans.new", systemImage: "plus")
-      }
-      .buttonStyle(CapsuleActionButtonStyle())
+      Button("seating.plans.new", systemImage: "plus") { openEditor = EditorTarget(planID: nil) }
+        .buttonStyle(CapsuleActionButtonStyle())
     }
   }
 
@@ -195,8 +193,8 @@ struct StudentListView: View {
   }
 
   private func planTile(_ plan: SeatingPlan) -> some View {
-    NavigationLink {
-      SeatingEditorScreen(store: store, classYear: summary.classYear, planID: plan.id)
+    Button {
+      openEditor = EditorTarget(planID: plan.id)
     } label: {
       VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
         SeatingMiniature(plan: plan)
@@ -318,6 +316,11 @@ struct StudentListView: View {
   }
 }
 
+/// Ziel des Editors auf der Klassenseite; ohne `planID` ein neuer Sitzplan.
+private struct EditorTarget: Hashable {
+  let planID: UUID?
+}
+
 /// Der Sitzplan der Klasse groß auf ihrer Seite (UI-38), Lehrersicht mit Namen. Reicht die Breite nicht für lesbare
 /// Namen, steht dort die Miniatur.
 private struct SeatingPlanPreview: View {
@@ -338,7 +341,7 @@ private struct SeatingPlanPreview: View {
       SeatingGridView(
         layout: plan.layout, names: plan.arrangement.seats.compactMapValues { byID[$0] }, scrolls: false
       )
-      .frame(minWidth: minimum.width, idealWidth: minimum.width, maxWidth: 960)
+      .frame(minWidth: minimum.width, idealWidth: minimum.width, maxWidth: max(960, minimum.width))
       .frame(height: minimum.height + extra)
       SeatingMiniature(plan: plan)
         .frame(maxWidth: .infinity)

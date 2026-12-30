@@ -1207,8 +1207,9 @@ Klassenliste, Sitzregeln und Sitzpläne sind kostenlos, das Zeigen auf dem Zweit
 
 ### FR-22.1 — Klassenliste mit Anzeigenamen [MVP]
 
-Im Bereich „Sitzpläne“ (UI-31) stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen. Je Klasse
-legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
+Im Bereich „Sitzpläne“ (UI-31) stehen die Klassen des Stundenplans im laufenden Schuljahr als Kacheln (UI-38), auch ohne
+Personen; die Kachel zeigt den Sitzplan der Klasse verkleinert und ohne Namen. Die Seite der Klasse beginnt mit dem
+Sitzplan, darunter stehen die Namen mehrspaltig. Je Klasse legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
 wahlweise Geschlecht (`female`, `male`, keine Angabe; einziger Zweck ist der Wunsch „Junge/Mädchen gemischt“). Mehrere
 Namen lassen sich auf einmal einfügen, eine Zeile je Name; leere Zeilen und doppelte Zeilen der Eingabe entfallen.
 Höchstens 35 Personen je Klassenliste. Vor der ersten Namenseingabe erscheint einmal ein Hinweis: Die Namen liegen am
@@ -1225,6 +1226,10 @@ Anzeigenamen zweier Personen: Q-77.
 Geändert 2026-12-17 (UI-31, Andreas): Klassenliste, Sitzpläne und Sitzregeln haben einen eigenen Hauptbereich
 „Sitzpläne“; der Eintrag unter „Einrichten“ entfällt. Ursprünglicher Wortlaut (bleibt stehen): „Unter ‚Einrichten ›
 Klassen‘ stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen.“
+
+Geändert 2026-12-30 (Rückmeldungen aus TestFlight, UI-38, delegiert): Kacheln statt Zeilen, Sitzplan vor den Namen, Löschen
+einer Person auch im Blatt „Person bearbeiten“. Ursprünglicher Wortlaut (bleibt stehen): „Im Bereich ‚Sitzpläne‘ (UI-31)
+stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen.“
 
 ### FR-22.2 — Raumaufbau aus Reihen und Tischen [MVP]
 
@@ -1278,8 +1283,8 @@ kann mehrere Sitzpläne haben (etwa je Raum); aktuell ist der zuletzt aktivierte
 Aus einer Unterrichtsstunde, deren Klasse eine Klassenliste hat, öffnet „Sitzplan“ den aktuellen Sitzplan der Klasse:
 nur Anzeigenamen an Plätzen, keine Sitzregeln, kein Geschlecht. Ein Umschalter zeigt die Sicht der Klasse (um 180 Grad
 gedreht); andere Sitzpläne der Klasse sind wählbar. Ohne Sitzplan steht eine ruhige Aussage mit dem Weg in den
-Bereich „Sitzpläne“. Dasselbe Blatt öffnet auch ohne Stunde „Sitzplan ansehen“ in der Liste einer Klasse im Bereich
-„Sitzpläne“, sobald die Klasse mindestens eine Person hat.
+Bereich „Sitzpläne“. Dasselbe Blatt öffnet auch ohne Stunde „Sitzplan ansehen“ auf der Seite einer Klasse im Bereich
+„Sitzpläne“, sobald die Klasse einen Sitzplan und mindestens eine Person hat.
 
 Geändert 2026-12-17 (UI-31, Andreas): Ansehen auch ohne Stunde; der Weg führt in den Bereich „Sitzpläne“. Ursprünglicher
 Wortlaut (bleibt stehen): „Ohne Sitzplan steht eine ruhige Aussage mit dem Weg zu ‚Einrichten › Klassen‘.“
@@ -1928,6 +1933,8 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - AK-145 (FR-20.1): Aufbau: iPhone, iPad und Mac mit demselben Datenort OneDrive, Frontstage überall offen. Handlung: am iPhone „Korrektur“ starten; am Mac „Ändern …“, Beginn 10 Minuten früher, Klasse 8b; am iPad „Stoppen“. Ergebnis: Jede Handlung erscheint innerhalb von 10 Sekunden auf den beiden anderen Geräten; am Ende steht genau ein Eintrag mit dem geänderten Beginn.
 - AK-146 (FR-20.1): Aufbau: wie AK-145, dieselbe Apple-ID, iPad gesperrt mit Widget „Arbeitszeit“. Handlung: am iPhone starten, eine Minute warten, stoppen; danach am iPad im Widget tippen. Ergebnis: Das Widget zieht ohne Öffnen der App nach; war es noch veraltet, ändert der Tipp das Ende vom iPhone nicht.
 - AK-147 (FR-14): Aufbau: iPhone mit Microsoft Authenticator, Frontstage neu installiert, Konto noch nicht verbunden. Handlung: Einrichten › Datenort › OneDrive. Ergebnis: Microsoft fragt genau einmal, kein Fehler, danach steht OneDrive als Datenort.
+- AK-148 (FR-22.1): Aufbau: Klasse 8b mit zwölf erfundenen Namen und zwei Sitzplänen, einer davon aktuell; Klasse 9c ohne Namen. Handlung: „Sitzpläne“ öffnen, 8b wählen, einen Namen antippen; am iPad quer und hochkant, am Mac in schmalem und breitem Fenster. Ergebnis: Die Kachel der 8b zeigt den aktuellen Sitzplan verkleinert und ohne Namen, die der 9c „Noch keine Namen“. Auf der Seite der 8b ist der Sitzplan ohne Scrollen zu sehen, darunter der zweite als Kachel und die Namen in mehreren Spalten; das Blatt der Person bietet „Person löschen“ mit Rückfrage.
+- AK-149 (FR-15.2): Aufbau: Mac mit Jahresplan der 8b. Handlung: eine Woche öffnen, Thema und mehrzeilige Notizen eintragen, einen Leistungsnachweis anlegen; danach „Einrichten“ öffnen und das Fenster breit ziehen. Ergebnis: Kein Feld und keine Beschriftung ist abgeschnitten; „Einrichten“ zeigt gruppierte Zeilen in einer mittigen Spalte, der Grundton füllt das Fenster.
 
 ## Changes
 
@@ -2076,6 +2083,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - 2026-12-30: FR-20.1 changed, AK-145, AK-146, RISK-22 new — laufende Erfassung innerhalb von Sekunden auf allen Geräten sichtbar, stoppbar und änderbar (Auftrag von Andreas, ADR-0027; Weg delegiert); Glossar Gerätesignal new; NFR-2 ergänzt
 - 2026-12-30: FR-14 changed, AK-147 new — OneDrive verbinden fragt bei Microsoft nur noch einmal (Rückmeldung zu v0.1.9)
 - 2026-12-30: Verworfen (FR-20.1): eigener Server, Änderungsmeldungen von Graph, lokales Netz, iCloud-Schlüsselwertspeicher — Gründe in ADR-0027
+- 2026-12-30: FR-22.1 changed, FR-22.5 changed, AK-148, AK-149 new — fünf Rückmeldungen aus TestFlight zu Sitzplänen, „Einrichten“ und Wochen-Dialog (UI-38, UI-39, Form delegiert)
 
 ## Anhang A — Abdeckung
 
@@ -2154,7 +2162,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-14.1 | AK-44 |
 | FR-15 | AK-45 |
 | FR-15.1 | AK-46 |
-| FR-15.2 | AK-47, AK-135 |
+| FR-15.2 | AK-47, AK-135, AK-149 |
 | FR-15.3 | AK-48 |
 | FR-15.4 | AK-49 |
 | FR-15.5 | AK-50 |
@@ -2194,7 +2202,7 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-21.3 | AK-87 |
 | FR-21.4 | AK-86 |
 | FR-22 | AK-88 |
-| FR-22.1 | AK-92 |
+| FR-22.1 | AK-92, AK-148 |
 | FR-22.2 | AK-92 |
 | FR-22.3 | AK-88, AK-89, AK-121 |
 | FR-22.4 | AK-88, AK-93 |

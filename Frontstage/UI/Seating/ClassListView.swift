@@ -76,11 +76,11 @@ struct ClassListView: View {
         // sonst scheiterte etwa „Klassenliste löschen“ lautlos.
         if let key = model.errorKey {
           InlineErrorLabel(Text(LocalizedStringKey(key)))
+            .foregroundStyle(theme.text)
         }
         currentClasses
         if !model.expired.isEmpty { expiredClasses }
       }
-      .foregroundStyle(theme.text)
       .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
       .padding(.vertical, DayViewLayout.detailVerticalPadding)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,6 +121,7 @@ struct ClassListView: View {
       if model.current.isEmpty {
         // Ruhige Aussage statt leerer Fläche (UI-13).
         Text("seating.classes.empty")
+          .foregroundStyle(theme.text)
       }
       LazyVGrid(
         columns: [
@@ -141,6 +142,7 @@ struct ClassListView: View {
       }
       Text("seating.classes.footer")
         .scaledFont(.detailMeta)
+        .foregroundStyle(theme.text)
     }
   }
 
@@ -159,6 +161,8 @@ struct ClassListView: View {
             }
             .scaledFont(.listMeta, tabular: true)
           }
+          // Nur die Angaben, nicht die ganze Zeile: „Klassenliste löschen“ behält das Rot des Systems.
+          .foregroundStyle(theme.text)
           Spacer()
           Button("seating.classes.remove", role: .destructive) { pendingRemoval = summary }
             .buttonStyle(.borderless)
@@ -171,6 +175,7 @@ struct ClassListView: View {
       }
       Text("seating.classes.expiredFooter")
         .scaledFont(.detailMeta)
+        .foregroundStyle(theme.text)
     }
   }
 
@@ -187,6 +192,7 @@ struct ClassListView: View {
 /// Überschrift eines Abschnitts im Bereich „Sitzpläne“, wie im Schnellzugriff (UI-28.2).
 struct SeatingSectionTitle: View {
   let text: Text
+  @Environment(\.themeStyle) private var theme
 
   init(_ text: Text) {
     self.text = text
@@ -195,6 +201,7 @@ struct SeatingSectionTitle: View {
   var body: some View {
     text
       .scaledFont(.materialName)
+      .foregroundStyle(theme.text)
       .accessibilityAddTraits(.isHeader)
   }
 }

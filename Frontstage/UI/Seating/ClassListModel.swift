@@ -58,10 +58,9 @@ import Observation
       byKey[list.classYear] = list
     }
     current = byKey.values.sorted(by: classListOrder)
-    plans = [:]
-    for summary in current {
-      plans[summary.classYear] = leadingPlan((try? store.seatingPlans(of: summary.classYear)) ?? [])
-    }
+    let shown = Set(current.map(\.classYear))
+    let byClass = (try? store.seatingPlansByClass()) ?? [:]
+    plans = byClass.filter { shown.contains($0.key) }.compactMapValues(leadingPlan)
     expired = lists.filter { $0.classYear.startYear < startYear }.sorted(by: classListOrder)
   }
 

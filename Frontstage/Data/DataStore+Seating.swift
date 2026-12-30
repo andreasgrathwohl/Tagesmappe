@@ -102,7 +102,22 @@ extension DataStore {
 
   func seatingPlans(of classYear: ClassYear) throws -> [SeatingPlan] {
     let present = Set(try studentRecords(of: classYear).map(\.id))
-    return try allPlanRecords().filter { $0.classYear == classYear }.compactMap { record in
+    return makePlans(try allPlanRecords().filter { $0.classYear == classYear }, present: present)
+  }
+
+  func seatingPlansByClass() throws -> [ClassYear: [SeatingPlan]] {
+    let present = Dictionary(grouping: try allStudentRecords(), by: \.classYear).mapValues { Set($0.map(\.id)) }
+    var result: [ClassYear: [SeatingPlan]] = [:]
+    for (classYear, records) in Dictionary(grouping: try allPlanRecords(), by: \.classYear) {
+      let plans = makePlans(records, present: present[classYear] ?? [])
+      if !plans.isEmpty { result[classYear] = plans }
+    }
+    return result
+  }
+
+  /// Lesbare Sitzpläne nach Name; belegt nur mit Personen, die es noch gibt.
+  private func makePlans(_ records: [SeatingPlanRecord], present: Set<UUID>) -> [SeatingPlan] {
+    records.compactMap { record in
       guard var plan = record.makePlan() else { return nil }
       plan.arrangement = plan.arrangement.restricted(to: plan.layout, students: present)
       return plan

@@ -126,6 +126,28 @@ private func plan(_ name: String, activatedAt: Date?) -> SeatingPlan {
     #expect(try store.seatingPlans(of: class8b2026).map(\.name) == ["Entwurf", "Herbst", "Winter"])
   }
 
+  @Test("UI-38: Alle Klassen auf einmal gelesen ergibt je Klasse dasselbe wie einzeln, gelöschte Personen fehlen")
+  func plansByClassMatchSingleReads() throws {
+    let store = try makeStore()
+    let lena = Student(displayName: "Lena K.", position: 0)
+    let tom = Student(displayName: "Tom B.", position: 1)
+    try store.saveStudent(lena, classYear: class8b2026, displayClass: "8b")
+    try store.saveStudent(tom, classYear: class8b2026, displayClass: "8b")
+    try store.saveStudent(Student(displayName: "Max M."), classYear: class9c2026, displayClass: "9c")
+    var winter = plan("Winter", activatedAt: nil)
+    winter.arrangement = SeatingArrangement(seats: [
+      SeatPosition(row: 0, column: 0): lena.id, SeatPosition(row: 0, column: 1): tom.id,
+    ])
+    try store.saveSeatingPlan(winter, classYear: class8b2026)
+    try store.saveSeatingPlan(plan("Herbst", activatedAt: nil), classYear: class8b2026)
+    try store.saveSeatingPlan(plan("Alt", activatedAt: nil), classYear: class8b2025)
+    try store.removeStudent(id: tom.id)
+    let all = try store.seatingPlansByClass()
+    #expect(Set(all.keys) == [class8b2026, class8b2025])
+    #expect(try all[class8b2026] == store.seatingPlans(of: class8b2026))
+    #expect(all[class8b2026]?.last?.arrangement.seats.values.sorted { $0.uuidString < $1.uuidString } == [lena.id])
+  }
+
   @Test("FR-22.1: 8b in 2025 und 8b in 2026 sind zwei Klassenlisten")
   func classListsAreSeparatedByYear() throws {
     let store = try makeStore()

@@ -3,6 +3,8 @@ Danke fürs Testen! Probiere vor allem aus, wie sich Frontstage an deinem echten
 Neu:
 - Arbeitszeit auf allen Geräten: Startest du am iPhone, siehst du die Uhr nach wenigen Sekunden auch am iPad und kannst sie dort stoppen oder ändern. Bitte probiere es mit zwei Geräten aus, einmal mit offener App und einmal nur mit Widget oder Sperrbildschirm. Dafür brauchen beide Geräte diese Version und denselben Datenort.
 - „Ändern …“ an der laufenden Uhr berichtigt Beginn, Tätigkeit, Klasse und Fach, ohne zu stoppen.
+- Sitzpläne neu aufgebaut: Jede Klasse zeigt ihren Sitzplan als kleine Vorschau. In der Klasse steht der Sitzplan ganz oben, die Namen darunter in Spalten.
+- Mac: Einrichten, der Wochen-Dialog im Jahresplan und die übrigen Eingabefenster sind aufgeräumt.
 - OneDrive verbinden: Microsoft fragt nur noch einmal nach deiner Zustimmung. Kommt trotzdem ein Fehler, schick uns bitte eine Rückmeldung mit Bild.
 
 Wie die einzelnen Bereiche funktionieren, steht unter https://frontstage.grathwohl.dev/anleitung/

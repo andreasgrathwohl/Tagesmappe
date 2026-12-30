@@ -7,7 +7,8 @@ extension View {
   /// Vor `themedBackground()` anwenden, damit der Grund die ganze Fläche füllt.
   @ViewBuilder func settingsPageWidth() -> some View {
     #if os(macOS)
-      frame(maxWidth: 720).frame(maxWidth: .infinity)
+      // Eigener Grund des Formulars aus: Er endete sonst als Kante an der Spalte.
+      frame(maxWidth: 720).frame(maxWidth: .infinity).scrollContentBackground(.hidden)
     #else
       self
     #endif

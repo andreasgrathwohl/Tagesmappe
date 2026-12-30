@@ -1501,7 +1501,7 @@ Kamerabild …“.
 
 **Entscheidung:** „Sitzpläne“ (`rectangle.grid.3x2`, das Symbol des Sitzplans in der Smartboard-Leiste) ist der sechste
 Hauptbereich, in der Leiste und in der Seitenleiste zwischen „Arbeitszeit“ und „Einrichten“; „Einrichten“ bleibt der
-letzte Eintrag (UI-23). Der Bereich zeigt die Klassenübersicht, die bisher unter „Einrichten › Klassen“ stand
+letzte Eintrag (UI-23). Aufbau der Übersicht und der Klassenseite seit 2026-12-30: UI-38. Der Bereich zeigt die Klassenübersicht, die bisher unter „Einrichten › Klassen“ stand
 (Titel „Sitzpläne“), mit Klassenliste, Sitzplänen und Sitzregeln je Klasse; der Eintrag unter „Einrichten“ entfällt, es
 gibt einen Ort und keinen zweiten Weg. In der Liste einer Klasse öffnet „Sitzplan ansehen“ (`person.3.sequence`, wie der
 Knopf in der Stunde) dasselbe Blatt wie in der Unterrichtsstunde (UI-24.1): lesend, „Sicht der Klasse“, „Drucken …“,
@@ -1765,6 +1765,66 @@ musste man die kleine Zahl oben treffen.
 
 **Revisit if:** Testerinnen wechseln beim Scrollen versehentlich den Tag.
 
+### UI-38 — Sitzpläne: Klassen als Kacheln mit Miniatur, auf der Klassenseite der Sitzplan zuerst
+
+- category: navigation
+- Constrained by: UI-5, UI-9, UI-10, UI-13, UI-24, UI-31, FR-22.1, ADR-0021
+
+**Entscheidung:** Delegiert, 2026-12-30, nach drei Rückmeldungen aus TestFlight:
+- **Übersicht:** Jede Klasse ist eine Kachel mit der Miniatur ihres Sitzplans, darunter Klasse, Name des Sitzplans und Zahl
+  der Personen. Die Miniatur zeigt den aktuellen, sonst den ersten Sitzplan in Lehrersicht: belegte Plätze kräftig, freie
+  zurückgenommen, unten die Tafel, **keine Namen**. Fehlen Namen oder Sitzplan, sagt die Kachel das.
+- **Klassenseite:** Zuoberst der Sitzplan groß und mit Namen, darunter „Sitzplan ansehen“, „Sitzplan bearbeiten“ und „Neuer
+  Sitzplan“. Weitere Sitzpläne folgen als Kacheln, zuletzt die Namen in so vielen Spalten, wie passen.
+- **Löschen** steht sichtbar unter „…“ am Sitzplan und als „Person löschen“ im Blatt der Person, dazu im Kontextmenü.
+- Reicht die Breite nicht für lesbare Namen (72 pt je Platz), steht oben die Miniatur statt des Rasters.
+
+**Kontext:** Ist-Zustand war eine Systemliste: in der Übersicht schmale Zeilen mit „n Personen“ am rechten Rand, in der
+Klasse bis zu 35 Namen in voller Breite und die Sitzpläne erst darunter. Der Bereich heißt „Sitzpläne“ und zeigte auf den
+ersten beiden Ebenen keinen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Liste behalten und nur die Abschnitte tauschen: kleinster Eingriff, Wischen bleibt. Aber die Übersicht bliebe leer, und
+  die Namen füllten weiter eine Spalte über die ganze Breite.
+- Zwei Spalten, links Namen, rechts Sitzplan: alles auf einen Blick. Aber hochkant und in schmalen Fenstern bleibt für
+  beide zu wenig; der Bearbeitungsbereich im Editor zeigt „Ohne Platz“ schon daneben.
+- Klasse öffnet gleich den Editor: ein Tipp weniger. Aber ohne Namen gibt es nichts zu setzen, und ein Tipp verschöbe
+  versehentlich jemanden.
+- Namen in der Miniatur: gleich lesbar. Aber die Übersicht zeigt bewusst keine Namen (ADR-0021).
+
+**Konsequenzen mit Kosten:**
+- Wischen zum Löschen entfällt auf beiden Ebenen; der Weg führt über „…“ oder das Blatt.
+- Die Übersicht liest bei jeder Änderung die Sitzpläne aller Klassen, in einem Zug (`seatingPlansByClass`).
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte suchen die Namensliste, oder die Miniaturen ähneln sich zu sehr, um beim Finden zu helfen.
+
+### UI-39 — Formulare am Mac: gruppiert wie am iPad, Seiten mit begrenzter Breite
+
+- category: 8
+- Constrained by: UI-26, UI-28.8
+
+**Entscheidung:** Delegiert, 2026-12-30, nach zwei Rückmeldungen vom Mac: Jedes `Form` nutzt den gruppierten Stil. Seiten
+unter „Einrichten“ sind höchstens 720 pt breit und mittig, der Grundton füllt das Fenster. Im Wochen-Dialog stehen Thema und
+Notizen je unter einer eigenen Überschrift über die ganze Breite; Beschriftung und Feld eines Leistungsnachweises stehen
+nebeneinander.
+
+**Kontext:** Ohne Angabe zeichnet SwiftUI ein `Form` am Mac als zweispaltiges Raster mit rechtsbündiger Beschriftung. In
+„Einrichten“ schrumpften Ziele zu kleinen Knöpfen mit weißen Balken darüber und darunter, im Wochen-Dialog waren Felder
+abgeschnitten. Fünf Blätter hatten den gruppierten Stil schon.
+
+**Verworfen, jeweils mit Vorzug:**
+- Zweispaltiges Raster behalten und nachbessern: der ältere Mac-Stil. Aber die Systemeinstellungen sind längst gruppiert,
+  und Seiten mit Zielen lassen sich darin nicht abbilden.
+- Volle Fensterbreite: kein leerer Rand. Aber Beschriftung und Wert stehen in einem breiten Fenster weit auseinander.
+
+**Konsequenzen mit Kosten:**
+- Neue Formulare brauchen `.formStyle(.grouped)`, Seiten dazu `settingsPageWidth()`; am iPad ändert beides nichts.
+- Neben der mittigen Spalte reagiert das Scrollrad nicht.
+- Am Gerät bestätigen (UI-2).
+
+**Revisit if:** „Einrichten“ zieht am Mac in die Einstellungen (⌘,) um.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -1917,3 +1977,4 @@ musste man die kleine Zahl oben treffen.
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-38 new, UI-39 new, UI-31 ergänzt — Sitzpläne als Kacheln, Sitzplan vor den Namen, Mac-Formulare gruppiert (fünf Rückmeldungen aus TestFlight, delegiert)
