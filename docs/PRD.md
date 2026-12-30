@@ -1482,8 +1482,8 @@ Arbeitszeit. Angeheftetes und zuletzt Geöffnetes gelten je Gerät. Wunsch von A
 
 Auf Wunsch (Vorgabe aus, je Gerät) meldet ein ruhendes iPad oder iPhone, dass die Arbeitszeit auf einem anderen Gerät läuft. Ein Tipp
 öffnet die App, und die Live-Aktivität erscheint. Grund: iOS lässt eine App im Hintergrund keine Live-Aktivität beginnen. Die Mitteilung
-kommt einmal je Erfassung, ohne Ton, nennt weder Klasse noch Tätigkeit, entsteht auf dem Gerät und verschwindet mit Stopp oder Pause.
-Sie hängt am Gerätesignal und kann ausbleiben (RISK-22). Vom Nutzer (Andreas, 2026-12-30): „Am Handy gestartet auf dem iPad
+kommt einmal je Erfassung und nach einer Pause beim Fortsetzen wieder, ohne Ton, nennt weder Klasse noch Tätigkeit, entsteht auf dem Gerät und verschwindet mit Stopp oder Pause.
+Sie hängt am Gerätesignal: Sie kann ausbleiben oder nach dem Stopp noch stehen, bis das nächste Signal kommt oder die App öffnet (RISK-22). Vom Nutzer (Andreas, 2026-12-30): „Am Handy gestartet auf dem iPad
 sperrbildschirm kommt nichts“.
 
 ### FR-24 — Nutzungsdaten mit Zustimmung [Later]
@@ -1840,8 +1840,8 @@ Ruhende Geräte erfahren von einer Änderung nur durch eine stille Mitteilung au
 Stromsparmodus, eine von Hand beendete App oder eine andere Apple-ID verhindern sie. Bei offener App fragt Frontstage
 OneDrive alle fünf Sekunden; sehr viele gleichzeitig offene Geräte einer Schule könnte Microsoft drosseln. Umgang: Vor
 einem Stopp aus Widget oder Siri holt die App den aktuellen Stand; beim Öffnen gleicht sie immer ab; bei Drosselung wartet
-sie so lange, wie Microsoft verlangt (ADR-0027). Restrisiko: Ein Widget zeigt eine gestoppte Erfassung noch eine Weile als
-laufend. Die gespeicherten Zeiten stimmen trotzdem.
+sie so lange, wie Microsoft verlangt (ADR-0027). Restrisiko: Ein Widget oder die Mitteilung (FR-20.14) zeigt eine gestoppte Erfassung noch
+eine Weile als laufend. Die gespeicherten Zeiten stimmen trotzdem.
 
 ### RISK-23 — Nutzungsdaten einer kleinen Testgruppe
 

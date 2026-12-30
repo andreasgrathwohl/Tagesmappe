@@ -26,7 +26,8 @@
         Text("workTime.remoteStart.footer")
       }
       .task(id: scenePhase) {
-        if scenePhase == .active, isEnabled { isDenied = await ReviewReminder.shared.isDenied() }
+        // `isDenied`: Nach der Rückkehr aus den Systemeinstellungen soll der Hinweis verschwinden.
+        if scenePhase == .active, isEnabled || isDenied { isDenied = await ReviewReminder.shared.isDenied() }
       }
     }
 
