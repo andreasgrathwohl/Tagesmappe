@@ -238,7 +238,9 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Fachfarben vergibt `SubjectTint` unter allen Fächern des Stundenplans; `DayView` reicht sie als `timetableSubjects` an
   Zeitstrahl und Bühne (UI-43).
 - **Stundenbühne** (`LessonStage`, FR-4.2, FR-4.4): eine Unterrichtsstunde groß, am Mac mit der Glasspalte für den
-  Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste.
+  Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste. Am Mac ist die Übersicht unter der Bühne nicht im
+  Fenster; Blätter und Meldungen hängen deshalb über `DayView.presentations(on:isActive:)` an der sichtbaren Seite. Knöpfe in
+  Blättern neben „Fertig“ nutzen `ToolbarItemPlacement.sheetAction`, weil macOS `.primaryAction` dort weglässt.
 - **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das
   **Materialregal** (`MaterialShelf`) mit OneDrive und den freigegebenen Ordnern samt Unterordnern. Material wird auf
   eine Karte gezogen (eigener Datentyp `com.frontstage.material-reference`, nur im macOS-Ziel deklariert) oder über das

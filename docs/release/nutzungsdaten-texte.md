@@ -18,6 +18,7 @@ Nichts davon früher veröffentlichen: Vorher stimmt es nicht.
 4. [ ] **Rechtslage nachgesehen:** § 25 TDDDG und die Orientierungshilfe sind noch auf dem Stand vom 2026-12-30.
 5. [ ] **Fassung 1 stimmt noch:** Wortlaut unten = `Localizable.xcstrings`; Zählerliste = `UsageMetric`.
 6. [ ] **App:** `isReleased = true`, Test `notReleased` anpassen, `PrivacyInfo.xcprivacy`, Hilfeartikel. Ein CI-Lauf.
+   Vorher: Solange die Frage offen ist, zeigt die App keine Kurz-Tipps; heute liegt am iPad einer über dem Text der Frage.
 7. [ ] **Probe an einem Gerät** mit einem Debug-Bau und echter Dienstadresse: Datum eine Woche vorstellen, App öffnen, Ankunft unter
    `/admin/usage` ansehen. Unter fünf Geräten zeigt die Seite nur „zu wenige Geräte“.
 8. [ ] **Datenschutzseite** veröffentlichen, **bevor** der Build verteilt wird.

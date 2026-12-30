@@ -125,6 +125,8 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [Mac] Heute › Übersicht mit „Jetzt“, „Als Nächstes“, „Noch offen“, „Bald“ (AK-110)
 - [ ] [Mac] **Stunde anklicken – mit und ohne Material** › Stundenbühne öffnet, **kein Absturz** (Fehler aus v0.1.2)
 - [ ] [Mac] Stundenbühne › zweites Material anklicken › öffnet; „Danach: …“ steht da (AK-111); Zurück-Knopf
+- [ ] [Mac] **Stundenbühne › PDF anklicken** › Anzeige erscheint, Blättern, Lösung und Hilfe sind da (Fehler bis v0.1.10)
+- [ ] [Mac] Stundenbühne › nicht verfügbares Material anklicken › Meldung erscheint; Rechtsklick › Lösung hinzufügen, Neu verknüpfen
 - [ ] [beide] Kachel gedrückt halten / Rechtsklick › In die nächste Stunde, Zuordnen …, Neu verknüpfen,
       In PowerPoint öffnen
 - [ ] [beide] Stunde gedrückt halten (iPad) bzw. Bühnenspalte (Mac) › **Ausfall markieren** / **aufheben**
