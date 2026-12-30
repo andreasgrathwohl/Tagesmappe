@@ -356,3 +356,13 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [Mac] Zwei Fenster › ⌘K wirkt nur im vorderen; mit offener Anzeige geschieht nichts (AK-152)
 - [ ] [Mac] VoiceOver an › ⌘K › ↓ sagt die gewählte Zeile an
 - [ ] [Mac] Kleinstes und sehr breites Fenster › Übersicht, Bühne, Arbeitszeit ohne Abgeschnittenes (AK-153)
+
+## 17. Videos (AK-162 bis AK-165)
+
+- [ ] [iPad] Smartboard verbunden › MP4 öffnen › läuft erst nach **Abspielen**, Smartboard nur das Bild, flüssig, Ton im Raum › „Dunkel“ ›
+      Ton weg (AK-162)
+- [ ] [iPad] Dasselbe mit einem großen Video (4K, vom iPhone hochkant) › Bild am iPad läuft mit und steht aufrecht
+- [ ] [iPad] MKV öffnen › Hinweis und Übergabe an eine andere App (AK-163)
+- [ ] [iPad] Ausschnitt antippen › hält am Ende an › **Abspielen** beginnt vorn (AK-164)
+- [ ] [Mac] Ausschnitte in Vorbereiten setzen › für die Parallelklasse übernehmen › am iPad vorhanden (AK-165)
+- [ ] [Mac] Video am Beamer › Leertaste und Pfeiltasten; im Namensfeld eines Ausschnitts schreibt die Leertaste ein Leerzeichen

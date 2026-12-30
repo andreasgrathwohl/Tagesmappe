@@ -10,7 +10,7 @@ zusammen. Das kostet Zeit und Ruhe vor der Klasse – besonders, wenn das Schuln
 ## Die Idee
 
 Material wird **vorher** den Stunden des Stundenplans zugeordnet. Im Unterricht zeigt das iPad nur
-**den heutigen Tag**; ein Tipp öffnet das Material – PDFs, Bilder und Präsentationen aus OneDrive zeigt die App
+**den heutigen Tag**; ein Tipp öffnet das Material – PDFs, Bilder, Videos und Präsentationen aus OneDrive zeigt die App
 selbst, anderes die gewohnte App –, gezeigt wird wie bisher, etwa per Apple TV auf dem Smartboard.
 
 ```

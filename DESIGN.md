@@ -1982,6 +1982,31 @@ gleichwertige Antworten (OH Digitale Dienste, Rn. 58–60, 135–137).
 
 **Revisit if:** weniger als ein Viertel der Geräte antwortet überhaupt.
 
+### UI-46 — Video: Ausschnitte als Knöpfe, das Smartboard zeigt nur das Bild
+
+- category: bedienverhalten
+- Constrained by: ADR-0030, FR-25, FR-25.1
+
+**Entscheidung:** Grundriss von Andreas angenommen, Einzelheiten delegiert, 2026-12-30. Unter dem Video stehen drei Zeilen: die
+Ausschnitte als Kapseln („Ganzes Video“ zuerst, der gewählte gefüllt), der Regler mit Stand und Ende, darunter die Tasten mit
+„Abspielen“ als gefülltem Knopf in der Mitte. Ein Tipp auf einen Ausschnitt spielt sofort, ein Tipp ins Bild hält an und spielt weiter.
+Zeiten zählen immer im ganzen Video. Am Mac: Leertaste und Pfeiltasten.
+
+Das Blatt „Ausschnitte“ spielt das Video nur am Gerät. „Anfang setzen“ und „Ende setzen“ gelten für den gewählten Ausschnitt; gespeichert
+wird erst mit „Fertig“, „Abbrechen“ fragt bei Änderungen nach. Es öffnet aus der Anzeige, aus dem Menü der Kachel und beim Vorbereiten.
+
+**Kontext:** Vor der Klasse zählt ein Tipp. Der Systemplayer kennt keine Ausschnitte und zeigte seine Bedienung mit.
+
+**Verworfen, jeweils mit Vorzug:**
+- Systemplayer (`VideoPlayer`): vertraut, nichts zu bauen. Aber ohne Ausschnitte.
+- Zwei Griffe am Regler: anschaulich. Aber in einem langen Video mit dem Finger nicht auf die Sekunde zu treffen.
+- Ausschnitte nacheinander von selbst abspielen: weniger Tipps. Aber die Lehrkraft redet meist dazwischen.
+
+**Konsequenzen mit Kosten:** Mit Smartboard läuft das Bild am Gerät als Folge von Einzelbildern und kann ruckeln; am Smartboard ist es
+flüssig. Bild in Bild und Untertitelwahl gibt es nicht.
+
+**Revisit if:** Lehrkräfte Untertitel oder langsames Abspielen verlangen.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -2134,6 +2159,7 @@ gleichwertige Antworten (OH Digitale Dienste, Rn. 58–60, 135–137).
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-46 new — Video mit Ausschnitten (FR-25, FR-25.1; Grundriss von Andreas angenommen, Einzelheiten delegiert)
 - 2026-12-30: UI-45 new — Frage nach Nutzungsdaten (FR-24, delegiert), noch nicht freigeschaltet
 - 2026-12-30: UI-44 new, UI-18 und UI-19 ergänzt — Pausieren und Fortsetzen (Wunsch von Andreas, Form delegiert, FR-20.13)
 - 2026-12-30: UI-43 new — Fachfarbe in Übersicht, Zeitstrahl und Bühne, Dateisymbole, Treffer in der Palette (Auftrag von Andreas nach Vorbildern zu suchen, delegiert); UI-29.1, UI-29.2, UI-30.1 changed

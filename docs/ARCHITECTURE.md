@@ -273,7 +273,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Stundenplan-Eintrag | Wochenvariante, Wochentag, Stunde, Klasse, Fach | gehört zu einem Stundenplan |
 | unterrichtsfreier Zeitraum | von, bis, Bezeichnung, Herkunft (`originRaw`: fehlend = von Hand, `imported` = übernommen) | FR-7, FR-7.1; gemäß ADR-0023 ersetzt erneutes Übernehmen nur übernommene |
 | Abweichung | Datum, Schlüssel der Unterrichtsstunde, Art (Ausfall, Vertretungsstunde), bei Vertretungsstunde: Stunde, Klasse, Fach | FR-8, FR-9, FR-2.2 |
-| Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung | FR-3, FR-3.1, FR-6.3 |
+| Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung, optional Ausschnitte eines Videos (JSON) | FR-3, FR-3.1, FR-6.3, FR-25.1; gemäß ADR-0030 |
 | Materialverweis | Ordnerfreigabe, Pfad darin, ggf. OneDrive-Kennung, Anzeigename, Dateiart | gemäß ADR-0003 |
 | Stiftnotiz | Verweis auf die Zuordnung, Seite (bei Bildern 1), Zeichnungsdaten, Seitengröße beim Zeichnen | **nur Ersatz** gemäß ADR-0011, wenn der Ordner des Dokuments nicht beschreibbar ist oder das Schreiben der Notiz-Datei beim Schließen scheitert; sonst liegen Stiftnotizen neben dem Dokument (Area anzeige) |
 | Stundenangaben | Schlüssel der Unterrichtsstunde, Thema, Bereitlegen, Hausaufgabe | FR-11.1; höchstens ein Datensatz je Unterrichtsstunde |
@@ -632,7 +632,7 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
   neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
   Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. V3 trägt die Herkunft
-  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10); jede
+  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030); jede
   Version ist eingefroren, sobald die nächste kommt. Offen bleibt Q-55: ob ein Gerät mit V1 über iCloud Werte
   nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
@@ -670,6 +670,7 @@ Gemäß ADR-0003.
 | Office-Datei in OneDrive, Lehrkraft bei Microsoft angemeldet | Öffnen als Cloud-Dokument über die Office-Adresse, damit AutoSpeichern greift (FR-5.1) |
 | PDF, Bild | eigene Anzeige (Area anzeige) |
 | PDF, Bild direkt aus OneDrive | eigene Anzeige aus dem Zwischenspeicher der App (ADR-0022) |
+| Video, auch direkt aus OneDrive | eigene Anzeige (Area anzeige), direkt aus OneDrive aus dem Zwischenspeicher; spielt das System das Format nicht ab, Übergabe |
 | andere Datei direkt aus OneDrive, ohne Cloud-Dokument | OneDrive-Webadresse der Datei öffnen (OneDrive-App oder Browser), nie eine Kopie übergeben |
 
 Schlägt das Öffnen als Cloud-Dokument fehl oder dauert es zu lang, fällt die App auf die Übergabe der
@@ -974,6 +975,23 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
   PencilKit gibt es nach heutigem Stand nur auf dem Tablet, das Datenformat der Zeichnung lässt sich
   aber auch am Mac lesen und darstellen – beim ersten Bau zu belegen.
 
+### Videos
+
+Gemäß FR-25, FR-25.1 und ADR-0030.
+
+- `VideoPlaybackModel` hält je geöffnetem Video einen `AVPlayer`, den Zustand und den Dateizugriff (`ScopedFile`). Smartboard, Anzeige
+  und Vorschau zeigen denselben Player, deshalb laufen Bild und Ton nie auseinander.
+- Bei mehreren `AVPlayerLayer` an einem Player zeigt laut Apple nur die zuletzt angelegte ein Bild. Die eine Layer bekommt das
+  Smartboard, ohne Smartboard die Anzeige am Gerät (`VideoSurface`); alle übrigen Flächen zeichnen Einzelbilder aus
+  `AVPlayerItemVideoOutput` (`VideoFrameSource`, höchstens 25 je Sekunde und 1280 Punkt).
+- Ausschnitte enden über `forwardPlaybackEndTime`. Abgespielt wird erst, wenn der Sprung zum Anfang fertig ist.
+- `allowsExternalPlayback` ist aus: Sonst schickte das System das Video selbst per AirPlay und ersetzte den Inhalt des
+  Zweitbildschirms.
+- `SecondScreenState` kennt Material oder Video, nie beides, und hält das Video an, sobald die Klasse es nicht mehr sieht.
+- Ob ein Format läuft, prüft die App je Datei (`isPlayable` und eine Bildspur).
+
+Am Gerät zu prüfen: Einzelbilder am iPad bei großen Videos, Ton über AirPlay.
+
 ### Klassenbildschirm
 
 - Klasse, Fach und Stundenende kommen aus der berechneten laufenden Unterrichtsstunde (Area daten),
@@ -1214,3 +1232,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-30: plattform changed — Schnellzugriff am Mac als Palette mit Router je Fenster (FR-23.4, UI-40), Übersicht und Mac-Feinschliff (UI-41, UI-42)
 - 2026-12-30: daten changed — CloudKit-Schema (V5, `DeviceSignal`) nach Production übertragen; Weg über den Import in der Konsole statt über einen Token
 - 2026-12-30: daten changed — Pause der Arbeitszeit: Herkunft `timerPaused`, `WorkTimePause`, `WorkTimeSession`, Live-Aktivität über Pausen hinweg (ADR-0028)
+- 2026-12-30: daten, ablage, anzeige changed — Videos mit Ausschnitten (`VideoPlaybackModel`, `VideoSurface`), Schema V6, Dateiart „Video“ aus der Endung (ADR-0030)

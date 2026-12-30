@@ -34,6 +34,7 @@ Stand.
   iPad daneben, die Klasse nie. PowerPoint-Präsentationen aus OneDrive zeigt die App ebenfalls selbst, immer im
   aktuellen Stand, mit Stift und Sprechernotizen nur für die Lehrkraft; neue Striche speichert sie nach
   einmaliger Zustimmung beim Schließen von selbst als PowerPoint-Freihand in die Präsentation.
+  Videos spielt sie ganz oder in vorbereiteten Ausschnitten; das Smartboard zeigt nur das Bild.
 - **Schnellzugriff**: am iPad ein Eintrag am Ende der Leiste, am Mac eine Palette über dem Fenster (beides ⌘K) mit der laufenden oder nächsten Stunde, angeheftetem und
   zuletzt geöffnetem Material, den Klassen und einer Suche; alles öffnet in „Heute“. Auf der Stundenbühne steht
   das Material der letzten Stunde der Klasse gleich mit dabei.

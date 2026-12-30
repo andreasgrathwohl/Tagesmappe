@@ -1,11 +1,11 @@
 ---
-status: draft
+status: accepted
 ---
 
 # Entwurf: Videos mit Ausschnitten, Websites und „Zeigen“
 
-Stand 2026-12-30. Der Grundriss ist von Andreas angenommen („genau so“, „Passt“, „Super“), dieser Entwurf noch nicht. Nummern
-in PRD, ADR und DESIGN.md werden mit der Abnahme vergeben.
+Stand 2026-12-30. Von Andreas angenommen am 2026-12-30: „Passt so implementieren“. Umgesetzt als FR-25 bis FR-28,
+ADR-0030 und UI-46; bei Widerspruch gelten diese.
 
 ## Absicht
 

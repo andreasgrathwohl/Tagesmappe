@@ -55,7 +55,7 @@ Person (Q-13).
 | Klasse | die Klasse, wie ihr Name im Stundenplan steht, normalisiert verglichen; kein eigener Datensatz (ADR-0005) | Jahrgang | `SchoolClass` |
 | Fach | das Unterrichtsfach eines Stundenplan-Eintrags | Arbeitsform | `Subject` |
 | Abweichung | was für ein bestimmtes Datum vom Stundenplan abweicht: Ausfall oder Vertretungsstunde | Stundenplan-Eintrag (gilt jede Woche) | `ScheduleChange` |
-| Material | eine Datei aus der Ablage der Lehrkraft (z. B. Präsentation, Dokument, PDF, Bild), die einer Unterrichtsstunde zugeordnet ist | Ablage | `MaterialReference` |
+| Material | eine Datei aus der Ablage der Lehrkraft (z. B. Präsentation, Dokument, PDF, Bild, Video), die einer Unterrichtsstunde zugeordnet ist | Ablage | `MaterialReference` |
 | Zuordnung | der Verweis einer Unterrichtsstunde auf ein Material in der Ablage — nie eine Kopie der Datei | Material | `MaterialLink` |
 | Ablage | der Cloud-Speicher, in dem die Lehrkraft ihr Material hält (z. B. iCloud Drive, OneDrive, Google Drive, Schul-Nextcloud) | Material | `Storage` |
 | Ordnerfreigabe | die Erlaubnis, die die Lehrkraft der App für einen Ordner ihrer Ablage gibt (ADR-0003) | Datenordner | `FolderGrant` |
@@ -81,6 +81,7 @@ Person (Q-13).
 | Notiz-Datei | der Ordner `<Name>.frontstage-notizen` neben einem Dokument; enthält je Unterrichtsstunde die Stiftnotizen in einer Form, die Frontstage weiter bearbeiten kann | Material | `PenNoteFile` |
 | Notiz-PDF | lesbare Fassung eines Dokuments mit den Stiftnotizen einer Unterrichtsstunde, neben dem Dokument | Material (das Original bleibt unverändert) | `PenNotePDF` |
 | Lösung | eine zweite Datei aus der Ablage (PDF oder Bild), die an einer Zuordnung hängt und die nur die Lehrkraft in der Anzeige neben dem Material sieht – nie der Zweitbildschirm | Material (das sieht die Klasse) | `solution` (Verweis an `MaterialLink`), Spalte `SolutionPane` |
+| Ausschnitt | Teil eines Videos mit Anfang, Ende und optional einem Namen, an einer Zuordnung; die Videodatei bleibt unverändert | Kopie, geschnittenes Video | `VideoClip` (`videoClips` an `MaterialLink`) |
 | Folie | eine Folie einer Präsentation (PowerPoint), erkannt an ihrer festen Kennung in der Datei, nicht an der Position | Seite (eines PDFs) | `Slide` (Kennung `slideID`) |
 | Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
 | Sprechernotiz | der Notiztext einer Folie aus der Präsentation; nur die Lehrkraft sieht ihn neben der Folie | Stiftnotiz | `SpeakerNote` |
@@ -686,6 +687,9 @@ Geändert 2026-12-12: Der Notenschlüssel (FR-21 bis FR-21.4) gehört zum kosten
 
 Geändert 2026-12-12: Klassenliste und Sitzplan (FR-22 bis FR-22.5, FR-22.7) sind kostenlos; das Zeigen auf dem
 Zweitbildschirm (FR-22.6) gehört zum Einmalkauf.
+
+Geändert 2026-12-30: Videos mit Ausschnitten (FR-25, FR-25.1), YouTube und Videolinks (FR-26), Websites (FR-27) und „Zeigen“
+(FR-28) gehören zum kostenlosen Kern (Entscheidung von Andreas; für YouTube verlangen es auch dessen Regeln).
 
 Geändert 2026-12-12: Eine Fassung aus TestFlight schaltet alles ohne Kauf frei, damit Testende jede Funktion
 prüfen können. Erkannt wird sie an der vom App Store signierten App-Transaktion aus der Sandbox; die Fassung aus
@@ -1488,6 +1492,36 @@ Andreas, 2026-12-30 (Q-106); Einzelregeln delegiert (UI-45).
 Unter „Einrichten“ schaltet ein Schalter die Nutzungsdaten ein und aus; Ausschalten löscht die Zähler auf dem Gerät und bricht ein
 laufendes Senden ab. „Das wird gesendet“ zeigt jede Angabe einer Sendung und den Stand der laufenden und jeder noch nicht gesendeten Woche.
 
+### FR-25 — Videos zeigen [MVP]
+
+Ein Video aus der Ablage öffnet per Tipp in der App. Das Smartboard zeigt nur das Bild, bedient wird am iPad oder Mac: Abspielen,
+Pause, zehn Sekunden vor und zurück, Ton aus. Es startet nie von selbst. Sieht die Klasse das Video nicht mehr (anderer Inhalt,
+„Dunkel“, Verbindung getrennt), hält es an. Kann das Gerät ein Format nicht abspielen, sagt die App das und öffnet das Video in einer
+anderen App. Vom Nutzer (Andreas, 2026-12-30): „Oft werden auch Videos als Material verwendet.“
+
+### FR-25.1 — Ausschnitte eines Videos [MVP]
+
+Zu einem Video legt die Lehrkraft beliebig viele Ausschnitte mit Anfang, Ende und Namen fest. Im Unterricht spielt ein Tipp den
+Ausschnitt; an seinem Ende bleibt das Bild stehen. „Ganzes Video“ bleibt immer wählbar. Ausschnitte gehören zur Zuordnung: Sie
+wandern beim Schieben und beim Übernehmen für die Parallelklasse mit, die Videodatei bleibt unverändert. Vom Nutzer: „Man will aber
+nur bestimmte Ausschnitte oder ganze Videos zeigen.“
+
+### FR-26 — YouTube und Videolinks zeigen [Later]
+
+Ein eingefügter Link steht wie Material an der Stunde. Führt er direkt auf eine Videodatei, gilt FR-25 samt Ausschnitten. YouTube läuft
+im offiziellen Player mit denselben Ausschnitten; Werbung bleibt sichtbar, nichts wird heruntergeladen oder überdeckt. Vor dem ersten
+YouTube-Video fragt die App einmal, weil dabei Daten an Google gehen. Vor dem Bau zu klären: Q-108.
+
+### FR-27 — Websites zeigen [Later]
+
+Die Lehrkraft öffnet eine Website an der Stunde oder spontan. Das Smartboard zeigt nur die Seite, bedient wird am iPad oder Mac.
+„Anhalten“ friert das Smartboard ein, etwa für eine Anmeldung. Websitedaten bleiben auf dem Gerät und lassen sich löschen.
+
+### FR-28 — „Zeigen“: spontan etwas auf das Smartboard bringen [Later]
+
+Ein Knopf zeigt sofort ein Foto, eine Datei, einen Link oder die Zwischenablage (diese erst nach einer Vorschau am Gerät). Das Gezeigte
+ist flüchtig; Links und Dateien aus dem Materialordner lassen sich zur Stunde hinzufügen.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -1532,8 +1566,8 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.13, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4 (geprüfte Zahl: 113). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.13, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 115). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
 
 ## Out of Scope
 
@@ -1807,6 +1841,11 @@ Senden nur wenige Geräte, lässt sich aus Summen auf Einzelne schließen, und d
 App-Schlüssel erlaubt zudem erfundene Sendungen. Umgang: Freischaltung erst ab etwa 20 Geräten (Q-107), nichts unter fünf Geräten
 anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 
+### RISK-24 — Große Videos
+
+Ein Video ist oft hundertmal so groß wie ein Arbeitsblatt. Liegt es noch in der Cloud, reicht das Schulnetz kurz vor der Stunde
+womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den Stand, ohne Datei sagt die Anzeige, woran es liegt.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1856,7 +1895,7 @@ anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 - Q-72: Spiegelt das iPad seinen Bildschirm (kein zweiter Bildschirm), sieht die Klasse das Blatt „Sitzplan“ in der Stunde selbst – mit Namen und ohne Dialog (ADR-0024). Soll das Blatt bei Spiegelung warnen oder die Namen ausblenden? Bis zur Antwort zeigt es die Namen wie bisher; die Spiegelung liegt bei der Lehrkraft (RISK-18).
 - Q-73: Darf die Lehrkraft bei erkannter Spiegelung Lösung und Sprechernotizen trotzdem einblenden? FR-6.3, FR-6.7 und AK-69 sagen „ausgeblendet, mit Warnung“; UI-17 und der Code bieten am iPad und Mac „Trotzdem zeigen“. — Empfehlung: FR-6.3 und FR-6.7 um „Trotzdem zeigen“ ergänzen (nicht jede erkannte Spiegelung ist für die Klasse sichtbar; die Lehrkraft entscheidet je Öffnen).
 - Q-74: FR-4.1 sagt, ein Klick auf eine offene Stunde öffnet sie in Vorbereiten; gebaut ist, dass er die Stundenbühne öffnet und „In der Woche öffnen“ nach Vorbereiten führt, ohne die Stunde aufzuschlagen. — Empfehlung: den Sprung zur Stunde in Vorbereiten nachbauen; FR-4.1 bleibt.
-- Q-75: Eine unbekannte Dateiart in `MaterialLinkPayload.solution` macht den ganzen Datensatz für ältere App-Versionen unlesbar. — Empfehlung: `MaterialFileKind` tolerant lesen und neue Arten in ein neues Feld auf oberster Ebene schreiben (Datenformat, one-way, ADR-0020).
+- ~~Q-75~~: Eine unbekannte Dateiart in `MaterialLinkPayload.solution` macht den ganzen Datensatz für ältere App-Versionen unlesbar. — Empfehlung: `MaterialFileKind` tolerant lesen und neue Arten in ein neues Feld auf oberster Ebene schreiben (Datenformat, one-way, ADR-0020). → answered 2026-12-30: Tolerant gelesen, und die neue Art „Video“ steht im Datenformat weiter als `other`; beim Lesen bestimmt sie die Dateiendung. So bleiben Datensätze für ältere Versionen lesbar, ohne neues Feld (ADR-0030).
 - Q-76: `Blatt.pdf` und `Blatt.png` im selben Ordner erhalten für dieselbe Stunde denselben Notiz-PDF-Namen (Lücke in ADR-0011). — Empfehlung: bei gleichem Grundnamen die Dateiendung in den Namen aufnehmen, als Ergänzung zu ADR-0011 (Dateien der Lehrkraft, one-way).
 - Q-77: Zwei Personen mit gleichem Anzeigenamen (etwa zweimal „Max M.“ aus dem Import) werden beim Hinzufügen wieder zu einer, wenn die Lehrkraft keine ändert (FR-22.1, AK-92). — Empfehlung: nur diese Namen beim Import länger abkürzen und im Eingabefeld zeigen.
 - Q-78: Zurück von iCloud auf OneDrive setzt auf den Stand des Datenordners zurück; in iCloud Geändertes geht verloren, Gelöschtes kehrt zurück. — Empfehlung: beim Wiederbeitritt nach Änderungszeitpunkt entscheiden und vor dem Zurückholen Gelöschtem fragen (Ergänzung zu ADR-0012).
@@ -1872,6 +1911,7 @@ anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 - Q-105: Sollen „Frei“ und Korrekturstapel zwischen den Geräten abgeglichen werden und auch am iPad erscheinen? Bisher liegen beide nur auf dem iPhone. — Empfehlung: erst die Erfahrung der Testerinnen abwarten; dann als neue Modelle nach ADR-0020, mit dem CloudKit-Schritt aus `docs/release/README.md`.
 - ~~Q-106~~: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet. → answered 2026-12-30: ja; das Versprechen darf sich ändern, Dienst und App werden vorbereitet, die Texte prüft Claude (keine Rechtsberatung). FR-18.3, FR-18.4, FR-24, ADR-0029.
 - Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
+- Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte.
 
 ## Abnahmekriterien
 
@@ -2026,6 +2066,10 @@ anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 - AK-159 (FR-18.4): Aufbau: zwölf iPads und drei Macs haben für eine Woche gesendet. Handlung: „Nutzung“ für „iPad und Mac“, „iPad“ und „Mac“ ansehen, als CSV ausführen. Ergebnis: „Mac“ ist leer („zu wenige Geräte“); aus Gesamt und iPad lässt sich der Mac-Wert nicht errechnen; die CSV hat dieselben Lücken.
 - AK-160 (FR-24): Aufbau: freigeschalteter Bau, neues Gerät, an fünf Tagen Material verknüpft. Handlung: App in einer laufenden Stunde öffnen, danach in einer Pause; „Nein danke“; App neu starten. Ergebnis: In der Stunde keine Frage, in der Pause einmal; danach nie wieder; auf dem Gerät liegt kein Zähler. Beide Knöpfe sind auch bei größter Schrift ohne Scrollen zu sehen.
 - AK-161 (FR-24.1): Aufbau: freigeschalteter Bau, Zustimmung erteilt, Tafel dreimal geöffnet. Handlung: „Einrichten › Das wird gesendet“ ansehen; Schalter aus; wieder ansehen. Ergebnis: „Tafel geöffnet: 3–9-mal“; nach dem Ausschalten keine Zählerstände mehr, in der Folgewoche geht nichts hinaus.
+- AK-162 (FR-25): Aufbau: iPad mit Smartboard, MP4 an der laufenden Stunde. Handlung: Kachel antippen, **Abspielen**, nach zehn Sekunden „Dunkel“, wieder einschalten, **Abspielen**, **Fertig**. Ergebnis: Vor dem Tipp auf **Abspielen** läuft nichts; das Smartboard zeigt nur das Bild, ohne Knöpfe; bei „Dunkel“ verstummt der Ton; danach geht es an derselben Stelle weiter; nach **Fertig** steht der Klassenbildschirm da.
+- AK-163 (FR-25): Aufbau: eine Datei, die das Gerät nicht abspielen kann (etwa MKV). Handlung: Kachel antippen. Ergebnis: Die App nennt den Grund und übergibt das Video an eine andere App; findet sich keine, bleibt „In anderer App öffnen“ stehen.
+- AK-164 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05–0:12) und „Messung“ (0:20–0:23). Handlung: „Messung“ antippen, das Ende abwarten, **Abspielen**. Ergebnis: Es beginnt bei 0:20, bleibt bei 0:23 stehen und beginnt beim zweiten Mal wieder bei 0:20.
+- AK-165 (FR-25.1): Aufbau: Video mit zwei Ausschnitten an der 8b. Handlung: für die Parallelklasse übernehmen, dort einen Ausschnitt entfernen, am zweiten Gerät öffnen. Ergebnis: Die 8b behält beide, die Parallelklasse hat einen; das zweite Gerät zeigt dasselbe; die Videodatei ist unverändert.
 
 ## Changes
 
@@ -2181,6 +2225,7 @@ anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 - 2026-12-30: FR-20.13 new [MVP], AK-156, AK-157 new — Arbeitszeit pausieren und fortsetzen (Wunsch von Andreas, Weg delegiert, ADR-0028, UI-44); Glossar Pause; Lieferstufen (113)
 - 2026-12-30: Q-106 new — Nutzungsdaten mit Zustimmung (Wunsch von Andreas), Vorschlag liegt vor
 - 2026-12-30: FR-18.3, FR-18.4, FR-24, FR-24.1 new [Later], NFR-2 und RISK-12 changed, RISK-23 new, AK-158 bis AK-161 new, Q-106 answered, Q-107 new — Nutzungsdaten mit Zustimmung vorbereitet, nicht freigeschaltet (Entscheidung von Andreas, Einzelregeln delegiert, ADR-0029, UI-45); Glossar Nutzungsdaten, Nutzungszähler, Zustimmung. Verworfen: nur Apples Zahlen, fremder Statistikdienst
+- 2026-12-30: FR-25, FR-25.1 new [MVP], FR-26, FR-27, FR-28 new [Later], FR-13 changed, RISK-24 new, Q-75 answered, Q-108 new, AK-162 bis AK-165 new — Videos mit Ausschnitten, YouTube, Websites und „Zeigen“ (Entwurf von Andreas angenommen, ADR-0030, UI-46); Glossar Ausschnitt; Lieferstufen (115). AK für FR-26 bis FR-28 entstehen mit ihrem Bau
 
 ## Anhang A — Abdeckung
 
@@ -2190,7 +2235,7 @@ anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-26 bis FR-28 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -2320,6 +2365,8 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-23.4 | AK-150 bis AK-152 |
 | FR-24 | AK-160 |
 | FR-24.1 | AK-161 |
+| FR-25 | AK-162, AK-163 |
+| FR-25.1 | AK-164, AK-165 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |
