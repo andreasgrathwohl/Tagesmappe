@@ -1,0 +1,80 @@
+{% if not report %}
+<div class="empty">
+  <p>Noch keine Nutzungsdaten.</p>
+  <p class="muted">Sie kommen erst, wenn die App danach fragt und jemand zustimmt.</p>
+</div>
+{% elif report.devices is none %}
+<div class="empty">
+  <p>Für {{ segment_options[segment] }} haben in dieser Woche weniger als {{ min_devices }} Geräte gesendet,
+     oder die Zahl ließe sich aus einer anderen Auswahl errechnen.</p>
+  <p class="muted">Kleine Gruppen zeigen wir nicht, damit niemand erkennbar wird.</p>
+</div>
+{% else %}
+<p class="usage-head"><strong>{{ report.devices }} Geräte</strong> haben gesendet · {{ week_label }}
+  {% if report.is_preliminary %}<span class="tag">vorläufig</span>{% endif %}</p>
+{% if report.is_preliminary %}
+<p class="muted">Geräte liefern bis zwei Wochen nach dem Ende einer Woche nach.</p>
+{% endif %}
+<div class="usage-grid">
+  {% for label, rows in report.groups %}
+  <section aria-labelledby="g{{ loop.index }}">
+    <h2 id="g{{ loop.index }}">{{ label }}</h2>
+    <table class="meters">
+      <thead class="visually-hidden"><tr><th scope="col">Zähler</th><th scope="col">Balken</th>
+        <th scope="col">Anteil der Geräte</th><th scope="col">Veränderung zur Vorwoche in Prozentpunkten</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+      <tr>
+        <th scope="row">{{ row.metric.label }}</th>
+        {% if row.share is none %}
+        <td colspan="3" class="muted">zu wenige Geräte</td>
+        {% else %}
+        <td class="bar-cell" title="{{ row.count }} von {{ report.devices }} Geräten"><svg class="bar" aria-hidden="true" focusable="false">
+          <rect class="bar-track" width="100%" height="100%" rx="4"/><rect class="bar-fill" width="{{ row.share }}%" height="100%" rx="4"/></svg></td>
+        <td class="num">{{ row.share }} %</td>
+        <td class="num change">{% if row.change is not none %}{{ "%+d"|format(row.change)|replace("-", "−") if row.change else "±0" }}{% endif %}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+  {% if report.versions %}
+  <section aria-labelledby="g-versions">
+    <h2 id="g-versions">App-Version</h2>
+    <table class="meters"><tbody>
+      {% for version, count in report.versions %}
+      <tr><th scope="row">{{ version }}</th>
+        {% if count is none %}<td class="muted">zu wenige Geräte</td>{% else %}<td>{{ count }} Geräte</td>{% endif %}</tr>
+      {% endfor %}
+    </tbody></table>
+  </section>
+  {% endif %}
+</div>
+<p class="muted">Balken: Anteil der Geräte, die etwas in dieser Woche mindestens einmal benutzt haben. Dahinter die Veränderung
+  zur Vorwoche in Prozentpunkten. Gezählt werden nur Geräte, die zugestimmt haben; eine Person mit iPad und Mac zählt zweimal.
+  Werte unter {{ min_devices }} Geräten sind ausgeblendet.</p>
+{% endif %}
+{% if history %}
+<h2>Zwölf Wochen</h2>
+<p class="export"><a href="/admin/usage/export.csv?{{ export_query }}" download>Als CSV</a></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Anteile der letzten zwölf Wochen">
+<table class="data weeks">
+  <caption class="visually-hidden">Anteil der Geräte in Prozent je Kalenderwoche, älteste zuerst</caption>
+  <thead><tr><th scope="col">Anteil in %</th>{% for value in history.weeks %}<th scope="col" class="num">KW {{ value[-2:]|int }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    <tr><th scope="row">Geräte (Anzahl)</th>{% for value in history.devices %}<td class="num">{{ value if value is not none else "–" }}</td>{% endfor %}</tr>
+  </tbody>
+  {% for label, rows in history.groups %}
+  <tbody>
+    <tr class="group"><th scope="rowgroup" colspan="{{ history.weeks|length + 1 }}">{{ label }}</th></tr>
+    {% for metric, shares in rows %}
+    <tr><th scope="row">{{ metric.label }}</th>{% for value in shares %}<td class="num">{{ value if value is not none else "–" }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+</div>
+<p class="muted">„–“ heißt: zu wenige Geräte oder keine Sendung.</p>
+{% endif %}

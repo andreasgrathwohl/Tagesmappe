@@ -6,6 +6,7 @@ import json
 from collections.abc import Iterable
 
 from ..models import FeedbackRecord
+from ..usage_report import History
 
 COLUMNS = (
     "reference",
@@ -56,3 +57,27 @@ def to_json(records: Iterable[FeedbackRecord]) -> bytes:
     """Liste von Objekten mit denselben Feldern plus device_info (unverändert, kein Formelschutz nötig)."""
     items = [{**_fields(r), "device_info": r.device_info} for r in records]
     return json.dumps(items, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+def usage_csv(history: History, segment: str) -> bytes:
+    """Verlauf der Nutzung, eine Zeile je Woche und Zähler. Ausgeblendetes steht als „zu wenige Geräte“ da."""
+    hidden = "zu wenige Geräte"
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
+    writer.writerow(("week", "segment", "devices", "group", "metric", "share_percent"))
+    for index, week in enumerate(history.weeks):
+        devices = history.devices[index]
+        for group, rows in history.groups:
+            for metric, shares in rows:
+                share = shares[index]
+                writer.writerow(
+                    (
+                        week,
+                        segment,
+                        hidden if devices is None else devices,
+                        group,
+                        metric.label,
+                        hidden if share is None else share,
+                    )
+                )
+    return UTF8_BOM + buffer.getvalue().encode("utf-8")

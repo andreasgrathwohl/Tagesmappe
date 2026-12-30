@@ -153,3 +153,27 @@ h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
 .confirm { max-width: 32rem; margin: 2rem auto; }
 .button-row { display: flex; align-items: center; gap: 1.25rem; }
 @media (max-width: 40rem) { .filters .field { flex: 1 1 8rem; } }
+
+/* ---- Navigation und Nutzung (FR-18.4) ---- */
+.topbar nav { display: flex; gap: 0.25rem; margin-right: auto; }
+.topbar nav a { padding: 0.35rem 0.75rem; border-radius: 8px; color: var(--text); text-decoration: none; }
+.topbar nav a:hover { text-decoration: underline; }
+.topbar nav a[aria-current="page"] { background: var(--selection); font-weight: 600; }
+.usage-head { margin: 0 0 0.25rem; }
+.tag { margin-left: 0.5rem; padding: 0.1rem 0.5rem; font-size: 0.85rem; border: 1px solid var(--muted); border-radius: 999px; }
+.usage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 0.5rem 2.5rem; margin-bottom: 1rem; }
+table.meters { width: 100%; border-collapse: collapse; }
+table.meters th[scope="row"] { width: 13rem; padding: 0.3rem 0.75rem 0.3rem 0; font-weight: 400; text-align: left; }
+table.meters td { padding: 0.3rem 0; }
+table.meters .num { width: 3.5rem; white-space: nowrap; }
+table.meters .change { color: var(--muted); }
+.bar { display: block; width: 100%; height: 12px; }
+.bar-track { fill: var(--selection); }
+.bar-fill { fill: var(--accent); }
+table.weeks th[scope="row"] { font-weight: 400; white-space: nowrap; }
+table.weeks tbody tr:last-child th { border-bottom: 0; }
+table.weeks tr.group th { padding-top: 1rem; font-weight: 600; }
+@media (max-width: 40rem) {
+  .topbar { flex-wrap: wrap; }
+  table.meters th[scope="row"] { width: 9rem; }
+}

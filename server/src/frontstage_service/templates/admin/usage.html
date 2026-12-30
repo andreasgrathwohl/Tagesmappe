@@ -1,0 +1,30 @@
+{% extends "admin/base.html" %}
+{% block title %}Nutzung{% endblock %}
+{% block content %}
+<h1>Nutzung</h1>
+{% if week_options %}
+<form class="filters" method="get" action="/admin/usage" role="search" aria-label="Nutzung auswählen"
+      hx-get="/admin/usage" hx-trigger="change, submit" hx-target="#usage" hx-push-url="true">
+  <div class="field">
+    <label for="u-week">Woche</label>
+    <select id="u-week" name="week">
+      {% for value, label in week_options %}
+      <option value="{{ value }}"{% if value == week %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="u-segment">Gerät</label>
+    <select id="u-segment" name="segment">
+      {% for value, label in segment_options.items() %}
+      <option value="{{ value }}"{% if value == segment %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions"><button type="submit" class="secondary">Anzeigen</button></div>
+</form>
+{% endif %}
+<div id="usage" aria-live="polite">
+  {% include "admin/_usage.html" %}
+</div>
+{% endblock %}
