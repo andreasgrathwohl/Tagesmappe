@@ -1435,7 +1435,7 @@ Treffer im Titel stehen vor Treffern in der Zeile darunter, bei Gleichstand der 
 ### FR-23.4 — Schnellzugriff am Mac [MVP]
 
 Am Mac öffnet ⌘K, der Knopf oben in der Seitenleiste oder „Darstellung › Schnellzugriff“ aus jedem Bereich eine Palette über
-dem Fenster, die sich ganz mit der Tastatur bedienen lässt: tippen, mit ↑ und ↓ wählen, mit ↩ öffnen, mit Esc schließen.
+dem Fenster, die sich ganz mit der Tastatur bedienen lässt: tippen, mit ↑ und ↓ wählen, mit ↩ öffnen, mit Esc die Eingabe leeren und schließen.
 Inhalt und Suche folgen FR-23.1 bis FR-23.3. Vorgewählt ist die erste Zeile; während einer Unterrichtsstunde mit Material
 öffnen ⌘K und ↩ also ihr erstes Material. Die Suche findet zusätzlich die Handgriffe, etwa jede Tätigkeit der
 Arbeitszeit. Angeheftetes und zuletzt Geöffnetes gelten je Gerät. Wunsch von Andreas, 2026-12-30; Aufbau delegiert (UI-40).

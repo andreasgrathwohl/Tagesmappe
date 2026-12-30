@@ -34,6 +34,7 @@
     /// Was am Klassenbildschirm steht: Markierung „Am Smartboard“ an Material und Tafel, wie in `DayLessonDetail`.
     @Environment(SecondScreenState.self) private var secondScreen
     @Environment(\.themeStyle) private var style
+    @Environment(\.timetableSubjects) private var subjects
     /// Thema 34 pt halbfett (UI-29.2), skaliert mit der Schriftgröße des Systems.
     @ScaledMetric(relativeTo: .largeTitle) private var topicSize: CGFloat = 34
     /// Blatt „Sitzplan“ (FR-22.5); hier gehalten wie in `DayLessonDetail`.
@@ -94,7 +95,15 @@
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(shape.fill(style.background))
+      .background {
+        shape.fill(style.background)
+        // Hauch der Fachfarbe wie „Jetzt“ in der Übersicht (UI-43); nur oben, das Material steht auf ruhigem Grund.
+        SubjectWash(color: SubjectTint.color(for: row.lesson.key.subject, among: subjects))
+          .frame(maxHeight: 220)
+          .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+          .frame(maxHeight: .infinity, alignment: .top)
+          .clipShape(shape)
+      }
       .overlay(shape.strokeBorder(style.hairline))
       .clipShape(shape)
     }

@@ -93,6 +93,9 @@ import OSLog
     return TimeOfDay(environment.now(), calendar: .current)
   }
 
+  /// Fächer des Stundenplans, unter denen die Fachfarbe vergeben wird (UI-43).
+  private(set) var subjects: [String] = []
+
   /// Uhrzeit „jetzt“ für den Zeitstrahl und „Danach“ der Bühne; nur am angezeigten heutigen Tag, sonst `nil`.
   var currentTime: TimeOfDay? { nowTime }
 
@@ -155,6 +158,7 @@ import OSLog
 
   /// Baut `content` und `materialsWithoutLesson` neu und liest die Verfügbarkeit des Materials dieses Tages.
   func reload() {
+    subjects = SubjectTint.subjects(in: environment.store)
     let result = Self.content(for: day, store: environment.store, storage: environment.storage)
     content = result.content
     materialsWithoutLesson = result.orphans

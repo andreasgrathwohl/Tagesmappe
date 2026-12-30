@@ -129,7 +129,7 @@
   }
 
   /// Schnellzugriff am Mac als Befehlspalette (UI-40): Suchfeld mit Fokus, darunter Zeilen, die ↑ und ↓ wählen und ↩
-  /// auslöst; Esc oder ein Klick daneben schließt.
+  /// auslöst; Esc leert die Eingabe und schließt dann, ein Klick daneben schließt gleich.
   private struct QuickAccessPalette: View {
     let model: QuickAccessModel
     let presenter: QuickAccessPresenter
@@ -169,7 +169,7 @@
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       }
-      .onExitCommand { close() }
+      .onExitCommand { cancel() }
       .onAppear {
         model.reload()
         text = presenter.initialText
@@ -248,7 +248,7 @@
             return .handled
           }
           .onKeyPress(.escape) {
-            close()
+            cancel()
             return .handled
           }
       }
@@ -287,7 +287,7 @@
                   .accessibilityAddTraits(.isHeader)
                 ForEach(group.rows) { row in
                   QuickAccessPaletteRow(
-                    row: row, isSelected: row.id == selected?.id, isPinned: row.material.map { model.isPinned($0) } ?? false,
+                    row: row, query: text, isSelected: row.id == selected?.id, isPinned: row.material.map { model.isPinned($0) } ?? false,
                     canPin: !model.isPinnedFull, canPlace: model.runningKey != nil, onOpen: { perform(row) },
                     onPin: { if let material = row.material { model.togglePin(material) } },
                     onPlace: { if let material = row.material { place(material) } }
@@ -347,6 +347,11 @@
 
     private func close() { presenter.isPresented = false }
 
+    /// Esc leert zuerst die Eingabe und schließt dann, wie Spotlight.
+    private func cancel() {
+      if text.isEmpty { close() } else { text = "" }
+    }
+
     private func perform(_ row: QuickAccessRow) {
       switch row.action {
       case .open(let request):
@@ -384,6 +389,7 @@
   /// Zeile der Palette: Symbol, Titel, Angaben rechts daneben; gewählt im Akzent mit Schrift im Grundton.
   private struct QuickAccessPaletteRow: View {
     let row: QuickAccessRow
+    let query: String
     let isSelected: Bool
     let isPinned: Bool
     let canPin: Bool
@@ -395,6 +401,18 @@
     @Environment(\.themeStyle) private var style
     /// Der Zeiger tönt nur, er wählt nicht: Beim Blättern mit ↓ liefe die Liste sonst unter ihm weg und nähme die Wahl mit.
     @State private var isHovering = false
+
+    /// Titel mit fetten Treffern (UI-43).
+    private var title: AttributedString {
+      var result = AttributedString()
+      for part in QuickAccessRows.titleParts(row.title, query: query) {
+        var piece = AttributedString(part.text)
+        // Swift-Hinweis: Die Absicht „betont“ statt einer festen Schrift; Größe und Schnitt kommen weiter von `scaledFont`.
+        if part.isMatch { piece.inlinePresentationIntent = .stronglyEmphasized }
+        result.append(piece)
+      }
+      return result
+    }
 
     private var foreground: Color { isSelected ? style.background : style.text }
 
@@ -408,7 +426,7 @@
               .foregroundStyle(isSelected ? style.background : style.accent)
               .frame(width: 22)
               .accessibilityHidden(true)
-            Text(verbatim: row.title)
+            Text(title)
               .scaledFont(.listTitle)
               .lineLimit(1)
               .truncationMode(.middle)

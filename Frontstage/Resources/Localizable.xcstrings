@@ -6598,7 +6598,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Heute** siehst du deine Stunden des Tages als Liste, rechts daneben die Einzelheiten der gewählten Stunde.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Wähle ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n- Am iPad führt der **Schnellzugriff** am Ende der Leiste zu Material, Stunden und Klassen. Öffne ihn mit ⌘K und tippe zum Beispiel „8b eng“. Halte ein Material gedrückt, um es anzuheften oder in die laufende Stunde zu legen.\n- Am Mac öffnet ⌘K den **Schnellzugriff** über jedem Bereich. Tippe, wähle mit ↑ und ↓ und öffne mit ↩; esc schließt. Ohne Eingabe steht das Material der laufenden Stunde oben.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
+            "value" : "In **Heute** siehst du deine Stunden des Tages als Liste, rechts daneben die Einzelheiten der gewählten Stunde.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Wähle ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n- Am iPad führt der **Schnellzugriff** am Ende der Leiste zu Material, Stunden und Klassen. Öffne ihn mit ⌘K und tippe zum Beispiel „8b eng“. Halte ein Material gedrückt, um es anzuheften oder in die laufende Stunde zu legen.\n- Am Mac öffnet ⌘K den **Schnellzugriff** über jedem Bereich. Tippe, wähle mit ↑ und ↓ und öffne mit ↩; esc leert die Eingabe und schließt dann. Ohne Eingabe steht das Material der laufenden Stunde oben.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
           }
         }
       }
@@ -15022,6 +15022,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Material, Stunden und Klassen suchen und öffnen (⌘K)"
+          }
+        }
+      }
+    },
+    "overview.today.remaining %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch %lld Min."
           }
         }
       }

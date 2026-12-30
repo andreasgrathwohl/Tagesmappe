@@ -97,6 +97,19 @@ import Testing
     #expect(section.rows.first?.shortcut == "⌘5")
   }
 
+  @Test("Treffer: Wortanfänge der Eingabe sind fett, auch über Umlaute und ß hinweg")
+  func highlightsMatches() {
+    func bold(_ title: String, _ query: String) -> [String] {
+      let parts = QuickAccessRows.titleParts(title, query: query)
+      #expect(parts.map(\.text).joined() == title)
+      return parts.filter(\.isMatch).map(\.text)
+    }
+    #expect(bold("8b · Englisch", "8b eng") == ["8b", "Eng"])
+    #expect(bold("Übungen.docx", "ubu") == ["Übu"])
+    #expect(bold("Straße.pdf", "strass") == ["Straß"])
+    #expect(bold("Gedicht.pdf", "") == [])
+  }
+
   @Test("Kein Treffer: keine Gruppe, keine Auswahl")
   func noHits() {
     let empty = rowGroups(makeModel(), query: "xyzxyz")

@@ -98,7 +98,7 @@ import SwiftUI
             .frame(maxWidth: .infinity, minHeight: 180)
         }
       }
-      .modifier(OverviewTile(padding: 20))
+      .modifier(OverviewTile(padding: 20, wash: model.focus.map { subjectColor($0.row.lesson) }))
     }
 
     private func isRunning(_ focus: OverviewFocus) -> Bool {
@@ -235,14 +235,6 @@ import SwiftUI
       .modifier(OverviewTile())
     }
 
-    /// Fächer des Tages, unter denen die Fachfarbe vergeben wird (`SubjectTint.index(for:among:)`).
-    private var subjectsOfDay: [String] {
-      model.rows.compactMap { row in
-        if case .lesson(let lessonRow) = row { return lessonRow.lesson.key.subject.normalized }
-        return nil
-      }
-    }
-
     /// Ob `lesson` die gerade laufende Stunde ist.
     private func isRunningLesson(_ lesson: Lesson) -> Bool {
       model.focus.map { isRunning($0) && $0.row.lesson.key == lesson.key } ?? false
@@ -265,20 +257,25 @@ import SwiftUI
       return Text(verbatim: parts.joined(separator: ", "))
     }
 
-    /// „8:00 ● 8b Mathematik“, darunter das Thema; die laufende Stunde mit gelbem Punkt (UI-29.1), eine ausgefallene
-    /// durchgestrichen mit dem Symbol der Aussage „fällt aus“ (UI-11).
+    /// Fachfarbe wie im Wochenraster (UI-43).
+    private func subjectColor(_ lesson: Lesson) -> Color {
+      SubjectTint.color(for: lesson.key.subject, among: model.subjects)
+    }
+
+    /// „8:00 | 8b Mathematik“ mit einem Streifen in der Fachfarbe, darunter das Thema. Die laufende Stunde liegt auf Gelb
+    /// und nennt die Restzeit, eine vergangene trägt einen Haken (UI-43), eine ausgefallene ist durchgestrichen mit dem
+    /// Symbol der Aussage „fällt aus“ (UI-11).
     private func todayLine(_ row: LessonRow) -> some View {
       let lesson = row.lesson
       let isFocus = isRunningLesson(lesson)
-      let tint = SubjectTint.color(
-        at: SubjectTint.index(for: lesson.key.subject.normalized, among: subjectsOfDay))
-      return HStack(alignment: .firstTextBaseline, spacing: 8) {
+      let isPast = model.isPast(lesson)
+      return HStack(spacing: 8) {
         startText(lesson)
           .scaledFont(.detailMeta, weight: .medium, tabular: true)
           .frame(minWidth: 42, alignment: .leading)
-        Circle()
-          .fill(isFocus ? SignalCapsule.fill : tint)
-          .frame(width: 8, height: 8)
+        RoundedRectangle(cornerRadius: 2, style: .continuous)
+          .fill(subjectColor(lesson))
+          .frame(width: 4, height: row.info.topic == nil ? 16 : 28)
           .accessibilityHidden(true)
         if lesson.isCancelled {
           Image(systemName: LessonStatement.cancellation.symbolName)
@@ -296,15 +293,32 @@ import SwiftUI
         }
         .lineLimit(1)
         Spacer(minLength: 0)
+        if isFocus, case .running(_, let minutes, _)? = model.focus {
+          Text("overview.today.remaining \(minutes)")
+            .scaledFont(.listMeta, weight: .semibold, tabular: true)
+            .lineLimit(1)
+        } else if isPast && !lesson.isCancelled {
+          Image(systemName: "checkmark")
+            .scaledFont(.listMeta)
+            .accessibilityHidden(true)
+        }
       }
       .foregroundStyle(style.text)
-      .opacity(lesson.isCancelled ? 0.6 : 1)
+      .opacity(lesson.isCancelled ? 0.6 : isPast ? 0.7 : 1)
       .padding(.vertical, 5)
       .frame(minHeight: DayViewLayout.rowHeight)
+      .background {
+        if isFocus {
+          // Gelb nur für „jetzt“ (UI-28.1); so breit wie die Tönung unter dem Zeiger.
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(style.nowFill.opacity(0.3))
+            .padding(.horizontal, -RowButtonStyle.inset)
+        }
+      }
     }
 
     private func freeLine(period: Int, time: ClosedRange<TimeOfDay>?) -> some View {
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
+      HStack(spacing: 8) {
         Group {
           if let time {
             Text(verbatim: LessonTimeFormat.time(time.lowerBound, on: model.today))
@@ -314,9 +328,9 @@ import SwiftUI
         }
         .scaledFont(.detailMeta, weight: .medium, tabular: true)
         .frame(minWidth: 42, alignment: .leading)
-        Circle()
+        RoundedRectangle(cornerRadius: 2, style: .continuous)
           .strokeBorder(style.hairline)
-          .frame(width: 8, height: 8)
+          .frame(width: 4, height: 16)
           .accessibilityHidden(true)
         Text("macOverview.timeline.free")
           .scaledFont(.listMeta)
@@ -501,12 +515,15 @@ import SwiftUI
   /// Fläche einer Kachel der Übersicht: Radius 18 (UI-29.1), ruhige Tönung mit Haarlinie, Inhalt oben links.
   private struct OverviewTile: ViewModifier {
     var padding = DayViewLayout.tilePadding
+    /// Fachfarbe, die als Hauch über der Fläche liegt; `nil` ohne.
+    var wash: Color?
 
     @Environment(\.themeStyle) private var style
 
     // Swift-Hinweis: Explizit, weil `private var style` den automatisch erzeugten Initialisierer privat macht.
-    init(padding: CGFloat = DayViewLayout.tilePadding) {
+    init(padding: CGFloat = DayViewLayout.tilePadding, wash: Color? = nil) {
       self.padding = padding
+      self.wash = wash
     }
 
     func body(content: Content) -> some View {
@@ -514,7 +531,10 @@ import SwiftUI
       content
         .padding(padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(shape.fill(style.selection.opacity(0.45)))
+        .background {
+          shape.fill(style.selection.opacity(0.45))
+          if let wash { SubjectWash(color: wash).clipShape(shape) }
+        }
         .overlay(shape.strokeBorder(style.hairline))
     }
   }
@@ -550,22 +570,6 @@ import SwiftUI
       .frame(width: diameter, height: diameter)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text("dayView.now.remaining.accessibility \(minutes)"))
-    }
-  }
-
-  extension SubjectTint {
-    /// Farbe zum Index der Fachfarbe (UI-29.3): sechs ruhige Töne, kein Gelb (Gelb gehört „jetzt“, UI-28.1).
-    static func color(at index: Int) -> Color {
-      let tints: [(Double, Double, Double)] = [
-        (0.36, 0.55, 0.94),  // Blau
-        (0.88, 0.48, 0.37),  // Terrakotta
-        (0.56, 0.42, 0.78),  // Violett
-        (0.20, 0.62, 0.58),  // Petrol
-        (0.42, 0.64, 0.30),  // Grün
-        (0.84, 0.42, 0.62),  // Rosé
-      ]
-      let tint = tints[((index % tints.count) + tints.count) % tints.count]
-      return Color(.sRGB, red: tint.0, green: tint.1, blue: tint.2, opacity: 1)
     }
   }
 #endif

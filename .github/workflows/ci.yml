@@ -111,6 +111,7 @@ jobs:
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageOpenStage YES -FrontstageFakeSecondScreen YES"
               fi
+              if [ "$MODE" = "dark" ]; then EXTRA_ARGS="$EXTRA_ARGS -FrontstageDark YES"; fi
               # $EXTRA_ARGS bewusst ohne Anführungszeichen: Es soll in einzelne Argumente zerfallen.
               # Auf Deutsch starten (Uhrzeiten 24-Stunden statt AM/PM); "(de)" in Anführungszeichen wegen der Klammern.
               "$APP/Contents/MacOS/Frontstage" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageInitialSection "$START_SECTION" $EXTRA_ARGS > "$RUNNER_TEMP/mac-app.log" 2>&1 &

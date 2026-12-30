@@ -229,6 +229,8 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 
 - **Übersicht** (`Overview`, `UI/MacOverview/`, FR-4.1): am Mac der Start von „Heute“; Zeitstrahl des Tages,
   laufende oder nächste Stunde über die ganze Breite, darunter Kacheln (UI-41). Sie rechnet aus denselben Stunden wie die Tagesansicht.
+  Fachfarben vergibt `SubjectTint` unter allen Fächern des Stundenplans; `DayView` reicht sie als `timetableSubjects` an
+  Zeitstrahl und Bühne (UI-43).
 - **Stundenbühne** (`LessonStage`, FR-4.2, FR-4.4): eine Unterrichtsstunde groß, am Mac mit der Glasspalte für den
   Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste.
 - **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das

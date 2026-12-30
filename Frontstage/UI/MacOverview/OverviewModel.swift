@@ -61,6 +61,11 @@ struct OverviewWorkDay: Equatable {
   /// Der nächste unterrichtsfreie Zeitraum mit den Tagen bis zu seinem Beginn (0: heute frei); `nil` ohne Ferien.
   private(set) var holiday: (title: String, days: Int)?
 
+  /// Fächer des Stundenplans, unter denen die Fachfarbe vergeben wird (UI-43).
+  private(set) var subjects: [String] = []
+  /// Uhrzeit des letzten Takts, für „vorbei“ in der Tagesliste.
+  private(set) var now = TimeOfDay(hour: 0, minute: 0)
+
   init(environment: AppEnvironment, workTime: any WorkTimeStore) {
     self.environment = environment
     self.workTimeStore = workTime
@@ -73,6 +78,7 @@ struct OverviewWorkDay: Equatable {
     today = environment.today()
     let store = environment.store
     let storage = environment.storage
+    subjects = SubjectTint.subjects(in: store)
 
     content = DayViewModel.content(for: today, store: store, storage: storage).content
     if case .rows(let dayRows) = content { rows = dayRows } else { rows = [] }
@@ -98,6 +104,12 @@ struct OverviewWorkDay: Equatable {
     }
   }
 
+  /// Die Stunde von heute ist zu Ende; ohne Glockenzeit immer `false`.
+  func isPast(_ lesson: Lesson) -> Bool {
+    guard let time = lesson.time else { return false }
+    return time.upperBound <= now
+  }
+
   // MARK: Jetzt und Danach
 
   private var lessonRows: [LessonRow] {
@@ -109,7 +121,7 @@ struct OverviewWorkDay: Equatable {
 
   private func updateFocus() {
     let rows = lessonRows
-    let now = TimeOfDay(environment.now(), calendar: .current)
+    now = TimeOfDay(environment.now(), calendar: .current)
     focus = Self.makeFocus(rows: rows, now: now)
     nextLesson = focus.flatMap { Self.lesson(after: $0.row, in: rows) }
   }

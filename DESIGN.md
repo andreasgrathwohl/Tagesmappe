@@ -1901,6 +1901,33 @@ vom iPad zogen Mac-Knöpfe zu großen Kästen auf.
 
 **Revisit if:** Rückmeldungen vom Mac nennen zu kleine Knöpfe.
 
+### UI-43 — Die Fachfarbe trägt den Tag
+
+- category: 3
+- Constrained by: UI-8, UI-11, UI-28.1, UI-29.3, UI-41
+
+**Entscheidung:** Delegiert, 2026-12-30, nach einer Suche nach Vorbildern. Die sechs Fachfarben des Wochenrasters gelten in
+allen Ansichten des Tages, vergeben unter allen Fächern des Stundenplans:
+- **Mac:** „Jetzt“ und der Kopf der Bühne tragen einen Hauch der Fachfarbe (höchstens 22 %, auslaufend). In der Tagesliste
+  steht je Stunde ein Streifen; die laufende liegt auf Gelb mit „noch 30 Min.“, eine vergangene trägt einen Haken.
+- **Mac und iPad:** Im Zeitstrahl trägt jeder Block den Streifen. Materialkacheln ohne Vorschaubild zeigen das Symbol der Dateiart.
+- **Palette (UI-40):** Treffer sind am Wortanfang fett. Esc leert zuerst die Eingabe und schließt dann.
+- Farbe steht nie allein, das Fach steht immer daneben. Bei „Kontrast erhöhen“ entfällt der Hauch.
+
+**Kontext:** Alle Kacheln der Übersicht hatten dieselbe Fläche, und nichts verband sie mit dem farbigen Wochenraster. Vorbilder:
+Tide Guide (Apple Design Award 2026, Visuals and Graphics) nimmt seine Farben aus dem Inhalt; Things behält unter Liquid Glass
+seine eigene Handschrift (MacStories); Superhuman beschreibt Rangfolge und Umschalten der Befehlspalette mit ⌘K. Apples
+Galerie zum neuen Design ließ sich nicht auslesen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Ganze Kacheln in der Fachfarbe: kräftiger. Aber Akzent, Gelb und Warnfarbe verlören ihre Bedeutung.
+- Farben je Dateiart: schneller zu unterscheiden. Aber zwei Farbordnungen auf einer Fläche heben sich auf.
+- Mehr Glas im Inhalt: näher an macOS 26. Aber Apple sieht Glas für Leisten vor, nicht für Inhalt.
+
+**Konsequenzen mit Kosten:** Ab dem siebten Fach wiederholen sich Farben. Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte wollen ihren Fächern eigene Farben geben.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -2053,5 +2080,6 @@ vom iPad zogen Mac-Knöpfe zu großen Kästen auf.
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-43 new — Fachfarbe in Übersicht, Zeitstrahl und Bühne, Dateisymbole, Treffer in der Palette (Auftrag von Andreas nach Vorbildern zu suchen, delegiert); UI-29.1, UI-29.2, UI-30.1 changed
 - 2026-12-30: UI-40 new, UI-41 new, UI-42 new — Schnellzugriff am Mac, neue Übersicht, Mac-Feinschliff (Wunsch von Andreas, delegiert); UI-18, UI-26, UI-29.1, UI-34 und UI-35 am Mac changed
 - 2026-12-30: UI-38 new, UI-39 new, UI-31 ergänzt — Sitzpläne als Kacheln, Sitzplan vor den Namen, Mac-Formulare gruppiert (fünf Rückmeldungen aus TestFlight, delegiert)

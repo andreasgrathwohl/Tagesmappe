@@ -32,6 +32,7 @@ struct DayTimelineView: View {
   private static let gap: CGFloat = 3
 
   @Environment(\.themeStyle) private var style
+  @Environment(\.timetableSubjects) private var subjects
   /// Gemessene Breite der Uhrzeit-Marke; hält sie am Rand ganz im Glas, auch bei „10:10 AM“ und großer Schrift.
   @State private var markerWidth: CGFloat = 0
 
@@ -134,8 +135,18 @@ struct DayTimelineView: View {
       .minimumScaleFactor(0.8)
       // Auf dem Akzent steht die Schrift im Grundton (wie `CapsuleActionButtonStyle`), sonst in Textfarbe.
       .foregroundStyle(isSelected ? style.background : style.text)
-      .padding(.horizontal, 6)
+      .padding(.leading, 12)
+      .padding(.trailing, 6)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      // Streifen in der Fachfarbe wie im Wochenraster (UI-43); auf dem Akzent im Grundton, damit er sich abhebt.
+      .overlay(alignment: .leading) {
+        Capsule()
+          .fill(isSelected ? style.background : SubjectTint.color(for: lesson.key.subject, among: subjects))
+          .frame(width: 3)
+          .padding(.vertical, 9)
+          .padding(.leading, 5)
+          .accessibilityHidden(true)
+      }
       .background(shape.fill(isSelected ? style.accent : style.selection))
       .opacity(isCancelled && !isSelected ? 0.6 : 1)
       .contentShape(shape)

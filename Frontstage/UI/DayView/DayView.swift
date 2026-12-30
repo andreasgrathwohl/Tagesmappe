@@ -794,7 +794,9 @@ struct DayView: View {
         SourceStatusBar()
         DayTimelineView(
           rows: dayRows, selected: model.selection, now: model.currentTime,
-          onSelect: { key in model.selection = key })
+          onSelect: { key in model.selection = key }
+        )
+        .environment(\.timetableSubjects, model.subjects)
         withoutLessonLink
         if let row = model.selectedRow {
           DayLessonDetail(
@@ -1007,6 +1009,7 @@ struct DayView: View {
             row: row, rows: rows, now: stageNow, next: Self.lesson(after: row, in: rows), actions: rowActions,
             openingIDs: model.openingLinkIDs, onSelect: { key in model.selection = key }
           )
+          .environment(\.timetableSubjects, model.subjects)
           .id(row.id)
           .transition(.opacity)
         } else {

@@ -172,7 +172,7 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
   private static func row(_ material: QuickAccessMaterial, group: String) -> QuickAccessRow {
     QuickAccessRow(
       id: "\(group).\(material.id.uuidString)", title: material.title, subtitle: material.subtitle,
-      systemImage: symbol(material.item.reference.fileKind),
+      systemImage: material.item.reference.fileKind.symbolName,
       action: .open(.material(linkID: material.id, key: material.key)), material: material)
   }
 
@@ -187,15 +187,38 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
       })
   }
 
-  private static func symbol(_ kind: MaterialFileKind) -> String {
-    switch kind {
-    case .pdf: "doc.richtext"
-    case .image: "photo"
-    case .presentation: "rectangle.on.rectangle"
-    case .document: "doc.text"
-    case .spreadsheet: "tablecells"
-    case .other: "doc"
+
+  // MARK: Treffer zeigen
+
+  /// Stück eines Titels; `isMatch` zeigt die Palette fett.
+  struct TitlePart: Equatable {
+    let text: String
+    let isMatch: Bool
+  }
+
+  /// `title`, zerlegt an den Wortanfängen, die zur Eingabe passen („**8b** · **Eng**lisch“), nach der Regel der Suche.
+  static func titleParts(_ title: String, query: String) -> [TitlePart] {
+    let wanted = HelpText.words(query)
+    var result: [TitlePart] = []
+    var rest = title[...]
+    while let first = rest.first {
+      // Swift-Hinweis: `prefix(while:)` nimmt das nächste Wort bzw. die Zeichen dazwischen, ohne zu kopieren.
+      let isWord = first.isLetter || first.isNumber
+      let part = rest.prefix(while: { ($0.isLetter || $0.isNumber) == isWord })
+      rest = rest[part.endIndex...]
+      let hits = isWord ? wanted.filter { HelpText.fold(String(part)).hasPrefix($0) } : []
+      guard let hit = hits.max(by: { $0.count < $1.count }) else {
+        result.append(TitlePart(text: String(part), isMatch: false))
+        continue
+      }
+      // Die Faltung kann Zeichen verlängern („ß“ wird „ss“): so viele Zeichen, bis die Eingabe gedeckt ist.
+      var length = 1
+      while length < part.count && !HelpText.fold(String(part.prefix(length))).hasPrefix(hit) { length += 1 }
+      result.append(TitlePart(text: String(part.prefix(length)), isMatch: true))
+      let tail = String(part.dropFirst(length))
+      if !tail.isEmpty { result.append(TitlePart(text: tail, isMatch: false)) }
     }
+    return result
   }
 
   // MARK: Auswahl
