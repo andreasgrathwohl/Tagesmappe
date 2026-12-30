@@ -66,7 +66,7 @@ public enum OpenRouter {
       return .officeCloud(documentURL: url)
     }
 
-    let target: OpenRoute = context.fileKind.opensInViewer ? .viewer : .handOff
+    let target: OpenRoute = context.fileKind.opensInApp ? .viewer : .handOff
     switch context.availability {
     case .onDevice: return target
     case .downloading: return .waitForDownload(then: target)
