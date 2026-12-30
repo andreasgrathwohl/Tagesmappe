@@ -515,7 +515,8 @@ OneDrive-Abgleich:
   schreibt einen Datensatz `DeviceSignal` (nur `sentAt`) in eine eigene Zone der privaten iCloud-Datenbank. Ein
   `CKDatabaseSubscription` schickt den anderen Geräten eine stille Mitteilung; der App-Delegate reicht sie an
   `DeviceSignalReceiver` weiter, der Abgleich fragt bis zu dreimal nach (sofort, nach 2 s, nach 5 s) und frischt dann
-  Widget und Live-Aktivität auf. Ohne iCloud bleibt nur die Abfrage; Fehler stehen im Protokoll.
+  Widget und Live-Aktivität auf. Beginnen kann iOS eine Live-Aktivität dabei nicht; auf Wunsch meldet `RemoteStartNotice` den
+  Start als örtliche Mitteilung (FR-20.14). Ohne iCloud bleibt nur die Abfrage; Fehler stehen im Protokoll.
 - **Anmeldung beim Koppeln:** `DataLocationController.authorize` stellt höchstens eine sichtbare Anfrage an Microsoft.
   Zwei direkt nacheinander lässt die Authenticator-App scheitern (AADSTS165000).
 - Fehler brechen nicht den ganzen Durchgang ab: Scheitert das Zusammenführen, wird das protokolliert, der Durchgang
@@ -1233,3 +1234,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-30: daten changed — CloudKit-Schema (V5, `DeviceSignal`) nach Production übertragen; Weg über den Import in der Konsole statt über einen Token
 - 2026-12-30: daten changed — Pause der Arbeitszeit: Herkunft `timerPaused`, `WorkTimePause`, `WorkTimeSession`, Live-Aktivität über Pausen hinweg (ADR-0028)
 - 2026-12-30: daten, ablage, anzeige changed — Videos mit Ausschnitten (`VideoPlaybackModel`, `VideoSurface`), Schema V6, Dateiart „Video“ aus der Endung (ADR-0030)
+- 2026-12-30: daten changed — Mitteilung bei einem Start auf einem anderen Gerät (`RemoteStartNotice`, FR-20.14)

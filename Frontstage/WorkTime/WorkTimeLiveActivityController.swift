@@ -79,6 +79,13 @@
       }
     }
 
+    func covers(_ running: WorkTimeSnapshot.Running) -> Bool {
+      dismissedEntryID == running.stableID.uuidString
+        || Activity<WorkTimeActivityAttributes>.activities.contains {
+          $0.attributes.entryID == running.stableID && $0.activityState != .ended && $0.activityState != .dismissed
+        }
+    }
+
     private var dismissedEntryID: String? {
       defaults.string(forKey: Self.dismissedEntryIDKey)
     }

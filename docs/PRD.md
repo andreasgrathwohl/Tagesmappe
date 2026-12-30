@@ -1478,6 +1478,14 @@ Inhalt und Suche folgen FR-23.1 bis FR-23.3. Vorgewählt ist die erste Zeile; w�
 öffnen ⌘K und ↩ also ihr erstes Material. Die Suche findet zusätzlich die Handgriffe, etwa jede Tätigkeit der
 Arbeitszeit. Angeheftetes und zuletzt Geöffnetes gelten je Gerät. Wunsch von Andreas, 2026-12-30; Aufbau delegiert (UI-40).
 
+### FR-20.14 — Mitteilung, wenn ein anderes Gerät startet [MVP]
+
+Auf Wunsch (Vorgabe aus, je Gerät) meldet ein ruhendes iPad oder iPhone, dass die Arbeitszeit auf einem anderen Gerät läuft. Ein Tipp
+öffnet die App, und die Live-Aktivität erscheint. Grund: iOS lässt eine App im Hintergrund keine Live-Aktivität beginnen. Die Mitteilung
+kommt einmal je Erfassung, ohne Ton, nennt weder Klasse noch Tätigkeit, entsteht auf dem Gerät und verschwindet mit Stopp oder Pause.
+Sie hängt am Gerätesignal und kann ausbleiben (RISK-22). Vom Nutzer (Andreas, 2026-12-30): „Am Handy gestartet auf dem iPad
+sperrbildschirm kommt nichts“.
+
 ### FR-24 — Nutzungsdaten mit Zustimmung [Later]
 
 Stimmt die Lehrkraft zu, zählt die App auf diesem Gerät, welche Funktionen sie einrichtet und wie oft benutzt und wo Fehler auftreten,
@@ -1566,7 +1574,7 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.13, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 115). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 116). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
 
 ## Out of Scope
@@ -2070,6 +2078,7 @@ womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den S
 - AK-163 (FR-25): Aufbau: eine Datei, die das Gerät nicht abspielen kann (etwa MKV). Handlung: Kachel antippen. Ergebnis: Die App nennt den Grund und übergibt das Video an eine andere App; findet sich keine, bleibt „In anderer App öffnen“ stehen.
 - AK-164 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05–0:12) und „Messung“ (0:20–0:23). Handlung: „Messung“ antippen, das Ende abwarten, **Abspielen**. Ergebnis: Es beginnt bei 0:20, bleibt bei 0:23 stehen und beginnt beim zweiten Mal wieder bei 0:20.
 - AK-165 (FR-25.1): Aufbau: Video mit zwei Ausschnitten an der 8b. Handlung: für die Parallelklasse übernehmen, dort einen Ausschnitt entfernen, am zweiten Gerät öffnen. Ergebnis: Die 8b behält beide, die Parallelklasse hat einen; das zweite Gerät zeigt dasselbe; die Videodatei ist unverändert.
+- AK-166 (FR-20.14): Aufbau: iPad gesperrt, Frontstage dort im Hintergrund, Schalter „Start auf anderem Gerät melden“ an, iPhone mit derselben Apple-ID und demselben Datenort. Handlung: am iPhone „Korrektur“ für die 8b starten; Mitteilung am iPad antippen; iPad sperren; am iPhone stoppen. Ergebnis: Das iPad zeigt einmal „Arbeitszeit läuft“ ohne Klasse und Tätigkeit; nach dem Antippen steht die laufende Zeit auf dem Sperrbildschirm und die Mitteilung ist weg; nach dem Stoppen verschwindet auch die laufende Zeit. Ohne Schalter kommt keine Mitteilung.
 
 ## Changes
 
@@ -2226,6 +2235,7 @@ womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den S
 - 2026-12-30: Q-106 new — Nutzungsdaten mit Zustimmung (Wunsch von Andreas), Vorschlag liegt vor
 - 2026-12-30: FR-18.3, FR-18.4, FR-24, FR-24.1 new [Later], NFR-2 und RISK-12 changed, RISK-23 new, AK-158 bis AK-161 new, Q-106 answered, Q-107 new — Nutzungsdaten mit Zustimmung vorbereitet, nicht freigeschaltet (Entscheidung von Andreas, Einzelregeln delegiert, ADR-0029, UI-45); Glossar Nutzungsdaten, Nutzungszähler, Zustimmung. Verworfen: nur Apples Zahlen, fremder Statistikdienst
 - 2026-12-30: FR-25, FR-25.1 new [MVP], FR-26, FR-27, FR-28 new [Later], FR-13 changed, RISK-24 new, Q-75 answered, Q-108 new, AK-162 bis AK-165 new — Videos mit Ausschnitten, YouTube, Websites und „Zeigen“ (Entwurf von Andreas angenommen, ADR-0030, UI-46); Glossar Ausschnitt; Lieferstufen (115). AK für FR-26 bis FR-28 entstehen mit ihrem Bau
+- 2026-12-30: FR-20.14 new [MVP], AK-166 new — Mitteilung bei einem Start auf einem anderen Gerät (Wunsch von Andreas, Einzelheiten delegiert); Lieferstufen (116). Verworfen: Live-Aktivität über einen eigenen Server beginnen (NFR-2)
 
 ## Anhang A — Abdeckung
 
@@ -2240,7 +2250,7 @@ womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den S
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
-| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.13 |
+| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.14 |
 | 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
 | 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8, FR-22.9, FR-22.10 |
 | 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6, FR-22.11 |
@@ -2341,6 +2351,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-20.11 | AK-129 |
 | FR-20.12 | AK-130 |
 | FR-20.13 | AK-156, AK-157 |
+| FR-20.14 | AK-166 |
 | FR-21 | AK-85 |
 | FR-21.1 | AK-85 |
 | FR-21.2 | kein AK; Tests `copierCarriesGradingKey`, `mergerTransfersGradingKey` (Kern), `mergeTransfersGradingKey`, `saveAssessmentKeepsGradingKey` (App, CI) |

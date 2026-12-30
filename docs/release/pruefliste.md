@@ -366,3 +366,9 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [iPad] Ausschnitt antippen › hält am Ende an › **Abspielen** beginnt vorn (AK-164)
 - [ ] [Mac] Ausschnitte in Vorbereiten setzen › für die Parallelklasse übernehmen › am iPad vorhanden (AK-165)
 - [ ] [Mac] Video am Beamer › Leertaste und Pfeiltasten; im Namensfeld eines Ausschnitts schreibt die Leertaste ein Leerzeichen
+
+## 18. Start auf anderem Gerät melden (AK-166)
+
+- [ ] [iPad] Arbeitszeit › Einstellungen › **Start auf anderem Gerät melden** an › Erlaubnis geben › iPad sperren › am iPhone starten ›
+      Mitteilung kommt, Zeit bis dahin notieren › antippen › Anzeige auf dem Sperrbildschirm › am iPhone stoppen › Anzeige weg
+- [ ] [iPhone] Dasselbe umgekehrt, am iPad gestartet

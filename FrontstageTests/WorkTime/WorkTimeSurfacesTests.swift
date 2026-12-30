@@ -12,6 +12,8 @@ import Testing
     calls.append(running)
   }
 
+  func covers(_ running: WorkTimeSnapshot.Running) -> Bool { false }
+
   /// Letzter Abgleich ohne laufende Erfassung (alle Live-Aktivitäten beenden).
   var lastEndedAll: Bool {
     if case .some(.none) = calls.last { return true }

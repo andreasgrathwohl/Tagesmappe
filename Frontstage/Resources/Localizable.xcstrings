@@ -6994,7 +6994,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Pausieren** hält die Uhr an, **Fortsetzen** zählt weiter.\n4. **Stoppen** beendet die Erfassung.\n\n**Ändern …** berichtigt Beginn, Tätigkeit, Klasse und Fach der laufenden Uhr. Alles geht auch auf deinen anderen Geräten.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöschtes holst du mit **Rückgängig** zurück, am Mac mit ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die Dauer und startet, pausiert oder stoppt. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Pausieren (⌥⌘P), Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; abschaltbar in den Einstellungen.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest oder schaltest diese Zählung ab. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
+            "value" : "In **Arbeitszeit** hältst du fest, wie lange du wofür arbeitest. Oben läuft die Uhr, darunter die Auswertung.\n\n## Starten und stoppen\n1. Wähle eine Tätigkeit, zum Beispiel **Korrektur starten**.\n2. Mit **Wechseln zu** beginnst du nahtlos die nächste.\n3. **Pausieren** hält die Uhr an, **Fortsetzen** zählt weiter.\n4. **Stoppen** beendet die Erfassung.\n\n**Ändern …** berichtigt Beginn, Tätigkeit, Klasse und Fach der laufenden Uhr. Alles geht auch auf deinen anderen Geräten.\n\n## Nachtragen und löschen\nMit dem Plus trägst du Zeiten nachträglich ein. Unter **Einträge** änderst oder löschst du sie. Gelöschtes holst du mit **Rückgängig** zurück, am Mac mit ⌘Z.\n\n## Ohne die App zu öffnen\n- Das **Widget Arbeitszeit** zeigt die Dauer und startet, pausiert oder stoppt. Am Mac holen die Knöpfe die App nach vorn; im kleinen Widget stoppt ein Tipp.\n- An iPad und iPhone erscheint sie als **Live-Aktivität** auf dem Sperrbildschirm. Startest du auf einem anderen Gerät, öffne dafür Frontstage einmal hier. Eine Mitteilung dazu schaltest du in den Einstellungen mit **Start auf anderem Gerät melden** ein.\n- Sag zu **Siri**: „Starte Korrektur in Frontstage“ oder „Arbeitszeit stoppen in Frontstage“.\n\n## Am Mac\nDas Menü **Arbeitszeit** bietet Starten, Pausieren (⌥⌘P), Stoppen (⌥⌘.), Nachtragen (⌥⌘N), Einträge zeigen (⌥⌘E) und Arbeitszeit zeigen (⌥⌘A). Die **Uhr in der Menüleiste** zeigt die laufende Dauer; abschaltbar in den Einstellungen.\n\n## Unterricht, Soll und Jahreskonto\nDeine Stunden aus dem Stundenplan zählen automatisch mit, eine Stunde ohne Zeit mit 45 Minuten. In den Einstellungen legst du **Wochensoll** und freie Arbeitstage fest oder schaltest diese Zählung ab. Das **Jahreskonto** zeigt, wie dein Schuljahr zum Soll steht.\n\n## Als CSV teilen\nDie Einträge eines Zeitraums gibst du als CSV-Datei aus."
           }
         }
       }
@@ -16052,6 +16052,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liegt hinter dem Ende des Videos"
+          }
+        }
+      }
+    },
+    "workTime.remoteStart.toggle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start auf anderem Gerät melden"
+          }
+        }
+      }
+    },
+    "workTime.remoteStart.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startest du die Arbeitszeit auf einem anderen Gerät, kommt hier eine Mitteilung. Ein Tipp darauf bringt die laufende Zeit auf den Sperrbildschirm. Gilt nur für dieses Gerät."
+          }
+        }
+      }
+    },
+    "workTime.remoteStart.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitszeit läuft"
+          }
+        }
+      }
+    },
+    "workTime.remoteStart.body" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf einem anderen Gerät gestartet. Tippe, um sie auch hier zu zeigen."
           }
         }
       }

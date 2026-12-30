@@ -825,6 +825,11 @@ werden können.
 - Hat die Lehrkraft die Live-Aktivität weggewischt, kommt sie für diese Erfassung nicht wieder; erst die nächste
   Erfassung zeigt wieder eine.
 
+**Ergänzt 2026-12-30 (delegiert, FR-20.14):** Startet ein anderes Gerät, kann die Live-Aktivität hier nicht von selbst beginnen. Dafür
+gibt es eine Mitteilung ohne Ton, ohne Klasse und ohne Tätigkeit, einzuschalten in den Einstellungen der Arbeitszeit. Vorgabe aus, weil
+sie eine Erlaubnis des Systems braucht und die Lehrkraft den Start meist gerade selbst ausgelöst hat. Kosten: Wer den Schalter nicht
+kennt, vermisst die Anzeige weiter; die Hilfe nennt ihn.
+
 **Revisit if:** Die Schnellstart-Knöpfe sind auf dem kleinen Widget zu eng.
 
 ---
@@ -2159,6 +2164,7 @@ flüssig. Bild in Bild und Untertitelwahl gibt es nicht.
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-19 ergänzt — Mitteilung bei einem Start auf einem anderen Gerät (FR-20.14, Wunsch von Andreas, Form delegiert)
 - 2026-12-30: UI-46 new — Video mit Ausschnitten (FR-25, FR-25.1; Grundriss von Andreas angenommen, Einzelheiten delegiert)
 - 2026-12-30: UI-45 new — Frage nach Nutzungsdaten (FR-24, delegiert), noch nicht freigeschaltet
 - 2026-12-30: UI-44 new, UI-18 und UI-19 ergänzt — Pausieren und Fortsetzen (Wunsch von Andreas, Form delegiert, FR-20.13)
