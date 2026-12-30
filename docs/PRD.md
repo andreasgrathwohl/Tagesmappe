@@ -1825,6 +1825,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - Q-86: Bei Bildmaterial bestimmt iPad die Seitengröße aus Pixeln, der Mac aus der Auflösungsangabe; Stiftnotizen könnten am Mac verschoben liegen (plausibel, nicht am Gerät belegt). — Empfehlung: am Gerät mit einem 300-dpi-Bild prüfen und die Seitengröße auf beiden aus den Pixelmaßen ableiten (berührt Notiz-Dateien).
 - Q-87: Schreiben zwei Geräte auf verschiedenen Seiten, fehlen im Notiz-PDF des zuletzt schließenden Geräts die Seiten des anderen, weil es aus dem lokalen Stand entsteht. — Empfehlung: das Notiz-PDF aus dem zusammengeführten Stand der Notiz-Datei erzeugen (Dateien der Lehrkraft).
 - Q-105: Sollen „Frei“ und Korrekturstapel zwischen den Geräten abgeglichen werden und auch am iPad erscheinen? Bisher liegen beide nur auf dem iPhone. — Empfehlung: erst die Erfahrung der Testerinnen abwarten; dann als neue Modelle nach ADR-0020, mit dem CloudKit-Schritt aus `docs/release/README.md`.
+- Q-106: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet.
 
 ## Abnahmekriterien
 
@@ -2128,6 +2129,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - 2026-12-30: FR-4.1 changed, AK-153 new — Übersicht mit „Jetzt“ über die ganze Breite (UI-41, delegiert)
 - 2026-12-30: RISK-16 changed — CloudKit-Schema nach Production übertragen (Freigabe durch Andreas)
 - 2026-12-30: FR-20.13 new [MVP], AK-156, AK-157 new — Arbeitszeit pausieren und fortsetzen (Wunsch von Andreas, Weg delegiert, ADR-0028, UI-44); Glossar Pause; Lieferstufen (113)
+- 2026-12-30: Q-106 new — Nutzungsdaten mit Zustimmung (Wunsch von Andreas), Vorschlag liegt vor
 
 ## Anhang A — Abdeckung
 
