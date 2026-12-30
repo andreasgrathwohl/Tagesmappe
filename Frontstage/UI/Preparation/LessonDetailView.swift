@@ -38,6 +38,8 @@ struct LessonDetailView: View {
   @State private var notice: PreparationNotice?
   /// Ablauf „Lösung hinzufügen“ (FR-6.3).
   @State private var solutionTarget: SolutionTarget?
+  /// Video, dessen Ausschnitte bearbeitet werden (FR-25.1).
+  @State private var clipsTarget: VideoClipsTarget?
   /// Stunde, deren Tafel gerade offen ist (Teilplan 07).
   @State private var boardTarget: BoardTarget?
   /// Material, dessen Entfernen gerade bestätigt werden soll. Entfernen löscht die Zuordnung samt Lösung und
@@ -83,6 +85,7 @@ struct LessonDetailView: View {
     )
     .preparationNotice($notice)
     .solutionPicking(target: $solutionTarget)
+    .videoClipsEditing(target: $clipsTarget)
     .fileImporter(
       isPresented: $isImporting, allowedContentTypes: [.item], allowsMultipleSelection: true
     ) { result in
@@ -258,9 +261,19 @@ struct LessonDetailView: View {
               .foregroundStyle(style.text)
               .accessibilityLabel(Text("solution.withSolution"))
           }
+          if !item.videoClips.isEmpty {
+            Image(systemName: "scissors")
+              .foregroundStyle(style.text)
+              .accessibilityLabel(Text("video.withClips"))
+          }
           Spacer(minLength: 8)
           Menu {
             Button("lesson.moveToNext", systemImage: "arrow.right") { moveToNext(item) }
+            if item.reference.fileKind == .video {
+              Button("video.clips.edit", systemImage: "scissors") {
+                clipsTarget = VideoClipsTarget(linkID: item.id, reference: item.reference, clips: item.videoClips)
+              }
+            }
             if item.reference.fileKind.opensInViewer {
               if item.solution == nil {
                 Button("solution.add", systemImage: "doc.badge.plus") {

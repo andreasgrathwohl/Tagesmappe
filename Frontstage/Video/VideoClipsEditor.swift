@@ -1,0 +1,261 @@
+import FrontstageCore
+import SwiftUI
+
+/// Ziel des Blatts „Ausschnitte“ (FR-25.1).
+struct VideoClipsTarget: Identifiable, Equatable {
+  let linkID: UUID
+  let reference: MaterialReference
+  let clips: [VideoClip]
+  var id: UUID { linkID }
+}
+
+/// Blatt „Ausschnitte“ (FR-25.1, UI-46): Stelle im Video suchen, Anfang und Ende setzen, benennen. Es spielt das Video
+/// mit eigenem Player nur am Gerät; das Smartboard bleibt, wie es ist. Gespeichert wird erst mit „Fertig“.
+private struct VideoClipsEditor: View {
+  let target: VideoClipsTarget
+  let onChange: () -> Void
+
+  @Environment(AppEnvironment.self) private var environment
+  /// Optional: Nur die echte Ablage liefert Dateien.
+  @Environment(StorageService.self) private var storage: StorageService?
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.themeStyle) private var style
+
+  @State private var model: VideoPlaybackModel?
+  @State private var drafts: [VideoClip]
+  /// Ausschnitt, für den „Anfang setzen“ und „Ende setzen“ gelten.
+  @State private var selectedID: UUID?
+  @State private var asksDiscard = false
+  @State private var saveFailed = false
+
+  init(target: VideoClipsTarget, onChange: @escaping () -> Void) {
+    self.target = target
+    self.onChange = onChange
+    _drafts = State(initialValue: target.clips)
+    _selectedID = State(initialValue: target.clips.first?.id)
+  }
+
+  private var isDirty: Bool { VideoClips.normalized(drafts) != VideoClips.normalized(target.clips) }
+
+  var body: some View {
+    NavigationStack {
+      content
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("video.clips")
+        #if os(iOS)
+          .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("common.cancel") { if isDirty { asksDiscard = true } else { dismiss() } }
+              .confirmationDialog("video.clips.discard.title", isPresented: $asksDiscard, titleVisibility: .visible) {
+                Button("video.clips.discard", role: .destructive) { dismiss() }
+                Button("video.clips.discard.keep", role: .cancel) {}
+              }
+          }
+          ToolbarItem(placement: .confirmationAction) {
+            Button("viewer.done") { save() }
+          }
+        }
+    }
+    .interactiveDismissDisabled(isDirty)
+    .alert("video.clips.saveFailed", isPresented: $saveFailed) {
+      Button("dayView.ok", role: .cancel) {}
+    }
+    .task { await start() }
+    .onDisappear { model?.close() }
+    #if os(macOS)
+      .frame(minWidth: 640, minHeight: 620)
+    #endif
+  }
+
+  @ViewBuilder private var content: some View {
+    switch model?.phase {
+    case nil, .loading, .closed:
+      ProgressView("video.loading")
+    case .unavailable:
+      ContentUnavailableView {
+        Label("viewer.unavailable", systemImage: "film")
+      } description: {
+        Text("video.unavailable.message")
+      }
+    case .notPlayable:
+      ContentUnavailableView {
+        Label("video.notPlayable", systemImage: "film")
+      } description: {
+        Text("video.clips.notPlayable")
+      }
+    case .ready:
+      if let model {
+        VStack(spacing: 0) {
+          player(model)
+          Divider()
+          clipList(model)
+        }
+      }
+    }
+  }
+
+  // MARK: Video
+
+  private func player(_ model: VideoPlaybackModel) -> some View {
+    VStack(spacing: DayViewLayout.tileSpacing) {
+      VideoSurface(model: model, isPrimary: true)
+        .aspectRatio(model.aspectRatio, contentMode: .fit)
+        .frame(maxWidth: .infinity, maxHeight: 280)
+      VStack(spacing: DayViewLayout.tileSpacing) {
+        VideoScrubber(model: model, bounds: VideoRange(start: 0, end: model.duration)) { time in
+          // Zum Suchen gilt das ganze Video, auch wenn eben ein Ausschnitt lief.
+          model.selectWhole()
+          model.seek(to: time)
+        }
+        HStack(spacing: DayViewLayout.sectionSpacing) {
+          VideoIconButton("video.back1", systemImage: "backward.frame") { step(-1) }
+          VideoPlayButton(model: model)
+          VideoIconButton("video.forward1", systemImage: "forward.frame") { step(1) }
+        }
+        HStack(spacing: DayViewLayout.tileSpacing) {
+          Button("video.clip.setStart", systemImage: "arrow.right.to.line") {
+            changeSelected { $0.settingStart(model.currentTime, duration: model.duration) }
+          }
+          Button("video.clip.setEnd", systemImage: "arrow.left.to.line") {
+            changeSelected { $0.settingEnd(model.currentTime, duration: model.duration) }
+          }
+        }
+        .buttonStyle(CapsuleActionButtonStyle())
+        .disabled(selectedID == nil)
+        .opacity(selectedID == nil ? 0.4 : 1)
+      }
+      .padding(.horizontal, DayViewLayout.tilePadding)
+    }
+    .padding(.bottom, DayViewLayout.tilePadding)
+  }
+
+  private func step(_ seconds: Double) {
+    model?.selectWhole()
+    model?.skip(by: seconds)
+  }
+
+  // MARK: Liste
+
+  private func clipList(_ model: VideoPlaybackModel) -> some View {
+    List {
+      Section {
+        ForEach($drafts) { $clip in
+          row($clip, model)
+        }
+        Button("video.clip.add", systemImage: "plus") { add(model) }
+          .frame(minHeight: DayViewLayout.rowHeight)
+      } footer: {
+        Text("video.clips.hint")
+      }
+    }
+  }
+
+  private func row(_ clip: Binding<VideoClip>, _ model: VideoPlaybackModel) -> some View {
+    let value = clip.wrappedValue
+    let isSelected = selectedID == value.id
+    let isReachable = value.range(in: model.duration) != nil
+    return HStack(spacing: DayViewLayout.tileSpacing) {
+      // Auswahl als eigener Knopf: Ein Tipp ins Namensfeld soll schreiben, nicht umschalten.
+      Button {
+        selectedID = value.id
+      } label: {
+        Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+          .foregroundStyle(style.accent)
+          .frame(minWidth: DayViewLayout.controlHeight, minHeight: DayViewLayout.controlHeight)
+          .contentShape(Rectangle())
+      }
+      .accessibilityLabel(Text("video.clip.select \(value.label)"))
+      .accessibilityAddTraits(isSelected ? .isSelected : [])
+      VStack(alignment: .leading, spacing: 2) {
+        TextField("video.clip.name", text: clip.title)
+          .scaledFont(.listTitle)
+        Text(verbatim: value.timeText)
+          .scaledFont(.detailMeta, weight: .medium, tabular: true)
+          .foregroundStyle(style.text)
+        if !isReachable {
+          Label("video.clip.beyondEnd", systemImage: "exclamationmark.circle")
+            .scaledFont(.detailMeta)
+        }
+      }
+      VideoIconButton("video.clip.play", systemImage: "play.circle") {
+        selectedID = value.id
+        model.play(value)
+      }
+      .disabled(!isReachable)
+      VideoIconButton("video.clip.remove", systemImage: "trash") { remove(value.id) }
+    }
+    // Swift-Hinweis: Ohne eigenen Stil löste ein Tipp auf die Zeile einer `List` alle Knöpfe darin zugleich aus.
+    .buttonStyle(.plain)
+    .frame(minHeight: DayViewLayout.rowHeight)
+  }
+
+  private func add(_ model: VideoPlaybackModel) {
+    model.selectWhole()
+    let clip = VideoClip.suggestion(at: model.currentTime, duration: model.duration)
+    drafts.append(clip)
+    selectedID = clip.id
+  }
+
+  private func remove(_ id: UUID) {
+    if model?.activeClipID == id { model?.selectWhole() }
+    drafts.removeAll { $0.id == id }
+    if selectedID == id { selectedID = drafts.last?.id }
+  }
+
+  private func changeSelected(_ change: (VideoClip) -> VideoClip) {
+    guard let index = drafts.firstIndex(where: { $0.id == selectedID }) else { return }
+    model?.selectWhole()
+    drafts[index] = change(drafts[index])
+  }
+
+  // MARK: Ablauf
+
+  private func start() async {
+    guard model == nil else { return }
+    let storage = storage
+    let reference = target.reference
+    let created = VideoPlaybackModel(linkID: target.linkID) {
+      guard let storage else { throw StorageReadError.unresolvable }
+      return try await storage.openVideoFile(for: reference)
+    }
+    model = created
+    await created.load()
+  }
+
+  private func save() {
+    guard isDirty else {
+      dismiss()
+      return
+    }
+    do {
+      try environment.store.setVideoClips(VideoClips.normalized(drafts), forLinkID: target.linkID)
+      onChange()
+      dismiss()
+    } catch {
+      saveFailed = true
+    }
+  }
+}
+
+/// Swift-Hinweis: eigener Knoten im Hintergrund, weil sich zwei Blätter am selben Knoten stören (wie `solutionPicking`).
+private struct VideoClipsEditing: ViewModifier {
+  @Binding var target: VideoClipsTarget?
+  let onChange: () -> Void
+
+  func body(content: Content) -> some View {
+    content.background {
+      Color.clear.sheet(item: $target) { item in
+        VideoClipsEditor(target: item, onChange: onChange)
+      }
+    }
+  }
+}
+
+extension View {
+  /// Hängt das Blatt „Ausschnitte“ an (FR-25.1); `target` setzen öffnet es.
+  func videoClipsEditing(target: Binding<VideoClipsTarget?>, onChange: @escaping () -> Void = {}) -> some View {
+    modifier(VideoClipsEditing(target: target, onChange: onChange))
+  }
+}

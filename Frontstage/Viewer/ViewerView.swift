@@ -16,6 +16,7 @@ import SwiftUI
 /// schließt ihr Modell in `onDisappear` (speichert also wie bei „Fertig“), die neue lädt das gewählte Material.
 struct ViewerView: View {
   let linkID: UUID
+  @Environment(DataStore.self) private var dataStore
   /// Über den Titel gewähltes Material; `nil` = das geöffnete.
   @State private var switchedLinkID: UUID?
 
@@ -23,8 +24,13 @@ struct ViewerView: View {
 
   var body: some View {
     let shown = switchedLinkID ?? linkID
-    MaterialViewer(linkID: shown) { switchedLinkID = $0 }
-      .id(shown)
+    if (try? dataStore.link(id: shown))?.reference.fileKind == .video {
+      VideoViewer(linkID: shown) { switchedLinkID = $0 }
+        .id(shown)
+    } else {
+      MaterialViewer(linkID: shown) { switchedLinkID = $0 }
+        .id(shown)
+    }
   }
 }
 
@@ -736,7 +742,8 @@ private struct MaterialViewer: View {
     title = link.displayName
     sheetReference = link.reference
     loadSolution(link.solution)
-    siblings = loadSiblings(of: link)
+    siblings = ViewerSibling.load(
+      for: link, dataStore: dataStore, storage: environment.storage, isEmbedded: closePresentation != nil)
     let files = environment.penNoteFiles ?? StoragePenNoteFiles(storage: storage)
     let notes = PenNoteStore(link: link, files: files, fallback: dataStore)
     let environment = environment
@@ -807,20 +814,6 @@ private struct MaterialViewer: View {
   /// Während des Übernehmens und Schließens kein Wechsel des Materials.
   private var isBusy: Bool { isClosing || model?.isCommittingInk == true }
 
-  /// Material derselben Stunde für das Titelmenü; nur, was diese Anzeige selbst zeigt. In der Regieansicht stehen die
-  /// Kacheln daneben, dort braucht es das Menü nicht.
-  private func loadSiblings(of link: MaterialLinkRecord) -> [ViewerSibling] {
-    guard closePresentation == nil, let key = LessonKey(storageText: link.lessonKeyText),
-      let links = try? dataStore.links(for: key)
-    else { return [] }
-    let shown = links.filter { other in
-      other.id == link.id || other.reference.fileKind.opensInViewer
-        || environment.storage.presentationOpensInApp(other.reference)
-    }
-    guard shown.count > 1 else { return [] }
-    return shown.map { ViewerSibling(id: $0.id, name: $0.displayName, kind: $0.reference.fileKind) }
-  }
-
   /// Präsentation wie bisher öffnen (FR-6.4): Cloud-Dokument oder Übergabe, nie wieder die Anzeige.
   /// - Parameter dismissing: Anzeige danach schließen (Ausweg beim Laden); beim Rückfall bleibt der Satz, warum.
   private func openInPowerPoint(dismissing: Bool) {
@@ -869,10 +862,25 @@ private struct MaterialViewer: View {
 }
 
 /// Eintrag im Titelmenü.
-private struct ViewerSibling: Identifiable, Hashable {
+struct ViewerSibling: Identifiable, Hashable {
   let id: UUID
   let name: String
   let kind: MaterialFileKind
+
+  /// Material derselben Stunde für das Titelmenü; nur, was die App selbst zeigt. In der Regieansicht (`isEmbedded`)
+  /// stehen die Kacheln daneben, dort braucht es das Menü nicht.
+  @MainActor static func load(
+    for link: MaterialLinkRecord, dataStore: DataStore, storage: any MaterialStorage, isEmbedded: Bool
+  ) -> [ViewerSibling] {
+    guard !isEmbedded, let key = LessonKey(storageText: link.lessonKeyText),
+      let links = try? dataStore.links(for: key)
+    else { return [] }
+    let shown = links.filter { other in
+      other.id == link.id || other.reference.fileKind.opensInApp || storage.presentationOpensInApp(other.reference)
+    }
+    guard shown.count > 1 else { return [] }
+    return shown.map { ViewerSibling(id: $0.id, name: $0.displayName, kind: $0.reference.fileKind) }
+  }
 }
 
 #if os(iOS)
@@ -880,7 +888,7 @@ private struct ViewerSibling: Identifiable, Hashable {
   ///
   /// Swift-Hinweis: `toolbarTitleMenu` macht aus dem Titel der Leiste ein Menü mit kleinem Pfeil, wie in Dateien oder
   /// Pages. Ein `Picker` darin setzt das Häkchen am gezeigten Eintrag von selbst.
-  private struct SiblingTitleMenu: ViewModifier {
+  struct SiblingTitleMenu: ViewModifier {
     let siblings: [ViewerSibling]
     let current: UUID
     let isDisabled: Bool
@@ -896,7 +904,7 @@ private struct ViewerSibling: Identifiable, Hashable {
               Label {
                 Text(verbatim: sibling.name)
               } icon: {
-                Image(systemName: sibling.kind == .presentation ? "rectangle.on.rectangle" : "doc.text")
+                Image(systemName: sibling.kind.symbolName)
               }
               .tag(sibling.id)
             }

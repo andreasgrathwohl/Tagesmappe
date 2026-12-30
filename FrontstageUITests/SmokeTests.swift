@@ -204,6 +204,34 @@ final class SmokeTests: XCTestCase {
     }
   }
 
+  /// Ausschnitt eines Videos (FR-25.1): Der Knopf spielt ihn, am Ende bleibt das Video dort stehen; „Ausschnitte“ öffnet
+  /// das Blatt zum Bearbeiten.
+  @MainActor func testVideoClip() throws {
+    let app = launchApp(extra: ["-FrontstageVideo", "viewer"])
+    let clip = app.buttons["Messung"].firstMatch
+    // Das Beispielvideo entsteht erst beim Öffnen, auf den Intel-Rechnern in einigen Sekunden.
+    XCTAssertTrue(clip.waitForExistence(timeout: 60), "Video mit Ausschnitten erscheint nicht")
+    XCTAssertFalse(clip.isSelected, "Ein Ausschnitt ist schon gewählt")
+    clip.tap()
+    assertSelected(clip, "Ausschnitt „Messung“")
+    let time = app.staticTexts["video.time"].firstMatch
+    let playPause = app.buttons["video.playPause"].firstMatch
+    // Die letzte Meldung des Players liegt mitunter ein Bild vor dem Ende, dann steht dort noch 0:22.
+    XCTAssertTrue(
+      waitUntil { ["0:22", "0:23"].contains(time.label) && playPause.label == "Abspielen" },
+      "Ausschnitt hält nicht bei 0:23 an: \(time.label), Knopf „\(playPause.label)“")
+
+    tap(app.buttons["Ausschnitte"].firstMatch, "Ausschnitte")
+    let add = app.buttons["Ausschnitt hinzufügen"].firstMatch
+    XCTAssertTrue(add.waitForExistence(timeout: 60), "Blatt „Ausschnitte“ fehlt")
+    tap(app.buttons["Abbrechen"].firstMatch, "Abbrechen")
+    // Auch das Blatt hat „Fertig“; erst nach dem Schließen ist der Knopf eindeutig.
+    XCTAssertTrue(add.waitForNonExistence(timeout: Self.timeout), "Blatt „Ausschnitte“ schließt nicht")
+    tap(app.buttons["Fertig"].firstMatch, "Fertig")
+    XCTAssertTrue(playPause.waitForNonExistence(timeout: Self.timeout), "Video schließt nicht")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
   // MARK: - Hilfen
 
   @MainActor private func assertSelected(
@@ -225,12 +253,14 @@ final class SmokeTests: XCTestCase {
   /// Startet die App mit den Testdaten auf Deutsch, wahlweise in einem Bereich (`-FrontstageInitialSection`, siehe
   /// `RootView`). `-FrontstageUITestSeed` steht zuletzt: Als Argument ohne Wert darf es kein folgendes Paar
   /// verschlucken.
-  @MainActor private func launchApp(section: String? = nil, phoneTab: String? = nil) -> XCUIApplication {
+  @MainActor private func launchApp(
+    section: String? = nil, phoneTab: String? = nil, extra: [String] = []
+  ) -> XCUIApplication {
     let app = XCUIApplication()
     var arguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
     if let section { arguments += ["-FrontstageInitialSection", section] }
     if let phoneTab { arguments += ["-FrontstagePhoneTab", phoneTab] }
-    app.launchArguments = arguments + ["-FrontstageUITestSeed"]
+    app.launchArguments = arguments + extra + ["-FrontstageUITestSeed"]
     app.launch()
     return app
   }

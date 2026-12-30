@@ -25,6 +25,8 @@
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   /// - `-FrontstageQuickAccess start|<Suchtext>`: Mac öffnet den Schnellzugriff, mit Suchtext gleich die Treffer (UI-40).
   /// - `-FrontstageClock running|paused`: Die Uhr der Arbeitszeit läuft nach einer Pause oder steht in einer (UI-44).
+  /// - `-FrontstageVideo viewer|editor`: legt an die Physikstunde der 9c ein erzeugtes Video mit zwei Ausschnitten und
+  ///   öffnet es beim Start, mit `editor` gleich das Blatt „Ausschnitte“ (UI-46).
   /// - `-FrontstageUsage ask|preview|on`: Nutzungsdaten eingeschaltet, obwohl nicht freigeschaltet (ADR-0029): mit der
   ///   Frage, mit „Das wird gesendet“ oder nur mit dem Schalter. Eigener Speicher, sendet nie.
   /// - `-FrontstageDark YES`: Mac startet im dunklen Erscheinungsbild.
@@ -64,6 +66,27 @@
     /// Nutzungsdaten für Bildschirmfotos (`-FrontstageUsage`); ausgewertet von `UsageRecorder` und `UsageTracking`.
     static var usage: UsageMode? {
       UserDefaults.standard.string(forKey: "FrontstageUsage").flatMap(UsageMode.init(rawValue:))
+    }
+
+    enum VideoMode: String { case viewer, editor }
+
+    /// Beispielvideo öffnen (`-FrontstageVideo`); ausgewertet von `RootView`, `QuickAccessPaletteHost` und `VideoViewer`.
+    static var video: VideoMode? {
+      UserDefaults.standard.string(forKey: "FrontstageVideo").flatMap(VideoMode.init(rawValue:))
+    }
+
+    /// Wunsch, der das Beispielvideo öffnet; gesetzt beim Anlegen der Beispieldaten.
+    @MainActor private(set) static var videoRequest: QuickAccessRequest?
+
+    /// Das Beispielvideo gilt als auf dem Gerät vorhanden.
+    static func isDemoVideo(_ reference: MaterialReference) -> Bool { video != nil && reference.fileKind == .video }
+
+    /// Datei des Beispielvideos; entsteht beim ersten Öffnen.
+    @MainActor static func demoVideoFile(for reference: MaterialReference) async throws -> ScopedFile {
+      let folder = FileManager.default.temporaryDirectory
+      let url = folder.appending(path: "frontstage-demo-\(UUID().uuidString).mp4")
+      try await DebugVideo.write(to: url, seconds: 40)
+      return ScopedFile(url: url, reference: reference, grantURL: folder)
     }
 
     /// Klassenseite in „Sitzpläne“ öffnen (`-FrontstageOpenClass YES`); ausgewertet von `ClassListView`.
@@ -110,6 +133,7 @@
       #endif
       if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
       #if os(iOS)
+        if let videoRequest { QuickAccessRouter.shared.open(videoRequest) }
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
@@ -123,6 +147,7 @@
       do {
         try seedTimetable(store)
         try seedMaterials(store)
+        if video != nil { try seedVideo(store) }
         try seedCoursePlans(store)
         try seedWorkTime(store)
         if showsPhone { try seedGradingStack(store) }
@@ -243,6 +268,19 @@
           }
         }
       }
+    }
+
+    /// Zwei Ausschnitte: „Messung“ ist mit drei Sekunden so kurz, dass der UI-Test ihr Ende abwarten kann.
+    @MainActor private static func seedVideo(_ store: DataStore) throws {
+      let key = LessonKey(date: demoDay, schoolClass: SchoolClass("9c"), subject: Subject("Physik"), ordinal: 1)
+      let name = "Versuch Lichtbrechung.mp4"
+      let link = try store.assign(
+        MaterialReference(
+          folderGrantName: "Demo", relativePath: "Demo/\(name)", displayName: name, fileKind: .video), to: key)
+      try store.setVideoClips(
+        [VideoClip(title: "Aufbau", start: 5, end: 12), VideoClip(title: "Messung", start: 20, end: 23)],
+        forLinkID: link.id)
+      videoRequest = .material(linkID: link.id, key: key)
     }
 
     @MainActor private static func seedCoursePlans(_ store: DataStore) throws {

@@ -74,6 +74,8 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   func removeLink(id: UUID) throws
   /// Lösung setzen oder entfernen (FR-6.3); unbekannte id → nichts geändert.
   func setSolution(_ reference: MaterialReference?, forLinkID id: UUID) throws
+  /// Ausschnitte eines Videos ersetzen (FR-25.1); unbekannte id → nichts geändert.
+  func setVideoClips(_ clips: [VideoClip], forLinkID id: UUID) throws
 }
 
 /// Vorgaben für Test-Attrappen ohne Jahresplan: kein Hinweis, keine Leistungsnachweise.

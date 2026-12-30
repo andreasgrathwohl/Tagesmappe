@@ -50,6 +50,8 @@ struct SeatingPlanRequest: Equatable {
   private(set) var screenAspectRatio: Double = 16.0 / 9.0
   /// Das gezeigte Material, solange eines geöffnet ist.
   private(set) var material: MaterialPresentation?
+  /// Das gezeigte Video, solange eines geöffnet ist (FR-25). Immer höchstens eines von `material` und `video`.
+  private(set) var video: VideoPlaybackModel?
   /// Stunde, deren Tafel gezeigt werden kann; `nil` = keine Tafel verfügbar.
   private(set) var boardLessonKey: LessonKey?
   /// Der gezeigte Sitzplan, schon in der Sicht der Klasse; nur Aufbau und Anzeigenamen (FR-22.6, ADR-0021).
@@ -68,8 +70,11 @@ struct SeatingPlanRequest: Equatable {
 
   /// Zuordnung, die gerade am verbundenen Zweitbildschirm steht (UI-12); sonst `nil`.
   var shownMaterialLinkID: UUID? {
-    isConnected && content == .material ? material?.linkID : nil
+    isConnected && content == .material ? openMaterialLinkID : nil
   }
+
+  /// Zuordnung des offenen Materials oder Videos, unabhängig davon, ob es gerade zu sehen ist.
+  var openMaterialLinkID: UUID? { video?.linkID ?? material?.linkID }
 
   /// Die Tafel steht gerade am verbundenen Zweitbildschirm (UI-12).
   var isBoardShown: Bool { isConnected && content == .board }
@@ -98,17 +103,44 @@ struct SeatingPlanRequest: Equatable {
     }
     state.select(mode)
     dropSeatingRequest()
+    pauseHiddenVideo()
   }
 
   /// „Dunkel“ ein- oder ausschalten (FR-11.4).
   func toggleDark() {
     state.toggleDark()
+    pauseHiddenVideo()
   }
 
   /// Ein Material wird gezeigt.
   func openMaterial(_ presentation: MaterialPresentation) {
+    video?.pause()
+    video = nil
     material = presentation
     state.materialOpened()
+  }
+
+  /// Ein Video wird gezeigt (FR-25); es ersetzt offenes Material. Abspielen startet die Anzeige.
+  func openVideo(_ model: VideoPlaybackModel) {
+    if let video, video !== model { video.pause() }
+    material = nil
+    video = model
+    state.materialOpened()
+  }
+
+  /// Das Video wird geschlossen. Zeigt der Bildschirm inzwischen ein anderes Material, bleibt es, und das Ergebnis ist
+  /// `false`.
+  @discardableResult func closeVideo(_ model: VideoPlaybackModel) -> Bool {
+    guard video === model else { return false }
+    video = nil
+    state.materialClosed()
+    return true
+  }
+
+  /// Die Klasse sieht das Video nicht mehr (Tafel, Klassenbildschirm, „Dunkel“): anhalten, sonst liefe der Ton weiter.
+  /// Ohne Smartboard spielt das Video am Gerät und bleibt davon unberührt.
+  private func pauseHiddenVideo() {
+    if isConnected, content != .material { video?.pause() }
   }
 
   /// Dasselbe Material in neuer Fassung (z. B. Präsentation nach dem Übernehmen, FR-6.6): ersetzt Dokument, Seite und
@@ -122,6 +154,7 @@ struct SeatingPlanRequest: Equatable {
   /// Das Material wird geschlossen; der Bildschirm zeigt wieder den Klassenbildschirm (AK-23).
   func closeMaterial() {
     material = nil
+    guard video == nil else { return }
     state.materialClosed()
   }
 
@@ -167,6 +200,7 @@ struct SeatingPlanRequest: Equatable {
     }
     dropSeatingRequest()
     state.confirmSeatingPlan()
+    pauseHiddenVideo()
   }
 
   /// Der Dialog wurde abgebrochen: Der Bildschirm bleibt, wie er ist.
@@ -233,6 +267,8 @@ struct SeatingPlanRequest: Equatable {
 
   /// Der Bildschirm wurde getrennt; Zustand und Zeichnungen bleiben für das Wiederverbinden erhalten.
   func displayDisconnected() {
+    // Sonst liefe das Video am Gerät mit Ton weiter, während die Lehrkraft das Kabel abzieht.
+    if isConnected { video?.pause() }
     isConnected = false
     // Namen erscheinen nur auf ausdrücklichen Tipp (ADR-0021, E4): Nach dem Abstecken zeigt ein späteres Verbinden
     // keinen Sitzplan von früher, womöglich vor einer anderen Klasse.

@@ -72,6 +72,7 @@
         }
         #if DEBUG
           .onAppear {
+            if let request = DebugLaunch.videoRequest { presenter.router.open(request) }
             guard let text = DebugLaunch.quickAccessText else { return }
             presenter.initialText = text
             presenter.isPresented = true

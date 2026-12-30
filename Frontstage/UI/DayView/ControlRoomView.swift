@@ -231,7 +231,7 @@
       guard embedded == nil else { return nil }
       switch secondScreen.content {
       case .material:
-        guard let linkID = secondScreen.material?.linkID else { return nil }
+        guard let linkID = secondScreen.openMaterialLinkID else { return nil }
         return { onOpenShownMaterial(linkID) }
       case .board:
         guard let key = secondScreen.boardLessonKey else { return nil }

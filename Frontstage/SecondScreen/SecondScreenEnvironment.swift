@@ -8,4 +8,10 @@ extension View {
   func secondScreenEnvironment() -> some View {
     environment(SecondScreenState.shared).classroomEnvironment()
   }
+
+  /// Wie `secondScreenEnvironment()`, für das Fenster auf dem echten Zweitbildschirm: Nur dort liegt die `AVPlayerLayer`
+  /// eines Videos (`VideoSurface`), Vorschauen im Hauptfenster zeigen Einzelbilder.
+  func secondScreenOutput() -> some View {
+    environment(\.isSecondScreenOutput, true).secondScreenEnvironment()
+  }
 }

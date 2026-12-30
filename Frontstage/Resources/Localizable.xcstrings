@@ -15725,6 +15725,336 @@
           }
         }
       }
+    },
+    "video.loading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video wird geladen …"
+          }
+        }
+      }
+    },
+    "video.unavailable.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video liegt nicht auf diesem Gerät und lässt sich gerade nicht laden."
+          }
+        }
+      }
+    },
+    "video.notPlayable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage kann dieses Video nicht abspielen"
+          }
+        }
+      }
+    },
+    "video.notPlayable.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Format kennt dieses Gerät nicht. Öffne das Video in einer anderen App. MP4 und MOV funktionieren immer."
+          }
+        }
+      }
+    },
+    "video.openElsewhere" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In anderer App öffnen"
+          }
+        }
+      }
+    },
+    "video.play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen"
+          }
+        }
+      }
+    },
+    "video.pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "video.back10" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 Sekunden zurück"
+          }
+        }
+      }
+    },
+    "video.forward10" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 Sekunden vor"
+          }
+        }
+      }
+    },
+    "video.back1" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Sekunde zurück"
+          }
+        }
+      }
+    },
+    "video.forward1" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Sekunde vor"
+          }
+        }
+      }
+    },
+    "video.mute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton aus"
+          }
+        }
+      }
+    },
+    "video.unmute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton an"
+          }
+        }
+      }
+    },
+    "video.position" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle im Video"
+          }
+        }
+      }
+    },
+    "video.whole" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganzes Video"
+          }
+        }
+      }
+    },
+    "video.withClips" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mit Ausschnitten"
+          }
+        }
+      }
+    },
+    "video.clips" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitte"
+          }
+        }
+      }
+    },
+    "video.clips.help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitte festlegen, die du der Klasse zeigst"
+          }
+        }
+      }
+    },
+    "video.clips.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitte bearbeiten"
+          }
+        }
+      }
+    },
+    "video.clips.hint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Such eine Stelle im Video und füge dort einen Ausschnitt hinzu. „Anfang setzen“ und „Ende setzen“ gelten für den gewählten Ausschnitt. Die Videodatei bleibt unverändert."
+          }
+        }
+      }
+    },
+    "video.clips.notPlayable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitte gibt es nur für Videos, die Frontstage selbst abspielen kann."
+          }
+        }
+      }
+    },
+    "video.clips.discard.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen verwerfen?"
+          }
+        }
+      }
+    },
+    "video.clips.discard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwerfen"
+          }
+        }
+      }
+    },
+    "video.clips.discard.keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter bearbeiten"
+          }
+        }
+      }
+    },
+    "video.clips.saveFailed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ausschnitte konnten nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "video.clip.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitt hinzufügen"
+          }
+        }
+      }
+    },
+    "video.clip.name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name, zum Beispiel Aufbau"
+          }
+        }
+      }
+    },
+    "video.clip.setStart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfang setzen"
+          }
+        }
+      }
+    },
+    "video.clip.setEnd" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende setzen"
+          }
+        }
+      }
+    },
+    "video.clip.play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitt abspielen"
+          }
+        }
+      }
+    },
+    "video.clip.remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitt entfernen"
+          }
+        }
+      }
+    },
+    "video.clip.select %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ auswählen"
+          }
+        }
+      }
+    },
+    "video.clip.beyondEnd" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liegt hinter dem Ende des Videos"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

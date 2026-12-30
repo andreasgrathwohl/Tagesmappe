@@ -133,6 +133,8 @@ struct DayView: View {
   @State private var assignTarget: MaterialLinkItem?
   /// Ablauf „Lösung hinzufügen“ (FR-6.3).
   @State private var solutionTarget: SolutionTarget?
+  /// Video, dessen Ausschnitte bearbeitet werden (FR-25.1).
+  @State private var clipsTarget: VideoClipsTarget?
   /// Zuordnung, die gerade im Betrachter offen ist (Teilplan 06).
   @State private var viewerTarget: ViewerTarget?
   /// Stunde, deren Tafel gerade offen ist (Teilplan 07).
@@ -309,6 +311,7 @@ struct DayView: View {
       }
     #endif
     .solutionPicking(target: $solutionTarget) { model.reload() }
+    .videoClipsEditing(target: $clipsTarget) { model.reload() }
     // Eigener Knoten, nicht neben `fileImporter` und dem Blatt des Betrachters am Wurzelknoten.
     .background {
       Color.clear.sheet(item: $assignTarget) { item in
@@ -1213,6 +1216,9 @@ struct DayView: View {
         lastAnchor = anchor
         let reference = row.item.reference
         Task { handle(await environment.storage.openInPowerPoint(reference, anchor: anchor), reference) }
+      },
+      editClips: { row in
+        clipsTarget = VideoClipsTarget(linkID: row.id, reference: row.item.reference, clips: row.item.videoClips)
       })
   }
 

@@ -247,6 +247,12 @@ enum OpenOutcome {
 
   @discardableResult
   private func updateAvailability(of reference: MaterialReference) -> MaterialAvailability {
+    #if DEBUG
+      if DebugLaunch.isDemoVideo(reference) {
+        availability[reference.locationKey] = .onDevice(isCurrent: true)
+        return .onDevice(isCurrent: true)
+      }
+    #endif
     let state: MaterialAvailability
     if reference.isDirectOneDrive, let directMaterial {
       state = directMaterial.availability(of: reference)
@@ -339,6 +345,9 @@ enum OpenOutcome {
   /// Videodatei zum Abspielen (FR-25): wartet, bis sie auf dem Gerät liegt, und hält den Zugriff offen, bis der Aufrufer
   /// `close()` ruft. Anders als bei PDF und Bild wird der Inhalt nicht in den Arbeitsspeicher gelesen.
   func openVideoFile(for reference: MaterialReference) async throws -> ScopedFile {
+    #if DEBUG
+      if DebugLaunch.isDemoVideo(reference) { return try await DebugLaunch.demoVideoFile(for: reference) }
+    #endif
     var current = reference
     if reference.isDirectOneDrive {
       guard let directMaterial else { throw StorageReadError.unresolvable }

@@ -17,6 +17,25 @@ import Testing
     #expect(m.state.mode == .classScreen && m.material == nil)
   }
 
+  @Test("FR-25: Video und Material schließen einander aus; das Schließen des einen lässt das andere stehen")
+  func videoReplacesMaterial() {
+    let m = SecondScreenState()
+    let video = VideoPlaybackModel(linkID: UUID()) { throw StorageReadError.unresolvable }
+    m.openMaterial(presentation)
+    m.openVideo(video)
+    #expect(m.material == nil && m.video === video && m.openMaterialLinkID == video.linkID)
+    // Die alte Anzeige schließt nach dem Wechsel über den Titel erst jetzt.
+    m.closeMaterial()
+    #expect(m.state.mode == .material && m.video === video)
+    m.openMaterial(presentation)
+    #expect(m.video == nil && m.openMaterialLinkID == presentation.linkID)
+    #expect(!m.closeVideo(video))
+    #expect(m.state.mode == .material && m.material != nil)
+    m.openVideo(video)
+    #expect(m.closeVideo(video))
+    #expect(m.state.mode == .classScreen && m.openMaterialLinkID == nil)
+  }
+
   @Test("Trennen behält Zustand und Zeichnungen (Review Focus 2)")
   func disconnectKeepsStateAndDrawings() {
     let m = SecondScreenState()
