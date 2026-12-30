@@ -1886,15 +1886,19 @@ gekürzten Materialnamen, „9c · Mathematik“ brach um, und von den offenen S
 - **Knöpfe** sind am Mac mindestens 32 pt hoch statt 44 (HIG: 28 pt); der Fokusring folgt ihrer Form.
 - **Blättern** steht auch am Mac rechts, „Heute“ entfällt dort als Knopf (⌘T und Zurück bleiben); ändert UI-26.
 - **Bühne:** Kapseln in der Glasspalte sind gleich breit, der Sperrhinweis bricht um.
-- **Jahresplan:** Fenstertitel „Jahresplan“ statt „Frontstage“, breitere Liste, Vorauswahl wie am iPad (UI-35).
+- **Jahresplan:** Fenstertitel „Jahresplan“ statt „Frontstage“, Vorauswahl wie am iPad (UI-35). Die Liste ist eine Glasfläche
+  von 240 pt neben dem Plan, in der Form des Materialregals.
 - **Arbeitszeit:** Tätigkeiten als gleich breite Kacheln mit Symbol (UI-33), Umschalter und Zeitraum in einer Zeile, Pfeile ohne
   Kasten, vier gleiche Kennzahlen in einer Reihe; ändert UI-18 am Mac.
 
 **Kontext:** Auf der Bühne standen zwei gleiche Pfeile „‹“ nebeneinander, der eine hieß Zurück, der andere Vortag. Tippflächen
-vom iPad zogen Mac-Knöpfe zu großen Kästen auf.
+vom iPad zogen Mac-Knöpfe zu großen Kästen auf. Im Jahresplan stand links vom Plan eine leere Fläche, so breit wie die
+Seitenleiste (Bilder aus Lauf 52734620719): Die geteilte Ansicht in der Seitenleiste zählte deren Breite doppelt.
 
 **Verworfen, jeweils mit Vorzug:**
 - „Heute“ behalten: gewohnt aus Kalender. Aber der Titel der Übersicht heißt schon so, und Zurück führt dorthin.
+- Geteilte Ansicht im Jahresplan behalten: Spalte in der Breite ziehbar. Aber die leere Fläche ließe sich nur mit einem
+  Abzug nach Augenmaß schließen.
 - Knöpfe mit 28 pt: Standardmaß. Aber neben Kacheln wirken sie verloren, und 32 pt trifft man leichter.
 
 **Konsequenzen mit Kosten:** Wer Blättern links gewohnt ist, sucht einmal. Am Gerät bestätigen (UI-2).
@@ -1911,7 +1915,7 @@ allen Ansichten des Tages, vergeben unter allen Fächern des Stundenplans:
 - **Mac:** „Jetzt“ und der Kopf der Bühne tragen einen Hauch der Fachfarbe (höchstens 22 %, auslaufend). In der Tagesliste
   steht je Stunde ein Streifen; die laufende liegt auf Gelb mit „noch 30 Min.“, eine vergangene trägt einen Haken.
 - **Mac und iPad:** Im Zeitstrahl trägt jeder Block den Streifen. Materialkacheln ohne Vorschaubild zeigen das Symbol der Dateiart.
-- **Palette (UI-40):** Treffer sind am Wortanfang fett. Esc leert zuerst die Eingabe und schließt dann.
+- **Palette (UI-40):** Treffer sind am Wortanfang fett, der übrige Titel steht beim Suchen normal. Esc leert zuerst die Eingabe und schließt dann.
 - Farbe steht nie allein, das Fach steht immer daneben. Bei „Kontrast erhöhen“ entfällt der Hauch.
 
 **Kontext:** Alle Kacheln der Übersicht hatten dieselbe Fläche, und nichts verband sie mit dem farbigen Wochenraster. Vorbilder:

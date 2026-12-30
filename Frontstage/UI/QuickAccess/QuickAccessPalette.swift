@@ -93,11 +93,16 @@
         HStack(spacing: 6) {
           Image(systemName: "magnifyingglass")
             .accessibilityHidden(true)
-          Text("quickAccess.sidebar")
-            .lineLimit(1)
-          Spacer(minLength: 4)
+          // Swift-Hinweis: `ViewThatFits` nimmt die erste Fassung, die in die Breite passt. Beim ersten Start ist die
+          // Seitenleiste so schmal, dass „Schnellzugriff“ nur als „Sch…“ erschiene.
+          ViewThatFits(in: .horizontal) {
+            Text("quickAccess.sidebar").fixedSize()
+            Text("quickAccess.sidebar.short").lineLimit(1)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
           Text(verbatim: "⌘K")
             .font(.caption)
+            .fixedSize()
             .accessibilityHidden(true)
         }
         .foregroundStyle(.secondary)
@@ -427,7 +432,8 @@
               .frame(width: 22)
               .accessibilityHidden(true)
             Text(title)
-              .scaledFont(.listTitle)
+              // Beim Suchen steht der Rest normal, damit der fette Treffer sich abhebt.
+              .scaledFont(.listTitle, weight: query.isEmpty ? nil : .regular)
               .lineLimit(1)
               .truncationMode(.middle)
               .layoutPriority(1)

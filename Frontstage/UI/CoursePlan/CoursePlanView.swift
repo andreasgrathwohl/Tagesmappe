@@ -52,7 +52,7 @@ enum CoursePlanFormat {
 }
 
 /// Jahresplan (FR-15): links die Pläne je Schuljahr, rechts der gewählte Plan mit seinen Wochen.
-/// Systemstandard (`NavigationSplitView`, `List`); die Zeilen sprechen die Grammatik der Tagesansicht, die Woche
+/// Systemstandard (`List`, am iPad `NavigationSplitView`); die Zeilen sprechen die Grammatik der Tagesansicht, die Woche
 /// trägt eine Spalte „KW“ in Tabellenziffern (UI-28.7); die Planspalte ist Glas (UI-28.3).
 struct CoursePlanView: View {
   @Bindable var model: CoursePlanListModel
@@ -97,65 +97,91 @@ struct CoursePlanView: View {
   }
 
   private var split: some View {
-    NavigationSplitView {
-      sidebar
-        #if os(macOS)
-          // „Mathematik · Jahrgang 8“ passt sonst nicht in die Spalte (UI-42).
-          .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 320)
-        #endif
+    columns
+      .onAppear { preselect(updatingAutomatic: true) }
+      #if os(iOS)
+        .onChange(of: horizontalSizeClass) { preselect() }
+      #endif
+      // Der erste Plan kommt erst mit dem Abgleich.
+      .onChange(of: model.groups.isEmpty) { preselect() }
+      .sheet(item: $comparison) { request in
+        CoursePlanComparisonView(planID: request.id, store: store)
+      }
+      .sheet(isPresented: $showGradingCalculator) {
+        GradingKeySheet(key: nil)
+      }
+      .sheet(isPresented: $showNewPlan) {
+        NewCoursePlanSheet(options: model.newPlanOptions()) { subject, grade, startYear in
+          model.create(subject: subject, grade: grade, startYear: startYear)
+        }
+      }
+  }
+
+  /// Am iPad geteilte Ansicht des Systems. Am Mac steht die Liste als Glasfläche neben dem Plan wie das Materialregal in
+  /// Vorbereiten (UI-42): Eine geteilte Ansicht in der Seitenleiste des Fensters rechnete deren Breite doppelt und ließ links
+  /// vom Plan eine leere Fläche.
+  @ViewBuilder private var columns: some View {
+    #if os(macOS)
+      NavigationStack {
+        HStack(spacing: 0) {
+          let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+          sidebar
+            .listStyle(.sidebar)
+            .frame(width: 240)
+            .clipShape(shape)
+            .glassEffect(.regular, in: shape)
+            .padding([.vertical, .leading], 20)
+          detail
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .themedBackground()
+        // Ohne eigenen Titel trägt das Fenster den Namen der App (HIG „Toolbars“: nicht als Titel).
         .navigationTitle(Text("app.section.coursePlan"))
-        .toolbar {
-          ToolbarItem {
-            Button("coursePlan.new", systemImage: "plus") { showNewPlan = true }
-              .help(Text("coursePlan.new"))
-          }
-          ToolbarItem {
-            Button("grading.calculator", systemImage: "list.number") { showGradingCalculator = true }
-              .help(Text("grading.calculator"))
-          }
-          ToolbarItem { HelpButton(topic: .coursePlan) }
-        }
-    } detail: {
-      if let planID = model.selection {
-        // Neue Identität je Plan: Notiz- und Sheet-Zustand beginnen frisch.
-        CoursePlanDetailHost(
-          planID: planID, store: store,
-          onShowEarlierYears: { id in
-            comparison = ComparisonRequest(id: id)
-            onShowEarlierYears?(id)
-          }
-        )
-        .id(planID)
-      } else {
-        // Leerer Zustand mit dem nächsten Schritt (UI-28.10).
-        ContentUnavailableView {
-          Label("coursePlan.select", systemImage: "calendar")
-        } description: {
-          Text("coursePlan.select.description")
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .themedBackground(extendsUnderSidebar: true)
-        #if os(macOS)
+        .toolbar { listToolbar }
+      }
+    #else
+      NavigationSplitView {
+        sidebar
           .navigationTitle(Text("app.section.coursePlan"))
-        #endif
+          .toolbar { listToolbar }
+      } detail: {
+        detail
       }
-    }
-    .onAppear { preselect(updatingAutomatic: true) }
-    #if os(iOS)
-      .onChange(of: horizontalSizeClass) { preselect() }
     #endif
-    // Der erste Plan kommt erst mit dem Abgleich.
-    .onChange(of: model.groups.isEmpty) { preselect() }
-    .sheet(item: $comparison) { request in
-      CoursePlanComparisonView(planID: request.id, store: store)
+  }
+
+  @ToolbarContentBuilder private var listToolbar: some ToolbarContent {
+    ToolbarItem {
+      Button("coursePlan.new", systemImage: "plus") { showNewPlan = true }
+        .help(Text("coursePlan.new"))
     }
-    .sheet(isPresented: $showGradingCalculator) {
-      GradingKeySheet(key: nil)
+    ToolbarItem {
+      Button("grading.calculator", systemImage: "list.number") { showGradingCalculator = true }
+        .help(Text("grading.calculator"))
     }
-    .sheet(isPresented: $showNewPlan) {
-      NewCoursePlanSheet(options: model.newPlanOptions()) { subject, grade, startYear in
-        model.create(subject: subject, grade: grade, startYear: startYear)
+    ToolbarItem { HelpButton(topic: .coursePlan) }
+  }
+
+  @ViewBuilder private var detail: some View {
+    if let planID = model.selection {
+      // Neue Identität je Plan: Notiz- und Sheet-Zustand beginnen frisch.
+      CoursePlanDetailHost(
+        planID: planID, store: store,
+        onShowEarlierYears: { id in
+          comparison = ComparisonRequest(id: id)
+          onShowEarlierYears?(id)
+        }
+      )
+      .id(planID)
+    } else {
+      // Leerer Zustand mit dem nächsten Schritt (UI-28.10).
+      ContentUnavailableView {
+        Label("coursePlan.select", systemImage: "calendar")
+      } description: {
+        Text("coursePlan.select.description")
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .coursePlanDetailBackground()
     }
   }
 
@@ -197,6 +223,17 @@ struct CoursePlanView: View {
   }
 }
 
+extension View {
+  /// Grund des Plans: Am iPad läuft er unter die Glasspalte (UI-28.3), am Mac liegt er neben der Liste.
+  fileprivate func coursePlanDetailBackground() -> some View {
+    #if os(macOS)
+      themedBackground()
+    #else
+      themedBackground(extendsUnderSidebar: true)
+    #endif
+  }
+}
+
 /// Legt das Modell des gewählten Plans an: genau einmal je Plan (`ModelHost`, `.id(planID)` am Aufrufer), nicht bei
 /// jeder Auswertung der Liste.
 private struct CoursePlanDetailHost: View {
@@ -235,9 +272,6 @@ private struct CoursePlanDetailView: View {
     .toolbar { toolbar }
     #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
-    #else
-      // Ohne eigenen Titel trägt das Fenster am Mac den Namen der App (HIG „Toolbars“: nicht als Titel).
-      .navigationTitle(Text("app.section.coursePlan"))
     #endif
     .sheet(item: $sheet) { item in
       PlanWeekSheet(editor: item.editor)
@@ -298,8 +332,7 @@ private struct CoursePlanDetailView: View {
         unassigned(layout)
       }
     }
-    // Detailspalte: Grund läuft unter die Glasspalte (UI-28.3).
-    .themedBackground(extendsUnderSidebar: true)
+    .coursePlanDetailBackground()
   }
 
   @ViewBuilder

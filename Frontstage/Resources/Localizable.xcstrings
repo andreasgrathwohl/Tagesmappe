@@ -15026,6 +15026,16 @@
         }
       }
     },
+    "quickAccess.sidebar.short" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchen"
+          }
+        }
+      }
+    },
     "overview.today.remaining %lld" : {
       "localizations" : {
         "de" : {
