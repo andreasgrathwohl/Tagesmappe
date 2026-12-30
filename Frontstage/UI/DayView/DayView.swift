@@ -1029,7 +1029,7 @@ struct DayView: View {
 
     /// Die Bühne der gewählten Stunde des angezeigten Tages; ohne Stunde die Aussage des Tages (UI-13).
     private var stage: some View {
-      presentations(on: stageContent, isActive: showsStage)
+      presentations(on: overviewStage, isActive: showsStage)
         // Absturz beim Öffnen einer Stunde (0.1.2): Am Mac hängt SwiftUI die geschobene Bühne in der TabView mit
         // Seitenleiste außerhalb von `ScopedAppContent` ein; dort fehlen die Objekte des Datenorts, und das erste
         // `@Environment(AppEnvironment.self)` bricht ab. Deshalb reicht die Übersicht sie hier ausdrücklich weiter,
@@ -1040,7 +1040,7 @@ struct DayView: View {
         .environment(coordinator)
     }
 
-    private var stageContent: some View {
+    private var overviewStage: some View {
       Group {
         if case .rows(let rows) = model.content, let row = model.selectedRow {
           LessonStageView(
