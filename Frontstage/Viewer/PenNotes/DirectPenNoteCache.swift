@@ -5,8 +5,12 @@ import FrontstageCore
 /// Zuletzt bekannte Stiftnotizen neben direkt gewähltem OneDrive-Material, damit die Anzeige sie ohne Netz zeigt
 /// (NFR-1). Liegt im Zwischenspeicher des direkten Materials und verschwindet deshalb beim Abmelden mit ihm
 /// (`DirectMaterialService.signedOut`, ADR-0022). Maßgeblich bleibt immer die Datei in OneDrive.
+/// Verschlüsselt mit dem Geräteschlüssel (NFR-5).
 struct DirectPenNoteCache: Sendable {
+  private static let sealingName = "penNotes.cache"
+
   let directory: URL
+  private let sealer: LocalSealer
 
   private struct Entry: Codable {
     let path: String
@@ -14,13 +18,15 @@ struct DirectPenNoteCache: Sendable {
   }
 
   init(
-    directory: URL = DirectMaterialCache.defaultDirectory.appending(path: "PenNotes", directoryHint: .isDirectory)
+    directory: URL = DirectMaterialCache.defaultDirectory.appending(path: "PenNotes", directoryHint: .isDirectory),
+    sealer: LocalSealer = .shared
   ) {
     self.directory = directory
+    self.sealer = sealer
   }
 
   func read(for reference: MaterialReference, key: LessonKey) -> PenNoteFileRead? {
-    guard let url = url(for: reference, key: key), let data = try? Data(contentsOf: url),
+    guard let url = url(for: reference, key: key), let data = sealer.read(url, name: Self.sealingName),
       let entry = try? JSONDecoder().decode(Entry.self, from: data)
     else { return nil }
     return .notes(entry.file, path: entry.path)
@@ -31,7 +37,7 @@ struct DirectPenNoteCache: Sendable {
     else { return }
     // Nur ein Zwischenspeicher: Scheitert das Schreiben, fehlt der Stand beim nächsten Öffnen ohne Netz.
     try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try? data.write(to: url, options: .atomic)
+    try? sealer.write(data, to: url, name: Self.sealingName)
   }
 
   func remove(for reference: MaterialReference, key: LessonKey) {

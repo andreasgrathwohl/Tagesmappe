@@ -159,6 +159,30 @@ struct SealedFormatTests {
     #expect(read.formatVersion == 2)
   }
 
+  @Test("Schlüsselwechsel: Nur ein anderer Schlüssel setzt zurück, was schon umgeschrieben ist")
+  func beginSealingResetsOnlyForOtherKey() {
+    let (first, second) = (TestSealer(1).keyID, TestSealer(2).keyID)
+    var fresh = SyncLedger(deviceID: "dev-A", appFolderID: "01APPROOT")
+    fresh.entries[id] = LedgerEntry(
+      model: .student, payloadHash: "h1", updatedAt: time, deviceID: "dev-A", deleted: false, dirtySince: nil)
+    fresh.recordSealed([id])
+
+    var book = fresh
+    book.beginSealing(with: first)
+    #expect(book.sealingKeyID == first)
+    #expect(book.entries[id]?.isSealed == true)
+    book.beginSealing(with: first, replacing: second)
+    #expect(book.entries[id]?.isSealed == true)
+    book.beginSealing(with: second)
+    #expect(book.sealingKeyID == second)
+    #expect(book.entries[id]?.isSealed == nil)
+
+    // Dieses Gerät verschlüsselt zum ersten Mal, im Datenordner galt bisher ein anderer Schlüssel.
+    book = fresh
+    book.beginSealing(with: first, replacing: second)
+    #expect(book.entries[id]?.isSealed == nil)
+  }
+
   // MARK: - Koppeln
 
   @Test("Koppeln: Geheimnis nur in Version 2, mit Ablauf; beschädigt gilt der ganze Code als ungültig")

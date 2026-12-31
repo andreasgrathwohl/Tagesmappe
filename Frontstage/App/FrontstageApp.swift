@@ -66,6 +66,8 @@ struct FrontstageApp: App {
     let settings = DataLocationSettings()
     let initialLocation = settings.location
     let controller: DataLocationController
+    // Nur hier ist sicher noch keine Datenbank offen.
+    ModelContainerFactory.compactStoresIfPending()
     do {
       let opened = try ModelContainerFactory.makeContainer(for: initialLocation)
       let preopened = PreopenedContainer(opened)

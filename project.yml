@@ -63,7 +63,8 @@ targets:
         com.apple.developer.icloud-container-identifiers: [$(CLOUDKIT_CONTAINER_ID)]
         aps-environment: $(FRONTSTAGE_APS_ENVIRONMENT)
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
-        keychain-access-groups: [$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)]
+        # Die erste Gruppe ist die Vorgabe der App; die zweite teilt den Geräteschlüssel mit dem Widget (NFR-5).
+        keychain-access-groups: [$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER), $(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared]
     info:
       path: Config/Frontstage-iOS-Info.plist
       properties:
@@ -77,6 +78,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         FrontstageCloudKitContainer: $(CLOUDKIT_CONTAINER_ID)
         FrontstageAppGroup: $(APP_GROUP_ID)
+        FrontstageKeychainGroup: $(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared
         UIBackgroundModes: [remote-notification, fetch]
         NSSupportsLiveActivities: true  # Laufende Arbeitszeit auf dem Sperrbildschirm (FR-20.7)
         BGTaskSchedulerPermittedIdentifiers: [frontstage.timetable-source.morning-refresh]
@@ -119,7 +121,8 @@ targets:
         com.apple.security.application-groups: [$(APP_GROUP_ID)]  # Schnappschuss der Arbeitszeit (ADR-0018)
         # Am Mac verlangt dieses Entitlement ein Provisioning-Profil: unsigniert in CI egal, ein lokal
         # signierter Build ohne Profil startet nicht (Geräte-Checkliste Teilplan 03).
-        keychain-access-groups: [$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)]
+        # Die erste Gruppe ist die Vorgabe der App; die zweite teilt den Geräteschlüssel mit dem Widget (NFR-5).
+        keychain-access-groups: [$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER), $(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared]
     info:
       path: Config/Frontstage-macOS-Info.plist
       properties:
@@ -131,6 +134,7 @@ targets:
         LSApplicationCategoryType: public.app-category.education  # Pflicht für den Mac App Store
         FrontstageCloudKitContainer: $(CLOUDKIT_CONTAINER_ID)
         FrontstageAppGroup: $(APP_GROUP_ID)
+        FrontstageKeychainGroup: $(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared
         MSALClientID: $(MSAL_CLIENT_ID)
         FrontstageFeedbackEmail: $(FEEDBACK_EMAIL)
         FrontstageFeedbackURL: $(FEEDBACK_URL)
@@ -169,6 +173,7 @@ targets:
       path: Config/FrontstageWidgets-iOS.entitlements
       properties:
         com.apple.security.application-groups: [$(APP_GROUP_ID)]  # Schnappschuss der Arbeitszeit (ADR-0018)
+        keychain-access-groups: [$(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared]  # Geräteschlüssel zum Lesen des Schnappschusses (NFR-5)
     info:
       path: Config/FrontstageWidgets-iOS-Info.plist
       properties:
@@ -177,6 +182,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         FrontstageAppGroup: $(APP_GROUP_ID)
+        FrontstageKeychainGroup: $(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   FrontstageWidgets-macOS:
@@ -202,6 +208,7 @@ targets:
       properties:
         com.apple.security.app-sandbox: true  # Widgets am Mac laufen nur in der Sandbox
         com.apple.security.application-groups: [$(APP_GROUP_ID)]  # Schnappschuss der Arbeitszeit (ADR-0018)
+        keychain-access-groups: [$(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared]  # Geräteschlüssel zum Lesen des Schnappschusses (NFR-5)
     info:
       path: Config/FrontstageWidgets-macOS-Info.plist
       properties:
@@ -210,6 +217,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         FrontstageAppGroup: $(APP_GROUP_ID)
+        FrontstageKeychainGroup: $(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   FrontstageTests:

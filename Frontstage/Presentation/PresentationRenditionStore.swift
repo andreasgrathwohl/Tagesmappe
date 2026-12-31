@@ -22,7 +22,8 @@ struct OneDriveIdentifiers: Hashable, Sendable {
 
 /// Zwischenspeicher der Folien-Fassungen (FR-6.4, FR-3.4: nie eine Datei in der Ablage) unter
 /// `Caches/Presentations/`: je Präsentation `<driveID>_<itemID>.pdf` und daneben `.json` mit eTag, Zeitpunkt und der
-/// Folienstruktur **desselben** Stands (FR-6.5; `nil`, wenn sie sich nicht laden ließ).
+/// Folienstruktur **desselben** Stands (FR-6.5; `nil`, wenn sie sich nicht laden ließ). Die Angaben
+/// sind mit dem Geräteschlüssel verschlüsselt; das PDF ist Unterrichtsmaterial und bleibt lesbar (NFR-5, ADR-0032).
 ///
 /// `Caches` darf das System bei Platzmangel leeren; dann holt die App die Fassung beim nächsten Öffnen neu.
 /// Arbeitet synchron mit Dateien und ist `Sendable` – große Schreibvorgänge laufen beim Aufrufer abseits des
@@ -43,21 +44,25 @@ struct PresentationRenditionStore: Sendable {
     let structure: PresentationStructure?
   }
 
+  private static let sealingName = "rendition"
+
   let directory: URL
+  private let sealer: LocalSealer
 
   static var defaultDirectory: URL {
     URL.cachesDirectory.appending(path: "Presentations", directoryHint: .isDirectory)
   }
 
-  init(directory: URL = PresentationRenditionStore.defaultDirectory) {
+  init(directory: URL = PresentationRenditionStore.defaultDirectory, sealer: LocalSealer = .shared) {
     self.directory = directory
+    self.sealer = sealer
   }
 
   /// Die gespeicherte Fassung; `nil`, wenn PDF oder Angaben fehlen oder unlesbar sind.
   func entry(for ids: OneDriveIdentifiers) -> Entry? {
     let (pdf, json) = urls(for: ids)
     guard FileManager.default.fileExists(atPath: pdf.path(percentEncoded: false)),
-      let data = try? Data(contentsOf: json),
+      let data = sealer.read(json, name: Self.sealingName),
       let metadata = try? JSONDecoder().decode(Metadata.self, from: data)
     else { return nil }
     return Entry(url: pdf, eTag: metadata.eTag, fetchedAt: metadata.fetchedAt, structure: metadata.structure)
@@ -73,8 +78,7 @@ struct PresentationRenditionStore: Sendable {
     let (pdf, json) = urls(for: ids)
     try? FileManager.default.removeItem(at: json)
     try pdfData.write(to: pdf, options: .atomic)
-    try JSONEncoder().encode(Metadata(eTag: eTag, fetchedAt: fetchedAt, structure: structure))
-      .write(to: json, options: .atomic)
+    try writeMetadata(Metadata(eTag: eTag, fetchedAt: fetchedAt, structure: structure), to: json)
     return Entry(url: pdf, eTag: eTag, fetchedAt: fetchedAt, structure: structure)
   }
 
@@ -82,9 +86,12 @@ struct PresentationRenditionStore: Sendable {
   @discardableResult
   func saveStructure(_ structure: PresentationStructure, to entry: Entry, for ids: OneDriveIdentifiers) throws -> Entry {
     let (_, json) = urls(for: ids)
-    try JSONEncoder().encode(Metadata(eTag: entry.eTag, fetchedAt: entry.fetchedAt, structure: structure))
-      .write(to: json, options: .atomic)
+    try writeMetadata(Metadata(eTag: entry.eTag, fetchedAt: entry.fetchedAt, structure: structure), to: json)
     return Entry(url: entry.url, eTag: entry.eTag, fetchedAt: entry.fetchedAt, structure: structure)
+  }
+
+  private func writeMetadata(_ metadata: Metadata, to url: URL) throws {
+    try sealer.write(try JSONEncoder().encode(metadata), to: url, name: Self.sealingName)
   }
 
   /// Dateiname ohne Endung: Kennungen mit Zeichen außerhalb von Buchstaben, Ziffern und `-!.` ersetzt durch `_`.

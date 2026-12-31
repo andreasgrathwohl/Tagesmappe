@@ -415,6 +415,7 @@ private struct MaterialViewer: View {
     case .blocked(.notDownloaded): "viewer.notesNotDownloaded"
     case .blocked(.unreadable): "viewer.notesUnreadable"
     case .blocked(.newerFormat): "viewer.notesNewerFormat"
+    case .blocked(.keyMissing): "viewer.notesKeyMissing"
     }
   }
 

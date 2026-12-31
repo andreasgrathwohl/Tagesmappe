@@ -279,8 +279,12 @@ struct TimetableSourceCoordinatorTests {
 
     await env.coordinator.refresh(.appBecameActive)
 
-    let file = try Data(contentsOf: env.directory.appendingPathComponent("pending-import.json"))
+    let url = env.directory.appendingPathComponent("pending-import.json")
+    #expect(SealedFrame.isSealed(try Data(contentsOf: url)))
+    // Entschlüsselt prüfen: In den verschlüsselten Bytes stünde ohnehin kein Passwort.
+    let file = try #require(LocalSealer.shared.read(url, name: "pendingImport"))
     let fileText = String(decoding: file, as: UTF8.self)
+    #expect(fileText.contains("Englisch"))
     let defaultsText = "\(env.defaults.dictionaryRepresentation())"
     for secret in ["Beispiel-Passwort-1", "jwt-beispiel"] {
       #expect(!fileText.contains(secret))

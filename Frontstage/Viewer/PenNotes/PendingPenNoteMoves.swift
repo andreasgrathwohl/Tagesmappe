@@ -6,7 +6,8 @@ import OSLog
 /// aus Sicherungen ausgenommen und nur auf diesem Gerät (wird nie abgeglichen).
 ///
 /// Ein Eintrag steht dort, **bevor** die erste Datei angefasst wird; bricht die App oder die Verbindung ab,
-/// holt der nächste Durchgang den Rest nach. Die Datei enthält nur Verweis und Schlüsseltexte – keine Inhalte.
+/// holt der nächste Durchgang den Rest nach. Die Datei enthält nur Verweis und Schlüsseltexte – keine Inhalte. Weil
+/// darin Klassen und Dateinamen stehen, ist sie mit dem Geräteschlüssel verschlüsselt (NFR-5).
 @MainActor final class PendingPenNoteMoves {
   /// Ein ausstehender Umzug derselben Datei von Stunde `fromKeyText` nach `toKeyText`.
   struct Entry: Codable, Hashable, Sendable {
@@ -38,7 +39,10 @@ import OSLog
     }
   }
 
+  private static let sealingName = "penNotes.moves"
+
   private let fileURL: URL
+  private let sealer: LocalSealer
   private var entries: [Entry]
 
   private static let logger = Logger(
@@ -52,10 +56,11 @@ import OSLog
     return base.appending(path: "PenNotes", directoryHint: .isDirectory).appending(path: "pending-moves.json")
   }
 
-  init(fileURL: URL = PendingPenNoteMoves.defaultFileURL) {
+  init(fileURL: URL = PendingPenNoteMoves.defaultFileURL, sealer: LocalSealer = .shared) {
     self.fileURL = fileURL
+    self.sealer = sealer
     // Eine unlesbare Datei gilt als leere Warteliste.
-    if let data = try? Data(contentsOf: fileURL) {
+    if let data = sealer.read(fileURL, name: Self.sealingName) {
       entries = (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
     } else {
       entries = []
@@ -81,7 +86,7 @@ import OSLog
     do {
       try FileManager.default.createDirectory(
         at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(entries).write(to: fileURL, options: .atomic)
+      try sealer.write(try JSONEncoder().encode(entries), to: fileURL, name: Self.sealingName)
       var url = fileURL
       var values = URLResourceValues()
       values.isExcludedFromBackup = true

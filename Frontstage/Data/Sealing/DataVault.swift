@@ -144,6 +144,25 @@ final class DataVault: Sendable {
     try SealedPayload.seal(opened, as: .record(model, id), with: ring)
   }
 
+  /// Notiz-Datei neben dem Material. Fehlt der Schlüssel, zählt das nicht als fehlender Schlüssel des Bestands: In einem geteilten
+  /// Ordner kann eine Kollegin mit eigenem Schlüssel schreiben.
+  func openPenNotes(_ stored: Data) throws -> Data {
+    guard SealedFrame.isSealed(stored) else { return stored }
+    do {
+      return try ring.open(stored, as: .penNoteFile)
+    } catch SealingError.unknownKey(let id) {
+      // Vielleicht ist er inzwischen über den iCloud-Schlüsselbund angekommen.
+      guard reload() else { throw SealingError.unknownKey(id) }
+      return try ring.open(stored, as: .penNoteFile)
+    }
+  }
+
+  /// Vor dem Einschalten unverändert, danach verschlüsselt.
+  func sealPenNotes(_ plain: Data) throws -> Data {
+    try requireWritable()
+    return isSealing ? try ring.seal(plain, as: .penNoteFile) : plain
+  }
+
   func openAttachment(_ sealed: Data, id: UUID, field: String) throws -> Data {
     try ring.open(sealed, as: .attachment(id, field: field))
   }

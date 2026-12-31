@@ -9,6 +9,8 @@ import SwiftData
 /// nächste Aufruf macht dort weiter.
 extension DataStore {
   static let sealingBatchSize = 200
+  /// Beim nächsten Start die Datenbankdateien neu schreiben (`StoreCompactor`).
+  static let compactPendingKey = "sealing.compactPending"
 
   /// Anzahl der Datensätze, die noch Lesbares tragen.
   func unsealedRecordCount() throws -> Int {
@@ -26,7 +28,10 @@ extension DataStore {
     for type in SealedRecords.types where sealed < limit {
       sealed += try seal(type, limit: limit - sealed)
     }
-    if sealed > 0 { try saveAndBump() }
+    if sealed > 0 {
+      try saveAndBump()
+      UserDefaults.standard.set(true, forKey: Self.compactPendingKey)
+    }
     return sealed
   }
 

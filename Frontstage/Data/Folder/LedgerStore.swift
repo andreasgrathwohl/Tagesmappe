@@ -7,8 +7,12 @@ import OSLog
 ///
 /// Der Stand wird beim Anlegen einmal gelesen und danach im Speicher gehalten; jedes Setzen schreibt atomar
 /// (erst in eine Hilfsdatei, dann ersetzen – eine abgebrochene Schreibung hinterlässt nie ein halbes Buch).
+/// Verschlüsselt mit dem Geräteschlüssel: Gemerkte Zusatzfelder können Inhalte tragen (NFR-5).
 @MainActor final class LedgerStore {
+  private static let sealingName = "ledger"
+
   private let fileURL: URL
+  private let sealer: LocalSealer
   private var cached: SyncLedger?
 
   private static let logger = Logger(
@@ -22,10 +26,11 @@ import OSLog
     return base.appending(path: "DataFolderLedger.json")
   }
 
-  init(fileURL: URL = LedgerStore.defaultFileURL) {
+  init(fileURL: URL = LedgerStore.defaultFileURL, sealer: LocalSealer = .shared) {
     self.fileURL = fileURL
+    self.sealer = sealer
     // Eine unlesbare Datei gilt als „kein Buch“: der Abgleich beginnt dann neu (Dateien werden erneut gelesen).
-    if let data = try? Data(contentsOf: fileURL) {
+    if let data = sealer.read(fileURL, name: Self.sealingName) {
       cached = try? JSONDecoder().decode(SyncLedger.self, from: data)
     }
   }
@@ -54,7 +59,7 @@ import OSLog
       try FileManager.default.createDirectory(
         at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
       let data = try JSONEncoder().encode(ledger)
-      try data.write(to: fileURL, options: .atomic)
+      try sealer.write(data, to: fileURL, name: Self.sealingName)
       var url = fileURL
       var values = URLResourceValues()
       values.isExcludedFromBackup = true

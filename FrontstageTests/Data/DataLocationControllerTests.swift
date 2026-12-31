@@ -64,7 +64,8 @@ private actor FakeDeviceSignal: DeviceSignaling {
 
 @MainActor private func makeDevice(
   _ name: String, remote: any RemoteDataFolder, account: FakeDataLocationAccount = .init(),
-  iCloudAvailable: Bool = true, scope: SyncScope = .full, signal: (any DeviceSignaling)? = nil
+  iCloudAvailable: Bool = true, scope: SyncScope = .full, signal: (any DeviceSignaling)? = nil,
+  vault: DataVault = TestVault.plain
 ) -> Device {
   let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
   let settings = DataLocationSettings(defaults: defaults)
@@ -74,7 +75,8 @@ private actor FakeDeviceSignal: DeviceSignaling {
     settings: settings, account: account,
     makeContainer: { _ in try ModelContainerFactory.makeInMemoryContainer() },
     makeRemote: { remote }, ledgerStore: ledger, deviceID: name,
-    removeOneDriveStore: {}, canUseICloud: { iCloudAvailable }, scope: scope, signal: signal)
+    removeOneDriveStore: {}, canUseICloud: { iCloudAvailable }, scope: scope, signal: signal,
+    vault: vault)
   return Device(controller: controller, settings: settings, ledger: ledger, account: account)
 }
 
@@ -120,6 +122,45 @@ private actor FakeDeviceSignal: DeviceSignaling {
     let paths = await remote.paths
     #expect(paths.contains("MaterialLink/\(linkID.uuidString).json"))
     #expect(paths.contains(RemoteLayout.libraryPath))
+  }
+
+  @Test("Verschlüsselter Datenordner ohne Schlüssel: nichts ändert sich; mit dem Schlüssel aus dem Koppeln klappt es (NFR-5)")
+  func sealedFolderNeedsKey() async throws {
+    let mac = makeDevice("mac", remote: remote, vault: TestVault.sealing())
+    try seed(mac)
+    #expect(try await mac.controller.switchToOneDrive(anchor: makeAnchor()) == .ok)
+    let paths = await remote.paths
+    let folder = try #require(mac.settings.dataFolder)
+
+    let ipad = makeDevice("ipad", remote: remote)
+    try ipad.controller.store.assign(reference("NurLokal.pdf"), to: di8b)
+    let anchor = makeAnchor()
+    await #expect(throws: DataLocationError.keyMissing) {
+      _ = try await ipad.controller.switchToOneDrive(anchor: anchor)
+    }
+    #expect(ipad.controller.location == .iCloud)
+    #expect(ipad.settings.dataFolder == nil)
+    #expect(await remote.paths == paths)
+
+    let payload = PairingPayload(
+      dataLocation: .oneDrive, libraryID: folder.libraryID, driveID: folder.driveID, folderItemID: folder.folderItemID
+    ).withSecret(TestVault.secret, now: .now)
+    #expect(try await ipad.controller.switchToOneDrive(anchor: anchor, expected: payload) == .ok)
+    let names = try ipad.controller.store.links(for: di8b).map(\.content.displayName)
+    #expect(Set(names) == ["Vokabeln.pdf", "NurLokal.pdf"])
+  }
+
+  @Test("Unlesbare Datensätze: Der Umzug bricht vor der ersten Änderung am Datenordner ab (NFR-5)")
+  func unreadableRecordsStopTheMove() async throws {
+    let device = makeDevice("mac", remote: remote, vault: TestVault.sealing())
+    try seed(device)
+    device.controller.store.modelContext.vault = TestVault.plain
+    let anchor = makeAnchor()
+    await #expect(throws: DataLocationError.keyMissing) {
+      _ = try await device.controller.switchToOneDrive(anchor: anchor)
+    }
+    #expect(device.controller.location == .iCloud)
+    #expect(await remote.paths.isEmpty)
   }
 
   @Test("iPhone: Der Wechsel auf OneDrive nimmt nur Stundenplan und Arbeitszeit mit (FR-20.10)")

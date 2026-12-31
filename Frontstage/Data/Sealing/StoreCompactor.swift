@@ -7,16 +7,8 @@ import SQLite3
 ///
 /// Nur aufrufen, solange kein Container offen ist, also beim Start der App.
 enum StoreCompactor {
-  static let pendingKey = "sealing.compactPending"
-
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "sealing")
-
-  static func compactIfPending(_ url: URL, defaults: UserDefaults = .standard) {
-    guard defaults.bool(forKey: pendingKey) else { return }
-    // Scheitert es, versucht es der nächste Start noch einmal.
-    if compact(url) { defaults.removeObject(forKey: pendingKey) }
-  }
 
   @discardableResult
   static func compact(_ url: URL) -> Bool {
@@ -33,5 +25,20 @@ enum StoreCompactor {
       }
     }
     return true
+  }
+}
+
+extension ModelContainerFactory {
+  /// Beide Dateien: Nach einem Wechsel des Datenorts bleibt die andere liegen. Scheitert eine, versucht es der nächste Start noch einmal.
+  @MainActor static func compactStoresIfPending(defaults: UserDefaults = .standard) {
+    guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+    #if DEBUG
+      if DebugLaunch.demoData { return }
+    #endif
+    guard defaults.bool(forKey: DataStore.compactPendingKey) else { return }
+    var urls = [oneDriveStoreURL]
+    if let identifier = cloudKitContainerIdentifier() { urls.append(cloudConfiguration(identifier: identifier).url) }
+    let results = urls.map { StoreCompactor.compact($0) }
+    if results.allSatisfy({ $0 }) { defaults.removeObject(forKey: DataStore.compactPendingKey) }
   }
 }

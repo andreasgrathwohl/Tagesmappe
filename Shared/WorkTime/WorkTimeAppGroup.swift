@@ -14,7 +14,10 @@ struct WorkTimeAppGroup {
   /// Schlüssel im Info.plist von App und Erweiterungen.
   static let infoKey = "FrontstageAppGroup"
 
+  private static let sealingName = "workTime.snapshot"
+
   private let defaults: UserDefaults?
+  private let sealer: LocalSealer
 
   /// Gruppe aus dem Info.plist von `bundle`.
   init(bundle: Bundle = .main) {
@@ -23,8 +26,9 @@ struct WorkTimeAppGroup {
   }
 
   /// Für Tests: eigene `UserDefaults`; `nil` steht für „keine App-Gruppe“.
-  init(defaults: UserDefaults?) {
+  init(defaults: UserDefaults?, sealer: LocalSealer = .shared) {
     self.defaults = defaults
+    self.sealer = sealer
   }
 
   /// `nil` bei fehlendem, leerem oder nicht aufgelöstem Wert (`$(APP_GROUP_ID)` wörtlich).
@@ -37,12 +41,15 @@ struct WorkTimeAppGroup {
 
   /// Der zuletzt geschriebene Schnappschuss; `nil` ohne Gruppe, ohne Daten oder bei unlesbaren Daten.
   func readSnapshot() -> WorkTimeSnapshot? {
-    WorkTimeSnapshot.decoded(from: defaults?.data(forKey: WorkTimeSnapshot.defaultsKey))
+    WorkTimeSnapshot.decoded(
+      from: defaults?.data(forKey: WorkTimeSnapshot.defaultsKey).flatMap { sealer.open($0, name: Self.sealingName) })
   }
 
-  /// Schreibt den Schnappschuss; ohne Gruppe nichts.
+  /// Schreibt den Schnappschuss, verschlüsselt mit dem Geräteschlüssel (NFR-5); ohne Gruppe oder Schlüssel nichts.
   func write(_ snapshot: WorkTimeSnapshot) {
-    guard let defaults, let data = try? snapshot.encoded() else { return }
+    guard let defaults, let plain = try? snapshot.encoded(),
+      let data = try? sealer.seal(plain, name: Self.sealingName)
+    else { return }
     defaults.set(data, forKey: WorkTimeSnapshot.defaultsKey)
   }
 }

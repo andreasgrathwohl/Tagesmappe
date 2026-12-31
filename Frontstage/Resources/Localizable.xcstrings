@@ -16187,6 +16187,26 @@
           }
         }
       }
+    },
+    "setup.dataLocation.error.keyMissing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Daten in OneDrive sind verschlüsselt. Koppele dieses Gerät mit einem anderen oder gib den Wiederherstellungscode ein."
+          }
+        }
+      }
+    },
+    "viewer.notesKeyMissing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Notizen sind verschlüsselt, und diesem Gerät fehlt der Schlüssel. Sie bleiben unverändert."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
