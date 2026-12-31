@@ -247,6 +247,9 @@ struct FrontstageApp: App {
     #endif
     #if os(iOS)
       .registersSecondScreenAccessory()
+      #if DEBUG
+        .debugLandscapeCanvas()
+      #endif
     #endif
   }
 

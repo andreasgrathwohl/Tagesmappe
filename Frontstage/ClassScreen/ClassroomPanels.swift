@@ -108,7 +108,7 @@
   /// Timer und Arbeitsform als große Kästen (UI-49, FR-11.2, FR-11.3), neben- oder untereinander.
   ///
   /// Meldet wie `ClassroomControls` jede Minute die laufende Stunde, weil der Klassenbildschirm nur läuft, solange der
-  /// Zweitbildschirm ihn zeigt. Ohne Kauf steht hier ein Kasten mit dem Weg zum Angebot (FR-13).
+  /// Zweitbildschirm ihn zeigt. Ohne Kauf stehen hier zwei kleine Zeilen mit Schloss, die zum Angebot führen (FR-13).
   struct ClassroomPanels: View {
     let axis: Axis
 
@@ -155,14 +155,33 @@
       store.flatMap { RunningLesson.key(in: $0, at: date) }
     }
 
+    /// Ohne Kauf klein und ruhig (UI-51.5): je Funktion eine Zeile mit Schloss; beide öffnen das Angebot.
     private var lockedPanel: some View {
-      ControlPanel {
-        Button { showOffer = true } label: {
-          Label("controls.locked", systemImage: "lock")
-        }
-        .buttonStyle(PanelButtonStyle(role: .prominent))
+      stack {
+        lockedRow("timer.title")
+        lockedRow("workMode.title")
       }
       .sheet(isPresented: $showOffer) { PurchaseOfferView() }
+    }
+
+    private func lockedRow(_ title: LocalizedStringKey) -> some View {
+      let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+      return Button { showOffer = true } label: {
+        HStack(spacing: 8) {
+          Image(systemName: "lock.fill").font(.footnote).accessibilityHidden(true)
+          Text(title)
+          Spacer(minLength: 0)
+        }
+        .scaledFont(.detailMeta)
+        .foregroundStyle(style.text)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .overlay(shape.strokeBorder(style.hairline))
+        .contentShape(shape)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(title))
+      .accessibilityValue(Text("controls.notUnlocked"))
     }
 
     // MARK: Timer

@@ -37,6 +37,9 @@ extension SecondScreenContent {
     }
   }
 
+  /// Gehört zum Kauf (FR-13): Ohne Freischaltung bliebe die Fläche der Klasse leer, der Knopf trägt ein Schloss.
+  var needsUnlock: Bool { SecondScreenRendering.resolve(self, isUnlocked: false) == .neutral }
+
   /// SF Symbol des Knopfs in der runden Leiste.
   var symbolName: String {
     switch self {

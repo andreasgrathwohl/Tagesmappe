@@ -101,6 +101,7 @@ struct AddMaterialTile: View {
 
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.themeStyle) private var style
+  @Environment(\.isMaterialListRow) private var isListRow
   @ScaledMetric(relativeTo: .title3) private var height = DayViewLayout.tileHeight
 
   init(onAdd: @escaping (MaterialAddingSource) -> Void) {
@@ -129,8 +130,9 @@ struct AddMaterialTile: View {
       .scaledFont(.materialName)
       .foregroundStyle(style.accent)
       .multilineTextAlignment(.leading)
-      .padding(DayViewLayout.tilePadding)
-      .frame(maxWidth: .infinity, minHeight: height, alignment: .center)
+      .padding(.horizontal, DayViewLayout.tilePadding)
+      .padding(.vertical, isListRow ? 8 : DayViewLayout.tilePadding)
+      .frame(maxWidth: .infinity, minHeight: isListRow ? 60 : height, alignment: isListRow ? .leading : .center)
       .overlay(shape.strokeBorder(style.accent.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
       .contentShape(shape)
   }

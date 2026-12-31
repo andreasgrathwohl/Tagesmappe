@@ -375,7 +375,7 @@ jobs:
           FAILED=0
           MODES="light dark"
           if [ "$FOTOS" = "iPad hell" ]; then MODES="light"; fi
-          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing"
+          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom controlRoomWide controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing"
           for WANTED in $AUSWAHL; do
             case " $SECTIONS " in *" $WANTED "*) ;; *) echo "::warning::Kein iPad-Bild mit dem Namen $WANTED" ;; esac
           done
@@ -392,7 +392,21 @@ jobs:
               FAKE_ARGS=""
               if [ "$SECTION" = "controlRoom" ]; then
                 START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -controlRoom.showsMaterial YES"
+              elif [ "$SECTION" = "controlRoomWide" ]; then
+                # Regieansicht (UI-51) im Querformat, verkleinert gezeichnet, weil der Simulator nicht dreht.
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageLandscapeCanvas YES"
+              elif [ "$SECTION" = "controlRoomLocked" ]; then
+                START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageFakeSecondScreen YES"
+              elif [ "$SECTION" = "boardWriting" ]; then
+                # Schreiben im Vollbild ohne Leisten (UI-51.1): Tafel und PDF.
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageOpenBoard YES"
+              elif [ "$SECTION" = "viewerWriting" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageVideo pdf"
               elif [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 FAKE_ARGS="-FrontstageOpenClass YES"
@@ -436,7 +450,7 @@ jobs:
                 break
               fi
               # Das Beispielvideo entsteht erst beim Öffnen; ohne die Pause zeigte das Bild nur „Heute“.
-              case "$SECTION" in video*) sleep 15 ;; esac
+              case "$SECTION" in video*|viewerWriting|boardWriting) sleep 15 ;; esac
               "$RUNNER_TEMP/shot.sh" "$UDID" "Screenshots/$NAME.png"
               # Läuft der Prozess noch? `launchctl list` zeigt in Spalte 1 die PID, sonst "-".
               if ! xcrun simctl spawn "$UDID" launchctl list | awk -v label="UIKitApplication:$BID[" 'index($3, label) == 1 && $1 != "-" { found = 1 } END { exit !found }'; then

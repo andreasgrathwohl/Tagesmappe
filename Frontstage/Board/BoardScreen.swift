@@ -45,8 +45,10 @@ struct BoardScreen: View {
   @State private var didClose = false
   @State private var isPickingTemplate = false
   #if os(iOS)
-    /// Seitenleiste zeigen; ausgeblendet gehört die ganze Breite der Zeichenfläche (UI-49). Je Gerät gemerkt.
-    @AppStorage("board.showsSidebar") private var showsSidebar = true
+    /// Seitenleiste zeigen; anfangs zu, damit die ganze Breite der Zeichenfläche gehört (UI-51.1). Je Gerät gemerkt.
+    @AppStorage("board.showsSidebar") private var showsSidebar = false
+    /// Smartboard-Leiste unter der Tafel; bei jedem Öffnen zu, der Knopf oben holt sie.
+    @State private var showsSmartboardBar = false
   #endif
 
   private static let logger = Logger(
@@ -72,6 +74,9 @@ struct BoardScreen: View {
         ToolbarItem(placement: .sheetAction) { HelpButton(topic: .board) }
         #if os(iOS)
           if let session { sidebarToolbar(session) }
+          if mirror {
+            ToolbarItem(placement: .sheetAction) { SmartboardBarToggle(isShown: $showsSmartboardBar) }
+          }
         #endif
       }
     }
@@ -137,6 +142,11 @@ struct BoardScreen: View {
         }
         if case .previous = session.mode { previousBanner(session) }
         stage(session)
+        #if os(iOS)
+          if mirror, showsSmartboardBar {
+            SmartboardBar().transition(.move(edge: .bottom).combined(with: .opacity))
+          }
+        #endif
       }
     }
   }
@@ -210,7 +220,8 @@ struct BoardScreen: View {
         }
       #endif
       .overlay(Rectangle().strokeBorder(.separator))
-      .padding()
+      // Ohne Seitenleiste reicht die Tafel bis an den Rand.
+      .padding(isSidebarVisible ? 16 : 0)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

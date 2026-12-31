@@ -17,6 +17,7 @@
     @Environment(\.themeStyle) private var style
     /// Die geteilte Tafel-Sitzung (`classroomEnvironment()`); `nil` nur kurz beim Start.
     @Environment(BoardSession.self) private var board: BoardSession?
+    @Environment(Unlock.self) private var unlock
     /// Die Leiste steht unter „Heute“, nicht unter einer Anzeige: „Material“ entfällt, solange keins offen ist (UI-49).
     let isInDayView: Bool
     /// Öffnet in „Heute“ die Tafel der gewählten Stunde; `nil` = Tafel nur wählbar, wenn schon eine bereitsteht.
@@ -210,6 +211,16 @@
         .background {
           if isSelected { Capsule().fill(style.text) }
         }
+        // Nicht freigeschaltet: kleines Schloss am Knopf (UI-51.5).
+        .overlay(alignment: .topTrailing) {
+          if mode.needsUnlock, !unlock.isUnlocked {
+            Image(systemName: "lock.fill")
+              .font(.system(size: 10, weight: .semibold))
+              .foregroundStyle(foreground(isSelected: isSelected, isAvailable: true))
+              .padding(8)
+              .accessibilityHidden(true)
+          }
+        }
         // Die Tippfläche eines Buttons ist sein Label: `contentShape` macht die ganze Kapsel tippbar, nicht nur
         // Symbol und Wort.
         .contentShape(Capsule())
@@ -218,6 +229,9 @@
       .disabled(!isAvailable)
       // VoiceOver liest den langen Titel („Klassenbildschirm“), nicht das kurze Wort.
       .accessibilityLabel(Text(mode.titleKey))
+      .accessibilityValue(
+        mode.needsUnlock && !unlock.isUnlocked ? Text("controls.notUnlocked") : Text(verbatim: "")
+      )
       .accessibilityAddTraits(traits)
     }
 
@@ -353,6 +367,34 @@
             .contentShape(Rectangle())
         }
       }
+    }
+  }
+
+  /// Knopf in der Werkzeugleiste von Anzeige und Tafel, der die Smartboard-Leiste ein- und ausblendet (UI-51.1): Beim
+  /// Schreiben gehört die ganze Fläche dem Stift. Läuft der Timer, steht die Restzeit neben dem Symbol.
+  struct SmartboardBarToggle: View {
+    @Binding var isShown: Bool
+    @Environment(SecondScreenState.self) private var state
+    @Environment(LessonSessionState.self) private var session: LessonSessionState?
+
+    init(isShown: Binding<Bool>) { _isShown = isShown }
+
+    var body: some View {
+      Button {
+        withAnimation(.smooth(duration: 0.2)) { isShown.toggle() }
+      } label: {
+        HStack(spacing: 6) {
+          Image(systemName: state.isConnected ? "tv" : "tv.slash")
+          if let session, session.timer.state != .idle {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+              Text(verbatim: PhaseTimer.format(session.timer.remaining(at: context.date) ?? 0))
+                .monospacedDigit()
+            }
+          }
+        }
+      }
+      .accessibilityLabel(Text("secondScreen.bar.toggle"))
+      .accessibilityValue(isShown ? Text("board.sidebar.shown") : Text("board.sidebar.hidden"))
     }
   }
 #endif

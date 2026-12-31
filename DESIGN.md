@@ -2086,6 +2086,8 @@ erreicht den Timer nur über die Smartboard-Leiste der Anzeige. Mit vielen Mater
 
 **Revisit if:** Der Timer wird während des Schreibens oft gebraucht, oder die Flächen sind am Gerät immer noch zu klein.
 
+*Geändert 2026-12-31 (UI-51):* Aufbau der Regieansicht (UI-49.1) und Anfangszustand der Leisten (UI-49.3) gelten nach UI-51.
+
 ---
 
 ### UI-50 — Klassenbildschirm wächst mit dem Bildschirm
@@ -2107,6 +2109,43 @@ nur halb so groß wie in der Vorschau. Teilantwort auf Q-37 (Schriftgröße); Fa
 **Konsequenzen mit Kosten:** Lange Themen und Hausaufgaben werden bis auf die Hälfte verkleinert, danach abgeschnitten.
 
 **Revisit if:** Aus der letzten Reihe ist etwas nicht lesbar.
+
+---
+
+### UI-51 — iPad: Schreiben ohne Leisten, Regieansicht mit großem Bild
+
+- category: navigation
+- Constrained by: UI-2, UI-13, UI-49, FR-13, ADR-0024
+
+**Entscheidung:** Auftrag von Andreas, 2026-12-31, nach den Bildern zu UI-49; Einzelheiten delegiert. Vorgegeben sind: große
+Fläche beim Schreiben, die laufende Stunde klein, keine nächste Stunde, ein Schloss an Gesperrtem, Material als Liste.
+
+- **UI-51.1 Schreiben.** Tafel und Anzeige öffnen ohne Leisten. Seitenleiste der Tafel und Smartboard-Leiste sind anfangs zu;
+  je ein Knopf in der Werkzeugleiste holt sie. Die Tafel reicht dann bis an den Rand. Läuft der Timer, steht die Restzeit
+  neben dem Knopf der Smartboard-Leiste. Die Seitenleiste merkt sich das Gerät, die Smartboard-Leiste ist bei jedem Öffnen zu.
+- **UI-51.2 Laufende Stunde.** Eine schmale Zeile: Restzeit, Klasse · Fach, Thema, Zeit und „…“, darunter die
+  Fortschrittslinie. Fehlt Breite, fällt zuerst das Thema weg. Die nächste Stunde steht nicht mehr da.
+- **UI-51.3 Bild der Klasse.** Es füllt die Breite seiner Spalte, im Querformat so hoch, dass alles ohne Scrollen passt. Darunter
+  stehen **Tafel**, **Klasse** und **Dunkel** als 72 pt hohe Tasten, bei gezeigtem Sitzplan auch **Sitzplan** und Schließen.
+  Rechts (360 pt) Timer, Arbeitsform und Sitzplan. Zwei Spalten gibt es im Querformat ab 900 pt, sonst eine.
+- **UI-51.4 Material** ist eine Liste zum Aufklappen, anfangs zu, mit der Anzahl in der Kopfzeile. Eine Zeile zeigt Symbol,
+  Name und Zustand, ist mindestens 60 pt hoch und hat dasselbe Menü wie die Kachel. Der Zustand bleibt je Gerät gemerkt.
+- **UI-51.5 Nicht freigeschaltet.** Timer und Arbeitsform schrumpfen auf je eine 44 pt hohe Zeile mit Schloss, Tafel und Klasse
+  tragen ein kleines Schloss in der Ecke, auch in der Smartboard-Leiste. Ein Tipp führt zum Angebot. VoiceOver sagt „Nicht
+  freigeschaltet“.
+
+**Kontext:** In UI-49 war das Live-Bild höchstens 440 pt breit, die Stunde nahm einen großen Kasten ein, und ohne Kauf stand
+dort ein großer Knopf. Beim Schreiben kosteten Seitenleiste (220 pt) und Smartboard-Leiste (84 pt) dauerhaft Fläche.
+
+**Verworfen, jeweils mit Vorzug:**
+- Leisten beim ersten Strich von selbst ausblenden: kein Knopf nötig. Aber die Seite springt unter dem Stift.
+- Material offen als Kacheln lassen: ein Tipp weniger. Aber mit vielen Dateien schiebt es das Bild und die Tasten weg.
+- Gesperrtes ganz ausblenden: noch ruhiger. Aber dann weiß niemand, dass es die Funktion gibt.
+
+**Konsequenzen mit Kosten:** Ändert UI-49.1 und UI-49.3. Material braucht nach dem ersten Mal einen Tipp mehr, wenn die Liste zu
+ist. Beim Schreiben sind Timer und Umschalten einen Tipp weiter weg. Was danach kommt, steht nur noch in „Heute“ und am Mac.
+
+**Revisit if:** Die Leiste wird beim Schreiben ständig geholt, oder die Materialliste steht bei allen immer offen.
 
 ---
 
@@ -2261,6 +2300,7 @@ nur halb so groß wie in der Vorschau. Teilantwort auf Q-37 (Schriftgröße); Fa
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-31: UI-49 new, UI-50 new — „Heute“ und Regieansicht mit großen Flächen, Klassenbildschirm wächst mit (Rückmeldungen zu 0.1.10, Form delegiert); UI-30.1 bis UI-30.3 und UI-36 changed, Antworten zu Q-69 und Q-70 abgelöst, Q-37 zur Schriftgröße teilweise beantwortet
+- 2026-12-31: UI-51 new — Schreiben ohne Leisten, Regieansicht mit großem Bild, Materialliste, Schloss an Gesperrtem (Auftrag von Andreas, Einzelheiten delegiert); UI-49.1, UI-49.3 changed
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
 - 2026-12-30: UI-19 ergänzt — Mitteilung bei einem Start auf einem anderen Gerät (FR-20.14, Wunsch von Andreas, Form delegiert)
 - 2026-12-30: UI-46 new — Video mit Ausschnitten (FR-25, FR-25.1; Grundriss von Andreas angenommen, Einzelheiten delegiert)

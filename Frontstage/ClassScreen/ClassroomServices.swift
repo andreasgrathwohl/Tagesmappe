@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// Ein Bündel für beide Szenen; `classroomEnvironment()` hängt es an.
@@ -15,8 +16,16 @@ import Observation
       SecondScreenState.shared.runningLessonChanged(from: previous, to: current)
     }
     return ClassroomServices(
-      unlock: Unlock(listenForUpdates: true, isTestFlightBuild: Unlock.runsFromTestFlight), session: session)
+      unlock: Unlock(listenForUpdates: true, isTestFlightBuild: ClassroomServices.isFreeBuild), session: session)
   }()
+
+  /// Alles ohne Kauf frei: in TestFlight (FR-13), im Debug-Bau auch mit `-FrontstageUnlocked YES` (Bildschirmfotos).
+  @Sendable nonisolated private static func isFreeBuild() async -> Bool {
+    #if DEBUG
+      if UserDefaults.standard.bool(forKey: "FrontstageUnlocked") { return true }
+    #endif
+    return await Unlock.runsFromTestFlight()
+  }
 
   let unlock: Unlock
   let session: LessonSessionState

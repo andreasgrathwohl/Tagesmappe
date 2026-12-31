@@ -568,6 +568,8 @@ struct DayView: View {
     // Bei `.detailOnly` ist die Seitenleiste zu: Tageswechsel, „Heute“ und Hilfe gehören dann in die Detailspalte.
     #if os(iOS)
       .navigationTitle(usesStage ? Text(dayTitle) : Text(verbatim: ""))
+      // In der Regieansicht gehört die Höhe dem Bild der Klasse: Das Datum steht klein in der Leiste (UI-51).
+      .navigationBarTitleDisplayMode(showsControlRoom ? .inline : .automatic)
       .toolbar {
         if usesStage { toolbar }
       }
@@ -653,15 +655,14 @@ struct DayView: View {
     }
   #endif
 
-  /// Regieansicht der gewählten Stunde statt Zeitstrahl und Bühne (UI-49). Anzeige und Tafel öffnen auch hier als
+  /// Regieansicht der gewählten Stunde statt Zeitstrahl und Bühne (UI-51). Anzeige und Tafel öffnen auch hier als
   /// Vollbild: Auf der Fläche des Live-Bilds ließ sich nicht schreiben.
   @ViewBuilder private var controlRoomContent: some View {
     #if os(iOS)
       if let row = model.selectedRow {
         ControlRoomView(
-          row: row, day: model.day, next: model.nextRow(after: row.lesson.key), moment: moment(for: row.lesson.key),
-          openingIDs: model.openingLinkIDs, actions: rowActions, zoomNamespace: zoomNamespace,
-          onSelectLesson: { key in model.selection = key }, onShowLessons: { columnVisibility = .all }
+          row: row, day: model.day, moment: moment(for: row.lesson.key), openingIDs: model.openingLinkIDs,
+          actions: rowActions, zoomNamespace: zoomNamespace, onShowLessons: { columnVisibility = .all }
         )
         .id(row.id)
         .transition(.opacity)

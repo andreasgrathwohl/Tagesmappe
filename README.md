@@ -23,7 +23,7 @@ Stand.
   zuordnen – mehrere Dateien je Stunde, Übernehmen für Parallelklassen, Weiterschieben bei Ausfall. Am Mac als
   Wochenraster, Material per Ziehen aus dem Materialregal; „Heute“ startet dort mit einer Übersicht und zeigt die
   laufende Stunde als Stundenbühne und in der Menüleiste. Am iPad zeigt die Stunde ebenfalls die Stundenbühne,
-  mit verbundenem Apple TV die Regieansicht: was die Klasse sieht, Tafel, Material und Timer als große Flächen.
+  mit verbundenem Apple TV die Regieansicht: groß, was die Klasse sieht, dazu Tafel, Timer und das Material als Liste.
 - **Stundenplan** von Hand anlegen; A/B-Wochen, Ferien und Feiertage (je Bundesland übernehmen),
   Ausfall und Vertretungen.
 - **Im Unterricht**: Tagesansicht, ein Tipp öffnet das Material. Mit Microsoft 365 öffnen

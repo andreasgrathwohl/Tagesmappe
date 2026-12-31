@@ -6686,7 +6686,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PDF-Dateien und Bilder öffnet Frontstage in der eigenen Ansicht. Dort schreibst und zeichnest du mit dem Apple Pencil.\n\n## Wie Notizen gelten\nDeine Stiftnotizen gelten je Stunde. Dasselbe Arbeitsblatt kann in 8a andere Notizen tragen als in 8b.\n\n## Wo die Notizen liegen\n- Sie liegen neben dem Dokument, im Ordner **.frontstage-notizen**.\n- Dort steht je Stunde eine eigene Notiz-PDF.\n- Das Original bleibt unverändert.\n\n## Gut zu wissen\n- Wird die Datei in der Ablage später geändert, bleiben deine Notizen erhalten. Frontstage weist dann darauf hin, dass sie zu einer früheren Fassung gehören.\n- Ist der Ordner des Materials nicht beschreibbar, legt Frontstage die Notizen auf dem Gerät ab.\n\n## Lösung neben dem Blatt\n- Halte an der Kachel eines Arbeitsblatts gedrückt und wähle **Lösung hinzufügen**. Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, schlägt Frontstage sie vor.\n- Beim Öffnen siehst du links das Blatt und rechts die Lösung. Die Lösung blättert mit, bis du sie selbst blätterst.\n- Das Smartboard zeigt nur das Blatt, nie die Lösung. Wird dein iPad-Bild nur gespiegelt, blendet Frontstage die Lösung aus.\n\n## Präsentationen\n- Striche auf Folien hängen an der Folie, auch wenn du am Mac Folien einfügst.\n- Unter **Notizen** übernimmst du sie dauerhaft in die Präsentation; dann sieht sie jede Klasse.\n- **Sprechernotizen** stehen neben der Folie, nie auf dem Smartboard.\n\n> Mit **Fertig** schließt du die Ansicht und kehrst zur Stunde zurück."
+            "value" : "PDF-Dateien und Bilder öffnet Frontstage in der eigenen Ansicht. Dort schreibst und zeichnest du mit dem Apple Pencil. Die Leiste für das Smartboard holst du mit dem Knopf oben.\n\n## Wie Notizen gelten\nDeine Stiftnotizen gelten je Stunde. Dasselbe Arbeitsblatt kann in 8a andere Notizen tragen als in 8b.\n\n## Wo die Notizen liegen\n- Sie liegen neben dem Dokument, im Ordner **.frontstage-notizen**.\n- Je Stunde gibt es eine eigene Notiz-PDF.\n- Das Original bleibt unverändert.\n\n## Gut zu wissen\n- Wird die Datei in der Ablage später geändert, bleiben deine Notizen erhalten. Frontstage weist dann darauf hin, dass sie zu einer früheren Fassung gehören.\n- Ist der Ordner des Materials nicht beschreibbar, legt Frontstage die Notizen auf dem Gerät ab.\n\n## Lösung neben dem Blatt\n- Halte an der Kachel eines Arbeitsblatts gedrückt und wähle **Lösung hinzufügen**. Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, schlägt Frontstage sie vor.\n- Beim Öffnen siehst du links das Blatt und rechts die Lösung. Die Lösung blättert mit, bis du sie selbst blätterst.\n- Das Smartboard zeigt nur das Blatt, nie die Lösung. Wird dein iPad-Bild nur gespiegelt, blendet Frontstage die Lösung aus.\n\n## Präsentationen\n- Striche auf Folien hängen an der Folie, auch wenn du am Mac Folien einfügst.\n- Unter **Notizen** übernimmst du sie dauerhaft in die Präsentation; dann sieht sie jede Klasse.\n- **Sprechernotizen** stehen neben der Folie, nie auf dem Smartboard.\n\n> Mit **Fertig** kehrst du zur Stunde zurück."
           }
         }
       }
@@ -6774,7 +6774,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Am iPad startest du mit einem Tipp 5, 10, 15 oder 20 Minuten, oder du wählst die Dauer und dann **Starten**. **+1 Min.** verlängert. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet. Du kannst sie schon in der Pause wählen.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zum Einmalkauf. Siehe den Artikel „Kauf“. Ohne Kauf bleibt die Kontrollleiste gesperrt."
+            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Am iPad startest du mit einem Tipp 5, 10, 15 oder 20 Minuten, oder du wählst die Dauer und dann **Starten**. **+1 Min.** verlängert. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet. Du kannst sie schon in der Pause wählen.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zum Einmalkauf. Siehe den Artikel „Kauf“. Ohne Kauf steht dort ein Schloss."
           }
         }
       }
@@ -6818,7 +6818,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nAm iPad blendest du die **Seitenleiste** oben links aus, um mehr Platz zum Schreiben zu haben.\n\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild wird von selbst gesichert und bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zum Einmalkauf. Siehe den Artikel „Kauf“."
+            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nAm iPad füllt die Tafel den Bildschirm. Die **Seitenleiste** und die Leiste für das Smartboard holst du mit den Knöpfen oben.\n\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild wird von selbst gesichert und bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zum Einmalkauf. Siehe den Artikel „Kauf“."
           }
         }
       }
@@ -12807,16 +12807,6 @@
         }
       }
     },
-    "controlRoom.next" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Danach"
-          }
-        }
-      }
-    },
     "controlRoom.showLessons" : {
       "localizations" : {
         "de" : {
@@ -16828,6 +16818,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein anderes Gerät hat gerade eingeschaltet. Jetzt gilt dieser Code, der vorige nicht mehr."
+          }
+        }
+      }
+    },
+    "controls.notUnlocked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht freigeschaltet"
+          }
+        }
+      }
+    },
+    "controls.locked.short" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freischalten"
+          }
+        }
+      }
+    },
+    "controlRoom.material %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material (%lld)"
+          }
+        }
+      }
+    },
+    "controlRoom.material.shown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aufgeklappt"
+          }
+        }
+      }
+    },
+    "controlRoom.material.hidden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zugeklappt"
+          }
+        }
+      }
+    },
+    "secondScreen.bar.toggle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smartboard-Leiste"
           }
         }
       }

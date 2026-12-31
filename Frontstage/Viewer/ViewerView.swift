@@ -88,6 +88,8 @@ private struct MaterialViewer: View {
   /// Spiegelung aus `SecondScreenState.isMirroring` (siehe `isMirrored`).
   #if os(iOS)
     @State private var isCaptured: Bool?
+    /// Smartboard-Leiste unter dem Blatt; bei jedem Öffnen zu, damit die ganze Fläche dem Stift gehört (UI-51.1).
+    @State private var showsSmartboardBar = false
   #endif
   init(linkID: UUID, switchTo: @escaping (UUID) -> Void) {
     self.linkID = linkID
@@ -250,7 +252,9 @@ private struct MaterialViewer: View {
       banners(for: model)
       sheetAndSolution(model)
       #if os(iOS)
-        SmartboardBar()
+        if showsSmartboardBar {
+          SmartboardBar().transition(.move(edge: .bottom).combined(with: .opacity))
+        }
       #endif
     }
   }
@@ -488,6 +492,11 @@ private struct MaterialViewer: View {
         .disabled(model.currentSpeakerNote == nil && !showsSpeakerNotes)
       }
     }
+    #if os(iOS)
+      if model?.phase == .ready {
+        ToolbarItem(placement: .sheetAction) { SmartboardBarToggle(isShown: $showsSmartboardBar) }
+      }
+    #endif
     ToolbarItem(placement: .sheetAction) { HelpButton(topic: .penNotes) }
   }
 

@@ -166,9 +166,13 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 
 - [ ] [iPad] Smartboard-Leiste › **So verbinden** › Anleitung nennt AirPlay-Schritte und Kabel (AK-35)
 - [ ] [Mac] Stundenbühne › Bühnenspalte zeigt „Kein Bildschirm verbunden“ › **So verbinden** › Mac-Anleitung
-- [ ] [iPad] Apple TV per Bildschirmsynchronisierung verbinden › ohne weiteren Handgriff: Regieansicht, links
-      „Das sieht die Klasse“, rechts Restzeit, Timer, Arbeitsform, „Danach“; Apple TV zeigt Klassenbildschirm
-      (AK-116)
+- [ ] [iPad] Apple TV per Bildschirmsynchronisierung verbinden › ohne weiteren Handgriff: Regieansicht, oben eine
+      Zeile zur Stunde, links groß „Das sieht die Klasse“, rechts Timer und Arbeitsform; Apple TV zeigt
+      Klassenbildschirm (AK-116)
+- [ ] [iPad] Regieansicht › Material aufklappen › Datei öffnen, Material hinzufügen (AK-182)
+- [ ] [iPad] Tafel und PDF öffnen › keine Leisten, Fläche füllt den Bildschirm › Knopf oben holt die Smartboard-Leiste ›
+      Striche bleiben an ihrer Stelle, auch quer und hochkant (AK-188)
+- [ ] [iPad] Ohne Kauf (nicht in TestFlight, dort ist alles frei) › kleine Schlösser, Tipp öffnet das Angebot (AK-189)
 - [ ] [iPad] Regieansicht quer, hochkant und mit größter Schrift › jede Funktion mit einem Tipp erreichbar, nichts
       abgeschnitten (AK-186)
 - [ ] [iPad] **App-Wechsel:** zu Safari und zurück, dann Kontrollzentrum auf und zu › am Apple TV nie „Heute“ oder das

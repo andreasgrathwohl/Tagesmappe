@@ -37,6 +37,10 @@
   ///   Präsentation in OneDrive braucht.
   /// - `-FrontstageFakeSecondScreen YES`: iPad und Mac tun so, als sei ein Bildschirm mit eigenem Bild verbunden
   ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
+  /// - `-FrontstageUnlocked YES`: Klassenbildschirm, Tafel und Timer gelten als freigeschaltet, sonst zeigen die Fotos nur
+  ///   die gesperrte Form. Ausgewertet von `ClassroomServices`.
+  /// - `-FrontstageOpenBoard YES`: öffnet beim Start die Tafel der laufenden Stunde.
+  /// - `-FrontstageLandscapeCanvas YES`: zeichnet die App verkleinert im Querformat (`DebugLandscapeCanvas`).
   /// - `-FrontstageUITestSeed` (ohne Wert): für die UI-Rauchtests (`FrontstageUITests`). Wirkt wie
   ///   `-FrontstageDemoData YES` (flüchtiger Speicher, erfundene Woche, fester Tag und feste Uhrzeit), aber statt
   ///   der zwölf Namen und des Sitzplans die Klassenliste 8b mit drei erfundenen Namen und ohne Sitzplan, dazu der
@@ -166,6 +170,11 @@
       if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
       #if os(iOS)
         if let videoRequest { QuickAccessRouter.shared.open(videoRequest) }
+        if UserDefaults.standard.bool(forKey: "FrontstageOpenBoard") {
+          QuickAccessRouter.shared.open(
+            .board(
+              LessonKey(date: demoDay, schoolClass: SchoolClass("9c"), subject: Subject("Mathematik"), ordinal: 1)))
+        }
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in

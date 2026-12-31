@@ -28,6 +28,8 @@ struct DayRowActions {
 extension EnvironmentValues {
   /// Kachel steht auf der Stundenbühne (UI-30.1): `MaterialTile` zeigt dann das größere Vorschaubild.
   @Entry var isStageTile: Bool = false
+  /// Material als Zeile einer Liste statt als Kachel (Regieansicht, UI-51.4).
+  @Entry var isMaterialListRow: Bool = false
   /// Über dieser Ansicht ist eine Tafel offen (`boardPresentation`): `BoardTile` lädt ihr Vorschaubild erst danach neu.
   @Entry var isBoardOpen: Bool = false
 }

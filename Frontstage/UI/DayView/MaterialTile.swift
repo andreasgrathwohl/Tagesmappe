@@ -32,6 +32,8 @@ struct MaterialTile: View {
   @ScaledMetric(relativeTo: .title3) private var stagePreviewHeight = DayViewLayout.stagePreviewHeight
   /// Auf der Stundenbühne (UI-30.1) ist das Vorschaubild höher; setzt `DayLessonDetail` in der Form `.stage`.
   @Environment(\.isStageTile) private var isStageTile
+  /// In der Materialliste der Regieansicht: eine Zeile ohne Vorschaubild; Tippen und Menü bleiben gleich.
+  @Environment(\.isMaterialListRow) private var isListRow
   private var previewHeight: CGFloat { isStageTile ? stagePreviewHeight : standardPreviewHeight }
   /// Vorschaubild (UI-28.6); anfangs aus dem Speicher, damit die Kachel beim Blättern nicht flackert.
   @State private var thumbnail: CGImage?
@@ -63,68 +65,98 @@ struct MaterialTile: View {
     Button {
       actions.open(row, anchor)
     } label: {
-      VStack(alignment: .leading, spacing: 0) {
-        if showsPreview {
-          previewArea
-        }
-        VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
-          if isShown && !showsPreview {
-            SignalCapsule(.onSmartboard).transition(.opacity)
-          }
-          HStack(alignment: .firstTextBaseline, spacing: 8) {
-            // Ohne Vorschaubild sagt das Symbol, was für eine Datei es ist (UI-43); wie bei der Tafel-Kachel.
-            if !showsPreview {
-              Image(systemName: row.item.reference.fileKind.symbolName)
-                .accessibilityHidden(true)
-            }
-            Text(verbatim: row.item.reference.displayName)
-              .lineLimit(2)
-              .truncationMode(.middle)
-              .multilineTextAlignment(.leading)
-          }
-          .scaledFont(.materialName)
-          .foregroundStyle(style.accent)
-          Spacer(minLength: 0)
-          footer
-        }
-        .padding(DayViewLayout.tilePadding)
-        // Mindesthöhe statt fester Höhe: bei großer Dynamic-Type-Stufe wird nichts abgeschnitten.
-        .frame(maxWidth: .infinity, minHeight: showsPreview ? nil : height, alignment: .topLeading)
-      }
-      .clipShape(RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous))
-      .animation(.snappy(duration: 0.15), value: isShown)
-      .modifier(ZoomSource(id: passedRow.id, namespace: showsPreview ? nil : zoomNamespace))
+      if isListRow { listRow } else { tile }
     }
     .buttonStyle(TileButtonStyle())
     .task(id: thumbnailTaskID) { await loadThumbnail() }
     .background(HandOffAnchorReader { resolved, _ in anchor = resolved })
-    .contextMenu {
-      if inLesson {
-        Button("dayView.moveToNext", systemImage: "arrow.right") { actions.moveToNext(row) }
-      } else {
-        Button("dayView.assign", systemImage: "calendar.badge.plus") { actions.assign(row.item) }
-      }
-      if row.availability.isUnavailable {
-        Button("dayView.relink", systemImage: "link") { actions.relink(row) }
-      }
-      // Die Präsentation öffnet per Tipp in der Anzeige; PowerPoint bleibt im Menü erreichbar (FR-6.4, UI-20).
-      if opensInApp {
-        Button("dayView.openInPowerPoint", systemImage: "arrow.up.forward.app") { actions.openInPowerPoint(row, anchor) }
-      }
-      if row.item.reference.fileKind == .video {
-        Button("video.clips.edit", systemImage: "scissors") { actions.editClips(row) }
-      }
-      solutionMenu
-    }
+    .contextMenu { menuEntries }
     .accessibilityLabel(Text(verbatim: row.item.reference.displayName))
     .accessibilityValue(Text(verbatim: accessibilityValue))
+  }
+
+  /// Symbol, Name und Zustand in einer Zeile.
+  private var listRow: some View {
+    HStack(spacing: 12) {
+      Image(systemName: row.item.reference.fileKind.symbolName)
+        .foregroundStyle(style.accent)
+        .frame(minWidth: 28)
+        .accessibilityHidden(true)
+      Text(verbatim: row.item.reference.displayName)
+        .foregroundStyle(style.accent)
+        .lineLimit(2)
+        .truncationMode(.middle)
+        .multilineTextAlignment(.leading)
+      Spacer(minLength: 8)
+      if isShown { SignalCapsule(.onSmartboard) }
+      footer
+    }
+    .scaledFont(.materialName)
+    .padding(.horizontal, DayViewLayout.tilePadding)
+    .padding(.vertical, 8)
+    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+    .contentShape(Rectangle())
+    .modifier(ZoomSource(id: passedRow.id, namespace: zoomNamespace))
+  }
+
+  private var tile: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if showsPreview {
+        previewArea
+      }
+      VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+        if isShown && !showsPreview {
+          SignalCapsule(.onSmartboard).transition(.opacity)
+        }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          // Ohne Vorschaubild sagt das Symbol, was für eine Datei es ist (UI-43); wie bei der Tafel-Kachel.
+          if !showsPreview {
+            Image(systemName: row.item.reference.fileKind.symbolName)
+              .accessibilityHidden(true)
+          }
+          Text(verbatim: row.item.reference.displayName)
+            .lineLimit(2)
+            .truncationMode(.middle)
+            .multilineTextAlignment(.leading)
+        }
+        .scaledFont(.materialName)
+        .foregroundStyle(style.accent)
+        Spacer(minLength: 0)
+        footer
+      }
+      .padding(DayViewLayout.tilePadding)
+      // Mindesthöhe statt fester Höhe: bei großer Dynamic-Type-Stufe wird nichts abgeschnitten.
+      .frame(maxWidth: .infinity, minHeight: showsPreview ? nil : height, alignment: .topLeading)
+    }
+    .clipShape(RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous))
+    .animation(.snappy(duration: 0.15), value: isShown)
+    .modifier(ZoomSource(id: passedRow.id, namespace: showsPreview ? nil : zoomNamespace))
+  }
+
+  @ViewBuilder private var menuEntries: some View {
+    if inLesson {
+      Button("dayView.moveToNext", systemImage: "arrow.right") { actions.moveToNext(row) }
+    } else {
+      Button("dayView.assign", systemImage: "calendar.badge.plus") { actions.assign(row.item) }
+    }
+    if row.availability.isUnavailable {
+      Button("dayView.relink", systemImage: "link") { actions.relink(row) }
+    }
+    // Die Präsentation öffnet per Tipp in der Anzeige; PowerPoint bleibt im Menü erreichbar (FR-6.4, UI-20).
+    if opensInApp {
+      Button("dayView.openInPowerPoint", systemImage: "arrow.up.forward.app") { actions.openInPowerPoint(row, anchor) }
+    }
+    if row.item.reference.fileKind == .video {
+      Button("video.clips.edit", systemImage: "scissors") { actions.editClips(row) }
+    }
+    solutionMenu
   }
 
   // MARK: Vorschaubild (UI-28.6)
 
   /// Nur Dateien, die aktuell auf dem Gerät liegen; ein älterer Stand wird nie still gezeigt.
   private var wantsPreview: Bool {
-    storageService != nil && row.availability == .onDevice(isCurrent: true)
+    !isListRow && storageService != nil && row.availability == .onDevice(isCurrent: true)
   }
 
   private var showsPreview: Bool { wantsPreview && !thumbnailFailed }

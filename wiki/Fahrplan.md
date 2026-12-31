@@ -55,6 +55,8 @@ Smartboard aus der letzten Reihe lesen). Offen sind noch:
    `feature/zweitbildschirm` mit 24 bis 27). Am Gerät zu prüfen: AK-117 bis AK-119; Q-70 beantwortet (Knöpfe gesperrt, solange eingebettet).
    Abgelöst am 2026-12-31 (UI-49, Rückmeldungen zu 0.1.10): Material und Tafel öffnen auch in der Regieansicht als Vollbild;
    „Heute“ und Regieansicht bekommen große Flächen – Zweig `feature/heute-ipad`, am Gerät zu prüfen: AK-181 bis AK-187.
+   Weiter am 2026-12-31 (UI-51): Schreiben ohne Leisten, großes Bild, Materialliste, Schloss – Zweig `feature/regie-schreiben`,
+   am Gerät zu prüfen: AK-188, AK-189.
 5. OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5, ADR-0022, entschieden 2026-12-12 nach der ersten
    TestFlight-Rückmeldung) – Teilplan 22 gebaut auf `feature/onedrive-direkt`, CI-Lauf und Prüfung am Gerät
    (AK-100 bis AK-104, UI-25) ausstehend

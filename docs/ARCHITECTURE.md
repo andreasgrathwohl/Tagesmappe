@@ -249,6 +249,8 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Regieansicht** (`ControlRoom`, FR-11.8): am iPad bei verbundenem Zweitbildschirm mit eigenem Bild; ersetzt
   Zeitstrahl, Bühne und Leiste. Anzeige und Tafel öffnen auch dort als Vollbild (UI-49, vorher eingebettet nach Q-69).
   Timer und Arbeitsform liegen in `ClassroomPanels`, „Material hinzufügen“ in `MaterialAdding` (auch für die Bühne).
+  Material steht dort als Liste (`isMaterialListRow` schaltet `MaterialTile` um, UI-51). In Anzeige und Tafel ist die
+  `SmartboardBar` anfangs zu; `SmartboardBarToggle` in der Werkzeugleiste holt sie.
   Vorschaubilder der Tafel rechnet `BoardThumbnails`; sie lesen die gespeicherte Seite über `BoardStore.preview(for:)`.
 - **Klassenbildschirm** (`ClassScreenContentView`, `PhaseTimerOverlay`): Alle Maße sind Vielfache von
   `ClassScreenMetrics.unit` aus dem Kern-Paket (UI-50).
