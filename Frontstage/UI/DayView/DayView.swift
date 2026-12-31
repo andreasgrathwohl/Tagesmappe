@@ -39,16 +39,6 @@ private struct ViewerTarget: Identifiable {
   let id: UUID
 }
 
-#if os(iOS)
-  /// Gastgeber einer eingebetteten Anzeige oder Tafel (Q-69): die Stunde und der Tag, in deren Regieansicht sie geöffnet
-  /// wurde. Wechselt einer davon, ist es ein anderer Gastgeber – die eingebettete Ansicht schließt, statt dort neu zu
-  /// entstehen.
-  private struct EmbeddedHost: Equatable {
-    let rowID: String
-    let day: CalendarDay
-  }
-#endif
-
 /// Angebot nach „Neu verknüpfen“: Stiftnotizen vom alten Ort mitnehmen (ADR-0011).
 private struct CarryOffer {
   let old: MaterialReference
@@ -135,17 +125,13 @@ struct DayView: View {
   @State private var solutionTarget: SolutionTarget?
   /// Video, dessen Ausschnitte bearbeitet werden (FR-25.1).
   @State private var clipsTarget: VideoClipsTarget?
+  /// Ablauf „Material hinzufügen“ auf Stundenbühne und Regieansicht (UI-49).
+  @State private var addingTarget: MaterialAddingTarget?
   /// Zuordnung, die gerade im Betrachter offen ist (Teilplan 06).
   @State private var viewerTarget: ViewerTarget?
   /// Stunde, deren Tafel gerade offen ist (Teilplan 07).
   @State private var boardTarget: BoardTarget?
   #if os(iOS)
-    /// Form der Detailspalte beim Öffnen von Anzeige oder Tafel; `nil`, solange beide zu sind. Solange sie offen sind,
-    /// gilt diese Form weiter, auch wenn der Zweitbildschirm verbunden oder getrennt wird (Teilplan 27): Ein Wechsel des
-    /// Gastgebers (Vollbild ↔ Regieansicht) baute Anzeige bzw. Tafel neu auf.
-    @State private var frozenMode: LessonDetailMode?
-    /// Gastgeber, in dem Anzeige oder Tafel gerade eingebettet offen ist; `nil` = nichts eingebettet (zu oder Vollbild).
-    @State private var embeddedHost: EmbeddedHost?
     /// Die Tagesansicht ist zu sehen. Erst dann erfüllt sie Wünsche aus dem Schnellzugriff (FR-23): Ein versteckter Tab
     /// kann nichts präsentieren.
     @State private var isOnScreen = false
@@ -188,39 +174,17 @@ struct DayView: View {
     // Direktes Speichern in die Präsentation (ADR-0026): über der Smartboard-Leiste.
     .overlay(alignment: .bottom) { InkSaveStatusView() }
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
-    // In der Regieansicht entfällt sie, ihre Funktionen stehen dort in der Spalte (UI-30.3).
+    // In der Regieansicht entfällt sie, ihre Funktionen stehen dort groß im Inhalt (UI-49).
     #if os(iOS)
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        if effectiveMode == .stage {
-          SmartboardBar()
+        if !showsControlRoom {
+          SmartboardBar(isInDayView: true, onOpenBoard: openSelectedBoard)
             .transition(.opacity)
         }
       }
       // Wechsel zwischen Bühne und Regieansicht beim Verbinden und Trennen ohne Handgriff, mit der kurzen
       // Überblendung aus UI-14 (UI-30.4).
-      .animation(.smooth(duration: 0.2), value: effectiveMode)
-      // Form einfrieren, solange Anzeige oder Tafel offen sind (Teilplan 27): Hier statt an jeder Stelle, die
-      // `viewerTarget` oder `boardTarget` setzt, damit kein Weg zum Öffnen oder Schließen fehlt – auch nicht das
-      // Wegwischen des Vollbilds, das die Bindung auf `nil` setzt.
-      .onChange(of: isPresentingContent) { _, isPresenting in
-        frozenMode = isPresenting ? detailMode : nil
-      }
-      // Gastgeber weg oder gewechselt (andere Stunde, anderer Tag, schmale Breite, keine Stunde gewählt): die
-      // eingebettete Ansicht schließen. Reihenfolge: Schon in der Aktualisierung, in der der Gastgeber wechselt, liefert
-      // `hostsEmbedded` `false` – `controlRoomEmbedded` und die Vollbild-Bindungen geben dann kein Ziel mehr heraus, es
-      // entsteht also keine zweite Instanz. Erst danach leert dieser Handler die Ziele; nur die alte Instanz verschwindet,
-      // ihr `onDisappear` (`model.close()` bzw. Schließen der Tafel) läuft einmal und trifft nichts Neues.
-      .onChange(of: hostsEmbedded) { wasHosted, isHosted in
-        if wasHosted, !isHosted { closeEmbedded() }
-      }
-      // Tab-Wechsel (RootView hält besuchte Tabs am Leben): Die eingebettete Ansicht verschwindet mit, ihr `onDisappear`
-      // schließt Modell bzw. Tafelsitzung. Ziele und Gastgeber müssen dann mit zu, sonst käme sie bei der Rückkehr mit
-      // geschlossenem Modell wieder (Material nicht mehr am Zweitbildschirm, FR-11.8). Sicher für das Vollbild der
-      // Bühne: `closeEmbedded()` tut nur etwas, solange eingebettet ist – und dann gibt es kein Vollbild dieser Ansicht
-      // (`isEmbedded` hält die Bindungen leer); auch Anzeige und Tafel selbst zeigen kein Vollbild, nur Blätter.
-      .onDisappear {
-        if isEmbedded { closeEmbedded() }
-      }
+      .animation(.smooth(duration: 0.2), value: showsControlRoom)
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: environment.store.revision) { model.reload() }
@@ -318,7 +282,7 @@ struct DayView: View {
       Button("dayView.openWithoutAutoSave.keep", role: .cancel) {}
     }
     #if os(iOS)
-      .fullScreenCover(item: viewerCoverTarget) { target in
+      .fullScreenCover(item: $viewerTarget) { target in
         ViewerView(linkID: target.id)
           .modifier(ZoomTransition(sourceID: target.id, namespace: zoomNamespace, isEnabled: !reduceMotion))
       }
@@ -332,6 +296,7 @@ struct DayView: View {
     #endif
     .solutionPicking(target: isActive ? $solutionTarget : .constant(nil)) { model.reload() }
     .videoClipsEditing(target: isActive ? $clipsTarget : .constant(nil)) { model.reload() }
+    .materialAdding(target: isActive ? $addingTarget : .constant(nil), actions: model.actions) { model.reload() }
     // Eigener Knoten, nicht neben `fileImporter` und dem Blatt des Betrachters am Wurzelknoten.
     .background {
       Color.clear.sheet(item: isActive ? $assignTarget : .constant(nil)) { item in
@@ -596,7 +561,7 @@ struct DayView: View {
     .extendedThemedBackground()
     // Die Tafel hängt an der Detailspalte, nicht am Wurzelknoten: dort sitzt schon die Anzeige des Betrachters,
     // und zwei Präsentationen am selben Knoten stören sich.
-    .boardPresentation(boardCoverTarget)
+    .boardPresentation($boardTarget)
     // Bei `.detailOnly` ist die Seitenleiste zu: Tageswechsel, „Heute“ und Hilfe gehören dann in die Detailspalte.
     #if os(iOS)
       .navigationTitle(usesStage ? Text(dayTitle) : Text(verbatim: ""))
@@ -611,7 +576,7 @@ struct DayView: View {
       if let state = emptyState {
         if usesStage { stageEmptyContent(state) } else { emptyView(state) }
       } else if usesStage {
-        if effectiveMode == .controlRoom {
+        if showsControlRoom {
           controlRoomContent
         } else {
           stageContent
@@ -656,158 +621,47 @@ struct DayView: View {
     #endif
   }
 
-  /// Wirksame Form: solange Anzeige oder Tafel offen sind, die beim Öffnen gemerkte, sonst `detailMode`
-  /// (Review Focus 1 und 2 in Teilplan 27). Am Mac immer die Bühne.
-  private var effectiveMode: LessonDetailMode {
-    #if os(iOS)
-      frozenMode ?? detailMode
-    #else
-      .stage
-    #endif
+  /// Ob die Regieansicht wirklich steht: verbundener Zweitbildschirm mit eigenem Bild, reguläre Breite, ein Tag mit
+  /// Zeilen und eine gewählte Stunde. Sonst bleiben Bühne und Smartboard-Leiste – auch am leeren Tag lässt sich der
+  /// Zweitbildschirm so bedienen.
+  private var showsControlRoom: Bool {
+    detailMode == .controlRoom && usesStage && model.selectedRow != nil && emptyState == nil
   }
 
-  /// Anzeige oder Tafel ist offen – als Vollbild oder in der Regieansicht.
-  private var isPresentingContent: Bool {
-    viewerTarget != nil || boardTarget != nil
-  }
-
-  /// Ob Anzeige und Tafel in der Regieansicht statt als Vollbild erscheinen (Q-69): nur wenn die Regieansicht wirklich
-  /// steht – wirksame Form `.controlRoom`, reguläre Breite, ein Tag mit Zeilen und eine gewählte Stunde. Sonst bliebe
-  /// die Anzeige unsichtbar, weil `controlRoomContent` dann keine `ControlRoomView` zeigt; sie öffnet dann als Vollbild.
-  private var hostsInControlRoom: Bool {
-    #if os(iOS)
-      effectiveMode == .controlRoom && usesStage && model.selectedRow != nil && emptyState == nil
-    #else
-      false
-    #endif
-  }
-
-  /// Ob gerade etwas eingebettet offen ist (dann nie als Vollbild).
-  private var isEmbedded: Bool {
-    #if os(iOS)
-      embeddedHost != nil
-    #else
-      false
-    #endif
-  }
-
-  /// Ziel des Vollbilds der Anzeige: keins, solange sie in der Regieansicht eingebettet steht.
-  ///
-  /// Swift-Hinweis: Eine selbst gebaute `Binding` liest über `get` und schreibt über `set`. Schließt das Vollbild
-  /// („Fertig“ oder Wegwischen), schreibt SwiftUI `nil` zurück – das landet in `viewerTarget`. Ein `nil`, das
-  /// SwiftUI schreibt, weil `get` hier selbst `nil` liefert (eingebettet), darf die eingebettete Anzeige nicht
-  /// schließen; deshalb die Prüfung im `set`.
-  private var viewerCoverTarget: Binding<ViewerTarget?> {
-    Binding(
-      get: { isEmbedded ? nil : viewerTarget },
-      set: { newValue in
-        if newValue == nil, isEmbedded { return }
-        viewerTarget = newValue
-      })
-  }
-
-  /// Ziel des Vollbilds der Tafel, wie `viewerCoverTarget`. Am Mac unverändert das Blatt.
-  private var boardCoverTarget: Binding<BoardTarget?> {
-    #if os(iOS)
-      Binding(
-        get: { isEmbedded ? nil : boardTarget },
-        set: { newValue in
-          if newValue == nil, isEmbedded { return }
-          boardTarget = newValue
-        })
-    #else
-      $boardTarget
-    #endif
-  }
-
-  /// Öffnet die Anzeige einer Zuordnung. In der Regieansicht wird nie ausgetauscht: Ist dort schon Anzeige oder Tafel
-  /// offen, bleibt der Wunsch ohne Wirkung („Fertig“ zuerst). Als Vollbild wie bisher.
+  /// Öffnet die Anzeige einer Zuordnung, am iPad immer als Vollbild (UI-49).
   private func presentViewer(_ linkID: UUID) {
     #if DEBUG
       DebugLaunch.traceVideo("Anzeige angefordert")
     #endif
-    #if os(iOS)
-      guard beginPresenting() else { return }
-    #endif
     viewerTarget = ViewerTarget(id: linkID)
   }
 
-  /// Öffnet die Tafel einer Stunde; Regeln wie `presentViewer`.
+  /// Öffnet die Tafel einer Stunde, am iPad immer als Vollbild (UI-49).
   private func presentBoard(_ key: LessonKey) {
-    #if os(iOS)
-      guard beginPresenting() else { return }
-    #endif
     boardTarget = BoardTarget(key: key)
   }
 
   #if os(iOS)
-    /// Gastgeber, den die Regieansicht jetzt böte; `nil`, wenn sie nicht steht.
-    private var currentHost: EmbeddedHost? {
-      guard hostsInControlRoom, let row = model.selectedRow else { return nil }
-      return EmbeddedHost(rowID: row.id, day: model.day)
-    }
-
-    /// Die eingebettete Ansicht steht in genau dem Gastgeber, in dem sie geöffnet wurde.
-    private var hostsEmbedded: Bool {
-      guard let embeddedHost else { return false }
-      return embeddedHost == currentHost
-    }
-
-    /// Vor dem Öffnen: `false` = ignorieren, weil eingebettet schon etwas offen ist. Sonst merkt es sich bei stehender
-    /// Regieansicht den Gastgeber (eingebettet); ohne sie bleibt `embeddedHost` `nil` (Vollbild wie bisher).
-    private func beginPresenting() -> Bool {
-      if embeddedHost != nil { return false }
-      guard let host = currentHost else { return true }
-      if isPresentingContent { return false }
-      embeddedHost = host
-      return true
-    }
-
-    /// Was in der Regieansicht an der Stelle des Live-Bilds steht; `nil` = das Live-Bild. Nur im Gastgeber, in dem es
-    /// geöffnet wurde: Eine neue `ControlRoomView` (andere Stunde, `.id(row.id)`; anderer Tag, `PagingContainer`) bekommt
-    /// `nil` und baut nichts neu auf.
-    private var controlRoomEmbedded: ControlRoomEmbedded? {
-      guard hostsEmbedded else { return nil }
-      if let boardTarget { return .board(boardTarget) }
-      if let viewerTarget { return .viewer(viewerTarget.id) }
-      return nil
-    }
-
-    /// „Fertig“ in der eingebetteten Anzeige oder Tafel, oder ihr Gastgeber ist weg: Ziele leeren;
-    /// `onChange(of: isPresentingContent)` gibt danach die Form frei. Die Anzeige sichert ihre Striche selbst
-    /// (`model.close()` vor „Fertig“ bzw. in `onDisappear`).
-    private func closeEmbedded() {
-      // Ohne Eingebettetes keine Wirkung: Ein Vollbild der Bühne bleibt unberührt.
-      guard embeddedHost != nil else { return }
-      viewerTarget = nil
-      boardTarget = nil
-      embeddedHost = nil
+    /// „Tafel“ in der Smartboard-Leiste: die Tafel der gewählten Stunde; `nil` ohne Stunde und bei Ausfall.
+    private var openSelectedBoard: (() -> Void)? {
+      guard let row = model.selectedRow, !row.lesson.isCancelled else { return nil }
+      let key = row.lesson.key
+      return { presentBoard(key) }
     }
   #endif
 
-  /// Regieansicht der gewählten Stunde statt Zeitstrahl und Bühne (UI-30.3). Ohne gewählte Stunde die Aussage wie auf
-  /// der Bühne; die Liste der Stunden bleibt über den Knopf der Seitenleiste erreichbar. Anzeige und Tafel stehen hier
-  /// an der Stelle des Live-Bilds (Q-69). Wird der Bildschirm dabei getrennt, bleibt die Regieansicht bis „Fertig“
-  /// (`frozenMode`).
+  /// Regieansicht der gewählten Stunde statt Zeitstrahl und Bühne (UI-49). Anzeige und Tafel öffnen auch hier als
+  /// Vollbild: Auf der Fläche des Live-Bilds ließ sich nicht schreiben.
   @ViewBuilder private var controlRoomContent: some View {
     #if os(iOS)
       if let row = model.selectedRow {
         ControlRoomView(
           row: row, day: model.day, next: model.nextRow(after: row.lesson.key), moment: moment(for: row.lesson.key),
           openingIDs: model.openingLinkIDs, actions: rowActions, zoomNamespace: zoomNamespace,
-          embedded: controlRoomEmbedded, onOpenShownMaterial: { linkID in presentViewer(linkID) },
-          onCloseEmbedded: { closeEmbedded() }
+          onSelectLesson: { key in model.selection = key }, onShowLessons: { columnVisibility = .all }
         )
         .id(row.id)
         .transition(.opacity)
-      } else {
-        // Die Liste ist anfangs eingeklappt: ein Knopf öffnet die Seitenleiste zur Wahl der Stunde.
-        ContentUnavailableView {
-          Label("dayView.selectLesson", systemImage: "hand.tap")
-        } actions: {
-          Button("controlRoom.showLessons") { columnVisibility = .all }
-            .buttonStyle(CapsuleActionButtonStyle())
-        }
       }
     #endif
   }
@@ -1158,8 +1012,7 @@ struct DayView: View {
   #endif
 
   #if os(iOS)
-    /// Zeigt Tag und Stunde des Wunsches; Material und Tafel gehen danach den gewohnten Weg dieser Ansicht. Ist in der
-    /// Regieansicht schon etwas offen, gilt deren Regel (`beginPresenting`).
+    /// Zeigt Tag und Stunde des Wunsches; Material und Tafel gehen danach den gewohnten Weg dieser Ansicht.
     private func takeQuickAccessRequest() {
       guard isOnScreen, let request = QuickAccessRouter.shared.takePendingLesson() else { return }
       let key = request.key
@@ -1247,7 +1100,8 @@ struct DayView: View {
       },
       editClips: { row in
         clipsTarget = VideoClipsTarget(linkID: row.id, reference: row.item.reference, clips: row.item.videoClips)
-      })
+      },
+      addMaterial: { key, source in addingTarget = MaterialAddingTarget(key: key, source: source) })
   }
 
   private func beginRelink(_ row: MaterialRow) {
@@ -1271,8 +1125,7 @@ struct DayView: View {
       // Eigener Betrachter (Teilplan 06): liest die Datei selbst, ohne Übergabe an eine andere App.
       lastAnchor = anchor
       lastOpenedRow = row
-      // Ist in der Regieansicht schon etwas offen, bleibt der Tipp ohne Wirkung (`presentViewer`).
-      if !isEmbedded { noteOpened(row) }
+      noteOpened(row)
       presentViewer(item.id)
     case .open(let reference):
       start(reference, row: row, anchor: anchor)

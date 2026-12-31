@@ -33,6 +33,15 @@ public struct PhaseTimer: Hashable, Sendable {
 
   public mutating func stop() { state = .idle }
 
+  /// Verlängert um `duration` („+1 Min.“, FR-11.2); nach dem Ablauf zählt die Zeit ab `now`. Aus `idle` wirkungslos.
+  public mutating func extend(by duration: TimeInterval, now: Date) {
+    switch state {
+    case .idle: return
+    case .running(let endDate): state = .running(endDate: max(endDate, now).addingTimeInterval(max(0, duration)))
+    case .paused(let remaining): state = .paused(remaining: remaining + max(0, duration))
+    }
+  }
+
   /// Restzeit; `nil` bei `idle`, nie kleiner als 0.
   public func remaining(at now: Date) -> TimeInterval? {
     switch state {

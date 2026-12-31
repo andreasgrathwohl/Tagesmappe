@@ -268,14 +268,21 @@ struct MaterialTile: View {
 }
 
 /// Tafel als Kachel derselben Form (FR-12): Symbol und „Tafel“; steht sie auf dem Zweitbildschirm, trägt sie
-/// wie Material die Kapsel „Am Smartboard“.
+/// wie Material die Kapsel „Am Smartboard“. Steht schon etwas auf der Tafel, zeigt sie die erste Seite und die Zahl der
+/// Seiten (UI-49) – so ist zu sehen, dass das Tafelbild von selbst gesichert ist.
 struct BoardTile: View {
   let key: LessonKey
   let isShown: Bool
   let actions: DayRowActions
 
+  @Environment(DataStore.self) private var store: DataStore?
   @Environment(\.themeStyle) private var style
+  @Environment(\.isStageTile) private var isStageTile
   @ScaledMetric(relativeTo: .title3) private var height = DayViewLayout.tileHeight
+  @ScaledMetric(relativeTo: .title3) private var standardPreviewHeight = DayViewLayout.previewHeight
+  @ScaledMetric(relativeTo: .title3) private var stagePreviewHeight = DayViewLayout.stagePreviewHeight
+  @Environment(\.isBoardOpen) private var isBoardOpen
+  @State private var thumbnail: BoardThumbnail?
 
   init(key: LessonKey, isShown: Bool, actions: DayRowActions) {
     self.key = key
@@ -287,25 +294,62 @@ struct BoardTile: View {
     Button {
       actions.openBoard(key)
     } label: {
-      VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
-        if isShown {
-          SignalCapsule(.onSmartboard).transition(.opacity)
+      VStack(alignment: .leading, spacing: 0) {
+        if let thumbnail { previewArea(thumbnail) }
+        VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+          if isShown, thumbnail == nil {
+            SignalCapsule(.onSmartboard).transition(.opacity)
+          }
+          HStack(spacing: DayViewLayout.tileSpacing) {
+            Image(systemName: "pencil.and.scribble").accessibilityHidden(true)
+            Text("board.title")
+          }
+          .scaledFont(.materialName)
+          .foregroundStyle(style.accent)
+          Spacer(minLength: 0)
+          if let thumbnail {
+            Text("board.pageCount \(thumbnail.pageCount)")
+              .scaledFont(.fileType)
+              .foregroundStyle(style.accent)
+          }
         }
-        HStack(spacing: DayViewLayout.tileSpacing) {
-          Image(systemName: "pencil.and.scribble").accessibilityHidden(true)
-          Text("board.title")
-        }
-        .scaledFont(.materialName)
-        .foregroundStyle(style.accent)
-        Spacer(minLength: 0)
+        .padding(DayViewLayout.tilePadding)
+        .frame(maxWidth: .infinity, minHeight: thumbnail == nil ? height : nil, alignment: .topLeading)
       }
-      .padding(DayViewLayout.tilePadding)
-      .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
+      .clipShape(RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous))
       .animation(.snappy(duration: 0.15), value: isShown)
     }
     .buttonStyle(TileButtonStyle())
+    // Swift-Hinweis: `.task(id:)` bricht ab und startet neu, sobald sich die Kennung ändert – hier mit jedem neuen Stand
+    // der Daten, also auch nach dem Schließen der Tafel. Solange die Tafel darüber offen ist, ruht das Laden: Sonst läse
+    // und zeichnete die verdeckte Kachel bei jedem Speichern während des Schreibens neu.
+    .task(id: "\(key.storageText)|\(store?.revision ?? 0)|\(isBoardOpen)") {
+      guard let store, !isBoardOpen else { return }
+      let loaded = await BoardThumbnails.shared.thumbnail(for: key, store: store)
+      if !Task.isCancelled { thumbnail = loaded }
+    }
     .accessibilityLabel(Text("board.title"))
     .accessibilityValue(isShown ? Text("dayView.onSmartboard.accessibility") : Text(verbatim: ""))
+  }
+
+  /// Die Seite ganz im Bild, auf Weiß wie die Tafel selbst.
+  private func previewArea(_ thumbnail: BoardThumbnail) -> some View {
+    ZStack(alignment: .topLeading) {
+      Color.white
+      Image(decorative: thumbnail.image, scale: 1)
+        .resizable()
+        .scaledToFit()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      if isShown {
+        SignalCapsule(.onSmartboard)
+          .padding(DayViewLayout.tileSpacing)
+          .transition(.opacity)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .frame(height: isStageTile ? stagePreviewHeight : standardPreviewHeight)
+    .clipped()
+    .accessibilityHidden(true)
   }
 }
 

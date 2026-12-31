@@ -6598,7 +6598,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Heute** siehst du deine Stunden des Tages als Liste, rechts daneben die Einzelheiten der gewählten Stunde.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Wähle ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n- Am iPad führt der **Schnellzugriff** am Ende der Leiste zu Material, Stunden und Klassen. Öffne ihn mit ⌘K und tippe zum Beispiel „8b eng“. Halte ein Material gedrückt, um es anzuheften oder in die laufende Stunde zu legen.\n- Am Mac öffnet ⌘K den **Schnellzugriff** über jedem Bereich. Tippe, wähle mit ↑ und ↓ und öffne mit ↩; esc leert die Eingabe und schließt dann. Ohne Eingabe steht das Material der laufenden Stunde oben.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
+            "value" : "In **Heute** siehst du die gewählte Stunde groß, mit Material und Tafel. Am iPad liegt der Tag als Zeitstrahl darüber.\n\n## Was du siehst\n- Die laufende Stunde ist schon gewählt und trägt die Marke **Jetzt**.\n- Thema, Bereitlegen und Hausaufgabe der Stunde stehen oben.\n- Leistungsnachweise aus dem Jahresplan erscheinen als Hinweis.\n- Unter **Stand** siehst du, wann der Stundenplan zuletzt abgefragt wurde.\n\n## Was du tun kannst\n- Wähle ein Material, um es zu öffnen.\n- Öffne die **Tafel** für diese Stunde. Die Kachel zeigt, was schon darauf steht.\n- Am iPad legst du mit **Material hinzufügen** direkt etwas dazu.\n- Fällt eine Stunde aus, wähle **Ausfall markieren**, am iPad unter **…**. Das Material reichst du dann mit **Material weiterreichen** oder **In die nächste Stunde** weiter.\n- Mit **Ausfall aufheben** nimmst du die Markierung zurück.\n- Am iPad führt der **Schnellzugriff** am Ende der Leiste zu Material, Stunden und Klassen. Öffne ihn mit ⌘K und tippe zum Beispiel „8b eng“.\n- Am Mac öffnet ⌘K den **Schnellzugriff** über jedem Bereich. Tippe, wähle mit ↑ und ↓ und öffne mit ↩; esc leert die Eingabe und schließt dann. Ohne Eingabe steht das Material der laufenden Stunde oben.\n\n> Ein Ausfall, der aus dem Stundenplan der Quelle stammt, lässt sich nur dort ändern."
           }
         }
       }
@@ -6730,7 +6730,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage erkennt einen zweiten Bildschirm von selbst und zeigt darauf den Klassenbildschirm. Die Klasse sieht nie deine Tagesansicht.\n\n## Per AirPlay\n1. Wische von der rechten oberen Ecke nach unten. Das **Kontrollzentrum** öffnet sich.\n2. Tippe auf **Bildschirmsynchronisierung**.\n3. Wähle das **Apple TV** des Raums.\n\n## Per Kabel\nStecke einen Adapter an, zum Beispiel USB-C auf HDMI. Das geht ohne weiteren Handgriff.\n\n## Was die Klasse sieht\nDie Leiste unten in **Heute** zeigt, was gerade auf dem Smartboard steht: Klassenbildschirm, Material, Tafel oder Dunkel. Mit **Dunkel** blendest du das Bild aus. Die Hilfe **So verbinden** in der App zeigt dieselben Schritte.\n\n> Beim Spiegeln des ganzen Bildschirms würde die Klasse alles sehen. Darum nutzt Frontstage den zweiten Bildschirm getrennt."
+            "value" : "Frontstage erkennt einen zweiten Bildschirm von selbst und zeigt darauf den Klassenbildschirm. Die Klasse sieht nie deine Tagesansicht.\n\n## Per AirPlay\n1. Wische von der rechten oberen Ecke nach unten. Das **Kontrollzentrum** öffnet sich.\n2. Tippe auf **Bildschirmsynchronisierung**.\n3. Wähle das **Apple TV** des Raums.\n\n## Per Kabel\nStecke einen Adapter an, zum Beispiel USB-C auf HDMI. Das geht ohne weiteren Handgriff.\n\n## Was die Klasse sieht\nAm iPad zeigt **Heute** nach dem Verbinden groß **Das sieht die Klasse**, daneben Timer, Arbeitsform, Tafel und Material. Tafel und Material öffnen auf dem ganzen iPad, damit du gut schreiben kannst. Mit **Dunkel** blendest du das Bild aus. Wechselst du die App, sieht die Klasse solange eine ruhige Fläche. Die Hilfe **So verbinden** in der App zeigt dieselben Schritte.\n\n> Beim Spiegeln des ganzen Bildschirms würde die Klasse alles sehen. Darum nutzt Frontstage den zweiten Bildschirm getrennt."
           }
         }
       }
@@ -6774,7 +6774,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Wähle die Dauer und dann **Starten**. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zum Einmalkauf. Siehe den Artikel „Kauf“. Ohne Kauf bleibt die Kontrollleiste gesperrt."
+            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Am iPad startest du mit einem Tipp 5, 10, 15 oder 20 Minuten, oder du wählst die Dauer und dann **Starten**. **+1 Min.** verlängert. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet. Du kannst sie schon in der Pause wählen.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zum Einmalkauf. Siehe den Artikel „Kauf“. Ohne Kauf bleibt die Kontrollleiste gesperrt."
           }
         }
       }
@@ -6818,7 +6818,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zum Einmalkauf. Siehe den Artikel „Kauf“."
+            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nAm iPad blendest du die **Seitenleiste** oben links aus, um mehr Platz zum Schreiben zu haben.\n\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild wird von selbst gesichert und bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zum Einmalkauf. Siehe den Artikel „Kauf“."
           }
         }
       }
@@ -12807,32 +12807,12 @@
         }
       }
     },
-    "controlRoom.remaining" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restzeit"
-          }
-        }
-      }
-    },
     "controlRoom.next" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Danach"
-          }
-        }
-      }
-    },
-    "controlRoom.tapToWrite" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippen, um mit dem Stift zu schreiben"
           }
         }
       }
@@ -16092,6 +16072,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf einem anderen Gerät gestartet. Tippe, um sie hier zu sehen."
+          }
+        }
+      }
+    },
+    "board.sidebar.toggle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenleiste"
+          }
+        }
+      }
+    },
+    "board.sidebar.shown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eingeblendet"
+          }
+        }
+      }
+    },
+    "board.sidebar.hidden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ausgeblendet"
+          }
+        }
+      }
+    },
+    "timer.minutesUnit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Min."
+          }
+        }
+      }
+    },
+    "timer.minutesShort %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Min."
+          }
+        }
+      }
+    },
+    "timer.startMinutes %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer mit %lld Minuten starten"
+          }
+        }
+      }
+    },
+    "timer.lessMinutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Minute weniger"
+          }
+        }
+      }
+    },
+    "timer.moreMinutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Minute mehr"
+          }
+        }
+      }
+    },
+    "timer.addMinute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+1 Min."
+          }
+        }
+      }
+    },
+    "board.pageCount %lld" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Seite"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Seiten"
+                }
+              }
+            }
           }
         }
       }

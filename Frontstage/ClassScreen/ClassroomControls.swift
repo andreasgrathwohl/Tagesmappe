@@ -172,7 +172,7 @@ struct ClassroomControls: View {
     Picker("workMode.title", selection: workModeBinding) {
       Text("workMode.none").tag(WorkMode?.none)
       ForEach(WorkMode.allCases, id: \.self) { mode in
-        Text(label(for: mode)).tag(WorkMode?.some(mode))
+        Text(mode.titleKey).tag(WorkMode?.some(mode))
       }
     }
     .labelsHidden()
@@ -210,14 +210,6 @@ struct ClassroomControls: View {
     Binding(
       get: { session.workMode },
       set: { session.selectWorkMode($0, for: runningKey(at: .now)) })
-  }
-
-  private func label(for mode: WorkMode) -> LocalizedStringKey {
-    switch mode {
-    case .individual: "workMode.individual"
-    case .pairs: "workMode.pairs"
-    case .groups: "workMode.groups"
-    }
   }
 }
 

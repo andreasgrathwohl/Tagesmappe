@@ -9,6 +9,7 @@
       didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
       application.registerForRemoteNotifications()
+      AppSwitchCoverController.shared.start()
       return true
     }
 
