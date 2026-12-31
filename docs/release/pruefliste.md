@@ -32,6 +32,8 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
       Bereiche klicken › App reagiert sofort (Hänger aus v0.1.2)
 - [ ] [Mac] Mit echten Daten, Arbeitszeit **aus**: frisch starten, je zweimal durch alle Bereiche und durch alle
       Einrichten-Punkte klicken › jeder Wechsel unter einer Sekunde (Hänger aus v0.1.2, Spindump)
+- [ ] [Mac] **Vorbereiten › Stunde öffnen und offen lassen** › fünfmal reihum Arbeitszeit, Heute, Vorbereiten anklicken ›
+      **kein Absturz** (Fehler aus v0.1.10); danach führt der Zurück-Knopf zum Wochenraster
 - [ ] [Mac] ⌘T, ⌘←, ⌘→ in Heute und Vorbereiten; in Jahresplan ausgegraut
 - [ ] [beide] App beenden und neu öffnen › letzter Stand ist da, nichts doppelt
 

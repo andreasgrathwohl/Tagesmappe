@@ -19,9 +19,13 @@
     @Environment(TimetableSourceCoordinator.self) private var coordinator
     @Environment(\.themeStyle) private var style
 
-    /// Geöffnete Stunden. Swift-Hinweis: `NavigationStack(path:)` mit einem Feld von Werten; ein angehängter
-    /// `LessonKey` schiebt über `navigationDestination(for:)` die Detailansicht auf, Leeren führt zurück.
-    @State private var path: [LessonKey] = []
+    /// Geöffnete Stunde. Swift-Hinweis: `navigationDestination(item:)` schiebt die Detailansicht auf, sobald hier ein
+    /// Wert steht; `nil` führt zurück, und der Zurück-Knopf setzt selbst `nil`.
+    ///
+    /// Bewusst kein `NavigationStack(path:)` mit `[LessonKey]`: Vermutlich vergleicht SwiftUI am Mac beim Wechsel des
+    /// Bereichs in der Seitenleiste die Pfade zweier Stapel und bricht bei verschiedenen Typen ab (Absturz in v0.1.10,
+    /// `NavigationColumnState.boundPathChange`). Deshalb hat am Mac kein Bereich einen getypten Pfad, siehe `WorkTimeView`.
+    @State private var openLesson: LessonKey?
     @State private var notice: PreparationNotice?
     @State private var assignTarget: MaterialLinkItem?
     @State private var showSubstitute = false
@@ -43,7 +47,7 @@
     }
 
     var body: some View {
-      NavigationStack(path: $path) {
+      NavigationStack {
         // Swift-Hinweis: `TimelineView(.periodic(from:by:))` zeichnet alle 30 Sekunden neu, damit der gelbe Ring
         // der laufenden Stunde ohne eigenen Timer weiterwandert (Takt wie in der Tagesansicht).
         TimelineView(.periodic(from: .now, by: 30)) { _ in
@@ -52,7 +56,7 @@
         .navigationTitle(Text("weekGrid.week \(model.weekStart.isoWeek.week)"))
         .navigationSubtitle(Text(verbatim: PreparationFormat.weekRange(from: model.weekStart)))
         .toolbar { toolbar }
-        .navigationDestination(for: LessonKey.self) { key in
+        .navigationDestination(item: $openLesson) { key in
           // Neue Identität je Stunde: Felder und Dialoge des Details beginnen frisch (`onDisappear` speichert).
           LessonDetailView(key: key, model: model)
             .id(key.storageText)
@@ -69,11 +73,11 @@
       .onChange(of: model.actions.store.revision) { model.reload() }
       // Menü „Darstellung“: Diese Woche ⌘T, Woche zurück ⌘←, Woche vor ⌘→ (UI-26) – nur, solange keine Stunde
       // geöffnet ist. Sonst blätterte ⌘← beim Tippen in einem Feld der Stunde die Woche und schlösse die Stunde
-      // (der Wechsel der Woche leert `path`); ohne veröffentlichten Wert sind die Menübefehle ausgegraut.
+      // (der Wechsel der Woche leert `openLesson`); ohne veröffentlichten Wert sind die Menübefehle ausgegraut.
       // Swift-Hinweis: Diese Form von `focusedSceneValue` nimmt einen optionalen Wert; `nil` nimmt ihn zurück.
-      .focusedSceneValue(\.weekNavigation, path.isEmpty ? weekNavigation : nil)
+      .focusedSceneValue(\.weekNavigation, openLesson == nil ? weekNavigation : nil)
       // Eine offene Stunde gehört zur angezeigten Woche.
-      .onChange(of: model.weekStart) { path = [] }
+      .onChange(of: model.weekStart) { openLesson = nil }
       .preparationNotice($notice)
       .sheet(isPresented: $showSubstitute) {
         SubstituteLessonSheet(model: model)
@@ -391,7 +395,7 @@
       return WeekGridCard(
         row: row, isOpen: isOpen, isRunning: isRunning, compact: compact,
         tint: SubjectTint.color(at: SubjectTint.index(for: key.subject.normalized, among: grid.subjects)),
-        actions: model.actions, onOpen: { path.append(key) },
+        actions: model.actions, onOpen: { openLesson = key },
         onNotice: { notice = $0 }
       )
       .contextMenu { lessonMenu(row) }
