@@ -367,7 +367,7 @@ Datentypen von selbst; sie müssen in der Entwicklungsumgebung angelegt und dann
 Schritt gleicht der iCloud-Datenort zwischen iPad und Mac nicht ab.** Die App selbst arbeitet trotzdem: Die Daten
 bleiben lokal auf dem Gerät, nur die Spiegelung fehlt.
 
-**Stand 2026-12-31: übertragen.** Alle 18 Modelltypen (Schemaversion 6) und `DeviceSignal` stehen in der Produktion, auf dem
+**Stand 2026-12-31: übertragen.** Alle 18 Modelltypen (Schemaversion 7) und `DeviceSignal` stehen in der Produktion, auf dem
 Weg „Import in der Konsole“. Ob die abgeleiteten Felder vollständig sind, zeigt der erste Abgleich zwischen zwei
 TestFlight-Geräten; er steht noch aus. Auch der Datenort OneDrive braucht das Schema: Das Gerätesignal (ADR-0027) schreibt
 den Typ `DeviceSignal`.
@@ -375,10 +375,9 @@ den Typ `DeviceSignal`.
 **Mit v0.1.11 dazugekommen (Schemaversion 6, übertragen 2026-12-31):** zwei Felder in `CD_MaterialLinkRecord`, `CD_videoClipsData`
 (Bytes) und `CD_videoClipsData_ckAsset` (Asset). Beide stehen in Production.
 
-**Offen vor v0.1.13 (Schemaversion 7, ADR-0032):** `sealedContent` in allen 18 Typen, dazu `sealedDrawing` in zweien und `sealedBackgroundImage`
-in einem, je als Bytes und Asset. Ohne diese Übertragung gleicht iCloud verschlüsselte Daten nicht ab. Sie ist unumkehrbar und braucht die
-Freigabe von Andreas. Zeigt **Deploy Schema
-Changes…** bei einer späteren Übertragung mehr als die erwarteten Felder: nicht übertragen, erst klären.
+**Mit v0.1.13 dazugekommen (Schemaversion 7, ADR-0032, übertragen 2026-12-31, Freigabe Andreas):** `CD_sealedContent` in allen 18 Typen, dazu
+`CD_sealedDrawing` in `CD_BoardPageRecord` und `CD_PenNoteRecord` und `CD_sealedBackgroundImage` in `CD_BoardPageRecord`, je als Bytes und Asset
+(42 Felder). Zeigt **Deploy Schema Changes…** bei einer späteren Übertragung mehr als die erwarteten Felder: nicht übertragen, erst klären.
 
 ### Ohne Mac: Import in der Konsole (empfohlen, ohne Token)
 
