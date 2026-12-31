@@ -20,9 +20,9 @@ import Testing
 
 @MainActor private func makeDevice(
   _ name: String, remote: any RemoteDataFolder, clock: TestClock, scope: SyncScope = .full,
-  saveDebounce: Duration = .milliseconds(20), fastPollInterval: Duration? = nil
+  saveDebounce: Duration = .milliseconds(20), fastPollInterval: Duration? = nil, vault: DataVault = TestVault.standard
 ) throws -> Device {
-  let store = try makeStore()
+  let store = try makeStore(vault: vault)
   let fileURL = FileManager.default.temporaryDirectory.appending(path: "ledger-\(UUID().uuidString).json")
   let ledger = LedgerStore(fileURL: fileURL)
   ledger.ledger = SyncLedger(deviceID: name, appFolderID: InMemoryRemoteDataFolder.appFolderID)
@@ -125,7 +125,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     let mac = try device("mac"), ipad = try device("ipad")
     try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
     await syncBoth(mac, ipad)
-    #expect(try ipad.store.links(for: di8b).map(\.displayName) == ["Vokabeln.pdf"])
+    #expect(try ipad.store.links(for: di8b).map(\.content.displayName) == ["Vokabeln.pdf"])
     #expect(mac.sync.status.phase == .idle)
     #expect(mac.sync.status.pendingCount == 0)
   }
@@ -148,7 +148,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     #expect(try ipad.store.runningWorkTimeEntry() == nil)
     #expect(try ipad.store.links(for: di8b).count == 1)
     let stored = try #require(await remote.content(at: RemoteLayout.recordPath(model: .materialLink, id: linkID)))
-    #expect(try !DataFolderCoding.decode(stored).deleted)
+    #expect(try !DataFolderCoding.decode(stored, ring: TestVault.standard.ring).deleted)
   }
 
   @Test("iPhone: Vorhandenes Material wird nicht hochgeladen (FR-20.10)")
@@ -173,7 +173,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     await syncBoth(mac, ipad)
     let ipadLink = try #require(try ipad.store.link(id: link.id))
     let note = try #require(try ipad.store.penNote(for: ipadLink, pageIndex: 0))
-    #expect(note.drawingData == Data([1, 2, 3]))
+    #expect(note.drawing == Data([1, 2, 3]))
   }
 
   @Test("Löschen erreicht das andere Gerät als Löschmarke")
@@ -189,7 +189,151 @@ private actor PathFailingRemote: RemoteDataFolder {
     await syncBoth(mac, ipad)
     #expect(try ipad.store.links(for: di8b).isEmpty)
     let stored = try #require(await remote.content(at: RemoteLayout.recordPath(model: .materialLink, id: id)))
-    #expect(try DataFolderCoding.decode(stored).deleted)
+    #expect(try DataFolderCoding.decode(stored, ring: TestVault.standard.ring).deleted)
+  }
+
+  // MARK: Verschlüsselung (NFR-5, ADR-0031)
+
+  /// Beispielwerte, die nach der Umstellung nirgends mehr lesbar stehen dürfen.
+  private static let secrets = ["Vokabeln", "Max Mustermann", "Lesestrategien"]
+
+  /// Kein Wert aus `secrets` und keine Zeichnung im Klartext; Rückgabe: die Pfade mit Fund.
+  private func readablePaths(drawing: Data) async -> [String] {
+    var found: [String] = []
+    for path in await remote.paths {
+      guard let data = await remote.content(at: path) else { continue }
+      if Self.secrets.contains(where: { data.range(of: Data($0.utf8)) != nil }) || data.range(of: drawing) != nil {
+        found.append(path)
+      }
+    }
+    return found
+  }
+
+  private func seedPlain(_ device: Device, drawing: Data) throws {
+    try device.store.assign(reference("Vokabeln.pdf"), to: di8b)
+    let link = try #require(try device.store.links(for: di8b).first)
+    try device.store.savePenNote(for: link, pageIndex: 0, drawingData: drawing, pageWidth: 595, pageHeight: 842)
+    try device.store.setLessonInfo(LessonInfo(topic: "Lesestrategien"), for: di8b)
+    let student = StudentRecord()
+    device.store.modelContext.insert(student)
+    student.content.displayName = "Max Mustermann"
+    try device.store.saveAndBump()
+  }
+
+  private func uploadMarker() async throws {
+    let marker = LibraryMarker(libraryID: UUID(), createdAt: clock.date)
+    _ = try await remote.upload(try DataFolderCoding.encodeMarker(marker), to: RemoteLayout.libraryPath, ifMatch: nil)
+  }
+
+  @Test("Einschalten: Der Datenordner enthält danach keinen Klartext; Zeitpunkt und Gerät bleiben, das zweite Gerät liest alles")
+  func sealingRewritesWholeFolder() async throws {
+    let drawing = Data("Zeichnung mit genug Bytes".utf8)
+    let vault = TestVault.plain
+    let mac = try makeDevice("mac", remote: remote, clock: clock, vault: vault)
+    try await uploadMarker()
+    try seedPlain(mac, drawing: drawing)
+    clock.advance()
+    await mac.sync.runCycle()
+    #expect(await !readablePaths(drawing: drawing).isEmpty)
+    let id = try #require(try mac.store.links(for: di8b).first).id
+    let path = RemoteLayout.recordPath(model: .materialLink, id: id)
+    let before = try DataFolderCoding.decode(try #require(await remote.content(at: path)))
+
+    // Eine frühere Fassung der Zeichnung, wie sie nach jeder Änderung liegen bleibt.
+    let noteLink = try #require(try mac.store.links(for: di8b).first)
+    let note = try #require(try mac.store.penNote(for: noteLink, pageIndex: 0))
+    let oldPath = RemoteLayout.attachmentPath(model: .penNote, id: note.id, field: "drawing", hash: "0123456789abcdef")
+    _ = try await remote.upload(drawing, to: oldPath, ifMatch: nil)
+
+    try vault.add(TestVault.secret)
+    while try mac.store.sealRemaining() > 0 {}
+    clock.advance()
+    await mac.sync.runCycle()
+    clock.advance()
+    await mac.sync.runCycle()
+
+    #expect(await remote.content(at: oldPath) == nil)
+    #expect(await readablePaths(drawing: drawing) == [])
+    #expect(mac.sync.status.phase == .idle)
+    let after = try DataFolderCoding.decode(try #require(await remote.content(at: path)), ring: vault.ring)
+    #expect(after.isSealed)
+    #expect(after.updatedAt == before.updatedAt)
+    #expect(after.deviceID == before.deviceID)
+    #expect(after.payload == before.payload)
+    let marker = try DataFolderCoding.decodeMarker(try #require(await remote.content(at: RemoteLayout.libraryPath)))
+    #expect(marker.isSealed)
+    #expect(marker.keyID == vault.ring.activeKeyID)
+
+    // Fertig heißt fertig: Ein weiterer Durchgang schreibt nichts mehr.
+    let uploads = await remote.uploadCount
+    clock.advance()
+    await mac.sync.runCycle()
+    #expect(await remote.uploadCount == uploads)
+
+    let ipad = try makeDevice("ipad", remote: remote, clock: clock, vault: TestVault.sealing())
+    clock.advance()
+    await ipad.sync.runCycle()
+    let link = try #require(try ipad.store.links(for: di8b).first)
+    #expect(link.content.displayName == "Vokabeln.pdf")
+    #expect(try ipad.store.penNote(for: link, pageIndex: 0)?.drawing == drawing)
+    // Lesen allein schreibt den Ordner nicht um.
+    #expect(await remote.uploadCount == uploads)
+  }
+
+  @Test("Gerät ohne Schlüssel schreibt nichts in den verschlüsselten Datenordner und holt es mit dem Schlüssel nach")
+  func deviceWithoutKeyWritesNothing() async throws {
+    let mac = try makeDevice("mac", remote: remote, clock: clock, vault: TestVault.sealing())
+    try await uploadMarker()
+    try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
+    clock.advance()
+    await mac.sync.runCycle()
+
+    let vault = TestVault.plain
+    let ipad = try makeDevice("ipad", remote: remote, clock: clock, vault: vault)
+    try ipad.store.setLessonInfo(LessonInfo(topic: "Lesestrategien"), for: di8b)
+    let uploads = await remote.uploadCount
+    clock.advance()
+    await ipad.sync.runCycle()
+    #expect(await remote.uploadCount == uploads)
+    #expect(ipad.sync.status.phase == .failed)
+    #expect(!vault.missingKeys.isEmpty)
+    #expect(try ipad.store.links(for: di8b).isEmpty)
+
+    try vault.adopt(TestVault.secret)
+    while try ipad.store.sealRemaining() > 0 {}
+    clock.advance()
+    await ipad.sync.runCycle()
+    #expect(ipad.sync.status.phase == .idle)
+    #expect(try ipad.store.links(for: di8b).count == 1)
+    #expect(await readablePaths(drawing: Data("fehlt".utf8)) == [])
+    clock.advance()
+    await mac.sync.runCycle()
+    #expect(try mac.store.lessonInfo(for: di8b).topic == "Lesestrategien")
+  }
+
+  @Test("Zwei Geräte schalten zugleich ein: Mit beiden Schlüsseln schreibt der ältere alles neu")
+  func olderKeyWinsInFolder() async throws {
+    let vault = DataVault(keys: InMemoryDataKeyStore([
+      StoredDataKey(secret: TestVault.otherSecret, createdAt: Date(timeIntervalSince1970: 200))
+    ]))
+    let mac = try makeDevice("mac", remote: remote, clock: clock, vault: vault)
+    try await uploadMarker()
+    try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
+    clock.advance()
+    await mac.sync.runCycle()
+
+    try vault.add(TestVault.secret, createdAt: Date(timeIntervalSince1970: 100))
+    while try mac.store.sealRemaining() > 0 {}
+    clock.advance()
+    await mac.sync.runCycle()
+    clock.advance()
+    await mac.sync.runCycle()
+
+    let ipad = try makeDevice("ipad", remote: remote, clock: clock, vault: TestVault.sealing())
+    clock.advance()
+    await ipad.sync.runCycle()
+    #expect(ipad.sync.status.phase == .idle)
+    #expect(try ipad.store.links(for: di8b).count == 1)
   }
 
   @Test("Übernommene Stände werden nicht zurückgeschrieben")
@@ -289,7 +433,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     #expect(try ipad.store.lessonInfo(for: di8b).topic == "Mac")
     let path = RemoteLayout.recordPath(model: .lessonInfo, id: try #require(try lessonInfoID(mac)))
     let stored = try #require(await remote.content(at: path))
-    #expect(try DataFolderCoding.decode(stored).deviceID == "mac")
+    #expect(try DataFolderCoding.decode(stored, ring: TestVault.standard.ring).deviceID == "mac")
   }
 
   private func lessonInfoID(_ device: Device) throws -> UUID? {
@@ -322,7 +466,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     await remote.failNextCalls(with: .server(501))
     clock.advance()
     await ipad.sync.runCycle()
-    #expect(try ipad.store.links(for: di8b).map(\.displayName) == ["Vokabeln.pdf"])
+    #expect(try ipad.store.links(for: di8b).map(\.content.displayName) == ["Vokabeln.pdf"])
     #expect(ipad.sync.status.phase == .idle)
   }
 
@@ -450,13 +594,13 @@ private actor PathFailingRemote: RemoteDataFolder {
     await mac.sync.runCycle()  // liest die Löschung: das eTag wird vergessen
     #expect(mac.ledger.ledger?.seenETags[path] == nil)
 
-    link.displayName = "Neu.pdf"
+    link.content.displayName = "Neu.pdf"
     try mac.store.saveAndBump()
     clock.advance()
     await mac.sync.runCycle()
 
     let stored = try #require(await remote.content(at: path))
-    #expect(try DataFolderCoding.decode(stored).payload != nil)
+    #expect(try DataFolderCoding.decode(stored, ring: TestVault.standard.ring).payload != nil)
     #expect(mac.sync.status.phase == .idle)
     #expect(mac.sync.status.pendingCount == 0)
   }
@@ -477,7 +621,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     var ledger = try #require(mac.ledger.ledger)
     ledger.seenETags[path] = "\"stale\""
     mac.ledger.ledger = ledger
-    link.displayName = "Neu.pdf"
+    link.content.displayName = "Neu.pdf"
     try mac.store.saveAndBump()
     clock.advance()
     await mac.sync.runCycle()
@@ -567,8 +711,8 @@ private actor PathFailingRemote: RemoteDataFolder {
       try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
       try mac.store.assign(reference("Arbeitsblatt.pdf"), to: di8b)
       let links = try mac.store.links(for: di8b)
-      let blocked = try #require(links.first { $0.displayName == "Vokabeln.pdf" })
-      let other = try #require(links.first { $0.displayName == "Arbeitsblatt.pdf" })
+      let blocked = try #require(links.first { $0.content.displayName == "Vokabeln.pdf" })
+      let other = try #require(links.first { $0.content.displayName == "Arbeitsblatt.pdf" })
       let blockedPath = RemoteLayout.recordPath(model: .materialLink, id: blocked.id)
       await failing.failUploads(to: blockedPath, with: .server(code))
 

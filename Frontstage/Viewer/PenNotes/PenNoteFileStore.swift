@@ -10,6 +10,8 @@ enum PenNoteBlockReason: Equatable, Sendable {
   case unreadable
   /// Format neuer als diese App kennt.
   case newerFormat
+  /// Verschlüsselt, und dieses Gerät hat den Schlüssel nicht (ADR-0031).
+  case keyMissing
 }
 
 /// Ergebnis des Lesens neben dem Dokument.
@@ -41,12 +43,14 @@ enum PenNoteWriteError: Error, Equatable, Sendable {
 struct PenNoteFileStore: Sendable {
   /// Kennung dieses Geräts in der Datei (Feld `device`) beim Zusammenführen; reine Information.
   let device: String
+  private let vault: DataVault
 
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "PenNotes")
 
-  init(device: String = PenNoteFileStore.defaultDevice) {
+  init(device: String = PenNoteFileStore.defaultDevice, vault: DataVault = .shared) {
     self.device = device
+    self.vault = vault
   }
 
   static var defaultDevice: String {
@@ -94,9 +98,9 @@ struct PenNoteFileStore: Sendable {
       return .blocked(.unreadable)
     }
     do {
-      return .notes(try PenNoteFileCoding.decode(data), path: path)
-    } catch PenNoteFileDecodeError.newerFormat {
-      return .blocked(.newerFormat)
+      return .notes(try decode(data), path: path)
+    } catch PenNoteWriteError.blocked(let reason) {
+      return .blocked(reason)
     } catch {
       return .blocked(.unreadable)
     }
@@ -126,8 +130,7 @@ struct PenNoteFileStore: Sendable {
     }
     guard PenNoteFileLayout.isNotesPath(path, documentFileName: fileName) else { throw .failed }
     let merged = PenNoteFile.merged(local: file, changedPages: changedPages, onDisk: onDisk, moves: moves)
-    let data: Data
-    do { data = try PenNoteFileCoding.encode(merged) } catch { throw .failed }
+    let data = try encode(merged)
     try ensureNotesFolder(documentURL: documentURL)
     try coordinatedWriteData(data, to: fileURL(path, beside: documentURL))
     return merged
@@ -151,8 +154,7 @@ struct PenNoteFileStore: Sendable {
     guard PenNoteFileLayout.isNotesPath(path, documentFileName: documentURL.lastPathComponent) else { throw .failed }
     let result = onDisk.removingCommitted(pages, now: .now, device: device)
     guard result != onDisk else { return onDisk }
-    let data: Data
-    do { data = try PenNoteFileCoding.encode(result) } catch { throw .failed }
+    let data = try encode(result)
     try coordinatedWriteData(data, to: fileURL(path, beside: documentURL))
     return result
   }
@@ -259,6 +261,12 @@ struct PenNoteFileStore: Sendable {
     let targetExists = fileManager.fileExists(atPath: to.path(percentEncoded: false))
     // Eine Stunden-Datei nie überschreiben (Strichdaten); ein abgeleitetes PDF darf ersetzt werden.
     if targetExists && isLessonFile { throw .failed }
+    // Ohne Schlüssel ließe sich der Stundenschlüssel in der Datei danach nicht nachziehen: liegen lassen, später erneut.
+    if isLessonFile {
+      do { _ = try decodeFile(at: from) } catch {
+        if error == .blocked(.keyMissing) { throw error }
+      }
+    }
     var moveError: Error?
     var coordinationError: NSError?
     let options: NSFileCoordinator.WritingOptions = [.forMoving]
@@ -297,8 +305,7 @@ struct PenNoteFileStore: Sendable {
     guard let key = PenNoteFileLayout.lessonKey(fromLessonFileName: targetFileName) else { throw .failed }
     var merged = PenNoteFile.union(target, source, into: key, now: Date(), device: device, combine: combine)
     if let newDocumentName { merged = merged.relabeled(document: newDocumentName) }
-    let data: Data
-    do { data = try PenNoteFileCoding.encode(merged) } catch { throw .failed }
+    let data = try encode(merged)
     // Erst Ziel schreiben, dann Quelle löschen: bricht es dazwischen ab, geht nichts verloren.
     try coordinatedWriteData(data, to: to)
     try coordinatedDelete(from)
@@ -310,20 +317,46 @@ struct PenNoteFileStore: Sendable {
     guard let key = PenNoteFileLayout.lessonKey(fromLessonFileName: url.lastPathComponent) else { throw .failed }
     let relabeled = file.relabeled(lessonKey: key, document: newDocumentName)
     guard relabeled != file else { return }
-    let data: Data
-    do { data = try PenNoteFileCoding.encode(relabeled) } catch { throw .failed }
+    let data = try encode(relabeled)
     try coordinatedWriteData(data, to: url)
   }
 
   private func decodeFile(at url: URL) throws(PenNoteWriteError) -> PenNoteFile {
     let data: Data
     do { data = try coordinatedRead(url) } catch { throw .blocked(.notDownloaded) }
+    return try decode(data)
+  }
+
+  // MARK: Verschlüsselung (NFR-5)
+
+  /// Lesbare Dateien aus der Zeit vor der Umstellung bleiben lesbar; das nächste Schreiben verschlüsselt sie.
+  private func decode(_ data: Data) throws(PenNoteWriteError) -> PenNoteFile {
+    let plain: Data
     do {
-      return try PenNoteFileCoding.decode(data)
+      plain = try vault.openPenNotes(data)
+    } catch SealingError.unknownKey {
+      throw .blocked(.keyMissing)
+    } catch {
+      throw .blocked(.unreadable)
+    }
+    do {
+      return try PenNoteFileCoding.decode(plain)
     } catch PenNoteFileDecodeError.newerFormat {
       throw .blocked(.newerFormat)
     } catch {
       throw .blocked(.unreadable)
+    }
+  }
+
+  private func encode(_ file: PenNoteFile) throws(PenNoteWriteError) -> Data {
+    let plain: Data
+    do { plain = try PenNoteFileCoding.encode(file) } catch { throw .failed }
+    do {
+      return try vault.sealPenNotes(plain)
+    } catch DataVaultError.keyMissing {
+      throw .blocked(.keyMissing)
+    } catch {
+      throw .failed
     }
   }
 

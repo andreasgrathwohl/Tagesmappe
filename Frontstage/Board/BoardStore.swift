@@ -18,7 +18,7 @@ import FrontstageCore
   /// Eine Seite als Wert; die einzige Stelle, die Datensatz und Wert verbindet.
   static func snapshot(of page: BoardPageRecord) -> BoardPageSnapshot {
     BoardPageSnapshot(
-      background: page.background, backgroundImageData: page.backgroundImageData, drawingData: page.drawingData)
+      background: page.background, backgroundImageData: page.backgroundImage, drawingData: page.drawing)
   }
 
   /// Für die Tafel-Kachel (UI-49): die erste Seite mit Inhalt und die Zahl der Seiten mit Inhalt; `nil`, solange nichts
@@ -60,7 +60,7 @@ import FrontstageCore
     var candidates = Array(try store.lessonKeysWithBoardPages())
     while let candidate = BoardHistory.previousLessonKey(before: key, among: candidates) {
       let hasContent = try pages(for: candidate).contains {
-        BoardHistory.pageHasContent(background: $0.background, hasDrawing: $0.drawingData != nil)
+        BoardHistory.pageHasContent(background: $0.background, hasDrawing: $0.hasDrawing)
       }
       if hasContent { return candidate }
       candidates.removeAll { $0 == candidate }

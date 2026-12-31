@@ -100,6 +100,8 @@ Person (Q-13).
 | Datenort | wo die App-Daten zwischen den Geräten einer Lehrkraft abgeglichen werden: iCloud oder OneDrive (direkt, nach Microsoft-Anmeldung) | Ablage (dort liegt das Material) | `DataLocation` (`iCloud`, `oneDrive`) |
 | Datenordner | der Ordner der App in OneDrive (`Apps/Frontstage`), in dem die App-Daten liegen, wenn OneDrive der Datenort ist; die App schreibt dort hinein | Ordnerfreigabe für Material | `DataFolder` |
 | Koppeln | ein zweites Gerät übernimmt per QR-Code den Datenort (und bei OneDrive den Datenordner) des ersten | Ordnerfreigabe (gibt einen Ordner für Material frei) | `pairing` |
+| Verschlüsselung | die App verschlüsselt den Inhalt der App-Daten selbst, bevor sie ihn speichert; lesbar nur mit dem Schlüssel der Lehrkraft (NFR-5) | Verschlüsselung durch Apple oder Microsoft | `encryption`, `DataVault` |
+| Wiederherstellungscode | der Schlüssel als Text: 28 Zeichen in sieben Gruppen, zum Ausdrucken oder Sichern; öffnet die Daten auf einem neuen Gerät | Code beim Koppeln (gilt fünf Minuten) | `RecoverySecret` |
 | Schuljahr | Zeitraum vom ersten bis zum letzten Schultag eines Jahres, mit dem Tag, an dem das zweite Halbjahr beginnt; benannt nach seinen Kalenderjahren, z. B. „2026/27“ | Kalenderjahr | `SchoolYear` (Kennung: `startYear`, z. B. 2026) |
 | Halbjahr | erste oder zweite Hälfte eines Schuljahrs; jede Unterrichtswoche gehört zu genau einem | Woche | `Term` (`first`, `second`) |
 | Unterrichtswoche | eine Kalenderwoche (ISO-Woche) im Schuljahr mit mindestens einem Unterrichtstag; gezählt ab Beginn des Schuljahrs (Woche 1, 2, …) | Wochenvariante (A-/B-Woche) | `TeachingWeek` |
@@ -1573,6 +1575,20 @@ einen Zeitpunkt. Die Entwickler können es nicht lesen.
 Satz „Die App überträgt nie etwas von selbst dorthin“ gilt dann nur noch ohne Zustimmung. Bis zur Freischaltung (Q-107) gilt er für
 alle; kein ausgelieferter Bau sendet Nutzungsdaten.
 
+### FR-29 — Daten verschlüsseln [MVP]
+
+Unter „Einrichten“ schaltet die Lehrkraft am iPad oder Mac die Verschlüsselung ein. Die App sagt zuerst, dass alle Geräte aktuell sein
+müssen, zeigt den Wiederherstellungscode zum Drucken und Teilen und lässt zwei seiner Gruppen abtippen; erst dann legt sie den Schlüssel
+an und stellt den Bestand um. Bis dahin steht auf „Heute“ eine Zeile mit dem Hinweis, außer im Unterricht und bei verbundenem Bildschirm;
+„Später“ blendet sie für den Tag aus. Der Code lässt sich jederzeit wieder zeigen. Ausschalten geht nicht: Es legte alles wieder lesbar ab.
+Vorgabe von Andreas (NFR-5), Ablauf delegiert (UI-47).
+
+### FR-29.1 — Schlüssel auf weiteren Geräten [MVP]
+
+Andere Geräte bekommen den Schlüssel über den iCloud-Schlüsselbund, über „Gerät koppeln“ oder durch Eingabe des Wiederherstellungscodes.
+Fehlt er, steht statt der Bereiche die Eingabe, und die App verändert nichts; „Einrichten“ bleibt erreichbar. Ein vertippter oder fremder
+Code wird abgelehnt und nicht gespeichert.
+
 ### NFR-3 — Unabhängig vom Ablage-Anbieter [MVP]
 
 Das Produkt funktioniert mit jeder Ablage, die das Tablet einbindet, nicht nur mit OneDrive.
@@ -1589,13 +1605,13 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 
 Die App verschlüsselt sensible Daten selbst, bevor sie sie speichert, gleich an welchem Ort: auf dem Gerät, in iCloud, in OneDrive und beim
 Rückmeldedienst. Vom Nutzer (Andreas, 2026-12-31): „sensible daten muss die app egal wo sie die daten abspeichert verschlüsseln!“
-Weg und Ausnahmen: ADR-0031 (Q-109). Noch nicht gebaut; bis dahin schützen nur Gerät und Anbieter, und der Datenordner in OneDrive
-ist lesbar.
+Weg und Ausnahmen: ADR-0031 (Q-109), Form: ADR-0032. Gebaut für v0.1.13. Geräteablagen sind immer verschlüsselt, der Datenbestand erst,
+wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneDrive lesbar.
 
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 117). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1 (geprüfte Zahl: 119). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
 
 ## Out of Scope
@@ -1881,6 +1897,11 @@ Mit NFR-5 sind die Daten ohne Schlüssel unlesbar, auch für uns. Gehen alle Ger
 Bestand weg. Umgang (ADR-0031): Schlüssel über iCloud-Schlüsselbund und Koppeln auf jedem Gerät, Code beim Einschalten, Umstellung
 erst auf Tipp.
 
+### RISK-26 — Gerät mit älterer Version nach der Umstellung
+
+Ein Gerät mit einer Version vor 0.1.13 zeigt umgestellte Daten nicht mehr und kann Änderungen verlieren. Umgang: Hinweis vor dem
+Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktuelles Gerät (ADR-0032, F5).
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1948,6 +1969,8 @@ erst auf Tipp.
 - Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
 - Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte.
 - ~~Q-109~~: Gilt der Weg aus ADR-0031 (alle Inhalte verschlüsseln, Wiederherstellungscode, Material und lesbares Notizen-PDF ausgenommen)? → answered 2026-12-31: ja, beides (Andreas).
+- Q-110: Wie fängt eine Lehrkraft neu an, wenn Schlüssel und Code verloren sind? Bisher bleibt die App bei der Codeeingabe stehen, auch ein Wechsel des Datenorts ist gesperrt. — Empfehlung: „Daten löschen und neu beginnen“ mit doppelter Bestätigung, erst wenn die Testerinnen es brauchen.
+- Q-111: Sollen vorhandene Notiz-Dateien neben dem Material nach dem Einschalten im Hintergrund verschlüsselt werden? Bisher bleiben sie lesbar, bis jemand in ihnen schreibt (ADR-0032). — Empfehlung: ja, als eigener Durchgang über alle Zuordnungen in der Version nach 0.1.13.
 
 ## Abnahmekriterien
 
@@ -2107,6 +2130,12 @@ erst auf Tipp.
 - AK-164 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05–0:12) und „Messung“ (0:20–0:23). Handlung: „Messung“ antippen, das Ende abwarten, **Abspielen**. Ergebnis: Es beginnt bei 0:20, bleibt bei 0:23 stehen und beginnt beim zweiten Mal wieder bei 0:20.
 - AK-165 (FR-25.1): Aufbau: Video mit zwei Ausschnitten an der 8b. Handlung: für die Parallelklasse übernehmen, dort einen Ausschnitt entfernen, am zweiten Gerät öffnen. Ergebnis: Die 8b behält beide, die Parallelklasse hat einen; das zweite Gerät zeigt dasselbe; die Videodatei ist unverändert.
 - AK-166 (FR-20.14): Aufbau: iPad gesperrt, Frontstage dort im Hintergrund, Schalter „Start auf anderem Gerät melden“ an, iPhone mit derselben Apple-ID und demselben Datenort. Handlung: am iPhone „Korrektur“ für die 8b starten; Mitteilung am iPad antippen; iPad sperren; am iPhone stoppen. Ergebnis: Das iPad zeigt einmal „Arbeitszeit läuft“ ohne Klasse und Tätigkeit; nach dem Antippen steht die laufende Zeit auf dem Sperrbildschirm und die Mitteilung ist weg; nach dem Stoppen verschwindet auch die laufende Zeit. Ohne Schalter kommt keine Mitteilung.
+- AK-167 (FR-29): Aufbau: iPad und Mac mit v0.1.13, Bestand mit Klassenliste der 8b. Handlung: am iPad „Daten verschlüsseln …“, Code sichern, zwei Gruppen abtippen. Ergebnis: Die Umstellung läuft durch, alles ist wie vorher zu sehen; der Hinweis auf „Heute“ ist weg.
+- AK-168 (FR-29): Aufbau: wie AK-167. Handlung: eine Gruppe falsch abtippen; danach abbrechen. Ergebnis: Meldung am Feld; nach dem Abbrechen ist die Verschlüsselung aus und nichts verändert.
+- AK-169 (FR-29.1): Aufbau: verschlüsselter Bestand, zweites Gerät ohne iCloud-Schlüsselbund. Handlung: App öffnen, falschen Code eingeben, dann den richtigen. Ergebnis: Zuerst die Eingabe statt der Bereiche und eine Meldung; dann sind alle Daten da.
+- AK-170 (FR-29.1): Aufbau: wie AK-169. Handlung: das zweite Gerät mit dem ersten koppeln; mit einem Code, der älter als fünf Minuten ist, wiederholen. Ergebnis: Gekoppelt samt Schlüssel; der alte Code wird als abgelaufen abgelehnt.
+- AK-171 (NFR-5): Aufbau: Datenort OneDrive, eingeschaltet, Klassenliste mit dem erfundenen Namen „Mia Muster“. Handlung: im Browser unter `Apps/Frontstage` mehrere Dateien öffnen und nach dem Namen suchen. Ergebnis: kein Treffer.
+- AK-172 (FR-29): Aufbau: Bestand mit vielen Tafelbildern. Handlung: App während der Umstellung beenden und neu öffnen. Ergebnis: Alles ist lesbar, der Rest wird von selbst umgestellt.
 - AK-181 (FR-4.4, FR-12): Aufbau: iPad ohne Bildschirm, 9c Englisch läuft, Tafelbild mit zwei Seiten. Handlung: in „Heute“ auf der Leiste „Tafel“ antippen, einen Strich schreiben, „Fertig“. Ergebnis: Die Tafel von 9c öffnet mit einem Tipp als Vollbild; danach zeigt die Kachel „Tafel“ das Tafelbild samt neuem Strich und „2 Seiten“.
 - AK-182 (FR-4.4, FR-11.8): Aufbau: wie AK-115. Handlung: „Material hinzufügen“ antippen und `Vokabeln Unit 3.pdf` wählen, einmal in der Stundenbühne, einmal in der Regieansicht. Ergebnis: Die Kachel steht sofort bei der Stunde; unter „Vorbereiten“ ist dasselbe Material zugeordnet.
 - AK-183 (FR-11.2): Aufbau: Zweitbildschirm verbunden. Handlung: 5 Minuten starten, „+1 Min.“ antippen; einen Timer ablaufen lassen, dann „+1 Min.“. Ergebnis: Die Restzeit springt um eine Minute hoch, auf beiden Bildschirmen gleich; der abgelaufene Timer läuft mit einer Minute wieder los.
@@ -2275,12 +2304,15 @@ erst auf Tipp.
 - 2026-12-31: FR-11.10 new [MVP] — keine Bedienung vor der Klasse beim Wechsel zwischen Apps (Frage von Andreas, Weg delegiert); Lieferstufen (117)
 - 2026-12-31: FR-4.4, FR-11.2, FR-11.3, FR-11.8, FR-12 changed — Rückmeldungen zu 0.1.10 (UI-49, UI-50); Material und Tafel öffnen wieder bildschirmfüllend, das löst Q-69 vom 2026-12-13 ab; AK-116, AK-118 changed, AK-181 bis AK-187 new
 - 2026-12-31: Glossar changed — Regieansicht: Das Bild der Klasse ist nicht mehr der größte Teil (UI-49)
+- 2026-12-31: FR-29, FR-29.1 new [MVP], NFR-5 changed, RISK-26 new, AK-167 bis AK-172 new, Glossar Verschlüsselung und Wiederherstellungscode — Verschlüsselung gebaut (Vorgabe von Andreas, Form delegiert, ADR-0032, UI-47); Lieferstufen (119)
+- 2026-12-31: Q-110, Q-111 new — offen nach der Prüfung der Verschlüsselung: Neubeginn ohne Schlüssel, ältere Notiz-Dateien (ADR-0032)
 
 ## Anhang A — Abdeckung
 
 | Phase | Anforderungen |
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
+| 1 Einrichten (Verschlüsselung) | FR-29, FR-29.1 |
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |

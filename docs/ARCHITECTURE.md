@@ -166,11 +166,11 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Größe 1024 ohne Alpha plus eingefärbte Variante, Mac alle Größen; erzeugt mit `scripts/render-app-icon.py`);
   Datenschutzmanifeste `PrivacyInfo.xcprivacy` für App und Widget-Erweiterung (UserDefaults CA92.1 und 1C8F.1; die
   Rückmeldung als Kundensupport, Bilder und Diagnosedaten, nicht verknüpft, kein Tracking);
-  `ITSAppUsesNonExemptEncryption = NO` (nur Verschlüsselung des Systems); Mac-Kategorie Bildung.
+  `ITSAppUsesNonExemptEncryption = NO` (nur Verschlüsselung des Systems, auch CryptoKit); Mac-Kategorie Bildung.
 - CloudKit: TestFlight und App Store nutzen nur die Produktionsumgebung. Das Schema leitet
   `scripts/cloudkit_schema.py` aus den Modellen ab; es kommt per Import in die Entwicklungsumgebung und wird vor jedem Build
   mit geänderten Modellen in der CloudKit Console nach Production übertragen (nur erweiterbar, ADR-0002;
-  `docs/release/README.md`, Abschnitt 7). Stand 2026-12-31: Schemaversion 6 und `DeviceSignal` sind in Production.
+  `docs/release/README.md`, Abschnitt 7). Stand 2026-12-31: Schemaversion 6 und `DeviceSignal` sind in Production; Version 7 (Verschlüsselung) steht noch aus.
 - Texte der Oberfläche liegen von Anfang an in einer Übersetzungstabelle (deutsch als erste Sprache),
   damit weitere Sprachen ohne Umbau möglich sind (Q-10).
 
@@ -569,7 +569,27 @@ Koppeln (FR-14.1), ohne Server:
 - iCloud: der Code setzt nur den Datenort. OneDrive: Anmeldung mit demselben Microsoft-Konto, dann
   öffnet die App den App-Ordner direkt über Graph (keine Ordnerauswahl) und prüft Laufwerk, Ordner und
   `library.json`; passt etwas nicht (anderes Konto, andere Bibliothek), ändert sie nichts und sagt das.
-- Der Code überträgt keinen Zugriff – nur Kennungen, die ohne Anmeldung am selben Konto nichts öffnen.
+- Der Code überträgt keinen Zugriff – nur Kennungen, die ohne Anmeldung am selben Konto nichts öffnen. Sind die Daten verschlüsselt, trägt er
+  zusätzlich das Geheimnis, ist vertraulich und gilt fünf Minuten (ADR-0032, F8).
+
+### Verschlüsselung
+
+Gemäß ADR-0031 und ADR-0032 (NFR-5).
+
+- **Kern** (`FrontstageCore/Sealing`): `SealedFrame` (Bytes), `SealingContext` (Zusatzdaten), `AESContentSealer` (CryptoKit), `RecoverySecret`
+  (Wiederherstellungscode), `SealedPayload` (erhält unbekannte Felder), `KeyRing` (mehrere Schlüssel, einer schreibt).
+- **`DataVault`** hält die Schlüssel aus dem Schlüsselbund (synchronisiert) und öffnet und verschlüsselt jeden Inhalt. Ein Schlüssel im Bund
+  heißt „eingeschaltet“; einen zweiten Schalter gibt es nicht.
+- **Zugang:** Jeder Datensatz hat `sealedContent` (Schemaversion 7) und im Code nur `content`. Vor dem Einschalten liest und schreibt `content`
+  die alten Felder, danach nur das verschlüsselte. `saveAndBump()` speichert nie Lesbares neben einem Schlüssel.
+- **Umstellung:** `DataStore.sealEverything` in Schritten, `sealRemaining` bei jedem Zusammenführen (`SyncMergeTrigger`), `StoreCompactor` beim
+  nächsten Start (`CompactionSchedule`: 14 Tage lang höchstens täglich).
+- **Mischbetrieb:** Geleerte Felder tragen je Datensatz eindeutige Werte (`BlankKey`), damit ältere App-Versionen nichts für doppelt halten.
+  Was sie lesbar nachliefern, übernimmt `newerPlainMerged(into:)`, wenn es jünger ist. Fernänderungen lösen nie ein Umschreiben auf einen
+  anderen Schlüssel aus.
+- **Geräteablagen:** `LocalSealer` mit `LocalKey` (nur dieses Gerät, Gruppe `<bundle>.shared` für App und Widget).
+- **Oberfläche:** `DataLocationController.encryption` ist der beobachtbare Stand; `EncryptionGate` zeigt ohne Schlüssel die Eingabe statt der
+  Bereiche.
 
 ### Protokolle
 
@@ -646,7 +666,7 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
   neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
   Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. V3 trägt die Herkunft
-  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030); jede
+  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030), V7 den verschlüsselten Inhalt an allen Modellen (ADR-0032); jede
   Version ist eingefroren, sobald die nächste kommt. Offen bleibt Q-55: ob ein Gerät mit V1 über iCloud Werte
   nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
@@ -1249,3 +1269,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-30: daten, ablage, anzeige changed — Videos mit Ausschnitten (`VideoPlaybackModel`, `VideoSurface`), Schema V6, Dateiart „Video“ aus der Endung (ADR-0030)
 - 2026-12-30: daten changed — Mitteilung bei einem Start auf einem anderen Gerät (`RemoteStartNotice`, FR-20.14)
 - 2026-12-31: plattform changed — `release.yml` baut und lädt gleichzeitig mit den Tests, verteilt extern erst nach grünen Tests; Bilder in `ci.yml` nur auf Wunsch; CloudKit-Schema V6 in Production
+- 2026-12-31: daten, plattform changed — Verschlüsselung in der App (`DataVault`, `LocalSealer`), Schema V7, Datenordner Format 2, zweite Schlüsselbund-Gruppe (ADR-0032)

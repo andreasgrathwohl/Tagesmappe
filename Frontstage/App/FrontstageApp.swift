@@ -46,6 +46,7 @@ struct FrontstageApp: App {
     #else
       HelpTipsConfiguration.configureAtLaunch()
     #endif
+    LegacyPlaintext.cleanUpAtLaunch()
     // Die Anmeldung hängt nicht am Datenort und entsteht deshalb einmal, vor dem Controller.
     let account = MicrosoftAccount()
     let network = NetworkMonitor()
@@ -66,6 +67,8 @@ struct FrontstageApp: App {
     let settings = DataLocationSettings()
     let initialLocation = settings.location
     let controller: DataLocationController
+    // Nur hier ist sicher noch keine Datenbank offen.
+    ModelContainerFactory.compactStoresIfPending()
     do {
       let opened = try ModelContainerFactory.makeContainer(for: initialLocation)
       let preopened = PreopenedContainer(opened)

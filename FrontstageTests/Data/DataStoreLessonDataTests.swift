@@ -44,9 +44,9 @@ import Testing
     modelContext.insert(older)
     modelContext.insert(newer)
     try store.setLessonInfo(LessonInfo(homework: "S. 12"), for: di8b)
-    #expect(older.homework == "S. 12")
-    #expect(newer.homework == nil)
-    #expect(older.homeworkUpdatedAt != nil)
+    #expect(older.content.homework == "S. 12")
+    #expect(newer.content.homework == nil)
+    #expect(older.content.homeworkUpdatedAt != nil)
   }
 
   @Test("AK-31/AK-32 (Daten): zwei Seiten bleiben, Löschen leert das Tafelbild")
@@ -55,8 +55,8 @@ import Testing
     try store.saveBoardPageDrawing(p1, drawingData: Data([0x0A]))
     try store.addBoardPage(for: di8b, background: .grid)
     #expect(try store.boardPages(for: di8b).map(\.background) == [.blank, .grid])
-    #expect(try store.boardPages(for: di8b).map(\.backgroundRaw) == ["blank", "grid"])
-    #expect(try store.boardPages(for: di8b).first?.drawingData == Data([0x0A]))
+    #expect(try store.boardPages(for: di8b).map(\.content.backgroundRaw) == ["blank", "grid"])
+    #expect(try store.boardPages(for: di8b).first?.drawing == Data([0x0A]))
     #expect(try store.lessonKeysWithBoardPages() == [di8b])
     try store.deleteBoardDrawing(for: di8b)
     #expect(try store.boardPages(for: di8b).isEmpty)
@@ -68,8 +68,8 @@ import Testing
     try store.addBoardPage(for: di8b, background: .lined)
     try store.deleteBoardPage(p0)
     let third = try store.addBoardPage(for: di8b, background: .grid)
-    #expect(try store.boardPages(for: di8b).map(\.position) == [1, 2])
-    #expect(third.position == 2)
+    #expect(try store.boardPages(for: di8b).map(\.content.position) == [1, 2])
+    #expect(third.content.position == 2)
   }
 
   @Test("Hintergrund ändern setzt Bild und Änderungszeit")
@@ -78,7 +78,7 @@ import Testing
     let before = page.updatedAt
     try store.setBoardPageBackground(page, background: .image, imageData: Data([0x01]))
     #expect(page.background == .image)
-    #expect(page.backgroundImageData == Data([0x01]))
+    #expect(page.backgroundImage == Data([0x01]))
     #expect(page.updatedAt >= before)
   }
 

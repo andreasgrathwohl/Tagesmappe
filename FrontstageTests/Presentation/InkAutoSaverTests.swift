@@ -73,7 +73,7 @@ import Testing
     }
     try await files.put(
       PenNoteFile(
-        lessonKey: TestKeys.tue8bEnglish, document: link.displayName, device: "test", updatedAt: stamp, pages: pages),
+        lessonKey: TestKeys.tue8bEnglish, document: link.content.displayName, device: "test", updatedAt: stamp, pages: pages),
       for: link.reference)
     let fresh = RenditionResult.fresh(try PresentationViewerTests.renditionFile(pages: 3), structure: structure)
     let committer = FakeInkCommitter(results)

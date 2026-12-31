@@ -23,17 +23,19 @@ final class SeatingPlanRecord {
   var tablesText: String?
   /// „vorne bis Reihe n“ (`SeatingLayout.frontRows`); `nil` = erste Reihe mit Platz (Schema V5).
   var frontRows: Int?
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }
 
-extension SeatingPlanRecord {
+extension SeatingPlanPayload {
   var classYear: ClassYear {
     ClassYear(schoolClass: SchoolClass(schoolClassText), startYear: startYear)
   }
 
   /// `nil`, wenn der Raumaufbau unlesbar ist.
-  func makePlan() -> SeatingPlan? {
+  func makePlan(id: UUID) -> SeatingPlan? {
     guard let layout = SeatingLayout(text: layoutText, tablesText: tablesText, frontRows: frontRows) else { return nil }
     return SeatingPlan(
       id: id, name: name, roomName: roomName, layout: layout,
@@ -42,7 +44,7 @@ extension SeatingPlanRecord {
   }
 
   /// Setzt den Inhalt; `id`, `createdAt`, Klasse und Schuljahr bleiben Sache des Aufrufers.
-  func apply(_ plan: SeatingPlan) {
+  mutating func apply(_ plan: SeatingPlan) {
     name = plan.name
     roomName = plan.roomName
     layoutText = plan.layout.text
@@ -53,4 +55,10 @@ extension SeatingPlanRecord {
     activatedAt = plan.activatedAt
     updatedAt = plan.updatedAt
   }
+}
+
+extension SeatingPlanRecord {
+  var classYear: ClassYear { content.classYear }
+  func makePlan() -> SeatingPlan? { content.makePlan(id: id) }
+  func apply(_ plan: SeatingPlan) { content.apply(plan) }
 }

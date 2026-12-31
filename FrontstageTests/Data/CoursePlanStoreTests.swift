@@ -272,8 +272,8 @@ private func assessment(
 
       init(_ record: AssessmentRecord) {
         self.init(
-          record.gradingMaxQuarterPoints, record.gradingSchemeRaw, record.gradingThresholdsText,
-          record.gradingStepRaw, record.gradingFormatRaw)
+          record.content.gradingMaxQuarterPoints, record.content.gradingSchemeRaw, record.content.gradingThresholdsText,
+          record.content.gradingStepRaw, record.content.gradingFormatRaw)
       }
     }
     let rawByID: [UUID: Raw] = [
@@ -282,11 +282,11 @@ private func assessment(
     ]
     for record in try store.modelContext.fetch(FetchDescriptor<AssessmentRecord>()) {
       let values = try #require(rawByID[record.id])
-      record.gradingMaxQuarterPoints = values.maxQuarterPoints
-      record.gradingSchemeRaw = values.schemeRaw
-      record.gradingThresholdsText = values.thresholdsText
-      record.gradingStepRaw = values.stepRaw
-      record.gradingFormatRaw = values.formatRaw
+      record.content.gradingMaxQuarterPoints = values.maxQuarterPoints
+      record.content.gradingSchemeRaw = values.schemeRaw
+      record.content.gradingThresholdsText = values.thresholdsText
+      record.content.gradingStepRaw = values.stepRaw
+      record.content.gradingFormatRaw = values.formatRaw
     }
     try store.modelContext.save()
 
@@ -303,7 +303,7 @@ private func assessment(
     for record in records {
       let expected = try #require(rawByID[record.id])
       #expect(Raw(record) == expected)
-      #expect(record.title.hasSuffix("(Nachschreiben)"))
+      #expect(record.content.title.hasSuffix("(Nachschreiben)"))
     }
   }
 

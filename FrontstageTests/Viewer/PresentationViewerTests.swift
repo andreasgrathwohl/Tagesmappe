@@ -47,7 +47,7 @@ import Testing
     if !notes.isEmpty {
       let stamp = Date(timeIntervalSince1970: 1_800_000_000)
       let file = PenNoteFile(
-        lessonKey: TestKeys.tue8bEnglish, document: link.displayName, device: "test", updatedAt: stamp,
+        lessonKey: TestKeys.tue8bEnglish, document: link.content.displayName, device: "test", updatedAt: stamp,
         pages: notes.map {
           PenNotePage(
             index: $0.index, width: pageSize.width, height: pageSize.height,
@@ -224,7 +224,7 @@ import Testing
     // Nach dem Öffnen schreibt ein anderes Gerät: Notiz von Folie 257 geändert, neue Notizseite unter Index 2.
     let stamp = Date(timeIntervalSince1970: 1_800_000_100)
     let otherDevice = PenNoteFile(
-      lessonKey: TestKeys.tue8bEnglish, document: link.displayName, device: "mac", updatedAt: stamp,
+      lessonKey: TestKeys.tue8bEnglish, document: link.content.displayName, device: "mac", updatedAt: stamp,
       pages: [
         PenNotePage(
           index: 1, width: Self.pageSize.width, height: Self.pageSize.height,

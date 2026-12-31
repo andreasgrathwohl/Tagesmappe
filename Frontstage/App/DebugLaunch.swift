@@ -29,6 +29,8 @@
   ///   öffnet es beim Start, mit `editor` gleich das Blatt „Ausschnitte“ (UI-46), mit `pdf` stattdessen ein erzeugtes PDF.
   /// - `-FrontstageUsage ask|preview|on`: Nutzungsdaten eingeschaltet, obwohl nicht freigeschaltet (ADR-0029): mit der
   ///   Frage, mit „Das wird gesendet“ oder nur mit dem Schalter. Eigener Speicher, sendet nie.
+  /// - `-FrontstageEncryption notice|intro|code|confirm|on|missing`: Verschlüsselung (UI-47): Hinweis auf „Heute“, das Blatt
+  ///   unter „Einrichten“ bis zum genannten Schritt, eingeschaltet oder ohne Schlüssel. Der Code ist erfunden.
   /// - `-FrontstageDark YES`: Mac startet im dunklen Erscheinungsbild.
   /// - `-FrontstageOpenClass YES`: „Sitzpläne“ öffnet gleich die Seite der ersten Klasse mit Sitzplan (UI-38).
   /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
@@ -67,6 +69,14 @@
     static var usage: UsageMode? {
       UserDefaults.standard.string(forKey: "FrontstageUsage").flatMap(UsageMode.init(rawValue:))
     }
+
+    enum EncryptionMode: String { case notice, intro, code, confirm, on, missing }
+
+    static var encryption: EncryptionMode? {
+      UserDefaults.standard.string(forKey: "FrontstageEncryption").flatMap(EncryptionMode.init(rawValue:))
+    }
+
+    static let encryptionSecret = RecoverySecret(bytes: Data((0..<16).map { UInt8($0 * 13 + 7) }))!
 
     enum VideoMode: String { case viewer, editor, pdf }
 

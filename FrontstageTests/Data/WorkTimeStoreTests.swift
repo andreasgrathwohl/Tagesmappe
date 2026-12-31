@@ -317,7 +317,7 @@ import Testing
     let store = try makeStore()
     for mondayText in ["2026-11-16", "2026-11-16", "2026-11-23", nil] {
       let record = AssessmentRecord()
-      record.mondayText = mondayText
+      record.content.mondayText = mondayText
       store.modelContext.insert(record)
     }
     try store.modelContext.save()
@@ -329,8 +329,8 @@ import Testing
   @Test("Unbekannte Rohwerte ergeben Sonstiges und manuell")
   func unknownRawValuesFallBack() {
     let record = WorkTimeEntryRecord()
-    record.activityRaw = "zaubern"
-    record.originRaw = "funk"
+    record.content.activityRaw = "zaubern"
+    record.content.originRaw = "funk"
     let entry = record.makeEntry()
     #expect(entry.activity == .other)
     #expect(entry.origin == .manual)

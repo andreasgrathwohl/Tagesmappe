@@ -415,6 +415,7 @@ private struct MaterialViewer: View {
     case .blocked(.notDownloaded): "viewer.notesNotDownloaded"
     case .blocked(.unreadable): "viewer.notesUnreadable"
     case .blocked(.newerFormat): "viewer.notesNewerFormat"
+    case .blocked(.keyMissing): "viewer.notesKeyMissing"
     }
   }
 
@@ -734,7 +735,7 @@ private struct MaterialViewer: View {
       linkMissing = true
       return
     }
-    title = link.displayName
+    title = link.content.displayName
     sheetReference = link.reference
     loadSolution(link.solution)
     siblings = ViewerSibling.load(
@@ -861,7 +862,7 @@ struct ViewerSibling: Identifiable, Hashable {
   @MainActor static func load(
     for link: MaterialLinkRecord, dataStore: DataStore, storage: any MaterialStorage
   ) -> [ViewerSibling] {
-    guard let key = LessonKey(storageText: link.lessonKeyText),
+    guard let key = LessonKey(storageText: link.content.lessonKeyText),
       let links = try? dataStore.links(for: key)
     else { return [] }
     let shown = links.filter { other in

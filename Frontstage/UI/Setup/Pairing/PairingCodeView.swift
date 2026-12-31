@@ -22,6 +22,15 @@ struct PairingCodeView: View {
   let payload: PairingPayload
 
   var body: some View {
+    if payload.secret == nil {
+      code
+    } else {
+      // Der Code öffnet die Daten: nicht am Beamer und nicht im Fensterfoto der Rückmeldung.
+      HiddenWhileMirrored { code }.containsPersonalData()
+    }
+  }
+
+  private var code: some View {
     VStack(spacing: 12) {
       if let image = QRCodeRenderer.image(for: payload.text, scale: 8) {
         Image(decorative: image, scale: 1)
@@ -34,7 +43,7 @@ struct PairingCodeView: View {
           .background(Color.white, in: .rect(cornerRadius: 12))
           .accessibilityLabel(Text("pairing.title"))
       }
-      Text("pairing.showCode.message")
+      Text(payload.secret == nil ? "pairing.showCode.message" : "pairing.showCode.messageSecret")
         .font(.callout)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)

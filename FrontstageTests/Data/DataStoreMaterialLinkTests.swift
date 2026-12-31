@@ -41,7 +41,7 @@ import Testing
     for name in ["Präsentation", "Arbeitsblatt", "Lösung"] { try store.assign(reference(name), to: di8b) }
     try store.moveLinks(in: di8b, fromOffsets: [2], toOffset: 0)
     #expect(try names(store, di8b) == ["Lösung", "Präsentation", "Arbeitsblatt"])
-    #expect(try store.links(for: di8b).map(\.position) == [0, 1, 2])
+    #expect(try store.links(for: di8b).map(\.content.position) == [0, 1, 2])
   }
 
   @Test("AK-6: Präsentation ans Ende ziehen (toOffset zählt vor dem Entfernen)")
@@ -61,14 +61,14 @@ import Testing
       store.modelContext.insert(record)
       record.setLessonKey(di8b)
       record.setReference(reference(name))
-      record.position = 0
+      record.content.position = 0
       record.createdAt = Date(timeIntervalSince1970: time)
     }
     try store.saveAndBump()
     #expect(try names(store, di8b) == ["Erste", "Zweite"])
     try store.moveLinks(in: di8b, fromOffsets: [1], toOffset: 0)
     #expect(try names(store, di8b) == ["Zweite", "Erste"])
-    #expect(try store.links(for: di8b).map(\.position) == [0, 1])
+    #expect(try store.links(for: di8b).map(\.content.position) == [0, 1])
   }
 
   @Test("Zuordnen an Position einfügen")
@@ -78,7 +78,7 @@ import Testing
     try store.assign(reference("Arbeitsblatt"), to: di8b)
     try store.assign(reference("Lösung"), to: di8b, at: 0)
     #expect(try names(store, di8b) == ["Lösung", "Präsentation", "Arbeitsblatt"])
-    #expect(try store.links(for: di8b).map(\.position) == [0, 1, 2])
+    #expect(try store.links(for: di8b).map(\.content.position) == [0, 1, 2])
   }
 
   @Test("Dieselbe Datei zweimal zuordnen ergibt eine Zuordnung")
@@ -190,7 +190,7 @@ import Testing
     #expect(try store.link(id: link.id)?.videoClips == [early, late])
     #expect(try store.materialLinkItem(id: link.id)?.videoClips == [early, late])
     try store.setVideoClips([], forLinkID: link.id)
-    #expect(try store.link(id: link.id)?.videoClipsData == nil)
+    #expect(try store.link(id: link.id)?.content.videoClips == nil)
   }
 
   @Test("FR-25.1: Schieben und Für Klasse übernehmen nehmen die Ausschnitte mit")
@@ -301,7 +301,7 @@ import Testing
     let thursday = try #require(try store.moveLinkToNextLesson(pdf))
     #expect(thursday.date == thu19)
     let moved = try #require(try store.links(for: thursday).first)
-    #expect(try store.penNote(for: moved, pageIndex: 0)?.drawingData == Data([0x01, 0x02]))
+    #expect(try store.penNote(for: moved, pageIndex: 0)?.drawing == Data([0x01, 0x02]))
     #expect(moved.reference == reference("Vokabeln.pdf"))
   }
 
@@ -350,7 +350,7 @@ import Testing
     try store.savePenNote(for: link, pageIndex: 0, drawingData: Data([2]), pageWidth: 595, pageHeight: 842)
     #expect(try store.penNotes(for: link).count == 1)
     let after = try #require(try store.penNote(for: link, pageIndex: 0))
-    #expect(after.drawingData == Data([2]))
+    #expect(after.drawing == Data([2]))
     #expect(after.updatedAt > Date(timeIntervalSince1970: 1))
   }
 
@@ -361,8 +361,8 @@ import Testing
     try store.savePenNote(for: link, pageIndex: 0, drawingData: Data([1]), pageWidth: 595, pageHeight: 842)
     try store.savePenNote(for: link, pageIndex: 0, drawingData: Data([2]), pageWidth: 842, pageHeight: 595)
     let note = try #require(try store.penNote(for: link, pageIndex: 0))
-    #expect(note.pageWidth == 595)
-    #expect(note.pageHeight == 842)
+    #expect(note.content.pageWidth == 595)
+    #expect(note.content.pageHeight == 842)
     #expect(try store.penNotes(for: link).count == 1)
   }
 }

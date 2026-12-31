@@ -13,9 +13,9 @@ import Testing
   private func addPlan(_ context: ModelContext, createdAt: Date) -> CoursePlanRecord {
     let plan = CoursePlanRecord()
     plan.createdAt = createdAt
-    plan.subjectText = "Englisch"
-    plan.gradeLevel = 8
-    plan.startYear = 2026
+    plan.content.subjectText = "Englisch"
+    plan.content.gradeLevel = 8
+    plan.content.startYear = 2026
     context.insert(plan)
     return plan
   }
@@ -27,8 +27,8 @@ import Testing
   ) -> PlanWeekRecord {
     let week = PlanWeekRecord()
     week.coursePlan = plan
-    week.mondayText = monday
-    week.topic = topic
+    week.content.mondayText = monday
+    week.content.topic = topic
     week.createdAt = createdAt
     week.updatedAt = updatedAt
     context.insert(week)
@@ -68,7 +68,7 @@ import Testing
 
     let weeks = try context.fetch(FetchDescriptor<PlanWeekRecord>())
     #expect(weeks.count == 1)
-    #expect(weeks.first?.topic == "Neu")
+    #expect(weeks.first?.content.topic == "Neu")
     #expect(weeks.first?.updatedAt == late)
     #expect(weeks.first?.coursePlan?.id == keeper.id)
   }

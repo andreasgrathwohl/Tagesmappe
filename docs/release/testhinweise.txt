@@ -1,15 +1,11 @@
 Danke fürs Testen! Probiere vor allem aus, wie sich Frontstage an deinem echten Schultag anfühlt: Stundenplan anlegen, in Heute und Vorbereiten arbeiten, einen Sitzplan erstellen.
 
 Neu:
-- Videos: Ordne einer Stunde ein Video zu (MP4 oder MOV) und spiele es direkt in Frontstage ab. Das Smartboard zeigt nur das Bild, die Bedienung bleibt bei dir.
-- Ausschnitte: Lege im Video fest, welche Stellen du zeigen willst, und gib ihnen Namen. Ein Tipp spielt nur diese Stelle, am Ende hält das Video an. Die Datei selbst bleibt unverändert.
-- Arbeitszeit pausieren: „Pausieren“ hält die Uhr an, „Fortsetzen“ zählt ab dem alten Stand weiter. Das geht auch in den Widgets und auf dem Sperrbildschirm.
-- Start auf anderem Gerät melden: Startest du die Arbeitszeit am iPhone, kann dir das iPad eine Mitteilung schicken. Schalte das in der Arbeitszeit unter Einstellungen ein. Uns interessiert, wie lange die Mitteilung braucht.
-- iPad und iPhone: „Als CSV teilen“ in der Arbeitszeit öffnet wieder den Teilen-Dialog.
-- Mac: Material öffnet sich jetzt auch, wenn du eine Stunde in Heute geöffnet hast. In der Anzeige sind Blättern, Lösung und Hilfe wieder da.
-- Mac: Ein möglicher Absturz beim Wechsel zwischen den Bereichen ist angegangen. Öffne in Vorbereiten eine Stunde und wechsle dann mehrmals zwischen Vorbereiten, Arbeitszeit und Heute.
-
-Damit Ausschnitte auf allen Geräten erscheinen, brauchen alle Geräte diese Version und denselben Datenort.
+- Verschlüsselung: Unter Einrichten kannst du am iPad oder Mac deine Daten verschlüsseln. Dann sind sie überall nur mit deinem Schlüssel lesbar, auch in iCloud und OneDrive. Aktualisiere vorher alle deine Geräte auf diese Version. Bewahre den Wiederherstellungscode gut auf: Ohne Code und ohne eines deiner Geräte sind die Daten verloren, auch wir können sie nicht retten. Ausschalten lässt sich die Verschlüsselung nicht.
+- Dein Unterrichtsmaterial, deine Striche in Präsentationen und Dateien, die du teilst, bleiben lesbar. Ältere Notizen neben dem Material werden erst verschlüsselt, wenn du wieder in ihnen schreibst.
+- iPad, Heute und Regieansicht: Alles liegt offen da, mit großen Tasten. Material und Tafel öffnen bildschirmfüllend.
+- Klassenbildschirm: Timer und Schrift wachsen mit dem Bildschirm, dazu „+1 Min.“.
+- Wechselst du am iPad die App, soll das Smartboard weiter das Klassenbild zeigen und nicht deine Bedienung. Probiere das bitte an deinem Smartboard aus.
 
 Wie die einzelnen Bereiche funktionieren, steht unter https://frontstage.grathwohl.dev/anleitung/
 Rückmeldungen schickst du direkt aus der App: Fragezeichen im Hilfecenter, dann Rückmeldung geben (auch mit Bildschirmfoto).

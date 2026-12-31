@@ -90,7 +90,7 @@ extension PreparationStore {
 extension MaterialLinkItem {
   init(_ record: MaterialLinkRecord) {
     self.init(
-      id: record.id, lessonKey: record.lessonKey, position: record.position, reference: record.reference,
+      id: record.id, lessonKey: record.lessonKey, position: record.content.position, reference: record.reference,
       solution: record.solution, videoClips: record.videoClips)
   }
 }

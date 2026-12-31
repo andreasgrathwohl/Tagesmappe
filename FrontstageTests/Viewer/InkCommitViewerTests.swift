@@ -200,7 +200,7 @@ import Testing
     let size = PresentationViewerTests.pageSize
     try await files.put(
       PenNoteFile(
-        lessonKey: TestKeys.tue8bEnglish, document: link.displayName, device: "other", updatedAt: stamp,
+        lessonKey: TestKeys.tue8bEnglish, document: link.content.displayName, device: "other", updatedAt: stamp,
         pages: [
           PenNotePage(
             index: 0, width: size.width, height: size.height, drawing: TestDrawings.twoWords.dataRepresentation(),

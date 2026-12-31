@@ -22,25 +22,33 @@ final class StudentRecord {
   var genderRaw: String?
   var position: Int = 0
   var updatedAt: Date = Date.now
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }
 
-extension StudentRecord {
+extension StudentPayload {
   var classYear: ClassYear {
     ClassYear(schoolClass: SchoolClass(schoolClassText), startYear: startYear)
   }
 
   /// Ein unbekannter Rohwert beim Geschlecht gilt als keine Angabe.
-  func makeStudent() -> Student {
+  func makeStudent(id: UUID) -> Student {
     Student(
       id: id, displayName: displayName, gender: genderRaw.flatMap(Gender.init(rawValue:)), position: position)
   }
 
   /// Setzt den Inhalt; `id`, `createdAt`, Klasse, Schuljahr und `updatedAt` bleiben Sache des Aufrufers.
-  func apply(_ student: Student) {
+  mutating func apply(_ student: Student) {
     displayName = student.displayName
     genderRaw = student.gender?.rawValue
     position = student.position
   }
+}
+
+extension StudentRecord {
+  var classYear: ClassYear { content.classYear }
+  func makeStudent() -> Student { content.makeStudent(id: id) }
+  func apply(_ student: Student) { content.apply(student) }
 }

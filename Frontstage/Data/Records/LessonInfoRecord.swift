@@ -15,6 +15,8 @@ final class LessonInfoRecord {
   var topicUpdatedAt: Date?
   var toPrepareUpdatedAt: Date?
   var homeworkUpdatedAt: Date?
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init(lessonKeyText: String = "") {
     self.lessonKeyText = lessonKeyText

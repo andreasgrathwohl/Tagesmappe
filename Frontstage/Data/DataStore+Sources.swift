@@ -7,19 +7,19 @@ import SwiftData
 extension DataStore {
   /// `sourceKindRaw` des aktiven Stundenplans; ohne Stundenplan `"manual"`.
   func timetableSourceRaw() throws -> String {
-    try activeTimetableRecord()?.sourceKindRaw ?? "manual"
+    try activeTimetableRecord()?.content.sourceKindRaw ?? "manual"
   }
 
   /// Legt bei Bedarf den aktiven Stundenplan an.
   func setTimetableSourceRaw(_ raw: String) throws {
     let timetable = try ensureActiveTimetableRecord()
-    timetable.sourceKindRaw = raw
+    timetable.content.sourceKindRaw = raw
     try saveAndBump()
   }
 
   /// „Stand“ (Glossar): Zeitpunkt der letzten erfolgreichen Abfrage, gespiegelt.
   func sourceFetchedAt() throws -> Date? {
-    try activeTimetableRecord()?.sourceFetchedAt
+    try activeTimetableRecord()?.content.sourceFetchedAt
   }
 
   /// Übernahme eines Imports in einem `save()`: ersetzt alle Einträge des aktiven Stundenplans durch `entries`.
@@ -43,15 +43,15 @@ extension DataStore {
 
     // Vorhandene Datensätze: behalten, was gewünscht und noch nicht vergeben ist; sonst löschen.
     var claimed = Set<TimetableEntry>()
-    for record in timetable.entries ?? [] {
+    for record in timetable.readableEntries {
       guard let entry = record.makeEntry(), wantedSet.contains(entry), claimed.insert(entry).inserted
       else {
         modelContext.delete(record)
         continue
       }
       if !manuallyEdited.contains(entry) {
-        record.originRaw = Origin.source.rawValue
-        record.isManuallyEdited = false
+        record.content.originRaw = Origin.source.rawValue
+        record.content.isManuallyEdited = false
       }
     }
     for entry in wanted where !claimed.contains(entry) {
@@ -59,8 +59,8 @@ extension DataStore {
         entry, origin: manuallyEdited.contains(entry) ? .manual : .source, into: timetable)
     }
 
-    timetable.weekVariantCount = weekVariantCount
-    if let referenceWeekA { timetable.referenceWeekAText = referenceWeekA.mondayOfWeek.storageText }
+    timetable.content.weekVariantCount = weekVariantCount
+    if let referenceWeekA { timetable.content.referenceWeekAText = referenceWeekA.mondayOfWeek.storageText }
     if let bellSchedule { timetable.setBellSchedule(bellSchedule) }
     try saveAndBump()
   }
@@ -85,7 +85,7 @@ extension DataStore {
     for change in wanted where !claimed.contains(change) { insertChangeRecord(change) }
 
     if let sourceFetchedAt {
-      try ensureActiveTimetableRecord().sourceFetchedAt = sourceFetchedAt
+      try ensureActiveTimetableRecord().content.sourceFetchedAt = sourceFetchedAt
     }
     try saveAndBump()
   }

@@ -89,7 +89,7 @@ extension DataLocationController: DataLocationControlling {
         let verdict = try await controller.switchToOneDrive(anchor: anchor, expected: nil)
         if verdict != .ok { errorKey = Self.errorKey(for: verdict) }
       case .iCloud:
-        try await controller.switchToICloud()
+        try await controller.switchToICloud(with: nil)
         // Gelungen, aber nicht alle Änderungen haben OneDrive erreicht (A7): sagen, nicht verschweigen.
         if controller.lastSwitchLeftPendingChanges { noticeKey = "setup.dataLocation.switchLeftPending" }
       }
@@ -161,6 +161,7 @@ extension DataLocationController: DataLocationControlling {
     case .consentMissing: return "setup.dataLocation.error.consent"
     case .notSignedIn: return "setup.dataLocation.error.notSignedIn"
     case .offline: return "setup.dataLocation.error.offline"
+    case .keyMissing: return "setup.dataLocation.error.keyMissing"
     case .moveFailed, .none: return "setup.dataLocation.error.failed"
     }
   }

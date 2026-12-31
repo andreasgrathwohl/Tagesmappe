@@ -24,11 +24,15 @@ enum DataStoreError: Error, Equatable {
   /// speichert); die Oberfläche lädt darauf neu.
   private(set) var revision: Int = 0
 
+  /// Suchverzeichnisse je Art (`TextIndex`); jedes Speichern und jede Fernänderung verwirft sie.
+  @ObservationIgnored var textIndexes: [SyncModel: TextIndex] = [:]
+
   init(
-    modelContext: ModelContext,
+    modelContext: ModelContext, vault: DataVault = .shared,
     today: @escaping @MainActor () -> CalendarDay = { CalendarDay(Date(), calendar: .current) }
   ) {
     self.modelContext = modelContext
+    modelContext.vault = vault
     self.today = today
   }
 
@@ -36,8 +40,13 @@ enum DataStoreError: Error, Equatable {
 
   /// Speichert und erhöht danach `revision`. Scheitert das Speichern, werden die ungespeicherten
   /// Änderungen verworfen, damit der Kontext nicht halb geschriebene Daten behält.
+  ///
+  /// Netz für die Verschlüsselung (NFR-5): Einzige Stelle mit `save()`. Was geändert und noch lesbar ist, wird hier verschlüsselt;
+  /// gelingt das nicht, wird nicht gespeichert.
   func saveAndBump() throws {
+    textIndexes = [:]
     do {
+      try sealPendingChanges()
       try modelContext.save()
     } catch {
       modelContext.rollback()
@@ -50,7 +59,18 @@ enum DataStoreError: Error, Equatable {
   /// `revision`, damit die Oberfläche neu liest – etwa eine am anderen Gerät gestartete oder gestoppte Uhr.
   /// Speichert nichts.
   func noteRemoteChange() {
+    textIndexes = [:]
     revision += 1
+  }
+
+  var vault: DataVault { modelContext.vault }
+
+  private func sealPendingChanges() throws {
+    try vault.requireWritable()
+    guard vault.isSealing else { return }
+    for case let record as any SealedRecord in modelContext.insertedModelsArray + modelContext.changedModelsArray {
+      try record.sealIfNeeded(with: vault)
+    }
   }
 
   // MARK: - Änderungen von außen (Datenordner-Abgleich)
@@ -71,10 +91,9 @@ enum DataStoreError: Error, Equatable {
 
   /// Der älteste aktive Stundenplan. Gibt es auf zwei Geräten je einen, gewinnt der ältere.
   func activeTimetableRecord() throws -> TimetableRecord? {
-    var descriptor = FetchDescriptor<TimetableRecord>(
-      predicate: #Predicate { $0.isActive }, sortBy: [SortDescriptor(\.createdAt)])
-    descriptor.fetchLimit = 1
-    return try modelContext.fetch(descriptor).first
+    // Es gibt nur wenige Stundenpläne; `isActive` gehört zum Inhalt, die Datenbank kann danach nicht filtern.
+    try modelContext.fetchReadable(FetchDescriptor<TimetableRecord>(sortBy: [SortDescriptor(\.createdAt)]))
+      .first { $0.content.isActive }
   }
 
   /// Der Kern-Stundenplan; `nil` ohne aktiven Stundenplan.
@@ -102,7 +121,7 @@ enum DataStoreError: Error, Equatable {
     } else {
       let origin = record.origin
       record.apply(new, origin: origin)
-      if origin == .source { record.isManuallyEdited = true }
+      if origin == .source { record.content.isManuallyEdited = true }
     }
     try saveAndBump()
   }
@@ -119,8 +138,8 @@ enum DataStoreError: Error, Equatable {
   func setWeekVariants(count: Int, referenceWeekA: CalendarDay) throws {
     guard count == 1 || count == 2 else { throw DataStoreError.invalidWeekVariantCount(count) }
     let timetable = try ensureActiveTimetableRecord()
-    timetable.weekVariantCount = count
-    timetable.referenceWeekAText = referenceWeekA.mondayOfWeek.storageText
+    timetable.content.weekVariantCount = count
+    timetable.content.referenceWeekAText = referenceWeekA.mondayOfWeek.storageText
     try saveAndBump()
   }
 
@@ -134,7 +153,7 @@ enum DataStoreError: Error, Equatable {
   func manuallyEditedEntries() throws -> Set<TimetableEntry> {
     guard let timetable = try activeTimetableRecord() else { return [] }
     var result = Set<TimetableEntry>()
-    for record in timetable.entries ?? [] where record.origin == .manual || record.isManuallyEdited {
+    for record in timetable.readableEntries where record.origin == .manual || record.content.isManuallyEdited {
       if let entry = record.makeEntry() { result.insert(entry) }
     }
     return result
@@ -144,12 +163,12 @@ enum DataStoreError: Error, Equatable {
 
   /// Nach Beginn sortiert (bei gleichem Beginn nach Ende und Titel).
   func nonTeachingPeriods() throws -> [NonTeachingPeriod] {
-    try modelContext.fetch(FetchDescriptor<NonTeachingPeriodRecord>()).compactMap { $0.makePeriod() }
+    try modelContext.fetchReadable(FetchDescriptor<NonTeachingPeriodRecord>()).compactMap { $0.makePeriod() }
       .sorted { ($0.from, $0.to, $0.title) < ($1.from, $1.to, $1.title) }
   }
 
   func addNonTeachingPeriod(_ period: NonTeachingPeriod) throws {
-    let existing = try modelContext.fetch(FetchDescriptor<NonTeachingPeriodRecord>())
+    let existing = try modelContext.fetchReadable(FetchDescriptor<NonTeachingPeriodRecord>())
     if existing.contains(where: { $0.makePeriod() == period }) { return }
     let record = NonTeachingPeriodRecord()
     modelContext.insert(record)
@@ -158,7 +177,7 @@ enum DataStoreError: Error, Equatable {
   }
 
   func removeNonTeachingPeriod(_ period: NonTeachingPeriod) throws {
-    let matches = try modelContext.fetch(FetchDescriptor<NonTeachingPeriodRecord>()).filter {
+    let matches = try modelContext.fetchReadable(FetchDescriptor<NonTeachingPeriodRecord>()).filter {
       $0.makePeriod() == period
     }
     guard !matches.isEmpty else { return }
@@ -173,7 +192,7 @@ enum DataStoreError: Error, Equatable {
     guard !plan.isEmpty else { return }
     let removals = Set(plan.removals.filter { $0.origin == .imported })
     var existing: Set<NonTeachingPeriod> = []
-    for record in try modelContext.fetch(FetchDescriptor<NonTeachingPeriodRecord>()) {
+    for record in try modelContext.fetchReadable(FetchDescriptor<NonTeachingPeriodRecord>()) {
       guard let period = record.makePeriod() else { continue }
       if removals.contains(period) {
         modelContext.delete(record)
@@ -287,14 +306,15 @@ enum DataStoreError: Error, Equatable {
   /// Der Aufrufer ruft danach `saveAndBump()`.
   func ensureActiveTimetableRecord() throws -> TimetableRecord {
     if let existing = try activeTimetableRecord() { return existing }
-    let record = TimetableRecord(
-      referenceWeekAText: today().mondayOfWeek.storageText, isActive: true)
+    let record = TimetableRecord()
     modelContext.insert(record)
+    record.content.referenceWeekAText = today().mondayOfWeek.storageText
+    record.content.isActive = true
     return record
   }
 
   func scheduleChangeRecords() throws -> [ScheduleChangeRecord] {
-    try modelContext.fetch(
+    try modelContext.fetchReadable(
       FetchDescriptor<ScheduleChangeRecord>(sortBy: [SortDescriptor(\.createdAt)]))
   }
 
@@ -314,6 +334,6 @@ enum DataStoreError: Error, Equatable {
   private func entryRecords(of timetable: TimetableRecord, matching entry: TimetableEntry)
     -> [TimetableEntryRecord]
   {
-    (timetable.entries ?? []).filter { $0.makeEntry() == entry }
+    timetable.readableEntries.filter { $0.makeEntry() == entry }
   }
 }

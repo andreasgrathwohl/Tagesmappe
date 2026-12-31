@@ -12,6 +12,8 @@ final class SchoolYearRecord {
   var lastDayText: String = ""
   /// JSON `[String: Int]`: Jahrgang von Hand je normalisierter Klasse.
   var gradeOverridesData: Data?
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }

@@ -22,6 +22,10 @@ import Testing
   private(set) var iCloudCalls = 0
   private(set) var syncNowCalls = 0
   var lastSwitchLeftPendingChanges = false
+  var activeSecret: RecoverySecret?
+  private(set) var adoptedSecrets: [RecoverySecret] = []
+
+  func adoptPairedKey(_ secret: RecoverySecret) { adoptedSecrets.append(secret) }
 
   func switchToOneDrive(anchor: AuthPresentationAnchor, expected: PairingPayload?) async throws
     -> PairingVerdict
@@ -35,7 +39,7 @@ import Testing
     return verdict
   }
 
-  func switchToICloud() async throws {
+  func switchToICloud(with secret: RecoverySecret?) async throws {
     iCloudCalls += 1
     if let error { throw error }
     location = .iCloud

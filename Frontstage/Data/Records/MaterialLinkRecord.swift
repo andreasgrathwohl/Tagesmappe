@@ -32,6 +32,8 @@ final class MaterialLinkRecord {
   var videoClipsData: Data?
   @Relationship(deleteRule: .cascade, inverse: \PenNoteRecord.materialLink)
   var penNotes: [PenNoteRecord]? = []
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init(
     lessonKeyText: String = "", dayText: String = "", position: Int = 0, folderGrantName: String = "",

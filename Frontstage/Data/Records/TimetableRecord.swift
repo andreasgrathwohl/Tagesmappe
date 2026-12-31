@@ -21,6 +21,8 @@ final class TimetableRecord {
   var isActive: Bool = false
   @Relationship(deleteRule: .cascade, inverse: \TimetableEntryRecord.timetable)
   var entries: [TimetableEntryRecord]? = []
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init(
     name: String = "", sourceKindRaw: String = "manual", weekVariantCount: Int = 1,

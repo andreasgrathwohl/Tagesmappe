@@ -2,15 +2,18 @@ import Foundation
 import FrontstageCore
 
 /// Hält den Stand einer Abfrage, dessen Stundenplan-Teil noch auf die Vorschau wartet.
-/// Eine Datei nur auf diesem Gerät (nicht gespiegelt); sie enthält Stunden, nie Zugangsdaten.
+/// Eine Datei nur auf diesem Gerät (nicht gespiegelt); sie enthält Stunden, nie Zugangsdaten, und ist
+/// mit dem Geräteschlüssel verschlüsselt (NFR-5).
 ///
 /// Daneben die Prüfsumme einer verworfenen Vorschau (`TimetablePartChecksum`), ebenfalls nur auf diesem Gerät:
 /// Dieselbe Vorschau soll nach der nächsten Abfrage nicht wiederkommen (Nachtrag 2).
 struct PendingImportStore {
   private let fileURL: URL
   private let dismissedURL: URL
+  private let sealer: LocalSealer
 
-  init(directory: URL) {
+  init(directory: URL, sealer: LocalSealer = .shared) {
+    self.sealer = sealer
     fileURL = directory.appendingPathComponent("pending-import.json")
     dismissedURL = directory.appendingPathComponent("dismissed-preview-checksum.txt")
   }
@@ -22,7 +25,7 @@ struct PendingImportStore {
 
   /// Fehlt die Datei oder ist sie unlesbar → `nil`.
   func load() -> SourceSnapshot? {
-    guard let data = try? Data(contentsOf: fileURL) else { return nil }
+    guard let data = sealer.read(fileURL, name: "pendingImport") else { return nil }
     return try? JSONDecoder().decode(SourceSnapshot.self, from: data)
   }
 
@@ -36,7 +39,7 @@ struct PendingImportStore {
     }
     try FileManager.default.createDirectory(
       at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try JSONEncoder().encode(snapshot).write(to: fileURL, options: .atomic)
+    try sealer.write(try JSONEncoder().encode(snapshot), to: fileURL, name: "pendingImport")
   }
 
   /// Fehlt die Datei oder ist sie unlesbar → `nil` (dann erscheint die Vorschau eben noch einmal).

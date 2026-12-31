@@ -23,6 +23,8 @@ public struct LedgerEntry: Codable, Hashable, Sendable {
   /// Zuletzt gelesene oder geschriebene unbekannte Felder des Inhalts (`RecordEnvelope.extraPayloadFields`);
   /// gehen mit der nächsten ausgehenden Hülle wieder hinaus (ADR-0020). Fehlt in älteren Büchern → `nil`.
   public var extraPayloadFields: Data?
+  /// Die Datei im Datenordner ist verschlüsselt (Format 2). `nil` = nein oder unbekannt (älteres Buch).
+  public var isSealed: Bool?
 
   public init(
     model: SyncModel, payloadHash: String?, updatedAt: Date, deviceID: String, deleted: Bool, dirtySince: Date?,
@@ -53,6 +55,8 @@ public struct SyncLedger: Codable, Equatable, Sendable {
   /// Swift-Hinweis: Das synthetisierte `Codable` liest optionale Eigenschaften mit `decodeIfPresent` – ein Buch ohne
   /// den Schlüssel bleibt lesbar, und `nil` wird beim Schreiben weggelassen.
   public var schemaVersion: Int?
+  /// Schlüssel, mit dem dieses Gerät in den Datenordner schreibt; `nil` = noch lesbar.
+  public var sealingKeyID: DataKeyID?
 
   public init(deviceID: String, appFolderID: String) {
     self.deviceID = deviceID
@@ -100,6 +104,20 @@ public struct SyncLedger: Codable, Equatable, Sendable {
       model: envelope.model, payloadHash: envelope.deleted ? nil : payloadHash, updatedAt: envelope.updatedAt,
       deviceID: envelope.deviceID, deleted: envelope.deleted, dirtySince: nil,
       extraPayloadFields: envelope.deleted ? nil : envelope.extraPayloadFields)
+    entries[envelope.id]?.isSealed = envelope.isSealed ? true : nil
+  }
+
+  /// Ab jetzt wird mit diesem Schlüssel geschrieben. War es bisher ein anderer (zwei Geräte haben zugleich eingeschaltet), gelten alle
+  /// Dateien wieder als umzuschreiben: Am Ende ist der ganze Datenordner mit einem Schlüssel lesbar.
+  public mutating func beginSealing(with keyID: DataKeyID, replacing previous: DataKeyID? = nil) {
+    guard sealingKeyID != keyID else { return }
+    if let old = sealingKeyID ?? previous, old != keyID { for id in entries.keys { entries[id]?.isSealed = nil } }
+    sealingKeyID = keyID
+  }
+
+  /// Die Dateien dieser Kennungen sind schon verschlüsselt, auch wenn ihr Stand nicht übernommen wurde.
+  public mutating func recordSealed(_ ids: Set<UUID>) {
+    for id in ids { entries[id]?.isSealed = true }
   }
 
   /// Eine Datei gelesen, aber nicht übernommen (z. B. unterlegen): eTag merken, damit sie nicht erneut gelesen wird.

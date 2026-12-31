@@ -390,3 +390,19 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [iPad] Arbeitszeit › Einstellungen › **Start auf anderem Gerät melden** an › Erlaubnis geben › iPad sperren › am iPhone starten ›
       Mitteilung kommt, Zeit bis dahin notieren › antippen › Anzeige auf dem Sperrbildschirm › am iPhone stoppen › Anzeige weg
 - [ ] [iPhone] Dasselbe umgekehrt, am iPad gestartet
+
+## 19. Verschlüsselung (AK-167 bis AK-172)
+
+Zuerst v0.1.13 auf allen Geräten installieren. Vorher am besten mit Beispieldaten prüfen: Ohne Schlüssel und Code sind die Daten verloren.
+
+- [ ] [iPad] Einrichten › **Daten verschlüsseln …** › Code drucken und teilen › eine Gruppe falsch, dann richtig abtippen › Bestand
+      unverändert zu sehen (AK-167, AK-168)
+- [ ] [iPad] Während der Umstellung die App beenden › neu öffnen › alles da (AK-172)
+- [ ] [Mac] Gleiche Apple-ID mit iCloud-Schlüsselbund › Daten erscheinen von selbst; Zeit notieren
+- [ ] [Mac] Ohne iCloud-Schlüsselbund › Eingabe statt der Bereiche › falscher, dann richtiger Code (AK-169)
+- [ ] [iPhone] Mit dem iPad koppeln › Arbeitszeit da; Code über fünf Minuten alt › abgelaufen (AK-170)
+- [ ] [Mac] OneDrive im Browser › `Apps/Frontstage` › Dateien nach einem Beispielnamen durchsuchen › kein Treffer (AK-171)
+- [ ] [iPhone] Widget und Sperrbildschirm zeigen die laufende Uhr weiter
+- [ ] [iPad] Bildschirm über AirPlay spiegeln › Code bleibt verborgen, bis man ihn ausdrücklich zeigt
+- [ ] [iPad] Notizen in ein PDF schreiben › am Mac dieselben Notizen
+- [ ] [iPad + Mac] Ein Gerät bleibt auf 0.1.12, das andere schaltet ein (nur mit Beispieldaten) › nach zehn Minuten fehlt auf keinem Gerät etwas

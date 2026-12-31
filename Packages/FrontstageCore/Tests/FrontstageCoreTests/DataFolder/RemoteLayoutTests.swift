@@ -72,6 +72,6 @@ struct RemoteLayoutTests {
     let marker = LibraryMarker(libraryID: id(8), createdAt: Date(timeIntervalSince1970: 1_795_000_000))
     let data = try JSONEncoder().encode(marker)
     #expect(try JSONDecoder().decode(LibraryMarker.self, from: data) == marker)
-    #expect(marker.formatVersion == RecordEnvelope.currentFormatVersion)
+    #expect(marker.formatVersion == RecordEnvelope.plainFormatVersion)
   }
 }

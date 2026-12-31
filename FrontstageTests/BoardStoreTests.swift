@@ -15,7 +15,7 @@ import Testing
   func dataStore(_ url: URL) throws -> DataStore {
     let container = try ModelContainerFactory.makeOneDriveContainer(url: url)
     containers.all.append(container)
-    return DataStore(modelContext: ModelContext(container))
+    return DataStore(modelContext: ModelContext(container), vault: TestVault.standard)
   }
 
   func tempURL() -> URL {
@@ -30,9 +30,9 @@ import Testing
     try store.addPage(for: tue8b, background: .grid)
     let pages = try store.pages(for: tue8b)
     #expect(pages.count == 2)
-    #expect(pages[1].backgroundRaw == "grid")
-    #expect(pages[1].drawingData == nil)
-    #expect(pages[0].drawingData == Data([1, 2, 3]))
+    #expect(pages[1].content.backgroundRaw == "grid")
+    #expect(pages[1].drawing == nil)
+    #expect(pages[0].drawing == Data([1, 2, 3]))
   }
 
   @Test("AK-32: zwei Seiten überstehen den Neustart; Löschen leert die Tafel")
@@ -56,9 +56,9 @@ import Testing
     try store.saveDrawing(Data([9]), to: page)
     try store.setBackground(.image, imageData: Data([7]), of: page)
     let loaded = try store.pages(for: tue8b)[0]
-    #expect(loaded.backgroundRaw == "image")
-    #expect(loaded.backgroundImageData == Data([7]))
-    #expect(loaded.drawingData == Data([9]))
+    #expect(loaded.content.backgroundRaw == "image")
+    #expect(loaded.backgroundImage == Data([7]))
+    #expect(loaded.drawing == Data([9]))
   }
 
   @Test("AK-33: letztes Tafelbild über gespeicherte Seiten mit Inhalt")
@@ -93,6 +93,6 @@ import Testing
     dataStore.modelContext.insert(earlier)
     try dataStore.modelContext.save()
     let pages = try store.pages(for: tue8b)
-    #expect(pages.map(\.backgroundRaw) == ["lined", "grid"])
+    #expect(pages.map(\.content.backgroundRaw) == ["lined", "grid"])
   }
 }

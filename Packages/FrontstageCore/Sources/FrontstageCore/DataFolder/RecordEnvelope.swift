@@ -2,7 +2,12 @@ import Foundation
 
 /// Inhalt einer Datei `<Modell>/<Kennung>.json`.
 public struct RecordEnvelope: Codable, Hashable, Sendable {
-  public static let currentFormatVersion = 1
+  /// Lesbarer Inhalt (`payload`), Stand bis zur Umstellung.
+  public static let plainFormatVersion = 1
+  /// Verschlüsselter Inhalt (`sealed`, ADR-0031).
+  public static let sealedFormatVersion = 2
+  /// Höchste Version, die diese App liest.
+  public static let currentFormatVersion = 2
 
   public var formatVersion: Int
   public var id: UUID
@@ -21,7 +26,7 @@ public struct RecordEnvelope: Codable, Hashable, Sendable {
     id: UUID, model: SyncModel, updatedAt: Date, deviceID: String, deleted: Bool, payload: RecordPayload?,
     extraPayloadFields: Data? = nil
   ) {
-    self.formatVersion = Self.currentFormatVersion
+    self.formatVersion = Self.plainFormatVersion
     self.id = id
     self.model = model
     self.updatedAt = updatedAt
@@ -30,6 +35,8 @@ public struct RecordEnvelope: Codable, Hashable, Sendable {
     self.payload = payload
     self.extraPayloadFields = extraPayloadFields
   }
+
+  public var isSealed: Bool { formatVersion == Self.sealedFormatVersion }
 
   /// „Zuletzt geschrieben gilt“: späteres `updatedAt`; bei Gleichstand die größere Geräte-Kennung.
   public func isNewer(than other: (updatedAt: Date, deviceID: String)) -> Bool {

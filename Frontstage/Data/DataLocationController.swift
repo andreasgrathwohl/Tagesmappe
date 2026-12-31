@@ -13,6 +13,8 @@ enum DataLocationError: Error, Equatable {
   case offline
   /// Der Umzug ist gescheitert; der alte Datenort gilt weiter.
   case moveFailed
+  /// Der Datenordner oder der eigene Bestand ist verschlüsselt, und dieses Gerät hat den Schlüssel nicht.
+  case keyMissing
 }
 
 /// Schmale Sicht auf die Microsoft-Anmeldung, damit Tests Zustimmung und Ablehnung nachstellen können:
@@ -53,6 +55,12 @@ extension MicrosoftAccount: DataLocationAccount {}
   /// Zurückwechseln auf OneDrive setzt auf den Ordnerstand zurück. Die Oberfläche kann darauf hinweisen.
   private(set) var lastSwitchLeftPendingChanges: Bool = false
 
+  /// Stand der Verschlüsselung (NFR-5). Der `DataVault` ist nicht beobachtbar; `refreshEncryption()` zieht nach.
+  private(set) var encryption: EncryptionState = .off
+  /// Schlüssel eines Datenordners, dem dieses Gerät ohne ihn nicht beitreten konnte. Bewusst kein fehlender Schlüssel des eigenen
+  /// Bestands: Der ist lesbar und bleibt beschreibbar.
+  private(set) var folderKey: DataKeyID?
+
   var dataFolder: DataFolder? { settings.dataFolder }
 
   @ObservationIgnored private let settings: DataLocationSettings
@@ -87,7 +95,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     },
     removeICloudMirror: @MainActor () throws -> Void = { try ModelContainerFactory.removeICloudMirror() },
     canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable },
-    scope: SyncScope? = nil, signal: (any DeviceSignaling)? = nil
+    scope: SyncScope? = nil, signal: (any DeviceSignaling)? = nil, vault: DataVault = .shared
   ) throws {
     self.settings = settings
     self.signal = signal
@@ -109,9 +117,15 @@ extension MicrosoftAccount: DataLocationAccount {}
         Self.logger.error("iCloud-Spiegel nicht entfernt: \(LogSafeError.describe(error), privacy: .public)")
       }
     }
+    // Der frühere Speicher von OneDrive ist nach dem Wechsel auf iCloud nur noch eine lesbare Kopie; ein neuer Wechsel legt ihn neu an.
+    if initialLocation == .iCloud, vault.isSealing {
+      do { try removeOneDriveStore() } catch {
+        Self.logger.error("Früherer Speicher nicht entfernt: \(LogSafeError.describe(error), privacy: .public)")
+      }
+    }
     // Kein Absturz, wenn sich der Speicher nicht öffnen lässt: Der Aufrufer zeigt eine Fehleransicht.
     let initialContainer = try makeContainer(initialLocation)
-    let initialStore = DataStore(modelContext: initialContainer.mainContext)
+    let initialStore = DataStore(modelContext: initialContainer.mainContext, vault: vault)
     self.location = initialLocation
     self.container = initialContainer
     self.store = initialStore
@@ -148,6 +162,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     trigger?.start()
     folderSync?.start()
     listenForSignals()
+    refreshEncryption()
   }
 
   /// Ein anderes Gerät hat etwas geändert (stille Mitteilung). `true`, wenn Neues ankam.
@@ -199,7 +214,12 @@ extension MicrosoftAccount: DataLocationAccount {}
     isMoving = true
     defer { isMoving = false }
     do {
-      return try await moveToOneDrive(anchor: anchor, expected: expected)
+      let verdict = try await moveToOneDrive(anchor: anchor, expected: expected)
+      if verdict == .ok {
+        folderKey = nil
+        if expected?.secret != nil { keysDidChange() } else { refreshEncryption() }
+      }
+      return verdict
     } catch {
       Self.logger.error("Wechsel auf OneDrive gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       throw Self.map(error)
@@ -231,16 +251,34 @@ extension MicrosoftAccount: DataLocationAccount {}
       return .needsNewerApp
     }
 
+    // Der Schlüssel kommt mit dem Koppeln, über den iCloud-Schlüsselbund oder als Wiederherstellungscode. Er wird vor den eigenen
+    // eingereiht: Im Datenordner schreiben alle Geräte mit dem Schlüssel des Ordners.
+    let vault = store.vault
+    // Abgelegt wird er erst unmittelbar vor dem Umzug: Bräche das Koppeln vorher ab, verschlüsselte dieses Gerät sonst seinen
+    // iCloud-Bestand, ohne dass jemand eingeschaltet hat.
+    let pairedKeyID = expected?.secret.map { AESContentSealer(secret: $0).keyID }
+    if let keyID = marker?.keyID, keyID != pairedKeyID, !vault.keyIDs.contains(keyID) {
+      vault.reload()
+      guard vault.keyIDs.contains(keyID) else {
+        folderKey = keyID
+        throw DataLocationError.keyMissing
+      }
+    }
+
     // Schon auf OneDrive: der offene Container ist die OneDrive-Datei und darf nicht überschrieben werden.
     if location == .oneDrive {
       if let current = settings.dataFolder, current.driveID == folder.driveID,
         current.folderItemID == folder.folderItemID, current.libraryID == marker?.libraryID
       {
+        if let secret = expected?.secret { try vault.adopt(secret) }
         await folderSync?.runCycle()
         return .ok
       }
       throw DataLocationError.moveFailed
     }
+
+    // Vor der ersten Änderung am Datenordner.
+    try requireReadableRecords(in: store.modelContext, orSealedBy: pairedKeyID)
 
     // 4. Datenordner vorbereiten; fehlt library.json, wird sie angelegt.
     try await remote.ensureModelFolders()
@@ -248,7 +286,9 @@ extension MicrosoftAccount: DataLocationAccount {}
     if let marker {
       library = marker
     } else {
-      library = LibraryMarker(libraryID: UUID(), createdAt: Date())
+      var created = LibraryMarker(libraryID: UUID(), createdAt: Date())
+      if let active = vault.ring.activeKeyID { created.markSealed(with: active) }
+      library = created
       _ = try await remote.upload(try Self.encodeMarker(library), to: RemoteLayout.libraryPath, ifMatch: nil)
     }
 
@@ -257,6 +297,8 @@ extension MicrosoftAccount: DataLocationAccount {}
     //    Datenordner bei, bringt es nur Arbeitszeit-Einträge mit: Alles Übrige pflegen iPad und Mac, und ein alter
     //    iCloud-Stand brächte dort längst gelöschte Stunden zurück.
     let joinsLibrary = marker != nil
+    // Ab hier kein `await` mehr bis nach dem Umschalten.
+    if let secret = expected?.secret { try vault.adopt(secret) }
     let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
       .filter { record in
         let model = record.payload.model
@@ -265,7 +307,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     let states = try records.map { try RecordCodec.state(of: $0) }
     try removeOneDriveStore()
     let newContainer = try makeContainer(.oneDrive)
-    let newStore = DataStore(modelContext: newContainer.mainContext)
+    let newStore = DataStore(modelContext: newContainer.mainContext, vault: vault)
     try Self.apply(records, to: newStore)
 
     // 6. Ab hier gibt es kein Zurück mehr: nichts davon kann scheitern.
@@ -335,7 +377,10 @@ extension MicrosoftAccount: DataLocationAccount {}
   /// Nimmt die Daten mit zurück nach iCloud. Der Datenordner in OneDrive bleibt unberührt.
   /// Ist der letzte Abgleich gescheitert oder bleibt etwas ausstehend, gelingt der Wechsel trotzdem;
   /// `lastSwitchLeftPendingChanges` hält das fest.
-  func switchToICloud() async throws {
+  ///
+  /// `secret`: Schlüssel des iCloud-Bestands aus dem Koppeln. Er wird erst abgelegt, wenn feststeht, dass der Wechsel gelingt; vorher
+  /// schriebe der Abgleich den Datenordner damit um.
+  func switchToICloud(with secret: RecoverySecret? = nil) async throws {
     guard !isMoving else { throw DataLocationError.moveFailed }
     guard location == .oneDrive else { return }
     // Ohne iCloud-Kennung entstünde nur ein Speicher im Arbeitsspeicher: Die Daten wären beim nächsten Start fort.
@@ -361,9 +406,14 @@ extension MicrosoftAccount: DataLocationAccount {}
       }
       // Ab hier bis zum Ende kein `await` mehr: Nichts kann sich zwischen Auslesen und Umschalten drängen.
 
+      try requireReadableRecords(in: store.modelContext)
       let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
       let newContainer = try makeContainer(.iCloud)
-      let newStore = DataStore(modelContext: newContainer.mainContext)
+      let newStore = DataStore(modelContext: newContainer.mainContext, vault: store.vault)
+      // Der iCloud-Spiegel kann inzwischen Verschlüsseltes enthalten; ohne Schlüssel überschriebe der Umzug womöglich Neueres.
+      try requireReadableRecords(
+        in: newStore.modelContext, orSealedBy: secret.map { AESContentSealer(secret: $0).keyID })
+      if let secret { try store.vault.adopt(secret) }
       try Self.apply(records, to: newStore)  // nach Kennung einfügen oder überschreiben, nichts löschen
       // Die Daten sind gespeichert; ein scheiterndes Zusammenführen lässt den Wechsel nicht scheitern (sonst bliebe
       // der Datenort OneDrive, obwohl der iCloud-Speicher schon verändert ist). Der `SyncMergeTrigger` führt beim
@@ -384,6 +434,7 @@ extension MicrosoftAccount: DataLocationAccount {}
       lastSwitchLeftPendingChanges = leftPending
       generation += 1
       newTrigger.start()
+      refreshEncryption()
     } catch {
       // Es bleibt bei OneDrive: den angehaltenen Abgleich wieder anlaufen lassen.
       if location == .oneDrive { folderSync?.start() }
@@ -392,7 +443,77 @@ extension MicrosoftAccount: DataLocationAccount {}
     }
   }
 
+  // MARK: - Schlüssel
+
+  /// Ein Schlüssel ist dazugekommen (eingeschaltet, Code eingegeben, Schlüsselbund): neu lesen, umstellen, abgleichen.
+  func keysDidChange() {
+    store.noteRemoteChange()
+    trigger?.sceneDidBecomeActive()
+    folderSync?.sceneDidBecomeActive()
+    refreshEncryption()
+  }
+
+  /// Billig genug für jede Änderung am Bestand: liest nur den Zustand des `DataVault`.
+  func refreshEncryption() {
+    var state = store.vault.encryptionState
+    #if DEBUG
+      if DebugLaunch.encryption == .missing { state = .keyMissing }
+    #endif
+    if encryption != state { encryption = state }
+  }
+
+  /// Der iCloud-Schlüsselbund meldet neue Schlüssel nicht. `true`, wenn seit dem letzten Lesen einer dazugekommen ist.
+  @discardableResult
+  func lookForKey() -> Bool {
+    guard store.vault.reload() else { return false }
+    keysDidChange()
+    return true
+  }
+
+  /// Schaltet die Verschlüsselung ein (FR-29) und stellt den Bestand um. `secret` ist `nil`, wenn der Schlüssel schon da ist.
+  func turnOnEncryption(with secret: RecoverySecret?, progress: @MainActor (Double) -> Void) async throws {
+    let store = self.store
+    // Neben einem fehlenden Schlüssel entstünde ein zweiter Bestand.
+    guard !isMoving, store.vault.encryptionState != .keyMissing else { throw DataLocationError.keyMissing }
+    if let secret {
+      if !store.vault.isSealing { try store.vault.add(secret) }
+      // Ein anderes Gerät war schneller: Der gezeigte Code öffnete nichts. Das Blatt zeigt den, der gilt.
+      if store.vault.ring.activeKeyID != AESContentSealer(secret: secret).keyID {
+        guard let active = activeSecret else { throw DataLocationError.keyMissing }
+        throw EncryptionSetupError.replaced(by: active)
+      }
+    }
+    refreshEncryption()
+    do { try await store.sealEverything(progress: progress) } catch {
+      Self.logger.error("Umstellung unvollständig: \(LogSafeError.describe(error), privacy: .public)")
+      throw error
+    }
+    keysDidChange()
+  }
+
+  /// Wiederherstellungscode von Hand (FR-29.1).
+  func enterRecoveryCode(_ code: String) throws(RecoveryCodeError) {
+    try store.vault.unlock(with: code, folderKey: folderKey)
+    folderKey = nil
+    keysDidChange()
+  }
+
+  /// Für Koppeln und Anzeige des Codes; `nil`, solange nicht eingeschaltet oder der Schlüsselbund nicht lesbar ist.
+  var activeSecret: RecoverySecret? { try? store.vault.activeSecret() }
+
+  func adoptPairedKey(_ secret: RecoverySecret) throws {
+    try store.vault.adopt(secret)
+    keysDidChange()
+  }
+
   // MARK: - Hilfen
+
+  /// Ein Umzug nähme unlesbare Datensätze nicht mit; sie gingen verloren.
+  /// `key`: Schlüssel, der gleich dazukommt; was nur seinetwegen unlesbar ist, zählt nicht.
+  private func requireReadableRecords(in context: ModelContext, orSealedBy key: DataKeyID? = nil) throws {
+    guard try !RecordCodec.unreadableIDs(in: context).isEmpty else { return }
+    guard let key, store.vault.missingKeys == [key] else { throw DataLocationError.keyMissing }
+  }
 
   private func stopServices() {
     trigger?.stop()
@@ -435,6 +556,7 @@ extension MicrosoftAccount: DataLocationAccount {}
 
   private static func map(_ error: Error) -> DataLocationError {
     if let known = error as? DataLocationError { return known }
+    if error is DataVaultError { return .keyMissing }
     if let remote = error as? RemoteDataFolderError {
       switch remote {
       case .offline: return .offline

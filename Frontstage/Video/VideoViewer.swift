@@ -129,12 +129,12 @@ struct VideoViewer: View {
     #endif
     guard let link = try? dataStore.link(id: linkID) else { return }
     let source = link.reference
-    title = link.displayName
+    title = link.content.displayName
     reference = source
     clips = link.videoClips
     siblings = ViewerSibling.load(
       for: link, dataStore: dataStore, storage: environment.storage)
-    let key = LessonKey(storageText: link.lessonKeyText)
+    let key = LessonKey(storageText: link.content.lessonKeyText)
     let storage = storage
     let created = VideoPlaybackModel(linkID: linkID) { try await storage.openVideoFile(for: source) }
     model = created

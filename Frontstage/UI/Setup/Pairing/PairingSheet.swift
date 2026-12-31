@@ -87,6 +87,13 @@ struct PairingSheet: View {
       VStack(spacing: 24) {
         if let payload = model.ownPayload {
           PairingCodeView(payload: payload)
+            // Mit Geheimnis gilt der Code fünf Minuten; solange er zu sehen ist, erneuert er sich vorher.
+            .task {
+              while !Task.isCancelled {
+                model.renewCode()
+                do { try await Task.sleep(for: .seconds(PairingPayload.secretLifetime - 60)) } catch { return }
+              }
+            }
         }
         Button("pairing.scan.action") { model.startScanning() }
           .buttonStyle(.borderedProminent)
@@ -142,6 +149,10 @@ struct PairingSheet: View {
       result(rejectionText(for: verdict))
     case .invalidCode:
       result(Text("pairing.invalidCode"))
+    case .expired:
+      result(Text("pairing.expired"))
+    case .keyMissing:
+      result(Text("setup.dataLocation.error.keyMissing"))
     case .failed:
       result(Text("pairing.failed"))
     }

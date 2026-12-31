@@ -19,7 +19,7 @@ extension DataStore {
         summaries[key] = summary
       } else {
         summaries[key] = ClassListSummary(
-          classYear: key, displayClass: record.schoolClassText, studentCount: 1)
+          classYear: key, displayClass: record.content.schoolClassText, studentCount: 1)
       }
     }
     return summaries.values.sorted(by: classListOrder)
@@ -45,8 +45,8 @@ extension DataStore {
       record.id = student.id
       modelContext.insert(record)
     }
-    record.schoolClassText = displayClass
-    record.startYear = classYear.startYear
+    record.content.schoolClassText = displayClass
+    record.content.startYear = classYear.startYear
     record.apply(cleaned)
     record.updatedAt = Date.now
     try saveAndBump()
@@ -56,7 +56,7 @@ extension DataStore {
     let matches = try allStudentRecords().filter { $0.id == id }
     guard !matches.isEmpty else { return }
     for record in matches { modelContext.delete(record) }
-    for record in try allRuleRecords() where record.studentID == id || record.otherStudentID == id {
+    for record in try allRuleRecords() where record.content.studentID == id || record.content.otherStudentID == id {
       modelContext.delete(record)
     }
     try saveAndBump()
@@ -82,9 +82,10 @@ extension DataStore {
     } else {
       record = SeatingRuleRecord()
       record.id = rule.id
-      record.schoolClassText = try displayClass(of: classYear)
-      record.startYear = classYear.startYear
+      let displayClass = try displayClass(of: classYear)
       modelContext.insert(record)
+      record.content.schoolClassText = displayClass
+      record.content.startYear = classYear.startYear
     }
     record.apply(rule)
     record.updatedAt = Date.now
@@ -131,9 +132,10 @@ extension DataStore {
     } else {
       record = SeatingPlanRecord()
       record.id = plan.id
-      record.schoolClassText = try displayClass(of: classYear)
-      record.startYear = classYear.startYear
+      let displayClass = try displayClass(of: classYear)
       modelContext.insert(record)
+      record.content.schoolClassText = displayClass
+      record.content.startYear = classYear.startYear
     }
     record.apply(plan)
     try saveAndBump()
@@ -158,12 +160,12 @@ extension DataStore {
 
   /// Schreibweise der Klasse aus der Klassenliste; ohne Personen die normalisierte Form.
   private func displayClass(of classYear: ClassYear) throws -> String {
-    try studentRecords(of: classYear).first?.schoolClassText ?? classYear.schoolClass.normalized
+    try studentRecords(of: classYear).first?.content.schoolClassText ?? classYear.schoolClass.normalized
   }
 
   /// Älteste zuerst, damit bei doppelter id (vor dem Zusammenführen) die älteste gilt.
   private func allStudentRecords() throws -> [StudentRecord] {
-    try modelContext.fetch(FetchDescriptor<StudentRecord>())
+    try modelContext.fetchReadable(FetchDescriptor<StudentRecord>())
       .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
   }
 
@@ -172,12 +174,12 @@ extension DataStore {
   }
 
   private func allRuleRecords() throws -> [SeatingRuleRecord] {
-    try modelContext.fetch(FetchDescriptor<SeatingRuleRecord>())
+    try modelContext.fetchReadable(FetchDescriptor<SeatingRuleRecord>())
       .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
   }
 
   private func allPlanRecords() throws -> [SeatingPlanRecord] {
-    try modelContext.fetch(FetchDescriptor<SeatingPlanRecord>())
+    try modelContext.fetchReadable(FetchDescriptor<SeatingPlanRecord>())
       .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
   }
 }

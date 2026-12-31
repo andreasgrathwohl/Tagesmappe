@@ -1,8 +1,12 @@
 import Foundation
 
-/// Inhalt des QR-Codes (Glossar „Koppeln“, `pairing`). Überträgt keinen Zugriff, nur Kennungen.
+/// Inhalt des QR-Codes (Glossar „Koppeln“, `pairing`). Überträgt keinen Zugriff auf ein Konto, nur Kennungen –
+/// und, wenn die Daten verschlüsselt sind, das Geheimnis dazu. Dann ist der Code vertraulich und gilt nur kurz.
 public struct PairingPayload: Hashable, Sendable {
-  public static let currentVersion = 1
+  public static let currentVersion = 2
+  /// Ohne Geheimnis bleibt der Code für ältere Versionen lesbar.
+  private static let plainVersion = 1
+  public static let secretLifetime: TimeInterval = 5 * 60
   private static let prefix = "frontstage-pair:"
 
   public var version: Int
@@ -15,18 +19,33 @@ public struct PairingPayload: Hashable, Sendable {
   public var folderItemID: String?
   /// Gekürzter Kontoname, z. B. "l…@example.com".
   public var accountHint: String?
+  /// Geheimnis des Datenbestands (`RecoverySecret`), nur bei verschlüsselten Daten.
+  public private(set) var secret: RecoverySecret?
+  public private(set) var expiresAt: Date?
 
   public init(
     dataLocation: DataLocation, libraryID: UUID? = nil, driveID: String? = nil,
     folderItemID: String? = nil, accountHint: String? = nil
   ) {
-    self.version = Self.currentVersion
+    self.version = Self.plainVersion
     self.dataLocation = dataLocation
     self.libraryID = libraryID
     self.driveID = driveID
     self.folderItemID = folderItemID
     self.accountHint = accountHint
   }
+
+  public func withSecret(_ secret: RecoverySecret, now: Date) -> PairingPayload {
+    var copy = self
+    copy.version = Self.currentVersion
+    copy.secret = secret
+    // Ganze Sekunden, wie im Text.
+    copy.expiresAt = Date(timeIntervalSince1970: (now.timeIntervalSince1970 + Self.secretLifetime).rounded(.down))
+    return copy
+  }
+
+  /// Schützt vor einem herumliegenden Ausdruck oder Foto nur, solange die App ihn liest: Das Geheimnis selbst bleibt gültig.
+  public func isExpired(now: Date) -> Bool { expiresAt.map { $0 <= now } ?? false }
 
   /// Zeichen, die unkodiert bleiben dürfen. Bewusst enger als der Standard für Query-Werte,
   /// damit `&`, `=`, `+` und `/` in Kennungen sicher kodiert werden.
@@ -44,6 +63,10 @@ public struct PairingPayload: Hashable, Sendable {
     if let driveID { parts.append("drive=\(Self.encode(driveID))") }
     if let folderItemID { parts.append("item=\(Self.encode(folderItemID))") }
     if let accountHint { parts.append("acct=\(Self.encode(accountHint))") }
+    if let secret, let expiresAt {
+      parts.append("key=\(secret.code)")
+      parts.append("exp=\(Int(expiresAt.timeIntervalSince1970))")
+    }
     return Self.prefix + "?" + parts.joined(separator: "&")
   }
 
@@ -76,6 +99,12 @@ public struct PairingPayload: Hashable, Sendable {
     self.driveID = drive
     self.folderItemID = item
     self.accountHint = value("acct")
+    if let code = value("key") {
+      // Ein beschädigtes Geheimnis nie still weglassen: Das Gerät stünde sonst ohne Schlüssel da.
+      guard let secret = RecoverySecret(code: code), let seconds = value("exp").flatMap({ Int($0) }) else { return nil }
+      self.secret = secret
+      self.expiresAt = Date(timeIntervalSince1970: TimeInterval(seconds))
+    }
   }
 
   /// Erstes Zeichen des Namens, „…“, alles ab „@“; ohne „@“: erstes Zeichen und „…“.

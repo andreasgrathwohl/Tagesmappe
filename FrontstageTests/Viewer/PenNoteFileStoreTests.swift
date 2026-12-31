@@ -31,6 +31,37 @@ import Testing
     #expect(throws: PenNoteWriteError.blocked(.unreadable)) { _ = try store.write(TestFiles.note(key, pages: [0]), changedPages: [0], documentURL: doc, key: key) }
     #expect(try TestFolders.rawNote(beside: doc, key: key) == Data("{".utf8))
   }
+  @Test("Nach dem Einschalten verschlüsselt; eine lesbare Datei bleibt lesbar und wird beim Schreiben ersetzt (NFR-5)")
+  func sealsOnNextWrite() throws {
+    let (doc, key) = try TestFolders.documentWithNote(pages: [1])
+    let sealing = PenNoteFileStore(vault: TestVault.sealing())
+    #expect(!SealedFrame.isSealed(try TestFolders.rawNote(beside: doc, key: key)))
+    guard case .notes(let old, _) = sealing.read(documentURL: doc, key: key) else { Issue.record(); return }
+    #expect(old.pages.map(\.index) == [1])
+    _ = try sealing.write(TestFiles.note(key, pages: [0]), changedPages: [0], documentURL: doc, key: key)
+    #expect(SealedFrame.isSealed(try TestFolders.rawNote(beside: doc, key: key)))
+    guard case .notes(let read, _) = sealing.read(documentURL: doc, key: key) else { Issue.record(); return }
+    #expect(read.pages.map(\.index) == [0, 1])
+  }
+  @Test("Ohne den Schlüssel der Datei: gesperrt, weder überschrieben noch umbenannt (NFR-5)")
+  func missingKeyBlocks() throws {
+    let (doc, key) = try TestFolders.documentWithNote(pages: [1])
+    _ = try PenNoteFileStore(vault: TestVault.sealing()).write(TestFiles.note(key, pages: [0]), changedPages: [0], documentURL: doc, key: key)
+    let before = try TestFolders.rawNote(beside: doc, key: key)
+    for vault in [TestVault.plain, TestVault.sealing(TestVault.otherSecret)] {
+      let other = PenNoteFileStore(vault: vault)
+      #expect(other.read(documentURL: doc, key: key) == .blocked(.keyMissing))
+      #expect(throws: PenNoteWriteError.blocked(.keyMissing)) {
+        _ = try other.write(TestFiles.note(key, pages: [2]), changedPages: [2], documentURL: doc, key: key)
+      }
+      let plan = PenNoteRelocation.planMove(documentFileName: doc.lastPathComponent, from: key, to: TestKeys.thu8bEnglish, existing: other.existingNotesPaths(documentURL: doc))
+      #expect(throws: PenNoteWriteError.blocked(.keyMissing)) {
+        try other.apply(plan, sourceDocumentURL: doc, targetDocumentURL: doc, combine: { $0 + $1 })
+      }
+      #expect(vault.missingKeys.isEmpty)
+      #expect(try TestFolders.rawNote(beside: doc, key: key) == before)
+    }
+  }
   @Test("Nicht beschreibbarer Ordner meldet notWritable (Review Focus 5)")
   func readOnlyFolderIsNotWritable() throws {
     let (doc, key) = try TestFolders.readOnlyDocument()                  // Ordner mit Rechten 0o555

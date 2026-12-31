@@ -46,6 +46,10 @@ struct OverviewWorkDay: Equatable {
   /// Laufende Stunde, sonst die nächste des Tages, sonst `nil` (auch an Tagen ohne Unterricht und bei Stunden ohne
   /// Glockenzeit – ohne Uhrzeit lässt sich „jetzt“ nicht bestimmen).
   private(set) var focus: OverviewFocus?
+  var isLessonRunning: Bool {
+    if case .running = focus { return true }
+    return false
+  }
   /// Die Stunde nach `focus` („Danach“); Ausfälle übersprungen.
   private(set) var nextLesson: LessonRow?
   /// Stunden der nächsten fünf Schultage ab morgen ohne Material, ohne Ausfälle, chronologisch.

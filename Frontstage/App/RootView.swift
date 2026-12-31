@@ -125,6 +125,7 @@ struct RootView: View {
             .fontDesign(.rounded)
         })
     #endif
+    .modifier(EncryptionWatch(controller: dataLocation))
     .environment(account)
     .environment(dataLocation)
     // Rückmeldung (FR-17): Geräteangaben aus dem aktuellen Datenort, Erscheinungsbild und Kaufstand.
@@ -219,7 +220,9 @@ struct RootView: View {
 
   /// Datenabhängiger Inhalt eines Bereichs.
   private func scoped<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
-    ScopedAppContent(controller: dataLocation, services: services, content: content)
+    EncryptionGate(controller: dataLocation) {
+      ScopedAppContent(controller: dataLocation, services: services, content: content)
+    }
   }
 
   /// Einrichten: der Rahmen samt Datenort und Kopplung steht außerhalb des datengebundenen Teilbaums,

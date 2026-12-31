@@ -65,8 +65,8 @@ import Testing
     record.apply(
       TimetableEntry(weekday: .monday, period: 1, schoolClass: SchoolClass("08B"), subject: Subject("Englisch")),
       origin: .source)
-    #expect(record.schoolClassText == "8b")
-    #expect(record.subjectText == "Englisch")
+    #expect(record.content.schoolClassText == "8b")
+    #expect(record.content.subjectText == "Englisch")
     #expect(record.origin == .source)
     #expect(record.makeEntry()?.schoolClass == SchoolClass("8b"))
   }
@@ -101,7 +101,7 @@ import Testing
     let key = LessonKey(date: tue17, schoolClass: SchoolClass("8b"), subject: Subject("Englisch"), ordinal: 1)
     let link = inserted(MaterialLinkRecord())
     link.setLessonKey(key)
-    #expect(link.dayText == "2026-11-17")
+    #expect(link.content.dayText == "2026-11-17")
     #expect(link.lessonKey == key)
   }
 
@@ -115,7 +115,7 @@ import Testing
     #expect(link.reference == ref)
     #expect(link.snapshot().fileIdentity == "onedrive:01ABC")
 
-    link.fileKindRaw = "x"
+    link.content.fileKindRaw = "x"
     #expect(link.reference.fileKind == .other)
   }
 
@@ -126,7 +126,7 @@ import Testing
       fileKind: .video)
     let link = inserted(MaterialLinkRecord())
     link.setReference(ref)
-    #expect(link.fileKindRaw == "other")
+    #expect(link.content.fileKindRaw == "other")
     #expect(link.reference == ref)
   }
 
@@ -134,8 +134,8 @@ import Testing
   func boardBackgroundFallsBackToBlank() {
     let page = inserted(BoardPageRecord())
     page.background = .grid
-    #expect(page.backgroundRaw == "grid")
-    page.backgroundRaw = "x"
+    #expect(page.content.backgroundRaw == "grid")
+    page.content.backgroundRaw = "x"
     #expect(page.background == .blank)
   }
 
@@ -156,11 +156,11 @@ import Testing
     let record = inserted(LessonInfoRecord())
     record.apply(LessonInfo(topic: "Unit 4 – Wortschatz", toPrepare: "Buch, Heft"), now: t1)
     record.apply(LessonInfo(topic: "Unit 4 – Wortschatz", toPrepare: nil), now: t2)
-    #expect(record.topicUpdatedAt == t1)
-    #expect(record.toPrepareUpdatedAt == t2)
-    #expect(record.homeworkUpdatedAt == nil)
+    #expect(record.content.topicUpdatedAt == t1)
+    #expect(record.content.toPrepareUpdatedAt == t2)
+    #expect(record.content.homeworkUpdatedAt == nil)
     #expect(record.updatedAt == t2)
-    #expect(record.toPrepare == nil)
+    #expect(record.content.toPrepare == nil)
     #expect(record.snapshot().fieldUpdatedAt == [.topic: t1, .toPrepare: t2])
   }
 

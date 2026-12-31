@@ -5,7 +5,7 @@ import Foundation
 public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
   case gettingStarted, dayView, openingMaterial, penNotes, secondScreen, classScreen, board,
        preparation, coursePlan, gradingKey, seatingPlan, workTime, phone, timetable, bellSchedule, nonTeachingDays, schoolYears,
-       schulmanager, storage, dataLocation, pairing, appearance, purchase, privacy, feedback
+       schulmanager, storage, dataLocation, pairing, encryption, appearance, purchase, privacy, feedback
 
   /// Gruppe, unter der das Thema im Hilfecenter steht.
   public var group: HelpGroup {
@@ -15,7 +15,7 @@ public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
     case .secondScreen, .classScreen, .board: .classroom
     case .preparation, .coursePlan, .gradingKey, .seatingPlan, .workTime, .phone: .planning
     case .timetable, .bellSchedule, .nonTeachingDays, .schoolYears, .schulmanager,
-         .storage, .dataLocation, .pairing, .appearance: .setup
+         .storage, .dataLocation, .pairing, .encryption, .appearance: .setup
     case .purchase, .privacy, .feedback: .about
     }
   }
@@ -58,10 +58,11 @@ public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
     case .schulmanager: [.timetable, .privacy]
     case .storage: [.openingMaterial, .dataLocation]
     case .dataLocation: [.pairing, .privacy]
-    case .pairing: [.dataLocation]
+    case .pairing: [.dataLocation, .encryption]
+    case .encryption: [.pairing, .privacy, .dataLocation]
     case .appearance: [.purchase]
     case .purchase: [.classScreen, .board, .appearance]
-    case .privacy: [.dataLocation, .feedback]
+    case .privacy: [.dataLocation, .encryption, .feedback]
     case .feedback: [.privacy]
     }
   }

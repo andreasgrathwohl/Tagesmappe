@@ -6,7 +6,8 @@ import OSLog
 /// aus Sicherungen ausgenommen und nur auf diesem Gerät (wird nie abgeglichen).
 ///
 /// Ein Eintrag steht dort, **bevor** die erste Datei angefasst wird; bricht die App oder die Verbindung ab,
-/// holt der nächste Durchgang den Rest nach. Die Datei enthält nur Verweis und Schlüsseltexte – keine Inhalte.
+/// holt der nächste Durchgang den Rest nach. Die Datei enthält nur Verweis und Schlüsseltexte – keine Inhalte. Weil
+/// darin Klassen und Dateinamen stehen, ist sie mit dem Geräteschlüssel verschlüsselt (NFR-5).
 @MainActor final class PendingPenNoteMoves {
   /// Ein ausstehender Umzug derselben Datei von Stunde `fromKeyText` nach `toKeyText`.
   struct Entry: Codable, Hashable, Sendable {
@@ -38,8 +39,13 @@ import OSLog
     }
   }
 
+  private static let sealingName = "penNotes.moves"
+
   private let fileURL: URL
-  private var entries: [Entry]
+  private let sealer: LocalSealer
+  private var entries: [Entry] = []
+  /// Es gibt eine Warteliste, aber der Schlüsselbund ist gerade nicht lesbar.
+  private var isWaitingForKey = false
 
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "PenNotes")
@@ -52,18 +58,32 @@ import OSLog
     return base.appending(path: "PenNotes", directoryHint: .isDirectory).appending(path: "pending-moves.json")
   }
 
-  init(fileURL: URL = PendingPenNoteMoves.defaultFileURL) {
+  init(fileURL: URL = PendingPenNoteMoves.defaultFileURL, sealer: LocalSealer = .shared) {
     self.fileURL = fileURL
-    // Eine unlesbare Datei gilt als leere Warteliste.
-    if let data = try? Data(contentsOf: fileURL) {
-      entries = (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
-    } else {
-      entries = []
+    self.sealer = sealer
+    guard let stored = try? Data(contentsOf: fileURL) else { return }
+    read(stored)
+    // Aus einer Version vor der Verschlüsselung: gleich ersetzen.
+    if !SealedFrame.isSealed(stored) { save() }
+  }
+
+  /// Eine unlesbare Datei gilt als leere Warteliste. Inzwischen Angehängtes steht hinter dem Gespeicherten.
+  private func read(_ stored: Data) {
+    isWaitingForKey = sealer.isLocked(stored)
+    if let data = sealer.open(stored, name: Self.sealingName) {
+      entries = ((try? JSONDecoder().decode([Entry].self, from: data)) ?? []) + entries
     }
   }
 
+  private func readIfWaiting() {
+    if isWaitingForKey, let stored = try? Data(contentsOf: fileURL) { read(stored) }
+  }
+
   /// Ausstehende Umzüge in der Reihenfolge, in der sie entstanden sind.
-  func load() -> [Entry] { entries }
+  func load() -> [Entry] {
+    readIfWaiting()
+    return entries
+  }
 
   /// Hängt Umzüge an und speichert sofort (synchron), bevor eine Datei angefasst wird.
   func append(_ moves: [PenNoteMove]) {
@@ -78,10 +98,11 @@ import OSLog
   }
 
   private func save() {
+    readIfWaiting()
     do {
       try FileManager.default.createDirectory(
         at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(entries).write(to: fileURL, options: .atomic)
+      try sealer.write(try JSONEncoder().encode(entries), to: fileURL, name: Self.sealingName)
       var url = fileURL
       var values = URLResourceValues()
       values.isExcludedFromBackup = true

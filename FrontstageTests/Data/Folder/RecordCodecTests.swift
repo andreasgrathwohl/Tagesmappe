@@ -13,14 +13,14 @@ import Testing
 
   /// Füllt einen Store mit je einem Datensatz aller achtzehn Modelle (alle Felder gesetzt).
   @discardableResult
-  private func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
+  func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
     let timetable = TimetableRecord(
       name: "Plan A", sourceKindRaw: "schulmanager", weekVariantCount: 2,
       referenceWeekAText: "2026-11-16", isActive: true)
     timetable.createdAt = date
-    timetable.validFromText = "2026-09-01"
-    timetable.validToText = "2027-07-31"
-    timetable.sourceFetchedAt = later
+    timetable.content.validFromText = "2026-09-01"
+    timetable.content.validToText = "2027-07-31"
+    timetable.content.sourceFetchedAt = later
     timetable.setBellSchedule(
       BellSchedule(periods: [
         1: TimeOfDay(hour: 8, minute: 0)...TimeOfDay(hour: 8, minute: 45),
@@ -59,27 +59,27 @@ import Testing
 
     let note = PenNoteRecord(materialLink: link, pageIndex: 2)
     note.createdAt = date
-    note.drawingData = Data([1, 2, 3, 4])
-    note.pageWidth = 595
-    note.pageHeight = 842
+    note.drawing = Data([1, 2, 3, 4])
+    note.content.pageWidth = 595
+    note.content.pageHeight = 842
     note.updatedAt = later
     context.insert(note)
 
     let info = LessonInfoRecord(lessonKeyText: "2026-11-17|3|8b|Englisch")
     info.createdAt = date
-    info.topic = "Past Tense"
-    info.toPrepare = "Kopien"
-    info.homework = "S. 12"
+    info.content.topic = "Past Tense"
+    info.content.toPrepare = "Kopien"
+    info.content.homework = "S. 12"
     info.updatedAt = later
-    info.topicUpdatedAt = date
-    info.toPrepareUpdatedAt = later
-    info.homeworkUpdatedAt = later
+    info.content.topicUpdatedAt = date
+    info.content.toPrepareUpdatedAt = later
+    info.content.homeworkUpdatedAt = later
     context.insert(info)
 
     let page = BoardPageRecord(lessonKeyText: "2026-11-17|3|8b|Englisch", position: 1, backgroundRaw: "grid")
     page.createdAt = date
-    page.backgroundImageData = Data([9, 8, 7])
-    page.drawingData = Data([5, 6])
+    page.backgroundImage = Data([9, 8, 7])
+    page.drawing = Data([5, 6])
     page.updatedAt = later
     context.insert(page)
 
@@ -94,95 +94,95 @@ import Testing
 
     let plan = CoursePlanRecord()
     plan.createdAt = date
-    plan.subjectText = "Englisch"
-    plan.gradeLevel = 8
-    plan.startYear = 2026
-    plan.notes = "Lehrwerk Band 4"
+    plan.content.subjectText = "Englisch"
+    plan.content.gradeLevel = 8
+    plan.content.startYear = 2026
+    plan.content.notes = "Lehrwerk Band 4"
     context.insert(plan)
 
     let week = PlanWeekRecord()
     week.createdAt = date
     week.coursePlan = plan
-    week.mondayText = "2026-11-16"
-    week.position = 12
-    week.topic = "Past Tense"
-    week.notes = "Kopien"
+    week.content.mondayText = "2026-11-16"
+    week.content.position = 12
+    week.content.topic = "Past Tense"
+    week.content.notes = "Kopien"
     week.updatedAt = later
     context.insert(week)
 
     let assessment = AssessmentRecord()
     assessment.createdAt = date
     assessment.coursePlan = plan
-    assessment.mondayText = "2026-11-16"
-    assessment.dayText = "2026-11-18"
-    assessment.kindRaw = "classTest"
-    assessment.title = "Klassenarbeit 2"
+    assessment.content.mondayText = "2026-11-16"
+    assessment.content.dayText = "2026-11-18"
+    assessment.content.kindRaw = "classTest"
+    assessment.content.title = "Klassenarbeit 2"
     assessment.updatedAt = later
     context.insert(assessment)
 
     let theme = ThemeRecord()
     theme.createdAt = date
-    theme.baseToneRaw = "petrol"
-    theme.accentHex = "#C2410C"
-    theme.appearanceModeRaw = "dark"
+    theme.content.baseToneRaw = "petrol"
+    theme.content.accentHex = "#C2410C"
+    theme.content.appearanceModeRaw = "dark"
     theme.updatedAt = later
     context.insert(theme)
 
     let workTimeEntry = WorkTimeEntryRecord()
     workTimeEntry.createdAt = date
-    workTimeEntry.startedAt = date
-    workTimeEntry.endedAt = later
-    workTimeEntry.activityRaw = "grading"
-    workTimeEntry.schoolClassText = "8b"
-    workTimeEntry.subjectText = "Englisch"
-    workTimeEntry.note = "KA 1"
-    workTimeEntry.originRaw = "timer"
+    workTimeEntry.content.startedAt = date
+    workTimeEntry.content.endedAt = later
+    workTimeEntry.content.activityRaw = "grading"
+    workTimeEntry.content.schoolClassText = "8b"
+    workTimeEntry.content.subjectText = "Englisch"
+    workTimeEntry.content.note = "KA 1"
+    workTimeEntry.content.originRaw = "timer"
     workTimeEntry.updatedAt = later
     context.insert(workTimeEntry)
 
     let workTimeSettings = WorkTimeSettingsRecord()
     workTimeSettings.createdAt = date
-    workTimeSettings.weeklyTargetMinutes = 2400
-    workTimeSettings.daysOffPerYear = 30
-    workTimeSettings.countsTeaching = false
+    workTimeSettings.content.weeklyTargetMinutes = 2400
+    workTimeSettings.content.daysOffPerYear = 30
+    workTimeSettings.content.countsTeaching = false
     workTimeSettings.updatedAt = later
     context.insert(workTimeSettings)
 
     // Erfundene Namen (Datenhygiene).
     let student = StudentRecord()
     student.createdAt = date
-    student.schoolClassText = "8b"
-    student.startYear = 2026
-    student.displayName = "Max M."
-    student.genderRaw = "male"
-    student.position = 3
+    student.content.schoolClassText = "8b"
+    student.content.startYear = 2026
+    student.content.displayName = "Max M."
+    student.content.genderRaw = "male"
+    student.content.position = 3
     student.updatedAt = later
     context.insert(student)
 
     let rule = SeatingRuleRecord()
     rule.createdAt = date
-    rule.schoolClassText = "8b"
-    rule.startYear = 2026
-    rule.kindRaw = "fixedSeat"
-    rule.studentID = student.id
-    rule.seatRow = 1
-    rule.seatColumn = 2
-    rule.isEnabled = false
+    rule.content.schoolClassText = "8b"
+    rule.content.startYear = 2026
+    rule.content.kindRaw = "fixedSeat"
+    rule.content.studentID = student.id
+    rule.content.seatRow = 1
+    rule.content.seatColumn = 2
+    rule.content.isEnabled = false
     rule.updatedAt = later
     context.insert(rule)
 
     let seatingPlan = SeatingPlanRecord()
     seatingPlan.createdAt = date
-    seatingPlan.schoolClassText = "8b"
-    seatingPlan.startYear = 2026
-    seatingPlan.name = "Ab Herbst"
-    seatingPlan.roomName = "R 101"
-    seatingPlan.layoutText = "xx.xx/xx.xx"
-    seatingPlan.assignmentsText = "1,1=\(student.id.uuidString)"
-    seatingPlan.seedText = "18446744073709551615"
-    seatingPlan.tablesText = "dh:0.0,0.1;dh:0.3,0.4;dh:1.0,1.1;dh:1.3,1.4"
-    seatingPlan.frontRows = 1
-    seatingPlan.activatedAt = later
+    seatingPlan.content.schoolClassText = "8b"
+    seatingPlan.content.startYear = 2026
+    seatingPlan.content.name = "Ab Herbst"
+    seatingPlan.content.roomName = "R 101"
+    seatingPlan.content.layoutText = "xx.xx/xx.xx"
+    seatingPlan.content.assignmentsText = "1,1=\(student.id.uuidString)"
+    seatingPlan.content.seedText = "18446744073709551615"
+    seatingPlan.content.tablesText = "dh:0.0,0.1;dh:0.3,0.4;dh:1.0,1.1;dh:1.3,1.4"
+    seatingPlan.content.frontRows = 1
+    seatingPlan.content.activatedAt = later
     seatingPlan.updatedAt = later
     context.insert(seatingPlan)
 
@@ -190,7 +190,7 @@ import Testing
   }
 
   /// Übernimmt in der Reihenfolge Eltern vor Kindern (`SyncModel.applyOrder`).
-  private func copy(_ records: [ExportedRecord], into context: ModelContext) throws {
+  func copy(_ records: [ExportedRecord], into context: ModelContext) throws {
     for model in SyncModel.applyOrder {
       for record in records where record.payload.model == model {
         try RecordCodec.upsert(
@@ -275,11 +275,11 @@ import Testing
     let weeks = try target.fetch(FetchDescriptor<PlanWeekRecord>())
     #expect(weeks.count == 1)
     #expect(weeks.first?.coursePlan?.id == plan.id)
-    #expect(weeks.first?.topic == "Past Tense")
+    #expect(weeks.first?.content.topic == "Past Tense")
     let assessments = try target.fetch(FetchDescriptor<AssessmentRecord>())
     #expect(assessments.count == 1)
     #expect(assessments.first?.coursePlan?.id == plan.id)
-    #expect(assessments.first?.kindRaw == "classTest")
+    #expect(assessments.first?.content.kindRaw == "classTest")
     let year = try #require(try target.fetch(FetchDescriptor<SchoolYearRecord>()).first)
     #expect(year.makeSchoolYear()?.gradeOverrides == ["ef": 11])
   }
@@ -310,7 +310,7 @@ import Testing
     try target.save()
     let copied = try #require(try target.fetch(FetchDescriptor<AssessmentRecord>()).first)
     #expect(copied.makeAssessment()?.gradingKey == key)
-    #expect(copied.gradingThresholdsText == "8750;7500;6250;5000;2500")
+    #expect(copied.content.gradingThresholdsText == "8750;7500;6250;5000;2500")
     #expect(try hashes(RecordCodec.exportAll(from: target)) == hashes(exported))
   }
 
@@ -383,7 +383,7 @@ import Testing
 
     let all = try context.fetch(FetchDescriptor<NonTeachingPeriodRecord>())
     #expect(all.count == 1)
-    #expect(all.first?.title == "Weihnachtsferien")
+    #expect(all.first?.content.title == "Weihnachtsferien")
     #expect(all.first?.id == id)
   }
 
@@ -429,13 +429,13 @@ import Testing
 
     let entry = try #require(try target.fetch(FetchDescriptor<WorkTimeEntryRecord>()).first)
     #expect(entry.createdAt == date)
-    #expect(entry.startedAt == date)
-    #expect(entry.endedAt == later)
-    #expect(entry.activityRaw == "grading")
-    #expect(entry.schoolClassText == "8b")
-    #expect(entry.subjectText == "Englisch")
-    #expect(entry.note == "KA 1")
-    #expect(entry.originRaw == "timer")
+    #expect(entry.content.startedAt == date)
+    #expect(entry.content.endedAt == later)
+    #expect(entry.content.activityRaw == "grading")
+    #expect(entry.content.schoolClassText == "8b")
+    #expect(entry.content.subjectText == "Englisch")
+    #expect(entry.content.note == "KA 1")
+    #expect(entry.content.originRaw == "timer")
     #expect(entry.updatedAt == later)
     let settings = try #require(try target.fetch(FetchDescriptor<WorkTimeSettingsRecord>()).first)
     #expect(settings.makeSettings() == WorkTimeSettings(weeklyTargetMinutes: 2400, daysOffPerYear: 30, countsTeaching: false))
@@ -452,11 +452,11 @@ import Testing
 
     let student = try #require(try target.fetch(FetchDescriptor<StudentRecord>()).first)
     #expect(student.createdAt == date)
-    #expect(student.schoolClassText == "8b")
-    #expect(student.startYear == 2026)
-    #expect(student.displayName == "Max M.")
-    #expect(student.genderRaw == "male")
-    #expect(student.position == 3)
+    #expect(student.content.schoolClassText == "8b")
+    #expect(student.content.startYear == 2026)
+    #expect(student.content.displayName == "Max M.")
+    #expect(student.content.genderRaw == "male")
+    #expect(student.content.position == 3)
     #expect(student.updatedAt == later)
     let rule = try #require(try target.fetch(FetchDescriptor<SeatingRuleRecord>()).first)
     #expect(
@@ -474,9 +474,9 @@ import Testing
     #expect(value.seed == UInt64.max)
     #expect(value.activatedAt == later)
     #expect(value.updatedAt == later)
-    #expect(plan.tablesText == "dh:0.0,0.1;dh:0.3,0.4;dh:1.0,1.1;dh:1.3,1.4")
-    #expect(plan.frontRows == 1)
-    #expect(value.layout.tablesText == plan.tablesText)
+    #expect(plan.content.tablesText == "dh:0.0,0.1;dh:0.3,0.4;dh:1.0,1.1;dh:1.3,1.4")
+    #expect(plan.content.frontRows == 1)
+    #expect(value.layout.tablesText == plan.content.tablesText)
     #expect(value.layout.frontRows == 1)
   }
 
@@ -490,8 +490,8 @@ import Testing
     try RecordCodec.upsert(.seatingPlan(payload), id: id, attachmentData: [:], into: target)
     try target.save()
     let plan = try #require(try target.fetch(FetchDescriptor<SeatingPlanRecord>()).first)
-    #expect(plan.tablesText == nil)
-    #expect(plan.frontRows == nil)
+    #expect(plan.content.tablesText == nil)
+    #expect(plan.content.frontRows == nil)
     #expect(plan.makePlan()?.layout.text == "xx.xx/xx.xx")
   }
 

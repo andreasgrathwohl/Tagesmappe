@@ -8,9 +8,12 @@ import Observation
   var dataFolder: DataFolder? { get }
   func switchToOneDrive(anchor: AuthPresentationAnchor, expected: PairingPayload?) async throws
     -> PairingVerdict
-  func switchToICloud() async throws
+  func switchToICloud(with secret: RecoverySecret?) async throws
   /// Nach dem letzten Wechsel auf iCloud: Hatten nicht alle Änderungen OneDrive erreicht? (A7)
   var lastSwitchLeftPendingChanges: Bool { get }
+  /// Geheimnis des verschlüsselten Bestands; `nil`, solange nicht eingeschaltet.
+  var activeSecret: RecoverySecret? { get }
+  func adoptPairedKey(_ secret: RecoverySecret) throws
 }
 
 extension DataLocationController: PairingControlling {}
@@ -23,6 +26,10 @@ extension DataLocationController: PairingControlling {}
   enum Step: Equatable {
     case showCode, scanning, confirm(PairingPayload), working, done
     case rejected(PairingVerdict), invalidCode, failed
+    /// Der Code enthielt das Geheimnis und ist älter als fünf Minuten.
+    case expired
+    /// Die Daten sind verschlüsselt, der Code brachte den Schlüssel aber nicht mit.
+    case keyMissing
   }
 
   private(set) var step: Step = .showCode
@@ -30,24 +37,38 @@ extension DataLocationController: PairingControlling {}
   private(set) var cameraReady: Bool?
   /// Nach gelungenem Wechsel auf iCloud: Nicht alle Änderungen haben OneDrive erreicht (Hinweis, kein Fehler; A7).
   private(set) var switchLeftPendingChanges = false
+  /// Beginn der Gültigkeit des eigenen Codes.
+  private(set) var codeDate: Date
 
   @ObservationIgnored private let controller: any PairingControlling
   @ObservationIgnored private let accountUsername: () -> String?
   @ObservationIgnored private let prepareCamera: @MainActor () async -> Bool
+  @ObservationIgnored private let now: () -> Date
 
   /// `prepareCamera`: fragt beim ersten Mal nach dem Kamerazugriff und meldet, ob gescannt werden kann
   /// (in der App `PairingScannerView.prepareCamera`).
   init(
     controller: any PairingControlling, accountUsername: @escaping () -> String?,
-    prepareCamera: @escaping @MainActor () async -> Bool = { true }
+    prepareCamera: @escaping @MainActor () async -> Bool = { true }, now: @escaping () -> Date = { .now }
   ) {
     self.controller = controller
     self.accountUsername = accountUsername
     self.prepareCamera = prepareCamera
+    self.now = now
+    self.codeDate = now()
   }
 
-  /// Code dieses Geräts (nil bei OneDrive ohne Datenordner – dann erst Datenort wählen).
+  /// Code dieses Geräts (nil bei OneDrive ohne Datenordner – dann erst Datenort wählen). Sind die Daten verschlüsselt, bringt er das
+  /// Geheimnis mit und gilt nur kurz.
   var ownPayload: PairingPayload? {
+    guard let payload = plainPayload, let secret = controller.activeSecret else { return plainPayload }
+    return payload.withSecret(secret, now: codeDate)
+  }
+
+  /// Vor dem Ablauf aufrufen, solange der Code zu sehen ist.
+  func renewCode() { codeDate = now() }
+
+  private var plainPayload: PairingPayload? {
     switch controller.location {
     case .iCloud:
       return PairingPayload(dataLocation: .iCloud)
@@ -81,7 +102,7 @@ extension DataLocationController: PairingControlling {}
   func scanned(_ text: String) {
     guard step == .scanning else { return }
     if let payload = PairingPayload(text: text) {
-      step = .confirm(payload)
+      step = payload.isExpired(now: now()) ? .expired : .confirm(payload)
     } else {
       step = .invalidCode
     }
@@ -93,13 +114,17 @@ extension DataLocationController: PairingControlling {}
     do {
       switch payload.dataLocation {
       case .iCloud:
-        try await controller.switchToICloud()
+        try await controller.switchToICloud(with: payload.secret)
         switchLeftPendingChanges = controller.lastSwitchLeftPendingChanges
+        // Für ein Gerät, das schon in iCloud ist. Bei OneDrive übernimmt ihn der Controller, nachdem er den Datenordner geprüft hat.
+        if let secret = payload.secret { try controller.adoptPairedKey(secret) }
         step = .done
       case .oneDrive:
         let verdict = try await controller.switchToOneDrive(anchor: anchor, expected: payload)
         step = verdict == .ok ? .done : .rejected(verdict)
       }
+    } catch DataLocationError.keyMissing {
+      step = .keyMissing
     } catch {
       step = .failed
     }

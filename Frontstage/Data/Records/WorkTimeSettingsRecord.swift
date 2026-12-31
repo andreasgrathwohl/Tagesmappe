@@ -14,11 +14,13 @@ final class WorkTimeSettingsRecord {
   var daysOffPerYear: Int = 40
   var countsTeaching: Bool = true
   var updatedAt: Date = Date.now
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }
 
-extension WorkTimeSettingsRecord {
+extension WorkTimeSettingsPayload {
   func makeSettings() -> WorkTimeSettings {
     WorkTimeSettings(
       weeklyTargetMinutes: weeklyTargetMinutes, daysOffPerYear: daysOffPerYear,
@@ -26,9 +28,14 @@ extension WorkTimeSettingsRecord {
   }
 
   /// Setzt die drei Felder; `updatedAt` bleibt Sache des Aufrufers.
-  func apply(_ settings: WorkTimeSettings) {
+  mutating func apply(_ settings: WorkTimeSettings) {
     weeklyTargetMinutes = settings.weeklyTargetMinutes
     daysOffPerYear = settings.daysOffPerYear
     countsTeaching = settings.countsTeaching
   }
+}
+
+extension WorkTimeSettingsRecord {
+  func makeSettings() -> WorkTimeSettings { content.makeSettings() }
+  func apply(_ settings: WorkTimeSettings) { content.apply(settings) }
 }

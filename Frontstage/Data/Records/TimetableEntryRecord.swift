@@ -19,6 +19,8 @@ final class TimetableEntryRecord {
   var isManuallyEdited: Bool = false
   /// Gegenseite von `TimetableRecord.entries` (dort steht das `@Relationship`-Makro).
   var timetable: TimetableRecord?
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init(
     weekVariantRaw: String? = nil, weekdayRaw: Int = 1, period: Int = 1, schoolClassText: String = "",

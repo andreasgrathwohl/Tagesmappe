@@ -21,7 +21,7 @@ extension DataStore {
 
   /// Gleiche Ordnung wie `WorkTimeReconciler`: nach dem Zusammenführen läuft genau diese weiter.
   func runningWorkTimeEntry() throws -> WorkTimeEntry? {
-    try workTimeEntryRecords().filter { $0.endedAt == nil }.map { $0.makeEntry() }.max {
+    try workTimeEntryRecords().filter { $0.content.endedAt == nil }.map { $0.makeEntry() }.max {
       ($0.start, $0.createdAt, $0.id.uuidString) < ($1.start, $1.createdAt, $1.id.uuidString)
     }
   }
@@ -31,38 +31,33 @@ extension DataStore {
     -> UUID
   {
     let now = Date.now
-    for record in try workTimeEntryRecords() where record.endedAt == nil {
-      record.endedAt = max(at, record.startedAt)
+    for record in try workTimeEntryRecords() where record.content.endedAt == nil {
+      record.content.endedAt = max(at, record.content.startedAt)
       record.updatedAt = now
     }
     let record = WorkTimeEntryRecord()
-    record.createdAt = now
-    record.startedAt = at
-    record.endedAt = nil
-    record.activityRaw = activity.rawValue
-    record.schoolClassText = schoolClassText
-    record.subjectText = subjectText
-    record.originRaw = WorkTimeOrigin.timer.rawValue
-    record.updatedAt = now
     modelContext.insert(record)
+    record.content = WorkTimeEntryPayload(
+      createdAt: now, startedAt: at, endedAt: nil, activityRaw: activity.rawValue, schoolClassText: schoolClassText,
+      subjectText: subjectText, note: nil, originRaw: WorkTimeOrigin.timer.rawValue, updatedAt: now)
     try saveAndBump()
     return record.id
   }
 
   func stopWork(at: Date) throws {
     let records = try workTimeEntryRecords()
-    let running = records.filter { $0.endedAt == nil }
+    let running = records.filter { $0.content.endedAt == nil }
     let now = Date.now
     if running.isEmpty {
       // In der Pause heißt „Stoppen“: nicht mehr fortsetzen. Zeiten ändern sich nicht (ADR-0028).
       guard let paused = WorkTimePause.paused(in: records.map { $0.makeEntry() }, now: at) else { return }
       for record in records where record.id == paused.id {
-        record.originRaw = WorkTimeOrigin.timer.rawValue
+        record.content.originRaw = WorkTimeOrigin.timer.rawValue
         record.updatedAt = now
       }
     }
     for record in running {
-      record.endedAt = max(at, record.startedAt)
+      record.content.endedAt = max(at, record.content.startedAt)
       record.updatedAt = now
     }
     try saveAndBump()
@@ -70,12 +65,12 @@ extension DataStore {
 
   /// Wie `stopWork(at:)`, kennzeichnet den Eintrag aber als pausiert (FR-20.13, ADR-0028).
   func pauseWork(at: Date) throws {
-    let running = try workTimeEntryRecords().filter { $0.endedAt == nil }
+    let running = try workTimeEntryRecords().filter { $0.content.endedAt == nil }
     guard !running.isEmpty else { return }
     let now = Date.now
     for record in running {
-      record.endedAt = max(at, record.startedAt)
-      record.originRaw = WorkTimeOrigin.timerPaused.rawValue
+      record.content.endedAt = max(at, record.content.startedAt)
+      record.content.originRaw = WorkTimeOrigin.timerPaused.rawValue
       record.updatedAt = now
     }
     try saveAndBump()
@@ -85,11 +80,11 @@ extension DataStore {
   /// oder gibt es sie nicht (anderes Gerät hat gestoppt oder gelöscht): nichts. Eine inzwischen per Abgleich
   /// gekommene neuere Erfassung bleibt unberührt.
   func stopWork(id: UUID, at: Date) throws {
-    let running = try workTimeEntryRecords().filter { $0.id == id && $0.endedAt == nil }
+    let running = try workTimeEntryRecords().filter { $0.id == id && $0.content.endedAt == nil }
     guard !running.isEmpty else { return }
     let now = Date.now
     for record in running {
-      record.endedAt = max(at, record.startedAt)
+      record.content.endedAt = max(at, record.content.startedAt)
       record.updatedAt = now
     }
     try saveAndBump()
@@ -104,7 +99,7 @@ extension DataStore {
     if let end = entry.end, end < entry.start { throw WorkTimeError.endBeforeStart }
     let existing = try workTimeEntryRecords().first(where: { $0.id == entry.id })
     if entry.end == nil, existing == nil { return }
-    let storedEnd = entry.end == nil ? existing?.endedAt : nil
+    let storedEnd = entry.end == nil ? existing?.content.endedAt : nil
     if let storedEnd, storedEnd < entry.start { throw WorkTimeError.endBeforeStart }
     let record: WorkTimeEntryRecord
     if let existing {
@@ -116,7 +111,7 @@ extension DataStore {
       modelContext.insert(record)
     }
     record.apply(entry)
-    if let storedEnd { record.endedAt = storedEnd }
+    if let storedEnd { record.content.endedAt = storedEnd }
     record.updatedAt = .now
     try saveAndBump()
   }
@@ -138,9 +133,9 @@ extension DataStore {
     let record = WorkTimeEntryRecord()
     record.id = entry.id
     record.createdAt = entry.createdAt
+    modelContext.insert(record)
     record.apply(entry)
     record.updatedAt = .now
-    modelContext.insert(record)
     let all = records + [record]
     applyWorkTimeEndings(Self.workTimeEndings(for: all), to: all, now: .now)
     try saveAndBump()
@@ -174,10 +169,10 @@ extension DataStore {
 
   /// Montage aller Leistungsnachweise mit zugeordneter Woche (für die Auffälligkeit „Korrekturspitze“).
   func assessmentMondays() throws -> Set<CalendarDay> {
-    let records = try modelContext.fetch(FetchDescriptor<AssessmentRecord>())
+    let records = try modelContext.fetchReadable(FetchDescriptor<AssessmentRecord>())
     // Swift-Hinweis: `flatMap` auf einem Optional entpackt und wendet einen Optional-liefernden Init an;
     // `compactMap` lässt die `nil`-Ergebnisse (kein oder unlesbarer Montag) weg.
-    return Set(records.compactMap { record in record.mondayText.flatMap { CalendarDay(storageText: $0) } })
+    return Set(records.compactMap { record in record.content.mondayText.flatMap { CalendarDay(storageText: $0) } })
   }
 
   // MARK: - Höchstens eine laufende Erfassung
@@ -186,8 +181,8 @@ extension DataStore {
   /// Gemeinsam für das Zusammenführen und das Wiederherstellen.
   static func workTimeEndings(for records: [WorkTimeEntryRecord]) -> [UUID: Date] {
     WorkTimeReconciler.endings(
-      for: records.filter { $0.endedAt == nil }.map {
-        RunningEntryCandidate(id: $0.id, start: $0.startedAt, createdAt: $0.createdAt)
+      for: records.filter { $0.content.endedAt == nil }.map {
+        RunningEntryCandidate(id: $0.id, start: $0.content.startedAt, createdAt: $0.createdAt)
       })
   }
 
@@ -201,10 +196,10 @@ extension DataStore {
     // beliebig, hier aber gleichgültig.
     for (id, end) in endings {
       guard let record = byID[id] else { continue }
-      if end <= record.startedAt {
+      if end <= record.content.startedAt {
         modelContext.delete(record)
       } else {
-        record.endedAt = end
+        record.content.endedAt = end
         record.updatedAt = now
       }
     }
@@ -213,12 +208,12 @@ extension DataStore {
   // MARK: - Hilfen
 
   private func workTimeEntryRecords() throws -> [WorkTimeEntryRecord] {
-    try modelContext.fetch(FetchDescriptor<WorkTimeEntryRecord>())
+    try modelContext.fetchReadable(FetchDescriptor<WorkTimeEntryRecord>())
   }
 
   /// Sortiert nach (createdAt, id): der älteste zuerst, wie ihn das Zusammenführen behält.
   private func workTimeSettingsRecords() throws -> [WorkTimeSettingsRecord] {
-    try modelContext.fetch(FetchDescriptor<WorkTimeSettingsRecord>()).sorted {
+    try modelContext.fetchReadable(FetchDescriptor<WorkTimeSettingsRecord>()).sorted {
       ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
     }
   }
