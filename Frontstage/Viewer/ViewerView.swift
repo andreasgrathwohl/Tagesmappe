@@ -838,7 +838,7 @@ private struct MaterialViewer: View {
   }
 
   private func finish() {
-    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose() } else { dismiss() }
+    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose(.viewer(linkID)) } else { dismiss() }
   }
 
   /// „Fertig“: schließt sofort; Notizen und direktes Speichern laufen im Hintergrund weiter. Beim ersten Mal mit neuen

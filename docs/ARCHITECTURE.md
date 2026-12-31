@@ -251,7 +251,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Fenstergröße; `ControlRoomSlots` setzt Bild und Werkzeugzeile an diese Plätze. Tafel, Anzeige und Video lesen
   `controlRoomMetrics` aus der Umgebung und zeichnen sich dann ohne eigene Leiste im Bild. `ControlRoomStage` hält, was offen
   ist: Ein Wechsel bittet das Offene zu schließen (`leaveRequest`), es sichert, gibt den Bildschirm frei und meldet
-  `didClose()`; erst dann kommt das Nächste. `PenTools` steuert die Stifte der gerade beschriebenen `PKCanvasView`.
+  `didClose(_:)`; erst dann kommt das Nächste. `PenTools` steuert die Stifte der gerade beschriebenen `PKCanvasView`.
   Timer und Arbeitsform liegen in `ControlRoomTools`, „Material hinzufügen“ in `MaterialAdding` (auch für die Bühne).
   Material steht dort als Liste (`isMaterialListRow` schaltet `MaterialTile` um). Im Vollbild ohne Zweitbildschirm ist die
   `SmartboardBar` anfangs zu; `SmartboardBarToggle` in der Werkzeugleiste holt sie (UI-51.1).

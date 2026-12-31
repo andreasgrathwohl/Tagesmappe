@@ -31,7 +31,10 @@ import Testing
     stage.show(.viewer(link), host: Self.key("8b"))
     #expect(stage.content == .board(Self.key("8b")))
     #expect(stage.leaveRequest == 1)
-    stage.didClose()
+    stage.didClose(.board(Self.key("8b")))
+    #expect(stage.content == .viewer(link))
+    // Eine verspätete Meldung der alten Tafel schließt das Neue nicht.
+    stage.didClose(.board(Self.key("8b")))
     #expect(stage.content == .viewer(link))
   }
 
@@ -43,7 +46,7 @@ import Testing
     stage.leave { steps.append("klasse") }
     #expect(stage.content != nil)
     stage.leave { steps.append("heute") }
-    stage.didClose()
+    stage.didClose(.board(Self.key("8b")))
     #expect(steps == ["heute"])
     #expect(stage.content == nil)
     #expect(stage.hostKey == nil)
@@ -65,7 +68,7 @@ import Testing
     stage.show(.board(Self.key("8b")), host: Self.key("8b"))
     stage.leave { didRun = true }
     stage.abandon()
-    stage.didClose()
+    stage.didClose(.board(Self.key("8b")))
     #expect(!didRun)
     #expect(stage.content == nil)
   }

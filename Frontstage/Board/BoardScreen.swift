@@ -629,7 +629,7 @@ struct BoardScreen: View {
   }
 
   private func leave() {
-    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose() } else { dismiss() }
+    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose(.board(lessonKey)) } else { dismiss() }
   }
 
   /// `Bool`-Bindung für Dialoge, die an einem Optional hängen.

@@ -232,7 +232,7 @@ struct VideoViewer: View {
 
   private func finish() {
     close()
-    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose() } else { dismiss() }
+    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose(.viewer(linkID)) } else { dismiss() }
   }
 
   /// Zuerst den Bildschirm freigeben, dann Ton und Datei. Ein zweiter Aufruf tut nichts.

@@ -87,7 +87,8 @@
       guard let canvas else { return }
       palette.addObserver(canvas)
       palette.setVisible(true, forFirstResponder: canvas)
-      _ = canvas.becomeFirstResponder()
+      // Beim Blättern steht die neue Fläche womöglich noch nicht im Fenster; erst dann kann sie erster Responder werden.
+      Task { @MainActor in _ = canvas.becomeFirstResponder() }
     }
 
     private func hidePalette() {

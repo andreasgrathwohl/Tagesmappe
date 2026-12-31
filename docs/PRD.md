@@ -2156,7 +2156,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - AK-190 (FR-11.8, UI-52): Aufbau: iPad mit Zweitbildschirm, freigeschaltet, 8b Mathematik läuft mit einem PDF. Handlung: nacheinander „Tafel“, „Material“ mit dem PDF, „Klasse“ und „Dunkel“ antippen, dazwischen je einen Strich schreiben. Ergebnis: Das Bild steht immer an derselben Stelle; der Zweitbildschirm zeigt jedes Mal dasselbe; beim erneuten Öffnen sind alle Striche da.
 - AK-191 (FR-11.8, FR-12, UI-52): Aufbau: wie AK-190, Tafel offen. Handlung: mit Blau und Rot schreiben, Marker, Radierer, „Zurück“, blättern, Timer starten. Ergebnis: Jedes Werkzeug wirkt sofort und ist als gewählt zu erkennen; „Zurück“ nimmt nur Striche der gezeigten Seite zurück; der Timer läuft, ohne dass die Tafel schließt.
 - AK-192 (FR-11.8, UI-52): Aufbau: wie AK-190, Tafel offen. Handlung: über das Ende der Stunde hinaus schreiben, dann das Kabel ziehen, dann wieder anstecken. Ergebnis: Tafel und Striche bleiben stehen; oben steht „nicht verbunden“; nach dem Anstecken zeigt der Zweitbildschirm wieder die Tafel.
-- AK-193 (FR-11.8, UI-52): Aufbau: wie AK-190. Handlung: „Heute“ antippen, zu „Vorbereiten“ und zurück, dann „Regieansicht“. Ergebnis: Alle Bereiche sind erreichbar, der Zweitbildschirm behält sein Bild, die Regieansicht steht wieder da.
+- AK-193 (FR-11.8, UI-52): Aufbau: wie AK-190. Handlung: „Heute“ antippen, zu „Vorbereiten“ und zurück, dann „Regieansicht“. Ergebnis: Alle Bereiche sind erreichbar, der Zweitbildschirm zeigt den Klassenbildschirm, die Regieansicht steht wieder da. War die Tafel offen, ist sie gesichert und geschlossen.
 
 ## Changes
 

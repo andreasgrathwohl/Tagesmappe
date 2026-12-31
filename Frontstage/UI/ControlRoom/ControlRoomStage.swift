@@ -4,7 +4,7 @@ import SwiftUI
 /// Was in der Regieansicht an der Stelle des Klassenbilds steht (UI-52): nichts Eigenes, die Tafel oder ein Material.
 ///
 /// Ein Wechsel geht nie an der offenen Tafel oder Anzeige vorbei: `leave(then:)` bittet sie zu schließen, sie sichert
-/// ihre Striche und meldet sich mit `didClose()`, erst dann folgt der nächste Schritt. Scheitert das Sichern, bleibt sie
+/// ihre Striche und meldet sich mit `didClose(_:)`, erst dann folgt der nächste Schritt. Scheitert das Sichern, bleibt sie
 /// stehen, und es geht nichts verloren.
 ///
 /// Swift-Hinweis: `@Observable` zeichnet jede Ansicht neu, die eine der Eigenschaften gelesen hat. Der gemerkte Schritt
@@ -46,8 +46,10 @@ import SwiftUI
     leaveRequest += 1
   }
 
-  /// Die offene Tafel oder Anzeige hat gesichert und den Bildschirm freigegeben.
-  func didClose() {
+  /// Tafel oder Anzeige `closed` hat gesichert und den Bildschirm freigegeben. Kommt die Meldung verspätet (etwa nach der
+  /// Übergabe an PowerPoint) und steht längst etwas anderes da, zählt sie nicht: Sonst verschwände die neue Tafel.
+  func didClose(_ closed: Content) {
+    guard content == closed else { return }
     let step = next
     abandon()
     step?()

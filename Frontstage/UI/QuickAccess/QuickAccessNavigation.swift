@@ -10,6 +10,7 @@
       content
         // Swift-Hinweis: Ein Tastaturkürzel hängt immer an einem Bedienelement. Der Knopf steht unsichtbar hinter der
         // Leiste; ist ein Vollbild offen (Anzeige, Tafel), liegt er nicht mehr im aktiven Baum, und ⌘K tut nichts.
+        // In der Regieansicht (UI-52) wechselt ⌘K den Bereich; Tafel und Anzeige sichern dabei beim Verschwinden.
         .background {
           Button("app.section.quickAccess") { QuickAccessRouter.shared.startSearch() }
             .keyboardShortcut("k", modifiers: .command)
