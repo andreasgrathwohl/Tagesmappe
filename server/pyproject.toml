@@ -11,6 +11,7 @@ dependencies = [
     "argon2-cffi",
     "itsdangerous",
     "tzdata>=2026.6",
+    "cryptography>=51.0.1",
 ]
 
 [dependency-groups]

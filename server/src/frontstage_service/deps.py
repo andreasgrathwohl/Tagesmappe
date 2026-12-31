@@ -25,7 +25,7 @@ def get_repository(request: Request) -> Iterator[FeedbackRepository]:
     """
     connection = open_connection(request.app.state.settings.data_dir)
     try:
-        yield FeedbackRepository(connection, request.app.state.clock)
+        yield FeedbackRepository(connection, request.app.state.clock, request.app.state.cipher)
     finally:
         connection.close()
 

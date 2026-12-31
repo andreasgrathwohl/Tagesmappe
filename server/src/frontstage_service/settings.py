@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+
+from .crypto import KEY_LENGTH
 
 MIN_SECRET_LENGTH = 32
 
@@ -25,6 +28,23 @@ def _secret(environ: Mapping[str, str], name: str) -> str:
     if len(value) < MIN_SECRET_LENGTH:
         raise SettingsError(f"{name} ist zu kurz: mindestens {MIN_SECRET_LENGTH} Zeichen erforderlich.")
     return value
+
+
+def _data_key(environ: Mapping[str, str]) -> bytes | None:
+    """``DATA_KEY`` ist freiwillig; die Meldung nennt nie den Wert."""
+    value = environ.get("DATA_KEY", "").strip()
+    if not value:
+        return None
+    try:
+        key = base64.b64decode(value, validate=True)
+    except ValueError:
+        key = b""
+    if len(key) != KEY_LENGTH:
+        raise SettingsError(
+            f"DATA_KEY ist ungültig: erwartet werden genau {KEY_LENGTH} Byte als base64"
+            " (openssl rand -base64 32)."
+        ) from None
+    return key
 
 
 def _bool(environ: Mapping[str, str], name: str, default: bool) -> bool:
@@ -61,6 +81,8 @@ class Settings:
     # TESTFLIGHT_URL: öffentlicher TestFlight-Link (https://testflight.apple.com/join/…). Leer oder in anderer
     # Form = die Startseite zeigt „Bald im App Store“ (landing_page.py).
     testflight_url: str = ""
+    # DATA_KEY: verschlüsselt Texte und Bilder im Datenvolumen (ADR-0031). Nie in repr oder Log.
+    data_key: bytes | None = field(default=None, repr=False)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> Settings:
@@ -95,4 +117,5 @@ class Settings:
             legal_email=environ.get("LEGAL_EMAIL", ""),
             legal_phone=environ.get("LEGAL_PHONE", ""),
             testflight_url=environ.get("TESTFLIGHT_URL", ""),
+            data_key=_data_key(environ),
         )

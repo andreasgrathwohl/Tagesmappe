@@ -31,6 +31,7 @@ Platzhalter (`example.com`).
 | `APP_KEY` | ja | – | Schlüssel der App, mindestens 32 Zeichen |
 | `SESSION_SECRET` | ja | – | Geheimnis des Sitzungs-Cookies, mindestens 32 Zeichen |
 | `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des Verwaltungspassworts |
+| `DATA_KEY` | empfohlen | leer | 32 Byte als base64; verschlüsselt Texte und Bilder (siehe Verschlüsselung) |
 | `RETENTION_DAYS` | nein | `365` | Aufbewahrung der Rückmeldungen in Tagen |
 | `COOKIE_SECURE` | nein | `true` | Sitzungs-Cookie nur über HTTPS und HSTS senden; im Stack fest `true` |
 | `NOINDEX` | nein | `false` | Suchmaschinen aussperren; im Stack fest `true` |
@@ -40,6 +41,34 @@ Platzhalter (`example.com`).
 | `CLOUDFLARE_TUNNEL_TOKEN` | nur Stack | – | Token des Cloudflare Tunnels |
 
 Wer `RETENTION_DAYS` ändert, muss den Datenschutztext (`landing/datenschutz/`, „zwölf Monate“) anpassen.
+
+## Verschlüsselung der Rückmeldungen
+
+Mit `DATA_KEY` legt der Dienst Text, Thema, Notiz, Geräteangaben und Bilder verschlüsselt ab (AES-256-GCM,
+ADR-0031). Lesbar bleiben, weil Filter und Verwaltung sie brauchen: Kennungen, Zeitpunkte, Art, Bearbeitungsstand,
+App-Version, Zahl der Anhänge und die Summen der Nutzungsdaten. Verwaltung und Ausfuhr zeigen alles wie bisher; eine
+heruntergeladene Ausfuhr ist Klartext.
+
+**Einrichten:**
+
+1. Schlüssel erzeugen: `openssl rand -base64 32`
+2. **Zuerst sichern**, getrennt vom Datenvolumen und von dessen Sicherungen (z. B. im Passwortspeicher).
+3. Als `DATA_KEY` setzen: im Dockhand-Stack als Umgebungsvariable (ohne Anführungszeichen), lokal in `.env`.
+4. Stack neu bereitstellen. Beim Start verschlüsselt der Dienst den vorhandenen Bestand und meldet im Log
+   „Bestand verschlüsselt: …“.
+
+**Zu beachten:**
+
+- **Verlust des Schlüssels heißt: Die Rückmeldungen sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
+- Ohne `DATA_KEY` läuft der Dienst unverschlüsselt und warnt beim Start. Sobald etwas verschlüsselt ist, startet er
+  ohne den Schlüssel oder mit einem anderen nicht mehr und verändert nichts.
+- Einen Schlüsselwechsel gibt es nicht.
+- **Sicherungen von vorher bleiben Klartext.** Sie und liegengebliebene Abzüge (`/data/backup.db`,
+  `attachments-backup`) löschen.
+- Keine ältere Fassung des Dienstes über einen verschlüsselten Bestand starten: Sie zeigt Geheimtext, und eine dort
+  gespeicherte Notiz macht die Rückmeldung für die neue Fassung unlesbar.
+- Geschützt sind das Volume und seine Sicherungen, nicht ein Server im Betrieb: Wer die Variablen des Stacks lesen
+  kann, hat auch den Schlüssel.
 
 ## Grenzen der Annahme
 
@@ -158,7 +187,8 @@ docker compose exec frontstage rm /data/backup.db
 
 Das Dateisystem des Containers ist schreibgeschützt, `/data` und `/tmp` ausgenommen. Die Anhänge
 (`/data/attachments`) mit `docker compose cp frontstage:/data/attachments ./attachments-backup` mitsichern.
-Sicherungen enthalten Rückmeldungen und gehören verschlüsselt und befristet aufbewahrt.
+Sicherungen enthalten Rückmeldungen und gehören verschlüsselt und befristet aufbewahrt. Mit `DATA_KEY` sind Texte
+und Bilder darin verschlüsselt; den Schlüssel getrennt von ihnen aufbewahren.
 **Aufbewahrungsfrist der Sicherungen: noch festzulegen (Betreiber).** Die Datenschutzseite sagt Löschung nach zwölf
 Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte Rückmeldung bis zu deren Löschung. Nach
 dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen erneut löschen.

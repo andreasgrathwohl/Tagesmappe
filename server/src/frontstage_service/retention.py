@@ -44,5 +44,5 @@ def sweep_leftovers(repository: FeedbackRepository, attachments: AttachmentStore
     for feedback_id in attachments.stale_staging_ids(older_than=(now - STAGING_MAX_AGE).timestamp()):
         attachments.discard(feedback_id)
     for feedback_id in attachments.published_ids():
-        if repository.get(feedback_id) is None:
+        if not repository.exists(feedback_id):
             attachments.delete_all(feedback_id)
