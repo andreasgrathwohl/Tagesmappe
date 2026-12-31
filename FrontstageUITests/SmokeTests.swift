@@ -187,25 +187,32 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
-  /// „Als CSV teilen“ in der Arbeitszeit öffnet den Teilen-Dialog – in der Oberfläche von iPad und iPhone. Bis v0.1.10
-  /// geschah am Knopf in der Werkzeugleiste nichts.
+  /// „Als CSV teilen“ in der Arbeitszeit öffnet den Teilen-Dialog. Bis v0.1.10 geschah am Knopf in der Werkzeugleiste
+  /// nichts. Je Oberfläche (iPad, iPhone) ein eigener Test mit eigener Zeitgrenze.
   @MainActor func testShareWorkTime() throws {
-    for isPhone in [false, true] {
-      let app = isPhone ? launchApp(phoneTab: "report") : launchApp(section: "workTime")
-      let share = app.buttons["Als CSV teilen"].firstMatch
-      if !share.waitForExistence(timeout: Self.timeout) {
-        // Bei wenig Platz liegt der Knopf im Menü „…“ der Leiste (so am iPad im Hochformat). Gesucht über die Kennung
-        // des Systems: Vorgelesen heißt das Menü je nach Sprache „Weitere“ oder „More“.
-        tap(app.buttons["OverflowBarButtonItem"].firstMatch, "Menü „…“")
-      }
-      tap(share, "Als CSV teilen")
-      // Den Dialog zeichnet das System; seine Kennung wechselte schon zwischen Versionen, deshalb gelten beide.
-      let shareDialog = app.descendants(matching: .any)
-        .matching(NSPredicate(format: "identifier IN %@", ["ActivityListView", "UIActivityContentView"])).firstMatch
-      XCTAssertTrue(
-        shareDialog.waitForExistence(timeout: Self.timeout), "Teilen-Dialog erscheint nicht")
-      app.terminate()
+    assertSharesWorkTime(launchApp(section: "workTime"))
+  }
+
+  @MainActor func testPhoneShareWorkTime() throws {
+    assertSharesWorkTime(launchApp(phoneTab: "report"))
+  }
+
+  @MainActor private func assertSharesWorkTime(_ app: XCUIApplication) {
+    let share = app.buttons["Als CSV teilen"].firstMatch
+    if !share.waitForExistence(timeout: Self.timeout) {
+      // Bei wenig Platz liegt der Knopf im Menü „…“ der Leiste (so am iPad im Hochformat). Gesucht über die Kennung
+      // des Systems: Vorgelesen heißt das Menü je nach Sprache „Weitere“ oder „More“.
+      tap(app.buttons["OverflowBarButtonItem"].firstMatch, "Menü „…“")
+      // Das Aufklappen des Menüs zeichnet der Simulator in Software; Abfragen dabei liefen in XCTests 30-s-Grenze
+      // (Lauf 53030854344, zweiter Versuch: Der Knopf war da, die Antwort kam 12 s zu spät).
+      letSimulatorSettle(30)
     }
+    tap(share, "Als CSV teilen")
+    letSimulatorSettle(10)
+    // Den Dialog zeichnet das System; seine Kennung wechselte schon zwischen Versionen, deshalb gelten beide.
+    let shareDialog = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "identifier IN %@", ["ActivityListView", "UIActivityContentView"])).firstMatch
+    XCTAssertTrue(shareDialog.waitForExistence(timeout: Self.timeout), "Teilen-Dialog erscheint nicht")
   }
 
   /// Ausschnitt eines Videos (FR-25.1): Der Knopf spielt ihn, am Ende bleibt das Video dort stehen; „Ausschnitte“ öffnet
