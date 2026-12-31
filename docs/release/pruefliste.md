@@ -405,3 +405,4 @@ Zuerst v0.1.13 auf allen Geräten installieren. Vorher am besten mit Beispieldat
 - [ ] [iPhone] Widget und Sperrbildschirm zeigen die laufende Uhr weiter
 - [ ] [iPad] Bildschirm über AirPlay spiegeln › Code bleibt verborgen, bis man ihn ausdrücklich zeigt
 - [ ] [iPad] Notizen in ein PDF schreiben › am Mac dieselben Notizen
+- [ ] [iPad + Mac] Ein Gerät bleibt auf 0.1.12, das andere schaltet ein (nur mit Beispieldaten) › nach zehn Minuten fehlt auf keinem Gerät etwas

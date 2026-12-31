@@ -583,7 +583,10 @@ Gemäß ADR-0031 und ADR-0032 (NFR-5).
 - **Zugang:** Jeder Datensatz hat `sealedContent` (Schemaversion 7) und im Code nur `content`. Vor dem Einschalten liest und schreibt `content`
   die alten Felder, danach nur das verschlüsselte. `saveAndBump()` speichert nie Lesbares neben einem Schlüssel.
 - **Umstellung:** `DataStore.sealEverything` in Schritten, `sealRemaining` bei jedem Zusammenführen (`SyncMergeTrigger`), `StoreCompactor` beim
-  nächsten Start.
+  nächsten Start (`CompactionSchedule`: 14 Tage lang höchstens täglich).
+- **Mischbetrieb:** Geleerte Felder tragen je Datensatz eindeutige Werte (`BlankKey`), damit ältere App-Versionen nichts für doppelt halten.
+  Was sie lesbar nachliefern, übernimmt `newerPlainMerged(into:)`, wenn es jünger ist. Fernänderungen lösen nie ein Umschreiben auf einen
+  anderen Schlüssel aus.
 - **Geräteablagen:** `LocalSealer` mit `LocalKey` (nur dieses Gerät, Gruppe `<bundle>.shared` für App und Widget).
 - **Oberfläche:** `DataLocationController.encryption` ist der beobachtbare Stand; `EncryptionGate` zeigt ohne Schlüssel die Eingabe statt der
   Bereiche.

@@ -2028,7 +2028,8 @@ flüssig. Bild in Bild und Untertitelwahl gibt es nicht.
 - **Heute:** eine ruhige Zeile mit offenem Schloss, „Später“ und „Einrichten“; nie im Unterricht, nie bei verbundenem Bildschirm.
 - **Blatt „Daten verschlüsseln“:** Hinweis, Code, zwei Gruppen abtippen, Fortschritt. Je Schritt ein gefüllter Knopf am unteren Rand.
 - **Code:** sieben nummerierte Kacheln in fester Zeichenbreite, darunter „Drucken“ und „Teilen“. Wird der Bildschirm gespiegelt, bleibt er
-  verborgen, bis man „Trotzdem zeigen“ wählt; das gilt auch für den Kopplungscode mit Schlüssel.
+  verborgen, bis man „Trotzdem zeigen“ wählt; das gilt auch für den Kopplungscode mit Schlüssel. War ein anderes Gerät beim Einschalten
+  schneller, zeigt das Blatt dessen Code und sagt, dass der vorige nicht mehr gilt.
 - **Ohne Schlüssel:** ein Schloss, zwei Sätze und zwei Wege (Code eingeben, Gerät koppeln) statt der Bereiche; „Einrichten“ bleibt offen.
 - **Einrichten:** Status, „Wiederherstellungscode zeigen“ und die Codeeingabe, wenn ein Schlüssel fehlt. Am iPhone kein Einschalten.
 
