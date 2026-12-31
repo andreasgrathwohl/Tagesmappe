@@ -7,6 +7,7 @@ Neu:
 - Start auf anderem Gerät melden: Startest du die Arbeitszeit am iPhone, kann dir das iPad eine Mitteilung schicken. Schalte das in der Arbeitszeit unter Einstellungen ein. Uns interessiert, wie lange die Mitteilung braucht.
 - iPad und iPhone: „Als CSV teilen“ in der Arbeitszeit öffnet wieder den Teilen-Dialog.
 - Mac: Material öffnet sich jetzt auch, wenn du eine Stunde in Heute geöffnet hast. In der Anzeige sind Blättern, Lösung und Hilfe wieder da.
+- Mac: Ein möglicher Absturz beim Wechsel zwischen den Bereichen ist angegangen. Öffne in Vorbereiten eine Stunde und wechsle dann mehrmals zwischen Vorbereiten, Arbeitszeit und Heute.
 
 Damit Ausschnitte auf allen Geräten erscheinen, brauchen alle Geräte diese Version und denselben Datenort.
 
