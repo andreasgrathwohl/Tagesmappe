@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-31
 reversibility: one-way
 area: daten
@@ -10,7 +10,7 @@ area: daten
 - Amends: ADR-0012, ADR-0020, ADR-0021
 
 > Vorgabe von Andreas vom 2026-12-31: „sensible daten muss die app egal wo sie die daten abspeichert verschlüsseln!“ (NFR-5).
-> Der Weg dorthin ist ein Vorschlag und wartet auf seine Freigabe (Q-109).
+> Angenommen von Andreas am 2026-12-31: Wiederherstellungscode (E4) „ja“, Ausnahmen „ja“ (Q-109).
 
 ## Context and Problem Statement
 
@@ -41,7 +41,7 @@ One-way: Sind Daten einmal verschlüsselt, lesen ältere App-Versionen sie nicht
 
 ## Decision Outcome
 
-**Vorschlag: Option 1.**
+**Entscheidung: Option 1.**
 
 - **E1 – Was:** der ganze Inhalt (`payload`) jedes Datensatzes samt Anhängen: Namen, Geschlecht, Sitzregeln, Sitzpläne, Themen,
   Hausaufgaben, Stundenplan, Jahrespläne, Leistungsnachweise, Arbeitszeit, Tafelbilder, Stiftnotizen. Lesbar bleibt, was der Abgleich

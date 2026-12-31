@@ -1575,7 +1575,7 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 
 Die App verschlüsselt sensible Daten selbst, bevor sie sie speichert, gleich an welchem Ort: auf dem Gerät, in iCloud, in OneDrive und beim
 Rückmeldedienst. Vom Nutzer (Andreas, 2026-12-31): „sensible daten muss die app egal wo sie die daten abspeichert verschlüsseln!“
-Noch nicht gebaut; Weg und Ausnahmen schlägt ADR-0031 vor (Q-109). Bis dahin schützen nur Gerät und Anbieter, und der Datenordner in OneDrive
+Weg und Ausnahmen: ADR-0031 (Q-109). Noch nicht gebaut; bis dahin schützen nur Gerät und Anbieter, und der Datenordner in OneDrive
 ist lesbar.
 
 ## Lieferstufen
@@ -1864,7 +1864,7 @@ womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den S
 ### RISK-25 — Verlorener Schlüssel
 
 Mit NFR-5 sind die Daten ohne Schlüssel unlesbar, auch für uns. Gehen alle Geräte verloren und fehlt der Wiederherstellungscode, ist der
-Bestand weg. Umgang (Vorschlag ADR-0031): Schlüssel über iCloud-Schlüsselbund und Koppeln auf jedem Gerät, Code beim Einschalten, Umstellung
+Bestand weg. Umgang (ADR-0031): Schlüssel über iCloud-Schlüsselbund und Koppeln auf jedem Gerät, Code beim Einschalten, Umstellung
 erst auf Tipp.
 
 ## Open Questions
@@ -1933,7 +1933,7 @@ erst auf Tipp.
 - ~~Q-106~~: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet. → answered 2026-12-30: ja; das Versprechen darf sich ändern, Dienst und App werden vorbereitet, die Texte prüft Claude (keine Rechtsberatung). FR-18.3, FR-18.4, FR-24, ADR-0029.
 - Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
 - Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte.
-- Q-109: Gilt der Weg aus ADR-0031 (alle Inhalte verschlüsseln, Wiederherstellungscode, Material und lesbares Notizen-PDF ausgenommen)? — Empfehlung: ja. One-way, deshalb Entscheidung von Andreas.
+- ~~Q-109~~: Gilt der Weg aus ADR-0031 (alle Inhalte verschlüsseln, Wiederherstellungscode, Material und lesbares Notizen-PDF ausgenommen)? → answered 2026-12-31: ja, beides (Andreas).
 
 ## Abnahmekriterien
 
