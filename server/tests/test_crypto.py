@@ -24,7 +24,7 @@ from frontstage_service.crypto import ContentCipher, DecryptionError
 from frontstage_service.db import DATABASE_NAME
 from frontstage_service.images import clean_image
 from frontstage_service.main import create_app
-from frontstage_service.repository import FeedbackRepository
+from frontstage_service.repository import UNREADABLE, FeedbackRepository
 from frontstage_service.retention import purge_expired
 from frontstage_service.settings import Settings, SettingsError
 
@@ -229,11 +229,10 @@ def test_swapped_values_and_files_are_rejected(keyed):
             "UPDATE feedback SET text = (SELECT text FROM feedback WHERE id = ?) WHERE id = ?",
             (first, second),
         )
-        with pytest.raises(DecryptionError):
-            app.state.repository.get(UUID(second))
+        assert app.state.repository.get(UUID(second)).text == UNREADABLE
         connection.execute("UPDATE feedback SET text = note, note = text WHERE id = ?", (first,))
-        with pytest.raises(DecryptionError):
-            app.state.repository.get(UUID(first))
+        record = app.state.repository.get(UUID(first))
+        assert (record.text, record.note) == (UNREADABLE, UNREADABLE)
         folder = keyed.data_dir / "attachments"
         (folder / second / "0.png").write_bytes((folder / first / "0.png").read_bytes())
         with pytest.raises(DecryptionError):
@@ -288,6 +287,21 @@ def test_start_refused_and_nothing_changed(keyed, data_key, sealed_part):
     with pytest.raises(SettingsError, match="DATA_KEY"):
         create_app(replace(keyed, data_key=data_key))
     assert (rows(keyed.data_dir), files(keyed.data_dir / "attachments")) == before
+
+
+def test_one_damaged_value_does_not_block_the_list(keyed):
+    with running(keyed) as client:
+        damaged = send(client, images=0)
+        intact = send(client, images=1)
+        client.app.state.connection.execute(
+            "UPDATE feedback SET text = 'fsv1:AAAA', device_info = 'fsv1:AAAA' WHERE id = ?", (damaged,)
+        )
+        login(client)
+        page = client.get("/admin/")
+        assert page.status_code == 200
+        assert UNREADABLE in page.text
+        assert TEXT in page.text
+        assert_readable(client, intact)
 
 
 def test_one_damaged_value_does_not_count_as_wrong_key(keyed):

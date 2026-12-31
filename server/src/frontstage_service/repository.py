@@ -2,6 +2,7 @@
 
 import builtins
 import json
+import logging
 import secrets
 import sqlite3
 from collections.abc import Callable, Iterator
@@ -13,12 +14,15 @@ from zoneinfo import ZoneInfo
 from .crypto import ContentCipher, DecryptionError, feedback_context
 from .models import FeedbackFilter, FeedbackIn, FeedbackKind, FeedbackRecord, FeedbackStatus
 
+logger = logging.getLogger(__name__)
+
 # Ohne 0/O/1/I, damit Kennungen am Telefon oder in Mails nicht verwechselt werden
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 REFERENCE_LENGTH = 8
 MAX_NOTE_LENGTH = 5_000
 # Diese Spalten sind bei ``sealed = 1`` verschlüsselt; alle übrigen braucht SQL lesbar.
 SEALED_COLUMNS = ("text", "topic", "note", "device_info")
+UNREADABLE = "[Inhalt beschädigt, nicht lesbar]"
 # Zeitzone der Verwaltung: Anzeige und die Kalendertage der Filter „Von/Bis“
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -43,8 +47,15 @@ def _record(row: sqlite3.Row, cipher: ContentCipher | None) -> FeedbackRecord:
         if cipher is None:
             raise DecryptionError(f"Kein Schlüssel für die verschlüsselte Rückmeldung {row['id']}.")
         for column, value in content.items():
-            if value is not None:
+            if value is None:
+                continue
+            try:
                 content[column] = cipher.decrypt_text(value, feedback_context(row["id"], column))
+            except DecryptionError as error:
+                # Ob der Schlüssel passt, ist beim Start geprüft: Hier ist nur dieser Wert beschädigt. Er darf
+                # Liste und Export der übrigen Rückmeldungen nicht sperren.
+                logger.error("%s", error)
+                content[column] = None if column == "device_info" else UNREADABLE
     device_info = content["device_info"]
     return FeedbackRecord(
         id=UUID(row["id"]),
