@@ -271,6 +271,10 @@ extension PenNoteRecord: SealedRecord {
 
   var hasPlainAttachments: Bool { drawingData != nil }
 
+  func rekeyAttachments() {
+    if let drawing { self.drawing = drawing }
+  }
+
   func sealPlainAttachments(with vault: DataVault) throws {
     if let plain = drawingData {
       // Verschlüsseltes daneben ist neuer (siehe `sealIfNeeded`).
@@ -391,6 +395,11 @@ extension BoardPageRecord: SealedRecord {
   }
 
   var hasPlainAttachments: Bool { backgroundImageData != nil || drawingData != nil }
+
+  func rekeyAttachments() {
+    if let backgroundImage { self.backgroundImage = backgroundImage }
+    if let drawing { self.drawing = drawing }
+  }
 
   func sealPlainAttachments(with vault: DataVault) throws {
     if let plain = backgroundImageData {

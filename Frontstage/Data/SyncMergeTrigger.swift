@@ -73,6 +73,10 @@ import OSLog
   /// Fehler werden protokolliert, nie angezeigt.
   private func merge() {
     do {
+      // Den Schlüssel bringt der iCloud-Schlüsselbund irgendwann nach, ohne Meldung.
+      if !store.vault.isSealing || !store.vault.missingKeys.isEmpty { store.vault.reload() }
+      // Lesbares von einem Gerät mit einer älteren Version. Ist mehr da als ein Schritt schafft, folgt nach der Wartezeit der nächste.
+      if try store.sealRemaining() >= DataStore.sealingBatchSize { remoteChangeReceived() }
       try store.mergeDuplicates()
     } catch {
       Self.logger.error("Zusammenführen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")

@@ -33,6 +33,8 @@ protocol SealedRecord: PersistentModel, HasRecordID {
   /// Verschlüsselt Anhänge, die noch lesbar gespeichert sind.
   func sealPlainAttachments(with vault: DataVault) throws
   var hasPlainAttachments: Bool { get }
+  /// Schreibt schon verschlüsselte Anhänge mit dem aktiven Schlüssel neu.
+  func rekeyAttachments()
   /// Inhalt für den Datenordner, mit den Verweisen auf die Anhänge.
   static func payload(_ content: Content, attachments: [String: AttachmentRef]) -> RecordPayload
 }
@@ -45,6 +47,7 @@ extension SealedRecord {
   func attachmentData() throws -> [String: Data] { [:] }
   func sealPlainAttachments(with vault: DataVault) throws {}
   var hasPlainAttachments: Bool { false }
+  func rekeyAttachments() {}
 
   private func opened() -> OpenedPayload<Content>? {
     guard let sealedContent else { return nil }
@@ -96,8 +99,17 @@ extension SealedRecord {
     return plain != blank
   }
 
-  /// Trägt der Datensatz noch Lesbares, das verschlüsselt gehört?
-  var needsSealing: Bool { sealedContent == nil || hasPlainAttachments || hasPlainContent }
+  /// Mit einem anderen als dem aktiven Schlüssel verschlüsselt: Zwei Geräte haben zugleich eingeschaltet. Anhänge werden immer zusammen
+  /// mit dem Inhalt umgeschrieben, sie einzeln zu prüfen hieße, bei jedem Zusammenführen alle Zeichnungen zu laden.
+  private func isSealedWithOtherKey(than active: DataKeyID?) -> Bool {
+    guard let sealedContent, let active else { return false }
+    return SealedFrame(sealedContent)?.keyID != active
+  }
+
+  /// Trägt der Datensatz noch Lesbares, das verschlüsselt gehört, oder den falschen Schlüssel?
+  var needsSealing: Bool {
+    sealedContent == nil || hasPlainAttachments || isSealedWithOtherKey(than: vault.ring.activeKeyID) || hasPlainContent
+  }
 
   /// Verschlüsselt, was noch lesbar ist. Trägt der Datensatz beides, gilt der verschlüsselte Inhalt: Lesbares daneben stammt von einem
   /// Gerät mit einer alten Version, das den Datensatz nur leer sah.
@@ -107,6 +119,9 @@ extension SealedRecord {
       var value = plainContent
       adoptMetadata(into: &value)
       sealedContent = try vault.seal(OpenedPayload(payload: value), model: Self.syncModel, id: recordID)
+    } else if isSealedWithOtherKey(than: vault.ring.activeKeyID), let opened = opened() {
+      sealedContent = try vault.seal(opened, model: Self.syncModel, id: recordID)
+      rekeyAttachments()
     }
     if hasPlainContent { plainContent = Self.blankContent }
     if hasPlainAttachments { try sealPlainAttachments(with: vault) }

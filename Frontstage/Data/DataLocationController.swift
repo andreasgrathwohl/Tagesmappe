@@ -13,6 +13,8 @@ enum DataLocationError: Error, Equatable {
   case offline
   /// Der Umzug ist gescheitert; der alte Datenort gilt weiter.
   case moveFailed
+  /// Der Datenordner oder der eigene Bestand ist verschlüsselt, und dieses Gerät hat den Schlüssel nicht.
+  case keyMissing
 }
 
 /// Schmale Sicht auf die Microsoft-Anmeldung, damit Tests Zustimmung und Ablehnung nachstellen können:
@@ -87,7 +89,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     },
     removeICloudMirror: @MainActor () throws -> Void = { try ModelContainerFactory.removeICloudMirror() },
     canUseICloud: @escaping @MainActor () -> Bool = { ModelContainerFactory.isICloudStoreAvailable },
-    scope: SyncScope? = nil, signal: (any DeviceSignaling)? = nil
+    scope: SyncScope? = nil, signal: (any DeviceSignaling)? = nil, vault: DataVault = .shared
   ) throws {
     self.settings = settings
     self.signal = signal
@@ -111,7 +113,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     }
     // Kein Absturz, wenn sich der Speicher nicht öffnen lässt: Der Aufrufer zeigt eine Fehleransicht.
     let initialContainer = try makeContainer(initialLocation)
-    let initialStore = DataStore(modelContext: initialContainer.mainContext)
+    let initialStore = DataStore(modelContext: initialContainer.mainContext, vault: vault)
     self.location = initialLocation
     self.container = initialContainer
     self.store = initialStore
@@ -231,6 +233,15 @@ extension MicrosoftAccount: DataLocationAccount {}
       return .needsNewerApp
     }
 
+    // Der Schlüssel kommt mit dem Koppeln, über den iCloud-Schlüsselbund oder als Wiederherstellungscode. Er wird vor den eigenen
+    // eingereiht: Im Datenordner schreiben alle Geräte mit dem Schlüssel des Ordners.
+    let vault = store.vault
+    if let secret = expected?.secret { try vault.adopt(secret) }
+    if let keyID = marker?.keyID, !vault.keyIDs.contains(keyID) {
+      vault.reload()
+      guard vault.keyIDs.contains(keyID) else { throw DataLocationError.keyMissing }
+    }
+
     // Schon auf OneDrive: der offene Container ist die OneDrive-Datei und darf nicht überschrieben werden.
     if location == .oneDrive {
       if let current = settings.dataFolder, current.driveID == folder.driveID,
@@ -248,7 +259,9 @@ extension MicrosoftAccount: DataLocationAccount {}
     if let marker {
       library = marker
     } else {
-      library = LibraryMarker(libraryID: UUID(), createdAt: Date())
+      var created = LibraryMarker(libraryID: UUID(), createdAt: Date())
+      if let active = vault.ring.activeKeyID { created.markSealed(with: active) }
+      library = created
       _ = try await remote.upload(try Self.encodeMarker(library), to: RemoteLayout.libraryPath, ifMatch: nil)
     }
 
@@ -256,6 +269,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     //    der Rest in iCloud; dort holt ihn das iPad bei seinem eigenen Wechsel ab. Tritt das iPhone einem gefüllten
     //    Datenordner bei, bringt es nur Arbeitszeit-Einträge mit: Alles Übrige pflegen iPad und Mac, und ein alter
     //    iCloud-Stand brächte dort längst gelöschte Stunden zurück.
+    try requireReadableRecords()
     let joinsLibrary = marker != nil
     let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
       .filter { record in
@@ -265,7 +279,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     let states = try records.map { try RecordCodec.state(of: $0) }
     try removeOneDriveStore()
     let newContainer = try makeContainer(.oneDrive)
-    let newStore = DataStore(modelContext: newContainer.mainContext)
+    let newStore = DataStore(modelContext: newContainer.mainContext, vault: vault)
     try Self.apply(records, to: newStore)
 
     // 6. Ab hier gibt es kein Zurück mehr: nichts davon kann scheitern.
@@ -361,9 +375,10 @@ extension MicrosoftAccount: DataLocationAccount {}
       }
       // Ab hier bis zum Ende kein `await` mehr: Nichts kann sich zwischen Auslesen und Umschalten drängen.
 
+      try requireReadableRecords()
       let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
       let newContainer = try makeContainer(.iCloud)
-      let newStore = DataStore(modelContext: newContainer.mainContext)
+      let newStore = DataStore(modelContext: newContainer.mainContext, vault: store.vault)
       try Self.apply(records, to: newStore)  // nach Kennung einfügen oder überschreiben, nichts löschen
       // Die Daten sind gespeichert; ein scheiterndes Zusammenführen lässt den Wechsel nicht scheitern (sonst bliebe
       // der Datenort OneDrive, obwohl der iCloud-Speicher schon verändert ist). Der `SyncMergeTrigger` führt beim
@@ -392,7 +407,21 @@ extension MicrosoftAccount: DataLocationAccount {}
     }
   }
 
+  // MARK: - Schlüssel
+
+  /// Ein Schlüssel ist dazugekommen (eingeschaltet, Code eingegeben, Schlüsselbund): neu lesen, umstellen, abgleichen.
+  func keysDidChange() {
+    store.noteRemoteChange()
+    trigger?.sceneDidBecomeActive()
+    folderSync?.sceneDidBecomeActive()
+  }
+
   // MARK: - Hilfen
+
+  /// Ein Umzug nähme unlesbare Datensätze nicht mit; sie gingen verloren.
+  private func requireReadableRecords() throws {
+    guard try RecordCodec.unreadableIDs(in: store.modelContext).isEmpty else { throw DataLocationError.keyMissing }
+  }
 
   private func stopServices() {
     trigger?.stop()

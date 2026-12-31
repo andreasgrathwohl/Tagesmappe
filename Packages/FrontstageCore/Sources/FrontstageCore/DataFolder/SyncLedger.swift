@@ -55,6 +55,8 @@ public struct SyncLedger: Codable, Equatable, Sendable {
   /// Swift-Hinweis: Das synthetisierte `Codable` liest optionale Eigenschaften mit `decodeIfPresent` – ein Buch ohne
   /// den Schlüssel bleibt lesbar, und `nil` wird beim Schreiben weggelassen.
   public var schemaVersion: Int?
+  /// Schlüssel, mit dem dieses Gerät in den Datenordner schreibt; `nil` = noch lesbar.
+  public var sealingKeyID: DataKeyID?
 
   public init(deviceID: String, appFolderID: String) {
     self.deviceID = deviceID
@@ -103,6 +105,14 @@ public struct SyncLedger: Codable, Equatable, Sendable {
       deviceID: envelope.deviceID, deleted: envelope.deleted, dirtySince: nil,
       extraPayloadFields: envelope.deleted ? nil : envelope.extraPayloadFields)
     entries[envelope.id]?.isSealed = envelope.isSealed ? true : nil
+  }
+
+  /// Ab jetzt wird mit diesem Schlüssel geschrieben. War es bisher ein anderer (zwei Geräte haben zugleich eingeschaltet), gelten alle
+  /// Dateien wieder als umzuschreiben: Am Ende ist der ganze Datenordner mit einem Schlüssel lesbar.
+  public mutating func beginSealing(with keyID: DataKeyID) {
+    guard sealingKeyID != keyID else { return }
+    if sealingKeyID != nil { for id in entries.keys { entries[id]?.isSealed = nil } }
+    sealingKeyID = keyID
   }
 
   /// Die Dateien dieser Kennungen sind schon verschlüsselt, auch wenn ihr Stand nicht übernommen wurde.

@@ -393,9 +393,11 @@ private struct SavedIdentifiers: Sendable {
         let read = try await readChangedFiles(ledger)
         try checkStopped()
         resolution = IncomingResolver.resolve(read: read, ledger: ledger, now: cycleNow, scope: scope)
+        store.vault.noteMissing(resolution.missingKeys)
         // 4./5. Anwenden und Buch fortschreiben, ohne `await` dazwischen.
         let extraWaiting = try await applyIncoming(resolution, ledger: &ledger)
         try checkStopped()
+        ledger.recordSealed(resolution.sealedIDs)
         waiting = resolution.waitingIDs.union(extraWaiting)
         resolution.removeFiles.removeAll { file in
           if case .record(_, let id)? = RemoteLayout.classify(path: file.path) { return extraWaiting.contains(id) }
@@ -427,6 +429,10 @@ private struct SavedIdentifiers: Sendable {
           forceFullScan = true
         }
       }
+      // Verschlüsselte Dateien, aber kein Schlüssel: Dieses Gerät schriebe sonst Lesbares daneben (NFR-5).
+      try store.vault.requireWritable()
+      try await sealLibraryIfNeeded(&ledger)
+      try checkStopped()
       // 7. Lokale Änderungen erfassen.
       try captureLocalChanges(&ledger, now: cycleNow, forceFull: forceFullScan)
       // 8. Schreiben.
@@ -660,7 +666,7 @@ private struct SavedIdentifiers: Sendable {
       do {
         let data = try await remote.download(itemID: file.itemID)
         do {
-          let envelope = try DataFolderCoding.decode(data)
+          let envelope = try DataFolderCoding.decode(data, ring: store.vault.ring)
           // Kennung und Modell der Hülle müssen zum Pfad passen, sonst gilt die Datei als kaputt.
           switch RemoteLayout.classify(path: file.path) {
           case .record(let model, let id)?, .conflictCopy(let model, let id)?:
@@ -669,6 +675,8 @@ private struct SavedIdentifiers: Sendable {
           }
         } catch DataFolderCodingError.unsupportedFormatVersion(let version) {
           outcome = .newerFormat(version)
+        } catch SealingError.unknownKey(let keyID) {
+          outcome = .locked(keyID)
         } catch {
           outcome = .unreadable
         }
@@ -757,7 +765,9 @@ private struct SavedIdentifiers: Sendable {
         model: envelope.model, id: envelope.id, field: field, hash: ref.hash)
       guard let file = files[path] else { return nil }
       do {
-        result[field] = try await remote.download(itemID: file.itemID)
+        let data = try await remote.download(itemID: file.itemID)
+        result[field] = try DataFolderCoding.decodeAttachment(
+          data, id: envelope.id, field: field, requiresSealed: envelope.isSealed, ring: store.vault.ring)
       } catch let error as RemoteDataFolderError where Self.isInfrastructure(error) {
         throw error
       } catch {
@@ -797,6 +807,26 @@ private struct SavedIdentifiers: Sendable {
 
   // MARK: - 8. Schreiben
 
+  /// Kennzeichnet den Datenordner als verschlüsselt, bevor die erste verschlüsselte Datei entsteht: Geräte mit einer älteren App lehnen
+  /// das Beitreten danach ab, und dieses Gerät erfährt, ob schon ein anderes mit einem anderen Schlüssel eingeschaltet hat.
+  private func sealLibraryIfNeeded(_ ledger: inout SyncLedger) async throws {
+    guard let active = store.vault.ring.activeKeyID, ledger.sealingKeyID != active else { return }
+    if let file = ledger.remote.file(at: RemoteLayout.libraryPath) {
+      var marker = try DataFolderCoding.decodeMarker(try await remote.download(itemID: file.itemID))
+      if marker.keyID != active {
+        if let other = marker.keyID, !store.vault.keyIDs.contains(other) {
+          store.vault.noteMissing([other])
+          throw DataVaultError.keyMissing
+        }
+        marker.markSealed(with: active)
+        _ = try await remote.upload(
+          try DataFolderCoding.encodeMarker(marker), to: RemoteLayout.libraryPath, ifMatch: file.eTag)
+      }
+    }
+    ledger.beginSealing(with: active)
+    persist(ledger)
+  }
+
   /// `conflict`: ein Schreiben scheiterte an `preconditionFailed` oder an einer ungelesenen Datei (Datensatz bleibt
   /// ausstehend). `failedRewrites`: Kennungen der Zurückschreibungen eines Konfliktgewinners, die nicht gelangen.
   /// `indexIsFresh`: Das Bild des Ordners stammt aus dem Delta dieses Durchgangs. Nur dann heißt „gemerktes eTag,
@@ -807,7 +837,14 @@ private struct SavedIdentifiers: Sendable {
     now: Date
   ) async throws -> (conflict: Bool, failedRewrites: Set<UUID>) {
     // Ausstehende, lebende Datensätze, die nicht im Zwischenspeicher liegen, werden neu ausgelesen.
-    let neededLive = ledger.dirtyIDs.subtracting(waiting).filter { ledger.entries[$0]?.deleted == false }
+    let ring = store.vault.ring
+    let sealingRing = ring.active == nil ? nil : ring
+    var neededLive = ledger.dirtyIDs.subtracting(waiting).filter { ledger.entries[$0]?.deleted == false }
+    if sealingRing != nil {
+      neededLive.formUnion(DataFolderPlanner.idsToReseal(ledger: ledger).subtracting(waiting))
+      // Der Gewinner einer Konfliktkopie: Seine Anhänge liegen im Ordner womöglich noch lesbar.
+      neededLive.formUnion(resolution.rewriteCanonical.filter { !$0.deleted }.map(\.id))
+    }
     if neededLive.contains(where: { exportCache[$0] == nil }) {
       for record in try RecordCodec.exportAll(from: store.modelContext) where neededLive.contains(record.id) {
         exportCache[record.id] = record
@@ -818,10 +855,19 @@ private struct SavedIdentifiers: Sendable {
 
     let rewrites = resolution.rewriteCanonical
     let rewriteIDs = Set(rewrites.map(\.id))
-    let outgoing =
+    var outgoing =
       rewrites
       + DataFolderPlanner.outgoing(
         ledger: ledger, payloads: payloads, excluding: waiting.union(rewriteIDs), now: now)
+    var resealIDs = Set<UUID>()
+    if sealingRing != nil {
+      for index in outgoing.indices { outgoing[index].formatVersion = RecordEnvelope.sealedFormatVersion }
+      // Noch lesbare Dateien zuletzt: Eigene Änderungen gehen vor.
+      let resealing = DataFolderPlanner.resealing(
+        ledger: ledger, payloads: payloads, excluding: waiting.union(rewriteIDs))
+      resealIDs = Set(resealing.map(\.id))
+      outgoing += resealing
+    }
 
     var conflict = false
     var failedWrites = 0
@@ -850,17 +896,21 @@ private struct SavedIdentifiers: Sendable {
         for (field, ref) in envelope.payload?.attachments ?? [:] {
           let attachmentPath = RemoteLayout.attachmentPath(
             model: envelope.model, id: envelope.id, field: field, hash: ref.hash)
-          if uploadedAttachments.contains(attachmentPath) || remoteFiles[attachmentPath] != nil { continue }
+          // Der Name bleibt beim Verschlüsseln gleich. Liegt dort noch die lesbare Fassung, wird sie überschrieben.
+          let isCurrent = sealingRing == nil || ledger.entries[envelope.id]?.isSealed == true
+          if uploadedAttachments.contains(attachmentPath) || (isCurrent && remoteFiles[attachmentPath] != nil) { continue }
           guard let data = exportCache[envelope.id]?.attachmentData[field] else {
             attachmentsComplete = false  // Daten nicht greifbar: ausstehend lassen
             break
           }
-          _ = try await remote.upload(data, to: attachmentPath, ifMatch: nil)
+          _ = try await remote.upload(
+            try DataFolderCoding.encodeAttachment(data, id: envelope.id, field: field, ring: sealingRing),
+            to: attachmentPath, ifMatch: nil)
           uploadedAttachments.insert(attachmentPath)
         }
         guard attachmentsComplete else { continue }
 
-        let data = try DataFolderCoding.encode(envelope)
+        let data = try DataFolderCoding.encode(envelope, ring: sealingRing)
         let file: RemoteFile
         do {
           file = try await remote.upload(data, to: path, ifMatch: ifMatch)
@@ -873,7 +923,9 @@ private struct SavedIdentifiers: Sendable {
         ledger.recordWritten(envelope, payloadHash: hash, file: file)
         exportCache[envelope.id] = nil
         writtenIDs.insert(envelope.id)
-        if envelope.model == .workTimeEntry { wroteWorkTime = true }
+        if envelope.model == .workTimeEntry, !resealIDs.contains(envelope.id) { wroteWorkTime = true }
+        // Die Umstellung schreibt den ganzen Ordner: Zwischenstand sichern, damit ein Abbruch nicht von vorn beginnt.
+        if !resealIDs.isEmpty, writtenIDs.count.isMultiple(of: 50) { persist(ledger) }
       } catch RemoteDataFolderError.preconditionFailed {
         conflict = true  // 412: nicht überschreiben, der nächste Durchgang liest und entscheidet
       } catch let error as RemoteDataFolderError where Self.isInfrastructure(error) || error == .resyncRequired {

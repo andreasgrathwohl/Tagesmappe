@@ -84,6 +84,12 @@ final class DataVault: Sendable {
     guard keyIDs.contains(AESContentSealer(secret: secret).keyID) else { throw DataVaultError.keyMissing }
   }
 
+  /// Übernimmt den Schlüssel eines vorhandenen Bestands (Koppeln, Wiederherstellungscode) vor einem eigenen, der hier inzwischen
+  /// entstanden ist: Sonst schriebe dieses Gerät etwas, das die anderen nicht lesen können.
+  func adopt(_ secret: RecoverySecret) throws {
+    try add(secret, createdAt: Date(timeIntervalSince1970: 0))
+  }
+
   var ring: KeyRing { state.withLock { $0.ring } }
   var keyIDs: Set<DataKeyID> { ring.keyIDs }
   /// Neuer Inhalt wird verschlüsselt geschrieben.

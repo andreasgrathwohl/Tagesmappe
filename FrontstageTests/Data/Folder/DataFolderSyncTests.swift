@@ -148,7 +148,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     #expect(try ipad.store.runningWorkTimeEntry() == nil)
     #expect(try ipad.store.links(for: di8b).count == 1)
     let stored = try #require(await remote.content(at: RemoteLayout.recordPath(model: .materialLink, id: linkID)))
-    #expect(try !DataFolderCoding.decode(stored).deleted)
+    #expect(try !DataFolderCoding.decode(stored, ring: TestVault.standard.ring).deleted)
   }
 
   @Test("iPhone: Vorhandenes Material wird nicht hochgeladen (FR-20.10)")
@@ -189,7 +189,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     await syncBoth(mac, ipad)
     #expect(try ipad.store.links(for: di8b).isEmpty)
     let stored = try #require(await remote.content(at: RemoteLayout.recordPath(model: .materialLink, id: id)))
-    #expect(try DataFolderCoding.decode(stored).deleted)
+    #expect(try DataFolderCoding.decode(stored, ring: TestVault.standard.ring).deleted)
   }
 
   @Test("Übernommene Stände werden nicht zurückgeschrieben")
@@ -289,7 +289,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     #expect(try ipad.store.lessonInfo(for: di8b).topic == "Mac")
     let path = RemoteLayout.recordPath(model: .lessonInfo, id: try #require(try lessonInfoID(mac)))
     let stored = try #require(await remote.content(at: path))
-    #expect(try DataFolderCoding.decode(stored).deviceID == "mac")
+    #expect(try DataFolderCoding.decode(stored, ring: TestVault.standard.ring).deviceID == "mac")
   }
 
   private func lessonInfoID(_ device: Device) throws -> UUID? {
@@ -456,7 +456,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     await mac.sync.runCycle()
 
     let stored = try #require(await remote.content(at: path))
-    #expect(try DataFolderCoding.decode(stored).payload != nil)
+    #expect(try DataFolderCoding.decode(stored, ring: TestVault.standard.ring).payload != nil)
     #expect(mac.sync.status.phase == .idle)
     #expect(mac.sync.status.pendingCount == 0)
   }
