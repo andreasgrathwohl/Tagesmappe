@@ -175,9 +175,15 @@
       #if os(iOS)
         if let videoRequest { QuickAccessRouter.shared.open(videoRequest) }
         if UserDefaults.standard.bool(forKey: "FrontstageOpenBoard") {
-          QuickAccessRouter.shared.open(
-            .board(
-              LessonKey(date: demoDay, schoolClass: SchoolClass("9c"), subject: Subject("Mathematik"), ordinal: 1)))
+          Task {
+            // Erst freigeschaltet öffnet die Tafel im Bild der Regieansicht; vorher käme das Vollbild mit dem Angebot.
+            for _ in 0..<100 where !ClassroomServices.shared.unlock.isUnlocked {
+              try? await Task.sleep(for: .milliseconds(50))
+            }
+            QuickAccessRouter.shared.open(
+              .board(
+                LessonKey(date: demoDay, schoolClass: SchoolClass("9c"), subject: Subject("Mathematik"), ordinal: 1)))
+          }
         }
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

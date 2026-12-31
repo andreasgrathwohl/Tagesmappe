@@ -114,6 +114,8 @@ struct DayView: View {
     /// Was in der Regieansicht offen ist, Tafel oder Material (UI-52).
     @State private var controlRoom = ControlRoomStage()
     @Environment(Unlock.self) private var unlock
+    /// Ganze Umgebung, für die Regieansicht außerhalb dieses Bereichs.
+    @Environment(\.self) private var environmentValues
   #endif
 
   @State private var relinkTarget: MaterialRow?
@@ -175,8 +177,8 @@ struct DayView: View {
   private var content: some View {
     root
     // Direktes Speichern in die Präsentation (ADR-0026): über der Smartboard-Leiste.
-    // In der Regieansicht über den beiden Tastenzeilen, damit sie keine verdeckt.
-    .overlay(alignment: .bottom) { InkSaveStatusView().padding(.bottom, showsControlRoom ? 170 : 0) }
+    // In der Regieansicht zeigt `controlRoomContent` sie selbst.
+    .overlay(alignment: .bottom) { if !showsControlRoom { InkSaveStatusView() } }
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
     // In der Regieansicht entfällt sie, ihre Funktionen stehen dort groß im Inhalt (UI-49).
     #if os(iOS)
@@ -200,6 +202,12 @@ struct DayView: View {
       // Wechsel zwischen Bühne und Regieansicht beim Verbinden und Trennen ohne Handgriff, mit der kurzen
       // Überblendung aus UI-14 (UI-30.4).
       .animation(.smooth(duration: 0.2), value: showsControlRoom)
+      // Die Regieansicht selbst zeichnet `RootView` über der ganzen Oberfläche. Dort oben fehlt die Umgebung dieses
+      // Bereichs (Datenspeicher, Dienste, Erscheinungsbild), deshalb reist sie mit.
+      .preference(
+        key: ControlRoomCoverKey.self,
+        value: isOnScreen && showsControlRoom
+          ? ControlRoomCover(content: AnyView(controlRoomContent.environment(\.self, environmentValues))) : nil)
     #endif
     // Neuer Stand von diesem oder dem anderen Gerät → neu lesen.
     .onChange(of: environment.store.revision) { model.reload() }
@@ -429,9 +437,6 @@ struct DayView: View {
         // Tafel und Anzeige verschwinden mit und sichern dabei selbst; beim Zurückkommen beginnt die Regieansicht neu.
         controlRoom.abandon()
       }
-      // Im Unterricht gehört der ganze Bildschirm dem Bild der Klasse und der Bedienung (UI-52); zu den anderen Bereichen
-      // führt „Heute“.
-      .toolbarVisibility(showsControlRoom ? .hidden : .automatic, for: .tabBar)
       .onChange(of: QuickAccessRouter.shared.requestID) { _, _ in takeQuickAccessRequest() }
     #else
       NavigationSplitView {
@@ -590,8 +595,6 @@ struct DayView: View {
     // Bei `.detailOnly` ist die Seitenleiste zu: Tageswechsel, „Heute“ und Hilfe gehören dann in die Detailspalte.
     #if os(iOS)
       .navigationTitle(usesStage ? Text(dayTitle) : Text(verbatim: ""))
-      // In der Regieansicht gehört die Höhe dem Bild der Klasse (UI-52).
-      .toolbarVisibility(showsControlRoom ? .hidden : .automatic, for: .navigationBar)
       .toolbar {
         if usesStage { toolbar }
       }
@@ -604,7 +607,8 @@ struct DayView: View {
         if usesStage { stageEmptyContent(state) } else { emptyView(state) }
       } else if usesStage {
         if showsControlRoom {
-          controlRoomContent
+          // Liegt darüber (`ControlRoomCover`).
+          Color.clear
         } else {
           stageContent
         }
@@ -744,7 +748,8 @@ struct DayView: View {
           row: row, day: model.day, moment: moment(for: row.lesson.key), openingIDs: model.openingLinkIDs,
           actions: rowActions, stage: controlRoom
         )
-        .transition(.opacity)
+        // Über den beiden Tastenzeilen, damit sie keine verdeckt.
+        .overlay(alignment: .bottom) { InkSaveStatusView().padding(.bottom, 170) }
       }
     #endif
   }

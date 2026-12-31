@@ -415,7 +415,7 @@ private struct MaterialViewer: View {
         .padding(.horizontal)
         .padding(.top, 6)
     }
-    VStack(spacing: 8) {
+    VStack(spacing: 0) {
       presentationNotices(for: model)
       if !outdated.isEmpty, !hideOutdatedNotice {
         Banner {
@@ -441,7 +441,6 @@ private struct MaterialViewer: View {
       }
     }
     .padding(.horizontal)
-    .padding(.top, 8)
   }
 
   /// Hinweise einer Präsentation (FR-6.5): Notizen ohne Platz in der Fassung, je Grund gezählt; Folien und Seiten,
@@ -996,6 +995,8 @@ private struct Banner<Content: View>: View {
     }
     .padding(12)
     .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    // Der Abstand gehört zum Hinweis: Ohne Hinweis beginnt das Blatt ganz oben, sonst spränge das Bild der Regieansicht.
+    .padding(.top, 8)
   }
 }
 
