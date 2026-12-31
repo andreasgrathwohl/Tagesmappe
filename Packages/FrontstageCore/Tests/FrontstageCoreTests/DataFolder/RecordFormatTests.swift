@@ -93,10 +93,10 @@ struct RecordFormatTests {
   @Test("Neuere Formatversion wird abgelehnt")
   func rejectsNewerFormatVersion() {
     let json = """
-      {"deleted":true,"deviceID":"d","formatVersion":2,"id":"\(id(1).uuidString)","model":"MaterialLink",\
+      {"deleted":true,"deviceID":"d","formatVersion":3,"id":"\(id(1).uuidString)","model":"MaterialLink",\
       "updatedAt":"2026-11-18T11:06:40.500Z"}
       """
-    #expect(throws: DataFolderCodingError.unsupportedFormatVersion(2)) {
+    #expect(throws: DataFolderCodingError.unsupportedFormatVersion(3)) {
       try DataFolderCoding.decode(Data(json.utf8))
     }
   }

@@ -93,6 +93,24 @@ public enum DataFolderPlanner {
     }
   }
 
+  /// Noch lesbare Dateien, die verschlüsselt neu zu schreiben sind (ADR-0031). `updatedAt` und `deviceID` bleiben: Der Inhalt ist
+  /// derselbe, und mit neuem Zeitpunkt verlöre eine noch nicht gesendete Änderung eines anderen Geräts. Ausstehende gehen ohnehin
+  /// verschlüsselt hinaus, Löschmarken haben keinen Inhalt.
+  public static func resealing(ledger: SyncLedger, payloads: [UUID: RecordPayload], excluding: Set<UUID>) -> [RecordEnvelope] {
+    idsToReseal(ledger: ledger).subtracting(excluding).sorted { $0.uuidString < $1.uuidString }.compactMap { id in
+      guard let entry = ledger.entries[id], let payload = payloads[id] else { return nil }
+      var envelope = RecordEnvelope(
+        id: id, model: payload.model, updatedAt: entry.updatedAt, deviceID: entry.deviceID, deleted: false,
+        payload: payload, extraPayloadFields: entry.extraPayloadFields)
+      envelope.formatVersion = RecordEnvelope.sealedFormatVersion
+      return envelope
+    }
+  }
+
+  public static func idsToReseal(ledger: SyncLedger) -> Set<UUID> {
+    Set(ledger.entries.filter { !$0.value.deleted && $0.value.dirtySince == nil && $0.value.isSealed != true }.keys)
+  }
+
   /// Zu lesen: Datensätze und Konfliktkopien aus `ledger.remote.files`, deren eTag von `seenETags` abweicht oder fehlt;
   /// Reihenfolge `SyncModel.applyOrder`, dann Pfad. Dateien außerhalb von `scope` fehlen.
   public static func filesToRead(ledger: SyncLedger, scope: SyncScope = .full) -> [RemoteFile] {

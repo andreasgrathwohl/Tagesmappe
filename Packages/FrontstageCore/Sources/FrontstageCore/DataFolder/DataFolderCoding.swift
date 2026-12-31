@@ -44,15 +44,19 @@ public enum DataFolderCoding {
     }
   }
 
-  public static func encode(_ envelope: RecordEnvelope) throws -> Data {
-    try encoder.encode(envelope)
+  /// Schreibt im Format der Hülle: `sealedFormatVersion` braucht `ring`, sonst wirft es – nie fällt es auf lesbar zurück.
+  public static func encode(_ envelope: RecordEnvelope, ring: KeyRing? = nil) throws -> Data {
+    guard envelope.isSealed else { return try encoder.encode(envelope) }
+    return try encodeSealed(envelope, ring: ring ?? KeyRing())
   }
 
-  public static func decode(_ data: Data) throws -> RecordEnvelope {
+  /// Ein verschlüsselter Inhalt ohne passenden Schlüssel wirft `SealingError.unknownKey`, ein veränderter `.notAuthentic`.
+  public static func decode(_ data: Data, ring: KeyRing = KeyRing()) throws -> RecordEnvelope {
     let version = try decoder.decode(VersionProbe.self, from: data).formatVersion
     guard version <= RecordEnvelope.currentFormatVersion else {
       throw DataFolderCodingError.unsupportedFormatVersion(version)
     }
+    if version == RecordEnvelope.sealedFormatVersion { return try decodeSealed(data, ring: ring) }
     var envelope = try decoder.decode(RecordEnvelope.self, from: data)
     envelope.extraPayloadFields = try unknownPayloadFields(raw: data, envelope: envelope)
     return envelope

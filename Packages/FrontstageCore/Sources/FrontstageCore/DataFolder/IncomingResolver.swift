@@ -7,6 +7,8 @@ public enum ReadOutcome: Sendable {
   case unreadable
   /// Aus einer neueren App-Version.
   case newerFormat(Int)
+  /// Verschlüsselt mit einem Schlüssel, den dieses Gerät noch nicht hat.
+  case locked(DataKeyID)
 }
 
 public struct ReadFile: Sendable {
@@ -33,6 +35,10 @@ public struct IncomingResolution: Equatable, Sendable {
   /// Abgelaufene Löschmarken.
   public var forgetIDs: Set<UUID> = []
   public var newerFormatCount: Int = 0
+  /// Schlüssel, die zum Lesen fehlen.
+  public var missingKeys: Set<DataKeyID> = []
+  /// Kennungen, deren Original verschlüsselt im Ordner liegt.
+  public var sealedIDs: Set<UUID> = []
 
   public init() {}
 }
@@ -131,10 +137,14 @@ public enum IncomingResolver {
         case .newerFormat:
           result.newerFormatCount += 1
           waiting = true
+        case .locked(let keyID):
+          result.missingKeys.insert(keyID)
+          waiting = true
         case .unreadable:
           waiting = true
         case .decoded(let envelope):
           decoded.append((envelope, item.file, isCopy))
+          if !isCopy, envelope.isSealed { result.sealedIDs.insert(id) }
         }
       }
       if waiting {
