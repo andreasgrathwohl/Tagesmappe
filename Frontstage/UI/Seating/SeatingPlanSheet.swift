@@ -19,7 +19,7 @@ struct SeatingPlanButton: View {
   @State private var ownPresentation = false
 
   var body: some View {
-    if let store, let classYear = classYear(store), hasClassList(store, classYear) {
+    if Self.isAvailable(store: store, schoolClass: schoolClass, day: day) {
       if let isPresented {
         button { isPresented.wrappedValue = true }
       } else {
@@ -39,14 +39,12 @@ struct SeatingPlanButton: View {
     }
   }
 
-  private func classYear(_ store: DataStore) -> ClassYear? {
-    guard let startYear = try? store.currentStartYear(today: day) else { return nil }
-    return ClassYear(schoolClass: schoolClass, startYear: startYear)
-  }
-
-  private func hasClassList(_ store: DataStore, _ classYear: ClassYear) -> Bool {
+  /// Ob die Klasse im Schuljahr von `day` eine Klassenliste hat (FR-22.5); auch für die große Taste der Regieansicht.
+  static func isAvailable(store: DataStore?, schoolClass: SchoolClass, day: CalendarDay) -> Bool {
+    guard let store, let startYear = try? store.currentStartYear(today: day) else { return false }
+    // Mitlesen, damit eine neue Klassenliste neu zeichnet.
     _ = store.revision
-    return !((try? store.students(of: classYear)) ?? []).isEmpty
+    return !((try? store.students(of: ClassYear(schoolClass: schoolClass, startYear: startYear))) ?? []).isEmpty
   }
 }
 

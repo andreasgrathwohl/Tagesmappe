@@ -63,12 +63,13 @@ private struct ClassScreenLiveView: View {
     let phase = ClassScreenCalculator.phase(now: time, lessons: lessons)
     let lesson = Self.lesson(in: phase)
     let info = lesson.flatMap { try? store.lessonInfo(for: $0.key) }
-    // Die Arbeitsform gilt nur für die Stunde, für die sie gewählt wurde. Gemeldet wird die Stunde auch von
+    // Die Arbeitsform gilt nur für die Stunde, für die sie gewählt wurde; ohne laufende Stunde (Pause, nach dem
+    // Unterricht) gilt die dort gewählte (beide Schlüssel `nil`). Gemeldet wird die Stunde auch von
     // `ClassroomControls` (Minutentakt), damit das nicht davon abhängt, was der Zweitbildschirm zeigt.
     let reportedKey = phase.runningLessonKey
-    let workMode = reportedKey != nil && session.lessonKey == reportedKey ? session.workMode : nil
+    let workMode = session.lessonKey == reportedKey ? session.workMode : nil
     let display = ClassScreenDisplayBuilder.display(phase: phase, info: info, workMode: workMode)
-    return ClassScreenContentView(display: display, now: date)
+    return ClassScreenContentView(display: display, now: date, showsTimer: session.timer.state != .idle)
       .onChange(of: reportedKey, initial: true) { _, newKey in
         // Nur eine laufende Stunde zählt als „aktuell“, nicht die nächste.
         session.lessonDidChange(to: newKey)

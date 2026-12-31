@@ -231,10 +231,7 @@ enum BoardSessionError: Error, Equatable {
   // MARK: Hilfen
 
   private func reloadSnapshots() {
-    pages = records.map {
-      BoardPageSnapshot(
-        background: $0.background, backgroundImageData: $0.backgroundImageData, drawingData: $0.drawingData)
-    }
+    pages = records.map { BoardStore.snapshot(of: $0) }
   }
 
   /// Zeigt die Seite und lädt ihre Zeichnung in `liveDrawing`; eine unlesbare Zeichnung ergibt eine leere Seite.

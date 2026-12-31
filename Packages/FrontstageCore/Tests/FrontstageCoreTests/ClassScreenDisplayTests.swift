@@ -98,4 +98,23 @@ struct ClassScreenDisplayTests {
     #expect(ClassScreenDisplayBuilder.display(phase: phase, info: nil, workMode: .pairs).workMode == .pairs)
     #expect(ClassScreenDisplayBuilder.display(phase: phase, info: nil, workMode: nil).workMode == nil)
   }
+
+  @Test("AK-184: Arbeitsform steht auch ohne weitere Stunde da, auf dem Bildschirm mit der Uhr")
+  func workModeIsShownWithoutLesson() {
+    let d = ClassScreenDisplayBuilder.display(phase: .noMoreLessons, info: nil, workMode: .groups)
+    #expect(d.kind == .clockOnly)
+    #expect(d.workMode == .groups)
+    #expect(d.schoolClass == nil)
+  }
+
+  @Test("AK-185: Maßstab folgt der engeren Seite, gleich in Vorschau und auf dem Bildschirm")
+  func metricsScaleWithScreen() {
+    #expect(ClassScreenMetrics.unit(width: 960, height: 540) == 1)
+    #expect(ClassScreenMetrics.unit(width: 1920, height: 1080) == 2)
+    // 4:3-Beamer: die Breite begrenzt.
+    #expect(ClassScreenMetrics.unit(width: 960, height: 720) == 1)
+    #expect(ClassScreenMetrics.unit(width: 1920, height: 540) == 1)
+    // Vor dem ersten Layout meldet SwiftUI mitunter 0: nie eine Schriftgröße 0 oder negativ.
+    #expect(ClassScreenMetrics.unit(width: 0, height: 0) > 0)
+  }
 }

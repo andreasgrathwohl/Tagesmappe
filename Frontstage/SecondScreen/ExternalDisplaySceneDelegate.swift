@@ -24,6 +24,7 @@
       // Auch ohne gültige Größe gilt der Bildschirm als verbunden: Das Fenster ist sichtbar. Ein Bildformat ≤ 0 lässt
       // `displayConnected` beim bisherigen (Vorgabe 16:9); `didUpdate` reicht das echte Format nach.
       SecondScreenState.shared.displayConnected(aspectRatio: aspectRatio(of: windowScene) ?? 0)
+      AppSwitchCoverController.shared.displayDidConnect()
     }
 
     @MainActor func sceneDidDisconnect(_ scene: UIScene) {

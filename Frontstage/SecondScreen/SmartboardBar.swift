@@ -4,7 +4,7 @@
   import TipKit
 
   /// Smartboard-Leiste am Tablet (FR-11.4, FR-11.5): Vorschaubild, Umschalter, Timer und Arbeitsform.
-  /// Seit UI-30.2 die runde Leiste: eine schwebende Glaskapsel (Höhe 76, Radius 38, unten 16 pt Rand), mittig und nur
+  /// Seit UI-30.2 die runde Leiste: eine schwebende Glasfläche (seit UI-49 Höhe 84, Radius 24), mittig und nur
   /// so breit wie ihr Inhalt. Links die Vorschau mit Punkt für den Verbindungsstand, dann je ein Knopf aus Symbol und
   /// kurzem Wort für Material, Tafel, Klasse und Dunkel, nach einem Trenner Timer und Arbeitsform. Vorher (UI-28.4) ein
   /// Glas-Rechteck über die volle Breite mit Segment-Umschalter.
@@ -17,17 +17,21 @@
     @Environment(\.themeStyle) private var style
     /// Die geteilte Tafel-Sitzung (`classroomEnvironment()`); `nil` nur kurz beim Start.
     @Environment(BoardSession.self) private var board: BoardSession?
+    /// Die Leiste steht unter „Heute“, nicht unter einer Anzeige: „Material“ entfällt, solange keins offen ist (UI-49).
+    let isInDayView: Bool
+    /// Öffnet in „Heute“ die Tafel der gewählten Stunde; `nil` = Tafel nur wählbar, wenn schon eine bereitsteht.
+    let onOpenBoard: (() -> Void)?
     @State private var showHowTo = false
     /// Kennung für den Bestätigungsdialog des Sitzplans (`seatingPlanConfirmation`, ADR-0024).
     @State private var seatingConfirmationHost = UUID()
 
-    /// Höhe der Kapsel bei einer Zeile (UI-30.2).
-    private static let barHeight: CGFloat = 76
-    /// Eckenradius der Kapsel: halbe Höhe, damit sie bei einer Zeile eine echte Kapsel ist.
-    private static var barRadius: CGFloat { barHeight / 2 }
-    /// Größe der Vorschau (UI-30.2).
-    private static let previewSize = CGSize(width: 104, height: 58)
-    /// Abstand der Vorschau zum Rand der Kapsel, oben, unten und links gleich: (76 − 58) / 2.
+    /// Höhe der Leiste bei einer Zeile (UI-49, vorher 76).
+    private static let barHeight: CGFloat = 84
+    /// Eckenradius der Leiste (UI-49, vorher halbe Höhe): So rückt die Vorschau weiter nach links und bleibt eckiger.
+    private static let barRadius: CGFloat = 24
+    /// Größe der Vorschau (UI-49).
+    private static let previewSize = CGSize(width: 120, height: 68)
+    /// Abstand der Vorschau zum Rand der Leiste, oben, unten und links gleich: (84 − 68) / 2.
     private static var barInset: CGFloat { (barHeight - previewSize.height) / 2 }
     /// Konzentrischer Radius der Vorschau an der linken Seite: Außenradius minus Abstand (HIG „concentric“).
     private static var previewOuterRadius: CGFloat { barRadius - barInset }
@@ -35,6 +39,11 @@
     private static let previewInnerRadius: CGFloat = 12
     /// Kantenlänge eines Knopfs ohne Wort; zugleich Mindestbreite und -höhe mit Wort (≥ 44 pt, HIG).
     private static let buttonSize: CGFloat = 58
+
+    init(isInDayView: Bool = false, onOpenBoard: (() -> Void)? = nil) {
+      self.isInDayView = isInDayView
+      self.onOpenBoard = onOpenBoard
+    }
 
     var body: some View {
       // Swift-Hinweis: `GlassEffectContainer` fasst die Glasformen darin zu einer gemeinsam gerenderten Ebene
@@ -55,8 +64,6 @@
         .padding(.trailing, 14)
         .padding(.vertical, Self.barInset)
         .frame(minHeight: Self.barHeight)
-        // Bei einer Zeile (76 pt hoch) ist das abgerundete Rechteck mit Radius 38 genau die Kapsel aus UI-30.2; in
-        // der zweizeiligen Rückfallform bleibt es rund an den Ecken, statt zur Ellipse zu werden.
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.barRadius, style: .continuous))
       }
       .padding(.horizontal, 16)
@@ -114,7 +121,7 @@
     // MARK: Vorschaubild
 
     /// Dieselbe Ansicht wie auf dem Bildschirm (kein Bildschirmfoto), verkleinert (`SecondScreenPreview`); auch ohne
-    /// Bildschirm sichtbar. Die feste Fläche 104 × 58 zeigt das ganze Bild (aspect-fit, FR-11.5); weicht das Format des Bildschirms von 16:9 ab, bleibt
+    /// Bildschirm sichtbar. Die feste Fläche 120 × 68 zeigt das ganze Bild (aspect-fit, FR-11.5); weicht das Format des Bildschirms von 16:9 ab, bleibt
     /// links und rechts bzw. oben und unten ein Rand im Hintergrund – die Lehrkraft sieht, was die Klasse sieht.
     private var preview: some View {
       let size = Self.previewSize
@@ -154,11 +161,24 @@
 
     // MARK: Knöpfe je Inhalt
 
-    /// Knöpfe der runden Leiste. Material und Tafel stehen immer da (ohne Material bzw. Tafel deaktiviert), damit die
-    /// Leiste nicht springt; der Sitzplan nur, solange er gezeigt ist (FR-22.6).
+    /// Knöpfe der runden Leiste. Unter einer Anzeige stehen Material und Tafel immer da (sonst deaktiviert), damit die
+    /// Leiste nicht springt; der Sitzplan nur, solange er gezeigt ist (FR-22.6), „Material“ in „Heute“ nur, wenn eins
+    /// offen ist.
     private var buttonModes: [SecondScreenContent] {
-      let available = state.state.availableModes
-      return Self.buttonOrder.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
+      Self.buttonOrder.filter { isListed($0) }
+    }
+
+    private func isListed(_ mode: SecondScreenContent) -> Bool {
+      switch mode {
+      case .seatingPlan: state.state.availableModes.contains(mode)
+      case .material: !isInDayView || state.state.availableModes.contains(mode)
+      case .board, .classScreen, .dark: true
+      }
+    }
+
+    /// Wählbar: Der Kern bietet den Inhalt an, oder „Heute“ kann die Tafel der gewählten Stunde öffnen.
+    private func isSelectable(_ mode: SecondScreenContent) -> Bool {
+      state.state.availableModes.contains(mode) || (mode == .board && onOpenBoard != nil)
     }
 
     private static let buttonOrder: [SecondScreenContent] = [.material, .board, .classScreen, .seatingPlan, .dark]
@@ -166,7 +186,7 @@
     /// Ein Knopf aus Symbol und (wenn Platz ist) kurzem Wort; gewählt deckend in Textfarbe mit hellem Inhalt.
     private func modeButton(_ mode: SecondScreenContent, labeled: Bool) -> some View {
       let isSelected = state.content == mode
-      let isAvailable = state.state.availableModes.contains(mode)
+      let isAvailable = isSelectable(mode)
       // „Dunkel“ ist ein Schalter: VoiceOver sagt zusätzlich „Schalter“ (iOS 17+).
       var traits: AccessibilityTraits = isSelected ? .isSelected : []
       if mode == .dark { traits.insert(.isToggle) }
@@ -216,6 +236,8 @@
     private func choose(_ mode: SecondScreenContent) {
       if mode == .dark {
         state.toggleDark()
+      } else if mode == .board, let onOpenBoard {
+        onOpenBoard()
       } else if mode == .board, let board, board.mode == .closed, let key = state.boardLessonKey {
         do {
           try board.open(key)
@@ -291,7 +313,7 @@
         ForEach(menuModes, id: \.self) { mode in
           Text(mode.titleKey)
             .tag(mode)
-            .disabled(!state.state.availableModes.contains(mode))
+            .disabled(!isSelectable(mode))
         }
       }
       .labelsHidden()
@@ -301,8 +323,7 @@
 
     /// Der Sitzplan steht nur im Menü, solange er gezeigt ist (FR-22.6).
     private var menuModes: [SecondScreenContent] {
-      let available = state.state.availableModes
-      return Self.menuOrder.filter { $0 != .seatingPlan || available.contains(.seatingPlan) }
+      Self.menuOrder.filter { isListed($0) }
     }
 
     private static let menuOrder: [SecondScreenContent] = [.material, .board, .classScreen, .seatingPlan, .dark]

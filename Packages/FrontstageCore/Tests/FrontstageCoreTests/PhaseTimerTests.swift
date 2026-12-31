@@ -45,4 +45,19 @@ private let t0 = Date(timeIntervalSinceReferenceDate: 800_000_000)
     var t = PhaseTimer(); t.pause(now: t0); t.resume(now: t0)
     #expect(t.state == .idle)
   }
+  @Test("AK-183: „+1 Min.“ verlängert laufend und angehalten") func extendAddsTime() {
+    var t = PhaseTimer(); t.start(duration: 300, now: t0); t.extend(by: 60, now: t0 + 60)
+    #expect(PhaseTimer.format(t.remaining(at: t0 + 60)!) == "5:00")
+    t.pause(now: t0 + 60); t.extend(by: 60, now: t0 + 90)
+    #expect(PhaseTimer.format(t.remaining(at: t0 + 600)!) == "6:00")
+  }
+  @Test("AK-183: Nach dem Ablauf zählt die zusätzliche Minute ab jetzt") func extendAfterExpiry() {
+    var t = PhaseTimer(); t.start(duration: 300, now: t0); t.extend(by: 60, now: t0 + 400)
+    #expect(t.isExpired(at: t0 + 400) == false)
+    #expect(PhaseTimer.format(t.remaining(at: t0 + 400)!) == "1:00")
+  }
+  @Test("Verlängern ohne Timer ist wirkungslos") func extendFromIdleDoesNothing() {
+    var t = PhaseTimer(); t.extend(by: 60, now: t0)
+    #expect(t.state == .idle)
+  }
 }

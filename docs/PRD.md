@@ -169,7 +169,7 @@ Person (Q-13).
 | Übersicht | am Mac der Startbildschirm von „Heute“: die laufende oder nächste Unterrichtsstunde groß, daneben der Tag, die Arbeitszeit der Woche, offene Vorbereitung und die nächsten Ferien als Kacheln | Tagesansicht (Liste und Detail, am iPad) | `Overview` |
 | Stundenbühne | am Mac und am iPad eine Unterrichtsstunde groß: Zeitstrahl des Tages, Thema, Restzeit, Material als Vorschaubilder, daneben was zur Klasse gehört | Klassenbildschirm (zeigt die Klasse, nicht die Lehrkraft) | `LessonStage` |
 | Wochenraster | am Mac die Form von Vorbereiten: Tage als Spalten, Stunden als Zeilen, jede Unterrichtsstunde eine Karte | Stundenplan (die wiederkehrende Struktur, nicht eine bestimmte Woche) | `WeekGrid` |
-| Regieansicht | am iPad die Form einer Unterrichtsstunde, solange ein Zweitbildschirm verbunden ist: groß, was die Klasse sieht, daneben die Bedienung | Stundenbühne (ohne Zweitbildschirm) | `ControlRoom` |
+| Regieansicht | am iPad die Form einer Unterrichtsstunde, solange ein Zweitbildschirm verbunden ist: was die Klasse sieht, und die Bedienung für den Unterricht als große Flächen | Stundenbühne (ohne Zweitbildschirm) | `ControlRoom` |
 | Schnellzugriff | am iPad der letzte Eintrag der Leiste, am Mac eine Palette über dem Fenster (⌘K): die laufende oder nächste Unterrichtsstunde, angeheftetes und zuletzt geöffnetes Material, Klassen und Handgriffe, dazu eine Suche; öffnet alles in „Heute“ | Tagesansicht, Übersicht | `QuickAccess` |
 | Angeheftet | Material (als Zuordnung), das die Lehrkraft im Schnellzugriff festhält, höchstens acht, nur auf diesem Gerät | Zuordnung (gehört zur Unterrichtsstunde) | `QuickAccessHistory.pinned` |
 | Materialregal | am Mac die Spalte neben dem Wochenraster mit Dateien aus OneDrive und den freigegebenen Ordnern, aus der Material auf Unterrichtsstunden gezogen wird | Ablage (wo die Dateien liegen) | `MaterialShelf` |
@@ -383,6 +383,8 @@ Am iPad zeigt eine geöffnete Unterrichtsstunde die Stundenbühne wie am Mac (FR
 darunter Thema, Restzeit, das Material als große Vorschaubilder in Reihenfolge, „Bereitlegen“ und was danach kommt.
 Die Bedienung für den Zweitbildschirm (FR-11.5) liegt als Leiste darüber. Die Liste der Stunden bleibt erreichbar
 (FR-4).
+Ergänzt 2026-12-31 (UI-49): Die Tafel der Stunde öffnet mit einem Tipp, und Material lässt sich hier hinzufügen, ohne
+zu „Vorbereiten“ zu wechseln.
 
 Ergänzt 2026-12-29 (UI-35, delegiert): Unter dem Material steht am iPad „Letzte Stunde“ mit dem Material der vorigen
 stattgefundenen Unterrichtsstunde derselben Klasse im selben Fach, höchstens 60 Tage zurück; ein Tipp öffnet die
@@ -561,11 +563,14 @@ Klassenbildschirm zeigt die Restzeit groß.
 
 Ergänzt 2026-11-13 (Q-26): Der Timer läuft sichtbar weiter, auch während der Zweitbildschirm Material
 oder die Tafel zeigt, und gibt am Ende ein sichtbares und hörbares Signal.
+Ergänzt 2026-12-31: Ein laufender oder abgelaufener Timer lässt sich um eine Minute verlängern. Die Restzeit wächst mit dem
+Bildschirm (UI-50).
 
 ### FR-11.3 — Arbeitsform anzeigen [MVP]
 
 Die Lehrkraft wählt am Tablet die Arbeitsform – Einzelarbeit, Partnerarbeit oder Gruppenarbeit –, und
 der Klassenbildschirm zeigt sie als Symbol mit Wort. Ohne Auswahl zeigt er keine.
+Ergänzt 2026-12-31 (Rückmeldung zu 0.1.10): Das gilt auch in der Pause und vor der ersten Stunde.
 
 ### FR-11.4 — Zweitbildschirm dunkel schalten [MVP]
 
@@ -603,6 +608,8 @@ Verbinden wechselt sie ohne Handgriff dorthin, beim Trennen zurück zur Stundenb
 Bildschirmspiegelung gibt es keine Regieansicht.
 Geändert 2026-12-13 (Q-69 mit Ja): Material und Tafel öffnen bei verbundenem Zweitbildschirm in der Regieansicht an der
 Stelle des Live-Bilds statt bildschirmfüllend; dort wird mit dem Stift geschrieben, die Klasse sieht die Striche sofort.
+Geändert 2026-12-31 (Rückmeldung zu 0.1.10, UI-49): Material und Tafel öffnen auch hier bildschirmfüllend, weil sich auf der
+kleinen Fläche nicht schreiben ließ. Alle Funktionen für den Unterricht liegen als große Flächen offen da.
 
 ### FR-11.9 — Mac: Zweitbildschirm [MVP]
 
@@ -614,12 +621,19 @@ Geändert 2026-12-13 (AirPlay als Hauptweg, Andreas: „im Grunde will ich AirPl
 bespielen“): Spiegelt der Mac per AirPlay, sagt die Stundenbühne das und führt mit „So verbinden“ zu „Als separaten
 Bildschirm verwenden“; Kabel bleibt der Weg ohne Schulnetz (wie FR-11.6). Das Produkt startet AirPlay nicht selbst (Q-28).
 
+### FR-11.10 — Beim Wechsel zwischen Apps sieht die Klasse keine Bedienung [MVP]
+
+Wechselt die Lehrkraft am iPad zu einer anderen App oder zurück, sieht die Klasse in der Zeit, in der das System das iPad
+spiegelt, von Frontstage nur das, was der Zweitbildschirm zuletzt zeigte – nie „Heute“, Namen oder das Vorschaubild. Was
+andere Apps und das System zeigen, kann das Produkt nicht verdecken.
+
 ### FR-12 — Tafel [MVP]
 
 Aus der Tagesansicht öffnet ein Tipp die Tafel: eine leere Seite, auf die die Lehrkraft mit dem Stift
 schreibt und zeichnet, mit Radierer und einigen Farben. Der Zweitbildschirm zeigt die Tafel ohne
 Bedienelemente. Vom Nutzer: „dass man in der App was auf die Tafel schreiben kann ohne großen Aufwand“.
 Die Tafel funktioniert auch ohne verbundenen Bildschirm.
+Ergänzt 2026-12-31 (UI-49): In der Tagesansicht zeigt die Kachel der Tafel das gespeicherte Tafelbild.
 
 ### FR-12.1 — Seiten und Hintergründe [MVP]
 
@@ -1581,7 +1595,7 @@ ist lesbar.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 116). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 117). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
 
 ## Out of Scope
@@ -2048,9 +2062,9 @@ erst auf Tipp.
 - AK-113 (FR-3.6, FR-7): Aufbau: unterrichtsfreier Zeitraum „Weihnachtsferien“ ab Freitag. Handlung: Vorbereiten für diese Woche öffnen. Ergebnis: Freitag zeigt eine Fläche „Weihnachtsferien“ statt Karten; die Übersicht nennt den Abstand bis zu diesem Zeitraum.
 - AK-114 (FR-4.3): Aufbau: Mac, Uhr in der Menüleiste an. Handlung: um 10:12 auf die Menüleiste schauen, dann um 10:40 in der Pause. Ergebnis: Um 10:12 steht dort „9c · 23 Min.“, das Menü öffnet die Stundenbühne; in der Pause zeigt sie nur die Arbeitszeit wie bisher.
 - AK-115 (FR-4.4): Aufbau: iPad quer, Montag 10:12, 9c Englisch läuft mit drei Materialien, kein Bildschirm verbunden. Handlung: die Stunde öffnen. Ergebnis: Oben steht der Tag als Zeitstrahl mit der Uhrzeit in der Stunde von 9c, darunter „noch 23 Min.“ und die drei Materialien als Vorschaubilder in Reihenfolge; die Leiste unten zeigt alle Knöpfe, kein Wort bricht um.
-- AK-116 (FR-11.8): Aufbau: wie AK-115. Handlung: Apple TV per Bildschirmsynchronisierung verbinden, später trennen. Ergebnis: Ohne weiteren Handgriff zeigt das iPad links groß den Klassenbildschirm und rechts Restzeit, Timer, Arbeitsform, Sitzplan und „Danach“; nach dem Trennen steht wieder die Stundenbühne aus AK-115.
+- AK-116 (FR-11.8): Aufbau: wie AK-115. Handlung: Apple TV per Bildschirmsynchronisierung verbinden, später trennen. Ergebnis: Ohne weiteren Handgriff zeigt das iPad links groß den Klassenbildschirm und rechts Restzeit, Timer, Arbeitsform, Sitzplan und „Danach“; nach dem Trennen steht wieder die Stundenbühne aus AK-115. Geändert 2026-12-31 (UI-49): Neben dem Bild stehen „Klasse“ und „Dunkel“, darunter Tafel, Material und „Material hinzufügen“.
 - AK-117 (FR-11.9, FR-4.2): Aufbau: Mac mit zweitem Bildschirm per Kabel, Montag 10:12, 9c Englisch läuft. Handlung: die Stundenbühne öffnen, „Material“ wählen, dann „Dunkel“, dann den Bildschirm abziehen. Ergebnis: Der zweite Bildschirm zeigt erst den Klassenbildschirm von 9c, dann das erste Material, dann Schwarz, nie ein Bedienelement; die Stundenbühne zeigt dasselbe im Vorschaubild; nach dem Abziehen meldet sie „Kein Bildschirm verbunden“.
-- AK-118 (FR-11.8): Aufbau: iPad quer, Apple TV per Bildschirmsynchronisierung verbunden, 9c Englisch läuft mit `Vokabeln Unit 3.pdf`. Handlung: in der Regieansicht das Material antippen, mit dem Stift ein Wort unterstreichen, „Fertig“. Ergebnis: Das Material steht links groß in der Regieansicht statt bildschirmfüllend, rechts bleiben Restzeit, Timer und Arbeitsform; der Strich erscheint sofort auch am Apple TV; nach „Fertig“ steht dort wieder das Live-Bild und am Apple TV der Klassenbildschirm.
+- AK-118 (FR-11.8): Aufbau: iPad quer, Apple TV per Bildschirmsynchronisierung verbunden, 9c Englisch läuft mit `Vokabeln Unit 3.pdf`. Handlung: in der Regieansicht das Material antippen, mit dem Stift ein Wort unterstreichen, „Fertig“. Ergebnis: Das Material steht links groß in der Regieansicht statt bildschirmfüllend, rechts bleiben Restzeit, Timer und Arbeitsform; der Strich erscheint sofort auch am Apple TV; nach „Fertig“ steht dort wieder das Live-Bild und am Apple TV der Klassenbildschirm. Geändert 2026-12-31 (UI-49): Das Material öffnet bildschirmfüllend; der Strich erscheint sofort am Apple TV; nach „Fertig“ steht die Regieansicht wieder da.
 - AK-119 (FR-11.9): Aufbau: Mac, Apple TV per Bildschirmsynchronisierung gespiegelt. Handlung: die Stundenbühne öffnen, „So verbinden“ wählen, den Schritten folgen. Ergebnis: Die Stundenbühne meldet „Bildschirm wird gespiegelt“ statt Bedienung; nach „Als separaten Bildschirm verwenden“ zeigt das Apple TV den Klassenbildschirm von 9c und die Stundenbühne die Bedienung mit Vorschaubild.
 - AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Namen hinzufügen“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
 - AK-121 (FR-22.10, FR-22.3): Aufbau: Klasse 8b mit 12 Personen, Sitzregel „Max M.“ und „Tom B.“ nicht nebeneinander, Sitzplan mit einer bestehenden Belegung. Handlung: „Einrichten › Klassen“ › 8b › Sitzplan › „Aufbau“ › „Vorlage …“ › „U-Form“ mit Doppeltischen, 3 Tischen hinten und 3 je Seite › „Übernehmen“ (Rückfrage bestätigen); danach „Belegung“ › „Erzeugen“. Ergebnis: Das Blatt zeigte vorher die Zahl der Plätze und die Vorschau; nach der Rückfrage ist die Belegung leer; der Raum zeigt ein U aus zusammenhängenden Tischflächen mit senkrechten Seiten, die Öffnung zur Tafel; Max und Tom sitzen weder am selben Tisch noch übereinander oder nebeneinander an der Seite des U; ein anderer Sitzplan der Klasse mit altem Aufbau ist unverändert. Geändert 2026-12-17 (UI-31): Handlung beginnt im Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“.
@@ -2093,6 +2107,13 @@ erst auf Tipp.
 - AK-164 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05–0:12) und „Messung“ (0:20–0:23). Handlung: „Messung“ antippen, das Ende abwarten, **Abspielen**. Ergebnis: Es beginnt bei 0:20, bleibt bei 0:23 stehen und beginnt beim zweiten Mal wieder bei 0:20.
 - AK-165 (FR-25.1): Aufbau: Video mit zwei Ausschnitten an der 8b. Handlung: für die Parallelklasse übernehmen, dort einen Ausschnitt entfernen, am zweiten Gerät öffnen. Ergebnis: Die 8b behält beide, die Parallelklasse hat einen; das zweite Gerät zeigt dasselbe; die Videodatei ist unverändert.
 - AK-166 (FR-20.14): Aufbau: iPad gesperrt, Frontstage dort im Hintergrund, Schalter „Start auf anderem Gerät melden“ an, iPhone mit derselben Apple-ID und demselben Datenort. Handlung: am iPhone „Korrektur“ für die 8b starten; Mitteilung am iPad antippen; iPad sperren; am iPhone stoppen. Ergebnis: Das iPad zeigt einmal „Arbeitszeit läuft“ ohne Klasse und Tätigkeit; nach dem Antippen steht die laufende Zeit auf dem Sperrbildschirm und die Mitteilung ist weg; nach dem Stoppen verschwindet auch die laufende Zeit. Ohne Schalter kommt keine Mitteilung.
+- AK-181 (FR-4.4, FR-12): Aufbau: iPad ohne Bildschirm, 9c Englisch läuft, Tafelbild mit zwei Seiten. Handlung: in „Heute“ auf der Leiste „Tafel“ antippen, einen Strich schreiben, „Fertig“. Ergebnis: Die Tafel von 9c öffnet mit einem Tipp als Vollbild; danach zeigt die Kachel „Tafel“ das Tafelbild samt neuem Strich und „2 Seiten“.
+- AK-182 (FR-4.4, FR-11.8): Aufbau: wie AK-115. Handlung: „Material hinzufügen“ antippen und `Vokabeln Unit 3.pdf` wählen, einmal in der Stundenbühne, einmal in der Regieansicht. Ergebnis: Die Kachel steht sofort bei der Stunde; unter „Vorbereiten“ ist dasselbe Material zugeordnet.
+- AK-183 (FR-11.2): Aufbau: Zweitbildschirm verbunden. Handlung: 5 Minuten starten, „+1 Min.“ antippen; einen Timer ablaufen lassen, dann „+1 Min.“. Ergebnis: Die Restzeit springt um eine Minute hoch, auf beiden Bildschirmen gleich; der abgelaufene Timer läuft mit einer Minute wieder los.
+- AK-184 (FR-11.3): Aufbau: Pause, Zweitbildschirm verbunden. Handlung: „Partnerarbeit“ wählen. Ergebnis: Der Klassenbildschirm zeigt Symbol und Wort, obwohl keine Stunde läuft.
+- AK-185 (FR-11, FR-11.2): Aufbau: Beamer mit 1920 × 1080, Timer läuft. Handlung: Klassenbildschirm und Vorschau am iPad vergleichen. Ergebnis: Beide zeigen dieselbe Aufteilung; Restzeit, Klasse und Arbeitsform sind aus der letzten Reihe lesbar.
+- AK-186 (FR-11.8, UI-49): Aufbau: Regieansicht, iPad quer und hochkant. Handlung: Klasse, Dunkel, Tafel, Material, Timer, Arbeitsform, Sitzplan und nächste Stunde aufrufen. Ergebnis: Jede Funktion ist mit einem Tipp erreichbar und beschriftet; kein Wort bricht im Wort um.
+- AK-187 (FR-11.10): Aufbau: iPad mit Apple TV als Zweitbildschirm, Klassenbildschirm sichtbar. Handlung: zu Safari wechseln, zurück zu Frontstage, dann das Kontrollzentrum öffnen und schließen; mit Material wiederholen. Ergebnis: Am Apple TV erscheint von Frontstage nie „Heute“ oder das Vorschaubild; zurück in der App ist das iPad nach höchstens zwei Sekunden wieder bedienbar.
 
 ## Changes
 
@@ -2251,6 +2272,9 @@ erst auf Tipp.
 - 2026-12-30: FR-25, FR-25.1 new [MVP], FR-26, FR-27, FR-28 new [Later], FR-13 changed, RISK-24 new, Q-75 answered, Q-108 new, AK-162 bis AK-165 new — Videos mit Ausschnitten, YouTube, Websites und „Zeigen“ (Entwurf von Andreas angenommen, ADR-0030, UI-46); Glossar Ausschnitt; Lieferstufen (115). AK für FR-26 bis FR-28 entstehen mit ihrem Bau
 - 2026-12-30: FR-20.14 new [MVP], AK-166 new — Mitteilung bei einem Start auf einem anderen Gerät (Wunsch von Andreas, Einzelheiten delegiert); Lieferstufen (116). Verworfen: Live-Aktivität über einen eigenen Server beginnen (NFR-2)
 - 2026-12-31: NFR-5 new [MVP], RISK-25 new, Q-109 new — Vorgabe von Andreas: sensible Daten überall verschlüsseln; Weg als Vorschlag in ADR-0031
+- 2026-12-31: FR-11.10 new [MVP] — keine Bedienung vor der Klasse beim Wechsel zwischen Apps (Frage von Andreas, Weg delegiert); Lieferstufen (117)
+- 2026-12-31: FR-4.4, FR-11.2, FR-11.3, FR-11.8, FR-12 changed — Rückmeldungen zu 0.1.10 (UI-49, UI-50); Material und Tafel öffnen wieder bildschirmfüllend, das löst Q-69 vom 2026-12-13 ab; AK-116, AK-118 changed, AK-181 bis AK-187 new
+- 2026-12-31: Glossar changed — Regieansicht: Das Bild der Klasse ist nicht mehr der größte Teil (UI-49)
 
 ## Anhang A — Abdeckung
 
@@ -2260,7 +2284,7 @@ erst auf Tipp.
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-26 bis FR-28 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-26 bis FR-28 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -2294,7 +2318,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-4.1 | AK-110, AK-113, AK-153 |
 | FR-4.2 | AK-111, AK-117 |
 | FR-4.3 | AK-114 |
-| FR-4.4 | AK-115, AK-136 |
+| FR-4.4 | AK-115, AK-136, AK-181, AK-182 |
 | FR-5 | AK-11 |
 | FR-5.1 | AK-12 |
 | FR-6 | AK-13 |
@@ -2305,21 +2329,22 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-6.5 | AK-81 |
 | FR-6.6 | AK-82, AK-84, AK-140 bis AK-142 |
 | FR-6.7 | AK-83 |
-| FR-11 | AK-24 |
+| FR-11 | AK-24, AK-185 |
 | FR-11.1 | AK-25 |
-| FR-11.2 | AK-26 |
-| FR-11.3 | AK-27 |
+| FR-11.2 | AK-26, AK-183, AK-185 |
+| FR-11.3 | AK-27, AK-184 |
 | FR-11.4 | AK-28 |
 | FR-11.5 | AK-29 |
 | FR-11.6 | AK-35 |
-| FR-12 | AK-30 |
+| FR-12 | AK-30, AK-181 |
 | FR-12.1 | AK-31 |
 | FR-12.2 | AK-32 |
 | FR-12.3 | AK-33 |
 | FR-12.4 | AK-34 |
 | FR-11.7 | AK-36 |
-| FR-11.8 | AK-116, AK-118 |
+| FR-11.8 | AK-116, AK-118, AK-182, AK-186 |
 | FR-11.9 | AK-117, AK-119 |
+| FR-11.10 | AK-187 |
 | FR-12.5 | AK-37 |
 | FR-12.6 | AK-38 |
 | FR-12.7 | AK-39 |
