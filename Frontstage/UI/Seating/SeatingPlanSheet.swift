@@ -39,7 +39,7 @@ struct SeatingPlanButton: View {
     }
   }
 
-  /// Ob die Klasse im Schuljahr von `day` eine Klassenliste hat (FR-22.5); auch für die große Taste der Regieansicht.
+  /// Ob die Klasse im Schuljahr von `day` eine Klassenliste hat (FR-22.5); auch für die Taste der Regieansicht.
   static func isAvailable(store: DataStore?, schoolClass: SchoolClass, day: CalendarDay) -> Bool {
     guard let store, let startYear = try? store.currentStartYear(today: day) else { return false }
     // Mitlesen, damit eine neue Klassenliste neu zeichnet.

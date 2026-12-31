@@ -49,6 +49,9 @@ private struct MaterialViewer: View {
   @Environment(\.dismiss) private var dismiss
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
+  /// In der Regieansicht (UI-52) steht das Blatt im Bild der Klasse, ohne eigene Leiste.
+  @Environment(\.controlRoomMetrics) private var controlRoomMetrics
+  @Environment(ControlRoomStage.self) private var controlRoom: ControlRoomStage?
 
   @State private var model: ViewerModel?
   @State private var title = ""
@@ -88,6 +91,8 @@ private struct MaterialViewer: View {
   /// Spiegelung aus `SecondScreenState.isMirroring` (siehe `isMirrored`).
   #if os(iOS)
     @State private var isCaptured: Bool?
+    /// Smartboard-Leiste unter dem Blatt; bei jedem Öffnen zu, damit die ganze Fläche dem Stift gehört (UI-51.1).
+    @State private var showsSmartboardBar = false
   #endif
   init(linkID: UUID, switchTo: @escaping (UUID) -> Void) {
     self.linkID = linkID
@@ -101,18 +106,18 @@ private struct MaterialViewer: View {
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "ViewerView")
 
   var body: some View {
-    NavigationStack {
-      content
-        .navigationTitle(title)
-        #if os(iOS)
-          .navigationBarTitleDisplayMode(.inline)
-          .modifier(SiblingTitleMenu(siblings: siblings, current: linkID, isDisabled: isBusy, switchTo: switchTo))
-        #endif
-        .toolbar { toolbar }
-        #if os(macOS)
-          .background { spaceKey }
-        #endif
+    Group {
+      #if os(iOS)
+        if let controlRoomMetrics {
+          controlRoomContent(controlRoomMetrics)
+        } else {
+          standalone
+        }
+      #else
+        standalone
+      #endif
     }
+    .onChange(of: controlRoom?.leaveRequest) { _, _ in leaveControlRoom() }
     .task { await start() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .background {
@@ -187,6 +192,67 @@ private struct MaterialViewer: View {
     }
   }
 
+  /// Vollbild oder Blatt mit eigener Leiste.
+  private var standalone: some View {
+    NavigationStack {
+      content
+        .navigationTitle(title)
+        #if os(iOS)
+          .navigationBarTitleDisplayMode(.inline)
+          .modifier(SiblingTitleMenu(siblings: siblings, current: linkID, isDisabled: isBusy, switchTo: switchTo))
+        #endif
+        .toolbar { toolbar }
+        #if os(macOS)
+          .background { spaceKey }
+        #endif
+    }
+  }
+
+  #if os(iOS)
+    /// Blatt im Bild der Regieansicht, darunter Blättern, Lösung, Notizen und die Stifte.
+    private func controlRoomContent(_ metrics: ControlRoomMetrics) -> some View {
+      ControlRoomSlots(metrics: metrics) {
+        content.frame(maxWidth: .infinity, maxHeight: .infinity)
+      } tools: {
+        let ready = model.flatMap { $0.phase == .ready ? $0 : nil }
+        WritingTools(metrics: metrics, showsPens: ready?.canDraw == true) {
+          if let model = ready {
+            if let count = model.document?.pageCount {
+              PageButtons(
+                index: model.pageIndex, count: count, previousTitle: "viewer.previousPage", nextTitle: "viewer.nextPage"
+              ) { go(to: $0, model) }
+            }
+            Group {
+              solutionButton
+                .buttonStyle(
+                  ToolRowButtonStyle(isSelected: solution != nil && visibility.isShownByUser, isCompact: true))
+              if model.isPresentation {
+                notesMenu(model).buttonStyle(ToolRowButtonStyle(isSelected: showsSpeakerNotes, isCompact: true))
+              }
+            }
+            // Swift-Hinweis: `menuStyle(.button)` lässt ein Menü den gesetzten `buttonStyle` übernehmen.
+            .menuStyle(.button)
+            .labelStyle(.iconOnly)
+          }
+        }
+      }
+    }
+  #endif
+
+  /// Die Regieansicht wechselt zu etwas anderem. Läuft gerade ein Übernehmen, erst dessen Ergebnis abwarten; ging es
+  /// schief, bleibt das Blatt mit der Meldung stehen.
+  private func leaveControlRoom() {
+    guard let model, model.isCommittingInk else {
+      closeAndDismiss()
+      return
+    }
+    Task {
+      while model.isCommittingInk { try? await Task.sleep(for: .milliseconds(100)) }
+      try? await Task.sleep(for: .milliseconds(50))
+      if commitResult == nil || commitResult == .committed { closeAndDismiss() }
+    }
+  }
+
   // MARK: Inhalt
 
   @ViewBuilder private var content: some View {
@@ -250,7 +316,9 @@ private struct MaterialViewer: View {
       banners(for: model)
       sheetAndSolution(model)
       #if os(iOS)
-        SmartboardBar()
+        if showsSmartboardBar {
+          SmartboardBar().transition(.move(edge: .bottom).combined(with: .opacity))
+        }
       #endif
     }
   }
@@ -347,7 +415,7 @@ private struct MaterialViewer: View {
         .padding(.horizontal)
         .padding(.top, 6)
     }
-    VStack(spacing: 8) {
+    VStack(spacing: 0) {
       presentationNotices(for: model)
       if !outdated.isEmpty, !hideOutdatedNotice {
         Banner {
@@ -373,7 +441,6 @@ private struct MaterialViewer: View {
       }
     }
     .padding(.horizontal)
-    .padding(.top, 8)
   }
 
   /// Hinweise einer Präsentation (FR-6.5): Notizen ohne Platz in der Fassung, je Grund gezählt; Folien und Seiten,
@@ -488,6 +555,11 @@ private struct MaterialViewer: View {
         .disabled(model.currentSpeakerNote == nil && !showsSpeakerNotes)
       }
     }
+    #if os(iOS)
+      if model?.phase == .ready {
+        ToolbarItem(placement: .sheetAction) { SmartboardBarToggle(isShown: $showsSmartboardBar) }
+      }
+    #endif
     ToolbarItem(placement: .sheetAction) { HelpButton(topic: .penNotes) }
   }
 
@@ -765,7 +837,7 @@ private struct MaterialViewer: View {
   }
 
   private func finish() {
-    dismiss()
+    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose(.viewer(linkID)) } else { dismiss() }
   }
 
   /// „Fertig“: schließt sofort; Notizen und direktes Speichern laufen im Hintergrund weiter. Beim ersten Mal mit neuen
@@ -790,6 +862,7 @@ private struct MaterialViewer: View {
   private func close(_ model: ViewerModel, savesInk: Bool = true) {
     didClose = true
     backgroundSave?.cancel()
+    model.stopPresenting()
     let linkID = linkID
     let environment = environment
     let closing = environment.viewerClosings.run(linkID) {
@@ -922,6 +995,8 @@ private struct Banner<Content: View>: View {
     }
     .padding(12)
     .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    // Der Abstand gehört zum Hinweis: Ohne Hinweis beginnt das Blatt ganz oben, sonst spränge das Bild der Regieansicht.
+    .padding(.top, 8)
   }
 }
 

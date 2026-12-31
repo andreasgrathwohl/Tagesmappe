@@ -113,6 +113,8 @@ struct RootView: View {
       // UI-23: Am iPad beginnt die App mit der schmalen Leiste oben; die Seitenleiste (Breite legt iPadOS fest)
       // klappt man bei Bedarf auf, und das iPad merkt sich die Wahl. Am Mac ohne Wirkung.
       .defaultAdaptableTabBarPlacement(.tabBar)
+      // Regieansicht über allem, auch über Leiste und Seitenleiste (UI-52.1).
+      .controlRoomCover(isActive: selection == .dayView)
     #endif
     #if os(macOS)
       // Menü „Darstellung“ (⌘1 bis ⌘6) wählt den Bereich dieses Fensters (UI-26).

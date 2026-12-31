@@ -77,15 +77,18 @@ struct ClassroomControls: View {
   /// Hinweis ohne Kauf: in der Leiste einzeilig, in einer schmalen Spalte (Glasspalte am Mac, 242 pt) umbrechend
   /// statt abgeschnitten.
   @ViewBuilder private var lockedLabel: some View {
-    let label = Label("controls.locked", systemImage: "lock")
     if axis == .vertical {
       // Swift-Hinweis: `fixedSize(horizontal: false, vertical: true)` lässt die Breite vom Platz bestimmen und gibt
       // der Höhe so viel, wie die umbrochenen Zeilen brauchen.
-      label
+      Label("controls.locked", systemImage: "lock")
         .fixedSize(horizontal: false, vertical: true)
         .multilineTextAlignment(.leading)
     } else {
-      label.fixedSize()
+      // In der Leiste klein und kurz (UI-51.5); VoiceOver liest, was sich freischalten lässt.
+      Label("controls.locked.short", systemImage: "lock.fill")
+        .font(.footnote)
+        .fixedSize()
+        .accessibilityLabel(Text("controls.locked"))
     }
   }
 

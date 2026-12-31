@@ -10,6 +10,8 @@ struct TileButtonStyle: ButtonStyle {
   private struct TileBody: View {
     let configuration: ButtonStyleConfiguration
     @Environment(\.themeStyle) private var style
+    /// Zeile der Materialliste (UI-52): ohne Fläche, getrennt durch Linien.
+    @Environment(\.isMaterialListRow) private var isListRow
     #if os(macOS)
       @State private var isHovering = false
     #endif
@@ -17,7 +19,8 @@ struct TileButtonStyle: ButtonStyle {
     var body: some View {
       configuration.label
         .background(
-          RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous).fill(style.accentTint)
+          RoundedRectangle(cornerRadius: DayViewLayout.tileRadius, style: .continuous)
+            .fill(isListRow ? Color.clear : style.accentTint)
         )
         #if os(macOS)
           // Zeiger über der Kachel: dezente Verdichtung der Tönung, nur am Mac (UI-26). Kein Rahmen, kein Schatten

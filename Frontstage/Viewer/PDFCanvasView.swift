@@ -12,10 +12,15 @@
   /// `pageOverlayViewProvider` für jede sichtbare Seite eine Überlagerung an und skaliert sie mit der Seite mit.
   struct PDFCanvasView: UIViewRepresentable {
     let model: ViewerModel
+    /// Stifte der Regieansicht; `nil` = die Palette des Systems schwebt über dem Blatt.
+    @Environment(PenTools.self) private var penTools: PenTools?
+
+    init(model: ViewerModel) { self.model = model }
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
     func makeUIView(context: Context) -> PDFView {
+      context.coordinator.penTools = penTools
       let view = PDFView()
       view.displayMode = .singlePage
       view.autoScales = true
@@ -30,6 +35,7 @@
     }
 
     func updateUIView(_ view: PDFView, context: Context) {
+      context.coordinator.penTools = penTools
       context.coordinator.update(
         view, canDraw: model.canDraw, requestedPage: model.pageIndex, drawingsRevision: model.drawingsRevision)
     }
@@ -43,6 +49,7 @@
       private weak var pdfView: PDFView?
       private var canvases: [Int: PageCanvasView] = [:]
       private let toolPicker = PKToolPicker()
+      var penTools: PenTools?
       private var canDraw = false
       /// Zuletzt gesehener Wunsch des Modells (Knöpfe vor/zurück). Nur eine Änderung des Modells blättert die
       /// Ansicht – sonst würde ein Wischen vom noch alten Modellstand zurückgesetzt.
@@ -120,6 +127,10 @@
         guard let view = pdfView, let document = view.document, let page = view.currentPage,
           let canvas = canvases[document.index(for: page)]
         else { return }
+        if let penTools {
+          if canDraw { penTools.activate(canvas) }
+          return
+        }
         toolPicker.addObserver(canvas)
         toolPicker.setVisible(canDraw, forFirstResponder: canvas)
         if canDraw, !canvas.isFirstResponder {

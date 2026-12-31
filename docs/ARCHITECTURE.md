@@ -247,8 +247,15 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   eine Karte gezogen (eigener Datentyp `com.frontstage.material-reference`, nur im macOS-Ziel deklariert) oder über das
   Kontextmenü zugeordnet.
 - **Regieansicht** (`ControlRoom`, FR-11.8): am iPad bei verbundenem Zweitbildschirm mit eigenem Bild; ersetzt
-  Zeitstrahl, Bühne und Leiste. Anzeige und Tafel öffnen auch dort als Vollbild (UI-49, vorher eingebettet nach Q-69).
-  Timer und Arbeitsform liegen in `ClassroomPanels`, „Material hinzufügen“ in `MaterialAdding` (auch für die Bühne).
+  Zeitstrahl, Bühne und Leisten (`UI/ControlRoom/`, UI-52). `DayView` hält den Zustand und meldet die Ansicht als Preference
+  (`ControlRoomCoverKey`); `RootView` zeichnet sie über der ganzen Oberfläche, damit weder Leiste noch Seitenleiste Platz nimmt. Die Aufteilung rechnet `ControlRoomMetrics` im Kern-Paket allein aus der
+  Fenstergröße; `ControlRoomSlots` setzt Bild und Werkzeugzeile an diese Plätze. Tafel, Anzeige und Video lesen
+  `controlRoomMetrics` aus der Umgebung und zeichnen sich dann ohne eigene Leiste im Bild. `ControlRoomStage` hält, was offen
+  ist: Ein Wechsel bittet das Offene zu schließen (`leaveRequest`), es sichert, gibt den Bildschirm frei und meldet
+  `didClose(_:)`; erst dann kommt das Nächste. `PenTools` steuert die Stifte der gerade beschriebenen `PKCanvasView`.
+  Timer und Arbeitsform liegen in `ControlRoomTools`, „Material hinzufügen“ in `MaterialAdding` (auch für die Bühne).
+  Material steht dort als Liste (`isMaterialListRow` schaltet `MaterialTile` um). Im Vollbild ohne Zweitbildschirm ist die
+  `SmartboardBar` anfangs zu; `SmartboardBarToggle` in der Werkzeugleiste holt sie (UI-51.1).
   Vorschaubilder der Tafel rechnet `BoardThumbnails`; sie lesen die gespeicherte Seite über `BoardStore.preview(for:)`.
 - **Klassenbildschirm** (`ClassScreenContentView`, `PhaseTimerOverlay`): Alle Maße sind Vielfache von
   `ClassScreenMetrics.unit` aus dem Kern-Paket (UI-50).

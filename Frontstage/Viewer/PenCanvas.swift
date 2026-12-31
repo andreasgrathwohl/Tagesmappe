@@ -19,6 +19,9 @@
     private(set) var pageDrawing = PKDrawing()
     /// Seite des Dokuments, zu der die Fläche gehört (Überlagerung in `PDFCanvasView`); `nil` außerhalb eines PDFs.
     var pageIndex: Int?
+    /// Eigener Verlauf je Fläche: Sonst nähme „Zurück“ nach dem Blättern Striche der vorigen Seite zurück.
+    private let strokeUndo = UndoManager()
+    override var undoManager: UndoManager? { strokeUndo }
     private var appliedSize: CGSize = .zero
     private var appliedDrawing: PKDrawing?
 
@@ -44,6 +47,8 @@
       let shown = DrawingGeometry.toViewSpace(pageDrawing, viewSize: bounds.size, pageSize: pageSize)
       appliedDrawing = shown
       drawing = shown
+      // Der Verlauf gehört zur vorigen Zeichnung oder Größe.
+      strokeUndo.removeAllActions()
     }
 
     override func layoutSubviews() {
@@ -63,6 +68,8 @@
     let isEditable: Bool
     let contentSize: CGSize
     let onStrokeEnded: () -> Void
+    /// Stifte der Regieansicht; `nil` = die Palette des Systems schwebt über der Fläche.
+    @Environment(PenTools.self) private var penTools: PenTools?
 
     init(
       drawing: Binding<PKDrawing>, isEditable: Bool, contentSize: CGSize,
@@ -93,7 +100,11 @@
       canvas.pageSize = PageSize(width: contentSize.width, height: contentSize.height)
       canvas.isUserInteractionEnabled = isEditable
       if canvas.pageDrawing != drawing { canvas.setPageDrawing(drawing) }
-      context.coordinator.updateToolPicker(for: canvas, visible: isEditable)
+      if let penTools {
+        if isEditable { penTools.activate(canvas) }
+      } else {
+        context.coordinator.updateToolPicker(for: canvas, visible: isEditable)
+      }
     }
 
     @MainActor final class Coordinator: NSObject, @preconcurrency PKCanvasViewDelegate {

@@ -2086,6 +2086,10 @@ erreicht den Timer nur über die Smartboard-Leiste der Anzeige. Mit vielen Mater
 
 **Revisit if:** Der Timer wird während des Schreibens oft gebraucht, oder die Flächen sind am Gerät immer noch zu klein.
 
+*Geändert 2026-12-31 (UI-51):* Aufbau der Regieansicht (UI-49.1) und Anfangszustand der Leisten (UI-49.3) gelten nach UI-51.
+
+*Geändert 2026-12-31 (UI-52):* In der Regieansicht öffnen Tafel und Material nicht mehr als Vollbild, sondern im Bild der Klasse.
+
 ---
 
 ### UI-50 — Klassenbildschirm wächst mit dem Bildschirm
@@ -2107,6 +2111,82 @@ nur halb so groß wie in der Vorschau. Teilantwort auf Q-37 (Schriftgröße); Fa
 **Konsequenzen mit Kosten:** Lange Themen und Hausaufgaben werden bis auf die Hälfte verkleinert, danach abgeschnitten.
 
 **Revisit if:** Aus der letzten Reihe ist etwas nicht lesbar.
+
+---
+
+### UI-51 — iPad: Schreiben ohne Leisten, Regieansicht mit großem Bild
+
+- category: navigation
+- Constrained by: UI-2, UI-13, UI-49, FR-13, ADR-0024
+
+**Entscheidung:** Auftrag von Andreas, 2026-12-31, nach den Bildern zu UI-49; Einzelheiten delegiert. Vorgegeben sind: große
+Fläche beim Schreiben, die laufende Stunde klein, keine nächste Stunde, ein Schloss an Gesperrtem, Material als Liste.
+
+- **UI-51.1 Schreiben.** Tafel und Anzeige öffnen ohne Leisten. Seitenleiste der Tafel und Smartboard-Leiste sind anfangs zu;
+  je ein Knopf in der Werkzeugleiste holt sie. Die Tafel reicht dann bis an den Rand. Läuft der Timer, steht die Restzeit
+  neben dem Knopf der Smartboard-Leiste. Die Seitenleiste merkt sich das Gerät, die Smartboard-Leiste ist bei jedem Öffnen zu.
+- **UI-51.2 Laufende Stunde.** Eine schmale Zeile: Restzeit, Klasse · Fach, Thema, Zeit und „…“, darunter die
+  Fortschrittslinie. Fehlt Breite, fällt zuerst das Thema weg. Die nächste Stunde steht nicht mehr da.
+- **UI-51.3 Bild der Klasse.** Es füllt die Breite seiner Spalte, im Querformat so hoch, dass alles ohne Scrollen passt. Darunter
+  stehen **Tafel**, **Klasse** und **Dunkel** als 72 pt hohe Tasten, bei gezeigtem Sitzplan auch **Sitzplan** und Schließen.
+  Rechts (360 pt) Timer, Arbeitsform und Sitzplan. Zwei Spalten gibt es im Querformat ab 900 pt, sonst eine.
+- **UI-51.4 Material** ist eine Liste zum Aufklappen, anfangs zu, mit der Anzahl in der Kopfzeile. Eine Zeile zeigt Symbol,
+  Name und Zustand, ist mindestens 60 pt hoch und hat dasselbe Menü wie die Kachel. Der Zustand bleibt je Gerät gemerkt.
+- **UI-51.5 Nicht freigeschaltet.** Timer und Arbeitsform schrumpfen auf je eine 44 pt hohe Zeile mit Schloss, Tafel und Klasse
+  tragen ein kleines Schloss in der Ecke, auch in der Smartboard-Leiste. Ein Tipp führt zum Angebot. VoiceOver sagt „Nicht
+  freigeschaltet“.
+
+**Kontext:** In UI-49 war das Live-Bild höchstens 440 pt breit, die Stunde nahm einen großen Kasten ein, und ohne Kauf stand
+dort ein großer Knopf. Beim Schreiben kosteten Seitenleiste (220 pt) und Smartboard-Leiste (84 pt) dauerhaft Fläche.
+
+**Verworfen, jeweils mit Vorzug:**
+- Leisten beim ersten Strich von selbst ausblenden: kein Knopf nötig. Aber die Seite springt unter dem Stift.
+- Material offen als Kacheln lassen: ein Tipp weniger. Aber mit vielen Dateien schiebt es das Bild und die Tasten weg.
+- Gesperrtes ganz ausblenden: noch ruhiger. Aber dann weiß niemand, dass es die Funktion gibt.
+
+**Konsequenzen mit Kosten:** Ändert UI-49.1 und UI-49.3. Material braucht nach dem ersten Mal einen Tipp mehr, wenn die Liste zu
+ist. Beim Schreiben sind Timer und Umschalten einen Tipp weiter weg. Was danach kommt, steht nur noch in „Heute“ und am Mac.
+
+**Revisit if:** Die Leiste wird beim Schreiben ständig geholt, oder die Materialliste steht bei allen immer offen.
+
+*Geändert 2026-12-31 (UI-52):* Aufbau der Regieansicht (UI-51.2 bis UI-51.5) gilt nach UI-52. UI-51.1 gilt weiter, wo Tafel und Anzeige
+als Vollbild öffnen (ohne Zweitbildschirm).
+
+---
+
+### UI-52 — Regieansicht: ein Bild, in dem geschrieben wird
+
+- category: navigation
+- Constrained by: UI-2, UI-12, UI-13, FR-11.8, FR-12, FR-13
+
+**Entscheidung:** Von Andreas am 2026-12-31 aus drei Entwürfen gewählt (Variante C, „baue es genau so“). Das Bild der Klasse ist
+so groß wie möglich und bleibt immer an derselben Stelle; Tafel und Material öffnen genau dort.
+
+- **UI-52.1 Aufteilung.** Kopfzeile, Bild im Format 16:9, vier Tasten, eine Werkzeugzeile. Die Maße hängen nur vom Fenster ab, nie
+  vom Inhalt. Bereichsleiste, Navigationsleiste und Smartboard-Leiste sind ausgeblendet; **Heute** oben links führt hinaus.
+- **UI-52.2 Tasten.** **Klasse**, **Tafel**, **Material** und **Dunkel**, 72 pt hoch, das Gewählte in der Akzentfarbe. Der Wechsel
+  sichert Offenes zuerst; scheitert das, bleibt es stehen. Material klappt über seiner Taste als Liste auf und schließt sich nach
+  der Wahl. Bei „Dunkel“ ist auch das Bild am iPad schwarz und nimmt keinen Stift an.
+- **UI-52.3 Werkzeugzeile.** Beim Unterrichten: Timer mit 5, 10, 15 und 20 Minuten, Sitzplan, Arbeitsform. Beim Schreiben: Stifte in
+  Blau, Schwarz, Rot und Grün, Marker, Radierer, **Zurück**, links Blättern und was zur Seite gehört, rechts der Timer als eine Taste.
+- **UI-52.4 Kopfzeile.** Restzeit, Klasse · Fach, Thema, Zeit. Fehlt Breite, fallen zuerst Thema und Zeit weg.
+- **UI-52.5 Nicht freigeschaltet.** Timer und Arbeitsform sind kleine Zeilen mit Schloss, Klasse und Tafel tragen eines in der Ecke.
+- **Delegiert entschieden:** im Hochformat zwei Werkzeugzeilen; das Symbol „Timer“ für andere Zeiten; Marker und Systempalette („…“);
+  ein Popover „Tafelwerkzeuge“ mit dem, was in der Seitenleiste stand; Hilfe oben rechts; nach **Heute** die Taste **Regieansicht**
+  zurück; offene Tafel und offenes Material überstehen Gong und gezogenes Kabel; der Sitzplan bleibt auch ohne Kauf erreichbar.
+
+**Kontext:** In UI-51 sprang das Bild beim Öffnen von Tafel oder Material zum Vollbild, und zum Umschalten oder für den Timer musste
+erst eine Leiste geholt werden. Am iPad 13" quer füllt das Bild nun rund 75 % der Fläche, am iPad 11" rund 61 %.
+
+**Verworfen, jeweils mit Vorzug:**
+- Variante A (UI-51, Bild links, Spalte rechts, Schreiben im Vollbild): größte Schreibfläche. Aber zwei Ansichten und ein Sprung dazwischen.
+- Variante B (Bild randlos, Bedienung schwebt darüber): noch größer. Aber Tasten verdecken, was die Klasse sieht.
+
+**Konsequenzen mit Kosten:** Ändert UI-49.3 und UI-51 für die Regieansicht; ohne Zweitbildschirm gilt UI-51.1 weiter. Die Schreibfläche
+ist kleiner als im Vollbild, am 11" deutlich. Andere Bereiche sind einen Tipp weiter weg. Ausfall, Weiterreichen und die Hinweise zur
+Quelle (UI-13) stehen nur noch in „Heute“.
+
+**Revisit if:** Am 11" ist das Schreiben zu klein, oder jemand sucht in der Regieansicht die anderen Bereiche.
 
 ---
 
@@ -2153,8 +2233,8 @@ nur halb so groß wie in der Vorschau. Teilantwort auf Q-37 (Schriftgröße); Fa
   Icon-Motiv (Stundenblöcke, vorderer Block hervorgehoben) einzeichnen, als Symbol Image Set in `Assets.xcassets`
   importieren und am Reiter „Heute“ (`AppSection`) einsetzen. Bis dahin: bisheriges Icon und Systemsymbol.
 - ~~Q-68~~: siehe PRD – soll der Mac im Unterricht den Beamer bespielen? Bis dahin zeigt die Stundenbühne (UI-29.2) keine Bedienung für den Zweitbildschirm. → answered 2026-12-13: Ja, siehe UI-29.2 und FR-11.9.
-- ~~Q-69~~: Soll in der Regieansicht im Live-Bild mit dem Stift geschrieben werden (UI-30.3)? Dafür müssten Betrachter und Tafel als Teil der Regieansicht statt als Vollbild laufen; bis dahin öffnet ein Tipp aufs Live-Bild Anzeige bzw. Tafel. → answered 2026-12-13: Ja (Andreas). Betrachter und Tafel laufen bei verbundenem Zweitbildschirm im Live-Bild der Regieansicht statt als Vollbild; eigener Teilplan 27 nach Teilplan 26. → changed 2026-12-31 (UI-49, delegiert nach Rückmeldung von Andreas): wieder Vollbild, weil sich auf der kleinen Fläche nicht schreiben ließ.
-- ~~Q-70~~: Sollen in der Regieansicht die Knöpfe Klasse, Sitzplan und Dunkel gesperrt sein, solange Anzeige oder Tafel eingebettet offen sind? Heute bleiben sie aktiv; dann stimmt „Das sieht die Klasse“ kurz nicht, und die Striche sind am Zweitbildschirm nicht zu sehen (Teilplan 27, Review). → answered 2026-12-14: Nein, nicht aktiv (Andreas). Solange Anzeige oder Tafel eingebettet offen sind, sind Klasse, Tafel, Sitzplan und Dunkel gesperrt; die Smartboard-Leiste entfällt in der eingebetteten Anzeige. → gegenstandslos seit 2026-12-31 (UI-49): Es gibt keine eingebettete Anzeige mehr.
+- ~~Q-69~~: Soll in der Regieansicht im Live-Bild mit dem Stift geschrieben werden (UI-30.3)? Dafür müssten Betrachter und Tafel als Teil der Regieansicht statt als Vollbild laufen; bis dahin öffnet ein Tipp aufs Live-Bild Anzeige bzw. Tafel. → answered 2026-12-13: Ja (Andreas). Betrachter und Tafel laufen bei verbundenem Zweitbildschirm im Live-Bild der Regieansicht statt als Vollbild; eigener Teilplan 27 nach Teilplan 26. → changed 2026-12-31 (UI-49, delegiert nach Rückmeldung von Andreas): wieder Vollbild, weil sich auf der kleinen Fläche nicht schreiben ließ. → changed 2026-12-31 (UI-52, Andreas): Ja, im Bild der Klasse, das jetzt fast den ganzen Bildschirm füllt.
+- ~~Q-70~~: Sollen in der Regieansicht die Knöpfe Klasse, Sitzplan und Dunkel gesperrt sein, solange Anzeige oder Tafel eingebettet offen sind? Heute bleiben sie aktiv; dann stimmt „Das sieht die Klasse“ kurz nicht, und die Striche sind am Zweitbildschirm nicht zu sehen (Teilplan 27, Review). → answered 2026-12-14: Nein, nicht aktiv (Andreas). Solange Anzeige oder Tafel eingebettet offen sind, sind Klasse, Tafel, Sitzplan und Dunkel gesperrt; die Smartboard-Leiste entfällt in der eingebetteten Anzeige. → gegenstandslos seit 2026-12-31 (UI-49): Es gibt keine eingebettete Anzeige mehr. → changed 2026-12-31 (UI-52): Tafel und Material stehen wieder im Bild; die Tasten bleiben aktiv, weil ein Tipp das Offene zuerst sichert und schließt.
 - Q-71: Aussehen des Vorlagenblatts („Vorlage …“), der Tischflächen im Sitzplan und des Ausdrucks (FR-22.10, FR-22.11)? Umgesetzt nach UI-24 und UI-24.1 mit Systemvorgaben und ohne eigenen Beschluss; offen sind Fläche und Trennlinie der Tische (Kontrast hell und dunkel), Abdunkeln belegter Plätze im Aufbau, Vorschau im Blatt und das Druckbild. Bis zur Antwort gilt die gebaute Form; Runde über `/design:design-runde`.
 - Q-95: Soll ein Start über die Adresse `frontstage://worktime…` (Mac-Widget) eine Rückfrage bekommen? — Empfehlung: so lassen (ADR-0018, UI-19); wer mehr Schutz will, braucht einen neuen Beschluss.
 - Q-96: Der Satz des Kurzbefehls („Starte …“) steht fest auf Deutsch. — Empfehlung: erst mit einer zweiten Sprache umstellen.
@@ -2261,6 +2341,8 @@ nur halb so groß wie in der Vorschau. Teilantwort auf Q-37 (Schriftgröße); Fa
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-31: UI-49 new, UI-50 new — „Heute“ und Regieansicht mit großen Flächen, Klassenbildschirm wächst mit (Rückmeldungen zu 0.1.10, Form delegiert); UI-30.1 bis UI-30.3 und UI-36 changed, Antworten zu Q-69 und Q-70 abgelöst, Q-37 zur Schriftgröße teilweise beantwortet
+- 2026-12-31: UI-52 new, UI-49 und UI-51 changed, Q-69 und Q-70 changed — Regieansicht als ein Bild, in dem geschrieben wird (Variante C, gewählt von Andreas; Einzelheiten delegiert)
+- 2026-12-31: UI-51 new — Schreiben ohne Leisten, Regieansicht mit großem Bild, Materialliste, Schloss an Gesperrtem (Auftrag von Andreas, Einzelheiten delegiert); UI-49.1, UI-49.3 changed
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
 - 2026-12-30: UI-19 ergänzt — Mitteilung bei einem Start auf einem anderen Gerät (FR-20.14, Wunsch von Andreas, Form delegiert)
 - 2026-12-30: UI-46 new — Video mit Ausschnitten (FR-25, FR-25.1; Grundriss von Andreas angenommen, Einzelheiten delegiert)

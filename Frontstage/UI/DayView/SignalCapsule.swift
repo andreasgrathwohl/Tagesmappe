@@ -17,6 +17,8 @@ struct SignalCapsule: View {
   enum Size {
     case list
     case detail
+    /// Kopfzeile der Regieansicht (UI-52): kurz wie in der Liste, so groß wie die Schrift daneben.
+    case header
   }
 
   /// Feste Farben, unabhängig von Modus und Akzent (UI-12).
@@ -33,21 +35,29 @@ struct SignalCapsule: View {
 
   var body: some View {
     label
-      .scaledFont(size == .detail ? .detailCapsule : .listMeta, weight: .medium, tabular: true)
+      .scaledFont(textScale, weight: .medium, tabular: true)
       .foregroundStyle(Self.word)
       // Swift-Hinweis: `.identity` schaltet jede Inhaltsanimation ab – die Restzeit springt still um (UI-28.1),
       // auch wenn ein anderer Zustand der Zeile gerade animiert.
       .contentTransition(.identity)
-      .padding(.horizontal, size == .detail ? 12 : 8)
-      .padding(.vertical, size == .detail ? 4 : 2)
+      .padding(.horizontal, size == .list ? 8 : 12)
+      .padding(.vertical, size == .list ? 2 : 4)
       .background(Capsule().fill(Self.fill))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(accessibilityText)
   }
 
+  private var textScale: TypeScale {
+    switch size {
+    case .list: .listMeta
+    case .detail: .detailCapsule
+    case .header: .topic
+    }
+  }
+
   private var label: Text {
     switch (kind, size) {
-    case (.now(let minutes?), .list): Text("dayView.now.short \(minutes)")
+    case (.now(let minutes?), .list), (.now(let minutes?), .header): Text("dayView.now.short \(minutes)")
     case (.now(let minutes?), .detail): Text("dayView.now.remaining \(minutes)")
     case (.now(nil), _): Text("dayView.now")
     case (.onSmartboard, _): Text("dayView.onSmartboard")
