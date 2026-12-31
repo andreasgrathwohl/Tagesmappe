@@ -119,9 +119,10 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Export für App Store Connect setzt Xcode sie aus dem Verteilungsprofil auf `production`. Am Mac überschreibt eine
   nicht versionierte `Config/Local.xcconfig` die Platzhalter (eingebunden über `Config/LocalOverrides.xcconfig` auf
   Zielebene, `#include?`).
-- **Testen vor dem Signieren** (`release.yml`, Job `tests`, Intel-Runner `macos-26-intel`, ohne Secrets): Kerntests und App-Tests im
+- **Testen vor dem Verteilen** (`release.yml`, Job `tests`, Intel-Runner `macos-26-intel`, ohne Secrets): Kerntests und App-Tests im
   iPad-Simulator (seit dem Review 2026-12-03; vorher nur in `ci.yml`). Eigener Job mit eigenem Zeitlimit, weil Tests und
-  Bau zusammen an die 60 Minuten eines Jobs stießen (v0.1.4: 58). Nur wenn er grün ist, starten `release-ipad` und `release-mac`.
+  Bau zusammen an die 60 Minuten eines Jobs stießen (v0.1.4: 58). Er läuft gleichzeitig mit
+  `release-ipad` und `release-mac` (seit 2026-12-31, vorher davor); nur wenn er grün ist, starten `distribute-ipad` und `distribute-mac`.
 - **Simulatorstart** (`scripts/boot-simulator.sh`, genutzt von `ci.yml` und `release.yml`): höchstens 10 Minuten je Versuch,
   danach einmal zurücksetzen und neu starten, dann Abbruch mit einer Meldung, die den Simulator nennt. `simctl bootstatus`
   allein wartet ohne Grenze; am 2026-12-30 kostete das einen Lauf von einer Stunde ohne Bau und Tests.
@@ -153,7 +154,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Kommandozeilen-Einstellungen ausgibt. Bei Fehlern werden nur gefilterte Logs hochgeladen (3 Tage). Eingerichtet mit
   `scripts/release-einrichten.ps1`.
 - **Verteilen an die externe TestFlight-Gruppe** (`release.yml`, Jobs `distribute-ipad` und `distribute-mac` auf
-  `ubuntu-latest`, je nach dem Upload ihrer Plattform):
+  `ubuntu-latest`, je nach grünen Tests und dem Upload ihrer Plattform):
   Apple verteilt neue Builds nur an interne Gruppen von selbst, daher fügt `scripts/testflight_distribute.py` (nur
   Standardbibliothek und `openssl`, Test: `scripts/test_testflight_distribute.py`) den hochgeladenen Build über die
   App Store Connect API der einen externen Gruppe mit öffentlichem Link hinzu: Token (ES256) mit dem Schlüssel aus
@@ -169,7 +170,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - CloudKit: TestFlight und App Store nutzen nur die Produktionsumgebung. Das Schema leitet
   `scripts/cloudkit_schema.py` aus den Modellen ab; es kommt per Import in die Entwicklungsumgebung und wird vor jedem Build
   mit geänderten Modellen in der CloudKit Console nach Production übertragen (nur erweiterbar, ADR-0002;
-  `docs/release/README.md`, Abschnitt 7). Stand 2026-12-30: Schemaversion 5 und `DeviceSignal` sind in Production.
+  `docs/release/README.md`, Abschnitt 7). Stand 2026-12-31: Schemaversion 6 und `DeviceSignal` sind in Production.
 - Texte der Oberfläche liegen von Anfang an in einer Übersetzungstabelle (deutsch als erste Sprache),
   damit weitere Sprachen ohne Umbau möglich sind (Q-10).
 
@@ -1240,3 +1241,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-30: daten changed — Pause der Arbeitszeit: Herkunft `timerPaused`, `WorkTimePause`, `WorkTimeSession`, Live-Aktivität über Pausen hinweg (ADR-0028)
 - 2026-12-30: daten, ablage, anzeige changed — Videos mit Ausschnitten (`VideoPlaybackModel`, `VideoSurface`), Schema V6, Dateiart „Video“ aus der Endung (ADR-0030)
 - 2026-12-30: daten changed — Mitteilung bei einem Start auf einem anderen Gerät (`RemoteStartNotice`, FR-20.14)
+- 2026-12-31: plattform changed — `release.yml` baut und lädt gleichzeitig mit den Tests, verteilt extern erst nach grünen Tests; Bilder in `ci.yml` nur auf Wunsch; CloudKit-Schema V6 in Production

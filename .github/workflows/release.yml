@@ -17,8 +17,9 @@
 # FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY (ohne sie Warnung und Platzhalter); SIGNING_CERT_P12_BASE64 und
 # SIGNING_CERT_PASSWORD (optional: festes Signierzertifikat statt eines neuen je Lauf).
 #
-# Jobs: `tests` (macOS, ohne Secrets), danach gleichzeitig `release-ipad` und `release-mac` (bauen, signieren,
-# hochladen) und je Plattform `distribute-…` (Linux: den neuen Build der externen TestFlight-Gruppe hinzufügen und zur
+# Jobs: `tests` (macOS, ohne Secrets), `release-ipad` und `release-mac` (bauen, signieren, hochladen) laufen gleichzeitig
+# (seit 2026-12-31; vorher warteten die beiden auf die Tests, 20 bis 25 min länger). Erst wenn `tests` grün und die Plattform
+# hochgeladen ist, folgt `distribute-…`; ohne grüne Tests bekommt kein externer Tester den Build. Je Plattform `distribute-…` (Linux: den neuen Build der externen TestFlight-Gruppe hinzufügen und zur
 # Beta-Prüfung einreichen, scripts/testflight_distribute.py). Das Verteilen wartet auf Apples Verarbeitung und soll dafür
 # keine macOS-Minuten kosten; sein Fehlschlag macht den Release nicht rot (`continue-on-error`) und lässt sich einzeln
 # neu starten. Gleiche Schritte stehen einmal (YAML-Anker `&name`) und werden im zweiten Job mit `*name` wiederverwendet.
@@ -36,7 +37,8 @@ permissions:
   contents: read
 jobs:
   tests:
-    # Tests vor dem Signieren (Review 2026-12-03): Ein ungetesteter signierter Build ist teurer als die Testminuten.
+    # Sperre vor dem Verteilen an Externe (`needs` der Jobs `distribute-…`). Bis 2026-12-31 schon vor dem Signieren (Review
+    # 2026-12-03); Andreas zog das kürzere Release vor.
     # Eigener Job mit eigenem Zeitlimit (2026-12-29): Zusammen mit dem Bau brauchte v0.1.4 58 von 60 min. Nach einem
     # Fehler beim Signieren oder Hochladen laufen mit „Re-run failed jobs“ die Tests nicht noch einmal.
     name: Tests
@@ -117,7 +119,6 @@ jobs:
           retention-days: 3
   release-ipad:
     name: iPad bauen und hochladen
-    needs: tests
     # Image mit Xcode 27 (iOS-SDK 27): Apple verlangt ab April 2027 das iOS-27-SDK (ITMS-90725), und nur damit wird der
     # iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) mitgebaut. Für Intel gibt es dieses Xcode nicht.
     runs-on: xcode-27
@@ -387,7 +388,6 @@ jobs:
     # Eigener Job auf einem Intel-Rechner: wartet nicht auf einen freien `xcode-27`-Rechner. Die Mac-App nutzt nichts
     # aus dem SDK 27; gebaut wird wie bisher für Apple-Chip und Intel (universal).
     name: Mac bauen und hochladen
-    needs: tests
     runs-on: macos-26-intel
     timeout-minutes: 80
     environment: release
@@ -445,11 +445,11 @@ jobs:
     # Externe TestFlight-Gruppe: neuester Build automatisch (Apple verteilt nur an interne Gruppen von selbst).
     # Je Plattform ein Job: Der Mac-Build wartet nicht auf das iPad, und nach einem Neustart nur einer Plattform stimmt
     # jede Build-Nummer. Läuft auch, wenn das Bauen nach dem Upload an einem späteren Schritt scheiterte
-    # (`!cancelled()`), aber nur, wenn der Upload gelang. `TESTFLIGHT_DISTRIBUTE=false` (Repository-Variable) schaltet
+    # (`!cancelled()`), aber nur, wenn der Upload gelang und die Tests grün sind. `TESTFLIGHT_DISTRIBUTE=false` (Repository-Variable) schaltet
     # beide ab.
     name: TestFlight verteilen (iPad)
-    needs: release-ipad
-    if: ${{ !cancelled() && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-ipad.outputs.uploaded == 'true' }}
+    needs: [tests, release-ipad]
+    if: ${{ !cancelled() && needs.tests.result == 'success' && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-ipad.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
@@ -521,8 +521,8 @@ jobs:
 
   distribute-mac:
     name: TestFlight verteilen (Mac)
-    needs: release-mac
-    if: ${{ !cancelled() && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-mac.outputs.uploaded == 'true' }}
+    needs: [tests, release-mac]
+    if: ${{ !cancelled() && needs.tests.result == 'success' && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-mac.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
