@@ -18,11 +18,23 @@ on:
         type: boolean
         default: false
       nur_ipad:
-        # Ohne Mac-Job, sonst wie ein voller Lauf (App-Tests und Fotos). Nur, wenn der Mac-Teil desselben Stands schon grün
+        # Ohne Mac-Job, sonst wie ein voller Lauf. Nur, wenn der Mac-Teil desselben Stands schon grün
         # ist und allein der iPad-Rechner ausfiel (Lauf 52729536996, 2026-12-30: GitHub verlor die Verbindung).
-        description: "Nur iPad (App-Tests und Fotos, ohne Mac)"
+        description: "Nur iPad (App-Tests, ohne Mac)"
         type: boolean
         default: false
+      fotos:
+        # Standard aus (2026-12-31): Im Lauf 52855262166 gingen 49 von 94 min in Bilder von iPad und iPhone, die Tests selbst
+        # brauchten 13. Bilder nur, wenn sich dort etwas Sichtbares geändert hat. Nur iPhone: `nur_iphone`.
+        description: "Bilder von iPad und iPhone (rund 1 min je Bild)"
+        type: choice
+        options: ["keine", "iPad hell", "iPad hell und dunkel", "alle (auch iPhone)"]
+        default: "keine"
+      foto_auswahl:
+        # Namen aus der Liste in „Screenshots (iPad simulator)“, z. B. `video videoClips`. Unbekannte Namen: Warnung.
+        description: "Nur diese iPad-Bilder (Namen mit Leerzeichen, leer = alle)"
+        type: string
+        default: ""
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
@@ -247,9 +259,9 @@ jobs:
     name: iPad
     if: ${{ !inputs.nur_mac }}
     runs-on: macos-26-intel
-    # Obergrenze, kein Verbrauch: App-Tests 75, Bildschirmfotos je 25 min (iPad, iPhone), dazu Vorbereitung und
+    # Obergrenze, kein Verbrauch: App-Tests 75, Bilder nur auf Wunsch (iPad 45, iPhone 25 min), dazu Vorbereitung und
     # Diagnose.
-    timeout-minutes: 130
+    timeout-minutes: 155
     steps:
       - *checkout
       - *toolversions
@@ -303,6 +315,7 @@ jobs:
           UDID="${{ steps.sim.outputs.udid }}"
           bash scripts/test-ipad.sh "$UDID"
       - name: Foto-Skript
+        if: ${{ inputs.nur_iphone || inputs.fotos != 'keine' }}
         # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
         run: |
           # Foto erst, wenn etwas zu sehen ist: Auf den Intel-Rechnern war die App nach festen 4 s noch leer (Lauf
@@ -334,9 +347,13 @@ jobs:
         # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
         # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
         # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
-        if: ${{ success() && !inputs.nur_iphone }}
+        if: ${{ success() && !inputs.nur_iphone && inputs.fotos != 'keine' }}
         continue-on-error: true
-        timeout-minutes: 25
+        # 45 min: 34 Bilder zu rund 1 min; mit 25 min fehlten im Lauf 52855262166 fast alle dunklen.
+        timeout-minutes: 45
+        env:
+          FOTOS: ${{ inputs.fotos }}
+          AUSWAHL: ${{ inputs.foto_auswahl }}
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
           APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
@@ -347,11 +364,19 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           FAILED=0
-          for MODE in light dark; do
+          MODES="light dark"
+          if [ "$FOTOS" = "iPad hell" ]; then MODES="light"; fi
+          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom inkSave usageAsk usagePreview video videoClips videoControlRoom"
+          for WANTED in $AUSWAHL; do
+            case " $SECTIONS " in *" $WANTED "*) ;; *) echo "::warning::Kein iPad-Bild mit dem Namen $WANTED" ;; esac
+          done
+          for MODE in $MODES; do
             xcrun simctl ui "$UDID" appearance "$MODE"
             # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
             # "inkSave" ebenso: „Heute“ mit der Zeile „Striche warten“ (direktes Speichern, ADR-0026).
-            for SECTION in dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom inkSave usageAsk usagePreview video videoClips videoControlRoom; do
+            for SECTION in $SECTIONS; do
+              # Leere Auswahl heißt alle Bilder.
+              if [ -n "$AUSWAHL" ]; then case " $AUSWAHL " in *" $SECTION "*) ;; *) continue ;; esac; fi
               NAME="ipad-$MODE-$SECTION"
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
               START_SECTION="$SECTION"
@@ -422,7 +447,7 @@ jobs:
         # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
         # 25 min: Am 2026-12-29 brauchte der Simulator auf dem Intel-Rechner über 5 min zum Starten, nach 12 min fehlten
         # drei von fünf Fotos (Lauf 52608159022).
-        if: success()
+        if: ${{ success() && (inputs.nur_iphone || inputs.fotos == 'alle (auch iPhone)') }}
         continue-on-error: true
         timeout-minutes: 25
         run: |

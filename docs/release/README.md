@@ -364,14 +364,14 @@ Datentypen von selbst; sie müssen in der Entwicklungsumgebung angelegt und dann
 Schritt gleicht der iCloud-Datenort zwischen iPad und Mac nicht ab.** Die App selbst arbeitet trotzdem: Die Daten
 bleiben lokal auf dem Gerät, nur die Spiegelung fehlt.
 
-**Stand 2026-12-30: übertragen.** Alle 18 Modelltypen (Schemaversion 5) und `DeviceSignal` stehen in der Produktion, auf dem
+**Stand 2026-12-31: übertragen.** Alle 18 Modelltypen (Schemaversion 6) und `DeviceSignal` stehen in der Produktion, auf dem
 Weg „Import in der Konsole“. Ob die abgeleiteten Felder vollständig sind, zeigt der erste Abgleich zwischen zwei
 TestFlight-Geräten; er steht noch aus. Auch der Datenort OneDrive braucht das Schema: Das Gerätesignal (ADR-0027) schreibt
 den Typ `DeviceSignal`.
 
-**Offen für v0.1.11 (Schemaversion 6):** zwei neue Felder in `CD_MaterialLinkRecord`, `CD_videoClipsData` (Bytes) und
-`CD_videoClipsData_ckAsset` (Asset). Sonst ändert sich nichts. Zeigt **Deploy Schema Changes…** mehr als das: nicht übertragen,
-erst klären. Der Tag `v0.1.11` folgt erst danach.
+**Mit v0.1.11 dazugekommen (Schemaversion 6, übertragen 2026-12-31):** zwei Felder in `CD_MaterialLinkRecord`, `CD_videoClipsData`
+(Bytes) und `CD_videoClipsData_ckAsset` (Asset). Beide stehen in Production. Derzeit ist nichts offen. Zeigt **Deploy Schema
+Changes…** bei einer späteren Übertragung mehr als die erwarteten Felder: nicht übertragen, erst klären.
 
 ### Ohne Mac: Import in der Konsole (empfohlen, ohne Token)
 
