@@ -253,6 +253,9 @@ extension MicrosoftAccount: DataLocationAccount {}
       throw DataLocationError.moveFailed
     }
 
+    // Vor der ersten Änderung am Datenordner.
+    try requireReadableRecords()
+
     // 4. Datenordner vorbereiten; fehlt library.json, wird sie angelegt.
     try await remote.ensureModelFolders()
     let library: LibraryMarker
@@ -269,7 +272,6 @@ extension MicrosoftAccount: DataLocationAccount {}
     //    der Rest in iCloud; dort holt ihn das iPad bei seinem eigenen Wechsel ab. Tritt das iPhone einem gefüllten
     //    Datenordner bei, bringt es nur Arbeitszeit-Einträge mit: Alles Übrige pflegen iPad und Mac, und ein alter
     //    iCloud-Stand brächte dort längst gelöschte Stunden zurück.
-    try requireReadableRecords()
     let joinsLibrary = marker != nil
     let records = Self.inApplyOrder(try RecordCodec.exportAll(from: store.modelContext))
       .filter { record in

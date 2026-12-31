@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ..deps import AttachmentStoreDep, RepositoryDep
 from ..models import FeedbackFilter, FeedbackKind, FeedbackRecord, FeedbackStatus
@@ -321,11 +321,13 @@ def attachment(
         number = int(position)
     except ValueError:
         raise HTTPException(status_code=404) from None
-    path = store.path(record.id, number)
-    if path is None:
+    # Entschlüsselt nur im Speicher; ein Bild ist höchstens wenige MiB groß
+    image = store.read(record.id, number)
+    if image is None:
         raise HTTPException(status_code=404)
-    return FileResponse(
-        path,
-        media_type=MEDIA_TYPES.get(path.suffix, "application/octet-stream"),
+    content, suffix = image
+    return Response(
+        content,
+        media_type=MEDIA_TYPES.get(suffix, "application/octet-stream"),
         headers={"Cache-Control": "private, no-store"},
     )

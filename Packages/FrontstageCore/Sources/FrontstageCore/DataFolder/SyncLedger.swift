@@ -109,9 +109,9 @@ public struct SyncLedger: Codable, Equatable, Sendable {
 
   /// Ab jetzt wird mit diesem Schlüssel geschrieben. War es bisher ein anderer (zwei Geräte haben zugleich eingeschaltet), gelten alle
   /// Dateien wieder als umzuschreiben: Am Ende ist der ganze Datenordner mit einem Schlüssel lesbar.
-  public mutating func beginSealing(with keyID: DataKeyID) {
+  public mutating func beginSealing(with keyID: DataKeyID, replacing previous: DataKeyID? = nil) {
     guard sealingKeyID != keyID else { return }
-    if sealingKeyID != nil { for id in entries.keys { entries[id]?.isSealed = nil } }
+    if let old = sealingKeyID ?? previous, old != keyID { for id in entries.keys { entries[id]?.isSealed = nil } }
     sealingKeyID = keyID
   }
 

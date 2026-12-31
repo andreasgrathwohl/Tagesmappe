@@ -14,7 +14,7 @@ struct SecondScreenRootView: View {
     ZStack {
       content
       if state.content != .dark {
-        ClassScreenOverlay()
+        ClassScreenOverlay(isProminent: showsClassScreen)
       }
     }
     .ignoresSafeArea()
@@ -36,12 +36,24 @@ struct SecondScreenRootView: View {
         .onChange(of: runningKey(at: context.date), initial: true) { _, key in
           session?.lessonDidChange(to: key)
         }
+        .onChange(of: CalendarDay(context.date, calendar: .current), initial: true) { _, day in
+          session?.dayDidChange(to: day)
+        }
     }
     .accessibilityHidden(true)
   }
 
   private func runningKey(at date: Date) -> LessonKey? {
     store.flatMap { RunningLesson.key(in: $0, at: date) }
+  }
+
+  /// Ob der Klassenbildschirm zu sehen ist (auch als Rückfall ohne Material); dann steht die Restzeit groß darauf.
+  private var showsClassScreen: Bool {
+    switch state.content {
+    case .classScreen: true
+    case .material: state.video == nil && state.material == nil
+    case .board, .seatingPlan, .dark: false
+    }
   }
 
   @ViewBuilder private var content: some View {

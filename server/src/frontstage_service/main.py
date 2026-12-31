@@ -24,12 +24,14 @@ from .admin.routes_usage import router as admin_usage_router
 from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
+from .crypto import ContentCipher
 from .db import connect, open_connection
 from .landing_page import render_landing_index, valid_testflight_url
 from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
 from .retention import purge_expired
+from .sealing import prepare_storage
 from .security_headers import SecurityHeadersMiddleware
 from .settings import Settings
 from .usage_api import router as usage_router
@@ -51,6 +53,14 @@ def utc_now() -> datetime:
 def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -> FastAPI:
     # Eigene Verbindung nur für Migration und Aufräumen; Anfragen öffnen je ihre eigene (deps.get_repository).
     connection = connect(settings.data_dir)
+    cipher = ContentCipher(settings.data_key) if settings.data_key is not None else None
+    attachment_store = AttachmentStore(settings.data_dir / "attachments", cipher)
+    try:
+        # Schlüssel prüfen und Klartextbestand umstellen, bevor die erste Anfrage kommt
+        prepare_storage(connection, attachment_store, cipher)
+    except BaseException:
+        connection.close()
+        raise
 
     def run_purge() -> None:
         """Blockierend: läuft im Thread, nie in der Ereignisschleife."""
@@ -101,9 +111,10 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.clock = clock
     # Nur Aufräumlauf (und Tests); Routen nutzen RepositoryDep mit eigener Verbindung je Anfrage
     app.state.connection = connection
-    app.state.repository = FeedbackRepository(connection, clock)
+    app.state.cipher = cipher
+    app.state.repository = FeedbackRepository(connection, clock, cipher)
     app.state.run_purge = run_purge
-    app.state.attachment_store = AttachmentStore(settings.data_dir / "attachments")
+    app.state.attachment_store = attachment_store
     # 10 je Minute, 30 je Stunde (AK-61); nur im Speicher, je App
     app.state.limiter = SlidingWindowLimiter([(10, timedelta(minutes=1)), (30, timedelta(hours=1))], clock)
     # Über alle Absender zusammen (Schlüssel "*"); darum ohne Aufräumen in der Schleife.

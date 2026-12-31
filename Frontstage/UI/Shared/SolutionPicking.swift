@@ -23,6 +23,9 @@ struct SolutionPicking: ViewModifier {
   @Environment(\.showSetup) private var showSetup
   @State private var suggestion: Suggestion?
   @State private var importTarget: SolutionTarget?
+  /// Eigener Schalter: SwiftUI setzt `isPresented` auf `false`, bevor es den Abschluss ruft; `importTarget` muss dort
+  /// noch stehen.
+  @State private var isImporting = false
   /// Blatt direkt aus OneDrive (FR-3.5): Lösung über die OneDrive-Auswahl im Ordner des Blatts.
   @State private var oneDriveTarget: SolutionTarget?
   @State private var failure: Failure?
@@ -57,6 +60,7 @@ struct SolutionPicking: ViewModifier {
           suggestion = Suggestion(target: new, solution: found)
         } else {
           importTarget = new
+          isImporting = true
         }
       }
       .confirmationDialog(
@@ -73,6 +77,7 @@ struct SolutionPicking: ViewModifier {
           Task {
             try? await Task.sleep(for: .milliseconds(350))
             importTarget = next
+            isImporting = true
           }
         }
         // Neutraler Abbruch: `dayView.cancel` heißt „Ausfall markieren“ und gehört zur Stunde.
@@ -81,8 +86,7 @@ struct SolutionPicking: ViewModifier {
       .background {
         Color.clear
           .fileImporter(
-            isPresented: Binding(get: { importTarget != nil }, set: { if !$0 { importTarget = nil } }),
-            allowedContentTypes: [.pdf, .image]
+            isPresented: $isImporting, allowedContentTypes: [.pdf, .image]
           ) { result in
             guard let current = importTarget else { return }
             importTarget = nil

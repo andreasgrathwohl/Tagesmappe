@@ -247,7 +247,14 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   eine Karte gezogen (eigener Datentyp `com.frontstage.material-reference`, nur im macOS-Ziel deklariert) oder über das
   Kontextmenü zugeordnet.
 - **Regieansicht** (`ControlRoom`, FR-11.8): am iPad bei verbundenem Zweitbildschirm mit eigenem Bild; ersetzt
-  Zeitstrahl, Bühne und Leiste. Anzeige und Tafel laufen dort eingebettet an der Stelle des Live-Bilds (Q-69).
+  Zeitstrahl, Bühne und Leiste. Anzeige und Tafel öffnen auch dort als Vollbild (UI-49, vorher eingebettet nach Q-69).
+  Timer und Arbeitsform liegen in `ClassroomPanels`, „Material hinzufügen“ in `MaterialAdding` (auch für die Bühne).
+  Vorschaubilder der Tafel rechnet `BoardThumbnails`; sie lesen die gespeicherte Seite über `BoardStore.preview(for:)`.
+- **Klassenbildschirm** (`ClassScreenContentView`, `PhaseTimerOverlay`): Alle Maße sind Vielfache von
+  `ClassScreenMetrics.unit` aus dem Kern-Paket (UI-50).
+- **Abdeckung beim App-Wechsel** (`AppSwitchCoverController`, FR-11.10): ein eigenes `UIWindow` über dem Hauptfenster mit
+  dem Bild des Zweitbildschirms, sobald die Szene den Fokus verliert. Es bleibt nach der Rückkehr, bis die Szene des
+  Zweitbildschirms wieder steht. Den Ablauf entscheidet `AppSwitchCover` im Kern-Paket.
 - **Schnellzugriff** (`QuickAccess`, `UI/QuickAccess/`, FR-23): nur am iPad ein siebter Tab mit der Rolle `.search`;
   `AppSection.allCases` bleibt bei den sechs Bereichen, damit Menü und Kürzel am Mac unverändert sind. Er öffnet nichts
   selbst, sondern stellt einen Wunsch in den `QuickAccessRouter`: Die Wurzel verbraucht daraus den Bereich

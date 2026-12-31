@@ -32,6 +32,8 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
       Bereiche klicken › App reagiert sofort (Hänger aus v0.1.2)
 - [ ] [Mac] Mit echten Daten, Arbeitszeit **aus**: frisch starten, je zweimal durch alle Bereiche und durch alle
       Einrichten-Punkte klicken › jeder Wechsel unter einer Sekunde (Hänger aus v0.1.2, Spindump)
+- [ ] [Mac] **Vorbereiten › Stunde öffnen und offen lassen** › fünfmal reihum Arbeitszeit, Heute, Vorbereiten anklicken ›
+      **kein Absturz** (Fehler aus v0.1.10); danach führt der Zurück-Knopf zum Wochenraster
 - [ ] [Mac] ⌘T, ⌘←, ⌘→ in Heute und Vorbereiten; in Jahresplan ausgegraut
 - [ ] [beide] App beenden und neu öffnen › letzter Stand ist da, nichts doppelt
 
@@ -129,7 +131,12 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [Mac] Stundenbühne › nicht verfügbares Material anklicken › Meldung erscheint; Rechtsklick › Lösung hinzufügen, Neu verknüpfen
 - [ ] [beide] Kachel gedrückt halten / Rechtsklick › In die nächste Stunde, Zuordnen …, Neu verknüpfen,
       In PowerPoint öffnen
-- [ ] [beide] Stunde gedrückt halten (iPad) bzw. Bühnenspalte (Mac) › **Ausfall markieren** / **aufheben**
+- [ ] [iPad] Heute › Leiste **Tafel** › Tafel der gewählten Stunde öffnet als Vollbild › Strich › **Fertig** › Kachel „Tafel“
+      zeigt das Tafelbild und die Zahl der Seiten (AK-181)
+- [ ] [iPad] Stundenbühne › **Material hinzufügen** › einmal aus Dateien, einmal aus OneDrive › Kachel
+      steht bei der Stunde und unter „Vorbereiten“ (AK-182)
+- [ ] [beide] Kachel › **Lösung hinzufügen** › Datei über die Dateiauswahl wählen › Lösung ist da (Dateiauswahl geändert 2026-12-31)
+- [ ] [beide] Menü „…“ in Bühne oder Regieansicht (iPad) bzw. Bühnenspalte (Mac) › **Ausfall markieren** / **aufheben**
 - [ ] [beide] „Material ohne Stunde“ (nach Ferien-/Ausfalländerung) › **Zuordnen …** › Stunde wählen
 - [ ] [beide] Heute zeigt Leistungsnachweise aus dem Jahresplan an der passenden Stunde (AK-51)
 
@@ -162,12 +169,16 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [iPad] Apple TV per Bildschirmsynchronisierung verbinden › ohne weiteren Handgriff: Regieansicht, links
       „Das sieht die Klasse“, rechts Restzeit, Timer, Arbeitsform, „Danach“; Apple TV zeigt Klassenbildschirm
       (AK-116)
+- [ ] [iPad] Regieansicht quer, hochkant und mit größter Schrift › jede Funktion mit einem Tipp erreichbar, nichts
+      abgeschnitten (AK-186)
+- [ ] [iPad] **App-Wechsel:** zu Safari und zurück, dann Kontrollzentrum auf und zu › am Apple TV nie „Heute“ oder das
+      Vorschaubild; iPad danach sofort bedienbar; mit offener PDF wiederholen (AK-187)
 - [ ] [beide] Klassenbildschirm zeigt Klasse, Fach, Uhrzeit, Stundenende, Thema, Bereitlegen – keine Dateinamen,
       keine anderen Klassen (AK-24, AK-25)
 - [ ] [beide] Knöpfe nacheinander **Klasse**, **Material**, **Tafel**, **Dunkel** › Zweitbildschirm wechselt;
       Vorschaubild zeigt jedes Mal dasselbe (AK-29, AK-117)
-- [ ] [iPad] Regieansicht › Material antippen › mit dem Stift schreiben › **Strich erscheint sofort am Apple TV**
-      und **im kleinen Vorschaubild** (Fehler aus v0.1.2) › **Fertig** › wieder Klassenbildschirm (AK-118)
+- [ ] [iPad] Regieansicht › Material antippen › öffnet als Vollbild › mit dem Stift schreiben › **Strich erscheint sofort am
+      Apple TV** und **im kleinen Vorschaubild** (Fehler aus v0.1.2) › **Fertig** › wieder Klassenbildschirm (AK-118)
 - [ ] [iPad] Dasselbe mit einer `.pptx` (Strich am Apple TV und in der Vorschau)
 - [ ] [beide] **Dunkel** › schwarz › erneut › dieselbe Seite wieder da (AK-28)
 - [ ] [beide] Lösung ist **nie** auf dem Zweitbildschirm zu sehen (AK-69)
@@ -179,12 +190,17 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [beide] Kabel statt AirPlay › verhält sich gleich (AK-35)
 - [ ] [beide] **Timer** 5 Minuten › **Starten** › **Anhalten** › **Weiter** › **Beenden**; Restzeit bleibt bei
       PDF/Tafel sichtbar; Ablauf gibt Signal (AK-26)
+- [ ] [iPad] Timer läuft › **+1 Min.** › beide Bildschirme springen hoch; nach dem Ablauf startet **+1 Min.** neu (AK-183)
+- [ ] [beide] Timer, Klasse und Arbeitsform am Beamer aus der letzten Reihe lesbar (AK-185)
+- [ ] [iPad] Arbeitsform in der Pause wählen › steht am Klassenbildschirm (AK-184)
 - [ ] [beide] Arbeitsform **Partnerarbeit** › Symbol und Wort am Klassenbildschirm; **Keine** › weg (AK-27)
 - [ ] [beide] Ohne Kauf: Klasse, Tafel, Timer › Kaufangebot statt Funktion; PDF am Zweitbildschirm geht (AK-40)
 
 ## 7. Tafel
 
-- [ ] [beide] **Tafel** in Leiste/Bühnenspalte › öffnet (iPad Vollbild bzw. eingebettet, Mac als Blatt)
+- [ ] [beide] **Tafel** in Leiste/Bühnenspalte › öffnet (iPad immer als Vollbild, Mac als Blatt)
+- [ ] [iPad] Seitenleiste ausblenden › Tafel wird größer; Blättern und **Seite hinzufügen** gehen weiter; nach erneutem
+      Öffnen noch ausgeblendet
 - [ ] [iPad] Mit dem Stift schreiben, einen Strich radieren › Zweitbildschirm zeigt die Seite ohne Bedienelemente
       (AK-30)
 - [ ] [iPad] **Seite hinzufügen** › Kariert › zurückblättern › Seite 1 unverändert (AK-31)

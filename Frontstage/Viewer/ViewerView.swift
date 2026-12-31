@@ -47,7 +47,6 @@ private struct MaterialViewer: View {
   @Environment(StorageService.self) private var storage
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.closePresentation) private var closePresentation
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
 
@@ -251,11 +250,7 @@ private struct MaterialViewer: View {
       banners(for: model)
       sheetAndSolution(model)
       #if os(iOS)
-        // Eingebettet in der Regieansicht (Teilplan 27) entfällt die Leiste: Ihre Knöpfe stehen dort in der Spalte
-        // und sind gesperrt, solange die Anzeige offen ist (Q-70).
-        if closePresentation == nil {
-          SmartboardBar()
-        }
+        SmartboardBar()
       #endif
     }
   }
@@ -743,7 +738,7 @@ private struct MaterialViewer: View {
     sheetReference = link.reference
     loadSolution(link.solution)
     siblings = ViewerSibling.load(
-      for: link, dataStore: dataStore, storage: environment.storage, isEmbedded: closePresentation != nil)
+      for: link, dataStore: dataStore, storage: environment.storage)
     let files = environment.penNoteFiles ?? StoragePenNoteFiles(storage: storage)
     let notes = PenNoteStore(link: link, files: files, fallback: dataStore)
     let environment = environment
@@ -768,13 +763,8 @@ private struct MaterialViewer: View {
     await created.load()
   }
 
-  /// Schließt über die Umgebung, wenn sie einen Weg vorgibt, sonst wie bisher.
   private func finish() {
-    if let closePresentation {
-      closePresentation()
-    } else {
-      dismiss()
-    }
+    dismiss()
   }
 
   /// „Fertig“: schließt sofort; Notizen und direktes Speichern laufen im Hintergrund weiter. Beim ersten Mal mit neuen
@@ -867,12 +857,11 @@ struct ViewerSibling: Identifiable, Hashable {
   let name: String
   let kind: MaterialFileKind
 
-  /// Material derselben Stunde für das Titelmenü; nur, was die App selbst zeigt. In der Regieansicht (`isEmbedded`)
-  /// stehen die Kacheln daneben, dort braucht es das Menü nicht.
+  /// Material derselben Stunde für das Titelmenü; nur, was die App selbst zeigt.
   @MainActor static func load(
-    for link: MaterialLinkRecord, dataStore: DataStore, storage: any MaterialStorage, isEmbedded: Bool
+    for link: MaterialLinkRecord, dataStore: DataStore, storage: any MaterialStorage
   ) -> [ViewerSibling] {
-    guard !isEmbedded, let key = LessonKey(storageText: link.content.lessonKeyText),
+    guard let key = LessonKey(storageText: link.content.lessonKeyText),
       let links = try? dataStore.links(for: key)
     else { return [] }
     let shown = links.filter { other in

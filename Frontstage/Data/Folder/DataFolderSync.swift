@@ -811,8 +811,10 @@ private struct SavedIdentifiers: Sendable {
   /// das Beitreten danach ab, und dieses Gerät erfährt, ob schon ein anderes mit einem anderen Schlüssel eingeschaltet hat.
   private func sealLibraryIfNeeded(_ ledger: inout SyncLedger) async throws {
     guard let active = store.vault.ring.activeKeyID, ledger.sealingKeyID != active else { return }
+    var previous: DataKeyID?
     if let file = ledger.remote.file(at: RemoteLayout.libraryPath) {
       var marker = try DataFolderCoding.decodeMarker(try await remote.download(itemID: file.itemID))
+      previous = marker.keyID
       if marker.keyID != active {
         if let other = marker.keyID, !store.vault.keyIDs.contains(other) {
           store.vault.noteMissing([other])
@@ -823,7 +825,7 @@ private struct SavedIdentifiers: Sendable {
           try DataFolderCoding.encodeMarker(marker), to: RemoteLayout.libraryPath, ifMatch: file.eTag)
       }
     }
-    ledger.beginSealing(with: active)
+    ledger.beginSealing(with: active, replacing: previous)
     persist(ledger)
   }
 

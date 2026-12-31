@@ -11,7 +11,7 @@ public struct ClassScreenDisplay: Hashable, Sendable {
     case inLesson
     /// Die Stunde läuft und endet in wenigen Minuten; die Hausaufgabe steht im Vordergrund.
     case finalMinutes
-    /// Keine Stunde: nur Uhrzeit und Datum.
+    /// Keine Stunde: Uhrzeit und Datum, dazu eine gewählte Arbeitsform.
     case clockOnly
   }
 
@@ -24,7 +24,7 @@ public struct ClassScreenDisplay: Hashable, Sendable {
   public let toPrepare: String?
   /// Nur bei `finalMinutes`, dann groß dargestellt.
   public let homework: String?
-  /// Arbeitsform (FR-11.7); nie bei `clockOnly`.
+  /// Arbeitsform (FR-11.3), auch bei `upcoming` und `clockOnly`: Was die Lehrkraft wählt, sieht die Klasse.
   public let workMode: WorkMode?
 
   public init(
@@ -47,7 +47,7 @@ public enum ClassScreenDisplayBuilder {
   /// - Parameters:
   ///   - phase: Phase aus `ClassScreenCalculator`.
   ///   - info: Stundenangaben der Phasen-Stunde; leere Felder ergeben keine Zeile.
-  ///   - workMode: Gewählte Arbeitsform; entfällt bei `clockOnly`.
+  ///   - workMode: Gewählte Arbeitsform, in jeder Phase gezeigt.
   public static func display(
     phase: ClassScreenPhase, info: LessonInfo?, workMode: WorkMode?
   ) -> ClassScreenDisplay {
@@ -59,7 +59,7 @@ public enum ClassScreenDisplayBuilder {
     case .noMoreLessons:
       return ClassScreenDisplay(
         kind: .clockOnly, schoolClass: nil, subject: nil, endTime: nil, topic: nil,
-        toPrepare: nil, homework: nil, workMode: nil)
+        toPrepare: nil, homework: nil, workMode: workMode)
     case .upcoming(let lesson):
       // Gleich: nur Bereitlegen, ohne Ende und ohne Thema.
       return make(.upcoming, lesson, endTime: nil, topic: nil, toPrepare: toPrepare, homework: nil, workMode)

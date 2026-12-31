@@ -161,6 +161,7 @@ extension DataLocationController: DataLocationControlling {
     case .consentMissing: return "setup.dataLocation.error.consent"
     case .notSignedIn: return "setup.dataLocation.error.notSignedIn"
     case .offline: return "setup.dataLocation.error.offline"
+    case .keyMissing: return "setup.dataLocation.error.keyMissing"
     case .moveFailed, .none: return "setup.dataLocation.error.failed"
     }
   }

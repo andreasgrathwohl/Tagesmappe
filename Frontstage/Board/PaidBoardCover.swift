@@ -8,16 +8,6 @@ struct PaidBoardCover: View {
   var mirror: Bool = true
   @Environment(Unlock.self) private var unlock
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.closePresentation) private var closePresentation
-
-  /// Schließt über die Umgebung, wenn sie einen Weg vorgibt, sonst wie bisher.
-  private func finish() {
-    if let closePresentation {
-      closePresentation()
-    } else {
-      dismiss()
-    }
-  }
 
   var body: some View {
     PaidGate(feature: .board) {
@@ -25,7 +15,7 @@ struct PaidBoardCover: View {
     }
     .overlay(alignment: .topTrailing) {
       if !unlock.isUnlocked {
-        Button("board.done") { finish() }
+        Button("board.done") { dismiss() }
           .frame(minWidth: 44, minHeight: 44)
           .padding()
       }
@@ -47,10 +37,11 @@ struct BoardTarget: Identifiable {
 extension View {
   /// Öffnet die Tafel der Stunde in `target`: am iPad als Vollbild, am Mac als Sheet.
   func boardPresentation(_ target: Binding<BoardTarget?>) -> some View {
+    let host = environment(\.isBoardOpen, target.wrappedValue != nil)
     #if os(iOS)
-      return fullScreenCover(item: target) { target in PaidBoardCover(lessonKey: target.key, mirror: target.mirror) }
+      return host.fullScreenCover(item: target) { target in PaidBoardCover(lessonKey: target.key, mirror: target.mirror) }
     #else
-      return sheet(item: target) { target in
+      return host.sheet(item: target) { target in
         // Mindestmaße unter dem kleinsten Fenster (900 × 560, `FrontstageApp.minWindowSize`), Wunschgröße wie bisher;
         // Muster wie `SeatingPlanSheet` und `GradingKeySheet`.
         PaidBoardCover(lessonKey: target.key, mirror: target.mirror)

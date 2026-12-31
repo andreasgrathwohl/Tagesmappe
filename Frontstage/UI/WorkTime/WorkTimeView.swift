@@ -107,9 +107,7 @@ struct WorkTimeView: View {
   }
 
   var body: some View {
-    // Swift-Hinweis: Mit `path` führt die App selbst auf eine Seite (auch per Link von außen). Wischen vom Rand zurück und
-    // der Zurück-Knopf kürzen den Pfad von allein.
-    NavigationStack(path: $path) {
+    stack {
       ScrollView {
         VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
           if layout == .full { WorkTimeClockCard(model: model) }
@@ -163,6 +161,21 @@ struct WorkTimeView: View {
     .onChange(of: WorkTimeCommandCenter.shared.requestID, initial: true) { _, _ in
       handle(WorkTimeCommandCenter.shared.pendingAction)
     }
+  }
+
+  /// Navigationsstapel des Bereichs. Am Mac ohne Pfad: Dort öffnen Blätter, der Pfad bliebe immer leer. Vermutlich
+  /// vergleicht SwiftUI dort beim Wechsel des Bereichs in der Seitenleiste die Pfade zweier Stapel und bricht bei
+  /// verschiedenen Typen ab (Absturz in v0.1.10, siehe `WeekGridView`).
+  ///
+  /// Swift-Hinweis: Mit `path` führt die App selbst auf eine Seite (auch per Link von außen). Wischen vom Rand zurück und
+  /// der Zurück-Knopf kürzen den Pfad von allein. `@ViewBuilder` am Parameter erlaubt den Aufruf wie bei einem Container
+  /// (`stack { … }`).
+  @ViewBuilder private func stack<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    #if os(macOS)
+      NavigationStack { content() }
+    #else
+      NavigationStack(path: $path) { content() }
+    #endif
   }
 
   @ViewBuilder private var report: some View {

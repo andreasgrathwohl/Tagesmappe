@@ -13,7 +13,7 @@ import Testing
 
   /// Füllt einen Store mit je einem Datensatz aller achtzehn Modelle (alle Felder gesetzt).
   @discardableResult
-  private func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
+  func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
     let timetable = TimetableRecord(
       name: "Plan A", sourceKindRaw: "schulmanager", weekVariantCount: 2,
       referenceWeekAText: "2026-11-16", isActive: true)
@@ -190,7 +190,7 @@ import Testing
   }
 
   /// Übernimmt in der Reihenfolge Eltern vor Kindern (`SyncModel.applyOrder`).
-  private func copy(_ records: [ExportedRecord], into context: ModelContext) throws {
+  func copy(_ records: [ExportedRecord], into context: ModelContext) throws {
     for model in SyncModel.applyOrder {
       for record in records where record.payload.model == model {
         try RecordCodec.upsert(
