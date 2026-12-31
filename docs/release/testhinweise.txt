@@ -1,13 +1,14 @@
 Danke fürs Testen! Probiere vor allem aus, wie sich Frontstage an deinem echten Schultag anfühlt: Stundenplan anlegen, in Heute und Vorbereiten arbeiten, einen Sitzplan erstellen.
 
 Neu:
-- Arbeitszeit auf allen Geräten: Startest du am iPhone, siehst du die Uhr nach wenigen Sekunden auch am iPad und kannst sie dort stoppen oder ändern. Bitte probiere es mit zwei Geräten aus, einmal mit offener App und einmal nur mit Widget oder Sperrbildschirm. Dafür brauchen beide Geräte diese Version und denselben Datenort.
-- „Ändern …“ an der laufenden Uhr berichtigt Beginn, Tätigkeit, Klasse und Fach, ohne zu stoppen.
-- Sitzpläne neu aufgebaut: Jede Klasse zeigt ihren Sitzplan als kleine Vorschau. In der Klasse steht der Sitzplan ganz oben, die Namen darunter in Spalten.
-- Mac: ⌘K öffnet jetzt den Schnellzugriff. Tippe zum Beispiel „8b eng“, wähle mit den Pfeiltasten und öffne mit der Eingabetaste.
-- Mac: Die Übersicht in Heute zeigt die laufende Stunde groß über die ganze Breite. Jedes Fach hat dort und im Zeitstrahl seine Farbe. Bühne, Jahresplan und Arbeitszeit sind aufgeräumt.
-- Mac: Einrichten, der Wochen-Dialog im Jahresplan und die übrigen Eingabefenster sind aufgeräumt.
-- OneDrive verbinden: Microsoft fragt nur noch einmal nach deiner Zustimmung. Kommt trotzdem ein Fehler, schick uns bitte eine Rückmeldung mit Bild.
+- Videos: Ordne einer Stunde ein Video zu (MP4 oder MOV) und spiele es direkt in Frontstage ab. Das Smartboard zeigt nur das Bild, die Bedienung bleibt bei dir.
+- Ausschnitte: Lege im Video fest, welche Stellen du zeigen willst, und gib ihnen Namen. Ein Tipp spielt nur diese Stelle, am Ende hält das Video an. Die Datei selbst bleibt unverändert.
+- Arbeitszeit pausieren: „Pausieren“ hält die Uhr an, „Fortsetzen“ zählt ab dem alten Stand weiter. Das geht auch in den Widgets und auf dem Sperrbildschirm.
+- Start auf anderem Gerät melden: Startest du die Arbeitszeit am iPhone, kann dir das iPad eine Mitteilung schicken. Schalte das in der Arbeitszeit unter Einstellungen ein. Uns interessiert, wie lange die Mitteilung braucht.
+- iPad und iPhone: „Als CSV teilen“ in der Arbeitszeit öffnet wieder den Teilen-Dialog.
+- Mac: Material öffnet sich jetzt auch, wenn du eine Stunde in Heute geöffnet hast. In der Anzeige sind Blättern, Lösung und Hilfe wieder da.
+
+Damit Ausschnitte auf allen Geräten erscheinen, brauchen alle Geräte diese Version und denselben Datenort.
 
 Wie die einzelnen Bereiche funktionieren, steht unter https://frontstage.grathwohl.dev/anleitung/
 Rückmeldungen schickst du direkt aus der App: Fragezeichen im Hilfecenter, dann Rückmeldung geben (auch mit Bildschirmfoto).
