@@ -1571,10 +1571,17 @@ Geräts gehalten und nie an Dritte außer der Quelle selbst übertragen.
 Ergänzt 2026-12-16: Solange keine Stundenplan-Quelle mit Zugangsdaten angeboten wird (ADR-0016), gibt es nichts zu
 speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 
+### NFR-5 — Sensible Daten überall verschlüsselt [MVP]
+
+Die App verschlüsselt sensible Daten selbst, bevor sie sie speichert, gleich an welchem Ort: auf dem Gerät, in iCloud, in OneDrive und beim
+Rückmeldedienst. Vom Nutzer (Andreas, 2026-12-31): „sensible daten muss die app egal wo sie die daten abspeichert verschlüsseln!“
+Noch nicht gebaut; Weg und Ausnahmen schlägt ADR-0031 vor (Q-109). Bis dahin schützen nur Gerät und Anbieter, und der Datenordner in OneDrive
+ist lesbar.
+
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 116). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 116). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
 
 ## Out of Scope
@@ -1854,6 +1861,12 @@ anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 Ein Video ist oft hundertmal so groß wie ein Arbeitsblatt. Liegt es noch in der Cloud, reicht das Schulnetz kurz vor der Stunde
 womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den Stand, ohne Datei sagt die Anzeige, woran es liegt.
 
+### RISK-25 — Verlorener Schlüssel
+
+Mit NFR-5 sind die Daten ohne Schlüssel unlesbar, auch für uns. Gehen alle Geräte verloren und fehlt der Wiederherstellungscode, ist der
+Bestand weg. Umgang (Vorschlag ADR-0031): Schlüssel über iCloud-Schlüsselbund und Koppeln auf jedem Gerät, Code beim Einschalten, Umstellung
+erst auf Tipp.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1920,6 +1933,7 @@ womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den S
 - ~~Q-106~~: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet. → answered 2026-12-30: ja; das Versprechen darf sich ändern, Dienst und App werden vorbereitet, die Texte prüft Claude (keine Rechtsberatung). FR-18.3, FR-18.4, FR-24, ADR-0029.
 - Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
 - Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte.
+- Q-109: Gilt der Weg aus ADR-0031 (alle Inhalte verschlüsseln, Wiederherstellungscode, Material und lesbares Notizen-PDF ausgenommen)? — Empfehlung: ja. One-way, deshalb Entscheidung von Andreas.
 
 ## Abnahmekriterien
 
@@ -2236,6 +2250,7 @@ womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den S
 - 2026-12-30: FR-18.3, FR-18.4, FR-24, FR-24.1 new [Later], NFR-2 und RISK-12 changed, RISK-23 new, AK-158 bis AK-161 new, Q-106 answered, Q-107 new — Nutzungsdaten mit Zustimmung vorbereitet, nicht freigeschaltet (Entscheidung von Andreas, Einzelregeln delegiert, ADR-0029, UI-45); Glossar Nutzungsdaten, Nutzungszähler, Zustimmung. Verworfen: nur Apples Zahlen, fremder Statistikdienst
 - 2026-12-30: FR-25, FR-25.1 new [MVP], FR-26, FR-27, FR-28 new [Later], FR-13 changed, RISK-24 new, Q-75 answered, Q-108 new, AK-162 bis AK-165 new — Videos mit Ausschnitten, YouTube, Websites und „Zeigen“ (Entwurf von Andreas angenommen, ADR-0030, UI-46); Glossar Ausschnitt; Lieferstufen (115). AK für FR-26 bis FR-28 entstehen mit ihrem Bau
 - 2026-12-30: FR-20.14 new [MVP], AK-166 new — Mitteilung bei einem Start auf einem anderen Gerät (Wunsch von Andreas, Einzelheiten delegiert); Lieferstufen (116). Verworfen: Live-Aktivität über einen eigenen Server beginnen (NFR-2)
+- 2026-12-31: NFR-5 new [MVP], RISK-25 new, Q-109 new — Vorgabe von Andreas: sensible Daten überall verschlüsseln; Weg als Vorschlag in ADR-0031
 
 ## Anhang A — Abdeckung
 
