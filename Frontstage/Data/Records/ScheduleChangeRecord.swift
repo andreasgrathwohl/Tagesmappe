@@ -16,6 +16,8 @@ final class ScheduleChangeRecord {
   var period: Int?
   var schoolClassText: String?
   var subjectText: String?
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init(
     kindRaw: String = "cancellation", originRaw: String = "manual", dayText: String = "",

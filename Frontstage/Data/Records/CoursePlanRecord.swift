@@ -14,6 +14,8 @@ final class CoursePlanRecord {
   var planWeeks: [PlanWeekRecord]? = []
   @Relationship(deleteRule: .cascade, inverse: \AssessmentRecord.coursePlan)
   var assessments: [AssessmentRecord]? = []
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }

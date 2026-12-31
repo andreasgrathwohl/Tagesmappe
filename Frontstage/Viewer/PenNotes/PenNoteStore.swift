@@ -86,7 +86,7 @@ struct StoredPenNote {
     self.fallback = fallback
     self.saveDelay = saveDelay
     self.reference = link.reference
-    self.key = LessonKey(storageText: link.lessonKeyText)
+    self.key = LessonKey(storageText: link.content.lessonKeyText)
     self.documentName =
       link.reference.relativePath.split(separator: "/").last.map(String.init) ?? link.reference.relativePath
     // Altdaten ohne gültigen Schlüssel: nur der Ersatz im Datenort ist möglich.
@@ -443,16 +443,16 @@ struct StoredPenNote {
     guard let records = try? fallback.penNotes(for: link) else { return [:] }
     var newest: [Int: PenNoteRecord] = [:]
     for record in records {
-      if let old = newest[record.pageIndex], (old.updatedAt, old.createdAt) >= (record.updatedAt, record.createdAt) {
+      if let old = newest[record.content.pageIndex], (old.updatedAt, old.createdAt) >= (record.updatedAt, record.createdAt) {
         continue
       }
-      newest[record.pageIndex] = record
+      newest[record.content.pageIndex] = record
     }
     var result: [Int: StoredPenNote] = [:]
     for (index, record) in newest {
-      guard let data = record.drawingData, let drawing = try? PKDrawing(data: data) else { continue }
+      guard let data = record.drawing, let drawing = try? PKDrawing(data: data) else { continue }
       result[index] = StoredPenNote(
-        drawing: drawing, savedSize: Self.size(width: record.pageWidth, height: record.pageHeight),
+        drawing: drawing, savedSize: Self.size(width: record.content.pageWidth, height: record.content.pageHeight),
         updatedAt: record.updatedAt)
     }
     return result

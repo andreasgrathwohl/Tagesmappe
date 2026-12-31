@@ -98,9 +98,9 @@ extension DataStore {
     }
     let record = CoursePlanRecord()
     modelContext.insert(record)
-    record.subjectText = key.subject.display
-    record.gradeLevel = key.gradeLevel.value
-    record.startYear = key.startYear
+    record.content.subjectText = key.subject.display
+    record.content.gradeLevel = key.gradeLevel.value
+    record.content.startYear = key.startYear
     try saveAndBump()
     return record.id
   }
@@ -108,13 +108,13 @@ extension DataStore {
   func setPlanNote(_ notes: String?, planID: UUID) throws {
     let plan = try requireCoursePlanRecord(planID)
     let trimmed = notes?.trimmingCharacters(in: .whitespacesAndNewlines)
-    plan.notes = (trimmed?.isEmpty ?? true) ? nil : trimmed
+    plan.content.notes = (trimmed?.isEmpty ?? true) ? nil : trimmed
     try saveAndBump()
   }
 
   func savePlanWeek(_ week: PlanWeek, planID: UUID) throws {
     let plan = try requireCoursePlanRecord(planID)
-    let existing = (plan.planWeeks ?? []).first { $0.id == week.id }
+    let existing = plan.readablePlanWeeks.first { $0.id == week.id }
     if week.isEmpty {
       // Leere Planwochen werden nicht gespeichert (RISK-10).
       guard let existing else { return }
@@ -140,7 +140,7 @@ extension DataStore {
     guard let record = try planWeekRecord(id: id), let plan = record.coursePlan else {
       throw CoursePlanError.planMissing(id)
     }
-    let occupied = (plan.planWeeks ?? []).contains { other in
+    let occupied = plan.readablePlanWeeks.contains { other in
       let week = other.makePlanWeek()
       return other.id != id && week.monday == monday && !week.isEmpty
     }
@@ -157,7 +157,7 @@ extension DataStore {
     if let day = assessment.day {
       // Ein Tag braucht eine bekannte Unterrichtswoche, in der er Unterrichtstag ist.
       guard let monday = assessment.monday,
-        let week = try teachingWeeks(startYear: plan.startYear).first(where: { $0.monday == monday }),
+        let week = try teachingWeeks(startYear: plan.content.startYear).first(where: { $0.monday == monday }),
         PlanLayouter.isValidDay(day, for: week)
       else { throw CoursePlanError.dayNotInWeek }
     }
@@ -227,7 +227,7 @@ extension DataStore {
       record.coursePlan = targetRecord
       record.apply(assessment)
     }
-    if let note = result.planNote { targetRecord.notes = note }
+    if let note = result.planNote { targetRecord.content.notes = note }
     try saveAndBump()
     return result
   }
@@ -283,23 +283,23 @@ extension DataStore {
   /// Schlüssel nicht lesbar ist.
   private func content(of record: CoursePlanRecord) -> CoursePlanContent? {
     guard let key = record.key else { return nil }
-    let weeks = (record.planWeeks ?? []).map { $0.makePlanWeek() }
+    let weeks = record.readablePlanWeeks.map { $0.makePlanWeek() }
       .sorted { ($0.position, $0.id.uuidString) < ($1.position, $1.id.uuidString) }
-    let assessments = (record.assessments ?? [])
+    let assessments = record.readableAssessments
       .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
       .compactMap { $0.makeAssessment() }
     return CoursePlanContent(
-      id: record.id, key: key, notes: record.notes, planWeeks: weeks, assessments: assessments)
+      id: record.id, key: key, notes: record.content.notes, planWeeks: weeks, assessments: assessments)
   }
 
   /// Älteste zuerst, damit bei doppeltem Schlüssel (vor dem Zusammenführen) der älteste gilt.
   private func allCoursePlanRecords() throws -> [CoursePlanRecord] {
-    try modelContext.fetch(FetchDescriptor<CoursePlanRecord>())
+    try modelContext.fetchReadable(FetchDescriptor<CoursePlanRecord>())
       .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
   }
 
   private func coursePlanRecord(id: UUID) throws -> CoursePlanRecord? {
-    try modelContext.fetch(FetchDescriptor<CoursePlanRecord>()).first { $0.id == id }
+    try modelContext.fetchReadable(FetchDescriptor<CoursePlanRecord>()).first { $0.id == id }
   }
 
   private func requireCoursePlanRecord(_ id: UUID) throws -> CoursePlanRecord {
@@ -308,15 +308,15 @@ extension DataStore {
   }
 
   private func planWeekRecord(id: UUID) throws -> PlanWeekRecord? {
-    try modelContext.fetch(FetchDescriptor<PlanWeekRecord>()).first { $0.id == id }
+    try modelContext.fetchReadable(FetchDescriptor<PlanWeekRecord>()).first { $0.id == id }
   }
 
   private func assessmentRecord(id: UUID) throws -> AssessmentRecord? {
-    try modelContext.fetch(FetchDescriptor<AssessmentRecord>()).first { $0.id == id }
+    try modelContext.fetchReadable(FetchDescriptor<AssessmentRecord>()).first { $0.id == id }
   }
 
   private func allSchoolYearRecords() throws -> [SchoolYearRecord] {
-    try modelContext.fetch(FetchDescriptor<SchoolYearRecord>())
+    try modelContext.fetchReadable(FetchDescriptor<SchoolYearRecord>())
       .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
   }
 

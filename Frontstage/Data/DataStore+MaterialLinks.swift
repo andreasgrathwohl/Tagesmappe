@@ -5,23 +5,18 @@ import SwiftData
 /// Zuordnungen von Material zu Stunden und Stiftnotizen (FR-3, FR-6.1, FR-7, FR-8; ADR-0003, ADR-0011).
 /// Es gibt hier keinen Dateizugriff: Eine Zuordnung ist nur ein Verweis (FR-3.4).
 ///
-/// Swift-Hinweis: Gefiltert wird in der Datenbank nur mit einfachem Gleichheitsvergleich auf gespeicherten Feldern
-/// (`#Predicate { $0.lessonKeyText == text }`) – das kann SwiftData sicher übersetzen. Alles Weitere (Bereiche,
-/// Sortierung) bleibt im Speicher an einer Stelle. Vorher wurde jede Abfrage über die ganze Tabelle geladen; die
-/// Tagesübersicht fragt je Stunde, am Mac mit echten Daten trug das zu langen Hängern bei (2026-12-15).
+/// Die Datenbank filtert nur nach `id`; Schlüssel und Tag gehören zum verschlüsselten Inhalt. Je Stunde wird deshalb über das
+/// Verzeichnis gesucht (`records(_:matching:)`), alles Weitere im Speicher.
 extension DataStore {
   // MARK: - Lesen
 
   func link(id: UUID) throws -> MaterialLinkRecord? {
-    try modelContext.fetch(FetchDescriptor<MaterialLinkRecord>(predicate: #Predicate { $0.id == id })).first
+    try modelContext.fetchReadable(FetchDescriptor<MaterialLinkRecord>(predicate: #Predicate { $0.id == id })).first
   }
 
   /// Sortiert nach (position, createdAt, id.uuidString) – löst gleiche Positionen nach Anlagezeit auf.
   func links(for key: LessonKey) throws -> [MaterialLinkRecord] {
-    let text = key.storageText
-    return try modelContext.fetch(
-      FetchDescriptor<MaterialLinkRecord>(predicate: #Predicate { $0.lessonKeyText == text })
-    ).sorted(by: Self.linkOrder)
+    try records(MaterialLinkRecord.self, matching: key.storageText).sorted(by: Self.linkOrder)
   }
 
   /// Alle Zuordnungen mit dayText in from…through (Woche im Vorbereiten), je Stunde wie `links(for:)` sortiert.
@@ -29,12 +24,16 @@ extension DataStore {
     let fromText = from.storageText
     let throughText = through.storageText
     // `yyyy-MM-dd` ist als Text chronologisch sortierbar.
-    return try allLinks().filter { $0.dayText >= fromText && $0.dayText <= throughText }
+    return try allLinks().map { (record: $0, content: $0.content) }
+      .filter { $0.content.dayText >= fromText && $0.content.dayText <= throughText }
       .sorted { lhs, rhs in
-        if lhs.dayText != rhs.dayText { return lhs.dayText < rhs.dayText }
-        if lhs.lessonKeyText != rhs.lessonKeyText { return lhs.lessonKeyText < rhs.lessonKeyText }
-        return Self.linkOrder(lhs, rhs)
+        if lhs.content.dayText != rhs.content.dayText { return lhs.content.dayText < rhs.content.dayText }
+        if lhs.content.lessonKeyText != rhs.content.lessonKeyText {
+          return lhs.content.lessonKeyText < rhs.content.lessonKeyText
+        }
+        return Self.linkOrder(lhs.record, rhs.record)
       }
+      .map(\.record)
   }
 
   /// Für Bereithalten (03): Schlüssel und Verweis aller Zuordnungen dieser Stunden, in Reihenfolge der
@@ -53,7 +52,7 @@ extension DataStore {
 
   /// Alle folderGrantName, die in Zuordnungen vorkommen (gespiegelte Freigabe-Namen, 03 und 04).
   func folderGrantNames() throws -> Set<String> {
-    Set(try allLinks().map(\.folderGrantName).filter { !$0.isEmpty })
+    Set(try allLinks().map(\.content.folderGrantName).filter { !$0.isEmpty })
   }
 
   // MARK: - Neu verknüpfen
@@ -114,7 +113,7 @@ extension DataStore {
       existing.insert(record, at: min(max(index, 0), existing.count))
       renumber(existing)
     } else {
-      record.position = (existing.map(\.position).max() ?? -1) + 1
+      record.content.position = (existing.map(\.content.position).max() ?? -1) + 1
     }
     try saveAndBump()
     return record
@@ -165,7 +164,7 @@ extension DataStore {
     let targetLinks = try links(for: target)
     var identities = Set(targetLinks.map { $0.reference.fileIdentity })
     var locations = Set(targetLinks.map { $0.reference.locationKey })
-    var position = (targetLinks.map(\.position).max() ?? -1) + 1
+    var position = (targetLinks.map(\.content.position).max() ?? -1) + 1
     var created = 0
     for link in sourceLinks {
       let reference = link.reference
@@ -179,7 +178,7 @@ extension DataStore {
       copy.setReference(reference)
       copy.setSolution(link.solution)
       copy.setVideoClips(link.videoClips)
-      copy.position = position
+      copy.content.position = position
       position += 1
       created += 1
     }
@@ -196,7 +195,7 @@ extension DataStore {
     guard let key = link.lessonKey, let target = try nextLesson(after: key) else { return nil }
     let position = try nextPosition(in: target)
     link.setLessonKey(target)
-    link.position = position
+    link.content.position = position
     try saveAndBump()
     mergeDuplicatesLoggingFailure()
     return target
@@ -210,7 +209,7 @@ extension DataStore {
     var position = try nextPosition(in: target)
     for link in moving {
       link.setLessonKey(target)
-      link.position = position
+      link.content.position = position
       position += 1
     }
     if !moving.isEmpty {
@@ -224,7 +223,7 @@ extension DataStore {
   func moveLink(_ link: MaterialLinkRecord, to key: LessonKey) throws {
     let position = try nextPosition(in: key)
     link.setLessonKey(key)
-    link.position = position
+    link.content.position = position
     try saveAndBump()
   }
 
@@ -238,8 +237,11 @@ extension DataStore {
   func orphanedLinks(on day: CalendarDay) throws -> [MaterialLinkRecord] {
     let text = day.storageText
     let existing = Set(try lessons(on: day).map { $0.key.storageText })
-    return try modelContext.fetch(FetchDescriptor<MaterialLinkRecord>(predicate: #Predicate { $0.dayText == text }))
-      .filter { !existing.contains($0.lessonKeyText) }
+    return try allLinks()
+      .filter {
+        let content = $0.content
+        return content.dayText == text && !existing.contains(content.lessonKeyText)
+      }
       .sorted(by: Self.linkOrder)
   }
 
@@ -248,14 +250,14 @@ extension DataStore {
   /// Alle Datensätze der Zuordnung, auch doppelte nach dem Abgleich (06 nimmt je Seite den jüngsten).
   func penNotes(for link: MaterialLinkRecord) throws -> [PenNoteRecord] {
     let id = link.id
-    return try modelContext.fetch(FetchDescriptor<PenNoteRecord>())
+    return try modelContext.fetchReadable(FetchDescriptor<PenNoteRecord>())
       .filter { $0.materialLink?.id == id }
-      .sorted { ($0.pageIndex, $0.createdAt) < ($1.pageIndex, $1.createdAt) }
+      .sorted { ($0.content.pageIndex, $0.createdAt) < ($1.content.pageIndex, $1.createdAt) }
   }
 
   /// Jüngster Datensatz der Seite (nach `updatedAt`, dann `createdAt`).
   func penNote(for link: MaterialLinkRecord, pageIndex: Int) throws -> PenNoteRecord? {
-    try penNotes(for: link).filter { $0.pageIndex == pageIndex }
+    try penNotes(for: link).filter { $0.content.pageIndex == pageIndex }
       .max { ($0.updatedAt, $0.createdAt) < ($1.updatedAt, $1.createdAt) }
   }
 
@@ -275,10 +277,10 @@ extension DataStore {
       note = PenNoteRecord(materialLink: link, pageIndex: pageIndex)
       modelContext.insert(note)
     }
-    note.drawingData = drawingData
-    if note.pageWidth == 0 || note.pageHeight == 0 {
-      note.pageWidth = pageWidth
-      note.pageHeight = pageHeight
+    note.drawing = drawingData
+    if note.content.pageWidth == 0 || note.content.pageHeight == 0 {
+      note.content.pageWidth = pageWidth
+      note.content.pageHeight = pageHeight
     }
     note.updatedAt = updatedAt
     try saveAndBump()
@@ -297,7 +299,7 @@ extension DataStore {
   /// speichert. Nur für Ersatz-Seiten, die gleich alt oder neuer in der Notiz-Datei stehen (Nachtrag 06).
   func removePenNotes(for link: MaterialLinkRecord, pageIndices: Set<Int>) throws {
     guard !pageIndices.isEmpty else { return }
-    let notes = try penNotes(for: link).filter { pageIndices.contains($0.pageIndex) }
+    let notes = try penNotes(for: link).filter { pageIndices.contains($0.content.pageIndex) }
     guard !notes.isEmpty else { return }
     for note in notes { modelContext.delete(note) }
     try saveAndBump()
@@ -306,22 +308,23 @@ extension DataStore {
   // MARK: - Hilfen
 
   private func allLinks() throws -> [MaterialLinkRecord] {
-    try modelContext.fetch(FetchDescriptor<MaterialLinkRecord>())
+    try modelContext.fetchReadable(FetchDescriptor<MaterialLinkRecord>())
   }
 
   /// Ordnung innerhalb einer Stunde: Position, Anlagezeit, id als letzter Tiebreaker (stabil auf allen Geräten).
   private static func linkOrder(_ lhs: MaterialLinkRecord, _ rhs: MaterialLinkRecord) -> Bool {
-    if lhs.position != rhs.position { return lhs.position < rhs.position }
+    let (left, right) = (lhs.content.position, rhs.content.position)
+    if left != right { return left < right }
     if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
     return lhs.id.uuidString < rhs.id.uuidString
   }
 
   private func renumber(_ ordered: [MaterialLinkRecord]) {
-    for (index, link) in ordered.enumerated() { link.position = index }
+    for (index, link) in ordered.enumerated() { link.content.position = index }
   }
 
   /// Position hinter der letzten Zuordnung der Stunde.
   private func nextPosition(in key: LessonKey) throws -> Int {
-    (try links(for: key).map(\.position).max() ?? -1) + 1
+    (try links(for: key).map(\.content.position).max() ?? -1) + 1
   }
 }

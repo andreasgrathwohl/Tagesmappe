@@ -166,7 +166,7 @@ import Testing
     await notes.flushBeforeClose()
     #expect(!notes.hasPendingChanges)
     let records = try ctx.penNotes(for: link)
-    #expect(records.map(\.pageIndex) == [1])
+    #expect(records.map(\.content.pageIndex) == [1])
     #expect(records.first?.updatedAt == drawnAt)  // Zeitpunkt der Zeichnung, nicht des Schließens
 
     // Nächstes Öffnen mit erreichbarer Datei: Seite wandert in die Datei, der Ersatz wird gelöscht.
@@ -188,7 +188,7 @@ import Testing
     await notes.flushBeforeClose()
     #expect(notes.location == .blocked(.newerFormat))
     #expect(await files.writeCount == 0)  // die gesperrte Datei wird nie angefasst
-    #expect(try ctx.penNotes(for: link).map(\.pageIndex) == [0])
+    #expect(try ctx.penNotes(for: link).map(\.content.pageIndex) == [0])
   }
 
   @Test("Nachtrag 06: neuere Ersatz-Seite gewinnt gegen die Datei und wird zurückgeschrieben")

@@ -235,9 +235,9 @@ enum TestFiles {
     updatedAt: Date = Date.now, size: PageSize = .a4
   ) throws {
     let note = PenNoteRecord(materialLink: link, pageIndex: page)
-    note.drawingData = drawing.dataRepresentation()
-    note.pageWidth = size.width
-    note.pageHeight = size.height
+    note.drawing = drawing.dataRepresentation()
+    note.content.pageWidth = size.width
+    note.content.pageHeight = size.height
     note.updatedAt = updatedAt
     store.modelContext.insert(note)
     try store.saveAndBump()
@@ -392,13 +392,13 @@ struct StubReader: MaterialFileReading {
   ) async throws -> (ViewerModel, InMemoryPenNoteFiles, SecondScreenState) {
     let (store, link) = try TestStore.contextWithLink(kind: kind)
     let files = InMemoryPenNoteFiles(notWritable: notWritable)
-    guard let key = LessonKey(storageText: link.lessonKeyText) else { throw StubError.unresolvable }
+    guard let key = LessonKey(storageText: link.content.lessonKeyText) else { throw StubError.unresolvable }
     var sizes = notes
     for page in notePages where sizes[page] == nil { sizes[page] = .a4 }
     if !sizes.isEmpty || existingPDF {
       let stamp = Date(timeIntervalSince1970: 1_800_000_000)
       let file = PenNoteFile(
-        lessonKey: key, document: link.displayName, device: "test", updatedAt: stamp,
+        lessonKey: key, document: link.content.displayName, device: "test", updatedAt: stamp,
         pages: sizes.keys.sorted().map { index in
           PenNotePage(
             index: index, width: sizes[index]!.width, height: sizes[index]!.height,

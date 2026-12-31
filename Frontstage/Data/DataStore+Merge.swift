@@ -14,8 +14,12 @@ extension DataStore {
   }
 
   /// Schnappschuss → Plan → anwenden → speichern. Idempotent; ein leerer Plan speichert nichts.
+  ///
+  /// Kann dieses Gerät etwas nicht lesen (Schlüssel fehlt), führt es gar nicht zusammen: Eine Entscheidung auf halber Datenlage
+  /// könnte mit einem aufgegebenen Datensatz auch dessen unlesbare Kinder löschen.
   @discardableResult
   func mergeDuplicates() throws -> MergePlan {
+    guard try !hasUnreadableRecords() else { return MergePlan() }
     // Einmal laden: dieselben Datensätze liefern den Schnappschuss und die id-Wörterbücher.
     let loaded = try LoadedRecords(modelContext)
     let plan = SyncMerger.plan(for: loaded.snapshot())
@@ -66,9 +70,9 @@ extension DataStore {
     // 3. Zeichnung der zuletzt geänderten Notiz übernehmen (die Quelle existiert noch).
     for (keeperID, sourceID) in plan.penNoteDrawingSources {
       guard let keeper = notes[keeperID], let source = notes[sourceID] else { continue }
-      keeper.drawingData = source.drawingData
-      keeper.pageWidth = source.pageWidth
-      keeper.pageHeight = source.pageHeight
+      keeper.drawing = source.drawing
+      keeper.content.pageWidth = source.content.pageWidth
+      keeper.content.pageHeight = source.content.pageHeight
       keeper.updatedAt = source.updatedAt
     }
 
@@ -79,14 +83,14 @@ extension DataStore {
         guard let source = infos[sourceID] else { continue }
         switch field {
         case .topic:
-          keeper.topic = source.topic
-          keeper.topicUpdatedAt = source.topicUpdatedAt
+          keeper.content.topic = source.content.topic
+          keeper.content.topicUpdatedAt = source.content.topicUpdatedAt
         case .toPrepare:
-          keeper.toPrepare = source.toPrepare
-          keeper.toPrepareUpdatedAt = source.toPrepareUpdatedAt
+          keeper.content.toPrepare = source.content.toPrepare
+          keeper.content.toPrepareUpdatedAt = source.content.toPrepareUpdatedAt
         case .homework:
-          keeper.homework = source.homework
-          keeper.homeworkUpdatedAt = source.homeworkUpdatedAt
+          keeper.content.homework = source.content.homework
+          keeper.content.homeworkUpdatedAt = source.content.homeworkUpdatedAt
         }
         if source.updatedAt > keeper.updatedAt { keeper.updatedAt = source.updatedAt }
       }
@@ -142,8 +146,8 @@ extension DataStore {
 
     for (keeperID, sourceID) in coursePlan.weekContentSources {
       guard let keeper = weeks[keeperID], let source = weeks[sourceID] else { continue }
-      keeper.topic = source.topic
-      keeper.notes = source.notes
+      keeper.content.topic = source.content.topic
+      keeper.content.notes = source.content.notes
       keeper.updatedAt = source.updatedAt
     }
 
@@ -151,11 +155,11 @@ extension DataStore {
     // Alle fünf Felder vom Duplikat übernehmen, solange es noch existiert (vor den Löschungen).
     for (keeperID, sourceID) in coursePlan.gradingKeySources {
       guard let keeper = assessments[keeperID], let source = assessments[sourceID] else { continue }
-      keeper.gradingMaxQuarterPoints = source.gradingMaxQuarterPoints
-      keeper.gradingSchemeRaw = source.gradingSchemeRaw
-      keeper.gradingThresholdsText = source.gradingThresholdsText
-      keeper.gradingStepRaw = source.gradingStepRaw
-      keeper.gradingFormatRaw = source.gradingFormatRaw
+      keeper.content.gradingMaxQuarterPoints = source.content.gradingMaxQuarterPoints
+      keeper.content.gradingSchemeRaw = source.content.gradingSchemeRaw
+      keeper.content.gradingThresholdsText = source.content.gradingThresholdsText
+      keeper.content.gradingStepRaw = source.content.gradingStepRaw
+      keeper.content.gradingFormatRaw = source.content.gradingFormatRaw
       keeper.updatedAt = .now
     }
 
@@ -179,9 +183,9 @@ extension DataStore {
     if let keeperID = themePlan.keeperID, let sourceID = themePlan.contentSourceID, keeperID != sourceID,
       let keeper = themes[keeperID], let source = themes[sourceID]
     {
-      keeper.baseToneRaw = source.baseToneRaw
-      keeper.accentHex = source.accentHex
-      keeper.appearanceModeRaw = source.appearanceModeRaw
+      keeper.content.baseToneRaw = source.content.baseToneRaw
+      keeper.content.accentHex = source.content.accentHex
+      keeper.content.appearanceModeRaw = source.content.appearanceModeRaw
       keeper.updatedAt = source.updatedAt
     }
     for id in themePlan.deletions {
@@ -195,9 +199,9 @@ extension DataStore {
     if let keeperID = workTimeSettingsPlan.keeperID, let sourceID = workTimeSettingsPlan.contentSourceID,
       keeperID != sourceID, let keeper = workTimeSettingsByID[keeperID], let source = workTimeSettingsByID[sourceID]
     {
-      keeper.weeklyTargetMinutes = source.weeklyTargetMinutes
-      keeper.daysOffPerYear = source.daysOffPerYear
-      keeper.countsTeaching = source.countsTeaching
+      keeper.content.weeklyTargetMinutes = source.content.weeklyTargetMinutes
+      keeper.content.daysOffPerYear = source.content.daysOffPerYear
+      keeper.content.countsTeaching = source.content.countsTeaching
       keeper.updatedAt = source.updatedAt
     }
     for id in workTimeSettingsPlan.deletions {
@@ -223,6 +227,15 @@ extension DataStore {
 
   private static let mergeLogger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "sync")
+
+  private func hasUnreadableRecords() throws -> Bool {
+    for type in SealedRecords.types where try hasUnreadableRecords(type) { return true }
+    return false
+  }
+
+  private func hasUnreadableRecords<Record: SealedRecord>(_ type: Record.Type) throws -> Bool {
+    try modelContext.fetch(FetchDescriptor<Record>()).contains { !$0.isReadable }
+  }
 
   /// id → Datensatz; bei doppelter id gewinnt der erste Treffer.
   private static func byID<Record>(_ records: [Record], id: (Record) -> UUID) -> [UUID: Record] {

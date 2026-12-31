@@ -25,59 +25,42 @@ enum RecordCodecError: Error, Equatable {
 
   // MARK: - Export
 
+  /// Alle Datensätze, die dieses Gerät lesen kann. Ob etwas fehlt, sagt `unreadableIDs(in:)`.
   static func exportAll(from context: ModelContext) throws -> [ExportedRecord] {
     var result: [ExportedRecord] = []
-    try result += context.fetch(FetchDescriptor<TimetableRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<TimetableEntryRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<NonTeachingPeriodRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<ScheduleChangeRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<MaterialLinkRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<PenNoteRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<LessonInfoRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<BoardPageRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<SchoolYearRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<CoursePlanRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<PlanWeekRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<AssessmentRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<ThemeRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<WorkTimeEntryRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<WorkTimeSettingsRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<StudentRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<SeatingRuleRecord>()).map { export($0) }
-    try result += context.fetch(FetchDescriptor<SeatingPlanRecord>()).map { export($0) }
+    // Swift-Hinweis: Beim Aufruf mit einem Element aus `[any SealedRecord.Type]` setzt der Compiler den konkreten Typ für
+    // den generischen Parameter ein („implicitly opened existential“).
+    for type in SealedRecords.types { result += try exportAll(type, from: context) }
     return result
   }
 
-  /// Nur die genannten Datensätze; unbekannte oder fremde Modelle werden übergangen.
+  private static func exportAll<Record: SealedRecord>(_ type: Record.Type, from context: ModelContext) throws
+    -> [ExportedRecord]
+  {
+    try context.fetch(FetchDescriptor<Record>()).compactMap { export($0) }
+  }
+
+  /// Nur die genannten Datensätze; unbekannte, fremde und unlesbare werden übergangen.
   static func export(_ identifiers: Set<PersistentIdentifier>, from context: ModelContext) throws
     -> [ExportedRecord]
   {
-    var result: [ExportedRecord] = []
-    for identifier in identifiers {
-      let model = context.model(for: identifier)
-      switch model {
-      case let record as TimetableRecord: result.append(export(record))
-      case let record as TimetableEntryRecord: result.append(export(record))
-      case let record as NonTeachingPeriodRecord: result.append(export(record))
-      case let record as ScheduleChangeRecord: result.append(export(record))
-      case let record as MaterialLinkRecord: result.append(export(record))
-      case let record as PenNoteRecord: result.append(export(record))
-      case let record as LessonInfoRecord: result.append(export(record))
-      case let record as BoardPageRecord: result.append(export(record))
-      case let record as SchoolYearRecord: result.append(export(record))
-      case let record as CoursePlanRecord: result.append(export(record))
-      case let record as PlanWeekRecord: result.append(export(record))
-      case let record as AssessmentRecord: result.append(export(record))
-      case let record as ThemeRecord: result.append(export(record))
-      case let record as WorkTimeEntryRecord: result.append(export(record))
-      case let record as WorkTimeSettingsRecord: result.append(export(record))
-      case let record as StudentRecord: result.append(export(record))
-      case let record as SeatingRuleRecord: result.append(export(record))
-      case let record as SeatingPlanRecord: result.append(export(record))
-      default: continue
-      }
+    identifiers.compactMap { identifier in
+      guard let record = context.model(for: identifier) as? any SealedRecord else { return nil }
+      return export(record)
     }
+  }
+
+  /// Datensätze, die sich nicht öffnen lassen (Schlüssel fehlt oder Bytes verändert). Sie bleiben, wo sie sind.
+  static func unreadableIDs(in context: ModelContext) throws -> Set<UUID> {
+    var result: Set<UUID> = []
+    for type in SealedRecords.types { result.formUnion(try unreadableIDs(type, in: context)) }
     return result
+  }
+
+  private static func unreadableIDs<Record: SealedRecord>(_ type: Record.Type, in context: ModelContext) throws
+    -> Set<UUID>
+  {
+    Set(try context.fetch(FetchDescriptor<Record>()).filter { export($0) == nil }.map(\.recordID))
   }
 
   /// Alle lokalen Kennungen; geladen wird nur das Feld `id`.
@@ -120,180 +103,19 @@ enum RecordCodecError: Error, Equatable {
 
   // MARK: - Datensatz → Inhalt
 
-  /// Verweis samt Bytes; `nil`, wenn kein Anhang gesetzt ist.
-  private static func attachment(_ data: Data?, field: String, into files: inout [String: Data])
-    -> AttachmentRef?
-  {
-    guard let data else { return nil }
-    files[field] = data
-    return AttachmentRef(hash: ContentHash.fnv1a64(data), byteCount: data.count)
-  }
-
-  private static func export(_ record: TimetableRecord) -> ExportedRecord {
-    // Ein unlesbares Zeitraster wird wie „keines“ behandelt (wie in `makeTimetable()`).
-    let bells = record.bellScheduleData.flatMap { try? JSONDecoder().decode(BellSchedule.self, from: $0) }
-    let payload = TimetablePayload(
-      createdAt: record.createdAt, name: record.name, validFromText: record.validFromText,
-      validToText: record.validToText, sourceKindRaw: record.sourceKindRaw,
-      sourceFetchedAt: record.sourceFetchedAt, weekVariantCount: record.weekVariantCount,
-      referenceWeekAText: record.referenceWeekAText, bellSchedule: bells, isActive: record.isActive)
-    return ExportedRecord(id: record.id, payload: .timetable(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: TimetableEntryRecord) -> ExportedRecord {
-    let payload = TimetableEntryPayload(
-      createdAt: record.createdAt, weekVariantRaw: record.weekVariantRaw, weekdayRaw: record.weekdayRaw,
-      period: record.period, schoolClassText: record.schoolClassText, subjectText: record.subjectText,
-      originRaw: record.originRaw, isManuallyEdited: record.isManuallyEdited,
-      timetableID: record.timetable?.id)
-    return ExportedRecord(id: record.id, payload: .timetableEntry(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: NonTeachingPeriodRecord) -> ExportedRecord {
-    let payload = NonTeachingPeriodPayload(
-      createdAt: record.createdAt, fromText: record.fromText, toText: record.toText, title: record.title,
-      originRaw: record.originRaw)
-    return ExportedRecord(id: record.id, payload: .nonTeachingPeriod(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: ScheduleChangeRecord) -> ExportedRecord {
-    let payload = ScheduleChangePayload(
-      createdAt: record.createdAt, kindRaw: record.kindRaw, originRaw: record.originRaw,
-      dayText: record.dayText, lessonKeyText: record.lessonKeyText, period: record.period,
-      schoolClassText: record.schoolClassText, subjectText: record.subjectText)
-    return ExportedRecord(id: record.id, payload: .scheduleChange(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: MaterialLinkRecord) -> ExportedRecord {
-    let payload = MaterialLinkPayload(
-      createdAt: record.createdAt, lessonKeyText: record.lessonKeyText, dayText: record.dayText,
-      position: record.position, folderGrantName: record.folderGrantName,
-      relativePath: record.relativePath, displayName: record.displayName,
-      fileKindRaw: record.fileKindRaw, oneDriveItemID: record.oneDriveItemID,
-      oneDriveDriveID: record.oneDriveDriveID, solution: record.solution,
-      videoClips: record.videoClips.isEmpty ? nil : record.videoClips)
-    return ExportedRecord(id: record.id, payload: .materialLink(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: PenNoteRecord) -> ExportedRecord {
-    var files: [String: Data] = [:]
-    let drawing = attachment(record.drawingData, field: "drawing", into: &files)
-    let payload = PenNotePayload(
-      createdAt: record.createdAt, materialLinkID: record.materialLink?.id, pageIndex: record.pageIndex,
-      drawing: drawing, pageWidth: record.pageWidth, pageHeight: record.pageHeight,
-      updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .penNote(payload), attachmentData: files)
-  }
-
-  private static func export(_ record: LessonInfoRecord) -> ExportedRecord {
-    let payload = LessonInfoPayload(
-      createdAt: record.createdAt, lessonKeyText: record.lessonKeyText, topic: record.topic,
-      toPrepare: record.toPrepare, homework: record.homework, updatedAt: record.updatedAt,
-      topicUpdatedAt: record.topicUpdatedAt, toPrepareUpdatedAt: record.toPrepareUpdatedAt,
-      homeworkUpdatedAt: record.homeworkUpdatedAt)
-    return ExportedRecord(id: record.id, payload: .lessonInfo(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: BoardPageRecord) -> ExportedRecord {
-    var files: [String: Data] = [:]
-    let image = attachment(record.backgroundImageData, field: "backgroundImage", into: &files)
-    let drawing = attachment(record.drawingData, field: "drawing", into: &files)
-    let payload = BoardPagePayload(
-      createdAt: record.createdAt, lessonKeyText: record.lessonKeyText, position: record.position,
-      backgroundRaw: record.backgroundRaw, backgroundImage: image, drawing: drawing,
-      updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .boardPage(payload), attachmentData: files)
-  }
-
-  private static func export(_ record: SchoolYearRecord) -> ExportedRecord {
-    // Unlesbare Zuordnung von Hand wird wie „keine“ behandelt.
-    let overrides =
-      record.gradeOverridesData.flatMap { try? JSONDecoder().decode([String: Int].self, from: $0) } ?? [:]
-    let payload = SchoolYearPayload(
-      createdAt: record.createdAt, firstDayText: record.firstDayText,
-      secondTermStartText: record.secondTermStartText, lastDayText: record.lastDayText,
-      gradeOverrides: overrides)
-    return ExportedRecord(id: record.id, payload: .schoolYear(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: CoursePlanRecord) -> ExportedRecord {
-    let payload = CoursePlanPayload(
-      createdAt: record.createdAt, subjectText: record.subjectText, gradeLevel: record.gradeLevel,
-      startYear: record.startYear, notes: record.notes)
-    return ExportedRecord(id: record.id, payload: .coursePlan(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: PlanWeekRecord) -> ExportedRecord {
-    let payload = PlanWeekPayload(
-      createdAt: record.createdAt, coursePlanID: record.coursePlan?.id, mondayText: record.mondayText,
-      position: record.position, topic: record.topic, notes: record.notes, updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .planWeek(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: AssessmentRecord) -> ExportedRecord {
-    let payload = AssessmentPayload(
-      createdAt: record.createdAt, coursePlanID: record.coursePlan?.id, mondayText: record.mondayText,
-      dayText: record.dayText, kindRaw: record.kindRaw, title: record.title, updatedAt: record.updatedAt,
-      gradingMaxQuarterPoints: record.gradingMaxQuarterPoints, gradingSchemeRaw: record.gradingSchemeRaw,
-      gradingThresholdsText: record.gradingThresholdsText, gradingStepRaw: record.gradingStepRaw,
-      gradingFormatRaw: record.gradingFormatRaw)
-    return ExportedRecord(id: record.id, payload: .assessment(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: ThemeRecord) -> ExportedRecord {
-    let payload = ThemePayload(
-      createdAt: record.createdAt, baseToneRaw: record.baseToneRaw, accentHex: record.accentHex,
-      appearanceModeRaw: record.appearanceModeRaw, updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .theme(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: WorkTimeEntryRecord) -> ExportedRecord {
-    let payload = WorkTimeEntryPayload(
-      createdAt: record.createdAt, startedAt: record.startedAt, endedAt: record.endedAt,
-      activityRaw: record.activityRaw, schoolClassText: record.schoolClassText,
-      subjectText: record.subjectText, note: record.note, originRaw: record.originRaw,
-      updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .workTimeEntry(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: WorkTimeSettingsRecord) -> ExportedRecord {
-    let payload = WorkTimeSettingsPayload(
-      createdAt: record.createdAt, weeklyTargetMinutes: record.weeklyTargetMinutes,
-      daysOffPerYear: record.daysOffPerYear, countsTeaching: record.countsTeaching,
-      updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .workTimeSettings(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: StudentRecord) -> ExportedRecord {
-    let payload = StudentPayload(
-      createdAt: record.createdAt, schoolClassText: record.schoolClassText, startYear: record.startYear,
-      displayName: record.displayName, genderRaw: record.genderRaw, position: record.position,
-      updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .student(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: SeatingRuleRecord) -> ExportedRecord {
-    let payload = SeatingRulePayload(
-      createdAt: record.createdAt, schoolClassText: record.schoolClassText, startYear: record.startYear,
-      kindRaw: record.kindRaw, studentID: record.studentID, otherStudentID: record.otherStudentID,
-      seatRow: record.seatRow, seatColumn: record.seatColumn, isEnabled: record.isEnabled,
-      updatedAt: record.updatedAt)
-    return ExportedRecord(id: record.id, payload: .seatingRule(payload), attachmentData: [:])
-  }
-
-  private static func export(_ record: SeatingPlanRecord) -> ExportedRecord {
-    let payload = SeatingPlanPayload(
-      createdAt: record.createdAt, schoolClassText: record.schoolClassText, startYear: record.startYear,
-      name: record.name, roomName: record.roomName, layoutText: record.layoutText,
-      assignmentsText: record.assignmentsText, seedText: record.seedText, activatedAt: record.activatedAt,
-      updatedAt: record.updatedAt, tablesText: record.tablesText, frontRows: record.frontRows)
-    return ExportedRecord(id: record.id, payload: .seatingPlan(payload), attachmentData: [:])
+  /// `nil`, wenn sich Inhalt oder Anhang nicht öffnen lassen – nie ein leerer Inhalt, sonst löschte der Abgleich echte Daten.
+  private static func export<Record: SealedRecord>(_ record: Record) -> ExportedRecord? {
+    guard record.isReadable, let files = try? record.attachmentData() else { return nil }
+    let refs = files.mapValues { AttachmentRef(hash: ContentHash.fnv1a64($0), byteCount: $0.count) }
+    return ExportedRecord(
+      id: record.recordID, payload: Record.payload(record.content, attachments: refs), attachmentData: files)
   }
 
   // MARK: - Inhalt → Datensatz
 
   /// Einfügen oder nach `id` überschreiben; Beziehungen über `timetableID`/`materialLinkID`.
-  /// Speichert nicht. Wirft vor jeder Änderung, wenn Elterndatensatz oder Anhang fehlt.
+  /// Speichert nicht. Wirft vor jeder Änderung, wenn Elterndatensatz oder Anhang fehlt. Rohwerte werden übernommen, wie sie in der
+  /// Datei stehen; geprüft wird erst beim Lesen (`makeAssessment()`, `makeRule()`).
   static func upsert(
     _ payload: RecordPayload, id: UUID, attachmentData: [String: Data], into context: ModelContext
   ) throws {
@@ -301,237 +123,106 @@ enum RecordCodecError: Error, Equatable {
     case .timetable(let value):
       let record = try existing(TimetableRecord.self, #Predicate<TimetableRecord> { $0.id == id }, in: context)
         ?? insert(TimetableRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.name = value.name
-      record.validFromText = value.validFromText
-      record.validToText = value.validToText
-      record.sourceKindRaw = value.sourceKindRaw
-      record.sourceFetchedAt = value.sourceFetchedAt
-      record.weekVariantCount = value.weekVariantCount
-      record.referenceWeekAText = value.referenceWeekAText
-      if let bells = value.bellSchedule {
-        record.setBellSchedule(bells)
-      } else {
-        record.bellScheduleData = nil
-      }
-      record.isActive = value.isActive
+      record.replaceContent(value)
 
     case .timetableEntry(let value):
       let parent = try timetable(value.timetableID, in: context)
       let record = try existing(TimetableEntryRecord.self, #Predicate<TimetableEntryRecord> { $0.id == id }, in: context)
         ?? insert(TimetableEntryRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.weekVariantRaw = value.weekVariantRaw
-      record.weekdayRaw = value.weekdayRaw
-      record.period = value.period
-      record.schoolClassText = value.schoolClassText
-      record.subjectText = value.subjectText
-      record.originRaw = value.originRaw
-      record.isManuallyEdited = value.isManuallyEdited
       record.timetable = parent
+      record.replaceContent(value)
 
     case .nonTeachingPeriod(let value):
       let record = try existing(NonTeachingPeriodRecord.self, #Predicate<NonTeachingPeriodRecord> { $0.id == id }, in: context)
         ?? insert(NonTeachingPeriodRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.fromText = value.fromText
-      record.toText = value.toText
-      record.title = value.title
-      record.originRaw = value.originRaw
+      record.replaceContent(value)
 
     case .scheduleChange(let value):
       let record = try existing(ScheduleChangeRecord.self, #Predicate<ScheduleChangeRecord> { $0.id == id }, in: context)
         ?? insert(ScheduleChangeRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.kindRaw = value.kindRaw
-      record.originRaw = value.originRaw
-      record.dayText = value.dayText
-      record.lessonKeyText = value.lessonKeyText
-      record.period = value.period
-      record.schoolClassText = value.schoolClassText
-      record.subjectText = value.subjectText
+      record.replaceContent(value)
 
     case .materialLink(let value):
       let record = try existing(MaterialLinkRecord.self, #Predicate<MaterialLinkRecord> { $0.id == id }, in: context)
         ?? insert(MaterialLinkRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.lessonKeyText = value.lessonKeyText
-      record.dayText = value.dayText
-      record.position = value.position
-      record.folderGrantName = value.folderGrantName
-      record.relativePath = value.relativePath
-      record.displayName = value.displayName
-      record.fileKindRaw = value.fileKindRaw
-      record.oneDriveItemID = value.oneDriveItemID
-      record.oneDriveDriveID = value.oneDriveDriveID
-      record.setSolution(value.solution)
-      record.setVideoClips(value.videoClips ?? [])
+      record.replaceContent(value)
 
     case .penNote(let value):
       let parent = try materialLink(value.materialLinkID, in: context)
       let drawing = try bytes(of: value.drawing, field: "drawing", in: attachmentData)
       let record = try existing(PenNoteRecord.self, #Predicate<PenNoteRecord> { $0.id == id }, in: context)
         ?? insert(PenNoteRecord(materialLink: nil, pageIndex: 0), id: id, in: context)
-      record.createdAt = value.createdAt
       record.materialLink = parent
-      record.pageIndex = value.pageIndex
-      record.drawingData = drawing
-      record.pageWidth = value.pageWidth
-      record.pageHeight = value.pageHeight
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
+      record.drawing = drawing
 
     case .lessonInfo(let value):
       let record = try existing(LessonInfoRecord.self, #Predicate<LessonInfoRecord> { $0.id == id }, in: context)
         ?? insert(LessonInfoRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.lessonKeyText = value.lessonKeyText
-      record.topic = value.topic
-      record.toPrepare = value.toPrepare
-      record.homework = value.homework
-      record.updatedAt = value.updatedAt
-      record.topicUpdatedAt = value.topicUpdatedAt
-      record.toPrepareUpdatedAt = value.toPrepareUpdatedAt
-      record.homeworkUpdatedAt = value.homeworkUpdatedAt
+      record.replaceContent(value)
 
     case .boardPage(let value):
-      let image = try bytes(of: value.backgroundImage, field: "backgroundImage", in: attachmentData)
+      let backgroundImage = try bytes(of: value.backgroundImage, field: "backgroundImage", in: attachmentData)
       let drawing = try bytes(of: value.drawing, field: "drawing", in: attachmentData)
       let record = try existing(BoardPageRecord.self, #Predicate<BoardPageRecord> { $0.id == id }, in: context)
         ?? insert(BoardPageRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.lessonKeyText = value.lessonKeyText
-      record.position = value.position
-      record.backgroundRaw = value.backgroundRaw
-      record.backgroundImageData = image
-      record.drawingData = drawing
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
+      record.backgroundImage = backgroundImage
+      record.drawing = drawing
 
     case .schoolYear(let value):
       let record = try existing(SchoolYearRecord.self, #Predicate<SchoolYearRecord> { $0.id == id }, in: context)
         ?? insert(SchoolYearRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.firstDayText = value.firstDayText
-      record.secondTermStartText = value.secondTermStartText
-      record.lastDayText = value.lastDayText
-      if value.gradeOverrides.isEmpty {
-        record.gradeOverridesData = nil
-      } else {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        record.gradeOverridesData = try? encoder.encode(value.gradeOverrides)
-      }
+      record.replaceContent(value)
 
     case .coursePlan(let value):
       let record = try existing(CoursePlanRecord.self, #Predicate<CoursePlanRecord> { $0.id == id }, in: context)
         ?? insert(CoursePlanRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.subjectText = value.subjectText
-      record.gradeLevel = value.gradeLevel
-      record.startYear = value.startYear
-      record.notes = value.notes
+      record.replaceContent(value)
 
     case .planWeek(let value):
       let parent = try coursePlan(value.coursePlanID, in: context)
       let record = try existing(PlanWeekRecord.self, #Predicate<PlanWeekRecord> { $0.id == id }, in: context)
         ?? insert(PlanWeekRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
       record.coursePlan = parent
-      record.mondayText = value.mondayText
-      record.position = value.position
-      record.topic = value.topic
-      record.notes = value.notes
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
 
     case .assessment(let value):
       let parent = try coursePlan(value.coursePlanID, in: context)
       let record = try existing(AssessmentRecord.self, #Predicate<AssessmentRecord> { $0.id == id }, in: context)
         ?? insert(AssessmentRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
       record.coursePlan = parent
-      record.mondayText = value.mondayText
-      record.dayText = value.dayText
-      record.kindRaw = value.kindRaw
-      record.title = value.title
-      record.updatedAt = value.updatedAt
-      // Notenschlüssel roh übernehmen, wie er in der Datei steht; geprüft wird beim Lesen (`makeAssessment()`).
-      record.gradingMaxQuarterPoints = value.gradingMaxQuarterPoints
-      record.gradingSchemeRaw = value.gradingSchemeRaw
-      record.gradingThresholdsText = value.gradingThresholdsText
-      record.gradingStepRaw = value.gradingStepRaw
-      record.gradingFormatRaw = value.gradingFormatRaw
+      record.replaceContent(value)
 
     case .theme(let value):
       let record = try existing(ThemeRecord.self, #Predicate<ThemeRecord> { $0.id == id }, in: context)
         ?? insert(ThemeRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.baseToneRaw = value.baseToneRaw
-      record.accentHex = value.accentHex
-      record.appearanceModeRaw = value.appearanceModeRaw
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
 
     case .workTimeEntry(let value):
       let record = try existing(WorkTimeEntryRecord.self, #Predicate<WorkTimeEntryRecord> { $0.id == id }, in: context)
         ?? insert(WorkTimeEntryRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.startedAt = value.startedAt
-      record.endedAt = value.endedAt
-      record.activityRaw = value.activityRaw
-      record.schoolClassText = value.schoolClassText
-      record.subjectText = value.subjectText
-      record.note = value.note
-      record.originRaw = value.originRaw
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
 
     case .workTimeSettings(let value):
       let record = try existing(WorkTimeSettingsRecord.self, #Predicate<WorkTimeSettingsRecord> { $0.id == id }, in: context)
         ?? insert(WorkTimeSettingsRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.weeklyTargetMinutes = value.weeklyTargetMinutes
-      record.daysOffPerYear = value.daysOffPerYear
-      record.countsTeaching = value.countsTeaching
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
 
     case .student(let value):
       let record = try existing(StudentRecord.self, #Predicate<StudentRecord> { $0.id == id }, in: context)
         ?? insert(StudentRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.schoolClassText = value.schoolClassText
-      record.startYear = value.startYear
-      record.displayName = value.displayName
-      record.genderRaw = value.genderRaw
-      record.position = value.position
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
 
     case .seatingRule(let value):
       let record = try existing(SeatingRuleRecord.self, #Predicate<SeatingRuleRecord> { $0.id == id }, in: context)
         ?? insert(SeatingRuleRecord(), id: id, in: context)
-      // Roh übernehmen, wie es in der Datei steht; eine unbekannte Art wird beim Lesen übergangen (`makeRule()`).
-      record.createdAt = value.createdAt
-      record.schoolClassText = value.schoolClassText
-      record.startYear = value.startYear
-      record.kindRaw = value.kindRaw
-      record.studentID = value.studentID
-      record.otherStudentID = value.otherStudentID
-      record.seatRow = value.seatRow
-      record.seatColumn = value.seatColumn
-      record.isEnabled = value.isEnabled
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
 
     case .seatingPlan(let value):
       let record = try existing(SeatingPlanRecord.self, #Predicate<SeatingPlanRecord> { $0.id == id }, in: context)
         ?? insert(SeatingPlanRecord(), id: id, in: context)
-      record.createdAt = value.createdAt
-      record.schoolClassText = value.schoolClassText
-      record.startYear = value.startYear
-      record.name = value.name
-      record.roomName = value.roomName
-      record.layoutText = value.layoutText
-      record.assignmentsText = value.assignmentsText
-      record.seedText = value.seedText
-      record.tablesText = value.tablesText
-      record.frontRows = value.frontRows
-      record.activatedAt = value.activatedAt
-      record.updatedAt = value.updatedAt
+      record.replaceContent(value)
     }
   }
 
@@ -624,29 +315,3 @@ enum RecordCodecError: Error, Equatable {
     return data
   }
 }
-
-/// Gemeinsamer Zugriff auf die Kennung der achtzehn Datensatz-Klassen (für `insert`).
-/// Swift-Hinweis: Ein Protokoll mit `var id` ist nötig, weil `@Model`-Klassen sonst keinen
-/// gemeinsamen Typ für die schreibbare Eigenschaft haben.
-private protocol HasRecordID: AnyObject {
-  var id: UUID { get set }
-}
-
-extension TimetableRecord: HasRecordID {}
-extension TimetableEntryRecord: HasRecordID {}
-extension NonTeachingPeriodRecord: HasRecordID {}
-extension ScheduleChangeRecord: HasRecordID {}
-extension MaterialLinkRecord: HasRecordID {}
-extension PenNoteRecord: HasRecordID {}
-extension LessonInfoRecord: HasRecordID {}
-extension BoardPageRecord: HasRecordID {}
-extension SchoolYearRecord: HasRecordID {}
-extension CoursePlanRecord: HasRecordID {}
-extension PlanWeekRecord: HasRecordID {}
-extension AssessmentRecord: HasRecordID {}
-extension ThemeRecord: HasRecordID {}
-extension WorkTimeEntryRecord: HasRecordID {}
-extension WorkTimeSettingsRecord: HasRecordID {}
-extension StudentRecord: HasRecordID {}
-extension SeatingRuleRecord: HasRecordID {}
-extension SeatingPlanRecord: HasRecordID {}

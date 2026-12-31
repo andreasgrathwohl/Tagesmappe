@@ -3,6 +3,8 @@ import FrontstageCore
 
 // Übersetzung zwischen den SwiftData-Datensätzen (Rohwerte, Text) und den reinen Kern-Typen.
 // Unlesbare Rohwerte führen nie zum Absturz: Sie ergeben `nil` oder einen dokumentierten Rückfallwert.
+// Die Übersetzung steht am Inhalt (`…Payload`), der Datensatz reicht sie durch: So gilt sie für lesbare und verschlüsselte
+// Datensätze gleich (`SealedRecord.content`, ADR-0031).
 // Hinweis zu Swift: Eine `extension` auf einer `@Model`-Klasse ist erlaubt, solange sie keine
 // gespeicherten Eigenschaften hinzufügt; berechnete Eigenschaften und Methoden sind unproblematisch.
 
@@ -12,35 +14,31 @@ extension TimetableRecord {
   /// Berechnet den Kern-Stundenplan. Fehlt die Bezugswoche, gilt der Tag von `createdAt`;
   /// ein nicht lesbares Zeitraster ergibt ein leeres Zeitraster.
   func makeTimetable() -> Timetable {
+    let content = content
     let referenceWeek =
-      referenceWeekAText.flatMap { CalendarDay(storageText: $0) }
+      content.referenceWeekAText.flatMap { CalendarDay(storageText: $0) }
       ?? CalendarDay(createdAt, calendar: .current)
-    let bells =
-      bellScheduleData.flatMap { try? JSONDecoder().decode(BellSchedule.self, from: $0) }
-      ?? BellSchedule()
     // Die Beziehung ist ungeordnet: für ein stabiles Ergebnis nach Wochentag und Stunde sortieren.
-    let converted = (entries ?? []).compactMap { $0.makeEntry() }.sorted {
+    let converted = readableEntries.compactMap { $0.makeEntry() }.sorted {
       ($0.weekday.rawValue, $0.period, $0.schoolClass.normalized)
         < ($1.weekday.rawValue, $1.period, $1.schoolClass.normalized)
     }
     return Timetable(
-      weekVariantCount: weekVariantCount, referenceWeekA: referenceWeek, bellSchedule: bells,
-      entries: converted)
+      weekVariantCount: content.weekVariantCount, referenceWeekA: referenceWeek,
+      bellSchedule: content.bellSchedule ?? BellSchedule(), entries: converted)
   }
 
-  /// Speichert das Zeitraster als JSON in `bellScheduleData`.
-  func setBellSchedule(_ schedule: BellSchedule) {
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys]
-    bellScheduleData = try? encoder.encode(schedule)
-  }
+  /// Einträge, die dieses Gerät lesen kann.
+  var readableEntries: [TimetableEntryRecord] { (entries ?? []).filter(\.isReadable) }
+
+  func setBellSchedule(_ schedule: BellSchedule) { content.bellSchedule = schedule }
 
   func snapshot() -> TimetableSnapshot {
-    TimetableSnapshot(id: id, isActive: isActive, createdAt: createdAt)
+    TimetableSnapshot(id: id, isActive: content.isActive, createdAt: createdAt)
   }
 }
 
-extension TimetableEntryRecord {
+extension TimetableEntryPayload {
   /// `nil` bei ungültigem Wochentag oder ungültiger Wochenvariante.
   func makeEntry() -> TimetableEntry? {
     guard let weekday = Weekday(rawValue: weekdayRaw) else { return nil }
@@ -56,7 +54,7 @@ extension TimetableEntryRecord {
 
   /// Übernimmt die Felder des Eintrags; Klasse normalisiert, Fach in Anzeigeschreibweise.
   /// `isManuallyEdited` bleibt unberührt, das entscheidet der Aufrufer.
-  func apply(_ entry: TimetableEntry, origin: Origin) {
+  mutating func apply(_ entry: TimetableEntry, origin: Origin) {
     weekVariantRaw = entry.weekVariant?.rawValue
     weekdayRaw = entry.weekday.rawValue
     period = entry.period
@@ -67,6 +65,12 @@ extension TimetableEntryRecord {
 
   /// Herkunft; ein unbekannter Rohwert gilt als `.manual`.
   var origin: Origin { Origin(rawValue: originRaw) ?? .manual }
+}
+
+extension TimetableEntryRecord {
+  func makeEntry() -> TimetableEntry? { content.makeEntry() }
+  func apply(_ entry: TimetableEntry, origin: Origin) { content.apply(entry, origin: origin) }
+  var origin: Origin { content.origin }
 
   func snapshot() -> TimetableEntrySnapshot? {
     guard let entry = makeEntry() else { return nil }
@@ -76,7 +80,7 @@ extension TimetableEntryRecord {
 
 // MARK: - Unterrichtsfreie Zeit und Abweichungen
 
-extension NonTeachingPeriodRecord {
+extension NonTeachingPeriodPayload {
   /// `nil`, wenn einer der beiden Tagestexte nicht lesbar ist.
   func makePeriod() -> NonTeachingPeriod? {
     guard let from = CalendarDay(storageText: fromText), let to = CalendarDay(storageText: toText) else {
@@ -86,12 +90,17 @@ extension NonTeachingPeriodRecord {
   }
 
   /// Schreibt `nil` für `manual`, damit vorhandene Zeiträume ihre Form im Datenordner behalten.
-  func apply(_ period: NonTeachingPeriod) {
+  mutating func apply(_ period: NonTeachingPeriod) {
     fromText = period.from.storageText
     toText = period.to.storageText
     title = period.title
     originRaw = period.origin.storedRaw
   }
+}
+
+extension NonTeachingPeriodRecord {
+  func makePeriod() -> NonTeachingPeriod? { content.makePeriod() }
+  func apply(_ period: NonTeachingPeriod) { content.apply(period) }
 
   func snapshot() -> NonTeachingPeriodSnapshot? {
     guard let period = makePeriod() else { return nil }
@@ -99,7 +108,7 @@ extension NonTeachingPeriodRecord {
   }
 }
 
-extension ScheduleChangeRecord {
+extension ScheduleChangePayload {
   private static let cancellationKind = "cancellation"
   private static let substituteKind = "substituteLesson"
 
@@ -123,7 +132,7 @@ extension ScheduleChangeRecord {
   }
 
   /// Schreibt alle Felder neu; Felder der jeweils anderen Art werden auf `nil` gesetzt.
-  func apply(_ change: ScheduleChange) {
+  mutating func apply(_ change: ScheduleChange) {
     switch change {
     case .cancellation(let key, let origin):
       kindRaw = Self.cancellationKind
@@ -143,6 +152,11 @@ extension ScheduleChangeRecord {
       subjectText = subject.display
     }
   }
+}
+
+extension ScheduleChangeRecord {
+  func makeChange() -> ScheduleChange? { content.makeChange() }
+  func apply(_ change: ScheduleChange) { content.apply(change) }
 
   func snapshot() -> ScheduleChangeSnapshot? {
     guard let change = makeChange() else { return nil }
@@ -152,18 +166,18 @@ extension ScheduleChangeRecord {
 
 // MARK: - Material, Stiftnotizen, Tafel
 
-extension MaterialLinkRecord {
+extension MaterialLinkPayload {
   /// Schlüssel der Stunde; `nil` bei „Material ohne Stunde“ oder unlesbarem Text.
   var lessonKey: LessonKey? { LessonKey(storageText: lessonKeyText) }
 
   /// Setzt Schlüsseltext und Tagestext zugleich (Abfrage je Tag, ohne das Schlüsselformat zu kennen).
-  func setLessonKey(_ key: LessonKey) {
+  mutating func setLessonKey(_ key: LessonKey) {
     lessonKeyText = key.storageText
     dayText = key.date.storageText
   }
 
   /// Ein Video steht als „other“ in der Datenbank, die Endung macht es kenntlich (Q-75, ADR-0030).
-  private static func fileKind(stored: String, path: String) -> MaterialFileKind {
+  static func fileKind(stored: String, path: String) -> MaterialFileKind {
     MaterialFileKind(storedRaw: stored, fileExtension: (path as NSString).pathExtension)
   }
 
@@ -175,7 +189,7 @@ extension MaterialLinkRecord {
       oneDriveDriveID: oneDriveDriveID)
   }
 
-  func setReference(_ reference: MaterialReference) {
+  mutating func setReference(_ reference: MaterialReference) {
     folderGrantName = reference.folderGrantName
     relativePath = reference.relativePath
     displayName = reference.displayName
@@ -183,63 +197,59 @@ extension MaterialLinkRecord {
     oneDriveItemID = reference.oneDriveItemID
     oneDriveDriveID = reference.oneDriveDriveID
   }
+}
+
+extension MaterialLinkRecord {
+  var lessonKey: LessonKey? { content.lessonKey }
+  func setLessonKey(_ key: LessonKey) { content.setLessonKey(key) }
+  var reference: MaterialReference { content.reference }
+  func setReference(_ reference: MaterialReference) { content.setReference(reference) }
 
   /// Lösung (FR-6.3); `nil`, solange kein Pfad gesetzt ist.
-  var solution: MaterialReference? {
-    guard let path = solutionRelativePath, !path.isEmpty else { return nil }
-    return MaterialReference(
-      folderGrantName: solutionFolderGrantName ?? "", relativePath: path, displayName: solutionDisplayName ?? "",
-      fileKind: Self.fileKind(stored: solutionFileKindRaw ?? "", path: path),
-      oneDriveItemID: solutionOneDriveItemID, oneDriveDriveID: solutionOneDriveDriveID)
-  }
-
+  var solution: MaterialReference? { content.solution }
   /// Setzt oder entfernt (`nil`) die Lösung.
-  func setSolution(_ reference: MaterialReference?) {
-    solutionFolderGrantName = reference?.folderGrantName
-    solutionRelativePath = reference?.relativePath
-    solutionDisplayName = reference?.displayName
-    solutionFileKindRaw = reference?.fileKind.storedRaw
-    solutionOneDriveItemID = reference?.oneDriveItemID
-    solutionOneDriveDriveID = reference?.oneDriveDriveID
-  }
+  func setSolution(_ reference: MaterialReference?) { content.solution = reference }
 
   /// Ausschnitte (FR-25.1), nach Anfang geordnet.
-  var videoClips: [VideoClip] { VideoClips.decode(videoClipsData) }
-
-  func setVideoClips(_ clips: [VideoClip]) { videoClipsData = VideoClips.encode(clips) }
+  var videoClips: [VideoClip] { content.videoClips ?? [] }
+  func setVideoClips(_ clips: [VideoClip]) {
+    let tidy = VideoClips.normalized(clips)
+    content.videoClips = tidy.isEmpty ? nil : tidy
+  }
 
   func snapshot() -> MaterialLinkSnapshot {
-    MaterialLinkSnapshot(
-      id: id, lessonKeyText: lessonKeyText, fileIdentity: reference.fileIdentity, createdAt: createdAt,
-      hasSolution: solution != nil, hasVideoClips: !videoClips.isEmpty)
+    let content = content
+    return MaterialLinkSnapshot(
+      id: id, lessonKeyText: content.lessonKeyText, fileIdentity: content.reference.fileIdentity, createdAt: createdAt,
+      hasSolution: content.solution != nil, hasVideoClips: !(content.videoClips ?? []).isEmpty)
   }
 }
 
 extension PenNoteRecord {
   func snapshot() -> PenNoteSnapshot {
     PenNoteSnapshot(
-      id: id, linkID: materialLink?.id, pageIndex: pageIndex, createdAt: createdAt, updatedAt: updatedAt)
+      id: id, linkID: materialLink?.id, pageIndex: content.pageIndex, createdAt: createdAt, updatedAt: updatedAt)
   }
 }
 
 extension BoardPageRecord {
   /// Hintergrund der Seite; ein unbekannter Rohwert ergibt `.blank`.
   var background: BoardBackground {
-    get { BoardBackground(rawValue: backgroundRaw) ?? .blank }
-    set { backgroundRaw = newValue.rawValue }
+    get { BoardBackground(rawValue: content.backgroundRaw) ?? .blank }
+    set { content.backgroundRaw = newValue.rawValue }
   }
 }
 
 // MARK: - Stundenangaben
 
-extension LessonInfoRecord {
+extension LessonInfoPayload {
   func makeInfo() -> LessonInfo {
     LessonInfo(topic: topic, toPrepare: toPrepare, homework: homework)
   }
 
   /// Übernimmt nur geänderte Felder, setzt deren `*UpdatedAt` und `updatedAt` auf `now`.
   /// Verglichen wird der normalisierte neue Wert mit dem gespeicherten.
-  func apply(_ info: LessonInfo, now: Date) {
+  mutating func apply(_ info: LessonInfo, now: Date) {
     let new = info.normalized()
     var changed = false
     if new.topic != topic {
@@ -259,13 +269,19 @@ extension LessonInfoRecord {
     }
     if changed { updatedAt = now }
   }
+}
+
+extension LessonInfoRecord {
+  func makeInfo() -> LessonInfo { content.makeInfo() }
+  func apply(_ info: LessonInfo, now: Date) { content.apply(info, now: now) }
 
   func snapshot() -> LessonInfoSnapshot {
+    let content = content
     var stamps: [LessonInfoField: Date] = [:]
-    if let topicUpdatedAt { stamps[.topic] = topicUpdatedAt }
-    if let toPrepareUpdatedAt { stamps[.toPrepare] = toPrepareUpdatedAt }
-    if let homeworkUpdatedAt { stamps[.homework] = homeworkUpdatedAt }
+    if let topicUpdatedAt = content.topicUpdatedAt { stamps[.topic] = topicUpdatedAt }
+    if let toPrepareUpdatedAt = content.toPrepareUpdatedAt { stamps[.toPrepare] = toPrepareUpdatedAt }
+    if let homeworkUpdatedAt = content.homeworkUpdatedAt { stamps[.homework] = homeworkUpdatedAt }
     return LessonInfoSnapshot(
-      id: id, lessonKeyText: lessonKeyText, createdAt: createdAt, fieldUpdatedAt: stamps)
+      id: id, lessonKeyText: content.lessonKeyText, createdAt: createdAt, fieldUpdatedAt: stamps)
   }
 }

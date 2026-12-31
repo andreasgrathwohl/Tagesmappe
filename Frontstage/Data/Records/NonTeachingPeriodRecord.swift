@@ -12,6 +12,8 @@ final class NonTeachingPeriodRecord {
   /// Herkunft (FR-7.1), seit Schemaversion 3: `nil` = von Hand, `"imported"` = aus dem Ferienkalender übernommen.
   /// Gleicher Name wie in `NonTeachingPeriodPayload`; lesen und schreiben über `makePeriod()`/`apply(_:)`.
   var originRaw: String?
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init(fromText: String = "", toText: String = "", title: String = "") {
     self.fromText = fromText

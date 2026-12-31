@@ -90,11 +90,11 @@ import Testing
   @Test("Unbekannte Rohwerte ergeben den Standard des Felds")
   func unknownRawValuesFallBack() throws {
     let record = ThemeRecord()
-    record.baseToneRaw = "neon"
-    record.appearanceModeRaw = "sepia"
-    record.accentHex = "kein-hex"
+    record.content.baseToneRaw = "neon"
+    record.content.appearanceModeRaw = "sepia"
+    record.content.accentHex = "kein-hex"
     #expect(record.makeTheme() == .standard)
-    record.baseToneRaw = "cool"
+    record.content.baseToneRaw = "cool"
     #expect(record.makeTheme() == Theme(baseTone: .cool, accent: nil, appearanceMode: .system))
   }
 }

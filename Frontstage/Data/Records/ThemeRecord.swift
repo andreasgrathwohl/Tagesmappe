@@ -13,11 +13,13 @@ final class ThemeRecord {
   var accentHex: String?
   var appearanceModeRaw: String = "system"
   var updatedAt: Date = Date.now
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }
 
-extension ThemeRecord {
+extension ThemePayload {
   /// Unbekannte Rohwerte ergeben den Standard des jeweiligen Felds; ungültiges Hex den Standard-Akzent.
   func makeTheme() -> Theme {
     Theme(
@@ -27,9 +29,14 @@ extension ThemeRecord {
   }
 
   /// Setzt die drei Felder; `updatedAt` bleibt Sache des Aufrufers.
-  func apply(_ theme: Theme) {
+  mutating func apply(_ theme: Theme) {
     baseToneRaw = theme.baseTone.rawValue
     accentHex = theme.accent?.hex
     appearanceModeRaw = theme.appearanceMode.rawValue
   }
+}
+
+extension ThemeRecord {
+  func makeTheme() -> Theme { content.makeTheme() }
+  func apply(_ theme: Theme) { content.apply(theme) }
 }

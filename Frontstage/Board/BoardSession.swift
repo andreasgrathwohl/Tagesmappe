@@ -134,7 +134,7 @@ enum BoardSessionError: Error, Equatable {
     guard case .own = mode else { throw mode == .closed ? BoardSessionError.notOpen : .readOnly }
     guard records.indices.contains(pageIndex) else { return }
     let record = records[pageIndex]
-    let imageData = background == .image ? record.backgroundImageData : nil
+    let imageData = background == .image ? record.backgroundImage : nil
     try store.setBackground(background, imageData: imageData, of: record)
     pages[pageIndex].background = background
     pages[pageIndex].backgroundImageData = imageData
@@ -233,7 +233,7 @@ enum BoardSessionError: Error, Equatable {
   private func reloadSnapshots() {
     pages = records.map {
       BoardPageSnapshot(
-        background: $0.background, backgroundImageData: $0.backgroundImageData, drawingData: $0.drawingData)
+        background: $0.background, backgroundImageData: $0.backgroundImage, drawingData: $0.drawing)
     }
   }
 

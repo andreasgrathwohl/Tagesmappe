@@ -22,13 +22,15 @@ final class WorkTimeEntryRecord {
   /// `WorkTimeOrigin.rawValue`.
   var originRaw: String = "manual"
   var updatedAt: Date = Date.now
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }
 
-extension WorkTimeEntryRecord {
+extension WorkTimeEntryPayload {
   /// Unbekannte Rohwerte ergeben `.other` bzw. `.manual` (etwa aus einer neueren App-Version).
-  func makeEntry() -> WorkTimeEntry {
+  func makeEntry(id: UUID) -> WorkTimeEntry {
     WorkTimeEntry(
       id: id, start: startedAt, end: endedAt, activity: WorkActivity(raw: activityRaw),
       schoolClassText: schoolClassText, subjectText: subjectText, note: note,
@@ -36,7 +38,7 @@ extension WorkTimeEntryRecord {
   }
 
   /// Setzt den Inhalt; `id`, `createdAt` und `updatedAt` bleiben Sache des Aufrufers.
-  func apply(_ entry: WorkTimeEntry) {
+  mutating func apply(_ entry: WorkTimeEntry) {
     startedAt = entry.start
     endedAt = entry.end
     activityRaw = entry.activity.rawValue
@@ -45,4 +47,9 @@ extension WorkTimeEntryRecord {
     note = entry.note
     originRaw = entry.origin.rawValue
   }
+}
+
+extension WorkTimeEntryRecord {
+  func makeEntry() -> WorkTimeEntry { content.makeEntry(id: id) }
+  func apply(_ entry: WorkTimeEntry) { content.apply(entry) }
 }

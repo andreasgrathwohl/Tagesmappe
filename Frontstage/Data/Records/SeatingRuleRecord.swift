@@ -20,17 +20,19 @@ final class SeatingRuleRecord {
   var seatColumn: Int?
   var isEnabled: Bool = true
   var updatedAt: Date = Date.now
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }
 
-extension SeatingRuleRecord {
+extension SeatingRulePayload {
   var classYear: ClassYear {
     ClassYear(schoolClass: SchoolClass(schoolClassText), startYear: startYear)
   }
 
   /// `nil` bei unbekannter Art (etwa aus einer neueren App-Version) oder fehlenden Angaben.
-  func makeRule() -> StoredSeatingRule? {
+  func makeRule(id: UUID) -> StoredSeatingRule? {
     guard
       let rule = SeatingRulePayload.rule(
         kindRaw: kindRaw, studentID: studentID, otherStudentID: otherStudentID, seatRow: seatRow,
@@ -40,7 +42,7 @@ extension SeatingRuleRecord {
   }
 
   /// Setzt Regel und Schalter; `id`, `createdAt`, Klasse, Schuljahr und `updatedAt` bleiben Sache des Aufrufers.
-  func apply(_ stored: StoredSeatingRule) {
+  mutating func apply(_ stored: StoredSeatingRule) {
     let fields = SeatingRulePayload.fields(of: stored.rule)
     kindRaw = fields.kindRaw
     studentID = fields.studentID
@@ -49,4 +51,10 @@ extension SeatingRuleRecord {
     seatColumn = fields.seatColumn
     isEnabled = stored.isEnabled
   }
+}
+
+extension SeatingRuleRecord {
+  var classYear: ClassYear { content.classYear }
+  func makeRule() -> StoredSeatingRule? { content.makeRule(id: id) }
+  func apply(_ stored: StoredSeatingRule) { content.apply(stored) }
 }

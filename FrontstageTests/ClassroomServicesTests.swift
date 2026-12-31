@@ -32,7 +32,7 @@ import Testing
     // Innerhalb der Speicherverzögerung (1 s): noch nicht gespeichert.
     boardA.drawingChanged(PKDrawing())
     services.bind(store: b)
-    #expect(try a.boardPages(for: tue8b).first?.drawingData != nil)
+    #expect(try a.boardPages(for: tue8b).first?.drawing != nil)
     #expect(boardA.mode == .closed)
   }
 }

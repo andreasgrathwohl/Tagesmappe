@@ -5,8 +5,7 @@ import SwiftData
 /// Stundenangaben und Tafelseiten je Unterrichtsstunde (FR-11.1, FR-12.1, FR-12.2).
 /// Zeichnen, Kamera und Vorlage baut Teilplan 07; hier liegt nur die Ablage.
 ///
-/// Swift-Hinweis: Wie in `DataStore+MaterialLinks` filtert die Datenbank per Gleichheit auf `lessonKeyText`
-/// (`#Predicate`); sortiert wird im Speicher.
+/// Gesucht wird je Stunde über das Verzeichnis (`records(_:matching:)`), sortiert im Speicher.
 extension DataStore {
   // MARK: - Stundenangaben (FR-11.1)
 
@@ -19,8 +18,8 @@ extension DataStore {
   /// Stunden auf einmal (Suche im Schnellzugriff, FR-23.3); liest Angaben und Pläne je nur einmal.
   func lessonTopics(for lessons: [Lesson]) throws -> [LessonKey: String] {
     guard !lessons.isEmpty else { return [:] }
-    let records = try modelContext.fetch(FetchDescriptor<LessonInfoRecord>())
-    let byKey = Dictionary(grouping: records, by: \.lessonKeyText)
+    let records = try modelContext.fetchReadable(FetchDescriptor<LessonInfoRecord>())
+    let byKey = Dictionary(grouping: records) { $0.content.lessonKeyText }
     var topics = try plannedTopics(for: lessons)
     for lesson in lessons {
       guard let own = byKey[lesson.key.storageText] else { continue }
@@ -36,8 +35,9 @@ extension DataStore {
     if let existing = try infoRecords(for: key).first {
       record = existing
     } else {
-      record = LessonInfoRecord(lessonKeyText: key.storageText)
+      record = LessonInfoRecord()
       modelContext.insert(record)
+      record.content.lessonKeyText = key.storageText
     }
     record.apply(info, now: .now)
     try saveAndBump()
@@ -47,10 +47,10 @@ extension DataStore {
 
   /// Sortiert nach (position, createdAt, id).
   func boardPages(for key: LessonKey) throws -> [BoardPageRecord] {
-    let text = key.storageText
-    return try modelContext.fetch(FetchDescriptor<BoardPageRecord>(predicate: #Predicate { $0.lessonKeyText == text }))
+    try records(BoardPageRecord.self, matching: key.storageText)
       .sorted {
-        if $0.position != $1.position { return $0.position < $1.position }
+        let (lhs, rhs) = ($0.content.position, $1.content.position)
+        if lhs != rhs { return lhs < rhs }
         if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
         return $0.id.uuidString < $1.id.uuidString
       }
@@ -61,11 +61,15 @@ extension DataStore {
   func addBoardPage(
     for key: LessonKey, background: BoardBackground, backgroundImageData: Data? = nil
   ) throws -> BoardPageRecord {
-    let last = try boardPages(for: key).map(\.position).max() ?? -1
-    let page = BoardPageRecord(
-      lessonKeyText: key.storageText, position: last + 1, backgroundRaw: background.rawValue)
+    let last = try boardPages(for: key).map(\.content.position).max() ?? -1
+    let page = BoardPageRecord()
     modelContext.insert(page)
-    page.backgroundImageData = backgroundImageData
+    var content = page.content
+    content.lessonKeyText = key.storageText
+    content.position = last + 1
+    content.backgroundRaw = background.rawValue
+    page.content = content
+    page.backgroundImage = backgroundImageData
     try saveAndBump()
     return page
   }
@@ -74,13 +78,13 @@ extension DataStore {
     _ page: BoardPageRecord, background: BoardBackground, imageData: Data?
   ) throws {
     page.background = background
-    page.backgroundImageData = imageData
+    page.backgroundImage = imageData
     page.updatedAt = .now
     try saveAndBump()
   }
 
   func saveBoardPageDrawing(_ page: BoardPageRecord, drawingData: Data) throws {
-    page.drawingData = drawingData
+    page.drawing = drawingData
     page.updatedAt = .now
     try saveAndBump()
   }
@@ -103,8 +107,8 @@ extension DataStore {
   /// nicht als Schlüssel lesen lassen, werden übergangen.
   func lessonKeysWithBoardPages() throws -> Set<LessonKey> {
     Set(
-      try modelContext.fetch(FetchDescriptor<BoardPageRecord>()).compactMap {
-        LessonKey(storageText: $0.lessonKeyText)
+      try modelContext.fetchReadable(FetchDescriptor<BoardPageRecord>()).compactMap {
+        LessonKey(storageText: $0.content.lessonKeyText)
       })
   }
 
@@ -112,8 +116,7 @@ extension DataStore {
 
   /// Älteste zuerst (createdAt, dann id).
   private func infoRecords(for key: LessonKey) throws -> [LessonInfoRecord] {
-    let text = key.storageText
-    return try modelContext.fetch(FetchDescriptor<LessonInfoRecord>(predicate: #Predicate { $0.lessonKeyText == text }))
+    try records(LessonInfoRecord.self, matching: key.storageText)
       .sorted { Self.isOlder($0, $1) }
   }
 

@@ -16,6 +16,9 @@ final class PenNoteRecord {
   var pageWidth: Double = 0
   var pageHeight: Double = 0
   var updatedAt: Date = Date.now
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
+  @Attribute(.externalStorage) var sealedDrawing: Data?
 
   init(materialLink: MaterialLinkRecord?, pageIndex: Int) {
     self.materialLink = materialLink

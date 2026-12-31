@@ -30,6 +30,8 @@ final class AssessmentRecord {
   var gradingStepRaw: Int?
   /// `GradeFormat.rawValue`.
   var gradingFormatRaw: String?
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }

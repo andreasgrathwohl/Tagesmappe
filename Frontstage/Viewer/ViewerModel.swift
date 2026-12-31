@@ -135,7 +135,7 @@ enum InkCommitScope: Equatable, Sendable {
   ) {
     self.linkID = link.id
     self.reference = link.reference
-    self.lessonKeyText = link.lessonKeyText
+    self.lessonKeyText = link.content.lessonKeyText
     self.notes = notes
     self.fileReader = fileReader
     self.files = files

@@ -125,7 +125,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     let mac = try device("mac"), ipad = try device("ipad")
     try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
     await syncBoth(mac, ipad)
-    #expect(try ipad.store.links(for: di8b).map(\.displayName) == ["Vokabeln.pdf"])
+    #expect(try ipad.store.links(for: di8b).map(\.content.displayName) == ["Vokabeln.pdf"])
     #expect(mac.sync.status.phase == .idle)
     #expect(mac.sync.status.pendingCount == 0)
   }
@@ -173,7 +173,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     await syncBoth(mac, ipad)
     let ipadLink = try #require(try ipad.store.link(id: link.id))
     let note = try #require(try ipad.store.penNote(for: ipadLink, pageIndex: 0))
-    #expect(note.drawingData == Data([1, 2, 3]))
+    #expect(note.drawing == Data([1, 2, 3]))
   }
 
   @Test("Löschen erreicht das andere Gerät als Löschmarke")
@@ -322,7 +322,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     await remote.failNextCalls(with: .server(501))
     clock.advance()
     await ipad.sync.runCycle()
-    #expect(try ipad.store.links(for: di8b).map(\.displayName) == ["Vokabeln.pdf"])
+    #expect(try ipad.store.links(for: di8b).map(\.content.displayName) == ["Vokabeln.pdf"])
     #expect(ipad.sync.status.phase == .idle)
   }
 
@@ -450,7 +450,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     await mac.sync.runCycle()  // liest die Löschung: das eTag wird vergessen
     #expect(mac.ledger.ledger?.seenETags[path] == nil)
 
-    link.displayName = "Neu.pdf"
+    link.content.displayName = "Neu.pdf"
     try mac.store.saveAndBump()
     clock.advance()
     await mac.sync.runCycle()
@@ -477,7 +477,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     var ledger = try #require(mac.ledger.ledger)
     ledger.seenETags[path] = "\"stale\""
     mac.ledger.ledger = ledger
-    link.displayName = "Neu.pdf"
+    link.content.displayName = "Neu.pdf"
     try mac.store.saveAndBump()
     clock.advance()
     await mac.sync.runCycle()
@@ -567,8 +567,8 @@ private actor PathFailingRemote: RemoteDataFolder {
       try mac.store.assign(reference("Vokabeln.pdf"), to: di8b)
       try mac.store.assign(reference("Arbeitsblatt.pdf"), to: di8b)
       let links = try mac.store.links(for: di8b)
-      let blocked = try #require(links.first { $0.displayName == "Vokabeln.pdf" })
-      let other = try #require(links.first { $0.displayName == "Arbeitsblatt.pdf" })
+      let blocked = try #require(links.first { $0.content.displayName == "Vokabeln.pdf" })
+      let other = try #require(links.first { $0.content.displayName == "Arbeitsblatt.pdf" })
       let blockedPath = RemoteLayout.recordPath(model: .materialLink, id: blocked.id)
       await failing.failUploads(to: blockedPath, with: .server(code))
 

@@ -739,7 +739,7 @@ private struct MaterialViewer: View {
       linkMissing = true
       return
     }
-    title = link.displayName
+    title = link.content.displayName
     sheetReference = link.reference
     loadSolution(link.solution)
     siblings = ViewerSibling.load(
@@ -872,7 +872,7 @@ struct ViewerSibling: Identifiable, Hashable {
   @MainActor static func load(
     for link: MaterialLinkRecord, dataStore: DataStore, storage: any MaterialStorage, isEmbedded: Bool
   ) -> [ViewerSibling] {
-    guard !isEmbedded, let key = LessonKey(storageText: link.lessonKeyText),
+    guard !isEmbedded, let key = LessonKey(storageText: link.content.lessonKeyText),
       let links = try? dataStore.links(for: key)
     else { return [] }
     let shown = links.filter { other in

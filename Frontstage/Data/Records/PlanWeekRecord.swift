@@ -12,6 +12,8 @@ final class PlanWeekRecord {
   var topic: String?
   var notes: String?
   var updatedAt: Date = Date.now
+  /// Verschlüsselter Inhalt (ADR-0031); ist er gesetzt, sind die Inhaltsfelder oben leer. Zugriff nur über `content`.
+  var sealedContent: Data?
 
   init() {}
 }

@@ -30,7 +30,7 @@ extension DataStore {
 
   /// Sortiert nach (createdAt, id): der älteste zuerst, wie ihn das Zusammenführen behält.
   private func themeRecords() throws -> [ThemeRecord] {
-    try modelContext.fetch(FetchDescriptor<ThemeRecord>()).sorted {
+    try modelContext.fetchReadable(FetchDescriptor<ThemeRecord>()).sorted {
       ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
     }
   }

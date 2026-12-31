@@ -217,7 +217,7 @@ import PDFKit
     } catch {
       return
     }
-    let name = link.displayName
+    let name = link.content.displayName
     currentLinkID = linkID
     abortRequested = false
     status = .saving(name: name)
@@ -247,7 +247,7 @@ import PDFKit
   /// der Stunde entfernen und das Notiz-PDF nachziehen. Scheitert etwas vor dem Hochladen, ist nichts geändert.
   private func save(_ link: MaterialLinkRecord, slideIDs: Set<Int>) async -> Outcome {
     let reference = link.reference
-    guard let key = LessonKey(storageText: link.lessonKeyText) else { return .failed(.notesNotWritable) }
+    guard let key = LessonKey(storageText: link.content.lessonKeyText) else { return .failed(.notesNotWritable) }
     let url: URL
     let found: PresentationStructure?
     switch await renditions.rendition(for: reference) {

@@ -34,7 +34,7 @@ import Testing
   ) {
     let note = PenNoteRecord(materialLink: link, pageIndex: page)
     context.insert(note)
-    note.drawingData = drawing
+    note.drawing = drawing
     note.createdAt = createdAt
     note.updatedAt = updatedAt
   }
@@ -62,7 +62,7 @@ import Testing
     let links = try fetchLinks()
     #expect(links.count == 1)
     #expect(links[0].createdAt == t1)
-    #expect(links[0].penNotes?.map(\.pageIndex) == [1])
+    #expect(links[0].penNotes?.map(\.content.pageIndex) == [1])
     #expect(try context.fetchCount(FetchDescriptor<PenNoteRecord>()) == 1)
   }
 
@@ -109,7 +109,7 @@ import Testing
 
     let notes = try context.fetch(FetchDescriptor<PenNoteRecord>())
     #expect(notes.count == 1)
-    #expect(notes[0].drawingData == Data([2]))
+    #expect(notes[0].drawing == Data([2]))
     #expect(notes[0].updatedAt == t3)
   }
 
@@ -135,27 +135,27 @@ import Testing
     let older = LessonInfoRecord(lessonKeyText: di8a.storageText)
     context.insert(older)
     older.createdAt = t1
-    older.topic = "Alt"
-    older.topicUpdatedAt = t1
-    older.toPrepare = "Vokabeln lernen"
-    older.toPrepareUpdatedAt = t3
+    older.content.topic = "Alt"
+    older.content.topicUpdatedAt = t1
+    older.content.toPrepare = "Vokabeln lernen"
+    older.content.toPrepareUpdatedAt = t3
     let younger = LessonInfoRecord(lessonKeyText: di8a.storageText)
     context.insert(younger)
     younger.createdAt = t2
-    younger.topic = "Neu"
-    younger.topicUpdatedAt = t3
-    younger.toPrepare = "Anderes"
-    younger.toPrepareUpdatedAt = t2
+    younger.content.topic = "Neu"
+    younger.content.topicUpdatedAt = t3
+    younger.content.toPrepare = "Anderes"
+    younger.content.toPrepareUpdatedAt = t2
     try context.save()
 
     try store.mergeDuplicates()
 
     let infos = try context.fetch(FetchDescriptor<LessonInfoRecord>())
     #expect(infos.count == 1)
-    #expect(infos[0].topic == "Neu")
-    #expect(infos[0].topicUpdatedAt == t3)
-    #expect(infos[0].toPrepare == "Vokabeln lernen")
-    #expect(infos[0].toPrepareUpdatedAt == t3)
+    #expect(infos[0].content.topic == "Neu")
+    #expect(infos[0].content.topicUpdatedAt == t3)
+    #expect(infos[0].content.toPrepare == "Vokabeln lernen")
+    #expect(infos[0].content.toPrepareUpdatedAt == t3)
   }
 
   @Test("Zweiter Lauf ändert nichts")
