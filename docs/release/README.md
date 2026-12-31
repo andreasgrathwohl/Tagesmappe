@@ -194,9 +194,11 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Der Workflow **Release** (`.github/workflows/release.yml`) läuft an. Der Job **Tests** testet
-Kern und App (rund 20 Minuten, ohne Secrets). Ist er grün, starten gleichzeitig **iPad bauen und
-hochladen** und **Mac bauen und hochladen**. Jeder prüft alle Werte (fehlt einer, bricht er nach Sekunden mit deutscher
+Der Workflow **Release** (`.github/workflows/release.yml`) läuft an. Drei Jobs starten gleichzeitig: **Tests**
+(Kern und App, rund 45 Minuten, ohne Secrets), **iPad bauen und hochladen** und **Mac bauen und hochladen**. An die externe
+Gruppe geht der Build erst, wenn die Tests grün sind. **Schlagen sie fehl, liegt der ungeprüfte Build trotzdem in App Store
+Connect**, und die interne Gruppe *Team* bekommt ihn. Dann den Build dort unter *TestFlight* ablaufen lassen, Ursache beheben,
+neuer Tag. War nur der Rechner schuld, genügt *Re-run failed jobs*: Es wird nicht neu gebaut, danach wird verteilt. Jeder Bau-Job prüft alle Werte (fehlt einer, bricht er nach Sekunden mit deutscher
 Meldung ab), setzt Version `0.1.0` aus dem Tag, erzeugt das Xcode-Projekt, archiviert und lädt seine App hoch. Der
 iPad-Bau braucht einen `xcode-27`-Rechner, alles andere läuft auf Intel; der Mac wartet nicht auf das iPad. Ein Tag startet **nur** diesen Workflow (`ci.yml` läuft nur noch von
 Hand). Jede neue Version: neuer Tag (`v0.1.1`, …).
@@ -248,8 +250,8 @@ Die Testfassung schaltet alles ohne Kauf frei (FR-13).
 Apple verteilt neue Builds nur an *interne* Gruppen von selbst. Damit die externe Gruppe mit dem öffentlichen Link
 immer den neuesten Build bekommt, hat `release.yml` je Plattform einen Job **TestFlight verteilen** (`distribute-ipad`, `distribute-mac`,
 `scripts/testflight_distribute.py`, nur Python-Standardbibliothek und `openssl`). Er läuft auf einem Linux-Runner, weil
-das Warten auf Apples Verarbeitung (10–30 Minuten) keine macOS-Minuten kosten soll, und startet erst, wenn seine
-Plattform hochgeladen ist – auch wenn das Bauen danach an einem späteren Schritt scheiterte.
+das Warten auf Apples Verarbeitung (10–30 Minuten) keine macOS-Minuten kosten soll, und startet erst, wenn die
+Tests grün sind und seine Plattform hochgeladen ist – auch wenn das Bauen danach an einem späteren Schritt scheiterte.
 
 Was der Job tut, je hochgeladener Plattform:
 
