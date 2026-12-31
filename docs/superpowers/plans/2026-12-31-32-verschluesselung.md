@@ -12,6 +12,9 @@ Umstellung liest und schreibt er die alten Felder, danach nur das verschlüsselt
 
 **Spec:** `docs/adr/0031-sensible-daten-in-der-app-verschluesseln.md` (angenommen), ergänzt durch `docs/adr/0032-…`; NFR-5, RISK-25.
 
+> **Stand 2026-12-31:** Teile A bis F gebaut (Auslieferung mit 0.1.13). Der App-Teil liegt unter `Shared/Sealing/` und `Frontstage/Data/Sealing/`.
+> Offen: der volle CI-Lauf, Bilder, CloudKit-Schema V7 (Freigabe Andreas), Prüfung am Gerät (Prüfliste Abschnitt 19).
+
 ## Global Constraints
 
 - „sensible daten muss die app egal wo sie die daten abspeichert verschlüsseln!“ (Andreas). Im Zweifel nicht speichern statt Klartext speichern.
@@ -65,12 +68,12 @@ Umstellung liest und schreibt er die alten Felder, danach nur das verschlüsselt
 **Interfaces:** Produces `class ContentCipher: __init__(key: bytes)`, `encrypt(plain: bytes, context: str) -> bytes`, `decrypt(blob: bytes, context: str) -> bytes`,
 `encrypt_text(value, context) -> str`, `decrypt_text(value, context) -> str`; Rahmen `b"FSV1" + nonce(12) + ciphertext+tag`, Text als `"fsv1:" + base64`.
 
-- [ ] Tests: `text`, `topic`, `note`, `device_info` und Bilddateien enthalten den Beispieltext nicht (Rohbytes der Datenbank samt `-wal`, jede Datei unter
+- [x] Tests: `text`, `topic`, `note`, `device_info` und Bilddateien enthalten den Beispieltext nicht (Rohbytes der Datenbank samt `-wal`, jede Datei unter
   `DATA_DIR`); Lesen, Export und Verwaltung zeigen ihn unverändert; falscher Schlüssel und vertauschte Kennung werfen; Bestand im Klartext ist nach dem
   Start verschlüsselt, zweiter Start ändert nichts, `VACUUM` entfernt Klartextreste; ohne `DATA_KEY` läuft alles wie bisher und meldet eine Warnung;
   ist schon verschlüsselt und `DATA_KEY` fehlt oder ist falsch, startet der Dienst nicht.
-- [ ] Kontext: `feedback:<id>:<spalte>` bzw. `attachment:<id>:<position>`. `DATA_KEY`: 32 Byte als base64.
-- [ ] `uv run pytest`, `uv run ruff check`; Commit.
+- [x] Kontext: `feedback:<id>:<spalte>` bzw. `attachment:<id>:<position>`. `DATA_KEY`: 32 Byte als base64.
+- [x] `uv run pytest`, `uv run ruff check`; Commit.
 
 ## Teil B – Kern (lokal testbar)
 
@@ -86,14 +89,14 @@ Umstellung liest und schreibt er die alten Felder, danach nur das verschlüsselt
 - `enum SealingError { notSealed, unknownKey(DataKeyID), notAuthentic }`
 - `struct AESContentSealer` nur `#if canImport(CryptoKit)`: `init(secret: RecoverySecret)`, `init(localKey: Data)`
 
-- [ ] Tests: Rahmen hin und zurück; zu kurz oder fremd → `nil`; Kontexte paarweise verschieden; unter macOS feste Prüfwerte (aus Python `cryptography`),
+- [x] Tests: Rahmen hin und zurück; zu kurz oder fremd → `nil`; Kontexte paarweise verschieden; unter macOS feste Prüfwerte (aus Python `cryptography`),
   falscher Schlüssel, vertauschter Kontext, jedes veränderte Byte → `notAuthentic`.
 
 ### Task B2: Wiederherstellungscode
 
 **Files:** Create `Sealing/RecoverySecret.swift`. **Interfaces:** `struct RecoverySecret { bytes: Data (16); static func random(); var code: String; init?(code: String) }`
 
-- [ ] Tests: 28 Zeichen in 7 Vierergruppen, Alphabet ohne I L O U; `o→0`, `i/l→1`, Kleinschreibung, Leerzeichen und Bindestriche egal; jede Änderung
+- [x] Tests: 28 Zeichen in 7 Vierergruppen, Alphabet ohne I L O U; `o→0`, `i/l→1`, Kleinschreibung, Leerzeichen und Bindestriche egal; jede Änderung
   eines Zeichens und jede Vertauschung zweier verschiedener Nachbarn wird abgelehnt.
 
 ### Task B3: Inhalt verschlüsseln, Unbekanntes erhalten
@@ -101,7 +104,7 @@ Umstellung liest und schreibt er die alten Felder, danach nur das verschlüsselt
 **Files:** Create `Sealing/SealedPayload.swift`. **Interfaces:** `enum SealedPayload { static func seal<P: Codable>(_:previous: Data?, as:with:) throws -> Data;
 static func open<P: Codable>(_:from:as:with:) throws -> (payload: P, raw: Data) }`
 
-- [ ] Tests: Beispielname steht in keinem Byte (jede der 18 Arten); ein unbekanntes Feld überlebt Lesen–Ändern–Schreiben; ein auf `nil` gesetztes
+- [x] Tests: Beispielname steht in keinem Byte (jede der 18 Arten); ein unbekanntes Feld überlebt Lesen–Ändern–Schreiben; ein auf `nil` gesetztes
   bekanntes Feld kommt nicht zurück.
 
 ### Task B4: Datenordner Format 2
@@ -112,14 +115,14 @@ static func open<P: Codable>(_:from:as:with:) throws -> (payload: P, raw: Data) 
 `decode(_:sealers: [DataKeyID: any ContentSealer] = [:])`, `encodeAttachment/decodeAttachment`; `ReadOutcome.locked(DataKeyID)`;
 `LedgerEntry.isSealed: Bool?`; `DataFolderPlanner.resealing(ledger:payloads:) -> [RecordEnvelope]`; `LibraryMarker.keyID: DataKeyID?`.
 
-- [ ] Tests: ohne `sealer` bytegleich wie bisher; Format 2 ohne `payload`-Schlüssel und ohne Klartext; fehlender Schlüssel → Kennung wartet, Datei
+- [x] Tests: ohne `sealer` bytegleich wie bisher; Format 2 ohne `payload`-Schlüssel und ohne Klartext; fehlender Schlüssel → Kennung wartet, Datei
   unberührt; Umschreiben behält `updatedAt`/`deviceID`, lässt Ausstehende und Löschmarken aus; ein v1-Leser meldet `unsupportedFormatVersion(2)`.
 
 ### Task B5: Koppeln mit Geheimnis
 
 **Files:** Modify `PairingPayload.swift`. **Interfaces:** `secret: RecoverySecret?`, `expiresAt: Date?`, Version 2 nur mit Geheimnis; `isExpired(now:)`; Gültigkeit 5 Minuten.
 
-- [ ] Tests: ohne Geheimnis Text wie bisher (`v=1`); mit Geheimnis `v=2`; abgelaufen erkannt; `description` nennt das Geheimnis nie.
+- [x] Tests: ohne Geheimnis Text wie bisher (`v=1`); mit Geheimnis `v=2`; abgelaufen erkannt; `description` nennt das Geheimnis nie.
 
 ## Teil C – App-Speicher
 
@@ -138,14 +141,14 @@ mit `content`, `isReadable`.
 `sealedDrawing`, `sealedBackgroundImage` mit `.externalStorage`), `RecordConversion.swift`, `CoursePlanRecordConversion.swift`, `DataStore*.swift`,
 `RecordCodec.swift`, `BoardSession.swift`, `BoardStore.swift`, `PreparationStore.swift`, `PenNoteStore.swift`, `InkAutoSaver.swift`, `ViewerModel.swift`.
 
-- [ ] Vorhandene Tests bleiben unverändert grün (Klartextbetrieb); dieselben Suiten laufen ein zweites Mal verschlüsselt.
-- [ ] Datenbankdatei samt `-wal` und externer Ablage nach dem Beispielnamen durchsuchen: kein Treffer.
+- [x] Vorhandene Tests bleiben unverändert grün (Klartextbetrieb); dieselben Suiten laufen ein zweites Mal verschlüsselt.
+- [x] Datenbankdatei samt `-wal` und externer Ablage nach dem Beispielnamen durchsuchen: kein Treffer.
 
 ### Task C3: Umstellung und Datenordner
 
 **Files:** Create `Sealing/SealingMigrator.swift`; Modify `DataFolderSync.swift`, `DataLocationController.swift`, `SyncMergeTrigger.swift`.
 
-- [ ] Tests: Einschalten verschlüsselt alles in Schritten von 200 und ist wiederholbar; zweites Gerät zieht nach; Datenordner enthält danach keinen
+- [x] Tests: Einschalten verschlüsselt alles in Schritten von 200 und ist wiederholbar; zweites Gerät zieht nach; Datenordner enthält danach keinen
   Klartext (JSON und Anhänge); Umzug iCloud ↔ OneDrive bleibt verschlüsselt; unlesbare Datensätze brechen den Umzug ab.
 
 ## Teil D – Geräteablagen
@@ -155,7 +158,7 @@ mit `content`, `isReadable`.
 **Files:** Create `Shared/LocalSealer.swift`; Modify `LedgerStore`, `FeedbackDraftStore`, `PendingImportStore`, `DirectPenNoteCache`, `PendingPenNoteMoves`,
 `PresentationRenditionStore` (nur Textstruktur), `WorkTimeAppGroup`, `QuickAccessHistoryStore`, `project.yml` (gemeinsame Schlüsselbund-Gruppe für App und Widget).
 
-- [ ] Alte Klartextdatei wird gelesen und beim nächsten Schreiben ersetzt; kein Beispielname in Datei oder App-Gruppe.
+- [x] Alte Klartextdatei wird gelesen und beim nächsten Schreiben ersetzt; kein Beispielname in Datei oder App-Gruppe.
 
 ### Task D2: Notiz-Dateien neben dem Material
 
@@ -168,8 +171,8 @@ mit `content`, `isReadable`.
 **Files:** Create `Frontstage/UI/Setup/Encryption/{EncryptionSettingsView,EncryptionSetupModel,RecoveryCodeView,KeyMissingView}.swift`; Modify `SetupView`,
 `RootView`, `PhoneRootView`, `PhoneSetupView`, `PairingFlowModel`, `PairingSheet`, `PairingCodeView`, `Localizable.xcstrings`, Hilfeartikel.
 
-- [ ] Ablauf: Hinweis „erst alle Geräte aktualisieren“ → Code zeigen, drucken, teilen → zwei Gruppen abtippen → Umstellung mit Fortschritt.
-- [ ] Heute zeigt einen Hinweis, bis eingeschaltet ist. Fehlt der Schlüssel, steht statt der Bereiche die Eingabe des Codes.
+- [x] Ablauf: Hinweis „erst alle Geräte aktualisieren“ → Code zeigen, drucken, teilen → zwei Gruppen abtippen → Umstellung mit Fortschritt.
+- [x] Heute zeigt einen Hinweis, bis eingeschaltet ist. Fehlt der Schlüssel, steht statt der Bereiche die Eingabe des Codes.
 
 ## Teil F – Dokumente und Abnahme
 

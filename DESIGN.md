@@ -2019,6 +2019,31 @@ flüssig. Bild in Bild und Untertitelwahl gibt es nicht.
 
 ---
 
+### UI-47 — Verschlüsselung: ein geführtes Blatt, der Code als sieben Kacheln
+
+- category: bedienverhalten
+- Constrained by: ADR-0031, ADR-0032, FR-29, FR-29.1
+
+**Entscheidung:** Delegiert, 2026-12-31.
+- **Heute:** eine ruhige Zeile mit offenem Schloss, „Später“ und „Einrichten“; nie im Unterricht, nie bei verbundenem Bildschirm.
+- **Blatt „Daten verschlüsseln“:** Hinweis, Code, zwei Gruppen abtippen, Fortschritt. Je Schritt ein gefüllter Knopf am unteren Rand.
+- **Code:** sieben nummerierte Kacheln in fester Zeichenbreite, darunter „Drucken“ und „Teilen“. Wird der Bildschirm gespiegelt, bleibt er
+  verborgen, bis man „Trotzdem zeigen“ wählt; das gilt auch für den Kopplungscode mit Schlüssel.
+- **Ohne Schlüssel:** ein Schloss, zwei Sätze und zwei Wege (Code eingeben, Gerät koppeln) statt der Bereiche; „Einrichten“ bleibt offen.
+- **Einrichten:** Status, „Wiederherstellungscode zeigen“ und die Codeeingabe, wenn ein Schlüssel fehlt. Am iPhone kein Einschalten.
+
+**Kontext:** Ein verlorener Code heißt verlorene Daten (RISK-25). Die Hürde steht deshalb vor dem Einschalten, nicht danach.
+
+**Verworfen, jeweils mit Vorzug:**
+- Von selbst einschalten: niemand vergisst es. Aber der Code bliebe ungesichert, und Geräte mit älterer Version zeigten plötzlich nichts.
+- Nur ein Haken „Ich habe den Code gesichert“: ein Schritt weniger. Aber der Haken ist schnell gesetzt.
+- Den ganzen Code abtippen: sicherer. Aber 28 Zeichen schrecken ab.
+- Sperre über der ganzen App: eindeutig. Aber Datenort, Hilfe und Rückmeldung wären nicht erreichbar.
+
+**Konsequenzen mit Kosten:** Der Hinweis kommt täglich wieder, bis eingeschaltet ist. Ausschalten gibt es nicht.
+
+**Revisit if:** Lehrkräfte im Test den Ablauf abbrechen oder den Code nicht wiederfinden.
+
 ### UI-49 — iPad: „Heute“ und Regieansicht mit großen Flächen, Schreiben im Vollbild
 
 - category: navigation
@@ -2143,6 +2168,7 @@ nur halb so groß wie in der Vorschau. Teilantwort auf Q-37 (Schriftgröße); Fa
 
 ## Changes
 
+- 2026-12-31: UI-47 new — Verschlüsselung einschalten, Code, fehlender Schlüssel (FR-29, FR-29.1, delegiert)
 - 2026-11-13: DESIGN.md new — leer angelegt, alle Kategorien offen
 - 2026-11-13: Q-19 changed, Q-21 new — Zweitbildschirm (FR-6.2) grenzt Q-19 ein und wirft die Frage nach seinem Ruhezustand auf
 - 2026-11-13: Q-21 answered — beantwortet durch FR-11 (Klassenbildschirm)

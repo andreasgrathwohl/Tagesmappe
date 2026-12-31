@@ -104,7 +104,7 @@ Eltern oder Verwaltung; einzige Ausnahme sind die Anzeigenamen für den Sitzplan
 
 ## Grundsätze
 
-- **Keine Nutzerdaten auf unseren Servern** – nur eine Rückmeldung, die die Lehrkraft ausdrücklich sendet, erreicht den Dienst der Entwickler; alle Daten bleiben bei der Lehrkraft, wahlweise in iCloud oder in ihrem OneDrive; ein zweites Gerät koppelt per QR-Code.
+- **Keine Nutzerdaten auf unseren Servern** – nur eine Rückmeldung, die die Lehrkraft ausdrücklich sendet, erreicht den Dienst der Entwickler; alle Daten bleiben bei der Lehrkraft, wahlweise in iCloud oder in ihrem OneDrive; ein zweites Gerät koppelt per QR-Code. Eingeschaltet verschlüsselt die App alles selbst (NFR-5, FR-29).
 - **Notizen neben dem Dokument** – Stiftnotizen liegen als Notiz-Datei und lesbares PDF im Ordner des Materials.
 - **Ein Stand je Datei** – Zuordnen verweist, kopiert nie.
 - **Folien bearbeiten bleibt in PowerPoint** – die App zeigt Präsentationen aus OneDrive selbst, mit Stift, und schreibt

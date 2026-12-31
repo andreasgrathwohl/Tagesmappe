@@ -7,7 +7,7 @@ bleibt in der eigenen Ablage (iCloud Drive, OneDrive, Google Drive, …) und ist
 Stand.
 
 > **Stand:** Umsetzung. Anforderungen und Architektur sind freigegeben (`docs/PRD.md`, `docs/ARCHITECTURE.md`);
-> fünfundzwanzig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–29 sind umgesetzt (`docs/superpowers/plans/`),
+> zweiunddreißig Architekturentscheidungen stehen in `docs/adr/`. Die Teilpläne 01–29 sind umgesetzt (`docs/superpowers/plans/`),
 > zuletzt Absichern und Datenformat (18, 19), der Notenschlüssel (20), der Sitzplan (21), OneDrive direkt (22), der Ferien-Import (23), Mac-Oberfläche, iPad-Bühne und Zweitbildschirm (24 bis 27) die Raumvorlagen (28) und die Arbeitszeit am iPhone (29): SwiftUI-App für iPad, Mac und iPhone unter `Frontstage/`, Kernlogik im
 > Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
 > Die Verteilung zu TestFlight läuft (`docs/release/README.md`), der erste Build 0.1.0 (11) liegt seit 2026-12-12 in TestFlight. Offen sind Prüfungen auf
@@ -95,7 +95,7 @@ Maßgeblich sind immer die Dokumente unter `docs/` und `DESIGN.md`; das Wiki ver
   fügt sie der externen Testgruppe hinzu (Jobs `distribute-ipad`, `distribute-mac`);
   einmalige Einrichtung in [docs/release/README.md](docs/release/README.md).
 - Native Apple-App für iPad und Mac (ADR-0001), am iPhone nur die Arbeitszeit (ADR-0025); App-Daten wahlweise in iCloud oder in OneDrive, direkt über
-  Microsoft Graph, ein zweites Gerät koppelt per QR-Code (ADR-0012); Stiftnotizen neben dem Dokument (ADR-0011); Material über die Dateien-App, mit
+  Microsoft Graph, ein zweites Gerät koppelt per QR-Code (ADR-0012); auf Wunsch von der App selbst verschlüsselt (ADR-0031, ADR-0032); Stiftnotizen neben dem Dokument (ADR-0011); Material über die Dateien-App, mit
   Microsoft-Anmeldung OneDrive-Material direkt über Graph, ohne Ordnerfreigabe (ADR-0003, ADR-0022).
 - Projektlokaler Claude-Code-Skill `apple-design` (Apple Human Interface Guidelines). Er ist nicht im
   Repo enthalten (Inhalt ohne Lizenz bzw. Apple-Texte); wiederherstellen mit

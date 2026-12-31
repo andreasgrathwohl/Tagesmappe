@@ -8,6 +8,7 @@
 | Bereich | Anforderungen |
 |---|---|
 | Stundenplan | von Hand (FR-1), A/B-Wochen (FR-1.1), zügig eintragen mit Vorschlägen und „Sichern und nächste“ (FR-1.3) |
+| Verschlüsselung | Daten überall verschlüsselt (NFR-5), einschalten mit Wiederherstellungscode (FR-29), Schlüssel auf weiteren Geräten (FR-29.1) |
 | Vorbereiten | zuordnen am Mac und iPad (FR-3), mehrere Materialien in Reihenfolge (FR-3.1), für Parallelklasse übernehmen (FR-3.2), in nächste Stunde schieben (FR-3.3), nie Dateien kopieren (FR-3.4), OneDrive-Material direkt wählen, ohne Ordnerfreigabe (FR-3.5), am Mac als Wochenraster mit Materialregal (FR-3.6) |
 | Abweichungen | Ferien und Feiertage (FR-7), übernommen je Bundesland (FR-7.1), Ausfall (FR-8), Vertretungsstunde (FR-9) |
 | Unterricht | Tagesansicht (FR-4), am Mac Übersicht als Start (FR-4.1), Stundenbühne (FR-4.2) und Stunde in der Menüleiste (FR-4.3), am iPad Stundenbühne (FR-4.4), mit einem Tipp öffnen (FR-5), OneDrive mit AutoSpeichern (FR-5.1), PDFs und Bilder mit Stift (FR-6), Stiftnotizen je Unterrichtsstunde (FR-6.1), Zweitbildschirm zeigt nur das Material (FR-6.2), Präsentationen aus OneDrive in der App mit Stift (FR-6.4), Notizen bleiben bei ihrer Folie (FR-6.5), Striche beim Schließen direkt in die Präsentation speichern oder von Hand übernehmen (FR-6.6), Sprechernotizen nur für die Lehrkraft (FR-6.7), Videos zeigen (FR-25) mit Ausschnitten (FR-25.1) |

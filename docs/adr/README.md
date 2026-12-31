@@ -100,3 +100,6 @@ fort. Offen und im PRD geführt: Q-108 (YouTubes Pflicht „für Kinder“).
 Ergänzt 2026-12-31: ADR-0031 (sensible Daten vor dem Speichern in der App verschlüsseln, `Amends: ADR-0012, ADR-0020, ADR-0021`) ist
 `one-way` und **`accepted`**: Vorgabe und Entscheidung von Andreas am 2026-12-31 (Wiederherstellungscode und Ausnahmen jeweils „ja“, Q-109).
 Die Freigabe oben gilt fort.
+
+Ergänzt 2026-12-31: ADR-0032 (Form der Verschlüsselung, `Amends: ADR-0012, ADR-0020, ADR-0031`) ist `one-way` und **`accepted`** als Umsetzung
+von ADR-0031; die Einzelregeln sind delegiert.

@@ -66,8 +66,9 @@ API-Schlüssel, von Apple verwaltetes Verteilungszertifikat). Ausnahme, optional
    - **Push Notifications** (CloudKit meldet Änderungen per Push; ohne passt das Profil nicht zum Entitlement)
    - **App Groups** → *Configure* → `group.<bundle>`
    - **In-App Purchase** ist bei jeder App-ID schon an.
-   - *Keychain Sharing* gibt es hier nicht als Haken: Die App nutzt nur ihre eigene Schlüsselbund-Gruppe
-     (`$(AppIdentifierPrefix)<bundle>`), dafür ist nichts anzulegen.
+   - *Keychain Sharing* gibt es hier nicht als Haken: Die App nutzt ihre eigene Schlüsselbund-Gruppe
+     (`$(AppIdentifierPrefix)<bundle>`) und seit v0.1.13 zusammen mit dem Widget `…<bundle>.shared`. Beide beginnen mit dem Teampräfix;
+     dafür ist nichts anzulegen.
 4. **App-ID der Widget-Erweiterung**: wie 3., Bundle ID `<bundle>.widgets`, Beschreibung „Frontstage Widgets“, nur
    **App Groups** → `group.<bundle>`.
 5. **Geräte registrieren – mindestens ein iPad und ein Mac**: *Devices* → `+`, je Gerät Plattform, Name und Kennung.
@@ -372,7 +373,11 @@ TestFlight-Geräten; er steht noch aus. Auch der Datenort OneDrive braucht das S
 den Typ `DeviceSignal`.
 
 **Mit v0.1.11 dazugekommen (Schemaversion 6, übertragen 2026-12-31):** zwei Felder in `CD_MaterialLinkRecord`, `CD_videoClipsData`
-(Bytes) und `CD_videoClipsData_ckAsset` (Asset). Beide stehen in Production. Derzeit ist nichts offen. Zeigt **Deploy Schema
+(Bytes) und `CD_videoClipsData_ckAsset` (Asset). Beide stehen in Production.
+
+**Offen vor v0.1.13 (Schemaversion 7, ADR-0032):** `sealedContent` in allen 18 Typen, dazu `sealedDrawing` in zweien und `sealedBackgroundImage`
+in einem, je als Bytes und Asset. Ohne diese Übertragung gleicht iCloud verschlüsselte Daten nicht ab. Sie ist unumkehrbar und braucht die
+Freigabe von Andreas. Zeigt **Deploy Schema
 Changes…** bei einer späteren Übertragung mehr als die erwarteten Felder: nicht übertragen, erst klären.
 
 ### Ohne Mac: Import in der Konsole (empfohlen, ohne Token)
@@ -464,8 +469,11 @@ in [nutzungsdaten-texte.md](nutzungsdaten-texte.md).
 `ITSAppUsesNonExemptEncryption = NO` steht in beiden Apps; App Store Connect fragt dann nicht nach. Begründung: Die App
 verschlüsselt nur über das System – HTTPS mit `URLSession` (Graph, Rückmeldedienst), Schlüsselbund, iCloud – und nutzt
 CommonCrypto nur für den Passwort-Hash der (abgeschalteten) Schulmanager-Anmeldung, also zur Authentifizierung. Das
-ist von der Exportanmeldung ausgenommen. Kommt eigene Verschlüsselung von Inhalten dazu, muss der Wert neu
-geprüft werden.
+ist von der Exportanmeldung ausgenommen.
+
+Seit v0.1.13 verschlüsselt die App auch Inhalte (ADR-0031), ausschließlich mit CryptoKit aus dem Betriebssystem. Apple nennt Verschlüsselung,
+die „limited to that within the Apple operating system“ ist, als Fall ohne Unterlagen; der Wert bleibt deshalb `NO`. Käme ein eigenes
+oder fremdes Verfahren dazu, wäre er neu zu prüfen. Keine Rechtsberatung.
 
 ## 9. Was vor einer öffentlichen Veröffentlichung noch fehlt
 
