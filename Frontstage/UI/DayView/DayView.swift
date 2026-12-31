@@ -429,9 +429,12 @@ struct DayView: View {
       // Mit Bühne sitzen Statusleiste, Titel und Werkzeugleiste an der Detailspalte (sichtbar bei `.detailOnly`);
       // an beiden Spalten erschienen sie doppelt, sobald die Seitenleiste offen ist.
       if !usesStage {
-        SourceStatusBar()
-          .padding(.horizontal)
-          .padding(.bottom, 8)
+        VStack(spacing: 8) {
+          SourceStatusBar()
+          EncryptionNotice(isTeaching: model.runningLessonKey != nil)
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 8)
       }
     }
     .overlay { compactEmptyState }
@@ -672,6 +675,7 @@ struct DayView: View {
     #if os(iOS)
       VStack(alignment: .leading, spacing: DayViewLayout.stageSpacing) {
         SourceStatusBar()
+        EncryptionNotice(isTeaching: model.runningLessonKey != nil)
         DayTimelineView(
           rows: dayRows, selected: model.selection, now: model.currentTime,
           onSelect: { key in model.selection = key }
@@ -703,6 +707,7 @@ struct DayView: View {
     #if os(iOS)
       VStack(alignment: .leading, spacing: DayViewLayout.stageSpacing) {
         SourceStatusBar()
+        EncryptionNotice(isTeaching: false)
         withoutLessonLink
         emptyView(state)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -833,6 +838,11 @@ struct DayView: View {
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .top, spacing: 0) {
+          EncryptionNotice(isTeaching: overview.isLessonRunning)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+        }
         .extendedThemedBackground()
         .navigationTitle(Text(dayTitle))
         .toolbar {

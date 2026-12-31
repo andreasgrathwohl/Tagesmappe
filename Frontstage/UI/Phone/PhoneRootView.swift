@@ -41,11 +41,15 @@
     var body: some View {
       TabView(selection: $selection) {
         Tab("phone.tab.today", systemImage: "sun.max", value: PhoneTab.today) {
-          ScopedAppContent(controller: dataLocation, services: services) { PhoneTodayScreen() }
+          EncryptionGate(controller: dataLocation) {
+            ScopedAppContent(controller: dataLocation, services: services) { PhoneTodayScreen() }
+          }
             .fontDesign(.rounded)
         }
         Tab("phone.tab.report", systemImage: "chart.bar", value: PhoneTab.report) {
-          ScopedAppContent(controller: dataLocation, services: services) { WorkTimeScreen(layout: .report) }
+          EncryptionGate(controller: dataLocation) {
+            ScopedAppContent(controller: dataLocation, services: services) { WorkTimeScreen(layout: .report) }
+          }
             .fontDesign(.rounded)
         }
         Tab(AppSection.setup.titleKey, systemImage: AppSection.setup.systemImage, value: PhoneTab.setup) {
@@ -72,6 +76,7 @@
           .presentationDetents([.medium, .large])
         }
       }
+      .modifier(EncryptionWatch(controller: dataLocation))
       .environment(account)
       .environment(dataLocation)
       .environment(\.feedbackContext, .app(dataLocation: dataLocation))

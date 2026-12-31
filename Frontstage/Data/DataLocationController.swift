@@ -55,6 +55,12 @@ extension MicrosoftAccount: DataLocationAccount {}
   /// Zurückwechseln auf OneDrive setzt auf den Ordnerstand zurück. Die Oberfläche kann darauf hinweisen.
   private(set) var lastSwitchLeftPendingChanges: Bool = false
 
+  /// Stand der Verschlüsselung (NFR-5). Der `DataVault` ist nicht beobachtbar; `refreshEncryption()` zieht nach.
+  private(set) var encryption: EncryptionState = .off
+  /// Schlüssel eines Datenordners, dem dieses Gerät ohne ihn nicht beitreten konnte. Bewusst kein fehlender Schlüssel des eigenen
+  /// Bestands: Der ist lesbar und bleibt beschreibbar.
+  private(set) var folderKey: DataKeyID?
+
   var dataFolder: DataFolder? { settings.dataFolder }
 
   @ObservationIgnored private let settings: DataLocationSettings
@@ -150,6 +156,7 @@ extension MicrosoftAccount: DataLocationAccount {}
     trigger?.start()
     folderSync?.start()
     listenForSignals()
+    refreshEncryption()
   }
 
   /// Ein anderes Gerät hat etwas geändert (stille Mitteilung). `true`, wenn Neues ankam.
@@ -201,7 +208,12 @@ extension MicrosoftAccount: DataLocationAccount {}
     isMoving = true
     defer { isMoving = false }
     do {
-      return try await moveToOneDrive(anchor: anchor, expected: expected)
+      let verdict = try await moveToOneDrive(anchor: anchor, expected: expected)
+      if verdict == .ok {
+        folderKey = nil
+        if expected?.secret != nil { keysDidChange() } else { refreshEncryption() }
+      }
+      return verdict
     } catch {
       Self.logger.error("Wechsel auf OneDrive gescheitert: \(LogSafeError.describe(error), privacy: .public)")
       throw Self.map(error)
@@ -239,7 +251,10 @@ extension MicrosoftAccount: DataLocationAccount {}
     if let secret = expected?.secret { try vault.adopt(secret) }
     if let keyID = marker?.keyID, !vault.keyIDs.contains(keyID) {
       vault.reload()
-      guard vault.keyIDs.contains(keyID) else { throw DataLocationError.keyMissing }
+      guard vault.keyIDs.contains(keyID) else {
+        folderKey = keyID
+        throw DataLocationError.keyMissing
+      }
     }
 
     // Schon auf OneDrive: der offene Container ist die OneDrive-Datei und darf nicht überschrieben werden.
@@ -401,6 +416,7 @@ extension MicrosoftAccount: DataLocationAccount {}
       lastSwitchLeftPendingChanges = leftPending
       generation += 1
       newTrigger.start()
+      refreshEncryption()
     } catch {
       // Es bleibt bei OneDrive: den angehaltenen Abgleich wieder anlaufen lassen.
       if location == .oneDrive { folderSync?.start() }
@@ -416,6 +432,53 @@ extension MicrosoftAccount: DataLocationAccount {}
     store.noteRemoteChange()
     trigger?.sceneDidBecomeActive()
     folderSync?.sceneDidBecomeActive()
+    refreshEncryption()
+  }
+
+  /// Billig genug für jede Änderung am Bestand: liest nur den Zustand des `DataVault`.
+  func refreshEncryption() {
+    var state = store.vault.encryptionState
+    #if DEBUG
+      if DebugLaunch.encryption == .missing { state = .keyMissing }
+    #endif
+    if encryption != state { encryption = state }
+  }
+
+  /// Der iCloud-Schlüsselbund meldet neue Schlüssel nicht. `true`, wenn seit dem letzten Lesen einer dazugekommen ist.
+  @discardableResult
+  func lookForKey() -> Bool {
+    guard store.vault.reload() else { return false }
+    keysDidChange()
+    return true
+  }
+
+  /// Schaltet die Verschlüsselung ein (FR-29) und stellt den Bestand um. `secret` ist `nil`, wenn der Schlüssel schon da ist.
+  func turnOnEncryption(with secret: RecoverySecret?, progress: @MainActor (Double) -> Void) async throws {
+    let store = self.store
+    // Neben einem fehlenden Schlüssel entstünde ein zweiter Bestand.
+    guard !isMoving, store.vault.encryptionState != .keyMissing else { throw DataLocationError.keyMissing }
+    if let secret, !store.vault.isSealing { try store.vault.add(secret) }
+    refreshEncryption()
+    do { try await store.sealEverything(progress: progress) } catch {
+      Self.logger.error("Umstellung unvollständig: \(LogSafeError.describe(error), privacy: .public)")
+      throw error
+    }
+    keysDidChange()
+  }
+
+  /// Wiederherstellungscode von Hand (FR-29.1).
+  func enterRecoveryCode(_ code: String) throws(RecoveryCodeError) {
+    try store.vault.unlock(with: code, folderKey: folderKey)
+    folderKey = nil
+    keysDidChange()
+  }
+
+  /// Für Koppeln und Anzeige des Codes; `nil`, solange nicht eingeschaltet oder der Schlüsselbund nicht lesbar ist.
+  var activeSecret: RecoverySecret? { try? store.vault.activeSecret() }
+
+  func adoptPairedKey(_ secret: RecoverySecret) throws {
+    try store.vault.adopt(secret)
+    keysDidChange()
   }
 
   // MARK: - Hilfen

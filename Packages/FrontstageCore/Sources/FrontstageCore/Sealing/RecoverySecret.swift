@@ -30,7 +30,10 @@ public struct RecoverySecret: Hashable, Sendable, CustomStringConvertible, Custo
   // MARK: - Code
 
   /// 7 Vierergruppen mit Bindestrich.
-  public var code: String {
+  public var code: String { codeGroups.joined(separator: "-") }
+
+  /// Die 7 Vierergruppen einzeln, zum Anzeigen und Abtippen.
+  public var codeGroups: [String] {
     var symbols: [UInt8] = []
     var buffer: UInt32 = 0
     var bits = 0
@@ -45,21 +48,27 @@ public struct RecoverySecret: Hashable, Sendable, CustomStringConvertible, Custo
     // 128 Bit füllen 25 Zeichen ganz und 3 Bit des letzten.
     symbols.append(UInt8((buffer << UInt32(5 - bits)) & 31))
     let text = (symbols + Self.checkSymbols(for: symbols)).map { Self.alphabet[Int($0)] }
-    return stride(from: 0, to: text.count, by: 4).map { String(text[$0..<min($0 + 4, text.count)]) }.joined(separator: "-")
+    return stride(from: 0, to: text.count, by: 4).map { String(text[$0..<min($0 + 4, text.count)]) }
+  }
+
+  /// Eingabe, wie sie gemeint ist: Großbuchstaben, ohne Leerzeichen und Striche, O als 0, I und L als 1.
+  public static func normalized(_ text: String) -> String {
+    String(
+      text.uppercased().compactMap { character -> Character? in
+        if character.isWhitespace || character == "-" || character == "–" { return nil }
+        switch character {
+        case "O": return "0"
+        case "I", "L": return "1"
+        default: return character
+        }
+      })
   }
 
   /// Nimmt Kleinschreibung, Leerzeichen und Bindestriche hin und liest O als 0, I und L als 1. `nil` bei jedem anderen Fehler.
   public init?(code: String) {
     var symbols: [UInt8] = []
-    for character in code.uppercased() {
-      if character.isWhitespace || character == "-" || character == "–" { continue }
-      let read: Character =
-        switch character {
-        case "O": "0"
-        case "I", "L": "1"
-        default: character
-        }
-      guard let value = Self.alphabet.firstIndex(of: read) else { return nil }
+    for character in Self.normalized(code) {
+      guard let value = Self.alphabet.firstIndex(of: character) else { return nil }
       symbols.append(UInt8(value))
     }
     guard symbols.count == Self.codeLength else { return nil }

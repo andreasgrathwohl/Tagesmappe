@@ -20,6 +20,10 @@ import Testing
   private(set) var oneDriveCalls: [PairingPayload?] = []
   private(set) var iCloudCalls = 0
   var lastSwitchLeftPendingChanges = false
+  var activeSecret: RecoverySecret?
+  private(set) var adoptedSecrets: [RecoverySecret] = []
+
+  func adoptPairedKey(_ secret: RecoverySecret) { adoptedSecrets.append(secret) }
 
   func switchToOneDrive(anchor: AuthPresentationAnchor, expected: PairingPayload?) async throws
     -> PairingVerdict
@@ -96,6 +100,52 @@ private func oneDrivePayload() -> PairingPayload {
     #expect(controller.oneDriveCalls.isEmpty)
     #expect(controller.location == .iCloud)
     #expect(model.step == .done)
+  }
+
+  @Test("Verschlüsselt: Der eigene Code bringt das Geheimnis mit, gilt fünf Minuten und lässt sich erneuern")
+  func ownCodeCarriesSecret() {
+    let controller = FakePairingController()
+    var now = Date(timeIntervalSince1970: 1_800_000_000)
+    let model = PairingFlowModel(controller: controller, accountUsername: { nil }, now: { now })
+    #expect(model.ownPayload?.secret == nil)
+
+    controller.activeSecret = TestVault.secret
+    #expect(model.ownPayload?.secret == TestVault.secret)
+    #expect(model.ownPayload?.isExpired(now: now) == false)
+    now += 301
+    #expect(model.ownPayload?.isExpired(now: now) == true)
+    model.renewCode()
+    #expect(model.ownPayload?.isExpired(now: now) == false)
+  }
+
+  @Test("iCloud-Code mit Geheimnis: Der Schlüssel wird nach dem Wechsel übernommen; abgelaufen wird er abgelehnt")
+  func scannedSecretIsAdopted() async {
+    let controller = FakePairingController()
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let text = PairingPayload(dataLocation: .iCloud).withSecret(TestVault.secret, now: start).text
+
+    let late = PairingFlowModel(controller: controller, accountUsername: { nil }, now: { start + 301 })
+    late.startScanning()
+    late.scanned(text)
+    #expect(late.step == .expired)
+
+    let model = PairingFlowModel(controller: controller, accountUsername: { nil }, now: { start + 60 })
+    model.startScanning()
+    model.scanned(text)
+    await model.confirm(anchor: makeAnchor())
+    #expect(model.step == .done)
+    #expect(controller.adoptedSecrets == [TestVault.secret])
+  }
+
+  @Test("Datenordner verschlüsselt, Code ohne Schlüssel: eigene Meldung")
+  func missingKeyHasOwnMessage() async {
+    let controller = FakePairingController()
+    controller.error = DataLocationError.keyMissing
+    let model = PairingFlowModel(controller: controller, accountUsername: { nil })
+    model.startScanning()
+    model.scanned(oneDrivePayload().text)
+    await model.confirm(anchor: makeAnchor())
+    #expect(model.step == .keyMissing)
   }
 
   @Test("Review Focus 4: Code eines anderen Kontos → rejected, Datenort unverändert")

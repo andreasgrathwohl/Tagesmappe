@@ -28,6 +28,7 @@
           DataLocationSettingsView(
             controller: dataLocation, isOneDriveAvailable: account.isConfigured,
             accountUsername: { account.signedInUsername })
+          EncryptionSettingsView(controller: dataLocation, allowsTurningOn: false)
           Section {
             // Welche Daten auf dem Telefon liegen, hängt vom Datenort ab (ADR-0025).
             Text(dataLocation.location == .oneDrive ? "phone.setup.scope.oneDrive" : "phone.setup.scope.iCloud")
@@ -38,7 +39,9 @@
           ReviewReminderSection(dataLocation: dataLocation)
           Section {
             NavigationLink("setup.schoolYears.title") {
-              ScopedAppContent(controller: dataLocation, services: services) { SchoolYearSettingsScreen() }
+              EncryptionGate(controller: dataLocation) {
+                ScopedAppContent(controller: dataLocation, services: services) { SchoolYearSettingsScreen() }
+              }
             }
           } footer: {
             Text("phone.setup.elsewhere")

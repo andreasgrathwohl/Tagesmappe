@@ -150,6 +150,54 @@ private actor FakeDeviceSignal: DeviceSignaling {
     #expect(Set(names) == ["Vokabeln.pdf", "NurLokal.pdf"])
   }
 
+  @Test("Verschlüsselter Datenordner: Der Wiederherstellungscode öffnet ihn, ein fremder nicht; bis dahin bleibt der eigene Bestand beschreibbar")
+  func recoveryCodeOpensSealedFolder() async throws {
+    let mac = makeDevice("mac", remote: remote, vault: TestVault.sealing())
+    try seed(mac)
+    let anchor = makeAnchor()
+    #expect(try await mac.controller.switchToOneDrive(anchor: anchor) == .ok)
+
+    let ipad = makeDevice("ipad", remote: remote)
+    await #expect(throws: DataLocationError.keyMissing) {
+      _ = try await ipad.controller.switchToOneDrive(anchor: anchor)
+    }
+    #expect(ipad.controller.encryption == .off)
+    try ipad.controller.store.assign(reference("NurLokal.pdf"), to: di8b)
+
+    #expect(throws: RecoveryCodeError.otherData) {
+      try ipad.controller.enterRecoveryCode(TestVault.otherSecret.code)
+    }
+    #expect(ipad.controller.encryption == .off)
+    try ipad.controller.enterRecoveryCode(TestVault.secret.code)
+    #expect(ipad.controller.encryption == .on(isIncomplete: false))
+    #expect(try await ipad.controller.switchToOneDrive(anchor: anchor) == .ok)
+    let names = try ipad.controller.store.links(for: di8b).map(\.content.displayName)
+    #expect(Set(names) == ["Vokabeln.pdf", "NurLokal.pdf"])
+  }
+
+  @Test("Einschalten: Schlüssel abgelegt, Bestand umgestellt, Fortschritt bis 1; ohne Schlüssel zu fremden Daten geht es nicht (FR-29)")
+  func turnOnEncryption() async throws {
+    let device = makeDevice("mac", remote: remote)
+    try seed(device)
+    #expect(device.controller.encryption == .off)
+    #expect(device.controller.activeSecret == nil)
+    var last = 0.0
+    try await device.controller.turnOnEncryption(with: TestVault.secret) { last = $0 }
+    #expect(last == 1)
+    #expect(device.controller.encryption == .on(isIncomplete: false))
+    #expect(device.controller.activeSecret == TestVault.secret)
+    #expect(try device.controller.store.unsealedRecordCount() == 0)
+    #expect(try device.controller.store.links(for: di8b).map(\.content.displayName) == ["Vokabeln.pdf"])
+
+    let locked = makeDevice("ipad", remote: remote)
+    locked.controller.store.vault.noteMissing([AESContentSealer(secret: TestVault.secret).keyID])
+    await #expect(throws: DataLocationError.keyMissing) {
+      try await locked.controller.turnOnEncryption(with: TestVault.otherSecret) { _ in }
+    }
+    locked.controller.refreshEncryption()
+    #expect(locked.controller.encryption == .keyMissing)
+  }
+
   @Test("Unlesbare Datensätze: Der Umzug bricht vor der ersten Änderung am Datenordner ab (NFR-5)")
   func unreadableRecordsStopTheMove() async throws {
     let device = makeDevice("mac", remote: remote, vault: TestVault.sealing())

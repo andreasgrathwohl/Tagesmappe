@@ -46,7 +46,10 @@ final class DataVault: Sendable {
   private static func defaultKeyStore() -> any DataKeyStoring {
     if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return InMemoryDataKeyStore() }
     #if DEBUG
-      if DebugLaunch.demoData { return InMemoryDataKeyStore() }
+      if DebugLaunch.demoData {
+        return InMemoryDataKeyStore(
+          DebugLaunch.encryption == .on ? [StoredDataKey(secret: DebugLaunch.encryptionSecret, createdAt: .now)] : [])
+      }
     #endif
     return KeychainDataKeyStore()
   }

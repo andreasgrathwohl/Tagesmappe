@@ -63,6 +63,9 @@ struct SealingTests {
       #expect(RecoverySecret(code: " \(sloppy)\n") == secret)
     }
     #expect(RecoverySecret.random() != RecoverySecret.random())
+    let groups = RecoverySecret.random().codeGroups
+    #expect(groups.count == 7 && groups.allSatisfy { $0.count == 4 })
+    #expect(RecoverySecret.normalized(" oi-l7 ab ") == "0117AB")
     #expect(RecoverySecret(bytes: Data(count: 15)) == nil)
   }
 

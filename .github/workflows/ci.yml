@@ -104,7 +104,7 @@ jobs:
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
             # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
-            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips viewer; do
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips viewer encryptionNotice encryptionIntro encryptionCode encryptionConfirm encryptionOn encryptionMissing; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -153,6 +153,15 @@ jobs:
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageOpenStage YES -FrontstageFakeSecondScreen YES"
               fi
+              # Verschlüsselung (UI-47): Hinweis und fehlender Schlüssel über „Heute“, sonst unter „Einrichten“.
+              case "$SECTION" in
+                encryptionNotice) START_SECTION="dayView"; EXTRA_ARGS="-FrontstageEncryption notice" ;;
+                encryptionMissing) START_SECTION="dayView"; EXTRA_ARGS="-FrontstageEncryption missing" ;;
+                encryptionIntro) START_SECTION="setup"; EXTRA_ARGS="-FrontstageEncryption intro" ;;
+                encryptionCode) START_SECTION="setup"; EXTRA_ARGS="-FrontstageEncryption code" ;;
+                encryptionConfirm) START_SECTION="setup"; EXTRA_ARGS="-FrontstageEncryption confirm" ;;
+                encryptionOn) START_SECTION="setup"; EXTRA_ARGS="-FrontstageEncryption on" ;;
+              esac
               if [ "$MODE" = "dark" ]; then EXTRA_ARGS="$EXTRA_ARGS -FrontstageDark YES"; fi
               # $EXTRA_ARGS bewusst ohne Anführungszeichen: Es soll in einzelne Argumente zerfallen.
               # Auf Deutsch starten (Uhrzeiten 24-Stunden statt AM/PM); "(de)" in Anführungszeichen wegen der Klammern.
@@ -366,7 +375,7 @@ jobs:
           FAILED=0
           MODES="light dark"
           if [ "$FOTOS" = "iPad hell" ]; then MODES="light"; fi
-          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom inkSave usageAsk usagePreview video videoClips videoControlRoom"
+          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing"
           for WANTED in $AUSWAHL; do
             case " $SECTIONS " in *" $WANTED "*) ;; *) echo "::warning::Kein iPad-Bild mit dem Namen $WANTED" ;; esac
           done
@@ -409,6 +418,14 @@ jobs:
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageVideo viewer -FrontstageFakeSecondScreen YES"
               fi
+              # Verschlüsselung (UI-47), wie am Mac.
+              case "$SECTION" in
+                encryptionNotice) START_SECTION="dayView"; FAKE_ARGS="-FrontstageEncryption notice" ;;
+                encryptionMissing) START_SECTION="dayView"; FAKE_ARGS="-FrontstageEncryption missing" ;;
+                encryptionCode) START_SECTION="setup"; FAKE_ARGS="-FrontstageEncryption code" ;;
+                encryptionConfirm) START_SECTION="setup"; FAKE_ARGS="-FrontstageEncryption confirm" ;;
+                encryptionOn) START_SECTION="setup"; FAKE_ARGS="-FrontstageEncryption on" ;;
+              esac
               # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
               # $FAKE_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
               # Auf Deutsch starten (Uhrzeiten 24-Stunden statt AM/PM): "(de)" in Anführungszeichen, sonst liest die Shell
@@ -484,6 +501,8 @@ jobs:
           for CLOCK in running paused; do shoot "light-clock-$CLOCK" today -FrontstageClock "$CLOCK"; done
           shoot light-usage-ask today -FrontstageUsage ask
           shoot light-usage-setup setup -FrontstageUsage on
+          shoot light-encryption-setup setup -FrontstageEncryption on
+          shoot light-encryption-missing today -FrontstageEncryption missing
           xcrun simctl ui "$UDID" appearance dark
           shoot dark-today today
           xcrun simctl ui "$UDID" appearance light

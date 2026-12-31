@@ -7346,7 +7346,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du Frontstage auf einem zweiten Gerät nutzt, koppelst du es mit dem ersten. So landen beide am selben Datenort.\n\n## So koppelst du\n1. Öffne auf dem ersten Gerät **Einrichten**, dann **Datenort** und **Gerät koppeln**. Es zeigt einen QR-Code.\n2. Öffne auf dem zweiten Gerät **Mit anderem Gerät koppeln** und scanne den Code.\n3. Bestätige mit **Übernehmen**.\n\n## Bei OneDrive\nBeide Geräte brauchen dasselbe Microsoft-Konto. Gehört der Code zu einem anderen Konto, meldet Frontstage das.\n\n## Ohne Kamera\nHat das zweite Gerät keine Kamera, zeigst du den Code dort an und scannst ihn mit dem ersten Gerät.\n\n> Koppeln ist eine Erleichterung. Den Datenort kannst du auf jedem Gerät auch von Hand wählen."
+            "value" : "Wenn du Frontstage auf einem zweiten Gerät nutzt, koppelst du es mit dem ersten. So landen beide am selben Datenort.\n\n## So koppelst du\n1. Öffne auf dem ersten Gerät **Einrichten**, dann **Datenort** und **Gerät koppeln**. Es zeigt einen QR-Code.\n2. Öffne auf dem zweiten Gerät **Mit anderem Gerät koppeln** und scanne den Code.\n3. Bestätige mit **Übernehmen**.\n\n## Bei OneDrive\nBeide Geräte brauchen dasselbe Microsoft-Konto. Gehört der Code zu einem anderen Konto, meldet Frontstage das.\n\n## Bei verschlüsselten Daten\nDer Code enthält dann auch deinen Schlüssel. Er gilt fünf Minuten: Zeig ihn niemandem und fotografiere ihn nicht.\n\n## Ohne Kamera\nHat das zweite Gerät keine Kamera, zeigst du den Code dort an und scannst ihn mit dem ersten Gerät. Einen fehlenden Schlüssel bekommt es so nicht; dafür gibst du dort den **Wiederherstellungscode** ein.\n\n> Koppeln ist eine Erleichterung. Den Datenort kannst du auf jedem Gerät auch von Hand wählen."
           }
         }
       }
@@ -7478,7 +7478,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen, Jahrespläne und Namen im **Sitzplan** liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** wählst und keine Namen zu sehen sind. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nWer Zugriff auf dein iCloud- oder OneDrive-Konto hat, hat Zugriff auf diese Daten. Schützt du das Konto, schützt du auch Frontstage.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Klassenlisten brauchst du nur für den Sitzplan."
+            "value" : "Frontstage betreibt keine Server für deine Unterrichtsdaten.\n\n## Wo was liegt\n- **Deine Daten** wie Stundenplan, Zuordnungen, Jahrespläne und Namen im **Sitzplan** liegen an deinem **Datenort**, also in iCloud oder in deinem OneDrive.\n- **Dein Material** liegt in deiner **Ablage**. Frontstage verändert es nur, wenn du Striche in eine Präsentation übernimmst.\n- **Anmeldungen**, etwa bei Microsoft, liegen nur im Schlüsselbund deines Geräts.\n\n## Rückmeldung\nEine Rückmeldung geht nur weg, wenn du sie absendest. Frontstage sendet nichts im Hintergrund, und du siehst vorher, was mitgeht. Ein Fensterfoto geht nur mit, wenn du **Beilegen** wählst und keine Namen zu sehen sind. Beim ersten Senden fragt die App einmal, ob sie die Rückmeldung an den Rückmeldedienst der Entwickler hochladen darf. Dort wird sie zwölf Monate aufbewahrt und dann gelöscht. Nach dem Senden bekommst du eine **Kennung**, mit der du die Löschung früher verlangen kannst. Ohne Zustimmung oder wenn der Dienst nicht erreichbar ist, verschickst du sie selbst per E-Mail oder über Teilen.\n\n## Ferien\nBeim Ferienabruf gehen nur Bundesland und Schuljahr an OpenHolidays (Daten unter ODbL).\n\n## Was das für dich heißt\nSolange die **Verschlüsselung** aus ist, kann jeder mit Zugriff auf dein Konto diese Daten lesen. Eingeschaltet braucht es auch deinen Schlüssel.\n\n## An der Schule\nStundenplan, Klassen und Tafelbilder sind dienstliche Daten. Ob du sie auf einem privaten Gerät verarbeiten darfst, regelt dein Land; oft braucht es eine Genehmigung der Schulleitung. Ein OneDrive deines Schulträgers kannst du als **Datenort** wählen. Keine Rechtsberatung.\n\n> Klassenlisten brauchst du nur für den Sitzplan."
           }
         }
       }
@@ -16204,6 +16204,620 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Notizen sind verschlüsselt, und diesem Gerät fehlt der Schlüssel. Sie bleiben unverändert."
+          }
+        }
+      }
+    },
+    "encryption.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsselung"
+          }
+        }
+      }
+    },
+    "encryption.status" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "encryption.status.off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        }
+      }
+    },
+    "encryption.status.on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein"
+          }
+        }
+      }
+    },
+    "encryption.status.missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel fehlt"
+          }
+        }
+      }
+    },
+    "encryption.turnOn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten verschlüsseln …"
+          }
+        }
+      }
+    },
+    "encryption.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsselt sind deine Daten in iCloud, in OneDrive und auf deinen Geräten nur mit deinem Schlüssel lesbar."
+          }
+        }
+      }
+    },
+    "encryption.footer.phone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du schaltest die Verschlüsselung am iPad oder Mac ein. Dieses iPhone macht dann von selbst mit."
+          }
+        }
+      }
+    },
+    "encryption.incomplete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für einige Daten fehlt auf diesem Gerät der Schlüssel."
+          }
+        }
+      }
+    },
+    "encryption.cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "encryption.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "encryption.notice.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Daten sind noch nicht verschlüsselt."
+          }
+        }
+      }
+    },
+    "encryption.notice.later" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        }
+      }
+    },
+    "encryption.notice.action" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichten"
+          }
+        }
+      }
+    },
+    "encryption.setup.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten verschlüsseln"
+          }
+        }
+      }
+    },
+    "encryption.intro.what" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage verschlüsselt Stundenplan, Klassenlisten, Sitzpläne, Tafelbilder, Notizen und Arbeitszeit. Lesen können sie dann nur Geräte mit deinem Schlüssel."
+          }
+        }
+      }
+    },
+    "encryption.intro.update" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiere Frontstage zuerst auf allen deinen Geräten. Ältere Versionen zeigen die verschlüsselten Daten nicht mehr an."
+          }
+        }
+      }
+    },
+    "encryption.intro.code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bekommst einen Wiederherstellungscode. Er ist der Ersatz, falls alle Geräte verloren gehen."
+          }
+        }
+      }
+    },
+    "encryption.intro.exceptions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Unterrichtsmaterial, Striche in Präsentationen und Dateien, die du teilst, bleiben für andere Apps lesbar."
+          }
+        }
+      }
+    },
+    "encryption.intro.next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        }
+      }
+    },
+    "encryption.code.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellungscode"
+          }
+        }
+      }
+    },
+    "encryption.code.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist dein Wiederherstellungscode. Drucke ihn aus oder sichere ihn in deinem Passwortmanager."
+          }
+        }
+      }
+    },
+    "encryption.code.warning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Schlüssel und Code sind deine Daten verloren. Auch wir können sie nicht wiederherstellen."
+          }
+        }
+      }
+    },
+    "encryption.code.explanation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit diesem Code öffnest du deine Daten auf einem neuen Gerät. Wer ihn hat, kann sie lesen. Zeig ihn niemandem."
+          }
+        }
+      }
+    },
+    "encryption.code.group %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe %lld"
+          }
+        }
+      }
+    },
+    "encryption.code.print" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drucken"
+          }
+        }
+      }
+    },
+    "encryption.code.share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen"
+          }
+        }
+      }
+    },
+    "encryption.code.shareText %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellungscode für Frontstage: %@"
+          }
+        }
+      }
+    },
+    "encryption.code.next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code ist gesichert"
+          }
+        }
+      }
+    },
+    "encryption.code.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellungscode zeigen"
+          }
+        }
+      }
+    },
+    "encryption.code.reveal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code zeigen"
+          }
+        }
+      }
+    },
+    "encryption.code.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüsselbund ist gerade nicht lesbar. Entsperre das Gerät und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "encryption.mirrored.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Bildschirm wird gerade übertragen. Andere könnten den Code sehen."
+          }
+        }
+      }
+    },
+    "encryption.mirrored.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trotzdem zeigen"
+          }
+        }
+      }
+    },
+    "encryption.confirm.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe zwei Gruppen von deinem gesicherten Code ab. So ist sicher, dass du ihn hast."
+          }
+        }
+      }
+    },
+    "encryption.confirm.mismatch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das stimmt nicht mit dem Code überein. Prüfe beide Gruppen."
+          }
+        }
+      }
+    },
+    "encryption.confirm.showAgain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code noch einmal zeigen"
+          }
+        }
+      }
+    },
+    "encryption.confirm.action" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt verschlüsseln"
+          }
+        }
+      }
+    },
+    "encryption.working" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Daten werden verschlüsselt …"
+          }
+        }
+      }
+    },
+    "encryption.done.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Daten sind verschlüsselt"
+          }
+        }
+      }
+    },
+    "encryption.done.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte mit demselben iCloud-Schlüsselbund bekommen den Schlüssel von selbst. Sonst koppelst du sie oder gibst den Wiederherstellungscode ein."
+          }
+        }
+      }
+    },
+    "encryption.done.close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "encryption.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Umstellung ist nicht fertig geworden. Es ist nichts verloren gegangen. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "encryption.missing.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesem Gerät fehlt der Schlüssel"
+          }
+        }
+      }
+    },
+    "encryption.missing.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Daten sind verschlüsselt. Der iCloud-Schlüsselbund bringt den Schlüssel meist nach ein paar Minuten mit. Schneller geht es mit dem Wiederherstellungscode oder indem du den Code eines anderen Geräts scannst."
+          }
+        }
+      }
+    },
+    "encryption.enter.action" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellungscode eingeben"
+          }
+        }
+      }
+    },
+    "encryption.enter.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code eingeben"
+          }
+        }
+      }
+    },
+    "encryption.enter.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 Zeichen in sieben Gruppen. Groß- und Kleinschreibung, Leerzeichen und Striche sind egal."
+          }
+        }
+      }
+    },
+    "encryption.enter.confirm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
+    "encryption.enter.error.invalid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code ist unvollständig oder enthält einen Tippfehler."
+          }
+        }
+      }
+    },
+    "encryption.enter.error.otherData" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code gehört nicht zu diesen Daten."
+          }
+        }
+      }
+    },
+    "encryption.enter.error.notSaved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel ließ sich nicht im Schlüsselbund sichern. Entsperre das Gerät und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "encryption.print.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellungscode für Frontstage"
+          }
+        }
+      }
+    },
+    "encryption.print.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit diesem Code öffnest du deine verschlüsselten Daten auf einem neuen Gerät. Bewahre das Blatt sicher auf. Wer den Code hat, kann deine Daten lesen."
+          }
+        }
+      }
+    },
+    "encryption.print.date %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gedruckt am %@"
+          }
+        }
+      }
+    },
+    "pairing.showCode.messageSecret" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Code am anderen Gerät scannen. Er enthält deinen Schlüssel und gilt fünf Minuten: Zeig ihn niemandem und fotografiere ihn nicht."
+          }
+        }
+      }
+    },
+    "pairing.expired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code ist abgelaufen. Öffne ihn am anderen Gerät neu und scanne ihn noch einmal."
+          }
+        }
+      }
+    },
+    "help.encryption.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsselung"
+          }
+        }
+      }
+    },
+    "help.encryption.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage verschlüsselt deine Daten so, dass nur deine Geräte sie lesen können."
+          }
+        }
+      }
+    },
+    "help.encryption.keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsseln, Schlüssel, Wiederherstellungscode, Code, Sicherheit, Passwort"
+          }
+        }
+      }
+    },
+    "help.encryption.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeschaltet sind deine Daten in iCloud, in OneDrive und auf deinen Geräten nur mit deinem Schlüssel lesbar.\n\n## Einschalten\n1. Aktualisiere Frontstage auf allen deinen Geräten.\n2. Öffne am iPad oder Mac **Einrichten** und wähle **Daten verschlüsseln …**.\n3. Sichere den **Wiederherstellungscode**: ausdrucken oder im Passwortmanager ablegen.\n4. Tippe zwei Gruppen des Codes ab.\n\n## Andere Geräte\nDer iCloud-Schlüsselbund bringt den Schlüssel von selbst mit. Ohne ihn nutzt du **Gerät koppeln** oder gibst den Wiederherstellungscode ein. Fehlt der Schlüssel, zeigt Frontstage statt deiner Daten die Eingabe.\n\n## Was lesbar bleibt\n- Dein Unterrichtsmaterial in der Ablage und Kopien davon auf dem Gerät\n- Striche, die du in eine Präsentation übernimmst, und das PDF mit deinen Notizen\n- Dateien, die du teilst oder ausdruckst\n\n> Gehen alle Geräte und der Code verloren, sind die Daten nicht mehr zu öffnen. Auch wir können dann nicht helfen."
           }
         }
       }

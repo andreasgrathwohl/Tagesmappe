@@ -40,6 +40,7 @@ struct SetupView: View {
         DataLocationSettingsView(
           controller: dataLocation, isOneDriveAvailable: account.isConfigured,
           accountUsername: { account.signedInUsername })
+        EncryptionSettingsView(controller: dataLocation)
         Section {
           NavigationLink("setup.storage.title") {
             scoped { StorageSettingsScreen(account: account) }
@@ -118,7 +119,9 @@ struct SetupView: View {
   }
 
   private func scoped<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
-    ScopedAppContent(controller: dataLocation, services: services, content: content)
+    EncryptionGate(controller: dataLocation) {
+      ScopedAppContent(controller: dataLocation, services: services, content: content)
+    }
   }
 }
 
