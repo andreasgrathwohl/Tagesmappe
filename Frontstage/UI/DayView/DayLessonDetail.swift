@@ -21,11 +21,15 @@ struct DayRowActions {
   var openInPowerPoint: (MaterialRow, HandOffAnchor) -> Void
   /// Ausschnitte eines Videos bearbeiten (FR-25.1).
   var editClips: (MaterialRow) -> Void
+  /// Material zur Stunde hinzufügen (UI-49), aus OneDrive oder aus Dateien.
+  var addMaterial: (LessonKey, MaterialAddingSource) -> Void = { _, _ in }
 }
 
 extension EnvironmentValues {
   /// Kachel steht auf der Stundenbühne (UI-30.1): `MaterialTile` zeigt dann das größere Vorschaubild.
   @Entry var isStageTile: Bool = false
+  /// Über dieser Ansicht ist eine Tafel offen (`boardPresentation`): `BoardTile` lädt ihr Vorschaubild erst danach neu.
+  @Entry var isBoardOpen: Bool = false
 }
 
 /// Detail der gewählten Unterrichtsstunde (UI-3, UI-4, UI-5): Titel, Stunde und Uhrzeit, alle Aussagen,
@@ -198,6 +202,9 @@ struct DayLessonDetail: View {
         }
         if !isCancelled {
           BoardTile(key: row.lesson.key, isShown: isBoardShown, actions: actions)
+          if layout == .stage {
+            AddMaterialTile { source in actions.addMaterial(row.lesson.key, source) }
+          }
         }
       }
     }
@@ -323,6 +330,17 @@ struct DayLessonDetail: View {
     stageTitle == classSubject ? "" : "\(classSubject) · "
   }
 
+  /// Oben rechts auf der Bühne (UI-49): Sitzplan sichtbar, Seltenes („Ausfall markieren“, „Material weiterreichen“) im
+  /// Menü. Ein von Hand markierter Ausfall lässt sich direkt aufheben.
+  @ViewBuilder private var stageButtons: some View {
+    if case .cancelled(.manual) = row.status {
+      Button("dayView.uncancel") { actions.setCancelled(row.lesson.key, false) }
+        .buttonStyle(CapsuleActionButtonStyle())
+    }
+    SeatingPlanButton(schoolClass: row.lesson.key.schoolClass, day: day, isPresented: $showsSeatingPlan)
+    LessonMoreMenu(row: row, actions: actions)
+  }
+
   /// Aktionen der Stunde und Sitzplan oben rechts; reicht die Breite nicht, stehen sie untereinander.
   ///
   /// Swift-Hinweis: `ViewThatFits` nimmt die erste Variante, die in der Breite ohne Kürzen passt. Es schaltet hier die
@@ -332,12 +350,12 @@ struct DayLessonDetail: View {
       HStack(alignment: .top, spacing: DayViewLayout.tileSpacing) {
         stageHeader
           .frame(maxWidth: .infinity, alignment: .leading)
-        HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
+        HStack(spacing: DayViewLayout.tileSpacing) { stageButtons }
           .fixedSize()
       }
       VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
         stageHeader
-        HStack(spacing: DayViewLayout.tileSpacing) { capsuleButtons }
+        HStack(spacing: DayViewLayout.tileSpacing) { stageButtons }
       }
     }
   }

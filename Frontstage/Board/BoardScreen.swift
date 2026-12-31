@@ -35,7 +35,6 @@ struct BoardScreen: View {
 
   @Environment(BoardSession.self) private var session: BoardSession?
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.closePresentation) private var closePresentation
   @Environment(\.openURL) private var openURL
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
@@ -45,6 +44,10 @@ struct BoardScreen: View {
   @State private var confirmDelete = false
   @State private var didClose = false
   @State private var isPickingTemplate = false
+  #if os(iOS)
+    /// Seitenleiste zeigen; ausgeblendet gehört die ganze Breite der Zeichenfläche (UI-49). Je Gerät gemerkt.
+    @AppStorage("board.showsSidebar") private var showsSidebar = true
+  #endif
 
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "Board")
@@ -67,6 +70,9 @@ struct BoardScreen: View {
           Button("board.done") { finish() }
         }
         ToolbarItem(placement: .sheetAction) { HelpButton(topic: .board) }
+        #if os(iOS)
+          if let session { sidebarToolbar(session) }
+        #endif
       }
     }
     .task { open() }
@@ -119,15 +125,62 @@ struct BoardScreen: View {
 
   private func content(_ session: BoardSession) -> some View {
     HStack(spacing: 0) {
-      sidebar(session)
-        .frame(width: 220)
-      Divider()
+      if isSidebarVisible {
+        sidebar(session)
+          .frame(width: 220)
+        Divider()
+      }
       VStack(spacing: 0) {
+        if !isSidebarVisible, session.saveFailed {
+          // Ohne Seitenleiste darf ein gescheitertes Speichern nicht unbemerkt bleiben.
+          saveFailedHint.padding()
+        }
         if case .previous = session.mode { previousBanner(session) }
         stage(session)
       }
     }
   }
+
+  private var isSidebarVisible: Bool {
+    #if os(iOS)
+      showsSidebar
+    #else
+      true
+    #endif
+  }
+
+  /// Aussage in Textfarbe, Signalfarbe nur im Symbol (UI-11), Muster wie `SeatingRulesView.hint`.
+  private var saveFailedHint: some View {
+    Label {
+      Text("board.save.failed").foregroundStyle(theme.text)
+    } icon: {
+      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.unavailableSymbol)
+    }
+  }
+
+  #if os(iOS)
+    /// Seitenleiste ein- und ausblenden; ausgeblendet stehen Blättern und „Seite hinzufügen“ hier oben.
+    ///
+    /// Swift-Hinweis: `@ToolbarContentBuilder` ist das Gegenstück zu `@ViewBuilder` für Einträge der Werkzeugleiste.
+    @ToolbarContentBuilder private func sidebarToolbar(_ session: BoardSession) -> some ToolbarContent {
+      ToolbarItem(placement: .topBarLeading) {
+        Button("board.sidebar.toggle", systemImage: "sidebar.left") { showsSidebar.toggle() }
+          .accessibilityValue(showsSidebar ? Text("board.sidebar.shown") : Text("board.sidebar.hidden"))
+      }
+      if !showsSidebar {
+        ToolbarItemGroup(placement: .topBarLeading) {
+          Button("board.previousPage", systemImage: "chevron.left") { session.goToPage(session.pageIndex - 1) }
+            .disabled(session.pageIndex <= 0)
+          Text(verbatim: "\(session.pageIndex + 1) / \(session.pages.count)")
+            .monospacedDigit()
+            .accessibilityLabel(Text("board.page \(session.pageIndex + 1) \(session.pages.count)"))
+          Button("board.nextPage", systemImage: "chevron.right") { session.goToPage(session.pageIndex + 1) }
+            .disabled(session.pageIndex >= session.pages.count - 1)
+          if case .own = session.mode { addPageMenu(session) }
+        }
+      }
+    }
+  #endif
 
   @ViewBuilder private func stage(_ session: BoardSession) -> some View {
     #if os(iOS)
@@ -262,14 +315,7 @@ struct BoardScreen: View {
             .frame(minHeight: 44)
         }
 
-        if session.saveFailed {
-          // Aussage in Textfarbe, Signalfarbe nur im Symbol (UI-11), Muster wie `SeatingRulesView.hint`.
-          Label {
-            Text("board.save.failed").foregroundStyle(theme.text)
-          } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.unavailableSymbol)
-          }
-        }
+        if session.saveFailed { saveFailedHint }
       }
       .padding()
     }
@@ -458,26 +504,17 @@ struct BoardScreen: View {
     do { try session?.deleteBoardDrawing() } catch { notice = .deleteFailed }
   }
 
-  /// Schließt über die Umgebung, wenn sie einen Weg vorgibt, sonst wie bisher.
-  private func closeSelf() {
-    if let closePresentation {
-      closePresentation()
-    } else {
-      dismiss()
-    }
-  }
-
   /// Speichert und schließt. Scheitert das Speichern, bleibt die Tafel offen, damit nichts verloren geht.
   private func finish() {
     guard let session else {
-      closeSelf()
+      dismiss()
       return
     }
     stopCamera()
     do {
       try session.close()
       didClose = true
-      closeSelf()
+      dismiss()
     } catch {
       notice = .saveFailed
     }

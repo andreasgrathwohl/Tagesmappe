@@ -13,7 +13,6 @@ struct VideoViewer: View {
   @Environment(StorageService.self) private var storage
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.closePresentation) private var closePresentation
   @Environment(\.themeStyle) private var style
 
   @State private var model: VideoPlaybackModel?
@@ -98,8 +97,7 @@ struct VideoViewer: View {
         .padding(.vertical, DayViewLayout.tilePadding)
         .background(style.background)
       #if os(iOS)
-        // Wie bei anderem Material: In der Regieansicht stehen diese Knöpfe in der Spalte.
-        if closePresentation == nil { SmartboardBar() }
+        SmartboardBar()
       #endif
     }
   }
@@ -135,7 +133,7 @@ struct VideoViewer: View {
     reference = source
     clips = link.videoClips
     siblings = ViewerSibling.load(
-      for: link, dataStore: dataStore, storage: environment.storage, isEmbedded: closePresentation != nil)
+      for: link, dataStore: dataStore, storage: environment.storage)
     let key = LessonKey(storageText: link.lessonKeyText)
     let storage = storage
     let created = VideoPlaybackModel(linkID: linkID) { try await storage.openVideoFile(for: source) }
@@ -185,7 +183,7 @@ struct VideoViewer: View {
 
   private func finish() {
     close()
-    if let closePresentation { closePresentation() } else { dismiss() }
+    dismiss()
   }
 
   /// Zuerst den Bildschirm freigeben, dann Ton und Datei. Ein zweiter Aufruf tut nichts.

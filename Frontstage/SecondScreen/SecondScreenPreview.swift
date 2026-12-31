@@ -1,3 +1,4 @@
+import FrontstageCore
 import SwiftUI
 
 /// Verkleinertes Bild dessen, was der Zweitbildschirm zeigt: dieselbe Ansicht (kein Bildschirmfoto), aspect-fit in die
@@ -8,13 +9,16 @@ import SwiftUI
 /// des Bildschirms in der Regieansicht), Tipp-Aktion und VoiceOver-Texte.
 struct SecondScreenPreview: View {
   let state: SecondScreenState
+  /// Farbe des Randes bei abweichendem Format; `nil` = zweite Hintergrundfarbe des Systems.
+  let letterbox: Color?
 
-  /// Feste virtuelle Breite, in der der Klassenbildschirm gezeichnet wird; so erscheinen Schriftgrößen im selben
-  /// Verhältnis wie auf dem echten Bildschirm.
-  private static let virtualWidth: CGFloat = 960
+  /// Feste virtuelle Breite, in der der Klassenbildschirm gezeichnet wird. Seine Maße wachsen mit der Fläche
+  /// (`ClassScreenMetrics`); so stimmen die Verhältnisse mit dem echten Bildschirm überein.
+  private static let virtualWidth = CGFloat(ClassScreenMetrics.referenceWidth)
 
-  init(state: SecondScreenState) {
+  init(state: SecondScreenState, letterbox: Color? = nil) {
     self.state = state
+    self.letterbox = letterbox
   }
 
   var body: some View {
@@ -32,7 +36,7 @@ struct SecondScreenPreview: View {
         .scaleEffect(scale)
         .frame(width: proxy.size.width, height: proxy.size.height)
     }
-    .background(Self.letterboxColor)
+    .background(letterbox ?? Self.letterboxColor)
   }
 
   /// Hintergrund des Randes bei abweichendem Format: die zweite Hintergrundfarbe des Systems.

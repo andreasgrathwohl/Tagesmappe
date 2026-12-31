@@ -35,6 +35,40 @@ import Testing
     #expect(s.lessonKey == b)
   }
 
+  @Test("AK-184: In der Pause gewählt, gilt die Arbeitsform auch für die nächste Stunde desselben Tages")
+  func workModeChosenInBreakCarriesOver() throws {
+    let s = LessonSessionState(signal: nil)
+    let sameDay = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 9)))
+    s.selectWorkMode(.groups, for: nil, now: sameDay)
+    #expect(s.workMode == .groups)
+    s.lessonDidChange(to: a)
+    #expect(s.workMode == .groups)
+    // Endet die Stunde, endet auch die Arbeitsform.
+    s.lessonDidChange(to: nil)
+    #expect(s.workMode == nil)
+  }
+
+  @Test("AK-184: Nach dem Unterricht gewählt, erscheint die Arbeitsform nicht am nächsten Tag")
+  func workModeChosenOnOtherDayIsDropped() throws {
+    let s = LessonSessionState(signal: nil)
+    let dayBefore = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 16, hour: 15)))
+    s.selectWorkMode(.groups, for: nil, now: dayBefore)
+    s.lessonDidChange(to: a)
+    #expect(s.workMode == nil)
+  }
+
+  @Test("AK-184: Die Wahl vom Vortag ist schon vor der ersten Stunde weg")
+  func workModeFromDayBeforeEndsWithNewDay() throws {
+    let s = LessonSessionState(signal: nil)
+    let chosen = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 16, hour: 15)))
+    let next = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 7)))
+    s.selectWorkMode(.groups, for: nil, now: chosen)
+    s.dayDidChange(to: CalendarDay(chosen, calendar: .current))
+    #expect(s.workMode == .groups)
+    s.dayDidChange(to: CalendarDay(next, calendar: .current))
+    #expect(s.workMode == nil)
+  }
+
   @Test("Stundenwechsel meldet sich genau einmal je Wechsel, mit vorheriger und neuer Stunde (FR-22.6)")
   func lessonChangeCallsHook() {
     let s = LessonSessionState(signal: nil)
