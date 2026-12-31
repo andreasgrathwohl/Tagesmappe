@@ -50,8 +50,11 @@ import Testing
     #expect(try files(containing: "Max Mustermann", in: directory) == [])
     #expect(try files(containing: "Beispielzeichnung", in: directory) == [])
     try withStore(url, vault: vault) { store in
-      #expect(try store.modelContext.fetch(FetchDescriptor<StudentRecord>()).map(\.content.displayName) == ["Max Mustermann"])
-      #expect(try store.modelContext.fetch(FetchDescriptor<BoardPageRecord>()).map(\.drawing) == [drawing])
+      // `try` außerhalb des Makros: Stünde es nur in `#expect`, hielte der Compiler die Closure für nicht werfend.
+      let names = try store.modelContext.fetch(FetchDescriptor<StudentRecord>()).map(\.content.displayName)
+      let drawings = try store.modelContext.fetch(FetchDescriptor<BoardPageRecord>()).map(\.drawing)
+      #expect(names == ["Max Mustermann"])
+      #expect(drawings == [drawing])
     }
   }
 }
