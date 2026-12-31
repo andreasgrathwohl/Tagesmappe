@@ -45,6 +45,11 @@ struct WorkTimeAppGroup {
       from: defaults?.data(forKey: WorkTimeSnapshot.defaultsKey).flatMap { sealer.open($0, name: Self.sealingName) })
   }
 
+  /// Steht dort noch ein lesbarer Schnappschuss aus einer älteren Version?
+  var hasLegacySnapshot: Bool {
+    defaults?.data(forKey: WorkTimeSnapshot.defaultsKey).map { !SealedFrame.isSealed($0) } ?? false
+  }
+
   /// Schreibt den Schnappschuss, verschlüsselt mit dem Geräteschlüssel (NFR-5); ohne Gruppe oder Schlüssel nichts.
   func write(_ snapshot: WorkTimeSnapshot) {
     guard let defaults, let plain = try? snapshot.encoded(),

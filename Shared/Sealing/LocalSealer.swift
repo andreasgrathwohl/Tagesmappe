@@ -33,6 +33,9 @@ struct LocalSealer: Sendable {
     return try? sealer()?.open(stored, as: .local(name))
   }
 
+  /// Verschlüsselt, und der Schlüsselbund ist gerade nicht lesbar: weder „keine Datei“ noch überschreiben.
+  func isLocked(_ stored: Data) -> Bool { SealedFrame.isSealed(stored) && sealer() == nil }
+
   func read(_ url: URL, name: String) -> Data? {
     (try? Data(contentsOf: url)).flatMap { open($0, name: name) }
   }

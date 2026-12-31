@@ -17,8 +17,8 @@ protocol HasRecordID: AnyObject {
 protocol SealedRecord: PersistentModel, HasRecordID {
   associatedtype Content: Codable & Hashable & Sendable
   static var syncModel: SyncModel { get }
-  /// Was nach der Umstellung in den bisherigen Feldern steht.
-  static var blankContent: Content { get }
+  /// Was nach der Umstellung in den bisherigen Feldern steht; je Datensatz anders, wo die alte App sonst Doppelte sähe.
+  static func blankContent(for id: UUID) -> Content
 
   var sealedContent: Data? { get set }
   /// Die bisherigen Felder. Der Setter lässt Zeitpunkte, Beziehungen und Anhänge aus.
@@ -30,11 +30,13 @@ protocol SealedRecord: PersistentModel, HasRecordID {
 
   /// Anhänge im Klartext (Feldname → Bytes). Wirft, wenn sich einer nicht öffnen lässt.
   func attachmentData() throws -> [String: Data]
-  /// Verschlüsselt Anhänge, die noch lesbar gespeichert sind.
-  func sealPlainAttachments(with vault: DataVault) throws
+  /// Verschlüsselt Anhänge, die noch lesbar gespeichert sind. Liegt Verschlüsseltes daneben, gilt es, außer `plainIsNewer`.
+  func sealPlainAttachments(with vault: DataVault, plainIsNewer: Bool) throws
   var hasPlainAttachments: Bool { get }
   /// Schreibt schon verschlüsselte Anhänge mit dem aktiven Schlüssel neu.
   func rekeyAttachments()
+  /// Vor der Übernahme aus dem Datenordner: Was dieses Gerät nicht öffnen kann, wird ersetzt.
+  func discardUnreadableAttachments()
   /// Inhalt für den Datenordner, mit den Verweisen auf die Anhänge.
   static func payload(_ content: Content, attachments: [String: AttachmentRef]) -> RecordPayload
 }
@@ -45,9 +47,10 @@ extension SealedRecord {
   var vault: DataVault { modelContext?.vault ?? .shared }
 
   func attachmentData() throws -> [String: Data] { [:] }
-  func sealPlainAttachments(with vault: DataVault) throws {}
+  func sealPlainAttachments(with vault: DataVault, plainIsNewer: Bool) throws {}
   var hasPlainAttachments: Bool { false }
   func rekeyAttachments() {}
+  func discardUnreadableAttachments() {}
 
   private func opened() -> OpenedPayload<Content>? {
     guard let sealedContent else { return nil }
@@ -57,6 +60,12 @@ extension SealedRecord {
   /// `false`: Der Schlüssel fehlt oder die Bytes sind verändert. Solche Datensätze bleiben liegen und werden überall übergangen – nie
   /// zusammengeführt, überschrieben oder als gelöscht gemeldet.
   var isReadable: Bool { sealedContent == nil || opened() != nil }
+
+  /// Unlesbar, weil der Schlüssel fehlt, nicht weil die Bytes beschädigt sind: Das kann sich noch ändern.
+  var isAwaitingKey: Bool {
+    guard let sealedContent, opened() == nil, let keyID = SealedFrame(sealedContent)?.keyID else { return false }
+    return !vault.keyIDs.contains(keyID)
+  }
 
   var content: Content {
     get {
@@ -74,11 +83,15 @@ extension SealedRecord {
         let sealed = try? vault.seal(
           OpenedPayload(payload: value, extras: opened()?.extras), model: Self.syncModel, id: recordID)
       {
+        // Anhänge ziehen mit um, sonst läge ein Teil des Datensatzes unter dem alten Schlüssel.
+        let isRekeyed = isSealedWithOtherKey(than: vault.ring.activeKeyID)
         sealedContent = sealed
-        if hasPlainContent { plainContent = Self.blankContent }
+        if isRekeyed { rekeyAttachments() }
+        if hasPlainContent { plainContent = Self.blankContent(for: recordID) }
+      } else if let existing = sealedContent {
+        // Nie von Verschlüsseltem auf Lesbares zurückfallen: Das Speichern scheitert dann (`requireWritable`).
+        vault.noteMissing(sealedBy: existing)
       } else {
-        // Ließ sich nicht verschlüsseln: `sealIfNeeded()` versucht es beim Speichern erneut und bricht es sonst ab.
-        sealedContent = nil
         plainContent = value
       }
     }
@@ -87,12 +100,13 @@ extension SealedRecord {
   /// Ersetzt den Inhalt auch dann, wenn der bisherige nicht lesbar ist (Übernahme aus dem Datenordner).
   func replaceContent(_ value: Content) {
     if !isReadable { sealedContent = nil }
+    discardUnreadableAttachments()
     content = value
   }
 
   /// Steht in den bisherigen Feldern noch etwas anderes als ihre leere Form?
   private var hasPlainContent: Bool {
-    var blank = Self.blankContent
+    var blank = Self.blankContent(for: recordID)
     adoptMetadata(into: &blank)
     var plain = plainContent
     adoptMetadata(into: &plain)
@@ -107,24 +121,54 @@ extension SealedRecord {
   }
 
   /// Trägt der Datensatz noch Lesbares, das verschlüsselt gehört, oder den falschen Schlüssel?
-  var needsSealing: Bool {
-    sealedContent == nil || hasPlainAttachments || isSealedWithOtherKey(than: vault.ring.activeKeyID) || hasPlainContent
+  func needsSealing(rekeying: Bool = true) -> Bool {
+    sealedContent == nil || hasPlainAttachments || (rekeying && isSealedWithOtherKey(than: vault.ring.activeKeyID))
+      || hasPlainContent
   }
 
-  /// Verschlüsselt, was noch lesbar ist. Trägt der Datensatz beides, gilt der verschlüsselte Inhalt: Lesbares daneben stammt von einem
-  /// Gerät mit einer alten Version, das den Datensatz nur leer sah.
+  /// Verschlüsselt, was noch lesbar ist. Trägt der Datensatz beides, gilt der verschlüsselte Inhalt – außer das Lesbare wurde danach
+  /// geändert: Dann hatte ein Gerät ohne Schlüssel die Umstellung noch nicht bekommen, und seine Änderung wird übernommen.
   func sealIfNeeded(with vault: DataVault) throws {
     guard vault.isSealing, isReadable else { return }
+    var plainIsNewer = false
     if sealedContent == nil {
       var value = plainContent
       adoptMetadata(into: &value)
       sealedContent = try vault.seal(OpenedPayload(payload: value), model: Self.syncModel, id: recordID)
-    } else if isSealedWithOtherKey(than: vault.ring.activeKeyID), let opened = opened() {
-      sealedContent = try vault.seal(opened, model: Self.syncModel, id: recordID)
-      rekeyAttachments()
+    } else if let opened = opened() {
+      let isRekeyed = isSealedWithOtherKey(than: vault.ring.activeKeyID)
+      let merged = hasPlainContent || hasPlainAttachments ? newerPlainMerged(into: opened.payload) : nil
+      plainIsNewer = merged != nil
+      if isRekeyed || plainIsNewer {
+        sealedContent = try vault.seal(
+          OpenedPayload(payload: merged ?? opened.payload, extras: opened.extras), model: Self.syncModel, id: recordID)
+      }
+      if isRekeyed { rekeyAttachments() }
     }
-    if hasPlainContent { plainContent = Self.blankContent }
-    if hasPlainAttachments { try sealPlainAttachments(with: vault) }
+    if hasPlainContent { plainContent = Self.blankContent(for: recordID) }
+    if hasPlainAttachments { try sealPlainAttachments(with: vault, plainIsNewer: plainIsNewer) }
+  }
+
+  /// Der verschlüsselte Inhalt mit den lesbaren Feldern, die von ihrer Leerform abweichen; `nil`, wenn das Lesbare nicht jünger ist oder
+  /// die Art keinen Änderungszeitpunkt hat. `updatedAt` steht außerhalb und stammt vom letzten Schreiber, der verschlüsselte Inhalt trägt
+  /// den Zeitpunkt seiner eigenen Fassung.
+  private func newerPlainMerged(into sealed: Content) -> Content? {
+    var plain = plainContent
+    adoptMetadata(into: &plain)
+    var blank = Self.blankContent(for: recordID)
+    adoptMetadata(into: &blank)
+    guard var result = Self.fields(sealed), let plainFields = Self.fields(plain), let blankFields = Self.fields(blank),
+      let changed = (plainFields["updatedAt"] as? NSNumber)?.doubleValue,
+      let written = (result["updatedAt"] as? NSNumber)?.doubleValue, changed > written
+    else { return nil }
+    for (key, value) in plainFields where (value as? NSObject) != (blankFields[key] as? NSObject) { result[key] = value }
+    result["updatedAt"] = plainFields["updatedAt"]
+    guard let data = try? JSONSerialization.data(withJSONObject: result) else { return nil }
+    return try? JSONDecoder().decode(Content.self, from: data)
+  }
+
+  private static func fields(_ content: Content) -> [String: Any]? {
+    (try? JSONEncoder().encode(content)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
   }
 }
 

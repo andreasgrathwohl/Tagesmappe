@@ -24,6 +24,7 @@ final class DataVault: Sendable {
 
   private struct State {
     var ring = KeyRing()
+    var keys: [StoredDataKey] = []
     /// Der Schlüsselbund ließ sich nicht lesen (nicht: „enthält keinen Schlüssel“).
     var isUnavailable = false
     var missing: Set<DataKeyID> = []
@@ -62,7 +63,11 @@ final class DataVault: Sendable {
     let loaded = Result { try keys.load() }
     return state.withLock { state in
       switch loaded {
-      case .success(let stored):
+      case .success(let loaded):
+        // Ein Schlüssel, den es im Schlüsselbund nicht mehr gibt, gilt bis zum Beenden weiter: Ohne ihn würde Verschlüsseltes mitten in
+        // der Arbeit unlesbar.
+        let stored = loaded + state.keys.filter { known in !loaded.contains { $0.secret == known.secret } }
+        state.keys = stored
         // Der älteste schreibt; bei gleicher Zeit entscheidet die Kennung, damit alle Geräte denselben nehmen.
         let sealers = stored.map { (date: $0.createdAt, sealer: AESContentSealer(secret: $0.secret)) }
           .sorted { ($0.date, $0.sealer.keyID.text) < ($1.date, $1.sealer.keyID.text) }
@@ -102,6 +107,11 @@ final class DataVault: Sendable {
 
   func noteMissing(_ ids: Set<DataKeyID>) {
     state.withLock { $0.missing.formUnion(ids.subtracting($0.ring.keyIDs)) }
+  }
+
+  /// Der Inhalt `sealed` lässt sich gerade nicht neu schreiben; `requireWritable()` lehnt das Speichern dann ab.
+  func noteMissing(sealedBy sealed: Data) {
+    if let keyID = SealedFrame(sealed)?.keyID { noteMissing([keyID]) }
   }
 
   /// Geheimnis des schreibenden Schlüssels, für Wiederherstellungscode und Koppeln.
@@ -167,7 +177,12 @@ final class DataVault: Sendable {
   }
 
   func openAttachment(_ sealed: Data, id: UUID, field: String) throws -> Data {
-    try ring.open(sealed, as: .attachment(id, field: field))
+    do {
+      return try ring.open(sealed, as: .attachment(id, field: field))
+    } catch SealingError.unknownKey(let missing) {
+      noteMissing([missing])
+      throw SealingError.unknownKey(missing)
+    }
   }
 
   func sealAttachment(_ data: Data, id: UUID, field: String) throws -> Data {

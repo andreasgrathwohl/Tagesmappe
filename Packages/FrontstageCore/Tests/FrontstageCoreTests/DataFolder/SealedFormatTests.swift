@@ -116,6 +116,22 @@ struct SealedFormatTests {
     #expect(DataFolderPlanner.idsToReseal(ledger: ledger) == [id])
   }
 
+  @Test("Anhänge gelöschter Datensätze verschwinden nach einer Woche, die lebender bleiben")
+  func attachmentsOfDeleted() {
+    var ledger = SyncLedger(deviceID: "device-B", appFolderID: "app")
+    let attachment = RemoteFile(
+      path: RemoteLayout.attachmentPath(model: .student, id: id, field: "drawing", hash: "0123456789abcdef"), itemID: "a",
+      eTag: "e", size: 1, lastModified: time)
+    let files = [id: [attachment]]
+    let later = time.addingTimeInterval(8 * 86_400)
+    ledger.recordApplied(envelope(sealed: false), payloadHash: "h")
+    #expect(DataFolderPlanner.attachmentsOfDeleted(ledger: ledger, among: files, now: later).isEmpty)
+    ledger.recordApplied(envelope(sealed: false, deleted: true), payloadHash: nil)
+    #expect(DataFolderPlanner.attachmentsOfDeleted(ledger: ledger, among: files, now: later) == [attachment])
+    #expect(DataFolderPlanner.attachmentsOfDeleted(ledger: ledger, among: files, now: time).isEmpty)
+    #expect(DataFolderPlanner.supersededAttachments(of: envelope(), among: [attachment]) == [attachment])
+  }
+
   @Test("Ausstehende und gelöschte Datensätze werden nicht umgeschrieben")
   func resealingSkips() {
     var ledger = SyncLedger(deviceID: "device-B", appFolderID: "app")

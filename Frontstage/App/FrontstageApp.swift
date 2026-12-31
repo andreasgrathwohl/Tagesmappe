@@ -46,6 +46,7 @@ struct FrontstageApp: App {
     #else
       HelpTipsConfiguration.configureAtLaunch()
     #endif
+    LegacyPlaintext.cleanUpAtLaunch()
     // Die Anmeldung hängt nicht am Datenort und entsteht deshalb einmal, vor dem Controller.
     let account = MicrosoftAccount()
     let network = NetworkMonitor()

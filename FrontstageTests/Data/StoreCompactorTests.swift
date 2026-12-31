@@ -55,3 +55,21 @@ import Testing
     }
   }
 }
+
+@Suite struct CompactionScheduleTests {
+  @Test("Zwei Wochen lang höchstens täglich, danach nur noch auf Anforderung")
+  func schedule() throws {
+    let name = "compaction-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    let day: TimeInterval = 86_400
+    #expect(!CompactionSchedule.isDue(defaults: defaults, now: start))
+    CompactionSchedule.noteSealing(defaults: defaults, now: start)
+    #expect(CompactionSchedule.isDue(defaults: defaults, now: start))
+    CompactionSchedule.noteCompacted(defaults: defaults, now: start)
+    #expect(!CompactionSchedule.isDue(defaults: defaults, now: start + day / 2))
+    #expect(CompactionSchedule.isDue(defaults: defaults, now: start + 2 * day))
+    #expect(!CompactionSchedule.isDue(defaults: defaults, now: start + 15 * day))
+  }
+}

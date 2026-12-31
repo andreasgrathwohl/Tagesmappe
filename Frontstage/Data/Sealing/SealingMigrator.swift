@@ -10,7 +10,7 @@ import SwiftData
 extension DataStore {
   static let sealingBatchSize = 200
   /// Beim nächsten Start die Datenbankdateien neu schreiben (`StoreCompactor`).
-  static let compactPendingKey = "sealing.compactPending"
+  nonisolated static let compactPendingKey = "sealing.compactPending"
 
   /// Anzahl der Datensätze, die noch Lesbares tragen.
   func unsealedRecordCount() throws -> Int {
@@ -21,17 +21,21 @@ extension DataStore {
   }
 
   /// Verschlüsselt höchstens `limit` Datensätze und speichert; Rückgabe: wie viele es waren (0 = fertig).
+  ///
+  /// `rekeying: false` lässt liegen, was mit einem anderen bekannten Schlüssel verschlüsselt ist. So antwortet eine Fernänderung nie mit
+  /// dem Umschreiben: Zwei Geräte, die verschiedene Schlüssel für den älteren halten, trieben sich sonst endlos gegenseitig an.
   @discardableResult
-  func sealRemaining(limit: Int = DataStore.sealingBatchSize) throws -> Int {
+  func sealRemaining(limit: Int = DataStore.sealingBatchSize, rekeying: Bool = true) throws -> Int {
     guard vault.isSealing else { return 0 }
     var sealed = 0
     for type in SealedRecords.types where sealed < limit {
-      sealed += try seal(type, limit: limit - sealed)
+      sealed += try seal(type, limit: limit - sealed, rekeying: rekeying)
     }
     if sealed > 0 {
       try saveAndBump()
       UserDefaults.standard.set(true, forKey: Self.compactPendingKey)
     }
+    CompactionSchedule.noteSealing()
     return sealed
   }
 
@@ -52,11 +56,11 @@ extension DataStore {
   }
 
   private func unsealedCount<Record: SealedRecord>(_ type: Record.Type) throws -> Int {
-    try modelContext.fetchReadable(FetchDescriptor<Record>()).count(where: \.needsSealing)
+    try modelContext.fetchReadable(FetchDescriptor<Record>()).count { $0.needsSealing() }
   }
 
-  private func seal<Record: SealedRecord>(_ type: Record.Type, limit: Int) throws -> Int {
-    let open = try modelContext.fetchReadable(FetchDescriptor<Record>()).filter(\.needsSealing).prefix(limit)
+  private func seal<Record: SealedRecord>(_ type: Record.Type, limit: Int, rekeying: Bool) throws -> Int {
+    let open = try modelContext.fetchReadable(FetchDescriptor<Record>()).filter { $0.needsSealing(rekeying: rekeying) }.prefix(limit)
     for record in open { try record.sealIfNeeded(with: vault) }
     return open.count
   }

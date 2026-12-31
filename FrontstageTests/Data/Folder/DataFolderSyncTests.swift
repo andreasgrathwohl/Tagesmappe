@@ -239,6 +239,12 @@ private actor PathFailingRemote: RemoteDataFolder {
     let path = RemoteLayout.recordPath(model: .materialLink, id: id)
     let before = try DataFolderCoding.decode(try #require(await remote.content(at: path)))
 
+    // Eine frühere Fassung der Zeichnung, wie sie nach jeder Änderung liegen bleibt.
+    let noteLink = try #require(try mac.store.links(for: di8b).first)
+    let note = try #require(try mac.store.penNote(for: noteLink, pageIndex: 0))
+    let oldPath = RemoteLayout.attachmentPath(model: .penNote, id: note.id, field: "drawing", hash: "0123456789abcdef")
+    _ = try await remote.upload(drawing, to: oldPath, ifMatch: nil)
+
     try vault.add(TestVault.secret)
     while try mac.store.sealRemaining() > 0 {}
     clock.advance()
@@ -246,6 +252,7 @@ private actor PathFailingRemote: RemoteDataFolder {
     clock.advance()
     await mac.sync.runCycle()
 
+    #expect(await remote.content(at: oldPath) == nil)
     #expect(await readablePaths(drawing: drawing) == [])
     #expect(mac.sync.status.phase == .idle)
     let after = try DataFolderCoding.decode(try #require(await remote.content(at: path)), ring: vault.ring)

@@ -80,6 +80,21 @@ private actor FakeDeviceSignal: DeviceSignaling {
   return Device(controller: controller, settings: settings, ledger: ledger, account: account)
 }
 
+/// Verliert die Verbindung, nachdem `library.json` gelesen ist.
+private actor NoFoldersRemote: RemoteDataFolder {
+  let inner: InMemoryRemoteDataFolder
+  init(inner: InMemoryRemoteDataFolder) { self.inner = inner }
+  func appFolder() async throws -> AppFolderInfo { try await inner.appFolder() }
+  func delta(link: String?) async throws -> DeltaPage { try await inner.delta(link: link) }
+  func listAll() async throws -> [RemoteItem] { try await inner.listAll() }
+  func download(itemID: String) async throws -> Data { try await inner.download(itemID: itemID) }
+  func upload(_ data: Data, to path: String, ifMatch: String?) async throws -> RemoteFile {
+    try await inner.upload(data, to: path, ifMatch: ifMatch)
+  }
+  func delete(_ file: RemoteFile) async throws { try await inner.delete(file) }
+  func ensureModelFolders() async throws { throw RemoteDataFolderError.offline }
+}
+
 @MainActor @Suite struct DataLocationControllerTests {
   let remote = InMemoryRemoteDataFolder()
   let di8b = LessonKey(date: tue17, schoolClass: SchoolClass("8b"), subject: Subject("Englisch"), ordinal: 1)
@@ -148,6 +163,25 @@ private actor FakeDeviceSignal: DeviceSignaling {
     #expect(try await ipad.controller.switchToOneDrive(anchor: anchor, expected: payload) == .ok)
     let names = try ipad.controller.store.links(for: di8b).map(\.content.displayName)
     #expect(Set(names) == ["Vokabeln.pdf", "NurLokal.pdf"])
+  }
+
+  @Test("Bricht das Koppeln ab, bleibt der iCloud-Bestand unverschlüsselt: Eingeschaltet wird nur auf Tipp")
+  func abortedPairingDoesNotTurnOn() async throws {
+    let mac = makeDevice("mac", remote: remote, vault: TestVault.sealing())
+    try seed(mac)
+    let anchor = makeAnchor()
+    #expect(try await mac.controller.switchToOneDrive(anchor: anchor) == .ok)
+    let folder = try #require(mac.settings.dataFolder)
+    let payload = PairingPayload(
+      dataLocation: .oneDrive, libraryID: folder.libraryID, driveID: folder.driveID, folderItemID: folder.folderItemID
+    ).withSecret(TestVault.secret, now: .now)
+
+    let ipad = makeDevice("ipad", remote: NoFoldersRemote(inner: remote))
+    await #expect(throws: DataLocationError.offline) {
+      _ = try await ipad.controller.switchToOneDrive(anchor: anchor, expected: payload)
+    }
+    #expect(ipad.controller.location == .iCloud)
+    #expect(!ipad.controller.store.vault.isSealing)
   }
 
   @Test("Verschlüsselter Datenordner: Der Wiederherstellungscode öffnet ihn, ein fremder nicht; bis dahin bleibt der eigene Bestand beschreibbar")

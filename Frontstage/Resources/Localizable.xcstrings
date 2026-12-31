@@ -16393,7 +16393,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Unterrichtsmaterial, Striche in Präsentationen und Dateien, die du teilst, bleiben für andere Apps lesbar."
+            "value" : "Dein Unterrichtsmaterial, Striche in Präsentationen und Dateien, die du teilst, bleiben für andere Apps lesbar. Ältere Notizen neben dem Material verschlüsselt die App, sobald du wieder in ihnen schreibst."
           }
         }
       }
@@ -16818,6 +16818,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eingeschaltet sind deine Daten in iCloud, in OneDrive und auf deinen Geräten nur mit deinem Schlüssel lesbar.\n\n## Einschalten\n1. Aktualisiere Frontstage auf allen deinen Geräten.\n2. Öffne am iPad oder Mac **Einrichten** und wähle **Daten verschlüsseln …**.\n3. Sichere den **Wiederherstellungscode**: ausdrucken oder im Passwortmanager ablegen.\n4. Tippe zwei Gruppen des Codes ab.\n\n## Andere Geräte\nDer iCloud-Schlüsselbund bringt den Schlüssel von selbst mit. Ohne ihn nutzt du **Gerät koppeln** oder gibst den Wiederherstellungscode ein. Fehlt der Schlüssel, zeigt Frontstage statt deiner Daten die Eingabe.\n\n## Was lesbar bleibt\n- Dein Unterrichtsmaterial in der Ablage und Kopien davon auf dem Gerät\n- Striche, die du in eine Präsentation übernimmst, und das PDF mit deinen Notizen\n- Dateien, die du teilst oder ausdruckst\n\n> Gehen alle Geräte und der Code verloren, sind die Daten nicht mehr zu öffnen. Auch wir können dann nicht helfen."
+          }
+        }
+      }
+    },
+    "encryption.code.replaced" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderes Gerät hat gerade eingeschaltet. Jetzt gilt dieser Code, der vorige nicht mehr."
           }
         }
       }

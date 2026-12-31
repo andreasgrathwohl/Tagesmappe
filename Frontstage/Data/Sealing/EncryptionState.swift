@@ -20,6 +20,11 @@ enum RecoveryCodeError: Error, Equatable {
   case notSaved
 }
 
+enum EncryptionSetupError: Error, Equatable {
+  /// Inzwischen hat ein anderes Gerät eingeschaltet; es gilt dessen Schlüssel.
+  case replaced(by: RecoverySecret)
+}
+
 extension DataVault {
   var encryptionState: EncryptionState {
     let missing = missingKeys

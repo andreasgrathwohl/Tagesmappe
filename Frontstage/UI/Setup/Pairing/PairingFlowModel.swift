@@ -8,7 +8,7 @@ import Observation
   var dataFolder: DataFolder? { get }
   func switchToOneDrive(anchor: AuthPresentationAnchor, expected: PairingPayload?) async throws
     -> PairingVerdict
-  func switchToICloud() async throws
+  func switchToICloud(with secret: RecoverySecret?) async throws
   /// Nach dem letzten Wechsel auf iCloud: Hatten nicht alle Änderungen OneDrive erreicht? (A7)
   var lastSwitchLeftPendingChanges: Bool { get }
   /// Geheimnis des verschlüsselten Bestands; `nil`, solange nicht eingeschaltet.
@@ -114,9 +114,9 @@ extension DataLocationController: PairingControlling {}
     do {
       switch payload.dataLocation {
       case .iCloud:
-        try await controller.switchToICloud()
+        try await controller.switchToICloud(with: payload.secret)
         switchLeftPendingChanges = controller.lastSwitchLeftPendingChanges
-        // Bei OneDrive übernimmt ihn der Controller, nachdem er den Datenordner geprüft hat.
+        // Für ein Gerät, das schon in iCloud ist. Bei OneDrive übernimmt ihn der Controller, nachdem er den Datenordner geprüft hat.
         if let secret = payload.secret { try controller.adoptPairedKey(secret) }
         step = .done
       case .oneDrive:

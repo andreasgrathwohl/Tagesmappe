@@ -6,8 +6,10 @@ struct EncryptionSetupSheet: View {
   @State private var model: EncryptionSetupModel
   @FocusState private var focusedEntry: Int?
   @Environment(\.dismiss) private var dismiss
+  private let controller: DataLocationController
 
   init(controller: DataLocationController) {
+    self.controller = controller
     #if DEBUG
       // Bildschirmfotos zeigen immer denselben erfundenen Code.
       let secret = DebugLaunch.encryption == nil ? RecoverySecret.random() : DebugLaunch.encryptionSecret
@@ -47,6 +49,10 @@ struct EncryptionSetupSheet: View {
       }
     }
     .interactiveDismissDisabled(model.isWorking)
+    // Inzwischen kam Verschlüsseltes von einem anderen Gerät, aber nicht sein Schlüssel: Hier hilft nur dessen Code.
+    .onChange(of: controller.encryption) { _, state in
+      if state == .keyMissing { dismiss() }
+    }
     .fontDesign(.rounded)
     #if os(macOS)
       .frame(width: 520, height: 560)
@@ -71,6 +77,7 @@ struct EncryptionSetupSheet: View {
       }
     case .code:
       VStack(alignment: .leading, spacing: 20) {
+        if model.isReplaced { Label("encryption.code.replaced", systemImage: "exclamationmark.arrow.triangle.2.circlepath") }
         Text("encryption.code.message")
         RecoveryCodeView(secret: model.secret)
         Label("encryption.code.warning", systemImage: "exclamationmark.triangle")

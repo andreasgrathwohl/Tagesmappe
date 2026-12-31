@@ -16,14 +16,21 @@ extension DataStore {
   /// Schnappschuss → Plan → anwenden → speichern. Idempotent; ein leerer Plan speichert nichts.
   ///
   /// Kann dieses Gerät etwas nicht lesen (Schlüssel fehlt), führt es gar nicht zusammen: Eine Entscheidung auf halber Datenlage
-  /// könnte mit einem aufgegebenen Datensatz auch dessen unlesbare Kinder löschen.
+  /// könnte mit einem aufgegebenen Datensatz auch dessen unlesbare Kinder löschen. Beschädigte Datensätze werden dagegen nur übergangen,
+  /// sonst hielte ein einziger das Zusammenführen für immer an.
   @discardableResult
   func mergeDuplicates() throws -> MergePlan {
-    guard try !hasUnreadableRecords() else { return MergePlan() }
+    guard try !isAwaitingKeys() else { return MergePlan() }
     // Einmal laden: dieselben Datensätze liefern den Schnappschuss und die id-Wörterbücher.
     let loaded = try LoadedRecords(modelContext)
     let plan = SyncMerger.plan(for: loaded.snapshot())
     let coursePlan = CoursePlanMerger.plan(for: loaded.coursePlanSnapshot())
+    // Eine Zeichnung, die sich nicht öffnen lässt, sähe beim Übernehmen leer aus: lieber die Doppelten liegen lassen.
+    for (keeperID, sourceID) in plan.penNoteDrawingSources {
+      for note in loaded.penNotes where note.id == keeperID || note.id == sourceID {
+        if (try? note.attachmentData()) == nil { return MergePlan() }
+      }
+    }
     let themePlan = ThemeMerger.plan(
       for: loaded.themes.map { ThemeMergeEntry(id: $0.id, createdAt: $0.createdAt, updatedAt: $0.updatedAt) })
     // Arbeitszeit-Einstellungen: dieselbe Regel wie beim Erscheinungsbild (ältester bleibt, Inhalt des
@@ -228,13 +235,13 @@ extension DataStore {
   private static let mergeLogger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "sync")
 
-  private func hasUnreadableRecords() throws -> Bool {
-    for type in SealedRecords.types where try hasUnreadableRecords(type) { return true }
+  private func isAwaitingKeys() throws -> Bool {
+    for type in SealedRecords.types where try isAwaitingKeys(type) { return true }
     return false
   }
 
-  private func hasUnreadableRecords<Record: SealedRecord>(_ type: Record.Type) throws -> Bool {
-    try modelContext.fetch(FetchDescriptor<Record>()).contains { !$0.isReadable }
+  private func isAwaitingKeys<Record: SealedRecord>(_ type: Record.Type) throws -> Bool {
+    try modelContext.fetch(FetchDescriptor<Record>()).contains { $0.isAwaitingKey }
   }
 
   /// id → Datensatz; bei doppelter id gewinnt der erste Treffer.
@@ -261,20 +268,20 @@ extension DataStore {
   let workTimeSettings: [WorkTimeSettingsRecord]
 
   init(_ context: ModelContext) throws {
-    schoolYears = try context.fetch(FetchDescriptor<SchoolYearRecord>())
-    coursePlans = try context.fetch(FetchDescriptor<CoursePlanRecord>())
-    planWeeks = try context.fetch(FetchDescriptor<PlanWeekRecord>())
-    assessments = try context.fetch(FetchDescriptor<AssessmentRecord>())
-    themes = try context.fetch(FetchDescriptor<ThemeRecord>())
-    workTimeEntries = try context.fetch(FetchDescriptor<WorkTimeEntryRecord>())
-    workTimeSettings = try context.fetch(FetchDescriptor<WorkTimeSettingsRecord>())
-    timetables = try context.fetch(FetchDescriptor<TimetableRecord>())
-    entries = try context.fetch(FetchDescriptor<TimetableEntryRecord>())
-    links = try context.fetch(FetchDescriptor<MaterialLinkRecord>())
-    penNotes = try context.fetch(FetchDescriptor<PenNoteRecord>())
-    lessonInfos = try context.fetch(FetchDescriptor<LessonInfoRecord>())
-    scheduleChanges = try context.fetch(FetchDescriptor<ScheduleChangeRecord>())
-    nonTeachingPeriods = try context.fetch(FetchDescriptor<NonTeachingPeriodRecord>())
+    schoolYears = try context.fetchReadable(FetchDescriptor<SchoolYearRecord>())
+    coursePlans = try context.fetchReadable(FetchDescriptor<CoursePlanRecord>())
+    planWeeks = try context.fetchReadable(FetchDescriptor<PlanWeekRecord>())
+    assessments = try context.fetchReadable(FetchDescriptor<AssessmentRecord>())
+    themes = try context.fetchReadable(FetchDescriptor<ThemeRecord>())
+    workTimeEntries = try context.fetchReadable(FetchDescriptor<WorkTimeEntryRecord>())
+    workTimeSettings = try context.fetchReadable(FetchDescriptor<WorkTimeSettingsRecord>())
+    timetables = try context.fetchReadable(FetchDescriptor<TimetableRecord>())
+    entries = try context.fetchReadable(FetchDescriptor<TimetableEntryRecord>())
+    links = try context.fetchReadable(FetchDescriptor<MaterialLinkRecord>())
+    penNotes = try context.fetchReadable(FetchDescriptor<PenNoteRecord>())
+    lessonInfos = try context.fetchReadable(FetchDescriptor<LessonInfoRecord>())
+    scheduleChanges = try context.fetchReadable(FetchDescriptor<ScheduleChangeRecord>())
+    nonTeachingPeriods = try context.fetchReadable(FetchDescriptor<NonTeachingPeriodRecord>())
   }
 
   /// Unlesbare Schuljahre, Jahrespläne (Jahrgang außerhalb 1...13) und Leistungsnachweise

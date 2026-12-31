@@ -89,7 +89,7 @@ extension DataLocationController: DataLocationControlling {
         let verdict = try await controller.switchToOneDrive(anchor: anchor, expected: nil)
         if verdict != .ok { errorKey = Self.errorKey(for: verdict) }
       case .iCloud:
-        try await controller.switchToICloud()
+        try await controller.switchToICloud(with: nil)
         // Gelungen, aber nicht alle Änderungen haben OneDrive erreicht (A7): sagen, nicht verschweigen.
         if controller.lastSwitchLeftPendingChanges { noticeKey = "setup.dataLocation.switchLeftPending" }
       }

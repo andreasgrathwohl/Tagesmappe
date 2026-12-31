@@ -5,15 +5,27 @@ import SwiftData
 // Abbildung der achtzehn Datensätze auf ihren Inhalt (`…Payload` des Kerns). Je Art dieselben sieben Angaben; ein neues Feld kommt in
 // `plainContent` (lesen und schreiben) dazu, sonst geht es nirgends hin – `RecordCodecTests` prüft den Weg hin und zurück.
 //
-// `blankContent` ist zugleich, was eine App vor 0.1.12 nach der Umstellung sieht. Deshalb endet eine leere Arbeitszeit sofort, statt
-// dort als laufende Erfassung zu gelten, und eine leere Abweichung hat keine Art.
+// `blankContent(for:)` ist zugleich, was eine App vor 0.1.13 nach der Umstellung sieht. **Keine zwei Leerformen dürfen dort als Doppelte
+// gelten:** Die alte App führte sie zusammen und löschte über iCloud den Bestand aller Geräte. Deshalb trägt der fachliche Schlüssel die
+// Kennung oder ist ungültig (`BlankContentTests`). Eine leere Arbeitszeit endet sofort, statt dort als laufende Erfassung zu gelten.
+
+/// Platzhalter, die für jeden Datensatz anders sind.
+enum BlankKey {
+  static func text(_ id: UUID) -> String { "sealed:" + id.uuidString }
+
+  /// Negativ: Eine solche Seite gibt es in keinem Dokument. 48 Bit der Kennung reichen, damit sich zwei Notizen nicht treffen.
+  static func number(_ id: UUID) -> Int {
+    let bytes = id.uuid
+    return -1 - [bytes.10, bytes.11, bytes.12, bytes.13, bytes.14, bytes.15].reduce(0) { $0 << 8 | Int($1) }
+  }
+}
 
 // MARK: - TimetableRecord
 
 extension TimetableRecord: SealedRecord {
   static var syncModel: SyncModel { .timetable }
 
-  static var blankContent: TimetablePayload {
+  static func blankContent(for id: UUID) -> TimetablePayload {
     TimetablePayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), name: "", validFromText: nil, validToText: nil,
       sourceKindRaw: "manual", sourceFetchedAt: nil, weekVariantCount: 1, referenceWeekAText: nil, bellSchedule: nil,
@@ -58,9 +70,9 @@ extension TimetableRecord: SealedRecord {
 extension TimetableEntryRecord: SealedRecord {
   static var syncModel: SyncModel { .timetableEntry }
 
-  static var blankContent: TimetableEntryPayload {
+  static func blankContent(for id: UUID) -> TimetableEntryPayload {
     TimetableEntryPayload(
-      createdAt: Date(timeIntervalSinceReferenceDate: 0), weekVariantRaw: nil, weekdayRaw: 1, period: 1, schoolClassText: "",
+      createdAt: Date(timeIntervalSinceReferenceDate: 0), weekVariantRaw: nil, weekdayRaw: 0, period: 1, schoolClassText: "",
       subjectText: "", originRaw: "manual", isManuallyEdited: false, timetableID: nil)
   }
 
@@ -101,7 +113,7 @@ extension TimetableEntryRecord: SealedRecord {
 extension NonTeachingPeriodRecord: SealedRecord {
   static var syncModel: SyncModel { .nonTeachingPeriod }
 
-  static var blankContent: NonTeachingPeriodPayload {
+  static func blankContent(for id: UUID) -> NonTeachingPeriodPayload {
     NonTeachingPeriodPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), fromText: "", toText: "", title: "", originRaw: nil)
   }
@@ -137,7 +149,7 @@ extension NonTeachingPeriodRecord: SealedRecord {
 extension ScheduleChangeRecord: SealedRecord {
   static var syncModel: SyncModel { .scheduleChange }
 
-  static var blankContent: ScheduleChangePayload {
+  static func blankContent(for id: UUID) -> ScheduleChangePayload {
     ScheduleChangePayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), kindRaw: "", originRaw: "manual", dayText: "", lessonKeyText: nil,
       period: nil, schoolClassText: nil, subjectText: nil)
@@ -178,9 +190,9 @@ extension ScheduleChangeRecord: SealedRecord {
 extension MaterialLinkRecord: SealedRecord {
   static var syncModel: SyncModel { .materialLink }
 
-  static var blankContent: MaterialLinkPayload {
+  static func blankContent(for id: UUID) -> MaterialLinkPayload {
     MaterialLinkPayload(
-      createdAt: Date(timeIntervalSinceReferenceDate: 0), lessonKeyText: "", dayText: "", position: 0, folderGrantName: "",
+      createdAt: Date(timeIntervalSinceReferenceDate: 0), lessonKeyText: BlankKey.text(id), dayText: "", position: 0, folderGrantName: "",
       relativePath: "", displayName: "", fileKindRaw: "other", oneDriveItemID: nil, oneDriveDriveID: nil, solution: nil,
       videoClips: nil)
   }
@@ -226,9 +238,9 @@ extension MaterialLinkRecord: SealedRecord {
 extension PenNoteRecord: SealedRecord {
   static var syncModel: SyncModel { .penNote }
 
-  static var blankContent: PenNotePayload {
+  static func blankContent(for id: UUID) -> PenNotePayload {
     PenNotePayload(
-      createdAt: Date(timeIntervalSinceReferenceDate: 0), materialLinkID: nil, pageIndex: 0, drawing: nil, pageWidth: 0,
+      createdAt: Date(timeIntervalSinceReferenceDate: 0), materialLinkID: nil, pageIndex: BlankKey.number(id), drawing: nil, pageWidth: 0,
       pageHeight: 0, updatedAt: Date(timeIntervalSinceReferenceDate: 0))
   }
 
@@ -275,10 +287,13 @@ extension PenNoteRecord: SealedRecord {
     if let drawing { self.drawing = drawing }
   }
 
-  func sealPlainAttachments(with vault: DataVault) throws {
+  func discardUnreadableAttachments() {
+    if !canReplace(sealedDrawing, field: "drawing") { sealedDrawing = nil }
+  }
+
+  func sealPlainAttachments(with vault: DataVault, plainIsNewer: Bool) throws {
     if let plain = drawingData {
-      // Verschlüsseltes daneben ist neuer (siehe `sealIfNeeded`).
-      if sealedDrawing == nil { sealedDrawing = try vault.sealAttachment(plain, id: recordID, field: "drawing") }
+      if sealedDrawing == nil || plainIsNewer { sealedDrawing = try vault.sealAttachment(plain, id: recordID, field: "drawing") }
       drawingData = nil
     }
   }
@@ -286,16 +301,20 @@ extension PenNoteRecord: SealedRecord {
   var drawing: Data? {
     get { try? openedAttachment(sealed: sealedDrawing, plain: drawingData, field: "drawing") }
     set {
-      guard isReadable else { return }
-      if vault.isSealing, let newValue {
-        if let sealed = try? vault.sealAttachment(newValue, id: recordID, field: "drawing") {
-          sealedDrawing = sealed
-          drawingData = nil
-          return
-        }
+      guard isReadable, canReplace(sealedDrawing, field: "drawing") else { return }
+      guard let newValue else {
+        sealedDrawing = nil
+        drawingData = nil
+        return
       }
-      sealedDrawing = nil
-      drawingData = newValue
+      if let sealed = try? vault.sealAttachment(newValue, id: recordID, field: "drawing") {
+        sealedDrawing = sealed
+        drawingData = nil
+      } else if let existing = sealedDrawing {
+        vault.noteMissing(sealedBy: existing)  // Das Speichern scheitert dann, statt Lesbares abzulegen.
+      } else {
+        drawingData = newValue
+      }
     }
   }
 }
@@ -305,9 +324,9 @@ extension PenNoteRecord: SealedRecord {
 extension LessonInfoRecord: SealedRecord {
   static var syncModel: SyncModel { .lessonInfo }
 
-  static var blankContent: LessonInfoPayload {
+  static func blankContent(for id: UUID) -> LessonInfoPayload {
     LessonInfoPayload(
-      createdAt: Date(timeIntervalSinceReferenceDate: 0), lessonKeyText: "", topic: nil, toPrepare: nil, homework: nil,
+      createdAt: Date(timeIntervalSinceReferenceDate: 0), lessonKeyText: BlankKey.text(id), topic: nil, toPrepare: nil, homework: nil,
       updatedAt: Date(timeIntervalSinceReferenceDate: 0), topicUpdatedAt: nil, toPrepareUpdatedAt: nil, homeworkUpdatedAt: nil)
   }
 
@@ -349,7 +368,7 @@ extension LessonInfoRecord: SealedRecord {
 extension BoardPageRecord: SealedRecord {
   static var syncModel: SyncModel { .boardPage }
 
-  static var blankContent: BoardPagePayload {
+  static func blankContent(for id: UUID) -> BoardPagePayload {
     BoardPagePayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), lessonKeyText: "", position: 0, backgroundRaw: "blank",
       backgroundImage: nil, drawing: nil, updatedAt: Date(timeIntervalSinceReferenceDate: 0))
@@ -401,15 +420,18 @@ extension BoardPageRecord: SealedRecord {
     if let drawing { self.drawing = drawing }
   }
 
-  func sealPlainAttachments(with vault: DataVault) throws {
+  func discardUnreadableAttachments() {
+    if !canReplace(sealedBackgroundImage, field: "backgroundImage") { sealedBackgroundImage = nil }
+    if !canReplace(sealedDrawing, field: "drawing") { sealedDrawing = nil }
+  }
+
+  func sealPlainAttachments(with vault: DataVault, plainIsNewer: Bool) throws {
     if let plain = backgroundImageData {
-      // Verschlüsseltes daneben ist neuer (siehe `sealIfNeeded`).
-      if sealedBackgroundImage == nil { sealedBackgroundImage = try vault.sealAttachment(plain, id: recordID, field: "backgroundImage") }
+      if sealedBackgroundImage == nil || plainIsNewer { sealedBackgroundImage = try vault.sealAttachment(plain, id: recordID, field: "backgroundImage") }
       backgroundImageData = nil
     }
     if let plain = drawingData {
-      // Verschlüsseltes daneben ist neuer (siehe `sealIfNeeded`).
-      if sealedDrawing == nil { sealedDrawing = try vault.sealAttachment(plain, id: recordID, field: "drawing") }
+      if sealedDrawing == nil || plainIsNewer { sealedDrawing = try vault.sealAttachment(plain, id: recordID, field: "drawing") }
       drawingData = nil
     }
   }
@@ -417,32 +439,40 @@ extension BoardPageRecord: SealedRecord {
   var backgroundImage: Data? {
     get { try? openedAttachment(sealed: sealedBackgroundImage, plain: backgroundImageData, field: "backgroundImage") }
     set {
-      guard isReadable else { return }
-      if vault.isSealing, let newValue {
-        if let sealed = try? vault.sealAttachment(newValue, id: recordID, field: "backgroundImage") {
-          sealedBackgroundImage = sealed
-          backgroundImageData = nil
-          return
-        }
+      guard isReadable, canReplace(sealedBackgroundImage, field: "backgroundImage") else { return }
+      guard let newValue else {
+        sealedBackgroundImage = nil
+        backgroundImageData = nil
+        return
       }
-      sealedBackgroundImage = nil
-      backgroundImageData = newValue
+      if let sealed = try? vault.sealAttachment(newValue, id: recordID, field: "backgroundImage") {
+        sealedBackgroundImage = sealed
+        backgroundImageData = nil
+      } else if let existing = sealedBackgroundImage {
+        vault.noteMissing(sealedBy: existing)  // Das Speichern scheitert dann, statt Lesbares abzulegen.
+      } else {
+        backgroundImageData = newValue
+      }
     }
   }
 
   var drawing: Data? {
     get { try? openedAttachment(sealed: sealedDrawing, plain: drawingData, field: "drawing") }
     set {
-      guard isReadable else { return }
-      if vault.isSealing, let newValue {
-        if let sealed = try? vault.sealAttachment(newValue, id: recordID, field: "drawing") {
-          sealedDrawing = sealed
-          drawingData = nil
-          return
-        }
+      guard isReadable, canReplace(sealedDrawing, field: "drawing") else { return }
+      guard let newValue else {
+        sealedDrawing = nil
+        drawingData = nil
+        return
       }
-      sealedDrawing = nil
-      drawingData = newValue
+      if let sealed = try? vault.sealAttachment(newValue, id: recordID, field: "drawing") {
+        sealedDrawing = sealed
+        drawingData = nil
+      } else if let existing = sealedDrawing {
+        vault.noteMissing(sealedBy: existing)  // Das Speichern scheitert dann, statt Lesbares abzulegen.
+      } else {
+        drawingData = newValue
+      }
     }
   }
 
@@ -455,7 +485,7 @@ extension BoardPageRecord: SealedRecord {
 extension SchoolYearRecord: SealedRecord {
   static var syncModel: SyncModel { .schoolYear }
 
-  static var blankContent: SchoolYearPayload {
+  static func blankContent(for id: UUID) -> SchoolYearPayload {
     SchoolYearPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), firstDayText: "", secondTermStartText: "", lastDayText: "",
       gradeOverrides: [:])
@@ -493,7 +523,7 @@ extension SchoolYearRecord: SealedRecord {
 extension CoursePlanRecord: SealedRecord {
   static var syncModel: SyncModel { .coursePlan }
 
-  static var blankContent: CoursePlanPayload {
+  static func blankContent(for id: UUID) -> CoursePlanPayload {
     CoursePlanPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), subjectText: "", gradeLevel: 0, startYear: 0, notes: nil)
   }
@@ -529,7 +559,7 @@ extension CoursePlanRecord: SealedRecord {
 extension PlanWeekRecord: SealedRecord {
   static var syncModel: SyncModel { .planWeek }
 
-  static var blankContent: PlanWeekPayload {
+  static func blankContent(for id: UUID) -> PlanWeekPayload {
     PlanWeekPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), coursePlanID: nil, mondayText: nil, position: 0, topic: nil,
       notes: nil, updatedAt: Date(timeIntervalSinceReferenceDate: 0))
@@ -570,7 +600,7 @@ extension PlanWeekRecord: SealedRecord {
 extension AssessmentRecord: SealedRecord {
   static var syncModel: SyncModel { .assessment }
 
-  static var blankContent: AssessmentPayload {
+  static func blankContent(for id: UUID) -> AssessmentPayload {
     AssessmentPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), coursePlanID: nil, mondayText: nil, dayText: nil, kindRaw: "",
       title: "", updatedAt: Date(timeIntervalSinceReferenceDate: 0), gradingMaxQuarterPoints: nil, gradingSchemeRaw: nil,
@@ -619,7 +649,7 @@ extension AssessmentRecord: SealedRecord {
 extension ThemeRecord: SealedRecord {
   static var syncModel: SyncModel { .theme }
 
-  static var blankContent: ThemePayload {
+  static func blankContent(for id: UUID) -> ThemePayload {
     ThemePayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), baseToneRaw: "warm", accentHex: nil, appearanceModeRaw: "system",
       updatedAt: Date(timeIntervalSinceReferenceDate: 0))
@@ -658,7 +688,7 @@ extension ThemeRecord: SealedRecord {
 extension WorkTimeEntryRecord: SealedRecord {
   static var syncModel: SyncModel { .workTimeEntry }
 
-  static var blankContent: WorkTimeEntryPayload {
+  static func blankContent(for id: UUID) -> WorkTimeEntryPayload {
     WorkTimeEntryPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), startedAt: Date(timeIntervalSinceReferenceDate: 0),
       endedAt: Date(timeIntervalSinceReferenceDate: 0), activityRaw: "other", schoolClassText: nil, subjectText: nil,
@@ -702,7 +732,7 @@ extension WorkTimeEntryRecord: SealedRecord {
 extension WorkTimeSettingsRecord: SealedRecord {
   static var syncModel: SyncModel { .workTimeSettings }
 
-  static var blankContent: WorkTimeSettingsPayload {
+  static func blankContent(for id: UUID) -> WorkTimeSettingsPayload {
     WorkTimeSettingsPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), weeklyTargetMinutes: 2460, daysOffPerYear: 40, countsTeaching: true,
       updatedAt: Date(timeIntervalSinceReferenceDate: 0))
@@ -741,7 +771,7 @@ extension WorkTimeSettingsRecord: SealedRecord {
 extension StudentRecord: SealedRecord {
   static var syncModel: SyncModel { .student }
 
-  static var blankContent: StudentPayload {
+  static func blankContent(for id: UUID) -> StudentPayload {
     StudentPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), schoolClassText: "", startYear: 0, displayName: "", genderRaw: nil,
       position: 0, updatedAt: Date(timeIntervalSinceReferenceDate: 0))
@@ -782,7 +812,7 @@ extension StudentRecord: SealedRecord {
 extension SeatingRuleRecord: SealedRecord {
   static var syncModel: SyncModel { .seatingRule }
 
-  static var blankContent: SeatingRulePayload {
+  static func blankContent(for id: UUID) -> SeatingRulePayload {
     SeatingRulePayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), schoolClassText: "", startYear: 0, kindRaw: "", studentID: nil,
       otherStudentID: nil, seatRow: nil, seatColumn: nil, isEnabled: true, updatedAt: Date(timeIntervalSinceReferenceDate: 0))
@@ -826,7 +856,7 @@ extension SeatingRuleRecord: SealedRecord {
 extension SeatingPlanRecord: SealedRecord {
   static var syncModel: SyncModel { .seatingPlan }
 
-  static var blankContent: SeatingPlanPayload {
+  static func blankContent(for id: UUID) -> SeatingPlanPayload {
     SeatingPlanPayload(
       createdAt: Date(timeIntervalSinceReferenceDate: 0), schoolClassText: "", startYear: 0, name: "", roomName: nil,
       layoutText: "", assignmentsText: "", seedText: nil, activatedAt: nil,
@@ -876,6 +906,12 @@ extension SealedRecord {
   fileprivate func openedAttachment(sealed: Data?, plain: Data?, field: String) throws -> Data? {
     guard let sealed else { return plain }
     return try vault.openAttachment(sealed, id: recordID, field: field)
+  }
+
+  /// Einen Anhang, den dieses Gerät nicht öffnen kann, nie überschreiben: Er sähe nur leer aus.
+  fileprivate func canReplace(_ sealed: Data?, field: String) -> Bool {
+    guard let sealed else { return true }
+    return (try? vault.openAttachment(sealed, id: recordID, field: field)) != nil
   }
 }
 

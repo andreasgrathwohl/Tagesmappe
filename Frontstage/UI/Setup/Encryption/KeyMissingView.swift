@@ -5,6 +5,8 @@ import SwiftUI
 /// erreichbar.
 struct KeyMissingView: View {
   let controller: DataLocationController
+  /// Solange ein Blatt offen ist, bleibt diese Ansicht stehen: Mit ihr verschwände auch „Gekoppelt“ oder eine Fehlermeldung.
+  @Binding var isSheetShown: Bool
 
   @State private var sheet: KeyMissingSheet?
   @Environment(MicrosoftAccount.self) private var account
@@ -15,7 +17,10 @@ struct KeyMissingView: View {
   }
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
-  init(controller: DataLocationController) { self.controller = controller }
+  init(controller: DataLocationController, isSheetShown: Binding<Bool>) {
+    self.controller = controller
+    _isSheetShown = isSheetShown
+  }
 
   var body: some View {
     ContentUnavailableView {
@@ -35,6 +40,7 @@ struct KeyMissingView: View {
       case .pairing: PairingSheet(controller: controller, accountUsername: { account.signedInUsername })
       }
     }
+    .onChange(of: sheet) { _, shown in isSheetShown = shown != nil }
     // Der iCloud-Schlüsselbund bringt den Schlüssel ohne Meldung nach.
     .task {
       while !Task.isCancelled {
@@ -90,8 +96,9 @@ struct RecoveryCodeEntrySheet: View {
       }
       .onAppear { isFocused = true }
       // Ein mehrzeiliges Feld macht aus der Eingabetaste einen Umbruch; hier heißt sie „fertig“.
-      .onChange(of: code) { _, text in
-        error = nil
+      .onChange(of: code) { old, text in
+        // Das Entfernen des Umbruchs löst noch einmal aus; die Meldung soll dabei stehen bleiben.
+        if RecoverySecret.normalized(old) != RecoverySecret.normalized(text) { error = nil }
         if text.contains(where: \.isNewline) {
           code = text.filter { !$0.isNewline }
           submit()
@@ -127,10 +134,17 @@ struct RecoveryCodeEntrySheet: View {
 struct EncryptionGate<Content: View>: View {
   let controller: DataLocationController
   @ViewBuilder let content: () -> Content
+  @State private var isSheetShown = false
+
+  // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
+  init(controller: DataLocationController, @ViewBuilder content: @escaping () -> Content) {
+    self.controller = controller
+    self.content = content
+  }
 
   var body: some View {
-    if controller.encryption == .keyMissing {
-      KeyMissingView(controller: controller)
+    if controller.encryption == .keyMissing || isSheetShown {
+      KeyMissingView(controller: controller, isSheetShown: $isSheetShown)
     } else {
       content()
     }

@@ -21,7 +21,9 @@ import Observation
   /// Eingaben zu `askedGroups`, in derselben Reihenfolge.
   var entries = ["", ""]
 
-  let secret: RecoverySecret
+  private(set) var secret: RecoverySecret
+  /// Ein anderes Gerät hat während des Ablaufs eingeschaltet: Der zuerst gezeigte Code gilt nicht, `secret` ist jetzt der gültige.
+  private(set) var isReplaced = false
 
   /// Liest den Schlüsselbund neu; `true`, wenn inzwischen ein anderes Gerät eingeschaltet hat.
   @ObservationIgnored private let findsExistingKey: @MainActor () -> Bool
@@ -95,6 +97,10 @@ import Observation
     do {
       try await turnOn(usesExistingKey ? nil : secret) { [weak self] value in self?.step = .working(value) }
       step = .done
+    } catch EncryptionSetupError.replaced(let active) {
+      secret = active
+      isReplaced = true
+      step = .code
     } catch {
       step = .failed
     }

@@ -51,6 +51,14 @@ struct DirectPenNoteCache: Sendable {
     try? FileManager.default.removeItem(at: folder)
   }
 
+  /// Lesbare Einträge aus einer Version vor der Verschlüsselung; sie entstehen beim nächsten Öffnen neu.
+  func removeLegacyFiles() {
+    let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+    for file in files where file.pathExtension == "json" {
+      if let data = try? Data(contentsOf: file), !SealedFrame.isSealed(data) { try? FileManager.default.removeItem(at: file) }
+    }
+  }
+
   private func folder(for reference: MaterialReference) -> URL? {
     guard let ids = OneDriveIdentifiers(reference) else { return nil }
     return directory.appending(path: PresentationRenditionStore.baseName(for: ids), directoryHint: .isDirectory)

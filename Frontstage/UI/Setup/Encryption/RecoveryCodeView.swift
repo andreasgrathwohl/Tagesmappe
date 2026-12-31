@@ -58,12 +58,32 @@ struct RecoveryCodeView: View {
 struct HiddenWhileMirrored<Content: View>: View {
   @ViewBuilder let content: () -> Content
   @State private var showsAnyway = false
+  #if os(iOS)
+    /// `nil`, bis das System es gemeldet hat; so lange bleibt der Inhalt verborgen.
+    @State private var isCaptured: Bool?
+  #endif
 
   // Swift-Hinweis: Explizit, weil ein `@State private var` den automatisch erzeugten Initialisierer privat macht.
   init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
 
+  private var isMirrored: Bool {
+    #if os(iOS)
+      // Am iPad kennt `SecondScreenState` nur das eigene Bild des Zweitbildschirms, nicht das Spiegeln durch das System.
+      SecondScreenState.shared.isMirroring || isCaptured != false
+    #else
+      SecondScreenState.shared.isMirroring
+    #endif
+  }
+
   var body: some View {
-    if SecondScreenState.shared.isMirroring && !showsAnyway {
+    VStack(spacing: 0) { shown }
+      #if os(iOS)
+        .background { ScreenCaptureReader(isCaptured: $isCaptured) }
+      #endif
+  }
+
+  @ViewBuilder private var shown: some View {
+    if isMirrored && !showsAnyway {
       VStack(spacing: 12) {
         Label("encryption.mirrored.message", systemImage: "rectangle.on.rectangle")
           .multilineTextAlignment(.center)

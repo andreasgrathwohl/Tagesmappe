@@ -1969,6 +1969,8 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
 - Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte.
 - ~~Q-109~~: Gilt der Weg aus ADR-0031 (alle Inhalte verschlüsseln, Wiederherstellungscode, Material und lesbares Notizen-PDF ausgenommen)? → answered 2026-12-31: ja, beides (Andreas).
+- Q-110: Wie fängt eine Lehrkraft neu an, wenn Schlüssel und Code verloren sind? Bisher bleibt die App bei der Codeeingabe stehen, auch ein Wechsel des Datenorts ist gesperrt. — Empfehlung: „Daten löschen und neu beginnen“ mit doppelter Bestätigung, erst wenn die Testerinnen es brauchen.
+- Q-111: Sollen vorhandene Notiz-Dateien neben dem Material nach dem Einschalten im Hintergrund verschlüsselt werden? Bisher bleiben sie lesbar, bis jemand in ihnen schreibt (ADR-0032). — Empfehlung: ja, als eigener Durchgang über alle Zuordnungen in der Version nach 0.1.13.
 
 ## Abnahmekriterien
 
@@ -2303,6 +2305,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - 2026-12-31: FR-4.4, FR-11.2, FR-11.3, FR-11.8, FR-12 changed — Rückmeldungen zu 0.1.10 (UI-49, UI-50); Material und Tafel öffnen wieder bildschirmfüllend, das löst Q-69 vom 2026-12-13 ab; AK-116, AK-118 changed, AK-181 bis AK-187 new
 - 2026-12-31: Glossar changed — Regieansicht: Das Bild der Klasse ist nicht mehr der größte Teil (UI-49)
 - 2026-12-31: FR-29, FR-29.1 new [MVP], NFR-5 changed, RISK-26 new, AK-167 bis AK-172 new, Glossar Verschlüsselung und Wiederherstellungscode — Verschlüsselung gebaut (Vorgabe von Andreas, Form delegiert, ADR-0032, UI-47); Lieferstufen (119)
+- 2026-12-31: Q-110, Q-111 new — offen nach der Prüfung der Verschlüsselung: Neubeginn ohne Schlüssel, ältere Notiz-Dateien (ADR-0032)
 
 ## Anhang A — Abdeckung
 

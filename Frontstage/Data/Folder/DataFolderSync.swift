@@ -529,7 +529,7 @@ private struct SavedIdentifiers: Sendable {
 
   /// Das Buch dieses Geräts; beim ersten Mal wird es angelegt.
   private func currentLedger() async throws -> SyncLedger {
-    if let existing = ledgerStore.ledger { return existing }
+    if let existing = try ledgerStore.ledgerForCycle() { return existing }
     let folder = try await remote.appFolder()
     let created = SyncLedger(deviceID: DeviceIdentity.current(), appFolderID: folder.folderItemID)
     persist(created)
@@ -877,6 +877,8 @@ private struct SavedIdentifiers: Sendable {
     var uploadedAttachments = Set<String>()
     // Einmal je Durchgang statt je Datensatz und Anhang (`file(at:)` baut die ganze Liste neu).
     let remoteFiles: [String: RemoteFile] = outgoing.isEmpty ? [:] : ledger.remote.filesByPath
+    let attachmentFiles = sealingRing == nil ? [:] : DataFolderPlanner.attachmentFiles(ledger: ledger)
+    var leftovers: [RemoteFile] = []
     for envelope in outgoing {
       if isStopped { break }
       do {
@@ -922,9 +924,14 @@ private struct SavedIdentifiers: Sendable {
           file = try await remote.upload(data, to: path, ifMatch: nil)
         }
         let hash = try envelope.payload.map { try DataFolderCoding.payloadHash($0) }
+        let wasSealed = ledger.entries[envelope.id]?.isSealed == true
         ledger.recordWritten(envelope, payloadHash: hash, file: file)
         exportCache[envelope.id] = nil
         writtenIDs.insert(envelope.id)
+        // Frühere Fassungen der Anhänge lägen sonst lesbar neben dem verschlüsselten Datensatz.
+        if sealingRing != nil, !wasSealed {
+          leftovers += DataFolderPlanner.supersededAttachments(of: envelope, among: attachmentFiles[envelope.id] ?? [])
+        }
         if envelope.model == .workTimeEntry, !resealIDs.contains(envelope.id) { wroteWorkTime = true }
         // Die Umstellung schreibt den ganzen Ordner: Zwischenstand sichern, damit ein Abbruch nicht von vorn beginnt.
         if !resealIDs.isEmpty, writtenIDs.count.isMultiple(of: 50) { persist(ledger) }
@@ -946,6 +953,21 @@ private struct SavedIdentifiers: Sendable {
       Self.logger.notice("\(failedWrites) Datensätze nicht geschrieben; sie bleiben ausstehend")
     }
     persist(ledger)
+    if sealingRing != nil, indexIsFresh {
+      leftovers += DataFolderPlanner.attachmentsOfDeleted(ledger: ledger, among: attachmentFiles, now: now)
+    }
+    await removeLeftovers(leftovers)
     return (conflict, rewriteIDs.subtracting(writtenIDs))
+  }
+
+  /// Gelingt es nicht, bleibt die Datei liegen; der Durchgang scheitert daran nicht.
+  private func removeLeftovers(_ files: [RemoteFile]) async {
+    for file in files {
+      if isStopped { return }
+      do { try await remote.delete(file) } catch {
+        Self.logger.notice("Alter Anhang nicht entfernt: \(LogSafeError.describe(error), privacy: .public)")
+        if let error = error as? RemoteDataFolderError, Self.isInfrastructure(error) { return }
+      }
+    }
   }
 }

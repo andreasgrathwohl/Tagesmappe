@@ -91,7 +91,9 @@ protocol LiveActivityPresenting: AnyObject {
     self.commandCenter = commandCenter ?? .shared
     self.stacks = stacks ?? .shared
     // Was schon in der Gruppe steht (letzter Lauf), muss das Widget nicht noch einmal laden.
-    self.lastWritten = appGroup.readSnapshot().map { Self.comparable($0, calendar: calendar) }
+    // Ein lesbarer aus einer älteren Version zählt nicht: Er wird sofort ersetzt.
+    self.lastWritten =
+      appGroup.hasLegacySnapshot ? nil : appGroup.readSnapshot().map { Self.comparable($0, calendar: calendar) }
   }
 
   // MARK: - Binden

@@ -35,10 +35,10 @@ extension ModelContainerFactory {
     #if DEBUG
       if DebugLaunch.demoData { return }
     #endif
-    guard defaults.bool(forKey: DataStore.compactPendingKey) else { return }
+    guard CompactionSchedule.isDue(defaults: defaults) else { return }
     var urls = [oneDriveStoreURL]
     if let identifier = cloudKitContainerIdentifier() { urls.append(cloudConfiguration(identifier: identifier).url) }
     let results = urls.map { StoreCompactor.compact($0) }
-    if results.allSatisfy({ $0 }) { defaults.removeObject(forKey: DataStore.compactPendingKey) }
+    if results.allSatisfy({ $0 }) { CompactionSchedule.noteCompacted(defaults: defaults) }
   }
 }

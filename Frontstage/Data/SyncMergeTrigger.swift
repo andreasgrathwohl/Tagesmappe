@@ -46,7 +46,9 @@ import OSLog
   /// samt Container und führte danach auf einem Kontext ohne Speicher zusammen – SwiftData bricht dann ab.
   /// Da der Beobachter jede Fernänderung im Prozess meldet (`object: nil`), konnte so eine Kette von
   /// Wartezeiten einen längst verworfenen Auslöser am Leben halten.
-  func remoteChangeReceived() {
+  func remoteChangeReceived() { schedule(rekeying: false) }
+
+  private func schedule(rekeying: Bool) {
     pendingMerge?.cancel()
     pendingMerge = Task { [weak self, debounce] in
       do {
@@ -56,7 +58,7 @@ import OSLog
       }
       guard let self else { return }  // Auslöser verworfen: sein Speicher ist womöglich schon geschlossen
       Self.logger.info("Zusammenführen nach Fernänderung")
-      self.merge()
+      self.merge(rekeying: rekeying)
       // Auch ohne Doppelte neu lesen lassen: ein Start oder Stopp am anderen Gerät ist keine Dublette.
       self.store.noteRemoteChange()
     }
@@ -71,12 +73,12 @@ import OSLog
   }
 
   /// Fehler werden protokolliert, nie angezeigt.
-  private func merge() {
+  private func merge(rekeying: Bool = true) {
     do {
       // Den Schlüssel bringt der iCloud-Schlüsselbund irgendwann nach, ohne Meldung.
       if !store.vault.isSealing || !store.vault.missingKeys.isEmpty { store.vault.reload() }
       // Lesbares von einem Gerät mit einer älteren Version. Ist mehr da als ein Schritt schafft, folgt nach der Wartezeit der nächste.
-      if try store.sealRemaining() >= DataStore.sealingBatchSize { remoteChangeReceived() }
+      if try store.sealRemaining(rekeying: rekeying) >= DataStore.sealingBatchSize { schedule(rekeying: rekeying) }
       try store.mergeDuplicates()
     } catch {
       Self.logger.error("Zusammenführen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")

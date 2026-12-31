@@ -11,12 +11,15 @@ import Testing
   @MainActor private final class Recorder {
     var hasKey = false
     var fails = false
+    /// Schlüssel eines Geräts, das während des Ablaufs eingeschaltet hat.
+    var other: RecoverySecret?
     private(set) var secrets: [RecoverySecret?] = []
 
     func turnOn(_ secret: RecoverySecret?, _ progress: @MainActor (Double) -> Void) throws {
       secrets.append(secret)
       progress(0.5)
       if fails { throw Failed() }
+      if let other, secret != other { throw EncryptionSetupError.replaced(by: other) }
     }
   }
 
@@ -43,6 +46,26 @@ import Testing
     await model.confirm()
     #expect(model.step == .done)
     #expect(recorder.secrets == [TestVault.secret])
+  }
+
+  @Test("Schaltet währenddessen ein anderes Gerät ein, zeigt das Blatt dessen Code und lässt ihn neu bestätigen")
+  func replacedCode() async {
+    let recorder = Recorder()
+    recorder.other = TestVault.otherSecret
+    let model = makeModel(recorder)
+    await model.begin()
+    model.codeIsSaved()
+    model.entries = [TestVault.secret.codeGroups[1], TestVault.secret.codeGroups[5]]
+    await model.confirm()
+    #expect(model.step == .code)
+    #expect(model.isReplaced)
+    #expect(model.secret == TestVault.otherSecret)
+
+    model.codeIsSaved()
+    model.entries = [TestVault.otherSecret.codeGroups[1], TestVault.otherSecret.codeGroups[5]]
+    await model.confirm()
+    #expect(model.step == .done)
+    #expect(recorder.secrets == [TestVault.secret, TestVault.otherSecret])
   }
 
   @Test("Falsch abgetippt oder vertauscht: Meldung, kein Schlüssel abgelegt, neuer Versuch möglich")

@@ -1,6 +1,7 @@
 import Foundation
 import FrontstageCore
 import SwiftData
+import Synchronization
 import Testing
 
 @testable import Frontstage
@@ -82,14 +83,121 @@ import Testing
     store.modelContext.insert(student)
     student.content.displayName = "Max Mustermann"
     try store.saveAndBump()
-    #expect(!student.needsSealing)
+    #expect(!student.needsSealing())
 
     student.displayName = "Erika Musterfrau"
     #expect(student.content.displayName == "Max Mustermann")
-    #expect(student.needsSealing)
+    #expect(student.needsSealing())
     #expect(try store.sealRemaining() == 1)
     #expect(student.displayName.isEmpty)
     #expect(student.content.displayName == "Max Mustermann")
+  }
+
+  @Test("Eine App vor 0.1.13 findet nach der Umstellung keine Doppelten und löscht nichts")
+  func oldAppMergesNothing() throws {
+    let store = try makeStore(vault: TestVault.sealing())
+    let context = store.modelContext
+    let timetable = TimetableRecord()
+    context.insert(timetable)
+    let link = MaterialLinkRecord()
+    context.insert(link)
+    let plan = CoursePlanRecord()
+    context.insert(plan)
+    for number in 1...3 {
+      let entry = TimetableEntryRecord()
+      context.insert(entry)
+      entry.timetable = timetable
+      entry.content.period = number
+      let other = MaterialLinkRecord()
+      context.insert(other)
+      other.content.relativePath = "Datei \(number).pdf"
+      context.insert(PenNoteRecord(materialLink: link, pageIndex: number))
+      let info = LessonInfoRecord()
+      context.insert(info)
+      info.content.lessonKeyText = "Stunde \(number)"
+      let week = PlanWeekRecord()
+      context.insert(week)
+      week.coursePlan = plan
+      week.content.position = number
+      context.insert(ScheduleChangeRecord())
+      context.insert(NonTeachingPeriodRecord())
+      context.insert(SchoolYearRecord())
+      let assessment = AssessmentRecord()
+      context.insert(assessment)
+      assessment.coursePlan = plan
+      context.insert(WorkTimeEntryRecord())
+      context.insert(CoursePlanRecord())
+      context.insert(TimetableRecord())
+    }
+    while try store.sealRemaining() > 0 {}
+    let before = try RecordCodec.liveIDs(in: context)
+
+    // So sieht es die alte App: Sie kennt `sealedContent` nicht und liest die bisherigen Felder.
+    context.vault = TestVault.plain
+    for record in try context.fetch(FetchDescriptor<TimetableRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<TimetableEntryRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<MaterialLinkRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<PenNoteRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<LessonInfoRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<PlanWeekRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<ScheduleChangeRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<NonTeachingPeriodRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<SchoolYearRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<AssessmentRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<WorkTimeEntryRecord>()) { record.sealedContent = nil }
+    for record in try context.fetch(FetchDescriptor<CoursePlanRecord>()) { record.sealedContent = nil }
+    let reader = DataStore(modelContext: context, vault: TestVault.plain)
+    #expect(try reader.mergeDuplicates().isEmpty)
+    #expect(try RecordCodec.liveIDs(in: context) == before)
+  }
+
+  @Test("Ein Gerät ohne Schlüssel änderte danach noch Lesbares: Seine jüngere Änderung wird übernommen, der Rest bleibt")
+  func newerPlainIsMerged() throws {
+    let store = try makeStore(vault: TestVault.sealing())
+    let info = LessonInfoRecord()
+    store.modelContext.insert(info)
+    info.content.lessonKeyText = "Stunde"
+    info.content.topic = "Lesestrategien"
+    info.content.homework = "Seite 12"
+    info.updatedAt = Date(timeIntervalSince1970: 100)
+    info.content = info.content
+    try store.saveAndBump()
+
+    info.topic = "Gedichte"
+    info.updatedAt = Date(timeIntervalSince1970: 200)
+    #expect(try store.sealRemaining() == 1)
+    #expect(info.topic == nil)
+    #expect(info.content.topic == "Gedichte")
+    #expect(info.content.homework == "Seite 12")
+    #expect(info.content.lessonKeyText == "Stunde")
+  }
+
+  @Test("Eine Zeichnung ohne passenden Schlüssel sieht leer aus, wird aber nie überschrieben")
+  func unreadableAttachmentIsKept() throws {
+    let vault = TestVault.sealing()
+    let store = try makeStore(vault: vault)
+    let page = BoardPageRecord()
+    store.modelContext.insert(page)
+    page.content.position = 1
+    page.sealedDrawing = try TestVault.sealing(TestVault.otherSecret).sealAttachment(
+      Data("Skizze".utf8), id: page.id, field: "drawing")
+    let sealed = page.sealedDrawing
+    #expect(page.drawing == nil)
+    page.drawing = Data("neu".utf8)
+    #expect(page.sealedDrawing == sealed)
+    #expect(page.drawingData == nil)
+    #expect(!vault.missingKeys.isEmpty)
+  }
+
+  @Test("Nach einer Fernänderung wird nur Lesbares verschlüsselt, nicht auf einen anderen Schlüssel umgeschrieben")
+  func remoteChangeDoesNotRekey() throws {
+    let vault = TestVault.sealing(TestVault.otherSecret)
+    let store = try populated(vault)
+    while try store.sealRemaining() > 0 {}
+    let count = try RecordCodec.liveIDs(in: store.modelContext).count
+    try vault.add(TestVault.secret, createdAt: Date(timeIntervalSince1970: -100))
+    #expect(try store.sealRemaining(rekeying: false) == 0)
+    #expect(try store.sealRemaining() == count)
   }
 
   @Test("Schlüsselwechsel: Ein älterer Schlüssel schreibt alles neu, auch Anhänge; danach genügt er allein")
@@ -117,6 +225,23 @@ import Testing
   private struct BrokenKeyStore: DataKeyStoring {
     func load() throws -> [StoredDataKey] { throw Unavailable() }
     func add(_ key: StoredDataKey) throws { throw Unavailable() }
+  }
+
+  @Test("Verschwindet der Schlüssel aus dem Schlüsselbund, gilt er bis zum Beenden weiter")
+  func keepsKnownKeys() throws {
+    final class Emptied: DataKeyStoring {
+      let isEmpty = Mutex(false)
+      func load() -> [StoredDataKey] {
+        isEmpty.withLock { $0 } ? [] : [StoredDataKey(secret: TestVault.secret, createdAt: .now)]
+      }
+      func add(_ key: StoredDataKey) {}
+    }
+    let keys = Emptied()
+    let vault = DataVault(keys: keys)
+    keys.isEmpty.withLock { $0 = true }
+    vault.reload()
+    #expect(vault.isSealing)
+    try vault.requireWritable()
   }
 
   @Test("Ohne Schlüssel lesbar wie bisher, mit Schlüssel verschlüsselt")

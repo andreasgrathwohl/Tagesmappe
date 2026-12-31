@@ -34,7 +34,7 @@ import Testing
     return verdict
   }
 
-  func switchToICloud() async throws {
+  func switchToICloud(with secret: RecoverySecret?) async throws {
     iCloudCalls += 1
     if let error { throw error }
     location = .iCloud

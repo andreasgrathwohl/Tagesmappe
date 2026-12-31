@@ -84,6 +84,22 @@ final class FeedbackDraftStore {
 
   func markupData(for id: UUID) -> Data? { sealer.read(markupURL(id), name: Self.markupName(id)) }
 
+  /// Ersetzt lesbare Dateien aus einer Version vor der Verschlüsselung.
+  func sealLegacyFiles() {
+    let files = (try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+    for file in files {
+      guard let data = try? Data(contentsOf: file), !SealedFrame.isSealed(data) else { continue }
+      let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent)
+      switch (file.lastPathComponent, file.pathExtension, id) {
+      case ("draft.json", _, _): try? sealer.write(data, to: file, name: "feedback.draft")
+      case ("attempt.json", _, _): try? sealer.write(data, to: file, name: "feedback.attempt")
+      case (_, "jpg", let id?): try? sealer.write(data, to: file, name: Self.imageName(id))
+      case (_, "drawing", let id?): try? sealer.write(data, to: file, name: Self.markupName(id))
+      default: continue
+      }
+    }
+  }
+
   /// Löscht Bild und Zeichnung; `draft.json` bleibt Sache des Aufrufers (`save`).
   func removeAttachment(_ id: UUID) throws {
     try removeIfPresent(imageURL(id))

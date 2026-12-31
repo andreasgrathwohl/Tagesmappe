@@ -43,7 +43,9 @@ import OSLog
 
   private let fileURL: URL
   private let sealer: LocalSealer
-  private var entries: [Entry]
+  private var entries: [Entry] = []
+  /// Es gibt eine Warteliste, aber der Schlüsselbund ist gerade nicht lesbar.
+  private var isWaitingForKey = false
 
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "PenNotes")
@@ -59,16 +61,29 @@ import OSLog
   init(fileURL: URL = PendingPenNoteMoves.defaultFileURL, sealer: LocalSealer = .shared) {
     self.fileURL = fileURL
     self.sealer = sealer
-    // Eine unlesbare Datei gilt als leere Warteliste.
-    if let data = sealer.read(fileURL, name: Self.sealingName) {
-      entries = (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
-    } else {
-      entries = []
+    guard let stored = try? Data(contentsOf: fileURL) else { return }
+    read(stored)
+    // Aus einer Version vor der Verschlüsselung: gleich ersetzen.
+    if !SealedFrame.isSealed(stored) { save() }
+  }
+
+  /// Eine unlesbare Datei gilt als leere Warteliste. Inzwischen Angehängtes steht hinter dem Gespeicherten.
+  private func read(_ stored: Data) {
+    isWaitingForKey = sealer.isLocked(stored)
+    if let data = sealer.open(stored, name: Self.sealingName) {
+      entries = ((try? JSONDecoder().decode([Entry].self, from: data)) ?? []) + entries
     }
   }
 
+  private func readIfWaiting() {
+    if isWaitingForKey, let stored = try? Data(contentsOf: fileURL) { read(stored) }
+  }
+
   /// Ausstehende Umzüge in der Reihenfolge, in der sie entstanden sind.
-  func load() -> [Entry] { entries }
+  func load() -> [Entry] {
+    readIfWaiting()
+    return entries
+  }
 
   /// Hängt Umzüge an und speichert sofort (synchron), bevor eine Datei angefasst wird.
   func append(_ moves: [PenNoteMove]) {
@@ -83,6 +98,7 @@ import OSLog
   }
 
   private func save() {
+    readIfWaiting()
     do {
       try FileManager.default.createDirectory(
         at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
