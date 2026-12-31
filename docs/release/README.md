@@ -369,6 +369,10 @@ Weg „Import in der Konsole“. Ob die abgeleiteten Felder vollständig sind, z
 TestFlight-Geräten; er steht noch aus. Auch der Datenort OneDrive braucht das Schema: Das Gerätesignal (ADR-0027) schreibt
 den Typ `DeviceSignal`.
 
+**Offen für v0.1.11 (Schemaversion 6):** zwei neue Felder in `CD_MaterialLinkRecord`, `CD_videoClipsData` (Bytes) und
+`CD_videoClipsData_ckAsset` (Asset). Sonst ändert sich nichts. Zeigt **Deploy Schema Changes…** mehr als das: nicht übertragen,
+erst klären. Der Tag `v0.1.11` folgt erst danach.
+
 ### Ohne Mac: Import in der Konsole (empfohlen, ohne Token)
 
 1. [CloudKit Console](https://icloud.developer.apple.com) → *CloudKit Database* → Container → Umgebung *Development* →

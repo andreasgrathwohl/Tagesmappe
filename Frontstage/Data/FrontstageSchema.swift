@@ -122,8 +122,8 @@ enum FrontstageSchemaV5: VersionedSchema {
 
 /// Version 6: `MaterialLinkRecord` trägt die Ausschnitte eines Videos `videoClipsData` (FR-25.1, ADR-0030).
 ///
-/// Offen bis zum nächsten Release: Die Datensatzart für Links (FR-26) kommt noch in diese Version, damit das Schema nur
-/// einmal nach CloudKit-Production übertragen wird. Ist V6 veröffentlicht, gilt wieder der Ablauf oben.
+/// Geschlossen mit v0.1.11: Die Datensatzart für Links (FR-26) bekommt eine eigene Version (ADR-0030, E4). Für die nächste
+/// Änderung gilt der Ablauf oben.
 enum FrontstageSchemaV6: VersionedSchema {
   static var versionIdentifier: Schema.Version { Schema.Version(6, 0, 0) }
 

@@ -23,5 +23,8 @@ DerivedData/
 # Arbeitsdateien des Browser-Werkzeugs (Seitenabbilder, können Inhalte der Oberfläche enthalten)
 /.playwright-cli/
 
+# Exportiertes CloudKit-Schema und Berichte (docs/release/README.md, Abschnitt 7)
+/build/
+
 # Python-Zwischenstände der Skripte unter scripts/
 __pycache__/
