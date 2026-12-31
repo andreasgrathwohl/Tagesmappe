@@ -6686,7 +6686,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PDF-Dateien und Bilder öffnet Frontstage in der eigenen Ansicht. Dort schreibst und zeichnest du mit dem Apple Pencil. Die Leiste für das Smartboard holst du mit dem Knopf oben.\n\n## Wie Notizen gelten\nDeine Stiftnotizen gelten je Stunde. Dasselbe Arbeitsblatt kann in 8a andere Notizen tragen als in 8b.\n\n## Wo die Notizen liegen\n- Sie liegen neben dem Dokument, im Ordner **.frontstage-notizen**.\n- Je Stunde gibt es eine eigene Notiz-PDF.\n- Das Original bleibt unverändert.\n\n## Gut zu wissen\n- Wird die Datei in der Ablage später geändert, bleiben deine Notizen erhalten. Frontstage weist dann darauf hin, dass sie zu einer früheren Fassung gehören.\n- Ist der Ordner des Materials nicht beschreibbar, legt Frontstage die Notizen auf dem Gerät ab.\n\n## Lösung neben dem Blatt\n- Halte an der Kachel eines Arbeitsblatts gedrückt und wähle **Lösung hinzufügen**. Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, schlägt Frontstage sie vor.\n- Beim Öffnen siehst du links das Blatt und rechts die Lösung. Die Lösung blättert mit, bis du sie selbst blätterst.\n- Das Smartboard zeigt nur das Blatt, nie die Lösung. Wird dein iPad-Bild nur gespiegelt, blendet Frontstage die Lösung aus.\n\n## Präsentationen\n- Striche auf Folien hängen an der Folie, auch wenn du am Mac Folien einfügst.\n- Unter **Notizen** übernimmst du sie dauerhaft in die Präsentation; dann sieht sie jede Klasse.\n- **Sprechernotizen** stehen neben der Folie, nie auf dem Smartboard.\n\n> Mit **Fertig** kehrst du zur Stunde zurück."
+            "value" : "PDF-Dateien und Bilder öffnet Frontstage in der eigenen Ansicht. Dort schreibst du mit dem Apple Pencil. Mit verbundenem Smartboard steht das Blatt im Bild der Klasse, die Stifte darunter.\n\n## Wie Notizen gelten\nDeine Stiftnotizen gelten je Stunde. Dasselbe Arbeitsblatt kann in 8a andere Notizen tragen als in 8b.\n\n## Wo die Notizen liegen\n- Sie liegen neben dem Dokument, im Ordner **.frontstage-notizen**.\n- Je Stunde gibt es eine eigene Notiz-PDF.\n- Das Original bleibt unverändert.\n\n## Gut zu wissen\n- Wird die Datei in der Ablage später geändert, bleiben deine Notizen erhalten. Frontstage weist dann darauf hin, dass sie zu einer früheren Fassung gehören.\n- Ist der Ordner des Materials nicht beschreibbar, legt Frontstage die Notizen auf dem Gerät ab.\n\n## Lösung neben dem Blatt\n- Halte an der Kachel eines Arbeitsblatts gedrückt und wähle **Lösung hinzufügen**. Liegt im selben Ordner eine Datei mit „Lösung“ im Namen, schlägt Frontstage sie vor.\n- Beim Öffnen siehst du links das Blatt und rechts die Lösung. Die Lösung blättert mit, bis du sie selbst blätterst.\n- Das Smartboard zeigt nur das Blatt, nie die Lösung. Wird dein iPad-Bild nur gespiegelt, blendet Frontstage die Lösung aus.\n\n## Präsentationen\n- Striche auf Folien hängen an der Folie, auch wenn du am Mac Folien einfügst.\n- Unter **Notizen** übernimmst du sie dauerhaft in die Präsentation; dann sieht sie jede Klasse.\n- **Sprechernotizen** stehen neben der Folie, nie auf dem Smartboard.\n\n> Mit **Fertig** oder **Klasse** kehrst du zur Stunde zurück."
           }
         }
       }
@@ -6730,7 +6730,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage erkennt einen zweiten Bildschirm von selbst und zeigt darauf den Klassenbildschirm. Die Klasse sieht nie deine Tagesansicht.\n\n## Per AirPlay\n1. Wische von der rechten oberen Ecke nach unten. Das **Kontrollzentrum** öffnet sich.\n2. Tippe auf **Bildschirmsynchronisierung**.\n3. Wähle das **Apple TV** des Raums.\n\n## Per Kabel\nStecke einen Adapter an, zum Beispiel USB-C auf HDMI. Das geht ohne weiteren Handgriff.\n\n## Was die Klasse sieht\nAm iPad zeigt **Heute** nach dem Verbinden groß **Das sieht die Klasse**, daneben Timer, Arbeitsform, Tafel und Material. Tafel und Material öffnen auf dem ganzen iPad, damit du gut schreiben kannst. Mit **Dunkel** blendest du das Bild aus. Wechselst du die App, sieht die Klasse solange eine ruhige Fläche. Die Hilfe **So verbinden** in der App zeigt dieselben Schritte.\n\n> Beim Spiegeln des ganzen Bildschirms würde die Klasse alles sehen. Darum nutzt Frontstage den zweiten Bildschirm getrennt."
+            "value" : "Frontstage erkennt einen zweiten Bildschirm von selbst und zeigt darauf den Klassenbildschirm. Die Klasse sieht nie deine Tagesansicht.\n\n## Per AirPlay\n1. Wische von der rechten oberen Ecke nach unten. Das **Kontrollzentrum** öffnet sich.\n2. Tippe auf **Bildschirmsynchronisierung**.\n3. Wähle das **Apple TV** des Raums.\n\n## Per Kabel\nStecke einen Adapter an, zum Beispiel USB-C auf HDMI. Das geht ohne weiteren Handgriff.\n\n## Was die Klasse sieht\nAm iPad zeigt **Heute** nach dem Verbinden groß das Bild der Klasse. **Tafel** und **Material** öffnen genau dort, und du schreibst direkt hinein. Darunter liegen Timer, Sitzplan und Arbeitsform oder die Stifte. Mit **Dunkel** blendest du das Bild aus, **Heute** führt zu den anderen Bereichen. Wechselst du die App, sieht die Klasse solange eine ruhige Fläche. Die Hilfe **So verbinden** in der App zeigt dieselben Schritte.\n\n> Beim Spiegeln des ganzen Bildschirms würde die Klasse alles sehen. Darum nutzt Frontstage den zweiten Bildschirm getrennt."
           }
         }
       }
@@ -6818,7 +6818,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nAm iPad füllt die Tafel den Bildschirm. Die **Seitenleiste** und die Leiste für das Smartboard holst du mit den Knöpfen oben.\n\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild wird von selbst gesichert und bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zum Einmalkauf. Siehe den Artikel „Kauf“."
+            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nAm iPad füllt die Tafel den Bildschirm. Ist ein Smartboard verbunden, steht sie im Bild der Klasse; darunter liegen Stifte, Radierer, **Zurück** und der Knopf **Tafelwerkzeuge**.\n\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild wird von selbst gesichert und bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zum Einmalkauf. Siehe den Artikel „Kauf“."
           }
         }
       }
@@ -12807,16 +12807,6 @@
         }
       }
     },
-    "controlRoom.showLessons" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stunden anzeigen"
-          }
-        }
-      }
-    },
     "secondScreen.mirroring" : {
       "localizations" : {
         "de" : {
@@ -16096,16 +16086,6 @@
         }
       }
     },
-    "timer.minutesUnit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Min."
-          }
-        }
-      }
-    },
     "timer.minutesShort %lld" : {
       "localizations" : {
         "de" : {
@@ -16852,32 +16832,122 @@
         }
       }
     },
-    "controlRoom.material.shown" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aufgeklappt"
-          }
-        }
-      }
-    },
-    "controlRoom.material.hidden" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zugeklappt"
-          }
-        }
-      }
-    },
     "secondScreen.bar.toggle" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Smartboard-Leiste"
+          }
+        }
+      }
+    },
+    "pen.blue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blauer Stift"
+          }
+        }
+      }
+    },
+    "pen.black" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarzer Stift"
+          }
+        }
+      }
+    },
+    "pen.red" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roter Stift"
+          }
+        }
+      }
+    },
+    "pen.green" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grüner Stift"
+          }
+        }
+      }
+    },
+    "pen.marker" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marker"
+          }
+        }
+      }
+    },
+    "pen.eraser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radierer"
+          }
+        }
+      }
+    },
+    "pen.undo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        }
+      }
+    },
+    "pen.all" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Stifte und Werkzeuge"
+          }
+        }
+      }
+    },
+    "board.tools" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafelwerkzeuge"
+          }
+        }
+      }
+    },
+    "controlRoom.return" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regieansicht"
+          }
+        }
+      }
+    },
+    "timer.otherMinutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Zeit"
           }
         }
       }

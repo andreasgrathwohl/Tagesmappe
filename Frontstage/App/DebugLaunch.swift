@@ -40,6 +40,7 @@
   /// - `-FrontstageUnlocked YES`: Klassenbildschirm, Tafel und Timer gelten als freigeschaltet, sonst zeigen die Fotos nur
   ///   die gesperrte Form. Ausgewertet von `ClassroomServices`.
   /// - `-FrontstageOpenBoard YES`: öffnet beim Start die Tafel der laufenden Stunde.
+  /// - `-FrontstageMaterialList YES`: klappt in der Regieansicht die Materialliste auf (UI-52).
   /// - `-FrontstageLandscapeCanvas YES`: zeichnet die App verkleinert im Querformat (`DebugLandscapeCanvas`).
   /// - `-FrontstageUITestSeed` (ohne Wert): für die UI-Rauchtests (`FrontstageUITests`). Wirkt wie
   ///   `-FrontstageDemoData YES` (flüchtiger Speicher, erfundene Woche, fester Tag und feste Uhrzeit), aber statt
@@ -142,6 +143,9 @@
 
     /// Wartendes Speichern vortäuschen (`-FrontstageInkSaveWaiting YES`); ausgewertet von `InkSaveStatusView`.
     static var showsInkSaveWaiting: Bool { UserDefaults.standard.bool(forKey: "FrontstageInkSaveWaiting") }
+
+    /// Materialliste der Regieansicht aufklappen (`-FrontstageMaterialList YES`); ausgewertet von `ControlRoomView`.
+    static var showsMaterialList: Bool { UserDefaults.standard.bool(forKey: "FrontstageMaterialList") }
 
     /// Zweitbildschirm vortäuschen (`-FrontstageFakeSecondScreen YES`); siehe `applyOnAppear()`.
     static var fakeSecondScreen: Bool { UserDefaults.standard.bool(forKey: "FrontstageFakeSecondScreen") }

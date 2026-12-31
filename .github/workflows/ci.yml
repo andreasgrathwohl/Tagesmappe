@@ -375,7 +375,7 @@ jobs:
           FAILED=0
           MODES="light dark"
           if [ "$FOTOS" = "iPad hell" ]; then MODES="light"; fi
-          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom controlRoomWide controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing"
+          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom controlRoomWide controlRoomMaterial controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing"
           for WANTED in $AUSWAHL; do
             case " $SECTIONS " in *" $WANTED "*) ;; *) echo "::warning::Kein iPad-Bild mit dem Namen $WANTED" ;; esac
           done
@@ -392,21 +392,24 @@ jobs:
               FAKE_ARGS=""
               if [ "$SECTION" = "controlRoom" ]; then
                 START_SECTION="dayView"
-                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -controlRoom.showsMaterial YES"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES"
               elif [ "$SECTION" = "controlRoomWide" ]; then
-                # Regieansicht (UI-51) im Querformat, verkleinert gezeichnet, weil der Simulator nicht dreht.
+                # Regieansicht (UI-52) im Querformat, verkleinert gezeichnet, weil der Simulator nicht dreht.
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageLandscapeCanvas YES"
+              elif [ "$SECTION" = "controlRoomMaterial" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageLandscapeCanvas YES -FrontstageMaterialList YES"
               elif [ "$SECTION" = "controlRoomLocked" ]; then
                 START_SECTION="dayView"
-                FAKE_ARGS="-FrontstageFakeSecondScreen YES"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageLandscapeCanvas YES"
               elif [ "$SECTION" = "boardWriting" ]; then
-                # Schreiben im Vollbild ohne Leisten (UI-51.1): Tafel und PDF.
+                # Schreiben im Bild der Regieansicht (UI-52): Tafel und PDF.
                 START_SECTION="dayView"
-                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageOpenBoard YES"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageOpenBoard YES -FrontstageLandscapeCanvas YES"
               elif [ "$SECTION" = "viewerWriting" ]; then
                 START_SECTION="dayView"
-                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageVideo pdf"
+                FAKE_ARGS="-FrontstageFakeSecondScreen YES -FrontstageUnlocked YES -FrontstageVideo pdf -FrontstageLandscapeCanvas YES"
               elif [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 FAKE_ARGS="-FrontstageOpenClass YES"
@@ -430,7 +433,7 @@ jobs:
                 FAKE_ARGS="-FrontstageVideo editor"
               elif [ "$SECTION" = "videoControlRoom" ]; then
                 START_SECTION="dayView"
-                FAKE_ARGS="-FrontstageVideo viewer -FrontstageFakeSecondScreen YES"
+                FAKE_ARGS="-FrontstageVideo viewer -FrontstageFakeSecondScreen YES -FrontstageLandscapeCanvas YES"
               fi
               # Verschlüsselung (UI-47), wie am Mac.
               case "$SECTION" in

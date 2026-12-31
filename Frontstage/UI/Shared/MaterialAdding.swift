@@ -138,27 +138,22 @@ struct AddMaterialTile: View {
   }
 }
 
-/// Menü „…“ einer Stunde auf Stundenbühne und Regieansicht (UI-49): Ausfall, Material weiterreichen und, wo die Liste
-/// eingeklappt ist, „Stunden anzeigen“. Ohne einen einzigen Eintrag entfällt es.
+/// Menü „…“ einer Stunde auf der Stundenbühne (UI-49): Ausfall und Material weiterreichen. Ohne einen einzigen Eintrag
+/// entfällt es.
 struct LessonMoreMenu: View {
   let row: LessonRow
   let actions: DayRowActions
-  let onShowLessons: (() -> Void)?
 
   @Environment(\.themeStyle) private var style
 
-  init(row: LessonRow, actions: DayRowActions, onShowLessons: (() -> Void)? = nil) {
+  init(row: LessonRow, actions: DayRowActions) {
     self.row = row
     self.actions = actions
-    self.onShowLessons = onShowLessons
   }
 
   var body: some View {
     if hasEntries {
       Menu {
-        if let onShowLessons {
-          Button("controlRoom.showLessons", systemImage: "list.bullet", action: onShowLessons)
-        }
         if !row.materials.isEmpty {
           Button("dayView.passOn", systemImage: "arrow.right.circle") { actions.passOn(row.lesson.key) }
         }
@@ -189,7 +184,7 @@ struct LessonMoreMenu: View {
   }
 
   private var hasEntries: Bool {
-    if onShowLessons != nil || !row.materials.isEmpty { return true }
+    if !row.materials.isEmpty { return true }
     if case .cancelled(let origin) = row.status { return origin == .manual }
     return true
   }

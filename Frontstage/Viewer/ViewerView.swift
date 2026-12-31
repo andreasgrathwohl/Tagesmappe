@@ -49,6 +49,9 @@ private struct MaterialViewer: View {
   @Environment(\.dismiss) private var dismiss
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
+  /// In der Regieansicht (UI-52) steht das Blatt im Bild der Klasse, ohne eigene Leiste.
+  @Environment(\.controlRoomMetrics) private var controlRoomMetrics
+  @Environment(ControlRoomStage.self) private var controlRoom: ControlRoomStage?
 
   @State private var model: ViewerModel?
   @State private var title = ""
@@ -103,18 +106,18 @@ private struct MaterialViewer: View {
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "ViewerView")
 
   var body: some View {
-    NavigationStack {
-      content
-        .navigationTitle(title)
-        #if os(iOS)
-          .navigationBarTitleDisplayMode(.inline)
-          .modifier(SiblingTitleMenu(siblings: siblings, current: linkID, isDisabled: isBusy, switchTo: switchTo))
-        #endif
-        .toolbar { toolbar }
-        #if os(macOS)
-          .background { spaceKey }
-        #endif
+    Group {
+      #if os(iOS)
+        if let controlRoomMetrics {
+          controlRoomContent(controlRoomMetrics)
+        } else {
+          standalone
+        }
+      #else
+        standalone
+      #endif
     }
+    .onChange(of: controlRoom?.leaveRequest) { _, _ in leaveControlRoom() }
     .task { await start() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .background {
@@ -186,6 +189,67 @@ private struct MaterialViewer: View {
     // Ohne Folien-Fassung öffnet die Präsentation wie bisher (FR-6.4), ohne dass jemand tippen muss.
     .onChange(of: model?.phase) { _, phase in
       if case .renditionUnavailable? = phase { openInPowerPoint(dismissing: false) }
+    }
+  }
+
+  /// Vollbild oder Blatt mit eigener Leiste.
+  private var standalone: some View {
+    NavigationStack {
+      content
+        .navigationTitle(title)
+        #if os(iOS)
+          .navigationBarTitleDisplayMode(.inline)
+          .modifier(SiblingTitleMenu(siblings: siblings, current: linkID, isDisabled: isBusy, switchTo: switchTo))
+        #endif
+        .toolbar { toolbar }
+        #if os(macOS)
+          .background { spaceKey }
+        #endif
+    }
+  }
+
+  #if os(iOS)
+    /// Blatt im Bild der Regieansicht, darunter Blättern, Lösung, Notizen und die Stifte.
+    private func controlRoomContent(_ metrics: ControlRoomMetrics) -> some View {
+      ControlRoomSlots(metrics: metrics) {
+        content.frame(maxWidth: .infinity, maxHeight: .infinity)
+      } tools: {
+        let ready = model.flatMap { $0.phase == .ready ? $0 : nil }
+        WritingTools(metrics: metrics, showsPens: ready?.canDraw == true) {
+          if let model = ready {
+            if let count = model.document?.pageCount {
+              PageButtons(
+                index: model.pageIndex, count: count, previousTitle: "viewer.previousPage", nextTitle: "viewer.nextPage"
+              ) { go(to: $0, model) }
+            }
+            Group {
+              solutionButton
+                .buttonStyle(
+                  ToolRowButtonStyle(isSelected: solution != nil && visibility.isShownByUser, isCompact: true))
+              if model.isPresentation {
+                notesMenu(model).buttonStyle(ToolRowButtonStyle(isSelected: showsSpeakerNotes, isCompact: true))
+              }
+            }
+            // Swift-Hinweis: `menuStyle(.button)` lässt ein Menü den gesetzten `buttonStyle` übernehmen.
+            .menuStyle(.button)
+            .labelStyle(.iconOnly)
+          }
+        }
+      }
+    }
+  #endif
+
+  /// Die Regieansicht wechselt zu etwas anderem. Läuft gerade ein Übernehmen, erst dessen Ergebnis abwarten; ging es
+  /// schief, bleibt das Blatt mit der Meldung stehen.
+  private func leaveControlRoom() {
+    guard let model, model.isCommittingInk else {
+      closeAndDismiss()
+      return
+    }
+    Task {
+      while model.isCommittingInk { try? await Task.sleep(for: .milliseconds(100)) }
+      try? await Task.sleep(for: .milliseconds(50))
+      if commitResult == nil || commitResult == .committed { closeAndDismiss() }
     }
   }
 
@@ -774,7 +838,7 @@ private struct MaterialViewer: View {
   }
 
   private func finish() {
-    dismiss()
+    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose() } else { dismiss() }
   }
 
   /// „Fertig“: schließt sofort; Notizen und direktes Speichern laufen im Hintergrund weiter. Beim ersten Mal mit neuen
@@ -799,6 +863,7 @@ private struct MaterialViewer: View {
   private func close(_ model: ViewerModel, savesInk: Bool = true) {
     didClose = true
     backgroundSave?.cancel()
+    model.stopPresenting()
     let linkID = linkID
     let environment = environment
     let closing = environment.viewerClosings.run(linkID) {

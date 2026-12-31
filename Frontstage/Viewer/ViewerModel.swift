@@ -534,14 +534,20 @@ enum InkCommitScope: Equatable, Sendable {
 
   /// Gibt den Zweitbildschirm frei, speichert und schreibt bei Bedarf das Notiz-PDF (AK-13, AK-23).
   func close() async {
-    // Zuerst, vor jedem `await`: ein noch laufendes Laden darf danach nichts mehr öffnen.
-    isClosed = true
-    loadTask?.cancel()
-    // Den Bildschirm sofort freigeben: Die Klasse soll nicht warten, bis die Notizen geschrieben sind.
-    releaseSecondScreen()
+    stopPresenting()
     // Scheitert die Notiz-Datei, landen ausstehende Seiten im Datenort statt verloren zu gehen.
     await notes.flushBeforeClose()
     await writeNotesPDFIfNeeded()
+  }
+
+  /// Bricht das Laden ab und gibt den Bildschirm sofort frei, ohne auf das Speichern zu warten. Die Anzeige ruft das vor
+  /// dem Schließen selbst: Öffnet gleich danach die Tafel (UI-52), nähme ein verspätetes Freigeben sie der Klasse wieder
+  /// weg.
+  func stopPresenting() {
+    // Zuerst: ein noch laufendes Laden darf danach nichts mehr öffnen.
+    isClosed = true
+    loadTask?.cancel()
+    releaseSecondScreen()
   }
 
   private func releaseSecondScreen() {

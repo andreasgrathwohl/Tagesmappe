@@ -136,7 +136,7 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [iPad] Stundenbühne › **Material hinzufügen** › einmal aus Dateien, einmal aus OneDrive › Kachel
       steht bei der Stunde und unter „Vorbereiten“ (AK-182)
 - [ ] [beide] Kachel › **Lösung hinzufügen** › Datei über die Dateiauswahl wählen › Lösung ist da (Dateiauswahl geändert 2026-12-31)
-- [ ] [beide] Menü „…“ in Bühne oder Regieansicht (iPad) bzw. Bühnenspalte (Mac) › **Ausfall markieren** / **aufheben**
+- [ ] [beide] Menü „…“ in der Bühne (iPad) bzw. Bühnenspalte (Mac) › **Ausfall markieren** / **aufheben**
 - [ ] [beide] „Material ohne Stunde“ (nach Ferien-/Ausfalländerung) › **Zuordnen …** › Stunde wählen
 - [ ] [beide] Heute zeigt Leistungsnachweise aus dem Jahresplan an der passenden Stunde (AK-51)
 
@@ -167,11 +167,17 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [iPad] Smartboard-Leiste › **So verbinden** › Anleitung nennt AirPlay-Schritte und Kabel (AK-35)
 - [ ] [Mac] Stundenbühne › Bühnenspalte zeigt „Kein Bildschirm verbunden“ › **So verbinden** › Mac-Anleitung
 - [ ] [iPad] Apple TV per Bildschirmsynchronisierung verbinden › ohne weiteren Handgriff: Regieansicht, oben eine
-      Zeile zur Stunde, links groß „Das sieht die Klasse“, rechts Timer und Arbeitsform; Apple TV zeigt
-      Klassenbildschirm (AK-116)
-- [ ] [iPad] Regieansicht › Material aufklappen › Datei öffnen, Material hinzufügen (AK-182)
-- [ ] [iPad] Tafel und PDF öffnen › keine Leisten, Fläche füllt den Bildschirm › Knopf oben holt die Smartboard-Leiste ›
-      Striche bleiben an ihrer Stelle, auch quer und hochkant (AK-188)
+      Zeile zur Stunde, darunter groß das Bild der Klasse, dann vier Tasten und eine Zeile mit Timer, Sitzplan und
+      Arbeitsform; keine Bereichsleiste; Apple TV zeigt Klassenbildschirm (AK-116)
+- [ ] [iPad] Regieansicht › **Material** › Liste über der Taste › Datei öffnen, Material hinzufügen (AK-182)
+- [ ] [iPad] **Tafel** › **Material** › **Klasse** › **Dunkel**, dazwischen je einen Strich › das Bild springt nie, das
+      Apple TV zeigt dasselbe, alle Striche sind später noch da; auch quer und hochkant (AK-190)
+- [ ] [iPad] Schreiben mit vier Farben, Marker, Radierer, **Zurück**, „…“ (Palette des Systems); Doppeltipp am Stift
+      wechselt wie in den Einstellungen; Handballen und Finger schreiben nicht mit (AK-191)
+- [ ] [iPad] Tafel offen: Gong abwarten, Kabel ziehen, wieder anstecken › Tafel und Striche bleiben (AK-192)
+- [ ] [iPad] **Heute** oben links › andere Bereiche › **Regieansicht** führt zurück (AK-193)
+- [ ] [iPad] Schreibfläche am 11" groß genug? (UI-52)
+- [ ] [iPad] Ohne Bildschirm: Tafel und PDF öffnen als Vollbild ohne Leisten (AK-188)
 - [ ] [iPad] Ohne Kauf (nicht in TestFlight, dort ist alles frei) › kleine Schlösser, Tipp öffnet das Angebot (AK-189)
 - [ ] [iPad] Regieansicht quer, hochkant und mit größter Schrift › jede Funktion mit einem Tipp erreichbar, nichts
       abgeschnitten (AK-186)
@@ -181,9 +187,9 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
       keine anderen Klassen (AK-24, AK-25)
 - [ ] [beide] Knöpfe nacheinander **Klasse**, **Material**, **Tafel**, **Dunkel** › Zweitbildschirm wechselt;
       Vorschaubild zeigt jedes Mal dasselbe (AK-29, AK-117)
-- [ ] [iPad] Regieansicht › Material antippen › öffnet als Vollbild › mit dem Stift schreiben › **Strich erscheint sofort am
-      Apple TV** und **im kleinen Vorschaubild** (Fehler aus v0.1.2) › **Fertig** › wieder Klassenbildschirm (AK-118)
-- [ ] [iPad] Dasselbe mit einer `.pptx` (Strich am Apple TV und in der Vorschau)
+- [ ] [iPad] Regieansicht › Material antippen › öffnet im Bild › mit dem Stift schreiben › **Strich erscheint sofort am
+      Apple TV** (Fehler aus v0.1.2) › **Klasse** › wieder Klassenbildschirm (AK-118)
+- [ ] [iPad] Dasselbe mit einer `.pptx` (Strich am Apple TV)
 - [ ] [beide] **Dunkel** › schwarz › erneut › dieselbe Seite wieder da (AK-28)
 - [ ] [beide] Lösung ist **nie** auf dem Zweitbildschirm zu sehen (AK-69)
 - [ ] [iPad] Statt Zweitbildschirm spiegeln › Lösung und Sprechernotizen ausgeblendet mit Warnung,
@@ -202,8 +208,8 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 
 ## 7. Tafel
 
-- [ ] [beide] **Tafel** in Leiste/Bühnenspalte › öffnet (iPad immer als Vollbild, Mac als Blatt)
-- [ ] [iPad] Seitenleiste ausblenden › Tafel wird größer; Blättern und **Seite hinzufügen** gehen weiter; nach erneutem
+- [ ] [beide] **Tafel** in Leiste/Bühnenspalte › öffnet (iPad als Vollbild, in der Regieansicht im Bild; Mac als Blatt)
+- [ ] [iPad] Im Vollbild Seitenleiste ausblenden › Tafel wird größer; Blättern und **Seite hinzufügen** gehen weiter; nach erneutem
       Öffnen noch ausgeblendet
 - [ ] [iPad] Mit dem Stift schreiben, einen Strich radieren › Zweitbildschirm zeigt die Seite ohne Bedienelemente
       (AK-30)

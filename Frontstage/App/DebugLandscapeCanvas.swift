@@ -3,7 +3,8 @@
 
   /// Zeichnet die ganze App in der Fläche eines iPad 13" im Querformat und verkleinert sie auf die Breite des Fensters
   /// (`-FrontstageLandscapeCanvas YES`). Nur für Bildschirmfotos: Der Simulator übernimmt die Querlage nicht, und die
-  /// Regieansicht hat dort eine andere Aufteilung. Vollbilder (Tafel, Anzeige) liegen außerhalb und bleiben hochkant.
+  /// Regieansicht hat dort eine andere Aufteilung. Tafel und
+  /// Material stehen dort im Bild der Klasse (UI-52) und werden mitgezeichnet; Vollbilder außerhalb davon bleiben hochkant.
   ///
   /// Swift-Hinweis: `scaleEffect` ändert nur die Darstellung; Layout und `GeometryReader` rechnen mit den vollen Maßen.
   private struct DebugLandscapeCanvas: ViewModifier {

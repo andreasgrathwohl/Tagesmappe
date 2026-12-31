@@ -14,6 +14,9 @@ struct VideoViewer: View {
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.dismiss) private var dismiss
   @Environment(\.themeStyle) private var style
+  /// In der Regieansicht (UI-52) läuft das Video im Bild der Klasse, ohne eigene Leiste.
+  @Environment(\.controlRoomMetrics) private var controlRoomMetrics
+  @Environment(ControlRoomStage.self) private var controlRoom: ControlRoomStage?
 
   @State private var model: VideoPlaybackModel?
   @State private var title = ""
@@ -34,6 +37,30 @@ struct VideoViewer: View {
   private var secondScreen: SecondScreenState { .shared }
 
   var body: some View {
+    Group {
+      #if os(iOS)
+        if let controlRoomMetrics {
+          controlRoomContent(controlRoomMetrics)
+        } else {
+          standalone
+        }
+      #else
+        standalone
+      #endif
+    }
+    .onChange(of: controlRoom?.leaveRequest) { _, _ in finish() }
+    .background(HandOffAnchorReader { resolved, _ in anchor = resolved })
+    .videoClipsEditing(target: $clipsTarget) { reloadClips() }
+    .task { await start() }
+    .onChange(of: model?.phase) { _, phase in
+      // Das Format kann nur eine andere App: gleich dort öffnen, ohne dass jemand tippen muss.
+      if phase == .notPlayable { openElsewhere() }
+    }
+    .onDisappear { close() }
+  }
+
+  /// Vollbild oder Blatt mit eigener Leiste.
+  private var standalone: some View {
     NavigationStack {
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -44,15 +71,33 @@ struct VideoViewer: View {
         #endif
         .toolbar { toolbar }
     }
-    .background(HandOffAnchorReader { resolved, _ in anchor = resolved })
-    .videoClipsEditing(target: $clipsTarget) { reloadClips() }
-    .task { await start() }
-    .onChange(of: model?.phase) { _, phase in
-      // Das Format kann nur eine andere App: gleich dort öffnen, ohne dass jemand tippen muss.
-      if phase == .notPlayable { openElsewhere() }
-    }
-    .onDisappear { close() }
   }
+
+  #if os(iOS)
+    /// Video im Bild der Regieansicht, die Bedienung unten darüber; in der Zeile darunter Ausschnitte und Timer.
+    private func controlRoomContent(_ metrics: ControlRoomMetrics) -> some View {
+      ControlRoomSlots(metrics: metrics) {
+        if let model, model.phase == .ready {
+          surface(model)
+            .overlay(alignment: .bottom) {
+              VideoControls(model: model, clips: clips, hasShortcuts: clipsTarget == nil)
+                .padding(DayViewLayout.tilePadding)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .frame(maxWidth: 940)
+                .padding(DayViewLayout.tilePadding)
+            }
+        } else {
+          content.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+      } tools: {
+        WritingTools(metrics: metrics, showsPens: false) {
+          if model?.phase == .ready {
+            Button("video.clips") { editClips() }.buttonStyle(ToolRowButtonStyle())
+          }
+        }
+      }
+    }
+  #endif
 
   // MARK: Inhalt
 
@@ -86,12 +131,7 @@ struct VideoViewer: View {
 
   private func ready(_ model: VideoPlaybackModel) -> some View {
     VStack(spacing: 0) {
-      // Am Smartboard liegt das flüssige Bild; hier läuft dann dasselbe Video als Einzelbilder mit.
-      VideoSurface(model: model, isPrimary: !secondScreen.isConnected)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Ein Tipp ins Bild wie auf den Knopf. Eigene Fläche darüber, weil das Bild selbst keine Tipps annimmt.
-        .overlay { Color.clear.contentShape(Rectangle()).onTapGesture { model.togglePlayback() } }
-        .accessibilityHidden(true)
+      surface(model)
       VideoControls(model: model, clips: clips, hasShortcuts: clipsTarget == nil)
         .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
         .padding(.vertical, DayViewLayout.tilePadding)
@@ -100,6 +140,15 @@ struct VideoViewer: View {
         SmartboardBar()
       #endif
     }
+  }
+
+  /// Am Smartboard liegt das flüssige Bild; hier läuft dann dasselbe Video als Einzelbilder mit.
+  private func surface(_ model: VideoPlaybackModel) -> some View {
+    VideoSurface(model: model, isPrimary: !secondScreen.isConnected)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      // Ein Tipp ins Bild wie auf den Knopf. Eigene Fläche darüber, weil das Bild selbst keine Tipps annimmt.
+      .overlay { Color.clear.contentShape(Rectangle()).onTapGesture { model.togglePlayback() } }
+      .accessibilityHidden(true)
   }
 
   // MARK: Leiste
@@ -183,7 +232,7 @@ struct VideoViewer: View {
 
   private func finish() {
     close()
-    dismiss()
+    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose() } else { dismiss() }
   }
 
   /// Zuerst den Bildschirm freigeben, dann Ton und Datei. Ein zweiter Aufruf tut nichts.

@@ -28,6 +28,9 @@ private enum BoardNotice: Identifiable {
 ///
 /// Die Sitzung (`BoardSession`) kommt aus der Umgebung (`classroomEnvironment()`); diese Ansicht öffnet sie beim Erscheinen
 /// und schließt sie beim Verlassen. Ohne Kauf blendet der Aufrufer das Kaufangebot davor (`PaidGate(.board)`).
+///
+/// In der Regieansicht (UI-52) steht die Tafel im Bild der Klasse: ohne eigene Leiste, mit den Stiften darunter. Sie
+/// schließt, sobald `ControlRoomStage` darum bittet.
 struct BoardScreen: View {
   let lessonKey: LessonKey
   /// Ob die Tafel auf dem Zweitbildschirm erscheint; „Vorbereiten“ übergibt `false`.
@@ -39,6 +42,8 @@ struct BoardScreen: View {
   // Swift-Hinweis: `scenePhase` liefert den Lebenszyklus der Szene (aktiv, inaktiv, Hintergrund).
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.themeStyle) private var theme
+  @Environment(\.controlRoomMetrics) private var controlRoomMetrics
+  @Environment(ControlRoomStage.self) private var controlRoom: ControlRoomStage?
 
   @State private var notice: BoardNotice?
   @State private var confirmDelete = false
@@ -49,37 +54,28 @@ struct BoardScreen: View {
     @AppStorage("board.showsSidebar") private var showsSidebar = false
     /// Smartboard-Leiste unter der Tafel; bei jedem Öffnen zu, der Knopf oben holt sie.
     @State private var showsSmartboardBar = false
+    /// Popover „Tafelwerkzeuge“ in der Regieansicht.
+    @State private var showsTools = false
   #endif
+  /// Folgt, sobald das Popover „Tafelwerkzeuge“ zu ist: Solange es offen ist, erscheint kein Blatt und keine Meldung.
+  @State private var afterTools: (() -> Void)?
 
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "Board")
 
   var body: some View {
-    NavigationStack {
-      Group {
-        if let session {
-          content(session)
-        } else {
-          ContentUnavailableView("board.unavailable", systemImage: "pencil.slash")
-        }
-      }
-      .navigationTitle(Text("board.title"))
+    Group {
       #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-      #endif
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button("board.done") { finish() }
+        if let controlRoomMetrics {
+          controlRoomContent(controlRoomMetrics)
+        } else {
+          standalone
         }
-        ToolbarItem(placement: .sheetAction) { HelpButton(topic: .board) }
-        #if os(iOS)
-          if let session { sidebarToolbar(session) }
-          if mirror {
-            ToolbarItem(placement: .sheetAction) { SmartboardBarToggle(isShown: $showsSmartboardBar) }
-          }
-        #endif
-      }
+      #else
+        standalone
+      #endif
     }
+    .onChange(of: controlRoom?.leaveRequest) { _, _ in finish() }
     .task { open() }
     // Wegwischen nur, solange gespeichert ist: sonst ginge die Zeichnung verloren (Review 2026-12-03).
     .interactiveDismissDisabled(session?.saveFailed == true)
@@ -126,6 +122,35 @@ struct BoardScreen: View {
     }
   }
 
+  /// Vollbild oder Blatt mit eigener Leiste.
+  private var standalone: some View {
+    NavigationStack {
+      Group {
+        if let session {
+          content(session)
+        } else {
+          ContentUnavailableView("board.unavailable", systemImage: "pencil.slash")
+        }
+      }
+      .navigationTitle(Text("board.title"))
+      #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button("board.done") { finish() }
+        }
+        ToolbarItem(placement: .sheetAction) { HelpButton(topic: .board) }
+        #if os(iOS)
+          if let session { sidebarToolbar(session) }
+          if mirror {
+            ToolbarItem(placement: .sheetAction) { SmartboardBarToggle(isShown: $showsSmartboardBar) }
+          }
+        #endif
+      }
+    }
+  }
+
   // MARK: Inhalt
 
   private func content(_ session: BoardSession) -> some View {
@@ -153,11 +178,78 @@ struct BoardScreen: View {
 
   private var isSidebarVisible: Bool {
     #if os(iOS)
-      showsSidebar
+      showsSidebar && controlRoomMetrics == nil
     #else
       true
     #endif
   }
+
+  #if os(iOS)
+    /// Tafel im Bild der Regieansicht, darunter Blättern, Seite hinzufügen, Tafelwerkzeuge und die Stifte.
+    private func controlRoomContent(_ metrics: ControlRoomMetrics) -> some View {
+      ControlRoomSlots(metrics: metrics) {
+        if let session {
+          stage(session)
+            .overlay(alignment: .top) {
+              VStack(spacing: 0) {
+                if case .previous = session.mode { previousBanner(session) }
+                if session.saveFailed {
+                  saveFailedHint.padding().frame(maxWidth: .infinity).background(.bar)
+                }
+              }
+            }
+        } else {
+          ContentUnavailableView("board.unavailable", systemImage: "pencil.slash")
+        }
+      } tools: {
+        if let session {
+          WritingTools(metrics: metrics, showsPens: canDraw(in: session) && !session.isCameraLive) {
+            PageButtons(
+              index: session.pageIndex, count: session.pages.count, previousTitle: "board.previousPage",
+              nextTitle: "board.nextPage"
+            ) { session.goToPage($0) }
+            if case .own = session.mode {
+              addPageMenu(session)
+                .labelStyle(.iconOnly)
+                .menuStyle(.button)
+                .buttonStyle(ToolRowButtonStyle(isCompact: true))
+            }
+            toolsButton(session)
+          }
+        }
+      }
+    }
+
+    private func toolsButton(_ session: BoardSession) -> some View {
+      Button { showsTools = true } label: { Image(systemName: "slider.horizontal.3") }
+        .buttonStyle(ToolRowButtonStyle(isCompact: true))
+        .accessibilityLabel(Text("board.tools"))
+        .popover(isPresented: $showsTools) {
+          sidebar(session)
+            .frame(width: 300)
+            .frame(maxHeight: 640)
+            .onDisappear {
+              let step = afterTools
+              afterTools = nil
+              step?()
+            }
+        }
+    }
+  #endif
+
+  /// Führt `step` aus; steht das Popover „Tafelwerkzeuge“ offen, schließt es zuerst.
+  private func closingTools(_ step: @escaping () -> Void) {
+    #if os(iOS)
+      if showsTools {
+        afterTools = step
+        showsTools = false
+        return
+      }
+    #endif
+    step()
+  }
+
+  private func report(_ new: BoardNotice) { closingTools { notice = new } }
 
   /// Aussage in Textfarbe, Signalfarbe nur im Symbol (UI-11), Muster wie `SeatingRulesView.hint`.
   private var saveFailedHint: some View {
@@ -242,7 +334,7 @@ struct BoardScreen: View {
         .font(.headline)
       Spacer(minLength: 0)
       Button("board.backToOwn") {
-        do { try session.returnToOwnBoard() } catch { notice = .saveFailed }
+        do { try session.returnToOwnBoard() } catch { report(.saveFailed) }
       }
       .frame(minHeight: 44)
     }
@@ -284,7 +376,7 @@ struct BoardScreen: View {
           if case .own = session.mode {
             addPageMenu(session)
             backgroundMenu(session)
-            Button("board.template", systemImage: "doc.on.doc") { isPickingTemplate = true }
+            Button("board.template", systemImage: "doc.on.doc") { closingTools { isPickingTemplate = true } }
               .frame(minHeight: 44)
             cameraControl(session)
           }
@@ -320,9 +412,9 @@ struct BoardScreen: View {
           .frame(minHeight: 44)
         }
         if case .own = session.mode {
-          Button("board.previous", systemImage: "clock.arrow.circlepath") { showPrevious(session) }
+          Button("board.previous", systemImage: "clock.arrow.circlepath") { closingTools { showPrevious(session) } }
             .frame(minHeight: 44)
-          Button("board.delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+          Button("board.delete", systemImage: "trash", role: .destructive) { closingTools { confirmDelete = true } }
             .frame(minHeight: 44)
         }
 
@@ -367,7 +459,7 @@ struct BoardScreen: View {
       Menu {
         ForEach(Self.choosableBackgrounds, id: \.self) { background in
           Button {
-            do { try session.setBackground(background) } catch { notice = .saveFailed }
+            do { try session.setBackground(background) } catch { report(.saveFailed) }
           } label: {
             if session.currentPage?.background == background {
               Label(Self.title(of: background), systemImage: "checkmark")
@@ -408,7 +500,7 @@ struct BoardScreen: View {
     /// Knopf „Kamera“; ohne Freigabe oder Kamera steht darunter der Grund, die Tafel bleibt nutzbar.
     private func cameraControl(_ session: BoardSession) -> some View {
       VStack(alignment: .leading, spacing: 8) {
-        Button("board.camera", systemImage: "camera") { startCamera(session) }
+        Button("board.camera", systemImage: "camera") { closingTools { startCamera(session) } }
           .frame(minHeight: 44)
         switch CameraFeed.shared.availability {
         case .denied:
@@ -439,7 +531,12 @@ struct BoardScreen: View {
           CameraFeed.shared.stop()
           return
         }
-        if CameraFeed.shared.availability == .available { session.isCameraLive = true }
+        if CameraFeed.shared.availability == .available {
+          session.isCameraLive = true
+        } else if controlRoomMetrics != nil {
+          // Der Grund steht unter dem Knopf „Kamera“, und das Popover ist beim Tippen zugegangen.
+          showsTools = true
+        }
       }
     }
 
@@ -451,9 +548,9 @@ struct BoardScreen: View {
         stopCamera()
       } catch CameraFeedError.noFrame {
         // Direkt nach dem Start gibt es noch kein Bild: nicht „Speichern fehlgeschlagen“ melden.
-        notice = .noCameraFrame
+        report(.noCameraFrame)
       } catch {
-        notice = .saveFailed
+        report(.saveFailed)
       }
     }
   #endif
@@ -481,7 +578,7 @@ struct BoardScreen: View {
 
   private func open() {
     guard let session else { return }
-    do { try session.open(lessonKey, mirror: mirror) } catch { notice = .saveFailed }
+    do { try session.open(lessonKey, mirror: mirror) } catch { report(.saveFailed) }
   }
 
   /// „Tafelbild 8b Englisch 2026-11-17.pdf“ – für die gezeigte Stunde (bei „Letztes Tafelbild“ die frühere).
@@ -498,37 +595,41 @@ struct BoardScreen: View {
   }
 
   private func addPage(_ background: BoardBackground, _ session: BoardSession) {
-    do { try session.addPage(background: background) } catch { notice = .saveFailed }
+    do { try session.addPage(background: background) } catch { report(.saveFailed) }
   }
 
   private func showPrevious(_ session: BoardSession) {
     do {
       try session.showPreviousBoardDrawing()
     } catch BoardSessionError.noPreviousBoardDrawing {
-      notice = .noPrevious
+      report(.noPrevious)
     } catch {
-      notice = .saveFailed
+      report(.saveFailed)
     }
   }
 
   private func deleteBoard() {
-    do { try session?.deleteBoardDrawing() } catch { notice = .deleteFailed }
+    do { try session?.deleteBoardDrawing() } catch { report(.deleteFailed) }
   }
 
   /// Speichert und schließt. Scheitert das Speichern, bleibt die Tafel offen, damit nichts verloren geht.
   private func finish() {
     guard let session else {
-      dismiss()
+      leave()
       return
     }
     stopCamera()
     do {
       try session.close()
       didClose = true
-      dismiss()
+      leave()
     } catch {
-      notice = .saveFailed
+      report(.saveFailed)
     }
+  }
+
+  private func leave() {
+    if controlRoomMetrics != nil, let controlRoom { controlRoom.didClose() } else { dismiss() }
   }
 
   /// `Bool`-Bindung für Dialoge, die an einem Optional hängen.

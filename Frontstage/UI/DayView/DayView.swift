@@ -111,6 +111,9 @@ struct DayView: View {
     /// Spalten der geteilten Ansicht am iPad: bei regulärer Breite anfangs nur die Stundenbühne (UI-30.1); die
     /// Liste kommt über den Knopf der Seitenleiste zurück (UI-23). Bei schmaler Breite wirkt der Wert nicht.
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
+    /// Was in der Regieansicht offen ist, Tafel oder Material (UI-52).
+    @State private var controlRoom = ControlRoomStage()
+    @Environment(Unlock.self) private var unlock
   #endif
 
   @State private var relinkTarget: MaterialRow?
@@ -172,15 +175,27 @@ struct DayView: View {
   private var content: some View {
     root
     // Direktes Speichern in die Präsentation (ADR-0026): über der Smartboard-Leiste.
-    .overlay(alignment: .bottom) { InkSaveStatusView() }
+    // In der Regieansicht über den beiden Tastenzeilen, damit sie keine verdeckt.
+    .overlay(alignment: .bottom) { InkSaveStatusView().padding(.bottom, showsControlRoom ? 170 : 0) }
     // Smartboard-Leiste schwebt als Glas über beiden Spalten (Teilplan 06, UI-28.4); Inhalte laufen darunter durch.
     // In der Regieansicht entfällt sie, ihre Funktionen stehen dort groß im Inhalt (UI-49).
     #if os(iOS)
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if !showsControlRoom {
-          SmartboardBar(isInDayView: true, onOpenBoard: openSelectedBoard)
-            .transition(.opacity)
+          VStack(spacing: 0) {
+            controlRoomButton
+            SmartboardBar(isInDayView: true, onOpenBoard: openSelectedBoard)
+          }
+          .transition(.opacity)
         }
+      }
+      // Auch nach einem kurzen Wackler am Kabel beginnt der Unterricht mit der Regieansicht.
+      .onChange(of: secondScreen.isConnected) { _, isConnected in
+        if isConnected { controlRoom.isLeft = false }
+      }
+      // `initial: true`: Beim Start mit verbundenem Bildschirm steht sie gleich.
+      .onChange(of: showsControlRoom, initial: true) { _, shown in
+        if shown { columnVisibility = .detailOnly } else { controlRoom.abandon() }
       }
       // Wechsel zwischen Bühne und Regieansicht beim Verbinden und Trennen ohne Handgriff, mit der kurzen
       // Überblendung aus UI-14 (UI-30.4).
@@ -409,7 +424,14 @@ struct DayView: View {
         isOnScreen = true
         takeQuickAccessRequest()
       }
-      .onDisappear { isOnScreen = false }
+      .onDisappear {
+        isOnScreen = false
+        // Tafel und Anzeige verschwinden mit und sichern dabei selbst; beim Zurückkommen beginnt die Regieansicht neu.
+        controlRoom.abandon()
+      }
+      // Im Unterricht gehört der ganze Bildschirm dem Bild der Klasse und der Bedienung (UI-52); zu den anderen Bereichen
+      // führt „Heute“.
+      .toolbarVisibility(showsControlRoom ? .hidden : .automatic, for: .tabBar)
       .onChange(of: QuickAccessRouter.shared.requestID) { _, _ in takeQuickAccessRequest() }
     #else
       NavigationSplitView {
@@ -568,8 +590,8 @@ struct DayView: View {
     // Bei `.detailOnly` ist die Seitenleiste zu: Tageswechsel, „Heute“ und Hilfe gehören dann in die Detailspalte.
     #if os(iOS)
       .navigationTitle(usesStage ? Text(dayTitle) : Text(verbatim: ""))
-      // In der Regieansicht gehört die Höhe dem Bild der Klasse: Das Datum steht klein in der Leiste (UI-51).
-      .navigationBarTitleDisplayMode(showsControlRoom ? .inline : .automatic)
+      // In der Regieansicht gehört die Höhe dem Bild der Klasse (UI-52).
+      .toolbarVisibility(showsControlRoom ? .hidden : .automatic, for: .navigationBar)
       .toolbar {
         if usesStage { toolbar }
       }
@@ -626,27 +648,85 @@ struct DayView: View {
     #endif
   }
 
-  /// Ob die Regieansicht wirklich steht: verbundener Zweitbildschirm mit eigenem Bild, reguläre Breite, ein Tag mit
-  /// Zeilen und eine gewählte Stunde. Sonst bleiben Bühne und Smartboard-Leiste – auch am leeren Tag lässt sich der
+  /// Ob die Regieansicht stehen kann: verbundener Zweitbildschirm mit eigenem Bild, reguläre Breite, ein Tag mit Zeilen
+  /// und eine gewählte Stunde. Sonst bleiben Bühne und Smartboard-Leiste – auch am leeren Tag lässt sich der
   /// Zweitbildschirm so bedienen.
-  private var showsControlRoom: Bool {
+  private var canShowControlRoom: Bool {
     detailMode == .controlRoom && usesStage && model.selectedRow != nil && emptyState == nil
   }
 
-  /// Öffnet die Anzeige einer Zuordnung, am iPad immer als Vollbild (UI-49).
+  /// Ob die Regieansicht gerade steht. Sind Tafel oder Material darin offen, bleibt sie auch ohne Kabel stehen: Wer
+  /// schreibt, verliert seine Fläche nicht.
+  private var showsControlRoom: Bool {
+    #if os(iOS)
+      if controlRoom.content != nil { return usesStage && emptyState == nil && controlRoomRow != nil }
+      return !controlRoom.isLeft && canShowControlRoom
+    #else
+      return false
+    #endif
+  }
+
+  /// Öffnet die Anzeige einer Zuordnung: in der Regieansicht im Bild der Klasse, sonst am iPad als Vollbild.
   private func presentViewer(_ linkID: UUID) {
     #if DEBUG
       DebugLaunch.traceVideo("Anzeige angefordert")
     #endif
+    #if os(iOS)
+      if openInControlRoom(.viewer(linkID), host: (controlRoomRow ?? model.selectedRow)?.lesson.key) { return }
+    #endif
     viewerTarget = ViewerTarget(id: linkID)
   }
 
-  /// Öffnet die Tafel einer Stunde, am iPad immer als Vollbild (UI-49).
+  /// Öffnet die Tafel einer Stunde: in der Regieansicht im Bild der Klasse, sonst am iPad als Vollbild. Ohne Kauf zeigt
+  /// das Vollbild das Angebot.
   private func presentBoard(_ key: LessonKey) {
+    #if os(iOS)
+      if unlock.isUnlocked, openInControlRoom(.board(key), host: key) { return }
+    #endif
     boardTarget = BoardTarget(key: key)
   }
 
   #if os(iOS)
+    /// Zeigt Tafel oder Material in der Regieansicht; `false`, wenn es sie gerade nicht gibt.
+    private func openInControlRoom(_ content: ControlRoomStage.Content, host: LessonKey?) -> Bool {
+      guard showsControlRoom || canShowControlRoom, let host else { return false }
+      let secondScreen = secondScreen
+      let stage = controlRoom
+      if stage.content == content {
+        // Schon offen: Der Tipp holt es aus „Dunkel“ zurück.
+        switch content {
+        case .viewer: secondScreen.select(.material)
+        case .board: secondScreen.select(.board)
+        }
+        return true
+      }
+      stage.leave {
+        // Wer etwas öffnet, will es zeigen: „Dunkel“ endet.
+        if secondScreen.content == .dark { secondScreen.select(.classScreen) }
+        stage.show(content, host: host)
+      }
+      return true
+    }
+
+    /// Stunde der Regieansicht: bei offener Tafel oder offenem Material die, zu der es gehört, sonst die gewählte. Der
+    /// Gong wechselt also nicht die Stunde unter dem Stift.
+    private var controlRoomRow: LessonRow? {
+      guard let key = controlRoom.hostKey else { return model.selectedRow }
+      for case .lesson(let lesson) in dayRows where lesson.lesson.key == key { return lesson }
+      return nil
+    }
+
+    /// Zurück in die Regieansicht, nachdem „Heute“ sie verlassen hat.
+    @ViewBuilder private var controlRoomButton: some View {
+      if controlRoom.isLeft, canShowControlRoom {
+        Button("controlRoom.return", systemImage: "rectangle.inset.filled.and.person.filled") {
+          controlRoom.isLeft = false
+        }
+        .buttonStyle(FilledCapsuleButtonStyle())
+        .padding(.bottom, 12)
+      }
+    }
+
     /// „Tafel“ in der Smartboard-Leiste: die Tafel der gewählten Stunde; `nil` ohne Stunde und bei Ausfall.
     private var openSelectedBoard: (() -> Void)? {
       guard let row = model.selectedRow, !row.lesson.isCancelled else { return nil }
@@ -655,16 +735,15 @@ struct DayView: View {
     }
   #endif
 
-  /// Regieansicht der gewählten Stunde statt Zeitstrahl und Bühne (UI-51). Anzeige und Tafel öffnen auch hier als
-  /// Vollbild: Auf der Fläche des Live-Bilds ließ sich nicht schreiben.
+  /// Regieansicht statt Zeitstrahl und Bühne (UI-52). Bewusst ohne `.id(…)`: Eine neue Identität schlösse die offene
+  /// Tafel.
   @ViewBuilder private var controlRoomContent: some View {
     #if os(iOS)
-      if let row = model.selectedRow {
+      if let row = controlRoomRow {
         ControlRoomView(
           row: row, day: model.day, moment: moment(for: row.lesson.key), openingIDs: model.openingLinkIDs,
-          actions: rowActions, zoomNamespace: zoomNamespace, onShowLessons: { columnVisibility = .all }
+          actions: rowActions, stage: controlRoom
         )
-        .id(row.id)
         .transition(.opacity)
       }
     #endif
