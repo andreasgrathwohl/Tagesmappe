@@ -81,6 +81,22 @@ import Testing
     #expect(links[0].solution == reference("Vokabeln – Lösung.pdf"))
   }
 
+  @Test("FR-25.1: Ausschnitte der aufgegebenen Zuordnung gehen an die behaltene")
+  func mergeMovesVideoClipsToKeeper() throws {
+    _ = insertLink(createdAt: t1)
+    let younger = insertLink(createdAt: t2)
+    let clip = VideoClip(title: "Aufbau", start: 5, end: 20)
+    younger.setVideoClips([clip])
+    try context.save()
+
+    try store.mergeDuplicates()
+
+    let links = try fetchLinks()
+    #expect(links.count == 1)
+    #expect(links[0].createdAt == t1)
+    #expect(links[0].videoClips == [clip])
+  }
+
   @Test("Gleiche Seite: Zeichnung der zuletzt geänderten Notiz bleibt")
   func mergeTakesLatestDrawingForSamePage() throws {
     let older = insertLink(createdAt: t1)

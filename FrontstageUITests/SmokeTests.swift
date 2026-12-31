@@ -134,7 +134,7 @@ final class SmokeTests: XCTestCase {
     // Über Bildschirmpunkte: Die Auswertung ist höher als der Bildschirm, ihre Mitte läge außerhalb.
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6))
       .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6)))
-    XCTAssertTrue(waitUntil { period.exists && period.label != current }, "Wischen blättert den Zeitraum nicht")
+    XCTAssertTrue(waitUntil(Self.timeout) { period.exists && period.label != current }, "Wischen blättert den Zeitraum nicht")
 
     tap(app.buttons["Einträge"].firstMatch, "Einträge")
     let entries = app.navigationBars["Einträge"].firstMatch
@@ -187,17 +187,66 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
+  /// „Als CSV teilen“ in der Arbeitszeit öffnet den Teilen-Dialog – in der Oberfläche von iPad und iPhone. Bis v0.1.10
+  /// geschah am Knopf in der Werkzeugleiste nichts.
+  @MainActor func testShareWorkTime() throws {
+    for isPhone in [false, true] {
+      let app = isPhone ? launchApp(phoneTab: "report") : launchApp(section: "workTime")
+      let share = app.buttons["Als CSV teilen"].firstMatch
+      if !share.waitForExistence(timeout: Self.timeout) {
+        // Bei wenig Platz liegt der Knopf im Menü „…“ der Leiste (so am iPad im Hochformat). Gesucht über die Kennung
+        // des Systems: Vorgelesen heißt das Menü je nach Sprache „Weitere“ oder „More“.
+        tap(app.buttons["OverflowBarButtonItem"].firstMatch, "Menü „…“")
+      }
+      tap(share, "Als CSV teilen")
+      // Den Dialog zeichnet das System; seine Kennung wechselte schon zwischen Versionen, deshalb gelten beide.
+      let shareDialog = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "identifier IN %@", ["ActivityListView", "UIActivityContentView"])).firstMatch
+      XCTAssertTrue(
+        shareDialog.waitForExistence(timeout: Self.timeout), "Teilen-Dialog erscheint nicht")
+      app.terminate()
+    }
+  }
+
+  /// Ausschnitt eines Videos (FR-25.1): Der Knopf spielt ihn, am Ende bleibt das Video dort stehen; „Ausschnitte“ öffnet
+  /// das Blatt zum Bearbeiten.
+  @MainActor func testVideoClip() throws {
+    let app = launchApp(extra: ["-FrontstageVideo", "viewer"])
+    let clip = app.buttons["Messung"].firstMatch
+    // Das Beispielvideo entsteht erst beim Öffnen; eine einzelne Abfrage dauert auf den Intel-Rechnern bis zu 25 s.
+    XCTAssertTrue(clip.waitForExistence(timeout: 120), "Video mit Ausschnitten erscheint nicht")
+    XCTAssertFalse(clip.isSelected, "Ein Ausschnitt ist schon gewählt")
+    clip.tap()
+    assertSelected(clip, "Ausschnitt „Messung“")
+    let time = app.staticTexts["video.time"].firstMatch
+    let playPause = app.buttons["video.playPause"].firstMatch
+    // Die letzte Meldung des Players liegt mitunter ein Bild vor dem Ende, dann steht dort noch 0:22.
+    XCTAssertTrue(
+      waitUntil(60) { ["0:22", "0:23"].contains(time.label) && playPause.label == "Abspielen" },
+      "Ausschnitt hält nicht bei 0:23 an: \(time.label), Knopf „\(playPause.label)“")
+
+    tap(app.buttons["Ausschnitte"].firstMatch, "Ausschnitte")
+    let add = app.buttons["Ausschnitt hinzufügen"].firstMatch
+    XCTAssertTrue(add.waitForExistence(timeout: 60), "Blatt „Ausschnitte“ fehlt")
+    tap(app.buttons["Abbrechen"].firstMatch, "Abbrechen")
+    // Auch das Blatt hat „Fertig“; erst nach dem Schließen ist der Knopf eindeutig.
+    XCTAssertTrue(add.waitForNonExistence(timeout: Self.timeout), "Blatt „Ausschnitte“ schließt nicht")
+    tap(app.buttons["Fertig"].firstMatch, "Fertig")
+    XCTAssertTrue(playPause.waitForNonExistence(timeout: Self.timeout), "Video schließt nicht")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
   // MARK: - Hilfen
 
   @MainActor private func assertSelected(
     _ element: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line
   ) {
-    XCTAssertTrue(waitUntil { element.isSelected }, "Nicht gewählt: \(name)", file: file, line: line)
+    XCTAssertTrue(waitUntil(60) { element.isSelected }, "Nicht gewählt: \(name)", file: file, line: line)
   }
 
-  /// Sieht bis zu 10 s lang immer wieder nach.
-  @MainActor private func waitUntil(_ condition: @MainActor () -> Bool) -> Bool {
-    let deadline = Date().addingTimeInterval(Self.timeout)
+  /// Sieht bis zu `limit` Sekunden lang immer wieder nach.
+  @MainActor private func waitUntil(_ limit: TimeInterval, _ condition: @MainActor () -> Bool) -> Bool {
+    let deadline = Date().addingTimeInterval(limit)
     while !condition() {
       if Date() > deadline { return false }
       Thread.sleep(forTimeInterval: 0.25)
@@ -208,12 +257,14 @@ final class SmokeTests: XCTestCase {
   /// Startet die App mit den Testdaten auf Deutsch, wahlweise in einem Bereich (`-FrontstageInitialSection`, siehe
   /// `RootView`). `-FrontstageUITestSeed` steht zuletzt: Als Argument ohne Wert darf es kein folgendes Paar
   /// verschlucken.
-  @MainActor private func launchApp(section: String? = nil, phoneTab: String? = nil) -> XCUIApplication {
+  @MainActor private func launchApp(
+    section: String? = nil, phoneTab: String? = nil, extra: [String] = []
+  ) -> XCUIApplication {
     let app = XCUIApplication()
     var arguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
     if let section { arguments += ["-FrontstageInitialSection", section] }
     if let phoneTab { arguments += ["-FrontstagePhoneTab", phoneTab] }
-    app.launchArguments = arguments + ["-FrontstageUITestSeed"]
+    app.launchArguments = arguments + extra + ["-FrontstageUITestSeed"]
     app.launch()
     return app
   }

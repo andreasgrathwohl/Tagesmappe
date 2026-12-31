@@ -225,6 +225,7 @@ import Observation
       plan.arrangement = result.arrangement
       plan.seed = seed
       persist()
+      UsageRecorder.shared.record(.seatingGenerate)
     case .impossible(let found):
       problems = found
     }

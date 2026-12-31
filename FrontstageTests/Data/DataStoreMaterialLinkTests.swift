@@ -180,6 +180,31 @@ import Testing
     #expect(try store.links(for: mi8b).first?.solution == reference("AB Bruchrechnen – Lösung.pdf"))
   }
 
+  @Test("FR-25.1: Ausschnitte setzen, geordnet lesen und wieder entfernen")
+  func setVideoClipsStoresAndClears() throws {
+    let (store, di8b) = try fixtureBStore()
+    let link = try store.assign(reference("Experiment.mp4"), to: di8b)
+    let late = VideoClip(title: "Auswertung", start: 90, end: 120)
+    let early = VideoClip(title: "Aufbau", start: 5, end: 20)
+    try store.setVideoClips([late, early], forLinkID: link.id)
+    #expect(try store.link(id: link.id)?.videoClips == [early, late])
+    #expect(try store.materialLinkItem(id: link.id)?.videoClips == [early, late])
+    try store.setVideoClips([], forLinkID: link.id)
+    #expect(try store.link(id: link.id)?.videoClipsData == nil)
+  }
+
+  @Test("FR-25.1: Schieben und Für Klasse übernehmen nehmen die Ausschnitte mit")
+  func videoClipsFollowTheLink() throws {
+    let (store, di8a, mi8b) = try fixtureAStore()
+    let link = try store.assign(reference("Experiment.mp4"), to: di8a)
+    let clip = VideoClip(title: "Aufbau", start: 5, end: 20)
+    try store.setVideoClips([clip], forLinkID: link.id)
+    #expect(try store.copyMaterialLinks(from: di8a, to: mi8b) == 1)
+    #expect(try store.links(for: mi8b).first?.videoClips == [clip])
+    let target = try #require(try store.moveLinkToNextLesson(link))
+    #expect(try store.links(for: target).contains { $0.videoClips == [clip] })
+  }
+
   @Test("FR-6.3: Neu verknüpfen ersetzt auch Lösungen am alten Ort")
   func replaceReferencesReplacesSolutionAtLocation() throws {
     let (store, di8a, mi8b) = try fixtureAStore()

@@ -27,5 +27,6 @@ public struct FeedbackServiceEndpoint: Hashable, Sendable {
   }
 
   public var feedbackURL: URL { baseURL.appendingPathComponent("api/v1/feedback") }
+  public var usageURL: URL { baseURL.appendingPathComponent("api/v1/usage") }
   public var privacyURL: URL { baseURL.appendingPathComponent("datenschutz") }
 }

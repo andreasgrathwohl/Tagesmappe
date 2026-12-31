@@ -16,7 +16,7 @@ final class MaterialLinkRecord {
   var folderGrantName: String = ""
   var relativePath: String = ""
   var displayName: String = ""
-  /// `MaterialFileKind.rawValue`.
+  /// `MaterialFileKind.storedRaw`.
   var fileKindRaw: String = "other"
   var oneDriveItemID: String?
   var oneDriveDriveID: String?
@@ -28,6 +28,8 @@ final class MaterialLinkRecord {
   var solutionFileKindRaw: String?
   var solutionOneDriveItemID: String?
   var solutionOneDriveDriveID: String?
+  /// Ausschnitte eines Videos (FR-25.1) als JSON, `nil` = keine; lesen und setzen über `videoClips`/`setVideoClips(_:)`.
+  var videoClipsData: Data?
   @Relationship(deleteRule: .cascade, inverse: \PenNoteRecord.materialLink)
   var penNotes: [PenNoteRecord]? = []
 

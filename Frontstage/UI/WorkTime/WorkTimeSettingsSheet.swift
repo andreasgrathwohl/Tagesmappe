@@ -11,7 +11,7 @@ enum WorkTimeDeviceSettings {
 
 /// Einstellungen der Arbeitszeit (FR-20.4): Wochensoll in halben Stunden, freie Arbeitstage im Jahr, Unterricht
 /// aus dem Stundenplan zählen. Gilt für alle Geräte (ein abgeglichener Datensatz). Dazu ein Schalter nur für dieses
-/// Gerät: Menüleiste (Mac) bzw. Sperrbildschirm (iPad); er wirkt sofort, unabhängig von „Sichern“.
+/// Gerät: Menüleiste (Mac) bzw. Sperrbildschirm und Mitteilung (iPad, iPhone); er wirkt sofort, unabhängig von „Sichern“.
 struct WorkTimeSettingsSheet: View {
   let model: WorkTimeModel
   /// Am iPhone eine Seite mit Zurück statt eines Blatts (UI-37); den Rahmen stellt dann der Aufrufer.
@@ -103,6 +103,9 @@ struct WorkTimeSettingsSheet: View {
       } footer: {
         Text("workTime.settings.thisDevice.footer")
       }
+      #if os(iOS)
+        RemoteStartNoticeSection()
+      #endif
     }
     .formStyle(.grouped)
     .navigationTitle(Text("workTime.settings"))

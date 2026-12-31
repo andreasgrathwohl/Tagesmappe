@@ -1,6 +1,6 @@
 # Frontstage-Dienst
 
-Rückmeldedienst (`/api/v1/feedback`), Verwaltung (`/admin`) und Startseite (`/`, `/impressum/`,
+Rückmeldedienst (`/api/v1/feedback`), Nutzungsdaten (`/api/v1/usage`, ADR-0029), Verwaltung (`/admin`) und Startseite (`/`, `/impressum/`,
 `/datenschutz/`) in einem Prozess. Python 3.12, FastAPI, SQLite, Jinja2. Alle Beispieladressen sind
 Platzhalter (`example.com`).
 
@@ -178,6 +178,9 @@ docker compose up -d
 Wer die Löschung seiner Rückmeldung verlangt, nennt die Kennung aus der Eingangsbestätigung. In der Verwaltung
 (`/admin`) die Rückmeldung über die Kennung suchen, öffnen und löschen; Anhänge verschwinden mit ihr.
 Abgelaufene Rückmeldungen löscht der Dienst selbst (`RETENTION_DAYS`, täglich und beim Start).
+
+Nutzungsdaten lassen sich niemandem zuordnen und deshalb nicht einzeln löschen; Summen verfallen fest nach 365 Tagen,
+Prüfsummen nach 21. Vor der Freischaltung gilt die Checkliste in `docs/release/nutzungsdaten-texte.md`.
 
 ## Aufräumen von Hand
 

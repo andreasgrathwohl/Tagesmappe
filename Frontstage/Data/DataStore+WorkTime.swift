@@ -50,11 +50,32 @@ extension DataStore {
   }
 
   func stopWork(at: Date) throws {
+    let records = try workTimeEntryRecords()
+    let running = records.filter { $0.endedAt == nil }
+    let now = Date.now
+    if running.isEmpty {
+      // In der Pause heißt „Stoppen“: nicht mehr fortsetzen. Zeiten ändern sich nicht (ADR-0028).
+      guard let paused = WorkTimePause.paused(in: records.map { $0.makeEntry() }, now: at) else { return }
+      for record in records where record.id == paused.id {
+        record.originRaw = WorkTimeOrigin.timer.rawValue
+        record.updatedAt = now
+      }
+    }
+    for record in running {
+      record.endedAt = max(at, record.startedAt)
+      record.updatedAt = now
+    }
+    try saveAndBump()
+  }
+
+  /// Wie `stopWork(at:)`, kennzeichnet den Eintrag aber als pausiert (FR-20.13, ADR-0028).
+  func pauseWork(at: Date) throws {
     let running = try workTimeEntryRecords().filter { $0.endedAt == nil }
     guard !running.isEmpty else { return }
     let now = Date.now
     for record in running {
       record.endedAt = max(at, record.startedAt)
+      record.originRaw = WorkTimeOrigin.timerPaused.rawValue
       record.updatedAt = now
     }
     try saveAndBump()

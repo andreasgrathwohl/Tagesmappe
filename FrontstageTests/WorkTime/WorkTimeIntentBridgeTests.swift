@@ -47,6 +47,48 @@ import Testing
     #expect(try setup.store.runningWorkTimeEntry()?.id == running.id)
   }
 
+  @Test("Pause über die Brücke hält die Live-Aktivität; Einschalten setzt fort und nimmt den Stapel mit")
+  func bridgePauseAndResume() async throws {
+    let setup = try makeSetup()
+    #expect(try await setup.bridge.pause() == nil)
+    #expect(try await setup.bridge.resume() == nil)
+
+    try await setup.bridge.start(.grading, schoolClassText: "8b")
+    let first = try #require(try setup.store.runningWorkTimeEntry())
+    let stack = setup.stacks.add(schoolClassText: "8b", total: 28, at: WorkTimeSurfaceFixtures.t0)
+    setup.stacks.attach(entryID: first.id, to: stack.id)
+
+    #expect(try await setup.bridge.pause() == 0)
+    let paused = try #require(setup.group.readSnapshot()?.paused)
+    #expect(setup.group.readSnapshot()?.running == nil)
+    #expect(paused.stableID == first.id)
+    #expect(paused.pausedAt == WorkTimeSurfaceFixtures.t0)
+    #expect(paused.stackTotal == 28)
+    #expect(setup.live.calls.last == .some(paused))
+
+    try await setup.bridge.setRunning(true)
+    let running = try #require(try setup.store.runningWorkTimeEntry())
+    #expect(running.id != first.id)
+    #expect(running.activity == .grading)
+    #expect(running.schoolClassText == "8b")
+    #expect(setup.stacks.stack(forEntry: running.id)?.id == stack.id)
+    #expect(setup.live.calls.last??.stableID == first.id)
+  }
+
+  @Test("Der Umschalter setzt eine Pause fort, Stoppen beendet sie")
+  func bridgeToggleResumesAndStopEndsPause() async throws {
+    let setup = try makeSetup()
+    try await setup.bridge.start(.meetings, schoolClassText: nil)
+    _ = try await setup.bridge.pause()
+    #expect(try await setup.bridge.toggle() == .started(.meetings))
+
+    _ = try await setup.bridge.pause()
+    #expect(try await setup.bridge.stop() == 0)
+    #expect(setup.group.readSnapshot()?.paused == nil)
+    #expect(try await setup.bridge.resume() == nil)
+    #expect(setup.live.lastEndedAll)
+  }
+
   @Test("Stoppt ein anderes Gerät zuerst, ändert ein veraltetes Widget dessen Ende nicht (ADR-0027)")
   func bridgeStopSeesOtherDevice() async throws {
     let setup = try makeSetup()

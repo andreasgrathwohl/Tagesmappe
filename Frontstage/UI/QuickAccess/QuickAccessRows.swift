@@ -7,6 +7,8 @@ enum QuickAccessAction: Hashable {
   case open(QuickAccessRequest)
   case show(AppSection)
   case stopWork
+  case pauseWork
+  case resumeWork
   case startWork(WorkActivity)
   /// Setzt „Arbeitszeit starten“ ins Suchfeld; darunter stehen dann die Tätigkeiten.
   case chooseWork
@@ -42,6 +44,8 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
   /// Stand der Handgriffe außerhalb des Modells.
   struct Commands {
     var running: WorkActivity?
+    /// Tätigkeit der pausierten Erfassung (FR-20.13).
+    var paused: WorkActivity?
     var startable: [WorkActivity] = []
     /// Ein Bildschirm ist verbunden; ohne ihn fehlt die Zeile.
     var hasSecondScreen = false
@@ -99,7 +103,9 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
   private static func startCommands(_ commands: Commands) -> [QuickAccessRow] {
     var rows: [QuickAccessRow] = []
     if let running = commands.running {
-      rows.append(stopRow(running))
+      rows += [pauseRow(running), stopRow(running)]
+    } else if let paused = commands.paused {
+      rows += [resumeRow(paused), stopRow(paused)]
     } else if !commands.startable.isEmpty {
       rows.append(
         QuickAccessRow(
@@ -129,7 +135,11 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
   /// Handgriffe nach derselben Treffer-Regel wie alles andere; „Arbeitszeit starten“ findet alle Tätigkeiten.
   private static func commandHits(_ query: String, commands: Commands) -> [QuickAccessRow] {
     var rows: [QuickAccessRow] = []
-    if let running = commands.running { rows.append(stopRow(running)) }
+    if let running = commands.running {
+      rows += [pauseRow(running), stopRow(running)]
+    } else if let paused = commands.paused {
+      rows += [resumeRow(paused), stopRow(paused)]
+    }
     rows += commands.startable.filter { $0 != commands.running }.map { activity in
       QuickAccessRow(
         id: "command.start.\(activity.rawValue)", title: activity.titleText,
@@ -147,6 +157,18 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
   /// „⌘1“ bis „⌘6“ wie im Menü „Darstellung“ (UI-26.1).
   private static func shortcut(_ section: AppSection) -> String? {
     AppSection.allCases.firstIndex(of: section).map { "⌘\($0 + 1)" }
+  }
+
+  private static func pauseRow(_ activity: WorkActivity) -> QuickAccessRow {
+    QuickAccessRow(
+      id: "command.pause", title: String(localized: "quickAccess.workTime.pause"), subtitle: activity.titleText,
+      systemImage: "pause.circle", action: .pauseWork)
+  }
+
+  private static func resumeRow(_ activity: WorkActivity) -> QuickAccessRow {
+    QuickAccessRow(
+      id: "command.resume", title: String(localized: "quickAccess.workTime.resume"), subtitle: activity.titleText,
+      systemImage: "play.circle", action: .resumeWork)
   }
 
   private static func stopRow(_ activity: WorkActivity) -> QuickAccessRow {

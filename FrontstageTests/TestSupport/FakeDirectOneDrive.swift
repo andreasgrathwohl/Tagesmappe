@@ -29,6 +29,8 @@ final class FakeDirectOneDrive: DirectOneDriveAccessing, @unchecked Sendable {
   /// Wird nur beim Hochladen und Löschen geworfen (z. B. fehlende Zustimmung zu `Files.ReadWrite`).
   var writeFailure: (any Error)?
   private(set) var contentCalls = 0
+  /// Geladene Dateien in der Reihenfolge der Aufrufe.
+  private(set) var contentIDs: [String] = []
   private(set) var uploadedPaths: [String] = []
   private(set) var deletedIDs: [String] = []
 
@@ -113,6 +115,7 @@ final class FakeDirectOneDrive: DirectOneDriveAccessing, @unchecked Sendable {
     if let contentFailure { throw contentFailure }
     return try locked {
       contentCalls += 1
+      contentIDs.append(itemID)
       guard let item = items[itemID], !item.isFolder else { throw GraphError.httpStatus(404) }
       return item.data
     }

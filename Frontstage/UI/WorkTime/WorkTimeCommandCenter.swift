@@ -26,6 +26,10 @@ import Observation
   private(set) var requestID = 0
   /// Die laufende Erfassung; `nil`, wenn keine läuft.
   private(set) var running: WorkTimeEntry?
+  /// Die laufende oder pausierte Erfassung mit ihren früheren Teilen (FR-20.13).
+  private(set) var session: WorkTimeSession?
+  /// Die pausierte Erfassung; `nil`, wenn eine läuft oder keine pausiert.
+  var paused: WorkTimeEntry? { running == nil ? session?.current : nil }
   /// Tätigkeiten für „Starten“ (ohne Unterricht, solange er aus dem Stundenplan gezählt wird, AK-73).
   private(set) var startableActivities: [WorkActivity] = []
   /// Store des aktuellen Datenorts; ohne Store tun Starten und Stoppen nichts.
@@ -44,9 +48,10 @@ import Observation
     self.now = now
   }
 
-  func update(running: WorkTimeEntry?, startable: [WorkActivity]) {
+  func update(running: WorkTimeEntry?, startable: [WorkActivity], session: WorkTimeSession? = nil) {
     // Nur bei Änderung setzen: jede Zuweisung meldet sich bei der Beobachtung, auch mit gleichem Wert.
     if self.running != running { self.running = running }
+    if self.session != session { self.session = session }
     if startableActivities != startable { startableActivities = startable }
   }
 
@@ -58,14 +63,21 @@ import Observation
     }
     let settings = (try? store.workTimeSettings()) ?? .standard
     // Swift-Hinweis: `try?` auf eine Funktion mit optionalem Ergebnis liefert ein einfaches Optional (Swift 5+).
+    let running = try? store.runningWorkTimeEntry()
+    let entries = (try? store.workTimeEntries()) ?? []
+    var current = running
+    if let candidate = WorkTimePause.candidate(in: entries) {
+      current = WorkTimePause.paused(in: [candidate], now: now())
+    }
     update(
-      running: try? store.runningWorkTimeEntry(),
-      startable: WorkTimeModel.startableActivities(countsTeaching: settings.countsTeaching))
+      running: running, startable: WorkTimeModel.startableActivities(countsTeaching: settings.countsTeaching),
+      session: current.map { WorkTimeSession(current: $0, entries: entries) })
   }
 
   /// Startet `activity` jetzt; eine laufende Erfassung endet dabei (Wechsel). Läuft sie schon, geschieht nichts;
   /// Unterricht, der aus dem Stundenplan zählt (etwa über eine Adresse), zeigt stattdessen den Bereich.
-  func start(_ activity: WorkActivity) {
+  /// `metric`: Weg für die Nutzungsdaten (FR-24); das Mac-Widget startet über eine Adresse und zählt als System.
+  func start(_ activity: WorkActivity, countedAs metric: UsageMetric = .workTimeStartCommand) {
     guard let store else { return }
     let settings = (try? store.workTimeSettings()) ?? .standard
     switch WorkTimeModel.startCheck(
@@ -83,19 +95,34 @@ import Observation
     }
     do {
       _ = try store.startWork(activity, schoolClassText: nil, subjectText: nil, at: now())
+      UsageRecorder.shared.record(metric)
     } catch {
       Self.logger.error("Starten fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }
 
-  /// Stoppt jetzt; ohne laufende Erfassung tut der Store nichts.
-  func stop() {
+  /// Stoppt jetzt; eine Pause endet damit endgültig. Läuft und pausiert nichts, tut der Store nichts.
+  func stop() { change("Stoppen") { try $0.stopWork(at: now()) } }
+
+  /// Pausiert die laufende Erfassung (FR-20.13).
+  func pause() {
+    change("Pausieren") {
+      guard try $0.runningWorkTimeEntry() != nil else { return }
+      try $0.pauseWork(at: now())
+      UsageRecorder.shared.record(.workTimePause)
+    }
+  }
+
+  /// Setzt die pausierte Erfassung fort.
+  func resume() { change("Fortsetzen") { _ = try $0.resumeWork(at: now()) } }
+
+  private func change(_ name: String, _ action: (any WorkTimeStore) throws -> Void) {
     guard let store else { return }
     do {
-      try store.stopWork(at: now())
+      try action(store)
     } catch {
-      Self.logger.error("Stoppen fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
+      Self.logger.error("\(name, privacy: .public) fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     }
     refresh()
   }

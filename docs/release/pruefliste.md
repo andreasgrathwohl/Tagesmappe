@@ -125,6 +125,8 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [Mac] Heute › Übersicht mit „Jetzt“, „Als Nächstes“, „Noch offen“, „Bald“ (AK-110)
 - [ ] [Mac] **Stunde anklicken – mit und ohne Material** › Stundenbühne öffnet, **kein Absturz** (Fehler aus v0.1.2)
 - [ ] [Mac] Stundenbühne › zweites Material anklicken › öffnet; „Danach: …“ steht da (AK-111); Zurück-Knopf
+- [ ] [Mac] **Stundenbühne › PDF anklicken** › Anzeige erscheint, Blättern, Lösung und Hilfe sind da (Fehler bis v0.1.10)
+- [ ] [Mac] Stundenbühne › nicht verfügbares Material anklicken › Meldung erscheint; Rechtsklick › Lösung hinzufügen, Neu verknüpfen
 - [ ] [beide] Kachel gedrückt halten / Rechtsklick › In die nächste Stunde, Zuordnen …, Neu verknüpfen,
       In PowerPoint öffnen
 - [ ] [beide] Stunde gedrückt halten (iPad) bzw. Bühnenspalte (Mac) › **Ausfall markieren** / **aufheben**
@@ -258,6 +260,12 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] iPad gesperrt, Widget sichtbar › am iPhone starten und stoppen › Widget zieht nach; notieren, wie lange es dauert
       (AK-146)
 
+- [ ] iPad und iPhone › Korrektur läuft › am iPad **Pausieren** › Uhr steht auf beiden, „Pausiert seit …“ › am iPhone
+      **Fortsetzen** › zählt ab dem alten Stand weiter › **Einträge** zeigt zwei Teile und die Pause dazwischen (AK-156)
+- [ ] [iPhone] Live-Aktivität und kleines Widget › pausieren, fortsetzen, stoppen; Knöpfe lesbar und treffbar (AK-157)
+- [ ] [Mac] ⌥⌘P pausiert und setzt fort; Menüleiste zeigt in der Pause das Pausensymbol; ⌘K bietet beides an
+- [ ] [iPad] Siri „Arbeitszeit pausieren in Frontstage“ und „Arbeitszeit fortsetzen in Frontstage“
+
 ## 11. Hilfe und Rückmeldung
 
 - [ ] [beide] „?“ in Heute, Vorbereiten, Jahresplan, Einrichten › jeweils passender Artikel (AK-56)
@@ -350,3 +358,19 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [Mac] Zwei Fenster › ⌘K wirkt nur im vorderen; mit offener Anzeige geschieht nichts (AK-152)
 - [ ] [Mac] VoiceOver an › ⌘K › ↓ sagt die gewählte Zeile an
 - [ ] [Mac] Kleinstes und sehr breites Fenster › Übersicht, Bühne, Arbeitszeit ohne Abgeschnittenes (AK-153)
+
+## 17. Videos (AK-162 bis AK-165)
+
+- [ ] [iPad] Smartboard verbunden › MP4 öffnen › läuft erst nach **Abspielen**, Smartboard nur das Bild, flüssig, Ton im Raum › „Dunkel“ ›
+      Ton weg (AK-162)
+- [ ] [iPad] Dasselbe mit einem großen Video (4K, vom iPhone hochkant) › Bild am iPad läuft mit und steht aufrecht
+- [ ] [iPad] MKV öffnen › Hinweis und Übergabe an eine andere App (AK-163)
+- [ ] [iPad] Ausschnitt antippen › hält am Ende an › **Abspielen** beginnt vorn (AK-164)
+- [ ] [Mac] Ausschnitte in Vorbereiten setzen › für die Parallelklasse übernehmen › am iPad vorhanden (AK-165)
+- [ ] [Mac] Video am Beamer › Leertaste und Pfeiltasten; im Namensfeld eines Ausschnitts schreibt die Leertaste ein Leerzeichen
+
+## 18. Start auf anderem Gerät melden (AK-166)
+
+- [ ] [iPad] Arbeitszeit › Einstellungen › **Start auf anderem Gerät melden** an › Erlaubnis geben › iPad sperren › am iPhone starten ›
+      Mitteilung kommt, Zeit bis dahin notieren › antippen › Anzeige auf dem Sperrbildschirm › am iPhone stoppen › Anzeige weg
+- [ ] [iPhone] Dasselbe umgekehrt, am iPad gestartet

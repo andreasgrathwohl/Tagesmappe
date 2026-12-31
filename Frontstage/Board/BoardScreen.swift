@@ -66,7 +66,7 @@ struct BoardScreen: View {
         ToolbarItem(placement: .confirmationAction) {
           Button("board.done") { finish() }
         }
-        ToolbarItem(placement: .primaryAction) { HelpButton(topic: .board) }
+        ToolbarItem(placement: .sheetAction) { HelpButton(topic: .board) }
       }
     }
     .task { open() }

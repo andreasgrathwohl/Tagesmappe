@@ -110,7 +110,7 @@ struct FrontstageApp: App {
       guard let controller else { return false }
       let changed = await controller.remoteSignalReceived()
       // Abwarten, nicht nur anstoßen: Danach hält iOS die App wieder an.
-      await WorkTimeSurfaces.shared.refreshAndWait()
+      await WorkTimeSurfaces.shared.refreshAndWait(origin: .signal)
       return changed
     }
     // Laufende Stunde in der Menüleiste (UI-29.4): gleicher Zeitpunkt wie die Arbeitszeit; nach einem Wechsel des
@@ -270,7 +270,9 @@ struct FrontstageApp: App {
     let center = WorkTimeCommandCenter.shared
     switch action {
     case .show: center.request(.showSection)
-    case .start(let activity): center.start(activity)
+    case .start(let activity): center.start(activity, countedAs: .workTimeStartSystem)
+    case .pause: center.pause()
+    case .resume: center.resume()
     case .stop: center.stop()
     }
   }

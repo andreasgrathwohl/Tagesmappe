@@ -24,6 +24,11 @@
   /// - `-FrontstageOpenStage YES`: Mac öffnet „Heute“ gleich mit der Stundenbühne der laufenden (sonst der ersten)
   ///   Stunde statt der Übersicht (UI-29.2), nur für die Bildschirmfotos.
   /// - `-FrontstageQuickAccess start|<Suchtext>`: Mac öffnet den Schnellzugriff, mit Suchtext gleich die Treffer (UI-40).
+  /// - `-FrontstageClock running|paused`: Die Uhr der Arbeitszeit läuft nach einer Pause oder steht in einer (UI-44).
+  /// - `-FrontstageVideo viewer|editor|pdf`: legt an die Physikstunde der 9c ein erzeugtes Video mit zwei Ausschnitten und
+  ///   öffnet es beim Start, mit `editor` gleich das Blatt „Ausschnitte“ (UI-46), mit `pdf` stattdessen ein erzeugtes PDF.
+  /// - `-FrontstageUsage ask|preview|on`: Nutzungsdaten eingeschaltet, obwohl nicht freigeschaltet (ADR-0029): mit der
+  ///   Frage, mit „Das wird gesendet“ oder nur mit dem Schalter. Eigener Speicher, sendet nie.
   /// - `-FrontstageDark YES`: Mac startet im dunklen Erscheinungsbild.
   /// - `-FrontstageOpenClass YES`: „Sitzpläne“ öffnet gleich die Seite der ersten Klasse mit Sitzplan (UI-38).
   /// - `-FrontstageInkSaveWaiting YES`: „Heute“ zeigt unten die Zeile „Striche warten“ (ADR-0026), die sonst eine
@@ -54,6 +59,56 @@
     /// Schnellzugriff beim Start öffnen; `nil` ohne Startargument, leer für die Startseite.
     static var quickAccessText: String? {
       UserDefaults.standard.string(forKey: "FrontstageQuickAccess").map { $0 == "start" ? "" : $0 }
+    }
+
+    enum UsageMode: String { case ask, preview, on }
+
+    /// Nutzungsdaten für Bildschirmfotos (`-FrontstageUsage`); ausgewertet von `UsageRecorder` und `UsageTracking`.
+    static var usage: UsageMode? {
+      UserDefaults.standard.string(forKey: "FrontstageUsage").flatMap(UsageMode.init(rawValue:))
+    }
+
+    enum VideoMode: String { case viewer, editor, pdf }
+
+    /// Beispielvideo öffnen (`-FrontstageVideo`); ausgewertet von `RootView`, `QuickAccessPaletteHost` und `VideoViewer`.
+    static var video: VideoMode? {
+      UserDefaults.standard.string(forKey: "FrontstageVideo").flatMap(VideoMode.init(rawValue:))
+    }
+
+    /// Wunsch, der das Beispielvideo öffnet; gesetzt beim Anlegen der Beispieldaten.
+    @MainActor private(set) static var videoRequest: QuickAccessRequest?
+
+    /// Das Beispielvideo gilt als auf dem Gerät vorhanden.
+    static func isDemoVideo(_ reference: MaterialReference) -> Bool { video != nil && reference.fileKind == .video }
+
+    private static let demoDocumentName = "Arbeitsblatt Linsen.pdf"
+
+    /// Ebenso das Beispiel-PDF (`-FrontstageVideo pdf`).
+    static func isDemoDocument(_ reference: MaterialReference) -> Bool {
+      video == .pdf && reference.displayName == demoDocumentName
+    }
+
+    static func demoDocumentFile() throws -> URL {
+      let url = FileManager.default.temporaryDirectory.appending(path: "frontstage-demo-\(UUID().uuidString).pdf")
+      try DebugDocument.write(to: url)
+      return url
+    }
+
+    /// Schritte bis zum Beispielvideo auf der Standardausgabe; `ci.yml` zeigt sie neben dem Bildschirmfoto.
+    static func traceVideo(_ step: String) {
+      guard video != nil else { return }
+      FileHandle.standardError.write(Data("Video-Foto: \(step)\n".utf8))
+    }
+
+    /// Datei des Beispielvideos; entsteht beim ersten Öffnen.
+    @MainActor static func demoVideoFile(for reference: MaterialReference) async throws -> ScopedFile {
+      let folder = FileManager.default.temporaryDirectory
+      let url = folder.appending(path: "frontstage-demo-\(UUID().uuidString).mp4")
+      // Klein und mit zwei Bildern je Sekunde: Der Simulator kodiert in Software; 400 Bilder in 640 × 360 dauerten auf den
+      // Intel-Rechnern 65 s (Lauf 52833809292).
+      try await DebugVideo.write(
+        to: url, seconds: 40, framesPerSecond: 2, size: CGSize(width: 480, height: 270))
+      return ScopedFile(url: url, reference: reference, grantURL: folder)
     }
 
     /// Klassenseite in „Sitzpläne“ öffnen (`-FrontstageOpenClass YES`); ausgewertet von `ClassListView`.
@@ -100,6 +155,7 @@
       #endif
       if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
       #if os(iOS)
+        if let videoRequest { QuickAccessRouter.shared.open(videoRequest) }
         guard UserDefaults.standard.bool(forKey: "FrontstageForceLandscape") else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
@@ -113,9 +169,13 @@
       do {
         try seedTimetable(store)
         try seedMaterials(store)
+        if video != nil { try seedVideo(store) }
         try seedCoursePlans(store)
         try seedWorkTime(store)
         if showsPhone { try seedGradingStack(store) }
+        if let clock = UserDefaults.standard.string(forKey: "FrontstageClock") {
+          try seedClock(store, isPaused: clock == "paused")
+        }
       } catch {
         logger.error("Beispieldaten unvollständig: \(LogSafeError.describe(error), privacy: .public)")
       }
@@ -232,6 +292,27 @@
       }
     }
 
+    /// Zwei Ausschnitte: „Messung“ ist mit drei Sekunden so kurz, dass der UI-Test ihr Ende abwarten kann.
+    @MainActor private static func seedVideo(_ store: DataStore) throws {
+      let key = LessonKey(date: demoDay, schoolClass: SchoolClass("9c"), subject: Subject("Physik"), ordinal: 1)
+      if video == .pdf {
+        let link = try store.assign(
+          MaterialReference(
+            folderGrantName: "Demo", relativePath: "Demo/\(demoDocumentName)", displayName: demoDocumentName,
+            fileKind: .pdf), to: key)
+        videoRequest = .material(linkID: link.id, key: key)
+        return
+      }
+      let name = "Versuch Lichtbrechung.mp4"
+      let link = try store.assign(
+        MaterialReference(
+          folderGrantName: "Demo", relativePath: "Demo/\(name)", displayName: name, fileKind: .video), to: key)
+      try store.setVideoClips(
+        [VideoClip(title: "Aufbau", start: 5, end: 12), VideoClip(title: "Messung", start: 20, end: 23)],
+        forLinkID: link.id)
+      videoRequest = .material(linkID: link.id, key: key)
+    }
+
     @MainActor private static func seedCoursePlans(_ store: DataStore) throws {
       let monday = demoDay.mondayOfWeek
       let startYear = (try store.schoolYears().first?.startYear) ?? monday.year
@@ -278,6 +359,17 @@
       let stack = stacks.add(schoolClassText: "8b", total: 28, at: start)
       stacks.attach(entryID: entry.id, to: stack.id)
       for _ in 0..<7 { stacks.markDone(id: stack.id) }
+    }
+
+    /// Korrektur in zwei Teilen: 45 Minuten, 15 Minuten Pause, dann laufend oder wieder pausiert. Die Dauer rechnet die Karte mit
+    /// der echten Uhr, ob eine Pause noch gilt mit `demoNow`; daher zwei Bezugszeiten.
+    @MainActor private static func seedClock(_ store: DataStore, isPaused: Bool) throws {
+      let base = isPaused ? demoNow : Date()
+      func at(_ minutes: Double) -> Date { base.addingTimeInterval(-minutes * 60) }
+      _ = try store.startWork(.grading, schoolClassText: "8b", subjectText: "Mathematik", at: at(90))
+      try store.pauseWork(at: at(45))
+      _ = try store.startWork(.grading, schoolClassText: "8b", subjectText: "Mathematik", at: at(30))
+      if isPaused { try store.pauseWork(at: at(12)) }
     }
 
     @MainActor private static func seedWorkTime(_ store: DataStore) throws {

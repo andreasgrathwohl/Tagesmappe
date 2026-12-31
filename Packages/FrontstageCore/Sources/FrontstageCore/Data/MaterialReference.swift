@@ -22,6 +22,24 @@ public struct MaterialReference: Hashable, Codable, Sendable {
     self.oneDriveDriveID = oneDriveDriveID
   }
 
+  private enum CodingKeys: String, CodingKey {
+    case folderGrantName, relativePath, displayName, fileKind, oneDriveItemID, oneDriveDriveID
+  }
+
+  /// Swift-Hinweis: Nur das Lesen ist eigen; das Schreiben erzeugt der Compiler weiter aus `CodingKeys`. Die Felder
+  /// bleiben dieselben (ADR-0020), nur die Dateiart wird mit der Endung gedeutet.
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      folderGrantName: try container.decode(String.self, forKey: .folderGrantName),
+      relativePath: try container.decode(String.self, forKey: .relativePath),
+      displayName: try container.decode(String.self, forKey: .displayName),
+      fileKind: try container.decode(MaterialFileKind.self, forKey: .fileKind),
+      oneDriveItemID: try container.decodeIfPresent(String.self, forKey: .oneDriveItemID),
+      oneDriveDriveID: try container.decodeIfPresent(String.self, forKey: .oneDriveDriveID))
+    fileKind = MaterialFileKind(storedRaw: fileKind.rawValue, fileExtension: fileExtension)
+  }
+
   /// Fachlicher Schlüssel „dieselbe Datei“: `onedrive:<id>`, wenn eine nicht leere OneDrive-Kennung da ist,
   /// sonst `path:<Freigabe>/<Pfad>`.
   public var fileIdentity: String {

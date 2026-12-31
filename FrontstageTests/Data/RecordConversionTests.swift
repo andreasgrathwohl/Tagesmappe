@@ -119,6 +119,17 @@ import Testing
     #expect(link.reference.fileKind == .other)
   }
 
+  @Test("Video steht als „other“ in der Datenbank und kommt als Video zurück (Q-75, ADR-0030)")
+  func videoIsStoredAsOther() {
+    let ref = MaterialReference(
+      folderGrantName: "Unterricht", relativePath: "Physik/Experiment.mp4", displayName: "Experiment.mp4",
+      fileKind: .video)
+    let link = inserted(MaterialLinkRecord())
+    link.setReference(ref)
+    #expect(link.fileKindRaw == "other")
+    #expect(link.reference == ref)
+  }
+
   @Test("Tafelhintergrund: unbekannter Rohwert ergibt leer")
   func boardBackgroundFallsBackToBlank() {
     let page = inserted(BoardPageRecord())

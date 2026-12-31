@@ -19,6 +19,7 @@
     func toggle() {
       guard NSApp.mainWindow?.attachedSheet == nil else { return }
       isPresented.toggle()
+      if isPresented { UsageRecorder.shared.record(.quickAccessOpen) }
     }
   }
 
@@ -71,6 +72,14 @@
         }
         #if DEBUG
           .onAppear {
+            if let request = DebugLaunch.videoRequest {
+              // Erst wenn das Fenster steht: Beim Start verwirft SwiftUI ein Blatt still (Lauf 52833809292).
+              Task {
+                try? await Task.sleep(for: .seconds(4))
+                DebugLaunch.traceVideo("Wunsch gestellt")
+                presenter.router.open(request)
+              }
+            }
             guard let text = DebugLaunch.quickAccessText else { return }
             presenter.initialText = text
             presenter.isPresented = true
@@ -203,7 +212,7 @@
       return QuickAccessRows.groups(
         model: model, query: text,
         commands: QuickAccessRows.Commands(
-          running: center.running?.activity, startable: center.startableActivities,
+          running: center.running?.activity, paused: center.paused?.activity, startable: center.startableActivities,
           hasSecondScreen: secondScreen.isConnected))
     }
 
@@ -367,6 +376,12 @@
         presenter.router.show(section)
       case .stopWork:
         WorkTimeCommandCenter.shared.stop()
+        close()
+      case .pauseWork:
+        WorkTimeCommandCenter.shared.pause()
+        close()
+      case .resumeWork:
+        WorkTimeCommandCenter.shared.resume()
         close()
       case .startWork(let activity):
         WorkTimeCommandCenter.shared.start(activity)

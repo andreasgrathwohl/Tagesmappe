@@ -235,6 +235,20 @@ import Testing
     #expect(copied.first?.solution?.relativePath == "Englisch/Blatt – Lösung.pdf")
   }
 
+  @Test("FR-25.1: Ausschnitte kommen im Datenordner zurück")
+  func videoClipsRoundTrip() throws {
+    let source = try makeContext()
+    let (_, link) = populate(source)
+    let clip = VideoClip(title: "Aufbau", start: 5, end: 20.5)
+    link.setVideoClips([clip])
+    try source.save()
+    let target = try makeContext()
+    try copy(try RecordCodec.exportAll(from: source), into: target)
+    try target.save()
+    let copied = try target.fetch(FetchDescriptor<MaterialLinkRecord>())
+    #expect(copied.first?.videoClips == [clip])
+  }
+
   @Test("Beziehungen kommen über die Kennung des Elterndatensatzes zurück")
   func relationsRestoredByParentID() throws {
     let source = try makeContext()

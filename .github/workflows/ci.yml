@@ -92,7 +92,7 @@ jobs:
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
             # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
-            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime seatingPlans seatingClass setup stage stageScreen; do
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips viewer; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -105,6 +105,11 @@ jobs:
                 START_SECTION="seatingPlans"
                 EXTRA_ARGS="-FrontstageOpenClass YES"
               fi
+              # "clockPaused" ist die Arbeitszeit mit pausierter Uhr (UI-44).
+              if [ "$SECTION" = "clockPaused" ]; then
+                START_SECTION="workTime"
+                EXTRA_ARGS="-FrontstageClock paused"
+              fi
               if [ "$SECTION" = "quickAccess" ]; then
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageQuickAccess start"
@@ -112,6 +117,25 @@ jobs:
               if [ "$SECTION" = "quickSearch" ]; then
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageQuickAccess 8b"
+              fi
+              # "usageAsk" ist die Frage nach Nutzungsdaten (FR-24), die der Release-Bau noch nicht stellt.
+              if [ "$SECTION" = "usageAsk" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageUsage ask"
+              fi
+              # "video" ist die Anzeige eines Videos, "videoClips" das Blatt „Ausschnitte“ darüber (UI-46).
+              if [ "$SECTION" = "video" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageVideo viewer"
+              fi
+              if [ "$SECTION" = "videoClips" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageVideo editor"
+              fi
+              # "viewer" ist die Anzeige eines PDF.
+              if [ "$SECTION" = "viewer" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageVideo pdf"
               fi
               if [ "$SECTION" = "stageScreen" ]; then
                 START_SECTION="dayView"
@@ -138,6 +162,8 @@ jobs:
                 break
               fi
               sleep 2
+              # Das Blatt der Nutzungsfrage und das Beispielvideo brauchen länger als das Fenster.
+              case "$SECTION" in usageAsk) sleep 4 ;; video*|viewer) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
               if [ -n "$WID" ] && [ "$WID" != "0" ]; then
                 screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
               else
@@ -175,6 +201,27 @@ jobs:
           kill -9 "$PID" 2> /dev/null || true
           wait "$PID" 2> /dev/null || true
           [ "$CALM" = "1" ]
+      - name: Material auf der Bühne öffnen (macOS)
+        # Wächter: Die Anzeige hing an der Übersicht, die unter der Bühne nicht im Fenster ist, und erschien nie
+        # (Lauf 52845934519). Gilt für jedes Material, das Beispielvideo steht stellvertretend.
+        timeout-minutes: 3
+        run: |
+          APP=DerivedDataMac/Build/Products/Debug/Frontstage.app/Contents/MacOS/Frontstage
+          "$APP" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageInitialSection dayView -FrontstageVideo viewer > "$RUNNER_TEMP/viewer.log" 2>&1 &
+          PID=$!
+          SHOWN=0
+          for TRY in $(seq 1 60); do
+            sleep 1
+            if grep -q "Video-Foto: Anzeige erschienen" "$RUNNER_TEMP/viewer.log"; then SHOWN=1; break; fi
+            if ! kill -0 "$PID" 2> /dev/null; then break; fi
+          done
+          if [ "$SHOWN" != "1" ]; then
+            echo "::error::Mac: Material von der Bühne geöffnet, aber die Anzeige erscheint nicht."
+            tail -40 "$RUNNER_TEMP/viewer.log"
+          fi
+          kill -9 "$PID" 2> /dev/null || true
+          wait "$PID" 2> /dev/null || true
+          [ "$SHOWN" = "1" ]
       - name: Upload screenshots
         id: upload_mac
         # Antwortete der Artefaktdienst nicht, waren die Bilder verloren (Lauf 52729536996, 2026-12-30): später noch einmal.
@@ -200,7 +247,7 @@ jobs:
     name: iPad
     if: ${{ !inputs.nur_mac }}
     runs-on: macos-26-intel
-    # Obergrenze, kein Verbrauch: App-Tests 75, Bildschirmfotos 20 (iPad) und 25 min (iPhone), dazu Vorbereitung und
+    # Obergrenze, kein Verbrauch: App-Tests 75, Bildschirmfotos je 25 min (iPad, iPhone), dazu Vorbereitung und
     # Diagnose.
     timeout-minutes: 130
     steps:
@@ -254,10 +301,7 @@ jobs:
         timeout-minutes: 75
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
-          bash scripts/boot-simulator.sh "$UDID"
-          # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
-          # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-          xcodebuild test -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 300 -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+          bash scripts/test-ipad.sh "$UDID"
       - name: Foto-Skript
         # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
         run: |
@@ -292,7 +336,7 @@ jobs:
         # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
         if: ${{ success() && !inputs.nur_iphone }}
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
           APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
@@ -307,7 +351,7 @@ jobs:
             xcrun simctl ui "$UDID" appearance "$MODE"
             # "controlRoom" ist keine Sektion, sondern die Tagesansicht mit vorgetäuschtem Zweitbildschirm (Regieansicht, UI-30.3).
             # "inkSave" ebenso: „Heute“ mit der Zeile „Striche warten“ (direktes Speichern, ADR-0026).
-            for SECTION in dayView preparation coursePlan workTime seatingPlans seatingClass setup quickAccess controlRoom inkSave; do
+            for SECTION in dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom inkSave usageAsk usagePreview video videoClips videoControlRoom; do
               NAME="ipad-$MODE-$SECTION"
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
               START_SECTION="$SECTION"
@@ -318,9 +362,27 @@ jobs:
               elif [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 FAKE_ARGS="-FrontstageOpenClass YES"
+              elif [ "$SECTION" = "clockRunning" ] || [ "$SECTION" = "clockPaused" ]; then
+                # Uhr der Arbeitszeit, läuft nach einer Pause oder steht in einer (UI-44).
+                START_SECTION="workTime"
+                FAKE_ARGS="-FrontstageClock $([ "$SECTION" = "clockPaused" ] && echo paused || echo running)"
               elif [ "$SECTION" = "inkSave" ]; then
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageInkSaveWaiting YES"
+              elif [ "$SECTION" = "usageAsk" ] || [ "$SECTION" = "usagePreview" ]; then
+                # Nutzungsdaten (FR-24): die Frage und „Das wird gesendet“; der Release-Bau zeigt beides noch nicht.
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageUsage $([ "$SECTION" = "usageAsk" ] && echo ask || echo preview)"
+              elif [ "$SECTION" = "video" ]; then
+                # Videos (UI-46): Anzeige, Blatt „Ausschnitte“ und Anzeige mit vorgetäuschtem Zweitbildschirm.
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageVideo viewer"
+              elif [ "$SECTION" = "videoClips" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageVideo editor"
+              elif [ "$SECTION" = "videoControlRoom" ]; then
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageVideo viewer -FrontstageFakeSecondScreen YES"
               fi
               # Querlage per Startargument (simctl kann nicht drehen); Beispieldaten nur im flüchtigen Speicher.
               # $FAKE_ARGS bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
@@ -331,6 +393,8 @@ jobs:
                 FAILED=1
                 break
               fi
+              # Das Beispielvideo entsteht erst beim Öffnen; ohne die Pause zeigte das Bild nur „Heute“.
+              case "$SECTION" in video*) sleep 15 ;; esac
               "$RUNNER_TEMP/shot.sh" "$UDID" "Screenshots/$NAME.png"
               # Läuft der Prozess noch? `launchctl list` zeigt in Spalte 1 die PID, sonst "-".
               if ! xcrun simctl spawn "$UDID" launchctl list | awk -v label="UIKitApplication:$BID[" 'index($3, label) == 1 && $1 != "-" { found = 1 } END { exit !found }'; then
@@ -392,6 +456,9 @@ jobs:
           xcrun simctl ui "$UDID" appearance light
           for TAB in today report setup; do shoot "light-$TAB" "$TAB"; done
           shoot light-report-end report -FrontstageReportEnd YES
+          for CLOCK in running paused; do shoot "light-clock-$CLOCK" today -FrontstageClock "$CLOCK"; done
+          shoot light-usage-ask today -FrontstageUsage ask
+          shoot light-usage-setup setup -FrontstageUsage on
           xcrun simctl ui "$UDID" appearance dark
           shoot dark-today today
           xcrun simctl ui "$UDID" appearance light

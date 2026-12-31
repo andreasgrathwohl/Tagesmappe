@@ -25,6 +25,7 @@ import Observation
       schoolClassText: WorkTimeModel.cleaned(schoolClassText), total: total, createdAt: date)
     stacks.insert(stack, at: 0)
     save()
+    UsageRecorder.shared.record(.gradingStackAdd)
     return stack
   }
 

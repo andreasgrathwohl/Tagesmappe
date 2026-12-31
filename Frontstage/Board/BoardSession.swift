@@ -96,6 +96,7 @@ enum BoardSessionError: Error, Equatable {
       secondScreen.setBoardLesson(key)
       secondScreen.select(.board)
     }
+    UsageRecorder.shared.record(.boardOpen)
   }
 
   /// Speichert sofort und schließt. Scheitert das Speichern, bleibt die Tafel offen (die Zeichnung geht nicht verloren).

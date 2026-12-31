@@ -39,8 +39,8 @@ struct WorkTimeClockCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      if let running = model.running {
-        runningContent(running)
+      if let session = model.session {
+        sessionContent(session)
       } else {
         idleContent
       }
@@ -143,9 +143,11 @@ struct WorkTimeClockCard: View {
     }
   }
 
-  // MARK: - Laufende Erfassung
+  // MARK: - Laufende oder pausierte Erfassung
 
-  private func runningContent(_ running: WorkTimeEntry) -> some View {
+  private func sessionContent(_ session: WorkTimeSession) -> some View {
+    let running = session.current
+    let isPaused = !running.isRunning
     // Bei Bedienungshilfe-Größen steht „Stoppen“ unter der Dauer statt daneben (HIG-Gutachten I-1).
     // Swift-Hinweis: `AnyLayout` wechselt zwischen zwei Layouts, ohne die Kinder neu anzulegen.
     let isWide = !dynamicTypeSize.isAccessibilitySize
@@ -168,13 +170,14 @@ struct WorkTimeClockCard: View {
             Text(verbatim: detail)
               .scaledFont(.detailMeta)
           }
-          Text("workTime.clock.since \(WorkTimeFormat.time(running.start))")
+          sinceText(session)
             .scaledFont(.detailMeta)
             .monospacedDigit()
+          if isPaused { pausedLine(running) }
           // Swift-Hinweis: `TimelineView(.periodic(from:by:))` zeichnet seinen Inhalt jede Sekunde neu, ohne Timer
           // im Modell; `context.date` ist der Zeitpunkt des jeweiligen Takts.
           TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(verbatim: WorkTimeFormat.clock(seconds: running.duration(now: context.date)))
+            Text(verbatim: WorkTimeFormat.clock(seconds: session.workedSeconds(now: context.date)))
               .scaledFont(.detailTitle)
               .monospacedDigit()
               // Zahlenübergang (UI-28.11): Die Ziffern rollen statt zu springen. Swift-Hinweis:
@@ -182,24 +185,18 @@ struct WorkTimeClockCard: View {
               // je neuer Sekunde. Bei „Bewegung reduzieren“ keine Animation, die Zahl wechselt still.
               .contentTransition(.numericText())
               .animation(
-                reduceMotion ? nil : .snappy(duration: 0.3), value: Int(running.duration(now: context.date)))
+                reduceMotion ? nil : .snappy(duration: 0.3), value: Int(session.workedSeconds(now: context.date)))
               .lineLimit(1)
               .minimumScaleFactor(0.5)
               .accessibilityLabel(Text("workTime.clock.durationLabel"))
               .accessibilityValue(
-                Text(verbatim: WorkTimeFormat.duration(minutes: Int(running.duration(now: context.date) / 60))))
+                Text(verbatim: WorkTimeFormat.duration(minutes: Int(session.workedSeconds(now: context.date) / 60))))
               // Ändert sich jede Sekunde: VoiceOver liest den Wert dann nicht bei jedem Neuzeichnen vor.
               .accessibilityAddTraits(.updatesFrequently)
           }
         }
         if isWide { Spacer(minLength: 0) }
-        Button {
-          model.stop()
-        } label: {
-          Label("workTime.stop", systemImage: "stop.fill")
-        }
-        .buttonStyle(FilledCapsuleButtonStyle())
-        .accessibilityLabel(Text("workTime.stop.named \(running.activity.titleText)"))
+        sessionButtons(running)
       }
 
       // „Vergessen?“ ab 10 Stunden Laufzeit; nichts wird automatisch beendet.
@@ -219,7 +216,69 @@ struct WorkTimeClockCard: View {
     // Die Karte als Behälter mit eigener Beschriftung: „Läuft: Korrektur, seit 14:05“ (HIG-Gutachten I-2).
     .accessibilityElement(children: .contain)
     .accessibilityLabel(
-      Text("workTime.clock.runningLabel \(running.activity.titleText) \(WorkTimeFormat.time(running.start))"))
+      isPaused
+        ? Text("workTime.clock.pausedLabel \(running.activity.titleText) \(WorkTimeFormat.time(running.end ?? running.start))")
+        : Text("workTime.clock.runningLabel \(running.activity.titleText) \(WorkTimeFormat.time(session.start))"))
+  }
+
+  /// „seit 14:05“, nach einer Pause „seit 14:05, davon 15 Min. Pause“.
+  private func sinceText(_ session: WorkTimeSession) -> Text {
+    let start = WorkTimeFormat.time(session.start)
+    let pause = Int((session.pauseSeconds / 60).rounded())
+    guard pause > 0 else { return Text("workTime.clock.since \(start)") }
+    return Text("workTime.clock.sinceWithPause \(start) \(WorkTimeFormat.duration(minutes: pause))")
+  }
+
+  /// „Pausiert seit 14:50 · 12 Min.“
+  private func pausedLine(_ paused: WorkTimeEntry) -> some View {
+    let start = paused.end ?? paused.start
+    return TimelineView(.periodic(from: .now, by: 60)) { context in
+      let minutes = max(0, Int(context.date.timeIntervalSince(start) / 60))
+      Label {
+        Text("workTime.clock.pausedSince \(WorkTimeFormat.time(start)) \(WorkTimeFormat.duration(minutes: minutes))")
+          .fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: "pause.fill")
+      }
+      .scaledFont(.action)
+      .monospacedDigit()
+    }
+  }
+
+  /// Läuft: „Stoppen“ und darunter „Pausieren“; pausiert: „Fortsetzen“ und darunter „Stoppen“. Beide gleich breit.
+  ///
+  /// Swift-Hinweis: `fixedSize(horizontal:)` macht den Stapel so breit wie den breiteren Knopf, `maxWidth: .infinity`
+  /// füllt den schmaleren bis dorthin auf.
+  private func sessionButtons(_ entry: WorkTimeEntry) -> some View {
+    let name = entry.activity.titleText
+    let stop = Button {
+      model.stop()
+    } label: {
+      Label("workTime.stop", systemImage: "stop.fill").frame(maxWidth: .infinity)
+    }
+    .accessibilityLabel(Text("workTime.stop.named \(name)"))
+    return VStack(spacing: 8) {
+      if entry.isRunning {
+        stop.buttonStyle(FilledCapsuleButtonStyle())
+        Button {
+          model.pause()
+        } label: {
+          Label("workTime.pause", systemImage: "pause.fill").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(OnTintCapsuleButtonStyle())
+        .accessibilityLabel(Text("workTime.pause.named \(name)"))
+      } else {
+        Button {
+          model.resume()
+        } label: {
+          Label("workTime.resume", systemImage: "play.fill").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(FilledCapsuleButtonStyle())
+        .accessibilityLabel(Text("workTime.resume.named \(name)"))
+        stop.buttonStyle(OnTintCapsuleButtonStyle())
+      }
+    }
+    .fixedSize(horizontal: true, vertical: false)
   }
 
   /// „Wechseln zu“ beginnt eine neue Erfassung, „Ändern …“ berichtigt die laufende (FR-20.1).

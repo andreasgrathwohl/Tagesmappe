@@ -83,7 +83,55 @@ struct StopWorkTimeIntent: AppIntent {
   #endif
 }
 
-/// Arbeitszeit umschalten (FR-20.12): Läuft etwas, wird gestoppt, sonst startet die meistgenutzte Tätigkeit. Ohne
+/// Arbeitszeit pausieren (FR-20.13). Läuft nichts, sagt Siri das und es passiert nichts.
+struct PauseWorkTimeIntent: AppIntent {
+  static let title: LocalizedStringResource = "workTime.intent.pause.title"
+  static var description: IntentDescription? { IntentDescription("workTime.intent.pause.description") }
+
+  init() {}
+
+  #if FRONTSTAGE_APP
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+      if let minutes = try await WorkTimeIntentBridge.shared.pause() {
+        return .result(dialog: "workTime.intent.pause.dialog \(WorkTimeFormat.duration(minutes: minutes))")
+      }
+      return .result(dialog: "workTime.intent.stop.nothingRunning")
+    }
+  #else
+    static var isDiscoverable: Bool { false }
+
+    func perform() async throws -> some IntentResult {
+      .result()
+    }
+  #endif
+}
+
+/// Pausierte Arbeitszeit fortsetzen (FR-20.13).
+struct ResumeWorkTimeIntent: AppIntent {
+  static let title: LocalizedStringResource = "workTime.intent.resume.title"
+  static var description: IntentDescription? { IntentDescription("workTime.intent.resume.description") }
+
+  init() {}
+
+  #if FRONTSTAGE_APP
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+      if let activity = try await WorkTimeIntentBridge.shared.resume() {
+        return .result(dialog: "workTime.intent.resume.dialog \(activity.shortTitleText)")
+      }
+      return .result(dialog: "workTime.intent.resume.nothingPaused")
+    }
+  #else
+    static var isDiscoverable: Bool { false }
+
+    func perform() async throws -> some IntentResult {
+      .result()
+    }
+  #endif
+}
+
+/// Arbeitszeit umschalten (FR-20.12): Läuft etwas, wird gestoppt, eine Pause wird fortgesetzt, sonst startet die meistgenutzte Tätigkeit. Ohne
 /// Parameter, damit ein einziger NFC-Aufkleber oder die Aktionstaste über die Kurzbefehle-App genügt.
 struct ToggleWorkTimeIntent: AppIntent {
   static let title: LocalizedStringResource = "workTime.intent.toggle.title"
@@ -176,5 +224,7 @@ enum WorkTimeBuildFlags {
   // auf iOS beschränkt, ohne die Intents selbst zu verdoppeln.
   extension StartWorkTimeIntent: LiveActivityIntent {}
   extension StopWorkTimeIntent: LiveActivityIntent {}
+  extension PauseWorkTimeIntent: LiveActivityIntent {}
+  extension ResumeWorkTimeIntent: LiveActivityIntent {}
   extension ToggleWorkTimeIntent: LiveActivityIntent {}
 #endif

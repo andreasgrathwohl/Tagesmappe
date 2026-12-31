@@ -82,6 +82,15 @@ extension DataStore {
     try saveAndBump()
   }
 
+  // MARK: - Ausschnitte (FR-25.1)
+
+  /// Ersetzt die Ausschnitte eines Videos; unbekannte id → nichts geändert.
+  func setVideoClips(_ clips: [VideoClip], forLinkID id: UUID) throws {
+    guard let record = try link(id: id) else { return }
+    record.setVideoClips(clips)
+    try saveAndBump()
+  }
+
   // MARK: - Zuordnen und Anordnen
 
   /// index nil → ans Ende; sonst an diese Stelle, alle Positionen der Stunde werden 0…n-1 neu vergeben.
@@ -169,6 +178,7 @@ extension DataStore {
       copy.setLessonKey(target)
       copy.setReference(reference)
       copy.setSolution(link.solution)
+      copy.setVideoClips(link.videoClips)
       copy.position = position
       position += 1
       created += 1

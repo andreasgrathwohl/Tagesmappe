@@ -45,13 +45,13 @@
     }
 
     var body: some View {
-      HStack(spacing: 8) {
+      HStack(spacing: 4) {
         Button {
           onOpen()
         } label: {
           HStack(spacing: 8) {
-            if let running = model.running {
-              runningLabel(running)
+            if let session = model.session {
+              sessionLabel(session)
             } else {
               Text("phone.clock.title")
               Spacer(minLength: 0)
@@ -64,21 +64,41 @@
         .accessibilityHint(Text("phone.clock.hint"))
         // Swift-Hinweis: Bei Bedienungshilfe-Größen zeigt langes Drücken den Inhalt groß in der Bildschirmmitte.
         .accessibilityShowsLargeContentViewer {
-          if let running = model.running {
-            Label(running.activity.title, systemImage: running.activity.systemImage)
+          if let current = model.session?.current {
+            Label(current.activity.title, systemImage: current.isRunning ? current.activity.systemImage : "pause.fill")
           } else {
             Label("phone.clock.title", systemImage: "clock")
           }
         }
 
-        if let running = model.running {
+        if let current = model.session?.current {
+          let name = current.activity.titleText
+          if current.isRunning {
+            Button {
+              model.pause()
+            } label: {
+              symbol("pause.fill", isFilled: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("workTime.pause.named \(name)"))
+            .accessibilityShowsLargeContentViewer { Label("workTime.pause", systemImage: "pause.fill") }
+          } else {
+            Button {
+              model.resume()
+            } label: {
+              symbol("play.fill")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("workTime.resume.named \(name)"))
+            .accessibilityShowsLargeContentViewer { Label("workTime.resume", systemImage: "play.fill") }
+          }
           Button {
             model.stop()
           } label: {
-            symbol("stop.fill")
+            symbol("stop.fill", isFilled: current.isRunning)
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(Text("workTime.stop.named \(running.activity.titleText)"))
+          .accessibilityLabel(Text("workTime.stop.named \(name)"))
           .accessibilityShowsLargeContentViewer { Label("workTime.stop", systemImage: "stop.fill") }
         } else {
           Menu {
@@ -106,11 +126,18 @@
       .sensoryFeedback(.impact, trigger: model.running?.id)
     }
 
-    @ViewBuilder private func runningLabel(_ running: WorkTimeEntry) -> some View {
-      Circle()
-        .fill(running.activity.color(style))
-        .frame(width: 10, height: 10)
-        .accessibilityHidden(true)
+    @ViewBuilder private func sessionLabel(_ session: WorkTimeSession) -> some View {
+      let running = session.current
+      if running.isRunning {
+        Circle()
+          .fill(running.activity.color(style))
+          .frame(width: 10, height: 10)
+          .accessibilityHidden(true)
+      } else {
+        Image(systemName: "pause.fill")
+          .imageScale(.small)
+          .accessibilityLabel(Text("workTime.entries.paused"))
+      }
       // Swift-Hinweis: `ViewThatFits` nimmt die erste Variante, die passt – auf schmalen Geräten ohne Klasse.
       ViewThatFits(in: .horizontal) {
         Text(verbatim: Self.title(running))
@@ -120,11 +147,11 @@
       Spacer(minLength: 4)
       // Swift-Hinweis: `TimelineView(.periodic(from:by:))` zeichnet seinen Inhalt jede Sekunde neu, ohne Timer.
       TimelineView(.periodic(from: .now, by: 1)) { context in
-        Text(verbatim: WorkTimeFormat.clock(seconds: running.duration(now: context.date)))
+        Text(verbatim: WorkTimeFormat.clock(seconds: session.workedSeconds(now: context.date)))
           .monospacedDigit()
           .fixedSize()
           .accessibilityLabel(
-            Text(verbatim: WorkTimeFormat.duration(minutes: Int(running.duration(now: context.date) / 60))))
+            Text(verbatim: WorkTimeFormat.duration(minutes: Int(session.workedSeconds(now: context.date) / 60))))
           .accessibilityAddTraits(.updatesFrequently)
       }
     }
@@ -135,11 +162,11 @@
       }
     }
 
-    private func symbol(_ name: String) -> some View {
+    private func symbol(_ name: String, isFilled: Bool = true) -> some View {
       Image(systemName: name)
-        .foregroundStyle(style.background)
+        .foregroundStyle(isFilled ? style.background : style.accent)
         .frame(width: 36, height: 36)
-        .background(Circle().fill(style.accent))
+        .background(Circle().fill(isFilled ? style.accent : style.accentTint))
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
     }
@@ -167,7 +194,7 @@
             .padding(DayViewLayout.detailPadding)
         }
         .themedBackground()
-        .navigationTitle(Text(model.running == nil ? "phone.clock.title" : "app.section.workTime"))
+        .navigationTitle(Text(model.session == nil ? "phone.clock.title" : "app.section.workTime"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .confirmationAction) {

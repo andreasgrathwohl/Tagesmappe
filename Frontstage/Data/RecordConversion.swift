@@ -162,11 +162,16 @@ extension MaterialLinkRecord {
     dayText = key.date.storageText
   }
 
+  /// Ein Video steht als „other“ in der Datenbank, die Endung macht es kenntlich (Q-75, ADR-0030).
+  private static func fileKind(stored: String, path: String) -> MaterialFileKind {
+    MaterialFileKind(storedRaw: stored, fileExtension: (path as NSString).pathExtension)
+  }
+
   /// Verweis aus den Feldern am Datensatz; ein unbekannter `fileKindRaw` ergibt `.other`.
   var reference: MaterialReference {
     MaterialReference(
       folderGrantName: folderGrantName, relativePath: relativePath, displayName: displayName,
-      fileKind: MaterialFileKind(rawValue: fileKindRaw) ?? .other, oneDriveItemID: oneDriveItemID,
+      fileKind: Self.fileKind(stored: fileKindRaw, path: relativePath), oneDriveItemID: oneDriveItemID,
       oneDriveDriveID: oneDriveDriveID)
   }
 
@@ -174,7 +179,7 @@ extension MaterialLinkRecord {
     folderGrantName = reference.folderGrantName
     relativePath = reference.relativePath
     displayName = reference.displayName
-    fileKindRaw = reference.fileKind.rawValue
+    fileKindRaw = reference.fileKind.storedRaw
     oneDriveItemID = reference.oneDriveItemID
     oneDriveDriveID = reference.oneDriveDriveID
   }
@@ -184,7 +189,7 @@ extension MaterialLinkRecord {
     guard let path = solutionRelativePath, !path.isEmpty else { return nil }
     return MaterialReference(
       folderGrantName: solutionFolderGrantName ?? "", relativePath: path, displayName: solutionDisplayName ?? "",
-      fileKind: MaterialFileKind(rawValue: solutionFileKindRaw ?? "") ?? .other,
+      fileKind: Self.fileKind(stored: solutionFileKindRaw ?? "", path: path),
       oneDriveItemID: solutionOneDriveItemID, oneDriveDriveID: solutionOneDriveDriveID)
   }
 
@@ -193,15 +198,20 @@ extension MaterialLinkRecord {
     solutionFolderGrantName = reference?.folderGrantName
     solutionRelativePath = reference?.relativePath
     solutionDisplayName = reference?.displayName
-    solutionFileKindRaw = reference?.fileKind.rawValue
+    solutionFileKindRaw = reference?.fileKind.storedRaw
     solutionOneDriveItemID = reference?.oneDriveItemID
     solutionOneDriveDriveID = reference?.oneDriveDriveID
   }
 
+  /// Ausschnitte (FR-25.1), nach Anfang geordnet.
+  var videoClips: [VideoClip] { VideoClips.decode(videoClipsData) }
+
+  func setVideoClips(_ clips: [VideoClip]) { videoClipsData = VideoClips.encode(clips) }
+
   func snapshot() -> MaterialLinkSnapshot {
     MaterialLinkSnapshot(
       id: id, lessonKeyText: lessonKeyText, fileIdentity: reference.fileIdentity, createdAt: createdAt,
-      hasSolution: solution != nil)
+      hasSolution: solution != nil, hasVideoClips: !videoClips.isEmpty)
   }
 }
 

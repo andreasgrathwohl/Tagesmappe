@@ -450,6 +450,9 @@ Für alle drei: Zweck **App-Funktionalität** (Apple zählt Kundensupport dazu),
 (die App sendet keine Konto-, Geräte- oder Werbekennung; die Entwurfskennung ist je Rückmeldung zufällig),
 **kein Tracking**.
 
+Nutzungsdaten (FR-24) sind gebaut, aber ausgeschaltet und deshalb hier **nicht** anzugeben. Was sich mit der Freischaltung ändert, steht
+in [nutzungsdaten-texte.md](nutzungsdaten-texte.md).
+
 ### Exportkonformität
 
 `ITSAppUsesNonExemptEncryption = NO` steht in beiden Apps; App Store Connect fragt dann nicht nach. Begründung: Die App

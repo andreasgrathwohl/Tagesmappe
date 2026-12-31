@@ -4,6 +4,10 @@ import Observation
 import OSLog
 import WidgetKit
 
+#if os(iOS)
+  import UIKit
+#endif
+
 /// Zeigt eine laufende Erfassung als Live-Aktivität bzw. beendet sie (FR-20.7). Hinter einem Protokoll, damit Tests
 /// ohne ActivityKit aufzeichnen können, was abgeglichen wurde.
 ///
@@ -11,8 +15,10 @@ import WidgetKit
 /// Läuft der Intent im Hintergrund (Knopf in Widget oder Live-Aktivität), darf das System die App direkt nach
 /// `perform()` anhalten – eine nur angestoßene Aufgabe käme dann womöglich nie an.
 protocol LiveActivityPresenting: AnyObject {
-  /// `running == nil`: alle Live-Aktivitäten der Arbeitszeit beenden.
+  /// `running`: die laufende oder pausierte Erfassung (`pausedAt`); `nil`: alle Live-Aktivitäten der Arbeitszeit beenden.
   @MainActor func sync(running: WorkTimeSnapshot.Running?) async
+  /// Die Live-Aktivität dieser Erfassung steht hier oder wurde hier weggewischt.
+  @MainActor func covers(_ running: WorkTimeSnapshot.Running) -> Bool
 }
 
 /// Alles, was die Arbeitszeit außerhalb des Bereichs zeigt (FR-20.7 bis FR-20.9, ADR-0018): Schnappschuss in der
@@ -29,8 +35,13 @@ protocol LiveActivityPresenting: AnyObject {
   static let shared: WorkTimeSurfaces = {
     #if os(iOS)
       let liveActivities: LiveActivityPresenting? = WorkTimeLiveActivityController()
+      let notice: RemoteStartNotice? = RemoteStartNotice(center: SystemRemoteStartNotifications(), defaults: .standard)
+      let isAppActive: @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
     #else
       let liveActivities: LiveActivityPresenting? = nil
+      // Am Mac zeigt die Menüleiste die Uhr auch ohne Fenster.
+      let notice: RemoteStartNotice? = nil
+      let isAppActive: @MainActor () -> Bool = { true }
     #endif
     return WorkTimeSurfaces(
       appGroup: WorkTimeAppGroup(), liveActivities: liveActivities,
@@ -41,7 +52,7 @@ protocol LiveActivityPresenting: AnyObject {
           ControlCenter.shared.reloadControls(ofKind: WorkTimeControlKind.value)
         #endif
       },
-      now: { Date() }, calendar: .current)
+      now: { Date() }, calendar: .current, remoteStartNotice: notice, isAppActive: isAppActive)
   }()
 
   /// Der gebundene Store; `nil` vor dem ersten `bind`.
@@ -54,6 +65,9 @@ protocol LiveActivityPresenting: AnyObject {
   private let calendar: Calendar
   private let commandCenter: WorkTimeCommandCenter
   private let stacks: GradingStackStore
+  /// Mitteilung über einen Start auf einem anderen Gerät (FR-20.14), nur iOS.
+  private let remoteStartNotice: RemoteStartNotice?
+  private let isAppActive: @MainActor () -> Bool
   /// Zuletzt geschriebener Inhalt (vom Zeitpunkt nur der Tag), um das Widget nur bei Änderung neu zu laden.
   private var lastWritten: WorkTimeSnapshot?
 
@@ -64,8 +78,11 @@ protocol LiveActivityPresenting: AnyObject {
   init(
     appGroup: WorkTimeAppGroup, liveActivities: LiveActivityPresenting?,
     reloadWidgets: @escaping () -> Void, now: @escaping () -> Date, calendar: Calendar,
-    commandCenter: WorkTimeCommandCenter? = nil, stacks: GradingStackStore? = nil
+    commandCenter: WorkTimeCommandCenter? = nil, stacks: GradingStackStore? = nil,
+    remoteStartNotice: RemoteStartNotice? = nil, isAppActive: @escaping @MainActor () -> Bool = { false }
   ) {
+    self.remoteStartNotice = remoteStartNotice
+    self.isAppActive = isAppActive
     self.appGroup = appGroup
     self.liveActivities = liveActivities
     self.reloadWidgets = reloadWidgets
@@ -102,7 +119,7 @@ protocol LiveActivityPresenting: AnyObject {
   /// abgeglichen ist (I-1 der Abschlussprüfung, ADR-0018).
   func bindAndRefresh(store: DataStore) async {
     _ = attach(store)
-    await refreshAndWait()
+    await refreshAndWait(origin: .thisDevice)
   }
 
   /// Merkt sich `store` und beobachtet ihn; `false`, wenn er schon gebunden war.
@@ -136,18 +153,28 @@ protocol LiveActivityPresenting: AnyObject {
     guard let snapshot = updateSnapshot() else { return }
     // Swift-Hinweis: Die Aufgabe erbt den Haupt-Actor der Klasse; mitgenommen werden nur `self` (Haupt-Actor, damit
     // `Sendable`) und der `Sendable`-Schnappschuss.
-    Task { await self.liveActivities?.sync(running: snapshot.running) }
+    Task { await self.show(snapshot, origin: .unknown) }
   }
 
   /// Wie `refresh()`, wartet aber, bis die Live-Aktivität abgeglichen ist.
-  func refreshAndWait() async {
+  func refreshAndWait(origin: RemoteStartNotice.Origin) async {
     guard let snapshot = updateSnapshot() else { return }
-    await liveActivities?.sync(running: snapshot.running)
+    await show(snapshot, origin: origin)
+  }
+
+  /// Erst die Live-Aktivität: Nur wo sie nicht beginnen konnte, braucht es die Mitteilung.
+  private func show(_ snapshot: WorkTimeSnapshot, origin: RemoteStartNotice.Origin) async {
+    let running = snapshot.running ?? snapshot.paused
+    await liveActivities?.sync(running: running)
+    remoteStartNotice?.update(
+      running: running, isShownHere: running.map { liveActivities?.covers($0) ?? false } ?? false,
+      isAppActive: isAppActive(), origin: origin)
   }
 
   /// Schreibt Schnappschuss (Widget bei Änderung neu laden) und Menüstand; `nil` ohne gebundenen Store.
   private func updateSnapshot() -> WorkTimeSnapshot? {
     guard let store else { return nil }
+    carryStackOverPause(store: store)
     let snapshot = makeSnapshot(store: store)
     let content = Self.comparable(snapshot, calendar: calendar)
     if content != lastWritten {
@@ -186,7 +213,24 @@ protocol LiveActivityPresenting: AnyObject {
       snapshot.running?.stackDone = stack.done
       snapshot.running?.stackTotal = stack.total
     }
+    if let stack = stacks.stack(forEntry: snapshot.paused?.id) {
+      snapshot.paused?.stackDone = stack.done
+      snapshot.paused?.stackTotal = stack.total
+    }
     return snapshot
+  }
+
+  /// Nach einer Pause läuft ein neuer Eintrag; ein Korrekturstapel zählt ihn weiter mit (FR-20.11, FR-20.13). Hier statt
+  /// beim Fortsetzen, weil auch ein anderes Gerät fortgesetzt haben kann.
+  private func carryStackOverPause(store: any WorkTimeStore) {
+    guard !stacks.stacks.isEmpty, let running = try? store.runningWorkTimeEntry(),
+      stacks.stack(forEntry: running.id) == nil, let entries = try? store.workTimeEntries()
+    else { return }
+    for part in WorkTimePause.earlierParts(of: running, in: entries) {
+      guard let stack = stacks.stack(forEntry: part.id) else { continue }
+      stacks.attach(entryID: running.id, to: stack.id)
+      return
+    }
   }
 
   /// Vergleichswert: Von `updatedAt`, das sich bei jedem Bauen ändert, zählt nur der Kalendertag. Am neuen Tag

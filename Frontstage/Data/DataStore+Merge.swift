@@ -98,6 +98,12 @@ extension DataStore {
         keeper.setSolution(source.solution)
       }
     }
+    // 4b. Ebenso die Ausschnitte (FR-25.1).
+    for (keeperID, sourceID) in plan.linkVideoClipSources {
+      if let keeper = links[keeperID], let source = links[sourceID] {
+        keeper.setVideoClips(source.videoClips)
+      }
+    }
 
     // 5. Records löschen; Kaskaden treffen jetzt nur noch Aufgegebenes.
     for id in plan.deletions {

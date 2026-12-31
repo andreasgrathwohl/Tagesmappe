@@ -39,6 +39,40 @@ import Testing
     return record
   }
 
+  @Test("Pause: beendet und gekennzeichnet; Fortsetzen legt einen neuen Eintrag an, Stoppen löst die Kennzeichnung")
+  func pauseResumeStop() throws {
+    let store = try makeStore()
+    try store.pauseWork(at: t1500)
+    #expect(try store.workTimeEntries().isEmpty)
+
+    let first = try store.startWork(.grading, schoolClassText: "8b", subjectText: "Deutsch", at: t1500)
+    try store.pauseWork(at: t1510)
+    #expect(try store.runningWorkTimeEntry() == nil)
+    let paused = try #require(try store.pausedWorkTimeEntry(now: t1520))
+    #expect(paused.id == first)
+    #expect(paused.end == t1510)
+    #expect(paused.origin == .timerPaused)
+
+    let second = try #require(try store.resumeWork(at: t1520))
+    let running = try #require(try store.runningWorkTimeEntry())
+    #expect(running.id == second)
+    #expect(running.start == t1520)
+    #expect(running.schoolClassText == "8b")
+    #expect(running.subjectText == "Deutsch")
+    // Die Uhr zählt weiter: Der neue Eintrag gehört zum pausierten.
+    let session = WorkTimeSession(current: running, entries: try store.workTimeEntries())
+    #expect(session.id == first)
+    #expect(session.pauseSeconds == t1520.timeIntervalSince(t1510))
+
+    try store.pauseWork(at: t1540)
+    try store.stopWork(at: t1540.addingTimeInterval(60))
+    #expect(try store.pausedWorkTimeEntry(now: t1540.addingTimeInterval(120)) == nil)
+    let entries = try store.workTimeEntries()
+    #expect(entries.map(\.end) == [t1540, t1510])
+    // Die erste Pause bleibt am ersten Eintrag sichtbar.
+    #expect(entries.map(\.origin) == [.timer, .timerPaused])
+  }
+
   @Test("AK-70: Start, Wechsel und Stopp ergeben zwei Einträge ohne Lücke")
   func startStopSwitch() throws {
     let store = try makeStore()

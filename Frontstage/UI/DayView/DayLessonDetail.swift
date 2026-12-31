@@ -19,6 +19,8 @@ struct DayRowActions {
   var removeSolution: (MaterialRow) -> Void
   /// Präsentation wie bisher in PowerPoint öffnen statt in der Anzeige (FR-6.4, Kontextmenü).
   var openInPowerPoint: (MaterialRow, HandOffAnchor) -> Void
+  /// Ausschnitte eines Videos bearbeiten (FR-25.1).
+  var editClips: (MaterialRow) -> Void
 }
 
 extension EnvironmentValues {

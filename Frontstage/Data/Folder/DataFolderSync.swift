@@ -96,6 +96,8 @@ private struct SavedIdentifiers: Sendable {
 
   /// Q-33: Der Server kennt Delta nicht (HTTP 400/501); gilt bis zum nächsten Start der App.
   @ObservationIgnored private var deltaUnsupported = false
+  /// Zuletzt in den Nutzungsdaten gezählter Fehler; ein gelungener Durchgang setzt ihn zurück.
+  @ObservationIgnored private var countedFailure: DataFolderSyncStatus.Phase?
   @ObservationIgnored private var lastWaitingCount = 0
   @ObservationIgnored private var lastNewerFormatCount = 0
 
@@ -475,6 +477,7 @@ private struct SavedIdentifiers: Sendable {
         phase: mergeFailed ? .failed : .idle, lastSuccess: ledger.lastSuccessfulSync,
         pendingCount: ledger.dirtyIDs.count,
         waitingCount: lastWaitingCount, newerFormatCount: lastNewerFormatCount)
+      if mergeFailed { countFailure(.failed) } else { countedFailure = nil }
       return conflict
     } catch {
       // Nach `stop()` gehört das Buch womöglich schon einem anderen Datenort: nichts mehr schreiben.
@@ -508,6 +511,14 @@ private struct SavedIdentifiers: Sendable {
     Self.logger.error("Abgleich fehlgeschlagen: \(LogSafeError.describe(error), privacy: .public)")
     status.phase = phase
     status.pendingCount = pending
+    countFailure(phase)
+  }
+
+  /// Nutzungsdaten (FR-24): nur der Wechsel in den Fehler zählt, nicht jeder erneute Versuch.
+  private func countFailure(_ phase: DataFolderSyncStatus.Phase) {
+    guard phase == .failed || phase == .signInRequired, phase != countedFailure else { return }
+    countedFailure = phase
+    UsageRecorder.shared.record(phase == .failed ? .errorSyncFailed : .errorSignInRequired)
   }
 
   /// Das Buch dieses Geräts; beim ersten Mal wird es angelegt.

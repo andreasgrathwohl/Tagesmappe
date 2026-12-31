@@ -10,7 +10,7 @@ zusammen. Das kostet Zeit und Ruhe vor der Klasse – besonders, wenn das Schuln
 ## Die Idee
 
 Material wird **vorher** den Stunden des Stundenplans zugeordnet. Im Unterricht zeigt das iPad nur
-**den heutigen Tag**; ein Tipp öffnet das Material – PDFs, Bilder und Präsentationen aus OneDrive zeigt die App
+**den heutigen Tag**; ein Tipp öffnet das Material – PDFs, Bilder, Videos und Präsentationen aus OneDrive zeigt die App
 selbst, anderes die gewohnte App –, gezeigt wird wie bisher, etwa per Apple TV auf dem Smartboard.
 
 ```
@@ -70,7 +70,7 @@ Personen (ADR-0021).
 
 Die Lehrkraft startet und stoppt ihre Arbeitszeit mit einem Tipp – Korrektur, Vorbereitung, Konferenz … –,
 an iPad, iPhone oder Mac; die anderen Geräte sehen dieselbe laufende Erfassung nach wenigen Sekunden und können sie
-stoppen oder ändern. Vergessenes lässt sich nachtragen. Den Unterricht rechnet die App aus dem Stundenplan selbst. Die Übersicht zeigt, wie
+stoppen oder ändern. Eine Pause hält die Uhr an, später geht es mit einem Tipp weiter. Vergessenes lässt sich nachtragen. Den Unterricht rechnet die App aus dem Stundenplan selbst. Die Übersicht zeigt, wie
 viel, wofür, wann und für welche Klasse gearbeitet wurde, und mit dem Jahreskonto, ob Schul- und Ferienwochen
 sich übers Schuljahr ausgleichen. Start und Stopp gehen auch ohne die App zu öffnen: per Widget, Live-Aktivität auf dem Sperrbildschirm und Siri;
 am Mac per Menü mit Tastenkürzeln und Uhr in der Menüleiste. Gelöscht wird ohne Rückfrage, mit Rückgängig.

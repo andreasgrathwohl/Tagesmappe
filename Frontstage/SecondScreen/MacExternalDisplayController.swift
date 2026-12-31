@@ -128,7 +128,7 @@
     private static func makeWindow(frame: CGRect) -> NSWindow {
       let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
       window.contentView = NSHostingView(
-        rootView: SecondScreenRootView(state: .shared).secondScreenEnvironment())
+        rootView: SecondScreenRootView(state: .shared).secondScreenOutput())
       // Swift-Hinweis: `CGWindowLevelForKey` liefert die Ebene als `Int32`; `NSWindow.Level` erwartet `Int`.
       window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 1)
       window.ignoresMouseEvents = true

@@ -55,6 +55,7 @@ extension MaterialFileKind {
     switch self {
     case .pdf: "doc.richtext"
     case .image: "photo"
+    case .video: "film"
     case .presentation: "rectangle.on.rectangle"
     case .document: "doc.text"
     case .spreadsheet: "tablecells"

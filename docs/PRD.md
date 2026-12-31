@@ -55,7 +55,7 @@ Person (Q-13).
 | Klasse | die Klasse, wie ihr Name im Stundenplan steht, normalisiert verglichen; kein eigener Datensatz (ADR-0005) | Jahrgang | `SchoolClass` |
 | Fach | das Unterrichtsfach eines Stundenplan-Eintrags | Arbeitsform | `Subject` |
 | Abweichung | was für ein bestimmtes Datum vom Stundenplan abweicht: Ausfall oder Vertretungsstunde | Stundenplan-Eintrag (gilt jede Woche) | `ScheduleChange` |
-| Material | eine Datei aus der Ablage der Lehrkraft (z. B. Präsentation, Dokument, PDF, Bild), die einer Unterrichtsstunde zugeordnet ist | Ablage | `MaterialReference` |
+| Material | eine Datei aus der Ablage der Lehrkraft (z. B. Präsentation, Dokument, PDF, Bild, Video), die einer Unterrichtsstunde zugeordnet ist | Ablage | `MaterialReference` |
 | Zuordnung | der Verweis einer Unterrichtsstunde auf ein Material in der Ablage — nie eine Kopie der Datei | Material | `MaterialLink` |
 | Ablage | der Cloud-Speicher, in dem die Lehrkraft ihr Material hält (z. B. iCloud Drive, OneDrive, Google Drive, Schul-Nextcloud) | Material | `Storage` |
 | Ordnerfreigabe | die Erlaubnis, die die Lehrkraft der App für einen Ordner ihrer Ablage gibt (ADR-0003) | Datenordner | `FolderGrant` |
@@ -81,6 +81,7 @@ Person (Q-13).
 | Notiz-Datei | der Ordner `<Name>.frontstage-notizen` neben einem Dokument; enthält je Unterrichtsstunde die Stiftnotizen in einer Form, die Frontstage weiter bearbeiten kann | Material | `PenNoteFile` |
 | Notiz-PDF | lesbare Fassung eines Dokuments mit den Stiftnotizen einer Unterrichtsstunde, neben dem Dokument | Material (das Original bleibt unverändert) | `PenNotePDF` |
 | Lösung | eine zweite Datei aus der Ablage (PDF oder Bild), die an einer Zuordnung hängt und die nur die Lehrkraft in der Anzeige neben dem Material sieht – nie der Zweitbildschirm | Material (das sieht die Klasse) | `solution` (Verweis an `MaterialLink`), Spalte `SolutionPane` |
+| Ausschnitt | Teil eines Videos mit Anfang, Ende und optional einem Namen, an einer Zuordnung; die Videodatei bleibt unverändert | Kopie, geschnittenes Video | `VideoClip` (`videoClips` an `MaterialLink`) |
 | Folie | eine Folie einer Präsentation (PowerPoint), erkannt an ihrer festen Kennung in der Datei, nicht an der Position | Seite (eines PDFs) | `Slide` (Kennung `slideID`) |
 | Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
 | Sprechernotiz | der Notiztext einer Folie aus der Präsentation; nur die Lehrkraft sieht ihn neben der Folie | Stiftnotiz | `SpeakerNote` |
@@ -124,6 +125,9 @@ Person (Q-13).
 | Rückmeldedienst | der Dienst der Entwickler, der Rückmeldungen aus der App entgegennimmt und aufbewahrt; läuft als Container beim Betreiber | Datenort (dort liegen die App-Daten der Lehrkraft) | `FeedbackService` (Paket `frontstage_service`, Ordner `server/`) |
 | Verwaltungsseite | die passwortgeschützte Webseite des Rückmeldedienstes, auf der die Entwickler Rückmeldungen lesen, bearbeiten, ausführen und löschen | Einrichten (in der App) | `admin` |
 | Bearbeitungsstand | wie weit eine Rückmeldung in der Verwaltung ist: neu, in Arbeit, erledigt oder verworfen | Art der Rückmeldung (Idee, Hinweis) | `FeedbackStatus` (`new`, `inProgress`, `done`, `rejected`) |
+| Nutzungsdaten | nach Zustimmung auf dem Gerät gezählte Benutzung von Funktionen, einmal je Woche in Stufen an den Rückmeldedienst gesendet; ohne Namen, Inhalte und Kennung (ADR-0029) | Rückmeldung (schickt die Lehrkraft selbst ab); Auswertung der Arbeitszeit | `Usage` (`UsageLog`, `UsagePayload`) |
+| Nutzungszähler | ein Eintrag der festen Liste, der zählt, wie oft eine Funktion benutzt wurde oder ein Fehler auftrat | Zahl der Einträge oder Inhalte einer Lehrkraft | `UsageMetric` |
+| Zustimmung (Nutzungsdaten) | die Antwort auf die Frage, ob dieses Gerät Nutzungsdaten sendet; gilt je Gerät und je Fassung der Frage | Zustimmung zum Senden einer Rückmeldung | `UsageConsent` |
 | Startseite | die öffentliche Webseite des Produkts, die an einem Schultag zeigt, wie die App im Unterricht hilft, mit Impressum und Datenschutz | Tagesansicht (in der App) | `landing` |
 | Anleitung | die öffentlichen Seiten unter `/anleitung/`, die Schritt für Schritt und mit Beispielansichten zeigen, wie man die App bedient | Hilfeartikel (in der App, ohne Netz lesbar); Startseite (erklärt, was die App ist) | `guide` |
 | Kurz-Tipp | kurzer Hinweis beim ersten Gebrauch eines Bildschirms, der nach dem Schließen nicht wiederkommt | Hilfeartikel | `HelpTips` (einzelne Tipps als TipKit-`Tip`, z. B. `DaySelectionTip`) |
@@ -131,6 +135,7 @@ Person (Q-13).
 | Arbeitszeit-Eintrag | eine Zeitspanne mit Tätigkeit, optional Klasse, Fach und Notiz; ohne Ende läuft er noch | Unterrichtsstunde | `WorkTimeEntry` |
 | Tätigkeit | wofür gearbeitet wurde, aus einer festen Liste (Vor- und Nachbereitung, Korrektur, Konferenzen …) | Arbeitsform (FR-11.3) | `WorkActivity` |
 | laufende Erfassung | der Arbeitszeit-Eintrag ohne Ende; es gibt höchstens einen, auf allen Geräten derselbe | Timer (FR-11.2) | `runningEntry` |
+| Pause | Unterbrechung einer Erfassung: Der Arbeitszeit-Eintrag endet, bleibt aber bis zu acht Stunden fortsetzbar; zählt nie als Arbeitszeit | große Pause im Zeitraster; Lücke im Tagesrückblick | `WorkTimePause` |
 | Unterrichtszeit | aus Stundenplan, Zeitraster, Ausfällen und Vertretungsstunden berechnete Zeit des gehaltenen Unterrichts; nie gespeichert | Arbeitszeit-Eintrag mit Tätigkeit Unterricht | `TeachingTime` |
 | Wochensoll | vereinbarte Wochenarbeitszeit der Lehrkraft (z. B. 41 h, bei Teilzeit weniger) | Deputat (Zahl der Unterrichtsstunden) | `weeklyTargetMinutes` |
 | Jahreskonto | Arbeitszeit im Schuljahr bis heute minus anteiliges Soll; zeigt, ob Schul- und Ferienwochen sich ausgleichen | Wochensoll | `WorkTimeBalance` |
@@ -683,6 +688,9 @@ Geändert 2026-12-12: Der Notenschlüssel (FR-21 bis FR-21.4) gehört zum kosten
 Geändert 2026-12-12: Klassenliste und Sitzplan (FR-22 bis FR-22.5, FR-22.7) sind kostenlos; das Zeigen auf dem
 Zweitbildschirm (FR-22.6) gehört zum Einmalkauf.
 
+Geändert 2026-12-30: Videos mit Ausschnitten (FR-25, FR-25.1), YouTube und Videolinks (FR-26), Websites (FR-27) und „Zeigen“
+(FR-28) gehören zum kostenlosen Kern (Entscheidung von Andreas; für YouTube verlangen es auch dessen Regeln).
+
 Geändert 2026-12-12: Eine Fassung aus TestFlight schaltet alles ohne Kauf frei, damit Testende jede Funktion
 prüfen können. Erkannt wird sie an der vom App Store signierten App-Transaktion aus der Sandbox; die Fassung aus
 dem App Store ist davon nicht betroffen. Den Kaufablauf selbst prüft der StoreKit-Test in Xcode.
@@ -929,6 +937,19 @@ Rückmeldungen werden zwölf Monate nach Eingang automatisch gelöscht, samt Bil
 Bittet eine Lehrkraft um Löschung, löschen die Entwickler ihre Rückmeldung auf der Verwaltungsseite; dafür zeigt die
 App nach dem Senden eine kurze Kennung der Rückmeldung.
 
+### FR-18.3 — Nutzungsdaten annehmen [Later]
+
+Der Dienst nimmt Nutzungsdaten an, die eine App nach Zustimmung sendet (FR-24), addiert sie beim Empfang zu Summen je Woche und
+Geräteart und behält keine einzelne Sendung (ADR-0029). Eine wiederholte Sendung zählt einmal. Unbekannte Zählernamen verwirft er und
+zählt den Rest. Summen löscht er nach zwölf Monaten, die Prüfsummen gegen Doppelzählung nach 21 Tagen.
+
+### FR-18.4 — Seite „Nutzung“ [Later]
+
+Die Verwaltungsseite zeigt je Woche, welcher Anteil der sendenden Geräte eine Funktion benutzt hat, mit Veränderung zur Vorwoche und
+zwölf Wochen Verlauf, wahlweise für iPad und Mac, iPad, Mac oder iPhone, dazu eine Ausfuhr als CSV. Werte aus weniger als fünf Geräten
+erscheinen nirgends, auch nicht errechenbar aus Summe und übrigen Werten. Fehlen weniger als fünf Geräte zu allen, steht dort
+„höchstens 4 fehlen“.
+
 ### FR-19 — Startseite [MVP]
 
 Eine öffentliche Webseite zeigt an einem realistischen Schultag, wie die App im Unterricht hilft: der Blick am
@@ -1120,6 +1141,23 @@ und NFC-Aufkleber sie nicht, sondern verweisen auf die App; der Umschalter im Ko
 stoppt immer. Derselbe Umschalter steht als Kurzbefehl bereit und lässt sich dort an einen NFC-Aufkleber binden.
 Auf Wunsch erinnert das iPhone abends (Vorgabe 18:00, aus) an Tagen mit Unterricht an den Rückblick; heute nur, wenn noch
 eine Lücke offen ist. Die Mitteilung nennt weder Klasse noch Tätigkeit und entsteht auf dem Gerät. Delegiert, 2026-12-29.
+
+### FR-20.13 — Pausieren und fortsetzen [MVP]
+
+„Pausieren“ hält die laufende Erfassung an, „Fortsetzen“ macht mit derselben Tätigkeit, Klasse und demselben Fach weiter.
+Eine Pause wirkt wie ein Stopp und zählt nirgends als Arbeitszeit; sie ist aber überall als Pause zu sehen. Wunsch von
+Andreas, 2026-12-30: „Funktioniert wie ein stop aber dass eben fortgesetzt werden kann und es ersichtlich ist.“
+Einzelregeln delegiert (ADR-0028):
+
+- In der Pause steht die Uhr. Sie zeigt „Pausiert seit 14:50“ mit der Dauer der Pause; nach dem Fortsetzen zählt sie ab dem
+  bisherigen Stand weiter und nennt die Pausen („seit 14:05, davon 15 Min. Pause“).
+- „Stoppen“ beendet auch eine Pause. „Wechseln zu“ beginnt eine andere Tätigkeit und beendet die Pause ebenfalls.
+- Nach acht Stunden ohne Fortsetzen gilt die Erfassung als beendet; Zeiten ändern sich dadurch nicht.
+- „Einträge“ zeigt die Teile einzeln, dazwischen „Danach Pause 14:50–15:05 (15 Min.)“. Der Tagesrückblick fragt nach einer
+  Pause nicht.
+- Pausieren und Fortsetzen gehen überall, wo Stoppen geht: Uhr, iPhone-Leiste, Widget, Live-Aktivität, Menüleiste (⌥⌘P),
+  Schnellzugriff und Siri. Der Umschalter (FR-20.12) setzt eine Pause fort. Ein Korrekturstapel (FR-20.11) zählt danach weiter.
+- Ausnahme: Das kleine Widget am Mac hat keine Knöpfe. Ein Klick stoppt wie bisher oder setzt eine Pause fort.
 
 ### FR-21 — Notenschlüssel [MVP]
 
@@ -1440,6 +1478,58 @@ Inhalt und Suche folgen FR-23.1 bis FR-23.3. Vorgewählt ist die erste Zeile; w�
 öffnen ⌘K und ↩ also ihr erstes Material. Die Suche findet zusätzlich die Handgriffe, etwa jede Tätigkeit der
 Arbeitszeit. Angeheftetes und zuletzt Geöffnetes gelten je Gerät. Wunsch von Andreas, 2026-12-30; Aufbau delegiert (UI-40).
 
+### FR-20.14 — Mitteilung, wenn ein anderes Gerät startet [MVP]
+
+Auf Wunsch (Vorgabe aus, je Gerät) meldet ein ruhendes iPad oder iPhone, dass die Arbeitszeit auf einem anderen Gerät läuft. Ein Tipp
+öffnet die App, und die Live-Aktivität erscheint. Grund: iOS lässt eine App im Hintergrund keine Live-Aktivität beginnen. Die Mitteilung
+kommt einmal je Erfassung und nach einer Pause beim Fortsetzen wieder, ohne Ton, nennt weder Klasse noch Tätigkeit, entsteht auf dem Gerät und verschwindet mit Stopp oder Pause.
+Sie hängt am Gerätesignal: Sie kann ausbleiben oder nach dem Stopp noch stehen, bis das nächste Signal kommt oder die App öffnet (RISK-22). Vom Nutzer (Andreas, 2026-12-30): „Am Handy gestartet auf dem iPad
+sperrbildschirm kommt nichts“.
+
+### FR-24 — Nutzungsdaten mit Zustimmung [Later]
+
+Stimmt die Lehrkraft zu, zählt die App auf diesem Gerät, welche Funktionen sie einrichtet und wie oft benutzt und wo Fehler auftreten,
+und sendet das einmal in der Woche in drei Stufen (1–2, 3–9, 10+) mit Geräteart und App-Version an den Rückmeldedienst. Ohne Zustimmung zählt, speichert und sendet sie nichts. Die Frage kommt einmal,
+frühestens nach fünf Tagen mit verknüpftem Material oder erfasster Arbeitszeit, nie im Unterricht und nie bei verbundenem
+Zweitbildschirm; „Nein danke“ und „Mitmachen“ sind gleich gestaltet, ein Nein wird nicht erneut gefragt. Namen, Klassen, Fächer, Dateinamen,
+Notizen, Arbeitszeiten und Kennungen sind nie dabei. Gebaut, aber ausgeschaltet bis zur Freischaltung (Q-107). Wunsch von
+Andreas, 2026-12-30 (Q-106); Einzelregeln delegiert (UI-45).
+
+### FR-24.1 — Schalter und „Das wird gesendet“ [Later]
+
+Unter „Einrichten“ schaltet ein Schalter die Nutzungsdaten ein und aus; Ausschalten löscht die Zähler auf dem Gerät und bricht ein
+laufendes Senden ab. „Das wird gesendet“ zeigt jede Angabe einer Sendung und den Stand der laufenden und jeder noch nicht gesendeten Woche.
+
+### FR-25 — Videos zeigen [MVP]
+
+Ein Video aus der Ablage öffnet per Tipp in der App. Das Smartboard zeigt nur das Bild, bedient wird am iPad oder Mac: Abspielen,
+Pause, zehn Sekunden vor und zurück, Ton aus. Es startet nie von selbst. Sieht die Klasse das Video nicht mehr (anderer Inhalt,
+„Dunkel“, Verbindung getrennt), hält es an. Kann das Gerät ein Format nicht abspielen, sagt die App das und öffnet das Video in einer
+anderen App. Vom Nutzer (Andreas, 2026-12-30): „Oft werden auch Videos als Material verwendet.“
+
+### FR-25.1 — Ausschnitte eines Videos [MVP]
+
+Zu einem Video legt die Lehrkraft beliebig viele Ausschnitte mit Anfang, Ende und Namen fest. Im Unterricht spielt ein Tipp den
+Ausschnitt; an seinem Ende bleibt das Bild stehen. „Ganzes Video“ bleibt immer wählbar. Ausschnitte gehören zur Zuordnung: Sie
+wandern beim Schieben und beim Übernehmen für die Parallelklasse mit, die Videodatei bleibt unverändert. Vom Nutzer: „Man will aber
+nur bestimmte Ausschnitte oder ganze Videos zeigen.“
+
+### FR-26 — YouTube und Videolinks zeigen [Later]
+
+Ein eingefügter Link steht wie Material an der Stunde. Führt er direkt auf eine Videodatei, gilt FR-25 samt Ausschnitten. YouTube läuft
+im offiziellen Player mit denselben Ausschnitten; Werbung bleibt sichtbar, nichts wird heruntergeladen oder überdeckt. Vor dem ersten
+YouTube-Video fragt die App einmal, weil dabei Daten an Google gehen. Vor dem Bau zu klären: Q-108.
+
+### FR-27 — Websites zeigen [Later]
+
+Die Lehrkraft öffnet eine Website an der Stunde oder spontan. Das Smartboard zeigt nur die Seite, bedient wird am iPad oder Mac.
+„Anhalten“ friert das Smartboard ein, etwa für eine Anmeldung. Websitedaten bleiben auf dem Gerät und lassen sich löschen.
+
+### FR-28 — „Zeigen“: spontan etwas auf das Smartboard bringen [Later]
+
+Ein Knopf zeigt sofort ein Foto, eine Datei, einen Link oder die Zwischenablage (diese erst nach einer Vorschau am Gerät). Das Gezeigte
+ist flüchtig; Links und Dateien aus dem Materialordner lassen sich zur Stunde hinzufügen.
+
 ### NFR-1 — Material sofort und aktuell verfügbar [MVP]
 
 Im Unterricht öffnet das Material ohne spürbares Warten und ist der aktuelle Stand aus der Ablage
@@ -1465,6 +1555,10 @@ keine Nutzerdaten; der Dienst sieht die IP-Adresse. Er ist kein Server des Produ
 **Ergänzt 2026-12-30 (ADR-0027):** Das Gerätesignal läuft über die private iCloud-Datenbank der Lehrkraft und enthält nur
 einen Zeitpunkt. Die Entwickler können es nicht lesen.
 
+**Ergänzt 2026-12-30 (ADR-0029):** Zweite Ausnahme sind Nutzungsdaten (FR-24), nur nach Zustimmung und beim Dienst nur als Summen. Der
+Satz „Die App überträgt nie etwas von selbst dorthin“ gilt dann nur noch ohne Zustimmung. Bis zur Freischaltung (Q-107) gilt er für
+alle; kein ausgelieferter Bau sendet Nutzungsdaten.
+
 ### NFR-3 — Unabhängig vom Ablage-Anbieter [MVP]
 
 Das Produkt funktioniert mit jeder Ablage, die das Tablet einbindet, nicht nur mit OneDrive.
@@ -1480,8 +1574,8 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.12, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4 (geprüfte Zahl: 112). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8.
+  FR-9, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-4, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1 (geprüfte Zahl: 116). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
 
 ## Out of Scope
 
@@ -1499,6 +1593,8 @@ speichern; die Vorgabe und AK-20 gelten wieder, sobald eine angeboten wird.
 ## Kennzahlen
 
 - Q-12 (noch offen): Ohne eigene Server gibt es keine Nutzungsmessung; woran Erfolg gemessen wird, ist ungeklärt.
+- Ergänzt 2026-12-30: Mit FR-24 lässt sich nach der Freischaltung messen, welche Funktionen benutzt werden. Welche Zahl Erfolg bedeutet,
+  bleibt offen.
 
 ## Risiken
 
@@ -1630,6 +1726,9 @@ Entwurf; ein Container, keine weiteren Dienste; Begrenzung je Adresse und Größ
 Passwort, sicheren Cookies, CSRF-Schutz und begrenzten Anmeldeversuchen; Image regelmäßig neu bauen; tägliche Sicherung
 des Volumes; App Attest als spätere Stufe (ADR-0015). Domain `frontstage.grathwohl.dev` (bis 2026-12-02 `teach.grathwohl.dev`), eigener Server mit Cloudflare Tunnel (Q-43).
 
+Ergänzt 2026-12-30: Mit Nutzungsdaten (FR-24) kommt eine zweite, laufende Verarbeitung dazu. Umgang: nur mit Einwilligung, nur Summen,
+eigene Begrenzung, damit sie keine Rückmeldung verdrängt; Checkliste vor der Freischaltung in `docs/release/nutzungsdaten-texte.md`.
+
 ### RISK-13 — Unterrichtszeit früherer Wochen folgt dem heutigen Stundenplan
 
 Unterrichtsstunden werden berechnet, nicht gespeichert (Architektur, Datenmodell). Ändert sich der Stundenplan im
@@ -1741,8 +1840,19 @@ Ruhende Geräte erfahren von einer Änderung nur durch eine stille Mitteilung au
 Stromsparmodus, eine von Hand beendete App oder eine andere Apple-ID verhindern sie. Bei offener App fragt Frontstage
 OneDrive alle fünf Sekunden; sehr viele gleichzeitig offene Geräte einer Schule könnte Microsoft drosseln. Umgang: Vor
 einem Stopp aus Widget oder Siri holt die App den aktuellen Stand; beim Öffnen gleicht sie immer ab; bei Drosselung wartet
-sie so lange, wie Microsoft verlangt (ADR-0027). Restrisiko: Ein Widget zeigt eine gestoppte Erfassung noch eine Weile als
-laufend. Die gespeicherten Zeiten stimmen trotzdem.
+sie so lange, wie Microsoft verlangt (ADR-0027). Restrisiko: Ein Widget oder die Mitteilung (FR-20.14) zeigt eine gestoppte Erfassung noch
+eine Weile als laufend. Die gespeicherten Zeiten stimmen trotzdem.
+
+### RISK-23 — Nutzungsdaten einer kleinen Testgruppe
+
+Senden nur wenige Geräte, lässt sich aus Summen auf Einzelne schließen, und die Zahlen sagen wenig über alle Lehrkräfte. Der auslesbare
+App-Schlüssel erlaubt zudem erfundene Sendungen. Umgang: Freischaltung erst ab etwa 20 Geräten (Q-107), nichts unter fünf Geräten
+anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
+
+### RISK-24 — Große Videos
+
+Ein Video ist oft hundertmal so groß wie ein Arbeitsblatt. Liegt es noch in der Cloud, reicht das Schulnetz kurz vor der Stunde
+womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den Stand, ohne Datei sagt die Anzeige, woran es liegt.
 
 ## Open Questions
 
@@ -1793,7 +1903,7 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - Q-72: Spiegelt das iPad seinen Bildschirm (kein zweiter Bildschirm), sieht die Klasse das Blatt „Sitzplan“ in der Stunde selbst – mit Namen und ohne Dialog (ADR-0024). Soll das Blatt bei Spiegelung warnen oder die Namen ausblenden? Bis zur Antwort zeigt es die Namen wie bisher; die Spiegelung liegt bei der Lehrkraft (RISK-18).
 - Q-73: Darf die Lehrkraft bei erkannter Spiegelung Lösung und Sprechernotizen trotzdem einblenden? FR-6.3, FR-6.7 und AK-69 sagen „ausgeblendet, mit Warnung“; UI-17 und der Code bieten am iPad und Mac „Trotzdem zeigen“. — Empfehlung: FR-6.3 und FR-6.7 um „Trotzdem zeigen“ ergänzen (nicht jede erkannte Spiegelung ist für die Klasse sichtbar; die Lehrkraft entscheidet je Öffnen).
 - Q-74: FR-4.1 sagt, ein Klick auf eine offene Stunde öffnet sie in Vorbereiten; gebaut ist, dass er die Stundenbühne öffnet und „In der Woche öffnen“ nach Vorbereiten führt, ohne die Stunde aufzuschlagen. — Empfehlung: den Sprung zur Stunde in Vorbereiten nachbauen; FR-4.1 bleibt.
-- Q-75: Eine unbekannte Dateiart in `MaterialLinkPayload.solution` macht den ganzen Datensatz für ältere App-Versionen unlesbar. — Empfehlung: `MaterialFileKind` tolerant lesen und neue Arten in ein neues Feld auf oberster Ebene schreiben (Datenformat, one-way, ADR-0020).
+- ~~Q-75~~: Eine unbekannte Dateiart in `MaterialLinkPayload.solution` macht den ganzen Datensatz für ältere App-Versionen unlesbar. — Empfehlung: `MaterialFileKind` tolerant lesen und neue Arten in ein neues Feld auf oberster Ebene schreiben (Datenformat, one-way, ADR-0020). → answered 2026-12-30: Tolerant gelesen, und die neue Art „Video“ steht im Datenformat weiter als `other`; beim Lesen bestimmt sie die Dateiendung. So bleiben Datensätze für ältere Versionen lesbar, ohne neues Feld (ADR-0030).
 - Q-76: `Blatt.pdf` und `Blatt.png` im selben Ordner erhalten für dieselbe Stunde denselben Notiz-PDF-Namen (Lücke in ADR-0011). — Empfehlung: bei gleichem Grundnamen die Dateiendung in den Namen aufnehmen, als Ergänzung zu ADR-0011 (Dateien der Lehrkraft, one-way).
 - Q-77: Zwei Personen mit gleichem Anzeigenamen (etwa zweimal „Max M.“ aus dem Import) werden beim Hinzufügen wieder zu einer, wenn die Lehrkraft keine ändert (FR-22.1, AK-92). — Empfehlung: nur diese Namen beim Import länger abkürzen und im Eingabefeld zeigen.
 - Q-78: Zurück von iCloud auf OneDrive setzt auf den Stand des Datenordners zurück; in iCloud Geändertes geht verloren, Gelöschtes kehrt zurück. — Empfehlung: beim Wiederbeitritt nach Änderungszeitpunkt entscheiden und vor dem Zurückholen Gelöschtem fragen (Ergänzung zu ADR-0012).
@@ -1807,6 +1917,9 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - Q-86: Bei Bildmaterial bestimmt iPad die Seitengröße aus Pixeln, der Mac aus der Auflösungsangabe; Stiftnotizen könnten am Mac verschoben liegen (plausibel, nicht am Gerät belegt). — Empfehlung: am Gerät mit einem 300-dpi-Bild prüfen und die Seitengröße auf beiden aus den Pixelmaßen ableiten (berührt Notiz-Dateien).
 - Q-87: Schreiben zwei Geräte auf verschiedenen Seiten, fehlen im Notiz-PDF des zuletzt schließenden Geräts die Seiten des anderen, weil es aus dem lokalen Stand entsteht. — Empfehlung: das Notiz-PDF aus dem zusammengeführten Stand der Notiz-Datei erzeugen (Dateien der Lehrkraft).
 - Q-105: Sollen „Frei“ und Korrekturstapel zwischen den Geräten abgeglichen werden und auch am iPad erscheinen? Bisher liegen beide nur auf dem iPhone. — Empfehlung: erst die Erfahrung der Testerinnen abwarten; dann als neue Modelle nach ADR-0020, mit dem CloudKit-Schritt aus `docs/release/README.md`.
+- ~~Q-106~~: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet. → answered 2026-12-30: ja; das Versprechen darf sich ändern, Dienst und App werden vorbereitet, die Texte prüft Claude (keine Rechtsberatung). FR-18.3, FR-18.4, FR-24, ADR-0029.
+- Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
+- Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte.
 
 ## Abnahmekriterien
 
@@ -1955,6 +2068,17 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - AK-151 (FR-23.4): Aufbau: wie AK-150, keine Erfassung läuft. Handlung: ⌘K, „arbeitszeit“ tippen, mit ↓ eine Tätigkeit wählen, ↩. Ergebnis: Die Uhr läuft mit dieser Tätigkeit, die Palette ist zu. Ein zweites ⌘K bietet „stoppen“ an; Esc schließt ohne Wirkung.
 - AK-152 (FR-23.4): Aufbau: Mac mit zwei Fenstern. Handlung: im vorderen ⌘K, „8b eng“, ↩. Ergebnis: Nur das vordere Fenster zeigt die Stunde. Über einem geöffneten Blatt bleibt ⌘K ohne Wirkung.
 - AK-153 (FR-4.1): Aufbau: Mac, kleinstes Fenster, laufende Stunde mit vier Materialien, sieben offene Stunden. Handlung: „Heute“ öffnen. Ergebnis: „Klasse · Fach“ steht in einer Zeile, keine Kachel überdeckt eine andere, fünf offene Stunden mit Tag und Stunde sind lesbar, dazu „und 2 weitere“.
+- AK-156 (FR-20.13): Aufbau: iPad und iPhone mit demselben Datenort, Korrektur für die 8b läuft seit 14:05. Handlung: am iPad um 14:50 **Pausieren**, am iPhone um 15:05 **Fortsetzen**, um 15:20 **Stoppen**. Ergebnis: In der Pause steht die Uhr auf beiden Geräten bei 0:45 und zeigt „Pausiert seit 14:50“; danach zählt sie weiter und nennt 15 Minuten Pause. „Einträge“ zeigt 14:05–14:50 mit „Danach Pause 14:50–15:05 (15 Min.)“ und 15:05–15:20; der Tag zählt eine Stunde.
+- AK-157 (FR-20.13): Aufbau: iPhone gesperrt, Korrektur läuft, Live-Aktivität sichtbar. Handlung: in der Live-Aktivität pausieren, eine Minute warten, dort fortsetzen; erneut pausieren und stoppen. Ergebnis: Die Live-Aktivität bleibt in der Pause stehen und zeigt „Pausiert seit …“; nach dem Stoppen verschwindet sie. Der Kurzbefehl „Arbeitszeit umschalten“ setzt eine Pause fort, statt neu zu starten.
+- AK-158 (FR-18.3): Aufbau: laufender Dienst. Handlung: dieselbe Wochensendung zweimal schicken, dann eine mit unbekanntem Zählernamen, eine mit einer Woche in der Zukunft und eine ohne App-Schlüssel. Ergebnis: Die erste zählt genau einmal; bei der zweiten zählt alles außer dem unbekannten Namen, der nirgends gespeichert ist; Zukunft 422, ohne Schlüssel 401. In der Datenbank steht weder die Nummer der Sendung noch eine IP-Adresse.
+- AK-159 (FR-18.4): Aufbau: zwölf iPads und drei Macs haben für eine Woche gesendet. Handlung: „Nutzung“ für „iPad und Mac“, „iPad“ und „Mac“ ansehen, als CSV ausführen. Ergebnis: „Mac“ ist leer („zu wenige Geräte“); aus Gesamt und iPad lässt sich der Mac-Wert nicht errechnen; die CSV hat dieselben Lücken.
+- AK-160 (FR-24): Aufbau: freigeschalteter Bau, neues Gerät, an fünf Tagen Material verknüpft. Handlung: App in einer laufenden Stunde öffnen, danach in einer Pause; „Nein danke“; App neu starten. Ergebnis: In der Stunde keine Frage, in der Pause einmal; danach nie wieder; auf dem Gerät liegt kein Zähler. Beide Knöpfe sind auch bei größter Schrift ohne Scrollen zu sehen.
+- AK-161 (FR-24.1): Aufbau: freigeschalteter Bau, Zustimmung erteilt, Tafel dreimal geöffnet. Handlung: „Einrichten › Das wird gesendet“ ansehen; Schalter aus; wieder ansehen. Ergebnis: „Tafel geöffnet: 3–9-mal“; nach dem Ausschalten keine Zählerstände mehr, in der Folgewoche geht nichts hinaus.
+- AK-162 (FR-25): Aufbau: iPad mit Smartboard, MP4 an der laufenden Stunde. Handlung: Kachel antippen, **Abspielen**, nach zehn Sekunden „Dunkel“, wieder einschalten, **Abspielen**, **Fertig**. Ergebnis: Vor dem Tipp auf **Abspielen** läuft nichts; das Smartboard zeigt nur das Bild, ohne Knöpfe; bei „Dunkel“ verstummt der Ton; danach geht es an derselben Stelle weiter; nach **Fertig** steht der Klassenbildschirm da.
+- AK-163 (FR-25): Aufbau: eine Datei, die das Gerät nicht abspielen kann (etwa MKV). Handlung: Kachel antippen. Ergebnis: Die App nennt den Grund und übergibt das Video an eine andere App; findet sich keine, bleibt „In anderer App öffnen“ stehen.
+- AK-164 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05–0:12) und „Messung“ (0:20–0:23). Handlung: „Messung“ antippen, das Ende abwarten, **Abspielen**. Ergebnis: Es beginnt bei 0:20, bleibt bei 0:23 stehen und beginnt beim zweiten Mal wieder bei 0:20.
+- AK-165 (FR-25.1): Aufbau: Video mit zwei Ausschnitten an der 8b. Handlung: für die Parallelklasse übernehmen, dort einen Ausschnitt entfernen, am zweiten Gerät öffnen. Ergebnis: Die 8b behält beide, die Parallelklasse hat einen; das zweite Gerät zeigt dasselbe; die Videodatei ist unverändert.
+- AK-166 (FR-20.14): Aufbau: iPad gesperrt, Frontstage dort im Hintergrund, Schalter „Start auf anderem Gerät melden“ an, iPhone mit derselben Apple-ID und demselben Datenort. Handlung: am iPhone „Korrektur“ für die 8b starten; Mitteilung am iPad antippen; iPad sperren; am iPhone stoppen. Ergebnis: Das iPad zeigt einmal „Arbeitszeit läuft“ ohne Klasse und Tätigkeit; nach dem Antippen steht die laufende Zeit auf dem Sperrbildschirm und die Mitteilung ist weg; nach dem Stoppen verschwindet auch die laufende Zeit. Ohne Schalter kommt keine Mitteilung.
 
 ## Changes
 
@@ -2107,6 +2231,11 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 - 2026-12-30: FR-23.4 new [MVP], AK-150 bis AK-152 new — Schnellzugriff am Mac (Wunsch von Andreas, Aufbau delegiert, UI-40); FR-3.7 changed: darin aufgegangen; FR-23 changed; Glossar Schnellzugriff, Lieferstufen (112)
 - 2026-12-30: FR-4.1 changed, AK-153 new — Übersicht mit „Jetzt“ über die ganze Breite (UI-41, delegiert)
 - 2026-12-30: RISK-16 changed — CloudKit-Schema nach Production übertragen (Freigabe durch Andreas)
+- 2026-12-30: FR-20.13 new [MVP], AK-156, AK-157 new — Arbeitszeit pausieren und fortsetzen (Wunsch von Andreas, Weg delegiert, ADR-0028, UI-44); Glossar Pause; Lieferstufen (113)
+- 2026-12-30: Q-106 new — Nutzungsdaten mit Zustimmung (Wunsch von Andreas), Vorschlag liegt vor
+- 2026-12-30: FR-18.3, FR-18.4, FR-24, FR-24.1 new [Later], NFR-2 und RISK-12 changed, RISK-23 new, AK-158 bis AK-161 new, Q-106 answered, Q-107 new — Nutzungsdaten mit Zustimmung vorbereitet, nicht freigeschaltet (Entscheidung von Andreas, Einzelregeln delegiert, ADR-0029, UI-45); Glossar Nutzungsdaten, Nutzungszähler, Zustimmung. Verworfen: nur Apples Zahlen, fremder Statistikdienst
+- 2026-12-30: FR-25, FR-25.1 new [MVP], FR-26, FR-27, FR-28 new [Later], FR-13 changed, RISK-24 new, Q-75 answered, Q-108 new, AK-162 bis AK-165 new — Videos mit Ausschnitten, YouTube, Websites und „Zeigen“ (Entwurf von Andreas angenommen, ADR-0030, UI-46); Glossar Ausschnitt; Lieferstufen (115). AK für FR-26 bis FR-28 entstehen mit ihrem Bau
+- 2026-12-30: FR-20.14 new [MVP], AK-166 new — Mitteilung bei einem Start auf einem anderen Gerät (Wunsch von Andreas, Einzelheiten delegiert); Lieferstufen (116). Verworfen: Live-Aktivität über einen eigenen Server beginnen (NFR-2)
 
 ## Anhang A — Abdeckung
 
@@ -2116,19 +2245,19 @@ laufend. Die gespeicherten Zeiten stimmen trotzdem.
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.9, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-26 bis FR-28 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
 | 3 Tagesansicht (Leistungsnachweise) | FR-15.6 |
-| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.12 |
+| 7 Arbeitszeit | FR-20, FR-20.1 bis FR-20.14 |
 | 6 Vorplanen (Notenschlüssel) | FR-21, FR-21.1 bis FR-21.4 |
 | 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8, FR-22.9, FR-22.10 |
 | 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6, FR-22.11 |
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
-Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseite und Anleitung liegen außerhalb der App).
+Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseite und Anleitung liegen außerhalb der App).
 
 | Anforderung | Abnahmekriterium |
 |---|---|
@@ -2202,6 +2331,8 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-18 | AK-61 |
 | FR-18.1 | AK-62 |
 | FR-18.2 | AK-63 |
+| FR-18.3 | AK-158 |
+| FR-18.4 | AK-159 |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65 |
 | FR-19.2 | AK-125 |
@@ -2219,6 +2350,8 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-20.10 | AK-127, AK-128, AK-144 |
 | FR-20.11 | AK-129 |
 | FR-20.12 | AK-130 |
+| FR-20.13 | AK-156, AK-157 |
+| FR-20.14 | AK-166 |
 | FR-21 | AK-85 |
 | FR-21.1 | AK-85 |
 | FR-21.2 | kein AK; Tests `copierCarriesGradingKey`, `mergerTransfersGradingKey` (Kern), `mergeTransfersGradingKey`, `saveAssessmentKeepsGradingKey` (App, CI) |
@@ -2241,6 +2374,10 @@ Phase erreichbar) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseit
 | FR-23.2 | AK-132, AK-133 |
 | FR-23.3 | AK-134 |
 | FR-23.4 | AK-150 bis AK-152 |
+| FR-24 | AK-160 |
+| FR-24.1 | AK-161 |
+| FR-25 | AK-162, AK-163 |
+| FR-25.1 | AK-164, AK-165 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |

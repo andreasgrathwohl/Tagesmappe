@@ -39,6 +39,19 @@ struct SyncMergerTests {
     #expect(plan.linkSolutionSources == [id(1): id(3)])
   }
 
+  @Test("FR-25.1: Ausschnitte gehen von der jüngsten aufgegebenen Zuordnung an die behaltene ohne Ausschnitte")
+  func mergeKeepsVideoClips() {
+    func clips(_ n: Int, _ created: Date, _ has: Bool) -> MaterialLinkSnapshot {
+      MaterialLinkSnapshot(
+        id: id(n), lessonKeyText: "k", fileIdentity: "f", createdAt: created, hasVideoClips: has)
+    }
+    let taken = SyncMerger.plan(for: SyncSnapshot(links: [clips(1, t1, false), clips(2, t2, true), clips(3, t3, true)]))
+    #expect(taken.linkVideoClipSources == [id(1): id(3)])
+    #expect(taken.linkSolutionSources.isEmpty)
+    let kept = SyncMerger.plan(for: SyncSnapshot(links: [clips(1, t1, true), clips(2, t2, true)]))
+    #expect(kept.linkVideoClipSources.isEmpty)
+  }
+
   func note(_ n: Int, link: Int?, page: Int, created: Date, updated: Date) -> PenNoteSnapshot {
     PenNoteSnapshot(id: id(n), linkID: link.map(id), pageIndex: page, createdAt: created, updatedAt: updated)
   }

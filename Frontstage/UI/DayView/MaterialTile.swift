@@ -111,6 +111,9 @@ struct MaterialTile: View {
       if opensInApp {
         Button("dayView.openInPowerPoint", systemImage: "arrow.up.forward.app") { actions.openInPowerPoint(row, anchor) }
       }
+      if row.item.reference.fileKind == .video {
+        Button("video.clips.edit", systemImage: "scissors") { actions.editClips(row) }
+      }
       solutionMenu
     }
     .accessibilityLabel(Text(verbatim: row.item.reference.displayName))
@@ -214,11 +217,12 @@ struct MaterialTile: View {
     environment.storage.presentationOpensInApp(row.item.reference)
   }
 
-  /// Dateityp, mit Lösung „PDF · mit Lösung“ (FR-6.3); Präsentation in der Anzeige „Präsentation · in der App“ (UI-20).
+  /// Dateityp, mit Lösung „PDF · mit Lösung“ (FR-6.3), Video „MP4 · mit Ausschnitten“ (FR-25.1); Präsentation in der Anzeige „Präsentation · in der App“ (UI-20).
   private var footerLabel: String {
     if isWaitingForSave { return String(localized: "inkSave.tile.waiting") }
     if opensInApp { return String(localized: "dayView.fileType.presentationInApp") }
     let type = Self.fileTypeLabel(row.item.reference)
+    if !row.item.videoClips.isEmpty { return "\(type) · \(String(localized: "video.withClips"))" }
     guard row.item.solution != nil else { return type }
     return "\(type) · \(String(localized: "solution.withSolution"))"
   }

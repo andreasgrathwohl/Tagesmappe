@@ -18,7 +18,7 @@
       else { return }
       let window = UIWindow(windowScene: windowScene)
       window.rootViewController = UIHostingController(
-        rootView: SecondScreenRootView(state: .shared).secondScreenEnvironment())
+        rootView: SecondScreenRootView(state: .shared).secondScreenOutput())
       window.makeKeyAndVisible()
       self.window = window
       // Auch ohne gültige Größe gilt der Bildschirm als verbunden: Das Fenster ist sichtbar. Ein Bildformat ≤ 0 lässt

@@ -87,11 +87,11 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<TimetableEntryRecord>()) == 0)
   }
 
-  @Test("Container öffnet mit Versionsplan, der Plan kennt fünf Versionen")
+  @Test("Container öffnet mit Versionsplan, der Plan kennt sechs Versionen")
   func containerOpensWithMigrationPlan() throws {
     _ = try ModelContainerFactory.makeInMemoryContainer()
-    #expect(FrontstageMigrationPlan.schemas.count == 5)
-    #expect(FrontstageMigrationPlan.stages.count == 4)
+    #expect(FrontstageMigrationPlan.schemas.count == 6)
+    #expect(FrontstageMigrationPlan.stages.count == 5)
   }
 
   @Test("Bestehender Speicher ohne Version öffnet mit dem Versionsplan und behält seine Daten")
@@ -120,19 +120,21 @@ private final class BundleToken {}
 
   @Test("Das aktuelle versionierte Schema nennt alle Modelle der Fabrik")
   func versionedSchemaListsAllModels() {
-    let versioned = Set(FrontstageSchemaV5.models.map { ObjectIdentifier($0) })
+    let versioned = Set(FrontstageSchemaV6.models.map { ObjectIdentifier($0) })
     let all = Set(ModelContainerFactory.modelTypes.map { ObjectIdentifier($0) })
     #expect(versioned == all)
     #expect(!versioned.isEmpty)
-    // V1 bis V3 nennen eingefrorene Kopien: je 15 Typen, aber keinen Typ der App und keinen einer anderen Version.
+    // V1 bis V5 nennen eingefrorene Kopien: 15 bzw. 18 Typen, aber keinen Typ der App und keinen einer anderen Version.
     let frozen1 = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
     let frozen2 = Set(FrontstageSchemaV2.models.map { ObjectIdentifier($0) })
     let frozen3 = Set(FrontstageSchemaV3.models.map { ObjectIdentifier($0) })
     let frozen4 = Set(FrontstageSchemaV4.models.map { ObjectIdentifier($0) })
+    let frozen5 = Set(FrontstageSchemaV5.models.map { ObjectIdentifier($0) })
     #expect(frozen1.count == 15)
     #expect(frozen2.count == 15)
     #expect(frozen3.count == 15)
     #expect(frozen4.count == 18)
+    #expect(frozen5.count == 18)
     #expect(all.count == 18)
     #expect(frozen1.isDisjoint(with: all))
     #expect(frozen2.isDisjoint(with: all))
@@ -142,12 +144,14 @@ private final class BundleToken {}
     #expect(frozen2.isDisjoint(with: frozen3))
     #expect(frozen4.isDisjoint(with: all))
     #expect(frozen4.isDisjoint(with: frozen3))
+    #expect(frozen5.isDisjoint(with: all))
+    #expect(frozen5.isDisjoint(with: frozen4))
   }
 
-  @Test("Die aktuelle Schemaversion ist 5")
-  func testSchemaVersionIs5() {
-    #expect(FrontstageSchema.currentVersionNumber == 5)
-    #expect(FrontstageSchemaV5.versionIdentifier == Schema.Version(5, 0, 0))
+  @Test("Die aktuelle Schemaversion ist 6")
+  func testSchemaVersionIs6() {
+    #expect(FrontstageSchema.currentVersionNumber == 6)
+    #expect(FrontstageSchemaV6.versionIdentifier == Schema.Version(6, 0, 0))
   }
 
   @Test("Speicher der Version 1 wird auf Version 2 gehoben und behält den Leistungsnachweis")
@@ -299,6 +303,41 @@ private final class BundleToken {}
     #expect(plans.first?.layoutText == "xx.xx/xx.xx")
     #expect(plans.first?.tablesText == nil)
     #expect(plans.first?.frontRows == nil)
+  }
+
+  @Test("Speicher der Version 5 wird auf Version 6 gehoben, behält Zuordnung und Lösung; Ausschnitte fehlen")
+  func storeOfVersion5MigratesToVersion6() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "frontstage-schema-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "v5.store", directoryHint: .notDirectory)
+
+    // Speicher in Version 5 anlegen; der Container wird am Ende des Bereichs freigegeben.
+    do {
+      let schema = Schema(versionedSchema: FrontstageSchemaV5.self)
+      let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+      let old = try ModelContainer(for: schema, configurations: [configuration])
+      let context = ModelContext(old)
+      let link = FrontstageSchemaV5.MaterialLinkRecord()
+      link.dayText = "2026-11-17"
+      link.displayName = "Experiment.mp4"
+      link.relativePath = "Physik/Experiment.mp4"
+      link.fileKindRaw = "other"
+      link.solutionRelativePath = "Physik/Auswertung.pdf"
+      context.insert(link)
+      try context.save()
+    }
+
+    let reopened = try ModelContainerFactory.makeOneDriveContainer(url: url)
+    let context = ModelContext(reopened)
+    let links = try context.fetch(FetchDescriptor<MaterialLinkRecord>())
+    #expect(links.count == 1)
+    #expect(links.first?.displayName == "Experiment.mp4")
+    #expect(links.first?.solutionRelativePath == "Physik/Auswertung.pdf")
+    #expect(links.first?.videoClipsData == nil)
+    // Vor V6 als „other“ verknüpfte Videos gelten jetzt als Video.
+    #expect(links.first?.reference.fileKind == .video)
   }
 
   @Test("Datenschutz: Eine Person der Klassenliste hat nur Name, Geschlecht und Reihenfolge (ADR-0021)")

@@ -40,13 +40,19 @@ public struct MaterialLinkSnapshot: Hashable, Sendable {
   public var createdAt: Date
   /// Die Zuordnung trägt eine Lösung (FR-6.3).
   public var hasSolution: Bool
+  /// Die Zuordnung trägt Ausschnitte (FR-25.1).
+  public var hasVideoClips: Bool
 
-  public init(id: UUID, lessonKeyText: String, fileIdentity: String?, createdAt: Date, hasSolution: Bool = false) {
+  public init(
+    id: UUID, lessonKeyText: String, fileIdentity: String?, createdAt: Date, hasSolution: Bool = false,
+    hasVideoClips: Bool = false
+  ) {
     self.id = id
     self.lessonKeyText = lessonKeyText
     self.fileIdentity = fileIdentity
     self.createdAt = createdAt
     self.hasSolution = hasSolution
+    self.hasVideoClips = hasVideoClips
   }
 }
 

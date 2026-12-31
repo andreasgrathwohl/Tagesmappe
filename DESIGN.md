@@ -825,6 +825,11 @@ werden können.
 - Hat die Lehrkraft die Live-Aktivität weggewischt, kommt sie für diese Erfassung nicht wieder; erst die nächste
   Erfassung zeigt wieder eine.
 
+**Ergänzt 2026-12-30 (delegiert, FR-20.14):** Startet ein anderes Gerät, kann die Live-Aktivität hier nicht von selbst beginnen. Dafür
+gibt es eine Mitteilung ohne Ton, ohne Klasse und ohne Tätigkeit, einzuschalten in den Einstellungen der Arbeitszeit. Vorgabe aus, weil
+sie eine Erlaubnis des Systems braucht und die Lehrkraft den Start meist gerade selbst ausgelöst hat. Kosten: Wer den Schalter nicht
+kennt, vermisst die Anzeige weiter; die Hilfe nennt ihn.
+
 **Revisit if:** Die Schnellstart-Knöpfe sind auf dem kleinen Widget zu eng.
 
 ---
@@ -1934,6 +1939,81 @@ Galerie zum neuen Design ließ sich nicht auslesen.
 
 ---
 
+### UI-44 — Pause: Die Uhr steht, der Weg zurück ist der große Knopf
+
+- category: 1
+- Constrained by: UI-11, UI-15, UI-18, UI-19, UI-33, FR-20.13
+
+**Entscheidung:** Delegiert, 2026-12-30.
+- **Uhr-Karte:** Läuft die Uhr, steht „Pausieren“ (`pause.fill`, getönte Kapsel) unter dem gefüllten „Stoppen“. In der Pause
+  bleibt die Karte stehen: Dauer angehalten, darüber mit Pausensymbol „Pausiert seit 14:50 · 12 Min.“; gefüllt ist dann
+  „Fortsetzen“, „Stoppen“ steht getönt darunter. Beide Knöpfe sind gleich breit.
+- **Leiste am iPhone, Widget, Live-Aktivität:** die nachrangige Aktion nur als Symbol, die Hauptaktion als breite Kapsel bzw.
+  gefüllter Kreis. In der Pause ersetzt das Pausensymbol den farbigen Punkt.
+- **Menüleiste am Mac:** `pause.circle` neben der stehenden Dauer.
+- **Einträge:** zwei Zeilen; an der ersten „Danach Pause 14:50–15:05 (15 Min.)“, an einer offenen „Pausiert“.
+
+**Kontext:** Eine angehaltene Uhr sieht aus wie eine hängende. Symbol und Wort sagen deshalb immer, dass sie pausiert.
+
+**Verworfen, jeweils mit Vorzug:**
+- Ein Knopf, der zwischen Pausieren und Fortsetzen wechselt, „Stoppen“ im Menü: ruhiger. Aber Stoppen ist die häufigste Handlung.
+- Karte in der Pause grau: fällt auf. Aber Grau heißt hier „nicht verfügbar“, und Farbe allein trägt keinen Zustand.
+- Beide Teile zu einer Zeile zusammenfassen: kürzer. Aber Ändern und Löschen beträfen dann zwei Einträge auf einmal.
+
+**Konsequenzen mit Kosten:** Die Karte wird eine Zeile höher. Im kleinen Widget teilen sich zwei Knöpfe die Breite; reicht sie
+nicht, bleibt vom breiten Knopf nur Wort oder Symbol. Am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte stoppen versehentlich, wenn sie pausieren wollten.
+
+### UI-45 — Einwilligung: zwei gleiche Knöpfe, nichts vorgewählt
+
+- category: 1
+- Constrained by: ADR-0029, FR-24, FR-24.1
+
+**Entscheidung:** Delegiert, 2026-12-30. Die Frage nach Nutzungsdaten ist ein Blatt mit Überschrift, drei kurzen Absätzen und den Wegen zu
+„Das wird gesendet“ und „Datenschutz“. „Nein danke“ und „Mitmachen“ stehen nebeneinander am unteren Rand: gleiche Breite, gleicher Stil,
+keiner gefüllt, keiner auf ↩, immer ohne Scrollen zu sehen. Wegwischen zählt nicht als Antwort. Unter „Einrichten“ genügt ein Schalter
+für an und aus.
+
+**Kontext:** Sonst ist bei uns die Hauptaktion gefüllt. Bei einer Einwilligung wäre das eine Lenkung; die Datenschutzkonferenz verlangt
+gleichwertige Antworten (OH Digitale Dienste, Rn. 58–60, 135–137).
+
+**Verworfen, jeweils mit Vorzug:**
+- „Mitmachen“ gefüllt: mehr Zustimmungen und das gewohnte Bild. Aber keine freie Wahl.
+- Systemabfrage (`alert`): kürzer. Aber sie trägt weder die Angaben noch die Vorschau.
+- Nur der Schalter, ohne Frage: am ruhigsten. Aber fast niemand fände ihn.
+
+**Konsequenzen mit Kosten:** Vermutlich machen weniger mit. Das Blatt erscheint einmal ungefragt.
+
+**Revisit if:** weniger als ein Viertel der Geräte antwortet überhaupt.
+
+### UI-46 — Video: Ausschnitte als Knöpfe, das Smartboard zeigt nur das Bild
+
+- category: bedienverhalten
+- Constrained by: ADR-0030, FR-25, FR-25.1
+
+**Entscheidung:** Grundriss von Andreas angenommen, Einzelheiten delegiert, 2026-12-30. Unter dem Video stehen drei Zeilen: die
+Ausschnitte als Kapseln („Ganzes Video“ zuerst, der gewählte gefüllt), der Regler mit Stand und Ende, darunter die Tasten mit
+„Abspielen“ als gefülltem Knopf in der Mitte. Ein Tipp auf einen Ausschnitt spielt sofort, ein Tipp ins Bild hält an und spielt weiter.
+Zeiten zählen immer im ganzen Video. Am Mac: Leertaste und Pfeiltasten.
+
+Das Blatt „Ausschnitte“ spielt das Video nur am Gerät. „Anfang setzen“ und „Ende setzen“ gelten für den gewählten Ausschnitt; gespeichert
+wird erst mit „Fertig“, „Abbrechen“ fragt bei Änderungen nach. Es öffnet aus der Anzeige, aus dem Menü der Kachel und beim Vorbereiten.
+
+**Kontext:** Vor der Klasse zählt ein Tipp. Der Systemplayer kennt keine Ausschnitte und zeigte seine Bedienung mit.
+
+**Verworfen, jeweils mit Vorzug:**
+- Systemplayer (`VideoPlayer`): vertraut, nichts zu bauen. Aber ohne Ausschnitte.
+- Zwei Griffe am Regler: anschaulich. Aber in einem langen Video mit dem Finger nicht auf die Sekunde zu treffen.
+- Ausschnitte nacheinander von selbst abspielen: weniger Tipps. Aber die Lehrkraft redet meist dazwischen.
+
+**Konsequenzen mit Kosten:** Mit Smartboard läuft das Bild am Gerät als Folge von Einzelbildern und kann ruckeln; am Smartboard ist es
+flüssig. Bild in Bild und Untertitelwahl gibt es nicht.
+
+**Revisit if:** Lehrkräfte Untertitel oder langsames Abspielen verlangen.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -2084,6 +2164,10 @@ Galerie zum neuen Design ließ sich nicht auslesen.
 - 2026-12-29: UI-36 new — Material über den Titel der Anzeige wechseln; „Fertig“ schließt sofort; delegiert; verworfen: Reiter, Wischen, „Tafel“ im Menü
 - 2026-12-29: UI-37 new — iPhone: Seiten statt Blätter für Orte, Tage und Zeiträume wischen (Wunsch von Andreas, Einzelheiten delegiert)
 - 2026-12-30: UI-18 changed, UI-33 changed — „Ändern …“ an der laufenden Uhr, laufende Erfassung im Tagesband antippbar (FR-20.1, delegiert)
+- 2026-12-30: UI-19 ergänzt — Mitteilung bei einem Start auf einem anderen Gerät (FR-20.14, Wunsch von Andreas, Form delegiert)
+- 2026-12-30: UI-46 new — Video mit Ausschnitten (FR-25, FR-25.1; Grundriss von Andreas angenommen, Einzelheiten delegiert)
+- 2026-12-30: UI-45 new — Frage nach Nutzungsdaten (FR-24, delegiert), noch nicht freigeschaltet
+- 2026-12-30: UI-44 new, UI-18 und UI-19 ergänzt — Pausieren und Fortsetzen (Wunsch von Andreas, Form delegiert, FR-20.13)
 - 2026-12-30: UI-43 new — Fachfarbe in Übersicht, Zeitstrahl und Bühne, Dateisymbole, Treffer in der Palette (Auftrag von Andreas nach Vorbildern zu suchen, delegiert); UI-29.1, UI-29.2, UI-30.1 changed
 - 2026-12-30: UI-40 new, UI-41 new, UI-42 new — Schnellzugriff am Mac, neue Übersicht, Mac-Feinschliff (Wunsch von Andreas, delegiert); UI-18, UI-26, UI-29.1, UI-34 und UI-35 am Mac changed
 - 2026-12-30: UI-38 new, UI-39 new, UI-31 ergänzt — Sitzpläne als Kacheln, Sitzplan vor den Namen, Mac-Formulare gruppiert (fünf Rückmeldungen aus TestFlight, delegiert)

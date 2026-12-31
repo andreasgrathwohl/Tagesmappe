@@ -11,7 +11,7 @@ struct WorkTimeWidgetEntry: TimelineEntry, Sendable {
 
 /// Liest den Schnappschuss, den die App schreibt (ADR-0018). Die Erweiterung schreibt nie.
 ///
-/// Swift-Hinweis: Eine Zeitleiste mit genau einem Eintrag genügt, weil `Text(timerInterval:)` die laufende Dauer selbst
+/// Swift-Hinweis: Eine Zeitleiste mit einem Eintrag genügt (in einer Pause ein zweiter für ihr Ende), weil `Text(timerInterval:)` die laufende Dauer selbst
 /// weiterzählt. Neu geladen wird nach jeder Änderung (die App ruft `reloadTimelines(ofKind:)`) und um Mitternacht,
 /// damit „Heute“ auf null springt, auch wenn die App nicht läuft.
 struct WorkTimeProvider: TimelineProvider {
@@ -28,8 +28,14 @@ struct WorkTimeProvider: TimelineProvider {
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<WorkTimeWidgetEntry>) -> Void) {
     let now = Date.now
-    let entry = WorkTimeWidgetEntry(date: now, snapshot: WorkTimeAppGroup().readSnapshot())
-    completion(Timeline(entries: [entry], policy: .after(Self.nextMidnight(after: now))))
+    let snapshot = WorkTimeAppGroup().readSnapshot()
+    var entries = [WorkTimeWidgetEntry(date: now, snapshot: snapshot)]
+    // Eine Pause verfällt nach acht Stunden; ab dann zeigt das Widget wieder „Heute“ (FR-20.13).
+    if let pausedAt = snapshot?.paused(at: now)?.pausedAt {
+      let expiry = pausedAt.addingTimeInterval(WorkTimePause.maximumLength)
+      if expiry < Self.nextMidnight(after: now) { entries.append(WorkTimeWidgetEntry(date: expiry, snapshot: snapshot)) }
+    }
+    completion(Timeline(entries: entries, policy: .after(Self.nextMidnight(after: now))))
   }
 
   /// Beginn des folgenden Kalendertags in der Gerätezeitzone.

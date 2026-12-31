@@ -114,6 +114,39 @@ import Testing
     #expect(sut.availability(of: reference(gone, "Weg.pdf")) == .unavailable(.fileMissing))
   }
 
+  @Test("Video kommt als Datei in den Zwischenspeicher, nach den Arbeitsblättern (FR-25)")
+  func videoIsCachedAfterSheets() async throws {
+    let clip = drive.addFile("Physik/Experiment.mp4", data: Data("film".utf8))
+    let sheet = drive.addFile("Physik/Blatt.pdf")
+    let video = reference(clip, "Physik/Experiment.mp4")
+    let sut = service()
+    #expect(sut.availability(of: video) == .downloading(progress: nil))
+    _ = await sut.prefetch([video, reference(sheet, "Physik/Blatt.pdf")])
+    #expect(drive.contentIDs == [sheet, clip])
+    #expect(sut.availability(of: video) == .onDevice(isCurrent: true))
+    let fetched = try #require(await sut.localFile(for: video))
+    #expect(fetched.url.pathExtension == "mp4")
+    #expect(try Data(contentsOf: fetched.url) == Data("film".utf8))
+    #expect(drive.contentCalls == 2)
+  }
+
+  @Test("Alte Videos fallen aus dem Zwischenspeicher, Arbeitsblätter bleiben")
+  func oldVideosAreRemoved() async throws {
+    let clip = drive.addFile("Experiment.mp4")
+    let sheet = drive.addFile("Blatt.pdf")
+    let video = reference(clip, "Experiment.mp4")
+    let pdf = reference(sheet, "Blatt.pdf")
+    let sut = service()
+    let file = try #require(await sut.localFile(for: video)).url
+    _ = await sut.localFile(for: pdf)
+    cache.removeVideos(fetchedBefore: Date(timeIntervalSinceNow: -60))
+    #expect(cache.entry(for: OneDriveIdentifiers(video)!) != nil)
+    cache.removeVideos(fetchedBefore: Date(timeIntervalSinceNow: 60))
+    #expect(cache.entry(for: OneDriveIdentifiers(video)!) == nil)
+    #expect(!FileManager.default.fileExists(atPath: file.path(percentEncoded: false)))
+    #expect(cache.entry(for: OneDriveIdentifiers(pdf)!) != nil)
+  }
+
   @Test("Webadresse nur angemeldet und online")
   func webAddress() async throws {
     let id = drive.addFile("Notizen.txt")

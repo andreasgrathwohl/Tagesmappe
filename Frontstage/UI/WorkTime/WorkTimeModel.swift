@@ -44,6 +44,12 @@ enum WorkTimeStartCheck: Equatable {
   private(set) var report: WorkTimeReport?
   /// Die laufende Erfassung; `nil`, wenn keine läuft.
   private(set) var running: WorkTimeEntry?
+  /// Die laufende oder pausierte Erfassung mit ihren früheren Teilen (FR-20.13); `nil`, wenn beides fehlt.
+  private(set) var session: WorkTimeSession?
+  /// Pausen nach Kennung des Eintrags davor.
+  private(set) var pauses: [UUID: WorkTimePause.Interval] = [:]
+  /// Die pausierte Erfassung; `nil`, wenn eine läuft oder keine pausiert.
+  var paused: WorkTimeEntry? { running == nil ? session?.current : nil }
   private(set) var settings: WorkTimeSettings = .standard
   /// Soll im Zeitraum bis heute (anteilig); künftige Tage zählen nicht.
   private(set) var periodTargetMinutes: Int = 0
@@ -133,6 +139,10 @@ enum WorkTimeStartCheck: Equatable {
     // Swift-Hinweis: `try?` auf eine Funktion mit optionalem Ergebnis liefert ein einfaches Optional (Swift 5+).
     running = try? store.runningWorkTimeEntry()
     entries = (try? store.workTimeEntries()) ?? []
+    session = (running ?? WorkTimePause.paused(in: entries, now: current)).map {
+      WorkTimeSession(current: $0, entries: entries)
+    }
+    pauses = WorkTimePause.intervals(in: entries, now: current)
     classSuggestions = (try? store.timetableClasses()) ?? []
     subjectSuggestions = (try? store.timetableSubjects()) ?? []
     entriesByDay = Self.group(entries, now: current, calendar: calendar)
@@ -239,6 +249,7 @@ enum WorkTimeStartCheck: Equatable {
         activity, schoolClassText: Self.cleaned(schoolClassText), subjectText: Self.cleaned(subjectText),
         at: now())
     }
+    if id != nil { UsageRecorder.shared.record(.workTimeStartApp) }
     return id
   }
 
@@ -247,6 +258,19 @@ enum WorkTimeStartCheck: Equatable {
   /// Ohne laufende Erfassung im Speicher (das andere Gerät hat schon gestoppt) tut der Store nichts.
   func stop(at end: Date) {
     perform { try store.stopWork(at: end) }
+  }
+
+  /// Pausiert die laufende Erfassung (FR-20.13); `stop()` beendet auch eine Pause endgültig.
+  func pause() {
+    // Das andere Gerät kann schon gestoppt haben; dann tut der Store nichts, und nichts zählt.
+    let isRunning = (try? store.runningWorkTimeEntry()) != nil
+    perform { try store.pauseWork(at: now()) }
+    if isRunning, errorMessageKey == nil { UsageRecorder.shared.record(.workTimePause) }
+  }
+
+  /// Setzt die pausierte Erfassung fort; ist inzwischen nichts mehr pausiert, geschieht nichts.
+  func resume() {
+    perform { try store.resumeWork(at: now()) }
   }
 
   /// Beendet nur die Erfassung `id` („Ende festlegen …“); eine neuere, per Abgleich gekommene bleibt laufen.

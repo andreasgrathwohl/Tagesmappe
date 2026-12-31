@@ -58,6 +58,26 @@ import Testing
     #expect(center.running == nil)
   }
 
+  @Test("Pausieren und Fortsetzen über Menü und Schnellzugriff")
+  func pauseAndResume() throws {
+    let store = FakeWorkTimeStore()
+    let center = makeCenter(store)
+    center.pause()
+    #expect(store.entries.isEmpty)
+
+    center.start(.grading)
+    let first = try #require(center.running)
+    center.pause()
+    #expect(center.running == nil)
+    #expect(center.paused?.id == first.id)
+
+    center.resume()
+    #expect(center.paused == nil)
+    #expect(center.running?.activity == .grading)
+    #expect(center.session?.id == first.id)
+    #expect(store.entries.count == 2)
+  }
+
   @Test("Laufende Tätigkeit erneut und gezählter Unterricht starten nichts")
   func startIgnoresRunningAndCountedTeaching() throws {
     let store = FakeWorkTimeStore()

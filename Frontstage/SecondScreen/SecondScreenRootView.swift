@@ -8,6 +8,7 @@ struct SecondScreenRootView: View {
   /// Optional wie `store`: Die Ansicht steckt auch als Vorschau in Leiste, Regieansicht und Mac-Bühne und wird in
   /// Tests gerendert; fehlt das Objekt in der Umgebung, bricht ein nicht optionales `@Environment` zur Laufzeit ab.
   @Environment(LessonSessionState.self) private var session: LessonSessionState?
+  @Environment(\.isSecondScreenOutput) private var isOutput
 
   var body: some View {
     ZStack {
@@ -49,7 +50,9 @@ struct SecondScreenRootView: View {
       ClassScreenView()
     case .material:
       // Ohne Material nie eine leere Fläche: dann der Klassenbildschirm.
-      if let material = state.material {
+      if let video = state.video {
+        VideoSurface(model: video, isPrimary: isOutput)
+      } else if let material = state.material {
         PDFDisplayView(
           documentData: material.documentData, pageIndex: material.pageIndex,
           drawing: material.drawings[material.pageIndex], visibleRect: material.visibleRect)

@@ -85,3 +85,14 @@ fort.
 
 Ergänzt 2026-12-30: ADR-0027 (Arbeitszeit sofort auf allen Geräten: schnelle Abfrage und inhaltsloses Gerätesignal,
 `Amends: ADR-0017`) ist `two-way` und **`accepted`**: Auftrag von Andreas vom 2026-12-30, der Weg ist delegiert.
+
+Ergänzt 2026-12-30: ADR-0028 (Pause der Arbeitszeit als Kennzeichnung am Eintrag, `Amends: ADR-0017`) ist `two-way` und
+**`accepted`**: Wunsch von Andreas vom 2026-12-30, der Weg ist delegiert.
+
+Ergänzt 2026-12-30: ADR-0029 (Nutzungsdaten nur mit Zustimmung und nur als Summen, `Amends: ADR-0015`) ist `one-way` und
+**`accepted`**: Entwurf Andreas am 2026-12-30 vorgelegt und von ihm angenommen; die Einzelregeln sind delegiert. Die Freigabe oben
+gilt fort. Offen und im PRD geführt: Q-107 (Zeitpunkt der Freischaltung).
+
+Ergänzt 2026-12-30: ADR-0030 (Ausschnitte an der Zuordnung, Links als eigene Datensatzart, `Amends: ADR-0003`) ist `one-way` und
+**`accepted`**: Entwurf Andreas am 2026-12-30 vorgelegt und von ihm angenommen; die Einzelregeln sind delegiert. Die Freigabe oben gilt
+fort. Offen und im PRD geführt: Q-108 (YouTubes Pflicht „für Kinder“).

@@ -37,6 +37,10 @@
         if let running = snapshot?.running {
           return ControlState(isRunning: true, activity: WorkActivity(raw: running.activityRaw))
         }
+        if let paused = snapshot?.paused(at: .now) {
+          // Einschalten setzt die Pause fort.
+          return ControlState(isRunning: false, activity: WorkActivity(raw: paused.activityRaw))
+        }
         return ControlState(isRunning: false, activity: snapshot?.quickWorkActivities.first ?? .preparation)
       }
     }

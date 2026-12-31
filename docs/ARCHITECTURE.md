@@ -125,6 +125,9 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Simulatorstart** (`scripts/boot-simulator.sh`, genutzt von `ci.yml` und `release.yml`): höchstens 10 Minuten je Versuch,
   danach einmal zurücksetzen und neu starten, dann Abbruch mit einer Meldung, die den Simulator nennt. `simctl bootstatus`
   allein wartet ohne Grenze; am 2026-12-30 kostete das einen Lauf von einer Stunde ohne Bau und Tests.
+- **App-Tests im iPad-Simulator** (`scripts/test-ipad.sh`, genutzt von `ci.yml` und `release.yml`): ohne Debugger (nur im
+  erzeugten Schema auf dem CI-Rechner, in Xcode bleibt er) und mit getrenntem Bau. Kommt acht Minuten nach dem Bau keine
+  Testzeile, wird der Simulator zurückgesetzt und nur der Test einmal wiederholt; ein fehlgeschlagener Test nie.
 - **Runner** (`ci.yml`, `release.yml`): Tests und Mac-Bau laufen auf Intel (`macos-26-intel`, Xcode 26), nur der iPad-Bau
   auf `xcode-27`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
   gebaut fehlte er in der App ohne Fehlermeldung. `ci.yml` prüft ihn deshalb nicht mit.
@@ -235,7 +238,9 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Fachfarben vergibt `SubjectTint` unter allen Fächern des Stundenplans; `DayView` reicht sie als `timetableSubjects` an
   Zeitstrahl und Bühne (UI-43).
 - **Stundenbühne** (`LessonStage`, FR-4.2, FR-4.4): eine Unterrichtsstunde groß, am Mac mit der Glasspalte für den
-  Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste.
+  Zweitbildschirm (`SecondScreenPanel`), am iPad mit der runden Leiste. Am Mac ist die Übersicht unter der Bühne nicht im
+  Fenster; Blätter und Meldungen hängen deshalb über `DayView.presentations(on:isActive:)` an der sichtbaren Seite. Knöpfe in
+  Blättern neben „Fertig“ nutzen `ToolbarItemPlacement.sheetAction`, weil macOS `.primaryAction` dort weglässt.
 - **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das
   **Materialregal** (`MaterialShelf`) mit OneDrive und den freigegebenen Ordnern samt Unterordnern. Material wird auf
   eine Karte gezogen (eigener Datentyp `com.frontstage.material-reference`, nur im macOS-Ziel deklariert) oder über das
@@ -273,7 +278,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Stundenplan-Eintrag | Wochenvariante, Wochentag, Stunde, Klasse, Fach | gehört zu einem Stundenplan |
 | unterrichtsfreier Zeitraum | von, bis, Bezeichnung, Herkunft (`originRaw`: fehlend = von Hand, `imported` = übernommen) | FR-7, FR-7.1; gemäß ADR-0023 ersetzt erneutes Übernehmen nur übernommene |
 | Abweichung | Datum, Schlüssel der Unterrichtsstunde, Art (Ausfall, Vertretungsstunde), bei Vertretungsstunde: Stunde, Klasse, Fach | FR-8, FR-9, FR-2.2 |
-| Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung | FR-3, FR-3.1, FR-6.3 |
+| Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung, optional Ausschnitte eines Videos (JSON) | FR-3, FR-3.1, FR-6.3, FR-25.1; gemäß ADR-0030 |
 | Materialverweis | Ordnerfreigabe, Pfad darin, ggf. OneDrive-Kennung, Anzeigename, Dateiart | gemäß ADR-0003 |
 | Stiftnotiz | Verweis auf die Zuordnung, Seite (bei Bildern 1), Zeichnungsdaten, Seitengröße beim Zeichnen | **nur Ersatz** gemäß ADR-0011, wenn der Ordner des Dokuments nicht beschreibbar ist oder das Schreiben der Notiz-Datei beim Schließen scheitert; sonst liegen Stiftnotizen neben dem Dokument (Area anzeige) |
 | Stundenangaben | Schlüssel der Unterrichtsstunde, Thema, Bereitlegen, Hausaufgabe | FR-11.1; höchstens ein Datensatz je Unterrichtsstunde |
@@ -284,7 +289,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | Planwoche | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Position unter „nicht zugeordnet“, Thema, Notizen, Änderungszeit | FR-15.2; eine leere Planwoche (kein Thema, keine Notiz) wird nicht gespeichert bzw. gelöscht |
 | Leistungsnachweis | Jahresplan (Beziehung, Löschen mit dem Plan), Montag der Kalenderwoche (leer = „nicht zugeordnet“), Tag (optional, in dieser Woche), Art (`test`, `classTest`), Titel, Notenschlüssel (fünf optionale Felder, FR-21.2), Änderungszeit | FR-15.2, FR-15.6, FR-21.2 |
 | Erscheinungsbild | Grundton, Akzentfarbe (sRGB-Hex, leer = Standard), Hell/Dunkel, Änderungszeit | FR-16; ein Datensatz für alle Geräte, doppelte werden zusammengeführt |
-| Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017; höchstens einer ohne Ende |
+| Arbeitszeit-Eintrag | Beginn, Ende (leer = läuft), Tätigkeit (Rohtext), Klasse und Fach (Text wie eingegeben, optional), Notiz, Herkunft (`timer`, `timerPaused`, `manual`), Anlage- und Änderungszeit | FR-20, gemäß ADR-0017 und ADR-0028; höchstens einer ohne Ende |
 | Einstellungen der Arbeitszeit | Wochensoll (Minuten), freie Arbeitstage im Jahr, Unterricht aus dem Stundenplan zählen (ja/nein), Änderungszeit | FR-20.3, FR-20.4; ein Datensatz für alle Geräte, doppelte werden zusammengeführt wie das Erscheinungsbild |
 | Schülerin/Schüler | Klasse (Text wie im Stundenplan), `startYear`, Anzeigename, Geschlecht (`female`, `male` oder leer), Position, Änderungszeit | FR-22.1, gemäß ADR-0021; Klassenliste = alle mit derselben Klasse (normalisiert) und demselben `startYear`; höchstens 35; **kein Notizfeld, kein Freitext, kein Merkmal** |
 | Sitzregel | Klasse, `startYear`, Art (`fixedSeat`, `front`, `alone`, `apart`, `alternateGender`, `preferFront`), Kennung der Person, Kennung der zweiten Person (nur `apart`), Reihe und Spalte (nur `fixedSeat`), eingeschaltet, Änderungszeit | FR-22.3; **keine Begründung**; Verweise auf Personen als Kennung, keine Beziehung; eine Regel mit unbekannter Art oder fehlender Angabe wird übergangen |
@@ -413,6 +418,10 @@ reine Logik im Kern-Paket (`WorkTime/`), mit Tests; die App speichert nur Eintr�
 - **Starten, Stoppen, Wechseln** sind Schreibvorgänge an Einträgen: Starten beendet eine laufende Erfassung beim
   Startzeitpunkt und legt einen Eintrag ohne Ende an; Stoppen setzt das Ende; Wechseln tut beides mit demselben
   Zeitpunkt. Die laufende Dauer rechnet jedes Gerät aus Beginn und eigener Uhr (`TimelineView`).
+- **Pause** (gemäß ADR-0028, FR-20.13): Pausieren setzt Ende und Herkunft `timerPaused`, Fortsetzen legt einen neuen Eintrag
+  an. `WorkTimePause` findet die pausierte Erfassung und die früheren Teile, `WorkTimeSession` rechnet Arbeit und Pause
+  zusammen; beide lesen nur Einträge. Der Schnappschuss trägt `paused` und an der laufenden Erfassung die Sekunden davor. Die
+  Live-Aktivität hängt an der Kennung des ersten Teils (`stableID`) und übersteht so die Pause.
 - **Laufende Erfassungen nach dem Abgleich** (`WorkTimeReconciler`): Laufen mehrere, läuft die mit dem spätesten
   Beginn weiter (Gleichstand: spätere Anlage, dann Kennung), jede andere endet beim Beginn der nächstjüngeren. Läuft
   im Zusammenführen nach jedem Abgleich (beide Datenorte), wie das Zusammenführen doppelter Datensätze.
@@ -511,7 +520,8 @@ OneDrive-Abgleich:
   schreibt einen Datensatz `DeviceSignal` (nur `sentAt`) in eine eigene Zone der privaten iCloud-Datenbank. Ein
   `CKDatabaseSubscription` schickt den anderen Geräten eine stille Mitteilung; der App-Delegate reicht sie an
   `DeviceSignalReceiver` weiter, der Abgleich fragt bis zu dreimal nach (sofort, nach 2 s, nach 5 s) und frischt dann
-  Widget und Live-Aktivität auf. Ohne iCloud bleibt nur die Abfrage; Fehler stehen im Protokoll.
+  Widget und Live-Aktivität auf. Beginnen kann iOS eine Live-Aktivität dabei nicht; auf Wunsch meldet `RemoteStartNotice` den
+  Start als örtliche Mitteilung (FR-20.14). Ohne iCloud bleibt nur die Abfrage; Fehler stehen im Protokoll.
 - **Anmeldung beim Koppeln:** `DataLocationController.authorize` stellt höchstens eine sichtbare Anfrage an Microsoft.
   Zwei direkt nacheinander lässt die Authenticator-App scheitern (AADSTS165000).
 - Fehler brechen nicht den ganzen Durchgang ab: Scheitert das Zusammenführen, wird das protokolliert, der Durchgang
@@ -628,7 +638,7 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
   neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
   Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. V3 trägt die Herkunft
-  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10); jede
+  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030); jede
   Version ist eingefroren, sobald die nächste kommt. Offen bleibt Q-55: ob ein Gerät mit V1 über iCloud Werte
   nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
@@ -666,6 +676,7 @@ Gemäß ADR-0003.
 | Office-Datei in OneDrive, Lehrkraft bei Microsoft angemeldet | Öffnen als Cloud-Dokument über die Office-Adresse, damit AutoSpeichern greift (FR-5.1) |
 | PDF, Bild | eigene Anzeige (Area anzeige) |
 | PDF, Bild direkt aus OneDrive | eigene Anzeige aus dem Zwischenspeicher der App (ADR-0022) |
+| Video, auch direkt aus OneDrive | eigene Anzeige (Area anzeige), direkt aus OneDrive aus dem Zwischenspeicher; spielt das System das Format nicht ab, Übergabe |
 | andere Datei direkt aus OneDrive, ohne Cloud-Dokument | OneDrive-Webadresse der Datei öffnen (OneDrive-App oder Browser), nie eine Kopie übergeben |
 
 Schlägt das Öffnen als Cloud-Dokument fehl oder dauert es zu lang, fällt die App auf die Übergabe der
@@ -789,8 +800,8 @@ gelöscht. Die Abschnitte unten beschreiben den Baustein für den Fall, dass er 
 
 Gemäß ADR-0015: ein Container „Frontstage-Dienst“ beim Betreiber, der Rückmeldungen annimmt (FR-18), die
 Verwaltungsseite trägt (FR-18.1) und Startseite, Impressum und Datenschutz ausliefert (FR-19, FR-19.1). Er hält keine
-Nutzerdaten der App (NFR-2) – nur, was eine Lehrkraft ausdrücklich als Rückmeldung sendet. Die App funktioniert ohne
-ihn vollständig.
+Nutzerdaten der App (NFR-2) – nur, was eine Lehrkraft ausdrücklich als Rückmeldung sendet, und Summen aus Nutzungsdaten nach
+Zustimmung (ADR-0029, noch nicht freigeschaltet). Die App funktioniert ohne ihn vollständig.
 
 ### Aufbau
 
@@ -819,6 +830,22 @@ ihn vollständig.
   Absender; eine Ablehnung an der gemeinsamen Grenze verbraucht kein Kontingent). Bilder werden vor dem Speichern dekodiert und ohne Metadaten neu
   geschrieben (EXIF entfernt).
 - Die Begrenzung lebt im Speicher des Prozesses (ADR-0015, Kosten).
+
+### Nutzungsdaten
+
+Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
+
+- **Dienst:** `POST /api/v1/usage` (JSON bis 8 KB, gleicher App-Schlüssel, eigene Begrenzer: 20 je Minute und 60 je Stunde je Absender,
+  2 000 je Stunde insgesamt). Angenommen werden die laufende und die zwei vorigen Wochen. `usage_repository.py` erhöht in einer
+  Transaktion die Summen in `usage_totals` und `usage_versions` und merkt sich nur eine Prüfsumme der Sendung. Vertrag und Namen:
+  `usage_metrics.py`. Aufräumen im vorhandenen Lauf (`purge.py`).
+- **Auswertung:** `usage_report.py` rechnet Anteile und blendet Werte unter fünf Geräten samt errechenbarer Nachbarn aus; `/admin/usage`
+  und die CSV nutzen dasselbe Ergebnis.
+- **Kern-Paket:** `Usage/` mit Namen (`UsageMetric`), Stufen, ISO-Wochen, Zählwerk (`UsageLog`), Sendung (`UsagePayload`) und den Regeln der
+  Frage. Ein Test vergleicht Namen und Geräte mit `usage_metrics.py`.
+- **App:** `UsageRecorder` (Antwort und Zähler in `UserDefaults`, je Gerät), `UsageUploader` (ein Versuch je Öffnen der App),
+  `UsageTracking` an beiden Wurzeln. Zählstellen rufen `UsageRecorder.shared.record(_:)`; ohne Zustimmung kehrt es sofort zurück.
+- **Freischaltung:** `UsageAvailability.isReleased`. Debug-Bau: `-FrontstageUsage ask|preview|on`, ohne Netz.
 
 ### Verwaltung
 
@@ -953,6 +980,23 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
   gezeichnet (Area plattform: Stift nur am Tablet). Hinweis für den Bau: Die Zeichenfläche von
   PencilKit gibt es nach heutigem Stand nur auf dem Tablet, das Datenformat der Zeichnung lässt sich
   aber auch am Mac lesen und darstellen – beim ersten Bau zu belegen.
+
+### Videos
+
+Gemäß FR-25, FR-25.1 und ADR-0030.
+
+- `VideoPlaybackModel` hält je geöffnetem Video einen `AVPlayer`, den Zustand und den Dateizugriff (`ScopedFile`). Smartboard, Anzeige
+  und Vorschau zeigen denselben Player, deshalb laufen Bild und Ton nie auseinander.
+- Bei mehreren `AVPlayerLayer` an einem Player zeigt laut Apple nur die zuletzt angelegte ein Bild. Die eine Layer bekommt das
+  Smartboard, ohne Smartboard die Anzeige am Gerät (`VideoSurface`); alle übrigen Flächen zeichnen Einzelbilder aus
+  `AVPlayerItemVideoOutput` (`VideoFrameSource`, höchstens 25 je Sekunde und 1280 Punkt).
+- Ausschnitte enden über `forwardPlaybackEndTime`. Abgespielt wird erst, wenn der Sprung zum Anfang fertig ist.
+- `allowsExternalPlayback` ist aus: Sonst schickte das System das Video selbst per AirPlay und ersetzte den Inhalt des
+  Zweitbildschirms.
+- `SecondScreenState` kennt Material oder Video, nie beides, und hält das Video an, sobald die Klasse es nicht mehr sieht.
+- Ob ein Format läuft, prüft die App je Datei (`isPlayable` und eine Bildspur).
+
+Am Gerät zu prüfen: Einzelbilder am iPad bei großen Videos, Ton über AirPlay.
 
 ### Klassenbildschirm
 
@@ -1193,3 +1237,6 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-30: arbeitszeit changed — Widget, Siri und Kontrollzentrum holen vor einem Stopp den Stand der anderen Geräte und laden danach gleich hoch (`WorkTimeIntentBridge.willChange`, `didChange`)
 - 2026-12-30: plattform changed — Schnellzugriff am Mac als Palette mit Router je Fenster (FR-23.4, UI-40), Übersicht und Mac-Feinschliff (UI-41, UI-42)
 - 2026-12-30: daten changed — CloudKit-Schema (V5, `DeviceSignal`) nach Production übertragen; Weg über den Import in der Konsole statt über einen Token
+- 2026-12-30: daten changed — Pause der Arbeitszeit: Herkunft `timerPaused`, `WorkTimePause`, `WorkTimeSession`, Live-Aktivität über Pausen hinweg (ADR-0028)
+- 2026-12-30: daten, ablage, anzeige changed — Videos mit Ausschnitten (`VideoPlaybackModel`, `VideoSurface`), Schema V6, Dateiart „Video“ aus der Endung (ADR-0030)
+- 2026-12-30: daten changed — Mitteilung bei einem Start auf einem anderen Gerät (`RemoteStartNotice`, FR-20.14)

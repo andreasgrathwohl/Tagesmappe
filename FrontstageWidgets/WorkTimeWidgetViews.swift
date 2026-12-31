@@ -39,6 +39,7 @@ struct WorkTimeWidgetView: View {
   private var tapAction: WorkTimeURL.Action {
     #if os(macOS)
       if family == .systemSmall, entry.snapshot?.running != nil { return .stop }
+      if family == .systemSmall, entry.snapshot?.paused(at: entry.date) != nil { return .resume }
     #endif
     return .show
   }
@@ -100,7 +101,15 @@ struct WorkTimeSmallView: View {
         #if os(macOS)
           WorkTimeStopLabel()
         #else
-          WorkTimeStopControl(activity: WorkActivity(raw: running.activityRaw))
+          WorkTimeSessionControls(session: running)
+        #endif
+      } else if let paused = snapshot.paused(at: date) {
+        WorkTimeRunningSummary(running: paused, detail: .classOrSince, timerFont: .title2.weight(.semibold))
+        Spacer(minLength: 0)
+        #if os(macOS)
+          WorkTimeResumeLabel()
+        #else
+          WorkTimeSessionControls(session: paused)
         #endif
       } else {
         WorkTimeIdleSummary(minutes: snapshot.minutesToday(at: date))
@@ -122,8 +131,11 @@ struct WorkTimeMediumView: View {
   let snapshot: WorkTimeSnapshot
   let date: Date
 
+  /// Die laufende oder pausierte Erfassung.
+  private var current: WorkTimeSnapshot.Running? { snapshot.running ?? snapshot.paused(at: date) }
+
   private var quick: [WorkActivity] {
-    let running = snapshot.running.map { WorkActivity(raw: $0.activityRaw) }
+    let running = current.map { WorkActivity(raw: $0.activityRaw) }
     return Array(snapshot.quickWorkActivities.filter { $0 != running }.prefix(4))
   }
 
@@ -135,11 +147,11 @@ struct WorkTimeMediumView: View {
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
       VStack(alignment: .leading, spacing: 4) {
-        if let running = snapshot.running {
+        if let running = current {
           WorkTimeRunningSummary(running: running, detail: .classAndSince, timerFont: .title2.weight(.semibold))
           Spacer(minLength: 0)
           // Die Woche entfällt, solange etwas läuft: weniger Zeilen übereinander.
-          WorkTimeStopControl(activity: WorkActivity(raw: running.activityRaw))
+          WorkTimeSessionControls(session: running)
         } else {
           WorkTimeIdleSummary(minutes: snapshot.minutesToday(at: date))
           Spacer(minLength: 0)
@@ -159,7 +171,7 @@ struct WorkTimeMediumView: View {
 
       if !quick.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
-          Text(snapshot.running == nil ? "workTime.widget.start" : "workTime.widget.switch")
+          Text(current == nil ? "workTime.widget.start" : "workTime.widget.switch")
             .font(.caption)
             .foregroundStyle(.secondary)
           // Swift-Hinweis: `Grid` (iOS 16, macOS 13) richtet Zellen in Reihen und Spalten aus; eine Reihe mit nur
@@ -188,12 +200,12 @@ struct WorkTimeMediumView: View {
 
     var body: some View {
       VStack(alignment: .leading, spacing: 2) {
-        if let running = snapshot.running {
+        if let running = snapshot.running ?? snapshot.paused(at: date) {
           let activity = WorkActivity(raw: running.activityRaw)
           Label(activity.title, systemImage: activity.systemImage)
             .font(.headline)
             .lineLimit(1)
-          WorkTimeRunningTimer(start: running.start)
+          WorkTimeSessionClock(session: running)
             .font(.title3.monospacedDigit())
         } else {
           Label("workTime.widget.title", systemImage: "clock")
@@ -237,7 +249,7 @@ struct WorkTimeRunningSummary: View {
         .font(.subheadline.weight(.semibold))
         .lineLimit(1)
         .accessibilityLabel(Text(activity.title))
-      WorkTimeRunningTimer(start: running.start)
+      WorkTimeSessionClock(session: running)
         .font(timerFont.monospacedDigit())
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -250,7 +262,16 @@ struct WorkTimeRunningSummary: View {
 
   @ViewBuilder
   private var detailText: some View {
-    let since = WorkTimeWidgetFormat.time(running.start)
+    if let pausedAt = running.pausedAt {
+      Text("workTime.widget.pausedSince \(WorkTimeWidgetFormat.time(pausedAt))")
+    } else {
+      runningDetail
+    }
+  }
+
+  @ViewBuilder
+  private var runningDetail: some View {
+    let since = WorkTimeWidgetFormat.time(running.since)
     switch (detail, schoolClass) {
     case (.classOrSince, let schoolClass?):
       Text(verbatim: schoolClass)
@@ -272,6 +293,97 @@ struct WorkTimeRunningTimer: View {
   var body: some View {
     Text(timerInterval: min(start, .now)...Date.distantFuture, countsDown: false)
       .monospacedDigit()
+  }
+}
+
+/// Dauer einer Erfassung ohne ihre Pausen: läuft sie, zählt die Uhr weiter; pausiert steht „❚❚ 45 Min.“ (FR-20.13).
+struct WorkTimeSessionClock: View {
+  let session: WorkTimeSnapshot.Running
+
+  var body: some View {
+    if session.pausedAt == nil {
+      WorkTimeRunningTimer(start: session.clockStart)
+    } else {
+      HStack(spacing: 4) {
+        Image(systemName: "pause.fill")
+          .imageScale(.small)
+          .accessibilityLabel(Text("workTime.entries.paused"))
+        Text(verbatim: WorkTimeWidgetFormat.duration(minutes: session.pausedMinutes))
+          .monospacedDigit()
+      }
+    }
+  }
+}
+
+/// Knöpfe einer Erfassung: läuft sie, „Pausieren“ (nur Symbol) und „Stoppen“; pausiert „Stoppen“ (nur Symbol) und
+/// „Fortsetzen“. Die breite Kapsel trägt die Hauptaktion.
+struct WorkTimeSessionControls: View {
+  let session: WorkTimeSnapshot.Running
+  /// Nachrangig, wenn daneben „Heft fertig“ die häufigere Aktion ist.
+  var prominent = true
+
+  var body: some View {
+    let activity = WorkActivity(raw: session.activityRaw)
+    HStack(spacing: 6) {
+      if session.pausedAt == nil {
+        WorkTimePauseControl(activity: activity)
+        WorkTimeStopControl(activity: activity, prominent: prominent)
+      } else {
+        WorkTimeStopControl(activity: activity, prominent: false, iconOnly: true)
+        WorkTimeResumeControl(activity: activity)
+      }
+    }
+  }
+}
+
+/// Knopf „Pausieren“, nur Symbol; am Mac ein Link wie „Stoppen“.
+struct WorkTimePauseControl: View {
+  let activity: WorkActivity
+
+  var body: some View {
+    Group {
+      #if os(iOS)
+        Button(intent: PauseWorkTimeIntent()) { label }
+          .buttonStyle(.plain)
+      #else
+        Link(destination: WorkTimeURL.url(for: .pause)) { label }
+      #endif
+    }
+    .accessibilityLabel(Text("workTime.pause.named \(activity.titleText)"))
+  }
+
+  private var label: some View {
+    Image(systemName: "pause.fill").modifier(WorkTimeCapsule(prominent: false, width: 40))
+  }
+}
+
+/// Knopf „Fortsetzen“; am Mac ein Link wie „Stoppen“.
+struct WorkTimeResumeControl: View {
+  let activity: WorkActivity
+
+  var body: some View {
+    Group {
+      #if os(iOS)
+        Button(intent: ResumeWorkTimeIntent()) { WorkTimeResumeLabel() }
+          .buttonStyle(.plain)
+      #else
+        Link(destination: WorkTimeURL.url(for: .resume)) { WorkTimeResumeLabel() }
+      #endif
+    }
+    .accessibilityLabel(Text("workTime.resume.named \(activity.titleText)"))
+  }
+}
+
+/// Aussehen von „Fortsetzen“ ohne eigene Aktion; am Mac im kleinen Widget, dessen ganze Fläche fortsetzt.
+struct WorkTimeResumeLabel: View {
+  var body: some View {
+    // Im kleinen Widget ist neben „Stoppen“ nicht immer Platz für Symbol und Wort.
+    ViewThatFits(in: .horizontal) {
+      Label("workTime.resume", systemImage: "play.fill")
+      Text("workTime.resume")
+      Image(systemName: "play.fill")
+    }
+    .modifier(WorkTimeCapsule(prominent: true))
   }
 }
 
@@ -303,14 +415,16 @@ struct WorkTimeStopControl: View {
   var activity: WorkActivity?
   /// Nachrangig, wenn daneben „Heft fertig“ die häufigere Aktion ist.
   var prominent = true
+  /// Nur das Symbol, neben „Fortsetzen“.
+  var iconOnly = false
 
   var body: some View {
     #if os(iOS)
-      Button(intent: StopWorkTimeIntent()) { WorkTimeStopLabel(prominent: prominent) }
+      Button(intent: StopWorkTimeIntent()) { WorkTimeStopLabel(prominent: prominent, iconOnly: iconOnly) }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText)
     #else
-      Link(destination: WorkTimeURL.url(for: .stop)) { WorkTimeStopLabel() }
+      Link(destination: WorkTimeURL.url(for: .stop)) { WorkTimeStopLabel(prominent: prominent, iconOnly: iconOnly) }
         .accessibilityLabel(accessibilityText)
     #endif
   }
@@ -324,10 +438,21 @@ struct WorkTimeStopControl: View {
 /// Aussehen von „Stoppen“ ohne eigene Aktion; am Mac im kleinen Widget, dessen ganze Fläche stoppt.
 struct WorkTimeStopLabel: View {
   var prominent = true
+  var iconOnly = false
 
   var body: some View {
-    Label("workTime.widget.stop", systemImage: "stop.fill")
+    if iconOnly {
+      Image(systemName: "stop.fill")
+        .modifier(WorkTimeCapsule(prominent: prominent, width: 40))
+    } else {
+      // Neben „Pausieren“ ist im kleinen Widget nicht immer Platz für Symbol und Wort.
+      ViewThatFits(in: .horizontal) {
+        Label("workTime.widget.stop", systemImage: "stop.fill")
+        Text("workTime.widget.stop")
+        Image(systemName: "stop.fill")
+      }
       .modifier(WorkTimeCapsule(prominent: prominent))
+    }
   }
 }
 
@@ -362,6 +487,8 @@ struct WorkTimeStartControl: View {
 /// in der Primärgruppe.
 struct WorkTimeCapsule: ViewModifier {
   let prominent: Bool
+  /// Feste Breite für Knöpfe, die nur ein Symbol zeigen; `nil` = verfügbare Breite.
+  var width: CGFloat?
 
   @Environment(\.widgetRenderingMode) private var renderingMode
 
@@ -375,9 +502,9 @@ struct WorkTimeCapsule: ViewModifier {
       .lineLimit(1)
       // 12 pt × 0,92 bleibt über 11 pt (HIG).
       .minimumScaleFactor(0.92)
-      .padding(.horizontal, 8)
+      .padding(.horizontal, width == nil ? 8 : 0)
       .padding(.vertical, 10)
-      .frame(maxWidth: .infinity)
+      .frame(minWidth: width, maxWidth: width ?? .infinity)
       .foregroundStyle(textStyle)
       .background {
         Capsule()

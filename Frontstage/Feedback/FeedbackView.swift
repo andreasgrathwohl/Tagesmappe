@@ -315,7 +315,7 @@ struct FeedbackView: View {
       Button("feedback.close") { dismiss() }
         .disabled(isUploading)
     }
-    ToolbarItem(placement: .primaryAction) {
+    ToolbarItem(placement: .sheetAction) {
       moreMenu
         .disabled(isUploading)
     }

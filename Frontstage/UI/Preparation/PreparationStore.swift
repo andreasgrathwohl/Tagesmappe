@@ -11,6 +11,8 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   var reference: MaterialReference
   /// Lösung neben dem Blatt (FR-6.3); `nil` = keine.
   var solution: MaterialReference? = nil
+  /// Ausschnitte eines Videos (FR-25.1).
+  var videoClips: [VideoClip] = []
 }
 
 /// Schmale Sicht auf die Daten für Tagesansicht, Vorbereiten und Einrichten.
@@ -72,6 +74,8 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   func removeLink(id: UUID) throws
   /// Lösung setzen oder entfernen (FR-6.3); unbekannte id → nichts geändert.
   func setSolution(_ reference: MaterialReference?, forLinkID id: UUID) throws
+  /// Ausschnitte eines Videos ersetzen (FR-25.1); unbekannte id → nichts geändert.
+  func setVideoClips(_ clips: [VideoClip], forLinkID id: UUID) throws
 }
 
 /// Vorgaben für Test-Attrappen ohne Jahresplan: kein Hinweis, keine Leistungsnachweise.
@@ -87,7 +91,7 @@ extension MaterialLinkItem {
   init(_ record: MaterialLinkRecord) {
     self.init(
       id: record.id, lessonKey: record.lessonKey, position: record.position, reference: record.reference,
-      solution: record.solution)
+      solution: record.solution, videoClips: record.videoClips)
   }
 }
 

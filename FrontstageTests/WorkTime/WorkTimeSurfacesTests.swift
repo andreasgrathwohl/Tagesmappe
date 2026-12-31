@@ -12,6 +12,11 @@ import Testing
     calls.append(running)
   }
 
+  /// Wie im Vordergrund: Die Live-Aktivität steht, sobald sie abgeglichen ist.
+  var startsOnSync = false
+
+  func covers(_ running: WorkTimeSnapshot.Running) -> Bool { startsOnSync && calls.last == .some(running) }
+
   /// Letzter Abgleich ohne laufende Erfassung (alle Live-Aktivitäten beenden).
   var lastEndedAll: Bool {
     if case .some(.none) = calls.last { return true }
@@ -36,11 +41,12 @@ import Testing
 
   static func makeSurfaces(
     group: WorkTimeAppGroup, liveActivities: FakeLiveActivities, center: WorkTimeCommandCenter,
-    stacks: GradingStackStore? = nil, onReload: @escaping () -> Void = {}
+    stacks: GradingStackStore? = nil, notice: RemoteStartNotice? = nil, onReload: @escaping () -> Void = {}
   ) -> WorkTimeSurfaces {
     WorkTimeSurfaces(
       appGroup: group, liveActivities: liveActivities, reloadWidgets: onReload, now: { t0 },
-      calendar: .current, commandCenter: center, stacks: stacks ?? makeStacks())
+      calendar: .current, commandCenter: center, stacks: stacks ?? makeStacks(),
+      remoteStartNotice: notice)
   }
 
   /// Wartet, bis `condition` gilt (höchstens 200 Durchläufe). Die Beobachtung von `revision` aktualisiert in
@@ -100,6 +106,32 @@ import Testing
     let snapshot = try #require(group.readSnapshot())
     #expect(snapshot.running == nil)
     #expect(center.running == nil)
+  }
+
+  @Test("Mitteilung nur beim Signal eines anderen Geräts: nicht nach eigenem Start, nicht mit Live-Aktivität (FR-20.14)")
+  func surfacesPassOriginToNotice() async throws {
+    // Je Fall: Start über einen Intent dieses Geräts, Live-Aktivität beginnt, erwartete Mitteilungen.
+    for (isOwnStart, startsLiveActivity, expected) in [(false, false, 1), (true, false, 0), (false, true, 0)] {
+      let store = try makeStore()
+      let live = FakeLiveActivities()
+      live.startsOnSync = startsLiveActivity
+      let notifications = FakeRemoteStartNotifications()
+      let defaults = try #require(UserDefaults(suiteName: "test.remotestart.\(UUID().uuidString)"))
+      defaults.set(true, forKey: RemoteStartNotice.enabledKey)
+      let surfaces = WorkTimeSurfaceFixtures.makeSurfaces(
+        group: WorkTimeSurfaceFixtures.makeGroup(), liveActivities: live, center: WorkTimeCommandCenter(),
+        notice: RemoteStartNotice(center: notifications, defaults: defaults))
+      try store.startWork(.grading, schoolClassText: "8b", subjectText: nil, at: WorkTimeSurfaceFixtures.t0)
+
+      if isOwnStart {
+        await surfaces.bindAndRefresh(store: store)
+      } else {
+        surfaces.bind(store: store)
+      }
+      #expect(notifications.posts == 0)
+      await surfaces.refreshAndWait(origin: .signal)
+      #expect(notifications.posts == expected)
+    }
   }
 
   @Test("Das Widget lädt nur neu, wenn sich der Inhalt des Schnappschusses ändert")

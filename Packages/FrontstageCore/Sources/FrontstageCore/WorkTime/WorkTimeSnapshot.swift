@@ -12,10 +12,18 @@ public struct WorkTimeSnapshot: Codable, Hashable, Sendable {
     /// Fertige und alle Hefte, wenn die Erfassung zu einem Korrekturstapel gehört (FR-20.11).
     public var stackDone: Int?
     public var stackTotal: Int?
+    /// Kennung und Beginn des ersten Teils, wenn die Erfassung nach einer Pause weiterläuft (FR-20.13).
+    public var sessionID: UUID?
+    public var sessionStart: Date?
+    /// Gearbeitete Sekunden vor diesem Teil.
+    public var earlierSeconds: Double?
+    /// Beginn der Pause; `nil` = läuft.
+    public var pausedAt: Date?
 
     public init(
       id: UUID, activityRaw: String, start: Date, schoolClassText: String?, stackDone: Int? = nil,
-      stackTotal: Int? = nil
+      stackTotal: Int? = nil, sessionID: UUID? = nil, sessionStart: Date? = nil, earlierSeconds: Double? = nil,
+      pausedAt: Date? = nil
     ) {
       self.id = id
       self.activityRaw = activityRaw
@@ -23,10 +31,35 @@ public struct WorkTimeSnapshot: Codable, Hashable, Sendable {
       self.schoolClassText = schoolClassText
       self.stackDone = stackDone
       self.stackTotal = stackTotal
+      self.sessionID = sessionID
+      self.sessionStart = sessionStart
+      self.earlierSeconds = earlierSeconds
+      self.pausedAt = pausedAt
     }
+
+    init(_ session: WorkTimeSession, isPaused: Bool) {
+      let entry = session.current
+      let continues = session.id != entry.id
+      self.init(
+        id: entry.id, activityRaw: entry.activity.rawValue, start: entry.start,
+        schoolClassText: entry.schoolClassText, sessionID: continues ? session.id : nil,
+        sessionStart: continues ? session.start : nil, earlierSeconds: continues ? session.earlierSeconds : nil,
+        pausedAt: isPaused ? entry.end : nil)
+    }
+
+    /// Bleibt über alle Pausen gleich (für die Live-Aktivität).
+    public var stableID: UUID { sessionID ?? id }
+    /// Beginn der ganzen Erfassung, für „seit 14:05“.
+    public var since: Date { sessionStart ?? start }
+    /// Gedachter Beginn, von dem aus eine laufende Uhr die Zeit ohne Pausen zeigt.
+    public var clockStart: Date { start.addingTimeInterval(-(earlierSeconds ?? 0)) }
+    /// Gearbeitete Minuten einer pausierten Erfassung.
+    public var pausedMinutes: Int { max(0, Int((pausedAt ?? start).timeIntervalSince(clockStart) / 60)) }
   }
 
   public var running: Running?
+  /// Die pausierte Erfassung (FR-20.13); `nil`, wenn eine läuft oder keine pausiert.
+  public var paused: Running?
   /// Heute, ohne die laufende Erfassung, mit Unterricht von heute.
   public var todayMinutes: Int
   /// Mo–So der Woche von `now`, ohne die laufende Erfassung.
@@ -41,9 +74,10 @@ public struct WorkTimeSnapshot: Codable, Hashable, Sendable {
 
   public init(
     running: Running?, todayMinutes: Int, weekMinutes: Int, weekTargetMinutes: Int,
-    quickActivities: [String], updatedAt: Date
+    quickActivities: [String], updatedAt: Date, paused: Running? = nil
   ) {
     self.running = running
+    self.paused = paused
     self.todayMinutes = todayMinutes
     self.weekMinutes = weekMinutes
     self.weekTargetMinutes = weekTargetMinutes
@@ -84,9 +118,10 @@ public struct WorkTimeSnapshot: Codable, Hashable, Sendable {
       ($0.start, $0.createdAt, $0.id.uuidString) < ($1.start, $1.createdAt, $1.id.uuidString)
     }
     let running = runningEntry.map {
-      Running(
-        id: $0.id, activityRaw: $0.activity.rawValue, start: $0.start,
-        schoolClassText: $0.schoolClassText)
+      Running(WorkTimeSession(current: $0, entries: entries), isPaused: false)
+    }
+    let paused = WorkTimePause.paused(in: entries, now: now).map {
+      Running(WorkTimeSession(current: $0, entries: entries), isPaused: true)
     }
 
     let quick = WorkTimeQuickActivities.top(
@@ -97,7 +132,15 @@ public struct WorkTimeSnapshot: Codable, Hashable, Sendable {
       running: running, todayMinutes: todayMinutes, weekMinutes: weekMinutes,
       weekTargetMinutes: WorkTimeBalance.targetMinutes(
         from: monday, through: sunday, year: year, settings: settings),
-      quickActivities: quick.map(\.rawValue), updatedAt: now)
+      quickActivities: quick.map(\.rawValue), updatedAt: now, paused: paused)
+  }
+
+  /// Die pausierte Erfassung, solange sie sich zu `date` noch fortsetzen lässt.
+  public func paused(at date: Date) -> Running? {
+    guard let paused, let pausedAt = paused.pausedAt,
+      date.timeIntervalSince(pausedAt) < WorkTimePause.maximumLength
+    else { return nil }
+    return paused
   }
 
   public func encoded() throws -> Data {

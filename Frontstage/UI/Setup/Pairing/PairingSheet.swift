@@ -71,7 +71,7 @@ struct PairingSheet: View {
             // Während des Wechsels nicht schließen: Das Ergebnis („abgelehnt“, „fehlgeschlagen“) sähe sonst niemand.
             .disabled(model.step == .working)
           }
-          ToolbarItem(placement: .primaryAction) { HelpButton(topic: .pairing) }
+          ToolbarItem(placement: .sheetAction) { HelpButton(topic: .pairing) }
         }
     }
     .background(AnchorReader(holder: holder).frame(width: 0, height: 0))
