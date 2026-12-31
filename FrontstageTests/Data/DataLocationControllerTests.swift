@@ -54,6 +54,17 @@ private actor FakeDeviceSignal: DeviceSignaling {
   #endif
 }
 
+/// Hält die Container der Testgeräte bis zum Ende des Testlaufs. Nach dem Wechsel auf OneDrive läuft der erste Durchgang im Hintergrund; endet
+/// der Test vorher, arbeitete er sonst auf einem Kontext ohne Speicher, und SwiftData bricht den ganzen Prozess ab (Lauf 52959564652). In der
+/// App lebt der Controller so lange wie sie selbst, und ein Wechsel wartet den Durchgang ab (`stopAndWait`).
+@MainActor private var keptContainers: [ModelContainer] = []
+
+@MainActor private func makeKeptContainer() throws -> ModelContainer {
+  let container = try ModelContainerFactory.makeInMemoryContainer()
+  keptContainers.append(container)
+  return container
+}
+
 /// Ein Testgerät: In-Memory-Container je Datenort, eigene Einstellungen, eigenes Buch.
 @MainActor private struct Device {
   let controller: DataLocationController
@@ -73,7 +84,7 @@ private actor FakeDeviceSignal: DeviceSignaling {
     fileURL: FileManager.default.temporaryDirectory.appending(path: "ledger-\(UUID().uuidString).json"))
   let controller = try! DataLocationController(
     settings: settings, account: account,
-    makeContainer: { _ in try ModelContainerFactory.makeInMemoryContainer() },
+    makeContainer: { _ in try makeKeptContainer() },
     makeRemote: { remote }, ledgerStore: ledger, deviceID: name,
     removeOneDriveStore: {}, canUseICloud: { iCloudAvailable }, scope: scope, signal: signal,
     vault: vault)
@@ -290,7 +301,7 @@ private actor NoFoldersRemote: RemoteDataFolder {
       var count = 0
       _ = try DataLocationController(
         settings: settings, account: FakeDataLocationAccount(),
-        makeContainer: { _ in try ModelContainerFactory.makeInMemoryContainer() },
+        makeContainer: { _ in try makeKeptContainer() },
         makeRemote: { InMemoryRemoteDataFolder() }, removeOneDriveStore: {},
         removeICloudMirror: { count += 1 }, scope: scope)
       return count
