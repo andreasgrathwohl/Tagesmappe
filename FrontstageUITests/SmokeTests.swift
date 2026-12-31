@@ -213,7 +213,8 @@ final class SmokeTests: XCTestCase {
   @MainActor func testVideoClip() throws {
     let app = launchApp(extra: ["-FrontstageVideo", "viewer"])
     let clip = app.buttons["Messung"].firstMatch
-    // Das Beispielvideo entsteht erst beim Öffnen; eine einzelne Abfrage dauert auf den Intel-Rechnern bis zu 25 s.
+    // Das Beispielvideo entsteht erst beim Öffnen.
+    letSimulatorSettle(30)
     XCTAssertTrue(clip.waitForExistence(timeout: 120), "Video mit Ausschnitten erscheint nicht")
     XCTAssertFalse(clip.isSelected, "Ein Ausschnitt ist schon gewählt")
     clip.tap()
@@ -227,6 +228,7 @@ final class SmokeTests: XCTestCase {
 
     tap(app.buttons["Ausschnitte"].firstMatch, "Ausschnitte")
     let add = app.buttons["Ausschnitt hinzufügen"].firstMatch
+    letSimulatorSettle(40)
     XCTAssertTrue(add.waitForExistence(timeout: 60), "Blatt „Ausschnitte“ fehlt")
     tap(app.buttons["Abbrechen"].firstMatch, "Abbrechen")
     // Auch das Blatt hat „Fertig“; erst nach dem Schließen ist der Knopf eindeutig.
@@ -242,6 +244,13 @@ final class SmokeTests: XCTestCase {
     _ element: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line
   ) {
     XCTAssertTrue(waitUntil(60) { element.isSelected }, "Nicht gewählt: \(name)", file: file, line: line)
+  }
+
+  /// Wartet, ohne die App abzufragen. Der Simulator zeichnet auf den Intel-Rechnern in Software; solange er mit Video oder Blatt
+  /// beschäftigt ist, bleibt schon die erste Abfrage hängen, und XCTest bricht jede einzelne nach 30 s ab, unabhängig vom
+  /// `timeout` von `waitForExistence` (Lauf 52938938091; in grünen Läufen dauerte dieselbe Abfrage 4 und 26 s).
+  @MainActor private func letSimulatorSettle(_ seconds: TimeInterval) {
+    Thread.sleep(forTimeInterval: seconds)
   }
 
   /// Sieht bis zu `limit` Sekunden lang immer wieder nach.
