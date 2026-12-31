@@ -1,7 +1,7 @@
 # Dockhand-Stack (Git): Dockhand klont das Repository und baut das Image selbst (pull_policy: build).
 # In Dockhand: Compose path server/deploy/docker-compose.yml, Context directory . (Repo-Wurzel) –
 # sonst liegt nur diese Datei im Stack-Ordner und der Build-Kontext .. (= server/) fehlt.
-# Alle Geheimnisse kommen als Umgebungsvariablen des Stacks; fehlt eine, bricht Compose ab.
+# Alle Geheimnisse kommen als Umgebungsvariablen des Stacks; fehlt eine, bricht Compose ab (Ausnahme: DATA_KEY).
 # Öffentlich erreichbar nur über den Cloudflare Tunnel; keine veröffentlichten Ports.
 name: frontstage
 
@@ -51,6 +51,9 @@ services:
       APP_KEY: ${APP_KEY:?APP_KEY fehlt}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET fehlt}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?ADMIN_PASSWORD_HASH fehlt}
+      # Verschlüsselt Texte und Bilder im Volume (ADR-0031). Darf leer sein, bis der Betreiber den Schlüssel
+      # setzt; ist einmal verschlüsselt, startet der Dienst ohne ihn nicht mehr (README, Verschlüsselung).
+      DATA_KEY: ${DATA_KEY:-}
       # X-Forwarded-For wird nur dem Tunnel-Container geglaubt (feste Adresse unten)
       TRUSTED_PROXIES: 10.89.251.10
     # Nur das interne Netz: der Dienst selbst hat keinen Zugang nach außen

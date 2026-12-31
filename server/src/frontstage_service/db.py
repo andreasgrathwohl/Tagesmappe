@@ -48,6 +48,12 @@ _MIGRATIONS: list[str] = [
         received_on TEXT NOT NULL
     ) WITHOUT ROWID;
     """,
+    # Verschlüsselung (ADR-0031): ``sealed`` sagt, ob text, topic, note und device_info verschlüsselt sind.
+    # Eine Zeile in ``scrubbed`` heißt: keine Klartextreste mehr in der Datenbank (sealing.py).
+    """
+    ALTER TABLE feedback ADD COLUMN sealed INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE scrubbed (done INTEGER PRIMARY KEY);
+    """,
 ]
 
 
@@ -77,6 +83,8 @@ def open_connection(data_dir: Path) -> sqlite3.Connection:
     )
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
+    # Gelöschtes und Überschriebenes mit Nullen füllen, statt es in freien Seiten stehen zu lassen
+    connection.execute("PRAGMA secure_delete = ON")
     return connection
 
 

@@ -2,6 +2,7 @@
 
 import builtins
 import json
+import logging
 import secrets
 import sqlite3
 from collections.abc import Callable, Iterator
@@ -10,12 +11,18 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
+from .crypto import ContentCipher, DecryptionError, feedback_context
 from .models import FeedbackFilter, FeedbackIn, FeedbackKind, FeedbackRecord, FeedbackStatus
+
+logger = logging.getLogger(__name__)
 
 # Ohne 0/O/1/I, damit Kennungen am Telefon oder in Mails nicht verwechselt werden
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 REFERENCE_LENGTH = 8
 MAX_NOTE_LENGTH = 5_000
+# Diese Spalten sind bei ``sealed = 1`` verschlüsselt; alle übrigen braucht SQL lesbar.
+SEALED_COLUMNS = ("text", "topic", "note", "device_info")
+UNREADABLE = "[Inhalt beschädigt, nicht lesbar]"
 # Zeitzone der Verwaltung: Anzeige und die Kalendertage der Filter „Von/Bis“
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -34,19 +41,34 @@ def _day_start(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=BERLIN)
 
 
-def _record(row: sqlite3.Row) -> FeedbackRecord:
+def _record(row: sqlite3.Row, cipher: ContentCipher | None) -> FeedbackRecord:
+    content = {column: row[column] for column in SEALED_COLUMNS}
+    if row["sealed"]:
+        if cipher is None:
+            raise DecryptionError(f"Kein Schlüssel für die verschlüsselte Rückmeldung {row['id']}.")
+        for column, value in content.items():
+            if value is None:
+                continue
+            try:
+                content[column] = cipher.decrypt_text(value, feedback_context(row["id"], column))
+            except DecryptionError as error:
+                # Ob der Schlüssel passt, ist beim Start geprüft: Hier ist nur dieser Wert beschädigt. Er darf
+                # Liste und Export der übrigen Rückmeldungen nicht sperren.
+                logger.error("%s", error)
+                content[column] = None if column == "device_info" else UNREADABLE
+    device_info = content["device_info"]
     return FeedbackRecord(
         id=UUID(row["id"]),
         client_draft_id=UUID(row["client_draft_id"]),
         reference=row["reference"],
         received_at=_from_iso(row["received_at"]),
         kind=FeedbackKind(row["kind"]),
-        text=row["text"],
-        topic=row["topic"],
+        text=content["text"],
+        topic=content["topic"],
         app_version=row["app_version"],
-        device_info=json.loads(row["device_info"]) if row["device_info"] is not None else None,
+        device_info=json.loads(device_info) if device_info is not None else None,
         status=FeedbackStatus(row["status"]),
-        note=row["note"],
+        note=content["note"],
         attachment_count=row["attachment_count"],
         updated_at=_from_iso(row["updated_at"]),
     )
@@ -55,8 +77,14 @@ def _record(row: sqlite3.Row) -> FeedbackRecord:
 class FeedbackRepository:
     """Gehört genau einer Verbindung, ihr Transaktionszähler nur ihr. Nie zwischen Anfragen teilen."""
 
-    def __init__(self, connection: sqlite3.Connection, clock: Callable[[], datetime]) -> None:
+    def __init__(
+        self,
+        connection: sqlite3.Connection,
+        clock: Callable[[], datetime],
+        cipher: ContentCipher | None = None,
+    ) -> None:
         self._db = connection
+        self._cipher = cipher
         self._clock = clock
         self._depth = 0
 
@@ -89,7 +117,7 @@ class FeedbackRepository:
         row = self._db.execute(
             "SELECT * FROM feedback WHERE client_draft_id = ?", (str(client_draft_id),)
         ).fetchone()
-        return _record(row) if row else None
+        return _record(row, self._cipher) if row else None
 
     def _new_reference(self) -> str:
         while True:
@@ -107,23 +135,35 @@ class FeedbackRepository:
             if feedback.deviceInfo is not None
             else None
         )
+        content = {
+            "text": feedback.text,
+            "topic": feedback.topic,
+            "note": "",
+            "device_info": device_info,
+        }
+        if self._cipher is not None:
+            for column, value in content.items():
+                if value is not None:
+                    content[column] = self._cipher.encrypt_text(value, feedback_context(new_id, column))
         self._db.execute(
             "INSERT INTO feedback (id, client_draft_id, reference, received_at, kind, text, topic,"
-            " app_version, device_info, status, note, attachment_count, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?)",
+            " app_version, device_info, status, note, attachment_count, updated_at, sealed)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 str(new_id),
                 str(feedback.clientDraftId),
                 self._new_reference(),
                 now,
                 feedback.kind.value,
-                feedback.text,
-                feedback.topic,
+                content["text"],
+                content["topic"],
                 feedback.appVersion,
-                device_info,
+                content["device_info"],
                 FeedbackStatus.new.value,
+                content["note"],
                 attachment_count,
                 now,
+                self._cipher is not None,
             ),
         )
         record = self.get(new_id)
@@ -132,7 +172,7 @@ class FeedbackRepository:
 
     def get(self, id: UUID) -> FeedbackRecord | None:  # noqa: A002
         row = self._db.execute("SELECT * FROM feedback WHERE id = ?", (str(id),)).fetchone()
-        return _record(row) if row else None
+        return _record(row, self._cipher) if row else None
 
     def list(
         self,
@@ -162,7 +202,7 @@ class FeedbackRepository:
             f"SELECT * FROM feedback{where} ORDER BY received_at DESC, rowid DESC LIMIT ? OFFSET ?",  # noqa: S608
             [*params, limit, offset],
         ).fetchall()
-        return [_record(r) for r in rows], total
+        return [_record(r, self._cipher) for r in rows], total
 
     def _update(self, id: UUID, column: str, value: str) -> bool:  # noqa: A002
         # column kommt nur aus dem eigenen Code (set_status, set_note), nie von außen
@@ -178,7 +218,19 @@ class FeedbackRepository:
     def set_note(self, id: UUID, note: str) -> bool:  # noqa: A002
         if len(note) > MAX_NOTE_LENGTH:
             raise ValueError(f"Die Notiz darf höchstens {MAX_NOTE_LENGTH} Zeichen lang sein.")
-        return self._update(id, "note", note)
+        with self.transaction():
+            row = self._db.execute("SELECT sealed FROM feedback WHERE id = ?", (str(id),)).fetchone()
+            if row is None:
+                return False
+            if row["sealed"]:
+                if self._cipher is None:
+                    raise DecryptionError(f"Kein Schlüssel für die verschlüsselte Rückmeldung {id}.")
+                note = self._cipher.encrypt_text(note, feedback_context(id, "note"))
+            return self._update(id, "note", note)
+
+    def exists(self, id: UUID) -> bool:  # noqa: A002
+        """Ohne zu entschlüsseln: Das Aufräumen braucht keinen Schlüssel."""
+        return self._db.execute("SELECT 1 FROM feedback WHERE id = ?", (str(id),)).fetchone() is not None
 
     def delete(self, id: UUID) -> bool:  # noqa: A002
         return self._db.execute("DELETE FROM feedback WHERE id = ?", (str(id),)).rowcount > 0

@@ -153,7 +153,7 @@ def test_schema_has_no_address_column(conn):
 def test_wal_mode_and_version(conn):
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
 
 
 def test_database_file_name_matches_architecture(tmp_path):
