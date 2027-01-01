@@ -189,7 +189,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - Die Schulversion (FR-13.2, später) wäre ein zweites Ziel im selben Xcode-Projekt, das die
   Freischaltung fest auf „gekauft“ setzt und als bezahlte App ohne In-App-Kauf erscheint.
   Geändert 2027-01-01 (ADR-0033, `proposed`): Das zweite Ziel bleibt, die Freischaltung käme aber aus der Schullizenz, nicht fest und
-  nicht aus einer bezahlten App. Geplant, noch nicht gebaut; siehe `dienst`, „Schulen und Rechnungen“.
+  nicht aus einer bezahlten App. Geplant, noch nicht gebaut; siehe `dienst`, „Rechnungen, Schulportal und Schul-App (geplant)“.
 
 ### Hilfe und Rückmeldung
 

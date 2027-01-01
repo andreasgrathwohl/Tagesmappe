@@ -6,70 +6,72 @@
     <label for="{{ id }}">Code</label>
     <p class="muted" id="{{ id }}-hint">{% if digits_only %}Sechs Ziffern aus der App.{% else %}Sechs Ziffern aus deiner Authenticator-App oder ein Wiederherstellungscode.{% endif %}</p>
     {% if error_at == id %}
-    <p class="error" id="{{ id }}-error" role="alert">{{ error }}</p>
+    <p class="error field-error" id="{{ id }}-error" role="alert">{{ error }}</p>
     {% endif %}
-    <input id="{{ id }}" name="code" type="text" inputmode="{{ "numeric" if digits_only else "text" }}"
+    <input class="code-input" id="{{ id }}" name="code" type="text" inputmode="{{ "numeric" if digits_only else "text" }}"
            autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required
            {% if error_at == id %}autofocus aria-invalid="true" aria-describedby="{{ id }}-error {{ id }}-hint"{% else %}aria-describedby="{{ id }}-hint"{% endif %}>
 {% endmacro %}
 {% block content %}
 <h1>Einstellungen</h1>
-<section aria-labelledby="h-factor" class="edit">
-  <h2 id="h-factor">Zweiter Faktor</h2>
+<section aria-labelledby="h-factor" class="panel">
+  <div class="panel-head"><h2 id="h-factor">Zweiter Faktor</h2></div>
   {% if recovery_codes %}
   <p class="notice" role="status">Deine neuen Wiederherstellungscodes. Sie erscheinen nur dieses eine Mal.</p>
   <p>Schreib sie auf oder drucke sie aus und bewahre sie getrennt von deinem Telefon auf. Jeder Code gilt einmal und
     ersetzt den Code aus der App, wenn du dein Telefon nicht zur Hand hast. Frühere Wiederherstellungscodes gelten nicht mehr.</p>
-  <ul>
+  <ul class="codes">
     {% for code in recovery_codes %}
     <li><code>{{ code }}</code></li>
     {% endfor %}
   </ul>
-  <p><a class="button" href="/admin/settings">Ich habe die Codes gesichert</a></p>
+  <p><a class="button primary" href="/admin/settings">Ich habe die Codes gesichert</a></p>
   {% elif not has_key %}
   <p>Der zweite Faktor lässt sich noch nicht einrichten: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen
     Schlüssel könnte der Dienst das Geheimnis nur unverschlüsselt speichern. Setz <code>DATA_KEY</code> in der
     Umgebung des Dienstes und starte ihn neu.</p>
   {% elif enabled %}
   <p>Der zweite Faktor ist eingeschaltet. Beim Anmelden brauchst du dein Passwort und einen Code.</p>
+</section>
 
-  <h2>Wiederherstellungscodes erneuern</h2>
+<section class="panel" aria-labelledby="h-renew">
+  <div class="panel-head"><h2 id="h-renew">Wiederherstellungscodes erneuern</h2></div>
   <p>Du bekommst zehn neue Codes. Alle bisherigen gelten dann nicht mehr.</p>
-  <form method="post" action="/admin/settings/second-factor/recovery-codes">
+  <form class="stack" method="post" action="/admin/settings/second-factor/recovery-codes">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {{ code_field("renew") }}
     <p><button type="submit" class="secondary">Neue Codes erzeugen</button></p>
   </form>
+</section>
 
-  <section class="danger" aria-labelledby="h-disable">
-    <h2 id="h-disable">Ausschalten</h2>
+<section class="panel" aria-labelledby="h-disable">
+    <div class="panel-head"><h2 id="h-disable">Zweiten Faktor ausschalten</h2></div>
     <p>Danach reicht zum Anmelden das Passwort. Alle anderen Sitzungen werden abgemeldet.</p>
-    <form method="post" action="/admin/settings/second-factor/disable">
+    <form class="stack" method="post" action="/admin/settings/second-factor/disable">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="disable-password">Passwort</label>
       {% if error_at == "disable-password" %}
-      <p class="error" id="disable-password-error" role="alert">{{ error }}</p>
+      <p class="error field-error" id="disable-password-error" role="alert">{{ error }}</p>
       {% endif %}
       <p><input id="disable-password" name="password" type="password" autocomplete="current-password" required
              {% if error_at == "disable-password" %}autofocus aria-invalid="true" aria-describedby="disable-password-error"{% endif %}></p>
       {{ code_field("disable") }}
       <p><button type="submit" class="danger-button">Zweiten Faktor ausschalten</button></p>
     </form>
-  </section>
   {% else %}
   <p>Der zweite Faktor ist ausgeschaltet. Richte ihn ein, dann brauchst du beim Anmelden zusätzlich zum Passwort einen
     Code aus einer Authenticator-App auf deinem Telefon.</p>
-  <ol>
+  <ol class="steps">
     <li>Öffne die Authenticator-App und scanne diesen QR-Code:
-      <p><img src="{{ qr_code }}" alt="QR-Code für die Authenticator-App"></p>
+      <p><img class="qr" src="{{ qr_code }}" alt="QR-Code für die Authenticator-App"></p>
       <p>Geht das nicht, tipp diesen Schlüssel ab: <code id="setup-secret">{{ secret_text }}</code></p>
     </li>
     <li>Gib den Code ein, den die App jetzt anzeigt.</li>
   </ol>
-  <form method="post" action="/admin/settings/second-factor/enable">
+  <form class="stack" method="post" action="/admin/settings/second-factor/enable">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {{ code_field("enable", digits_only=true) }}
-    <p><button type="submit" class="secondary">Einschalten</button></p>
+    <p><button type="submit" class="primary">Einschalten</button></p>
   </form>
   <p class="muted">Beim Einschalten werden alle anderen Sitzungen abgemeldet.</p>
   {% endif %}

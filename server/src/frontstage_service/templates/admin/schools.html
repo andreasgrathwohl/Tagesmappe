@@ -1,9 +1,16 @@
 {% extends "admin/base.html" %}
-{% block title %}{{ "Archivierte Schulen" if archived else "Schulen" }}{% endblock %}
+{% set heading = "Archivierte Schulen" if archived else "Schulen" %}
+{% block title %}{{ heading }}{% endblock %}
 {% block content %}
-<h1>{{ "Archivierte Schulen" if archived else "Schulen" }}</h1>
+<div class="page-head">
+  <div><h1>{{ heading }}</h1></div>
+  <div class="button-row">
+    {% if billing_reachable %}<a href="/admin/billing">Rechnungsempfänger</a>{% endif %}
+    {% if has_key and factor_enabled and rows %}<a class="button primary" href="/admin/schools/new">Schule anlegen</a>{% endif %}
+  </div>
+</div>
 {% if deleted %}
-<p class="notice" role="status">{{ deleted }}</p>
+<p class="notice" role="status" tabindex="-1" autofocus>{{ deleted }}</p>
 {% endif %}
 {% if not has_key %}
 <p>Schulen lassen sich noch nicht verwalten: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen Schlüssel könnte
@@ -13,30 +20,33 @@
 {% if not factor_enabled %}
 <p>Neue Schulen und Rechnungsempfänger kannst du erst anlegen, wenn der zweite Faktor eingerichtet ist.
   <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></p>
-{% elif rows %}
-<p><a class="button" href="/admin/schools/new">Schule anlegen</a></p>
+{% endif %}
+{% if any_school %}
+<nav class="switch" aria-label="Liste wählen">
+  <a href="/admin/schools"{% if not archived %} aria-current="true"{% endif %}>Aktive</a>
+  <a href="/admin/schools?archived=1"{% if archived %} aria-current="true"{% endif %}>Archivierte</a>
+</nav>
 {% endif %}
 {% if rows %}
 <div class="table-wrap">
-<table class="data">
-  <caption class="visually-hidden">{{ "Archivierte Schulen" if archived else "Schulen" }} nach Name</caption>
+<table class="data links">
+  <caption class="visually-hidden">{{ heading }} nach Name</caption>
   <thead>
     <tr>
       <th scope="col">Name</th>
-      <th scope="col">Ort</th>
-      <th scope="col" class="num">Codes</th>
-      <th scope="col">Lizenzende</th>
+      <th scope="col" class="wide-only">Ort</th>
+      <th scope="col" class="num wide-only">Codes</th>
       <th scope="col">Zustand</th>
     </tr>
   </thead>
   <tbody>
     {% for row in rows %}
     <tr>
-      <td class="wrap"><a href="/admin/schools/{{ row.id }}">{{ row.name }}</a></td>
-      <td class="wrap">{{ row.city or "–" }}</td>
-      <td class="num">{{ row.seats or "–" }}</td>
-      <td class="nowrap">{{ row.ends_on or "–" }}</td>
-      <td class="nowrap">{{ row.state }}</td>
+      <td class="wrap"><a href="/admin/schools/{{ row.id }}">{{ row.name }}</a>
+        {% if row.city %}<span class="sub narrow-only">{{ row.city }}</span>{% endif %}</td>
+      <td class="wrap wide-only">{{ row.city or "–" }}</td>
+      <td class="num wide-only">{{ row.seats or "–" }}</td>
+      <td class="state-cell"><span class="state state-{{ row.state_key }}">{{ row.state }}</span></td>
     </tr>
     {% endfor %}
   </tbody>
@@ -46,17 +56,9 @@
 <div class="empty">
   <p>{% if archived %}Keine archivierte Schule.{% elif any_school %}Keine aktive Schule.{% else %}Noch keine Schule.{% endif %}</p>
   {% if factor_enabled and not archived %}
-  <p><a class="button" href="/admin/schools/new">Schule anlegen</a></p>
+  <p><a class="button primary" href="/admin/schools/new">Schule anlegen</a></p>
   {% endif %}
 </div>
-{% endif %}
-{% if archived %}
-<p><a href="/admin/schools">Zurück zu den aktiven Schulen</a></p>
-{% elif any_school %}
-<p><a href="/admin/schools?archived=1">Archivierte Schulen ansehen</a></p>
-{% endif %}
-{% if billing_reachable %}
-<p><a href="/admin/billing">Rechnungsempfänger</a></p>
 {% endif %}
 {% endif %}
 {% endblock %}

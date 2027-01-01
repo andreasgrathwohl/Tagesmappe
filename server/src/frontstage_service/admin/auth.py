@@ -128,8 +128,9 @@ def require_admin(request: Request) -> None:
     """Abhängigkeit: ohne Sitzung 303 auf die Anmeldung, bei htmx 401 mit ``HX-Redirect``."""
     if is_logged_in(request):
         return
-    target = request.url.path
-    if request.url.query:
+    # Nach einem abgeschickten Formular zur Startseite: Dessen Adresse lässt sich oft gar nicht öffnen
+    target = request.url.path if request.method in ("GET", "HEAD") else ADMIN_HOME
+    if target != ADMIN_HOME and request.url.query:
         target += "?" + request.url.query
     location = f"{LOGIN_PATH}?next={quote(target, safe='')}"
     if request.headers.get("HX-Request") == "true":

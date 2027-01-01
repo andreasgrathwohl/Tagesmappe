@@ -28,7 +28,7 @@ from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
 from .crypto import ContentCipher
-from .db import connect, open_connection
+from .db import connect, open_connection, truncate_wal
 from .landing_page import render_landing_index, valid_testflight_url
 from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
@@ -81,6 +81,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             if count:
                 logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
             UsageRepository(connection, clock).purge(clock())
+            truncate_wal(connection)  # Gelöschtes auch aus dem WAL entfernen
         finally:
             # Die Adressen der Absender verfallen auch dann, wenn das Aufräumen scheitert
             app.state.limiter.sweep()

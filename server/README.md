@@ -59,14 +59,16 @@ heruntergeladene Ausfuhr ist Klartext.
 
 **Zu beachten:**
 
-- **Verlust des Schlüssels heißt: Die Rückmeldungen sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
+- **Verlust des Schlüssels heißt: Rückmeldungen, Schulen, Rechnungsempfänger und das Geheimnis des zweiten
+  Faktors sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
 - Ohne `DATA_KEY` läuft der Dienst unverschlüsselt und warnt beim Start. Sobald etwas verschlüsselt ist, startet er
   ohne den Schlüssel oder mit einem anderen nicht mehr und verändert nichts.
 - Einen Schlüsselwechsel gibt es nicht.
 - **Sicherungen von vorher bleiben Klartext.** Sie und liegengebliebene Abzüge (`/data/backup.db`,
   `attachments-backup`) löschen.
 - Keine ältere Fassung des Dienstes über einen verschlüsselten Bestand starten: Sie zeigt Geheimtext, und eine dort
-  gespeicherte Notiz macht die Rückmeldung für die neue Fassung unlesbar.
+  gespeicherte Notiz macht die Rückmeldung für die neue Fassung unlesbar. Eine Fassung ohne Schulverwaltung fragt
+  außerdem nicht nach dem zweiten Faktor: Dann reicht wieder das Passwort.
 - Geschützt sind das Volume und seine Sicherungen, nicht ein Server im Betrieb: Wer die Variablen des Stacks lesen
   kann, hat auch den Schlüssel.
 
@@ -210,7 +212,7 @@ Sicherungen enthalten Rückmeldungen und gehören verschlüsselt und befristet a
 und Bilder darin verschlüsselt; den Schlüssel getrennt von ihnen aufbewahren.
 **Aufbewahrungsfrist der Sicherungen: noch festzulegen (Betreiber).** Die Datenschutzseite sagt Löschung nach zwölf
 Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte Rückmeldung bis zu deren Löschung. Nach
-dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen erneut löschen.
+dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen sowie gelöschte Schulen und Rechnungsempfänger erneut löschen.
 
 ## Update
 

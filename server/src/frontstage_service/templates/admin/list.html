@@ -3,10 +3,10 @@
 {% block content %}
 <h1>Rückmeldungen</h1>
 {% if deleted %}
-<p class="notice" role="status">Rückmeldung {{ deleted }} wurde gelöscht.</p>
+<p class="notice" role="status" tabindex="-1" autofocus>Rückmeldung {{ deleted }} wurde gelöscht.</p>
 {% endif %}
 <form class="filters" method="get" action="/admin/feedback" role="search" aria-label="Rückmeldungen filtern"
-      hx-get="/admin/feedback" hx-trigger="change, submit" hx-target="#table" hx-push-url="true">
+      hx-get="/admin/feedback" hx-trigger="submit, change from:#f-kind, change from:#f-status" hx-target="#table" hx-push-url="true">
   <div class="field">
     <label for="f-kind">Art</label>
     <select id="f-kind" name="kind">
@@ -35,9 +35,10 @@
   </div>
   <div class="filter-actions">
     <button type="submit" class="secondary">Filtern</button>
-    <a href="/admin/feedback">Filter zurücksetzen</a>
+    {% if filtered %}<a href="/admin/feedback">Filter zurücksetzen</a>{% endif %}
   </div>
 </form>
+<p id="result-status" class="visually-hidden" role="status"></p>
 <div id="table">
   {% include "admin/_table.html" %}
 </div>

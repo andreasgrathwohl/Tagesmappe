@@ -1,32 +1,32 @@
 {% extends "admin/base.html" %}
 {% block title %}Rechnungsempfänger{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="/admin/schools">← Alle Schulen</a></p>
+<p class="breadcrumb"><a class="back" href="/admin/schools">Alle Schulen</a></p>
 <h1>Rechnungsempfänger</h1>
-{% if deleted %}
-<p class="notice" role="status">{{ deleted }}</p>
+{% if message %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
 {% endif %}
 {% if rows %}
 <div class="table-wrap">
-<table class="data">
+<table class="data stacked" role="table">
   <caption class="visually-hidden">Rechnungsempfänger nach Name</caption>
-  <thead>
-    <tr>
-      <th scope="col">Name</th>
-      <th scope="col">Anschrift</th>
-      <th scope="col">Schulen</th>
-      <th scope="col"><span class="visually-hidden">Löschen</span></th>
+  <thead role="rowgroup">
+    <tr role="row">
+      <th role="columnheader" scope="col">Name</th>
+      <th role="columnheader" scope="col">Anschrift</th>
+      <th role="columnheader" scope="col">Schulen</th>
+      <th role="columnheader" scope="col"><span class="visually-hidden">Löschen</span></th>
     </tr>
   </thead>
-  <tbody>
+  <tbody role="rowgroup">
     {% for row in rows %}
-    <tr>
-      <td class="wrap">{% if can_edit %}<a href="/admin/billing/{{ row.id }}/edit">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
-      <td class="wrap">{{ row.address or "–" }}</td>
-      <td class="wrap">
+    <tr role="row">
+      <td role="cell" class="wrap">{% if can_edit %}<a href="/admin/billing/{{ row.id }}/edit">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+      <td role="cell" class="wrap">{{ row.address or "–" }}</td>
+      <td role="cell" class="wrap">
         {%- for user in row.users %}<a href="/admin/schools/{{ user.id }}">{{ user.content.name }}</a>{{ " (archiviert)" if user.archived_at }}{{ ", " if not loop.last }}
         {%- else %}keiner Schule zugeordnet{% endfor %}</td>
-      <td class="nowrap"><a href="/admin/billing/{{ row.id }}/delete">Löschen …<span class="visually-hidden"> {{ row.name }}</span></a></td>
+      <td role="cell" class="nowrap"><a href="/admin/billing/{{ row.id }}/delete">Löschen …<span class="visually-hidden"> {{ row.name }}</span></a></td>
     </tr>
     {% endfor %}
   </tbody>

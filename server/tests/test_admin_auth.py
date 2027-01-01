@@ -179,7 +179,7 @@ def test_login_page_disables_htmx_inline_style_and_eval(client):
     assert 'name="htmx-config"' in page.text
     assert '"includeIndicatorStyles":false' in page.text
     assert '"allowEval":false' in page.text
-    assert ".htmx-indicator" in client.get("/admin/static/admin.css").text
+    assert "#table.htmx-request" in client.get("/admin/static/admin.css").text
 
 
 def _count_verifications(monkeypatch) -> list[str]:
@@ -223,3 +223,12 @@ def test_parallel_logins_are_capped(client, monkeypatch):
     assert r.status_code == 429
     assert "Zu viele Versuche" in r.text
     assert calls == []
+
+
+def test_expired_form_leads_home_after_login(client):
+    token = login_token(client)
+    path = "/admin/schools/00000000-0000-4000-8000-000000000000/block"
+    r = client.post(path, data={"csrf_token": token})
+    assert r.status_code == 303 and r.headers["location"] == "/admin/login?next=%2Fadmin%2F"
+    r = client.get("/admin/schools?archived=1")
+    assert r.headers["location"] == "/admin/login?next=%2Fadmin%2Fschools%3Farchived%3D1"

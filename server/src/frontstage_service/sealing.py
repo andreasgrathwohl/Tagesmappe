@@ -18,6 +18,7 @@ from .crypto import (
     feedback_context,
     school_context,
 )
+from .db import truncate_wal
 from .repository import SEALED_COLUMNS
 from .settings import SettingsError
 
@@ -126,15 +127,11 @@ def _seal_rows(connection: sqlite3.Connection, cipher: ContentCipher) -> int:
     return len(rows)
 
 
-def _truncate_wal(connection: sqlite3.Connection) -> bool:
-    return connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0] == 0
-
-
 def _scrub(connection: sqlite3.Connection) -> None:
     """Entfernt Klartextreste aus Datenbankdatei und WAL (``VACUUM`` schreibt im WAL-Modus durchs WAL)."""
-    if _truncate_wal(connection):
+    if truncate_wal(connection):
         connection.execute("VACUUM")
-        if _truncate_wal(connection):
+        if truncate_wal(connection):
             connection.execute("INSERT OR IGNORE INTO scrubbed (done) VALUES (1)")
             return
     logger.warning("Datenbank war belegt: Klartextreste werden beim nächsten Start entfernt.")

@@ -167,7 +167,8 @@ def feedback_list(
         "status_labels": {k.value: v for k, v in STATUS_LABELS.items()},
         "deleted": deleted if deleted and len(deleted) <= 16 and deleted.isalnum() else None,
     }
-    template = "admin/_table.html" if _is_htmx(request) else "admin/list.html"
+    context["partial"] = _is_htmx(request)
+    template = "admin/_table.html" if context["partial"] else "admin/list.html"
     return templates.TemplateResponse(request, template, context, headers=NO_STORE)
 
 
@@ -308,6 +309,7 @@ def delete_feedback(
     record = _record_or_404(repository, feedback_id)
     with repository.transaction():
         repository.delete(record.id)
+    repository.scrub_deleted()
     store.delete_all(record.id)  # nach dem COMMIT, wie im Aufräumlauf
     return RedirectResponse(f"{LIST_PATH}?deleted={record.reference}", status_code=303)
 

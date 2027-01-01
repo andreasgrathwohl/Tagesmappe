@@ -118,3 +118,12 @@ def connect(data_dir: Path) -> sqlite3.Connection:
     connection.execute("PRAGMA journal_mode = WAL")
     _migrate(connection)
     return connection
+
+
+def truncate_wal(connection: sqlite3.Connection) -> bool:
+    """Überträgt das WAL in die Datenbank und leert es; ``False``, wenn gerade jemand liest oder schreibt.
+
+    ``secure_delete`` überschreibt Gelöschtes nur in der Datenbankdatei. Im WAL bliebe es sonst liegen, bis
+    SQLite nach rund 1000 Seiten von selbst überträgt.
+    """
+    return connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0] == 0

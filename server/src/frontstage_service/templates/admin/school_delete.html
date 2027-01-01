@@ -1,13 +1,13 @@
 {% extends "admin/base.html" %}
 {% block title %}Schule löschen{% endblock %}
 {% block content %}
-<section class="card confirm">
+<section class="panel confirm">
   <h1>Löschen bestätigen</h1>
   <p>{{ school.content.name }} samt Lizenz und Notiz endgültig löschen?</p>
   <p class="muted">Das lässt sich nicht rückgängig machen. Der Rechnungsempfänger bleibt gespeichert.</p>
   <form method="post" action="/admin/schools/{{ school.id }}/delete" class="button-row">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="danger-button">Endgültig löschen</button>
+    <button type="submit" class="danger-solid">Endgültig löschen</button>
     <a href="/admin/schools/{{ school.id }}" autofocus>Abbrechen</a>
   </form>
 </section>

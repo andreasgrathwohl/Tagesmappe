@@ -56,6 +56,8 @@ SCHOOL_GET_PATHS = [
     "/admin/schools/{school_id}/edit",
     "/admin/schools/{school_id}/license",
     "/admin/schools/{school_id}/billing",
+    "/admin/schools/{school_id}/agreement",
+    "/admin/schools/{school_id}/block",
     "/admin/schools/{school_id}/delete",
     "/admin/billing",
     "/admin/billing/{party_id}/edit",
@@ -380,11 +382,13 @@ def test_fields_carry_the_limits_of_the_rules(admin, school):
 def test_long_names_wrap_in_the_tables(admin, repo, school, party):
     css = admin.get("/admin/static/admin.css").text
     assert re.search(r"\.data \.wrap \{[^}]*overflow-wrap: anywhere", css)
-    assert re.search(r"\.names[^{]*\{[^}]*overflow-wrap: anywhere", css)
+    assert re.search(r"\.what[^{]*\{[^}]*overflow-wrap: anywhere", css)
     assert re.search(r'<td class="wrap"><a [^>]*>Musterschule</a>', page(admin, LIST))
-    assert re.search(r'<td class="wrap"><a [^>]*>Schulträger Musterstadt</a>', page(admin, BILLING))
+    assert re.search(
+        r'<td role="cell" class="wrap"><a [^>]*>Schulträger Musterstadt</a>', page(admin, BILLING)
+    )
     repo.set_license(school.id, SchoolLicense(40, date(2026, 8, 1), date(2027, 1, 15)))
-    assert re.search(r'<ul class="names">.*Musterschule</a>', page(admin, "/admin/"), re.S)
+    assert re.search(r'<p class="what"><a [^>]*>Musterschule</a>', page(admin, "/admin/"))
 
 
 # --- Lizenz ---
@@ -402,8 +406,10 @@ def test_license_is_saved_and_shown(admin, repo, school):
     assert saved_at(r) == detail
     assert repo.get_school(school.id).license == SchoolLicense(40, date(2027, 1, 1), date(2027, 7, 31))
     assert "40 Codes" in page(admin, detail) and "gültig bis 31.07.2027" in page(admin, detail)
-    cells = [cell.strip() for cell in re.findall(r"<td[^>]*>(.*?)</td>", page(admin, LIST), re.S)]
-    assert cells[1:] == ["Musterstadt", "40", "31.07.2027", "gültig bis 31.07.2027"]
+    cells = re.findall(r"<td[^>]*>(.*?)</td>", page(admin, LIST), re.S)
+    plain = [re.sub(r"<[^>]+>", "", cell).strip() for cell in cells]
+    assert plain[1:] == ["Musterstadt", "40", "gültig bis 31.07.2027"]
+    assert 'class="state state-active"' in cells[-1]
     form = page(admin, f"{detail}/license")
     assert (value_of(form, "seats"), value_of(form, "starts_on")) == ("40", "2027-01-01")
 
@@ -534,7 +540,8 @@ def test_billing_party_without_school_returns_to_the_list(admin, repo, school, p
     repo.set_billing_party(school.id, None)
     edit = f"/admin/billing/{party.id}/edit"
     assert "Keine Schule" in page(admin, edit)
-    assert saved_at(post(admin, edit, name="Schulträger Musterstadt", address="Musterweg 1")) == LIST
+    assert saved_at(post(admin, edit, name="Schulträger Musterstadt", address="Musterweg 1")) == BILLING
+    assert "Gespeichert: Rechnungsempfänger." in page(admin, f"{BILLING}?saved=billing")
 
 
 def test_billing_party_can_be_detached(admin, repo, school, party):
@@ -592,7 +599,7 @@ def test_billing_list_names_address_and_schools(admin, repo, school, party):
     repo.set_archived(archived.id, True)
     unused = repo.create_billing_party(BillingContent(name="Förderverein", address="Musterplatz 3\nOrt"))
     text = page(admin, BILLING)
-    unused_row, used_row = re.findall(r"<tr>.*?</tr>", text, re.S)[1:]
+    unused_row, used_row = re.findall(r"<tr role="row">.*?</tr>", text, re.S)[1:]
     assert "Förderverein" in unused_row and "keiner Schule zugeordnet" in unused_row
     assert "Musterplatz 3" in unused_row and "Ort" not in unused_row
     assert f'<a href="{LIST}/{school.id}">Musterschule</a>' in used_row
@@ -703,7 +710,8 @@ def test_agreement_can_be_set_and_cleared(admin, repo, school):
     detail = f"{LIST}/{school.id}"
     assert saved_at(post(admin, f"{detail}/agreement", agreement_on="2027-01-01")) == detail
     assert repo.get_school(school.id).agreement_on == date(2027, 1, 1)
-    assert value_of(page(admin, detail), "agreement_on") == "2027-01-01"
+    assert value_of(page(admin, f"{detail}/agreement"), "agreement_on") == "2027-01-01"
+    assert "01.01.2027" in page(admin, detail)
     r = post(admin, f"{detail}/agreement", agreement_on="2027-01-02")
     assert r.status_code == 422 and 'id="agreement_on-error"' in r.text and 'value="2027-01-02"' in r.text
     assert repo.get_school(school.id).agreement_on == date(2027, 1, 1)
@@ -725,11 +733,15 @@ def test_block_shows_state_and_can_be_undone(admin, repo, school):
         "Alle Lehrkräfte dieser Schule verlieren die bezahlten Funktionen, "
         "sobald die Schul-App ausgeliefert ist."
     )
-    assert consequence in " ".join(page(admin, detail).split())
+    for path in (detail, f"{detail}/block"):
+        assert consequence in " ".join(page(admin, path).split())
+    assert repo.get_school(school.id).blocked_at is None  # die Bestätigungsseite sperrt nicht
     assert saved_at(post(admin, f"{detail}/block")) == detail
     for path in (LIST, detail):
         assert "gesperrt" in page(admin, path) and "gültig bis" not in page(admin, path)
     assert f'action="{detail}/unblock"' in page(admin, detail)
+    undo = '<button type="submit" class="link-button">Rückgängig</button>'
+    assert undo in page(admin, f"{detail}?saved=block") and undo not in page(admin, f"{detail}?saved=school")
     saved_at(post(admin, f"{detail}/unblock"))
     for path in (LIST, detail):
         assert "gültig bis 31.07.2027" in page(admin, path) and "gesperrt" not in page(admin, path)
@@ -856,3 +868,21 @@ def test_ak_195(admin, repo, settings):
     stored = b"".join(p.read_bytes() for p in settings.data_dir.glob(f"{DATABASE_NAME}*"))
     for plain in ("Musterschule", "Schulträger", "Musterweg", "Neuer Platz"):
         assert plain.encode() not in stored
+
+
+def test_deleted_data_leaves_no_trace_on_disk(admin, repo, settings):
+    created = repo.create_school(SchoolContent(name="Musterschule West"))
+    party = repo.create_billing_party(BillingContent(name="Schulträger West", address="Musterweg 2"))
+    db = admin.app.state.connection
+    sealed = [
+        db.execute("SELECT content FROM schools WHERE id = ?", (str(created.id),)).fetchone()[0],
+        db.execute("SELECT content FROM billing_parties WHERE id = ?", (str(party.id),)).fetchone()[0],
+    ]
+
+    def on_disk() -> bytes:
+        return b"".join(path.read_bytes() for path in settings.data_dir.glob("frontstage.sqlite3*"))
+
+    assert all(value.encode() in on_disk() for value in sealed)
+    saved_at(post(admin, f"{LIST}/{created.id}/delete"))
+    saved_at(post(admin, f"{BILLING}/{party.id}/delete"))
+    assert not any(value.encode() in on_disk() for value in sealed)

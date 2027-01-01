@@ -90,9 +90,9 @@ def test_overview_lists_open_work(admin, repo, clock):
 
     text = overview(admin)
     assert f'<a href="/admin/schools/{due.id}">Schule Dreissig</a>' in text
-    assert "Schule Dreissig</a>: Lizenz endet am 30.01.2027" in text
-    assert "Schule Heute</a>: Lizenz endet am 31.12.2026" in text
-    assert "Schule Nachlauf</a>: Lizenz abgelaufen am 01.12.2026" in text
+    assert "Schule Dreissig</a> <span>Lizenz endet am 30.01.2027" in text
+    assert "Schule Heute</a> <span>Lizenz endet am 31.12.2026" in text
+    assert "Schule Nachlauf</a> <span>Lizenz abgelaufen am 01.12.2026" in text
     for name in ("Schule Einunddreissig", "Schule Vorbei", "Schule Ohne"):
         assert name not in text
     # Dringendste zuerst
@@ -131,7 +131,7 @@ def test_ak_197(client, clock, repo):
     log_in(client)
 
     page = overview(client)
-    assert "Schule Januar</a>: Lizenz endet am 31.01.2027" in page
+    assert "Schule Januar</a> <span>Lizenz endet am 31.01.2027" in page
     assert "Schule Februar" not in page and "Schule Gesperrt" not in page
     assert "2 neue Rückmeldungen" in page
     listed = client.get("/admin/feedback?status=new").text
@@ -143,9 +143,9 @@ def test_overview_follows_the_day_in_berlin(admin, repo, clock):
     repo.set_license(created.id, SchoolLicense(10, date(2026, 8, 1), date(2026, 12, 31)))
     clock.now = datetime(2026, 12, 31, 22, 59, tzinfo=UTC)
     log_in(admin)  # die Sitzung vom Morgen ist abgelaufen
-    assert "Musterschule</a>: Lizenz endet am 31.12.2026" in overview(admin)
+    assert "Musterschule</a> <span>Lizenz endet am 31.12.2026" in overview(admin)
     clock.now = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)  # in Berlin schon Neujahr
-    assert "Musterschule</a>: Lizenz abgelaufen am 31.12.2026" in overview(admin)
+    assert "Musterschule</a> <span>Lizenz abgelaufen am 31.12.2026" in overview(admin)
 
 
 def test_archived_and_blocked_schools_are_not_listed(admin, repo):
@@ -161,7 +161,7 @@ def test_damaged_school_is_listed_with_placeholder(admin, repo):
         "UPDATE schools SET content = 'fsv1:AAAA' WHERE id = ?", (str(damaged.id),)
     )
     name = repo.get_school(damaged.id).content.name
-    assert f"{name}</a>: Lizenz endet am 05.01.2027" in overview(admin)
+    assert f"{name}</a> <span>Lizenz endet am 05.01.2027" in overview(admin)
 
 
 def test_empty_overview_says_so(admin, clock):
@@ -219,3 +219,24 @@ def test_overview_works_without_data_key(admin_without_key, clock):
     assert "Schulen und der zweite Faktor brauchen den DATA_KEY." in text
     assert 'href="/admin/settings">Einstellungen ansehen</a>' in text
     assert "noch nicht eingerichtet" not in text and NOTHING not in text
+
+
+def test_quiet_overview_names_the_next_end_or_the_first_step(admin, clock, repo):
+    enable_factor(admin.app, clock)
+    assert "Erste Schule anlegen" in overview(admin)
+    school(repo, "Schule Spaet", 90)
+    early = school(repo, "Schule Frueh", 60)
+    text = overview(admin)
+    assert NOTHING in text and "Erste Schule anlegen" not in text
+    assert f'<a href="/admin/schools/{early.id}">Schule Frueh</a>' in text and "Schule Spaet" not in text
+
+
+def test_navigation_counts_new_feedback(admin, clock):
+    assert 'class="badge"' not in admin.get("/admin/schools").text
+    now = clock.now
+    seed(admin.app, clock, "idea", "Idee eins")
+    clock.now = now
+    assert (
+        '<span class="badge">1<span class="visually-hidden"> neu</span></span>'
+        in admin.get("/admin/schools").text
+    )

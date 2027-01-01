@@ -1,3 +1,4 @@
+{% if partial %}<p hx-swap-oob="innerHTML:#result-status">{{ week_label }}, {{ segment_options[segment] }}: {{ report.devices ~ " Geräte" if report and report.devices is not none else "keine Werte" }}</p>{% endif %}
 {% if not report %}
 <div class="empty">
   <p>Noch keine Nutzungsdaten.</p>
@@ -17,7 +18,7 @@
 {% endif %}
 <div class="usage-grid">
   {% for label, rows in report.groups %}
-  <section aria-labelledby="g{{ loop.index }}">
+  <section class="panel" aria-labelledby="g{{ loop.index }}">
     <h2 id="g{{ loop.index }}">{{ label }}</h2>
     <table class="meters">
       <thead class="visually-hidden"><tr><th scope="col">Zähler</th><th scope="col">Balken</th>
@@ -43,7 +44,7 @@
   </section>
   {% endfor %}
   {% if report.versions %}
-  <section aria-labelledby="g-versions">
+  <section class="panel" aria-labelledby="g-versions">
     <h2 id="g-versions">App-Version</h2>
     <table class="meters"><tbody>
       {% for version, count in report.versions %}
@@ -60,8 +61,8 @@
   Zahl verriete etwas über die wenigen übrigen.</p>
 {% endif %}
 {% if history %}
-<h2>Zwölf Wochen</h2>
-<p class="export"><a href="/admin/usage/export.csv?{{ export_query }}" download>Als CSV</a></p>
+<section class="section" aria-labelledby="h-weeks">
+<h2 id="h-weeks">Zwölf Wochen</h2>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Anteile der letzten zwölf Wochen">
 <table class="data weeks">
   <caption class="visually-hidden">Anteil der Geräte in Prozent je Kalenderwoche, älteste zuerst</caption>
@@ -79,5 +80,9 @@
   {% endfor %}
 </table>
 </div>
+<div class="after-table">
 <p class="muted">„–“ heißt: zu wenige Geräte oder keine Sendung. „fast alle“ heißt: {{ few_missing }}.</p>
+<p class="export"><a href="/admin/usage/export.csv?{{ export_query }}" download>Als CSV</a></p>
+</div>
+</section>
 {% endif %}
