@@ -599,7 +599,7 @@ def test_billing_list_names_address_and_schools(admin, repo, school, party):
     repo.set_archived(archived.id, True)
     unused = repo.create_billing_party(BillingContent(name="Förderverein", address="Musterplatz 3\nOrt"))
     text = page(admin, BILLING)
-    unused_row, used_row = re.findall(r"<tr role="row">.*?</tr>", text, re.S)[1:]
+    unused_row, used_row = re.findall(r'<tr role="row">.*?</tr>', text, re.S)[1:]
     assert "Förderverein" in unused_row and "keiner Schule zugeordnet" in unused_row
     assert "Musterplatz 3" in unused_row and "Ort" not in unused_row
     assert f'<a href="{LIST}/{school.id}">Musterschule</a>' in used_row
