@@ -6,7 +6,10 @@
 {% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
 {% macro billing_fields(button, style="primary") %}
     {{ fields.input("name", values, errors, required=true) }}
-    {{ fields.textarea("address", values, errors, 4, required=true) }}
+    {{ fields.input("street", values, errors, required=true) }}
+    {{ fields.input("postcode", values, errors, inputmode="numeric", required=true) }}
+    {{ fields.input("city", values, errors, required=true) }}
+    {{ fields.input("address_extra", values, errors, hint="Zum Beispiel eine Abteilung oder „z. Hd.“.") }}
     {{ fields.input("email", values, errors, type="email") }}
     {{ fields.input("order_reference", values, errors) }}
     {{ fields.input("route_id", values, errors, hint="Nur bei Behörden, zum Beispiel 04011000-12345-03.") }}
@@ -56,7 +59,7 @@
       <select id="party_id" name="party_id">
         <option value="{{ no_party }}">Kein Empfänger</option>
         {% for option in parties %}
-        <option value="{{ option.id }}"{% if option.id == school.billing_party_id %} selected{% endif %}>{{ option.content.name }}{% if option.content.address %} ({{ option.content.address.split("\n")|join(", ") }}){% endif %}</option>
+        <option value="{{ option.id }}"{% if option.id == school.billing_party_id %} selected{% endif %}>{{ option.content.name }}{% if option.content.address_lines %} ({{ option.content.address_lines|join(", ") }}){% endif %}</option>
         {% endfor %}
       </select>
     </div>

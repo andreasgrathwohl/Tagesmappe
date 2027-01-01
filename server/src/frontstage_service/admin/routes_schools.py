@@ -554,7 +554,7 @@ def billing_list(
         {
             "id": party.id,
             "name": party.content.name,
-            "address": party.content.address.split("\n")[0],
+            "address": next(iter(party.content.address_lines), ""),
             "users": [school for school in everyone if school.billing_party_id == party.id],
         }
         for party in schools.list_billing_parties()

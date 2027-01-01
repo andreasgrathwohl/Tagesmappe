@@ -187,6 +187,15 @@ Person (Q-13).
 | Schnellzugriff | am iPad der letzte Eintrag der Leiste, am Mac eine Palette über dem Fenster (⌘K): die laufende oder nächste Unterrichtsstunde, angeheftetes und zuletzt geöffnetes Material, Klassen und Handgriffe, dazu eine Suche; öffnet alles in „Heute“ | Tagesansicht, Übersicht | `QuickAccess` |
 | Angeheftet | Material (als Zuordnung), das die Lehrkraft im Schnellzugriff festhält, höchstens acht, nur auf diesem Gerät | Zuordnung (gehört zur Unterrichtsstunde) | `QuickAccessHistory.pinned` |
 | Materialregal | am Mac die Spalte neben dem Wochenraster mit Dateien aus OneDrive und den freigegebenen Ordnern, aus der Material auf Unterrichtsstunden gezogen wird | Ablage (wo die Dateien liegen) | `MaterialShelf` |
+| Auftrag | ein Vorgang mit einer Schule vom Entwurf bis zur Rechnung: Positionen, Zeitraum, Zahl der Codes | Rechnung (der Beleg daraus) | `Order` |
+| Angebot | die Fassung eines Auftrags, die dem Rechnungsempfänger mit eigener Nummer angeboten wird | Kaufangebot (in der App) | `quote_*` am `Order` |
+| Rechnung, Stornorechnung | der ausgestellte Beleg zu einem Auftrag; die Stornorechnung hebt eine Rechnung vollständig auf | Angebot | `Invoice` mit `InvoiceKind.invoice`, `.cancellation` |
+| Zahlung | ein eingegangener Betrag zu einer Rechnung | Fälligkeit | `Payment` |
+| Absender | wer die Belege ausstellt, mit Anschrift, Steuernummer und Bankverbindung | Rechnungsempfänger | `Seller` |
+| Steuerart | ob als Kleinunternehmer ohne Umsatzsteuer oder mit dem Regelsatz berechnet wird | Steuersatz | `TaxMode.small_business`, `.standard` |
+| Preisstaffel | Preis je Code nach Stufen der Zahl der Codes | Rabatt (gilt für das ganze Dokument) | `PriceTier` |
+| Protokoll | Aufzeichnung, wann welcher Vorgang an Aufträgen und Belegen geschah, nur mit Kennungen und Nummern | Log des Dienstes | `AuditEntry` |
+| Sicherung | verschlüsselte Datei mit dem Stand der Datenbank, aus der sie sich zurückholen lässt | Datenordner; Wiederherstellungscode | `Backup` |
 
 ## Constraints
 

@@ -6,6 +6,7 @@ Spalten.
 
 import json
 import logging
+import re
 import sqlite3
 from collections.abc import Callable
 from dataclasses import asdict, fields
@@ -20,11 +21,28 @@ from .models import BillingContent, BillingParty, School, SchoolContent, SchoolL
 logger = logging.getLogger(__name__)
 
 
+def _split_address(address: object) -> dict[str, str]:
+    """Die frühere mehrzeilige Anschrift in Felder; ohne PLZ-Zeile am Ende landet alles im Zusatz."""
+    if not isinstance(address, str):
+        raise TypeError("Falscher Feldtyp.")
+    lines = [line.strip() for line in address.split("\n") if line.strip()]
+    place = re.fullmatch(r"([0-9]{5}) (.+)", lines[-1]) if lines else None
+    street = postcode = city = ""
+    if place:
+        postcode, city = place.groups()
+        lines.pop()
+        street = lines.pop() if lines else ""
+    # Das Feld ist im Formular einzeilig; ein Eingabefeld verschluckt Umbrüche
+    return {"street": street, "postcode": postcode, "city": city, "address_extra": ", ".join(lines)}
+
+
 def _parse[T: (SchoolContent, BillingContent)](kind: type[T], plain: str) -> T:
     """Unbekannte Schlüssel werden übergangen; Fehlendes und falsche Typen werfen ``TypeError``."""
     data = json.loads(plain)
     if not isinstance(data, dict):
         raise TypeError("Kein Objekt.")
+    if kind is BillingContent and "address" in data:
+        data |= _split_address(data["address"])
     values = {field.name: data[field.name] for field in fields(kind) if field.name in data}
     if any(not isinstance(values[f.name], f.type) for f in fields(kind) if f.name in values):
         raise TypeError("Falscher Feldtyp.")
@@ -152,9 +170,7 @@ class SchoolRepository:
 
     def _billing_party(self, row: sqlite3.Row) -> BillingParty:
         content = self._open(BillingContent, row["content"], billing_context(row["id"]))
-        return BillingParty(
-            id=UUID(row["id"]), content=content or BillingContent(name=UNREADABLE, address="")
-        )
+        return BillingParty(id=UUID(row["id"]), content=content or BillingContent(name=UNREADABLE))
 
     def list_billing_parties(self) -> list[BillingParty]:
         rows = self._db.execute("SELECT * FROM billing_parties")

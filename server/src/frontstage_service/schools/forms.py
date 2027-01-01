@@ -4,16 +4,16 @@ import re
 from collections.abc import Mapping
 from datetime import date
 
+from ..invoices.models import route_id_is_valid
 from ..repository import UNREADABLE
 from .models import BillingContent, SchoolContent, SchoolLicense
 
 MAX_LINE = 200
 MAX_EMAIL = 254
-MAX_ADDRESS = 1000
 MAX_NOTE = 5000
 MAX_SEATS = 1000
 # Textfelder, die von MAX_LINE abweichen; gilt für die Prüfung und für ``maxlength`` in den Vorlagen
-_LIMITS = {"contact_email": MAX_EMAIL, "email": MAX_EMAIL, "address": MAX_ADDRESS, "note": MAX_NOTE}
+_LIMITS = {"contact_email": MAX_EMAIL, "email": MAX_EMAIL, "note": MAX_NOTE}
 MIN_YEAR, MAX_YEAR = 2020, 2100
 
 MISSING = "Bitte ausfüllen."
@@ -41,6 +41,7 @@ STATES = {
 # [0-9] statt \d: \d nimmt auch andere Schriften an
 _ROUTE_ID = re.compile(r"[0-9]{2,12}(-[A-Za-z0-9]{1,30})?-[0-9]{2}")
 _EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
+_POSTCODE = re.compile(r"[0-9]{5}")
 _NUMBER = re.compile(r"[0-9]{1,9}")
 _DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
@@ -124,14 +125,22 @@ def parse_billing(form: Mapping[str, str]) -> tuple[BillingContent | None, dict[
     read = _Reader(form)
     content = BillingContent(
         name=read.name(),
-        address=read.text("address", required=True),
+        street=read.line("street", required=True),
+        postcode=read.line("postcode", required=True),
+        city=read.line("city", required=True),
+        address_extra=read.line("address_extra"),
         email=read.email("email"),
         order_reference=read.line("order_reference"),
         route_id=read.line("route_id"),
         accepts_electronic=form.get("accepts_electronic") == "on",
     )
-    if content.route_id and not _ROUTE_ID.fullmatch(content.route_id):
-        read.fail("route_id", "Bitte eine Leitweg-ID wie 04011000-12345-03 eintragen.")
+    if content.postcode and not _POSTCODE.fullmatch(content.postcode):
+        read.fail("postcode", "Bitte fünf Ziffern eintragen.")
+    if content.route_id:
+        if not _ROUTE_ID.fullmatch(content.route_id):
+            read.fail("route_id", "Bitte eine Leitweg-ID wie 04011000-12345-03 eintragen.")
+        elif not route_id_is_valid(content.route_id):
+            read.fail("route_id", "Die Prüfziffer der Leitweg-ID stimmt nicht.")
     return (None if read.errors else content), read.errors
 
 

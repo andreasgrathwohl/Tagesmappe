@@ -59,7 +59,7 @@
   {% if party %}
   <dl class="facts">
     <div><dt>Name</dt><dd>{{ party.content.name }}</dd></div>
-    <div><dt>Anschrift</dt><dd class="lines">{{ party.content.address or "–" }}</dd></div>
+    <div><dt>Anschrift</dt><dd class="lines">{{ party.content.address_lines|join("\n") or "–" }}</dd></div>
     <div><dt>E-Mail für Rechnungen</dt><dd>{{ party.content.email or "–" }}</dd></div>
     <div><dt>Bestellnummer</dt><dd>{{ party.content.order_reference or "–" }}</dd></div>
     <div><dt>Leitweg-ID</dt><dd>{{ party.content.route_id or "–" }}</dd></div>

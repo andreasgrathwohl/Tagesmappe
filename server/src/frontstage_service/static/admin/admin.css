@@ -315,7 +315,7 @@ input[type="password"], input[type="text"], input[type="email"], input[type="dat
 }
 input[type="date"] { max-width: 12rem; }
 #seats { max-width: 7rem; }
-#route_id, #order_reference, #state, .code-input { max-width: 20rem; }
+#postcode, #route_id, #order_reference, #state, .code-input { max-width: 20rem; }
 textarea { resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; border-radius: var(--radius-s); }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border: 2px solid var(--error); }
