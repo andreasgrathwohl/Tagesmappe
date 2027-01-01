@@ -96,6 +96,10 @@ class SchoolRequestRepository:
     def count(self) -> int:
         return self._db.execute("SELECT COUNT(*) FROM school_requests").fetchone()[0]
 
+    def is_stored(self, request_id: UUID, content: RequestContent) -> bool:
+        """Ob dieses Formular mit diesem Inhalt schon angekommen ist (Neuladen, zweiter Klick)."""
+        return self.get(request_id) is not None and any(request.content == content for request in self.list())
+
     def add(self, request_id: UUID, content: RequestContent) -> bool:
         """``False``, wenn schon ``MAX_OPEN_REQUESTS`` offen sind.
 
@@ -104,9 +108,9 @@ class SchoolRequestRepository:
         verloren, und niemand überschreibt Vorhandenes.
         """
         with write_transaction(self._db):
+            if self.is_stored(request_id, content):
+                return True
             if self.get(request_id) is not None:
-                if any(request.content == content for request in self.list()):
-                    return True
                 request_id = uuid4()
             if self.count() >= MAX_OPEN_REQUESTS:
                 return False

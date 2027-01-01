@@ -38,13 +38,16 @@ from .backup import BackupError, last_backup, write_backup
 from .backup_runner import BackupRunner
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
+from .deps import SchoolRequestRepositoryDep
 from .invoices.repository import DamagedOrder
 from .landing_page import render_landing_index, valid_testflight_url
-from .legal import render_legal_page
+from .legal import active_sections, legal_page, select_sections
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
 from .retention import purge_expired
 from .school_requests.repository import SchoolRequestRepository
+from .school_requests.routes import requests_open
+from .school_requests.routes import router as school_request_router
 from .schools.models import berlin_today
 from .sealing import prepare_storage
 from .security_headers import SecurityHeadersMiddleware
@@ -55,6 +58,9 @@ from .usage_repository import UsageRepository
 logger = logging.getLogger(__name__)
 
 PURGE_INTERVAL_SECONDS = 24 * 60 * 60
+# Die Datenschutz-Seite verspricht Adressen höchstens einen Tag im Arbeitsspeicher. Das längste Fenster ist
+# selbst ein Tag, der tägliche Lauf allein käme also bis zu einen Tag zu spät.
+SWEEP_INTERVAL_SECONDS = 60
 # So lange wartet das Beenden höchstens, auf Aufräumen und Sicherung zugleich (Docker bricht nach zehn
 # Sekunden hart ab)
 SHUTDOWN_SECONDS = 5
@@ -108,6 +114,16 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     purge_lock = threading.Lock()
     closing = threading.Event()
 
+    def sweep_limiters() -> None:
+        state = app.state
+        for limiter in (
+            state.limiter,
+            state.login_limiter,
+            state.usage_limiter,
+            state.school_request_limiter,
+        ):
+            limiter.sweep()
+
     def run_purge() -> None:
         """Blockierend: läuft im Thread, nie in der Ereignisschleife. Beim Beenden ohne Wirkung."""
         with purge_lock:
@@ -132,9 +148,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             truncate_wal(connection)  # Gelöschtes auch aus dem WAL entfernen
         finally:
             # Die Adressen der Absender verfallen auch dann, wenn das Aufräumen scheitert
-            app.state.limiter.sweep()
-            app.state.login_limiter.sweep()
-            app.state.usage_limiter.sweep()
+            sweep_limiters()
 
     def run_purge_safely() -> None:
         # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft)
@@ -182,6 +196,11 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             await run_in_daemon(run_purge_safely, "purge")
             backups.run()  # nach dem Aufräumen: Gelöschtes kommt nicht mehr mit
 
+    async def sweep_often() -> None:
+        while True:
+            await asyncio.sleep(SWEEP_INTERVAL_SECONDS)
+            sweep_limiters()
+
     def close_connection() -> None:
         """Blockierend. Schlösse sie unter einem laufenden Aufräumen, könnte der Prozess abstürzen.
 
@@ -197,18 +216,18 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        task: asyncio.Task[None] | None = None
+        tasks: list[asyncio.Task[None]] = []
         try:
             # Einmal beim Start, bevor Anfragen kommen
             await run_in_daemon(run_purge_safely, "purge")
             if settings.backup_dir is not None and cipher is None:
                 logger.warning("BACKUP_DIR ist gesetzt, aber DATA_KEY fehlt: Es wird nicht gesichert.")
             backups.run()  # im eigenen Thread: Ein hängendes Laufwerk hält den Start nicht auf
-            task = asyncio.create_task(purge_daily())
+            tasks = [asyncio.create_task(purge_daily()), asyncio.create_task(sweep_often())]
             yield
         finally:
             closing.set()
-            if task is not None:
+            for task in tasks:
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
@@ -240,6 +259,11 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         [(20, timedelta(minutes=1)), (60, timedelta(hours=1))], clock
     )
     app.state.usage_global_limiter = SlidingWindowLimiter([(2000, timedelta(hours=1))], clock)
+    # Schulanfragen: gezählt wird nur, was gespeichert wird (school_requests/routes.py)
+    app.state.school_request_limiter = SlidingWindowLimiter(
+        [(3, timedelta(hours=1)), (10, timedelta(days=1))], clock
+    )
+    app.state.school_request_global_limiter = SlidingWindowLimiter([(50, timedelta(hours=1))], clock)
     # Höchstens zwei Anfragen kodieren gleichzeitig Bilder (Speicher, siehe images.py).
     app.state.image_slots = asyncio.Semaphore(2)
     # Sitzungen der Verwaltung gelten nur zu dieser Kennung; Abmelden und Neustart erneuern sie (auth.py).
@@ -267,6 +291,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     )
     app.include_router(feedback_router)
     app.include_router(usage_router)
+    app.include_router(school_request_router)
     app.include_router(admin_auth_router)
     app.include_router(admin_overview_router)
     app.include_router(admin_schools_router)
@@ -300,18 +325,32 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
 
     # 308 statt der 307 des Frontends, über eigene Routen. Die Seite mit Schrägstrich wird ebenfalls explizit
     # ausgeliefert: sonst leitet der Router `/impressum/` zurück (redirect_slashes).
-    for page in ("impressum", "datenschutz"):
+    for page in ("impressum", "datenschutz", "schule"):
 
         def redirect(page: str = page) -> RedirectResponse:
             return RedirectResponse(f"/{page}/", status_code=308)
 
-        def serve(page: str = page) -> HTMLResponse:
-            # Anbieterangaben aus der Umgebung einsetzen (legal.py); die Datei selbst trägt nur Platzhalter.
-            source = (settings.landing_dir / page / "index.html").read_text(encoding="utf-8")
-            return HTMLResponse(render_legal_page(source, settings))
-
         app.add_api_route(f"/{page}", redirect, methods=["GET", "HEAD"], include_in_schema=False)
-        app.add_api_route(f"/{page}/", serve, methods=["GET", "HEAD"], include_in_schema=False)
+
+    # Anbieterangaben und geltende Abschnitte einsetzen (legal.py); die Dateien selbst tragen nur Platzhalter.
+    def serve_imprint() -> HTMLResponse:
+        return HTMLResponse(legal_page(settings, "impressum"))
+
+    def serve_privacy(requests: SchoolRequestRepositoryDep) -> HTMLResponse:
+        sections = active_sections(settings, requests_open=requests_open(requests))
+        return HTMLResponse(legal_page(settings, "datenschutz", sections))
+
+    def serve_school(requests: SchoolRequestRepositoryDep) -> HTMLResponse:
+        source = (settings.landing_dir / "schule" / "index.html").read_text(encoding="utf-8")
+        sections = active_sections(settings, requests_open=requests_open(requests))
+        return HTMLResponse(select_sections(source, sections))
+
+    for path, serve in (
+        ("/impressum/", serve_imprint),
+        ("/datenschutz/", serve_privacy),
+        ("/schule/", serve_school),
+    ):
+        app.add_api_route(path, serve, methods=["GET", "HEAD"], include_in_schema=False)
 
     if settings.testflight_url.strip() and not valid_testflight_url(settings.testflight_url):
         # Kein Abbruch: Die Seite bleibt bei „Bald im App Store“, bis der Link stimmt.

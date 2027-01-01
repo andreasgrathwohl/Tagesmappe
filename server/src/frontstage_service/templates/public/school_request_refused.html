@@ -1,0 +1,12 @@
+{% extends "public/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if text %}<p class="legal-lead">{{ text }}</p>{% endif %}
+{% if retry %}
+<p><a href="/schule/anfrage/">Zum Anfrageformular</a></p>
+{% else %}
+<p>Hast du Interesse an Frontstage für deine Schule, schreib uns; die Adresse steht im <a href="/impressum/">Impressum</a>.</p>
+<p><a href="/schule/">Zurück zu „Frontstage an deiner Schule“</a></p>
+{% endif %}
+{% endblock %}

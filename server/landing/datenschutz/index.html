@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#06242a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#050e10" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-<link rel="stylesheet" href="/assets/site.css?v=fce56169e8">
+<link rel="stylesheet" href="/assets/site.css?v=82b8535647">
 <title>Datenschutz – Frontstage</title>
 </head>
 <body class="page-legal">
@@ -20,7 +20,8 @@
 </header>
 <main id="inhalt" class="legal">
 <!-- Name, Anschrift und Kontakt setzt der Dienst aus LEGAL_NAME, LEGAL_ADDRESS und LEGAL_EMAIL ein
-     (frontstage_service/legal.py). Sind die Pflichtangaben gesetzt, entfällt der Entwurf-Hinweis. -->
+     (frontstage_service/legal.py). Sind die Pflichtangaben gesetzt, entfällt der Entwurf-Hinweis.
+     Abschnitte mit data-if zeigt er nur, wenn die Funktion läuft: Schulanfragen, Schulen, Sicherung. -->
 <p class="draft-note" role="note"><strong>Entwurf – vor Veröffentlichung von einem Menschen prüfen und ersetzen (Q-44)</strong></p>
 <h1>Datenschutz</h1>
 <p class="legal-lead">Frontstage ist so gebaut, dass deine Daten bei dir bleiben. Diese Seite erklärt in einfachen Worten, wann überhaupt etwas bei uns ankommt.</p>
@@ -30,7 +31,7 @@
 <ul>
 <li>Diese Seite setzt keine Cookies und misst nicht, wer sie besucht.</li>
 <li>Was du in der App anlegst, liegt auf deinen Geräten und in deinem iCloud oder OneDrive. Wir sehen es nicht.</li>
-<li>Bei uns kommt nur an, was du selbst als Rückmeldung abschickst. Wir löschen es nach zwölf Monaten.</li>
+<li><!-- requests:off -->Bei uns kommt nur an, was du selbst als Rückmeldung abschickst. Wir löschen es nach zwölf Monaten.<!-- /requests:off --><template data-if="requests">Bei uns kommt nur an, was du selbst als Rückmeldung oder als Anfrage abschickst. Rückmeldungen löschen wir nach zwölf Monaten.</template></li>
 <li>Es gibt kein Konto bei uns, keine Werbung und keinen Verkauf von Daten.</li>
 </ul>
 </div>
@@ -40,7 +41,7 @@
 <p><span data-legal="name">[Platzhalter: Name]</span><br><span data-legal="address">[Platzhalter: Anschrift]</span><br>E-Mail: <span data-legal="email">[Platzhalter: E-Mail-Adresse]</span></p>
 
 <h2>Diese Seite</h2>
-<p>Die Startseite setzt keine Cookies, speichert nichts in deinem Browser und misst nicht, wer sie besucht. Sie lädt nichts von fremden Servern; auch die Schriften liegen auf unserem eigenen Server. Es gibt kein Formular und keine Anmeldung.</p>
+<p>Die Startseite setzt keine Cookies, speichert nichts in deinem Browser und misst nicht, wer sie besucht. Sie lädt nichts von fremden Servern; auch die Schriften liegen auf unserem eigenen Server. <!-- requests:off -->Es gibt kein Formular und keine Anmeldung.<!-- /requests:off --><template data-if="requests">Ein Formular gibt es nur für die Anfrage von Schulen, eine Anmeldung nicht.</template></p>
 <p><strong>Was technisch nötig ist:</strong> Damit dein Browser die Seite laden kann, verarbeitet der Server deine IP-Adresse, den Zeitpunkt, die abgerufene Adresse und die Kennung deines Browsers. Unser Dienst schreibt dabei kein Zugriffsprotokoll. Gegen Überlastung hält er deine IP-Adresse höchstens einen Tag im Arbeitsspeicher und speichert sie nie auf der Platte. Was Cloudflare dabei verarbeitet, steht unten bei „Wer daran beteiligt ist“.</p>
 <p><strong>Rechtsgrundlage:</strong> unser berechtigtes Interesse an einem sicheren und stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <p><strong>Wer daran beteiligt ist:</strong> Den Server betreiben wir selbst. Erreichbar ist er über das Netz der Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Cloudflare leitet jede Anfrage verschlüsselt an unseren Server weiter und verarbeitet dabei deine IP-Adresse und technische Verbindungsdaten in unserem Auftrag (Art. 28 DSGVO). Dabei können Daten in den USA verarbeitet werden. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert und hat zusätzlich Standardvertragsklauseln vereinbart.</p>
@@ -75,12 +76,21 @@
 <p><strong>Speicherdauer:</strong> zwölf Monate ab Eingang, danach löschen wir die Rückmeldung automatisch.</p>
 <p><strong>Wer sie liest:</strong> nur wir, die Entwickler von Frontstage, auf einer geschützten Verwaltungsseite. Wir geben Rückmeldungen nicht weiter.</p>
 <p><strong>Übertragung:</strong> Die Rückmeldung läuft verschlüsselt über Cloudflare zu unserem Server, wie oben bei „Diese Seite“ beschrieben. Unser Server speichert deine IP-Adresse nicht (siehe oben).</p>
-<p><strong>Früher löschen:</strong> Schick die Kennung deiner Rückmeldung aus der App an <span data-legal="email">[Platzhalter: E-Mail-Adresse]</span>, dann löschen wir sie sofort.</p>
+<p><strong>Früher löschen:</strong> Schick die Kennung deiner Rückmeldung aus der App an <span data-legal="email">[Platzhalter: E-Mail-Adresse]</span>, dann löschen wir sie <!-- backup:off -->sofort.<!-- /backup:off --><template data-if="backup">sofort aus unserer Datenbank. Wann sie aus den Sicherungen verschwindet, steht unten bei „Sicherungen“.</template></p>
 
 <h2>Rückmeldung per E-Mail</h2>
 <p>Kann die App nicht senden, bietet sie eine E-Mail an. Dann gelten zusätzlich die Bedingungen deines Mail-Anbieters. Wir nutzen deine Mail nur, um dein Anliegen zu bearbeiten und dir zu antworten.</p>
 
-<h2>Deine Rechte</h2>
+<template data-if="requests"><h2 id="schulanfrage">Anfrage für deine Schule</h2>
+<p>Stellst du eine Anfrage für deine Schule, speichern wir Name und Ort der Schule, Ansprechperson, E-Mail-Adresse, Zahl der Lehrkräfte, Rechnungsanschrift und deine Nachricht. Wir brauchen die Angaben, um die Anfrage zu beantworten und ein Angebot vorzubereiten (Art. 6 Abs. 1 lit. b und f DSGVO). Wir speichern sie verschlüsselt. Kommt keine Bestellung zustande, löschen wir sie spätestens sechs Monate nach dem letzten Kontakt. Kommt eine Bestellung zustande, gelten die gesetzlichen Aufbewahrungsfristen.</p>
+
+</template><template data-if="schools"><h2>Bestellung deiner Schule</h2>
+<p>Bestellt deine Schule bei uns, speichern wir die Angaben zur Schule, zur Ansprechperson und zum Rechnungsempfänger, dazu Aufträge, Rechnungen und Zahlungen. Wir brauchen sie für den Vertrag und für unsere Pflichten bei Steuer und Buchführung (Art. 6 Abs. 1 lit. b und c DSGVO). Wir speichern sie verschlüsselt. Rechnungen bewahren wir so lange auf, wie das Gesetz es verlangt, danach löschen wir sie.</p>
+
+</template><template data-if="backup"><h2>Sicherungen</h2>
+<p>Wir sichern unsere Datenbank verschlüsselt. Was wir löschen, verschwindet aus den Sicherungen nach 30 Tagen, an denen gesichert wurde.</p>
+
+</template><h2>Deine Rechte</h2>
 <p>Du hast nach der DSGVO das Recht,</p>
 <ul>
 <li>Auskunft über deine bei uns gespeicherten Daten zu bekommen (Art. 15),</li>
