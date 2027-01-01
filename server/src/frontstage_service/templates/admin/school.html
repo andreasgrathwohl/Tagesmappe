@@ -1,0 +1,115 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set base = "/admin/schools/" ~ school.id %}
+{% block title %}{{ "Fehler: " if errors }}{{ school.content.name }}{% endblock %}
+{% macro action_form(action, label, class="secondary") %}
+  <form method="post" action="{{ base }}/{{ action }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="{{ class }}">{{ label }}</button>
+  </form>
+{% endmacro %}
+{% block content %}
+<p class="breadcrumb"><a href="/admin/schools{{ "?archived=1" if school.archived_at }}">← {{ "Archivierte Schulen" if school.archived_at else "Alle Schulen" }}</a></p>
+<h1>{{ school.content.name }}</h1>
+{% if saved %}
+<p class="notice" role="status">{{ saved }}</p>
+{% endif %}
+{{ fields.summary(errors) }}
+<p>Zustand: <strong>{{ state }}</strong></p>
+{% if school.archived_at %}
+<section aria-labelledby="h-archived" class="edit">
+  <h2 id="h-archived">Archiv</h2>
+  <p>Diese Schule ist archiviert. Sie steht seit {{ archived_since }} nicht mehr in der Liste und der Übersicht.</p>
+  {{ action_form("restore", "Wiederherstellen") }}
+</section>
+{% endif %}
+
+<section aria-labelledby="h-license">
+  <h2 id="h-license">Lizenz</h2>
+  {% if school.license %}
+  <dl class="facts">
+    <div><dt>Umfang</dt><dd>{{ school.license.seats }} {{ "Code" if school.license.seats == 1 else "Codes" }}</dd></div>
+    <div><dt>Laufzeit</dt><dd>{{ license_days }}</dd></div>
+  </dl>
+  {% else %}
+  <p class="muted">Noch keine Lizenz eingetragen.</p>
+  {% endif %}
+  <p><a class="button" href="{{ base }}/license">{{ "Lizenz ändern" if school.license else "Lizenz eintragen" }}</a></p>
+</section>
+
+<section aria-labelledby="h-contact">
+  <h2 id="h-contact">Schule und Kontakt</h2>
+  {% if school.damaged %}
+  <p class="muted">Diese Angaben sind beschädigt und nicht mehr lesbar. Du kannst sie neu eintragen.</p>
+  {% else %}
+  <dl class="facts">
+    <div><dt>Ort</dt><dd>{{ school.content.city or "–" }}</dd></div>
+    <div><dt>Bundesland</dt><dd>{{ state_name or "–" }}</dd></div>
+    <div><dt>Ansprechperson</dt><dd>{{ school.content.contact_name or "–" }}</dd></div>
+    <div><dt>E-Mail</dt><dd>{{ school.content.contact_email or "–" }}</dd></div>
+  </dl>
+  {% if school.content.note %}
+  <h3>Notiz (nur intern)</h3>
+  <p class="message">{{ school.content.note }}</p>
+  {% endif %}
+  {% endif %}
+  <p><a class="button" href="{{ base }}/edit">Angaben ändern</a></p>
+</section>
+
+<section aria-labelledby="h-billing">
+  <h2 id="h-billing">Rechnungsempfänger</h2>
+  {% if party %}
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ party.content.name }}</dd></div>
+    <div><dt>Anschrift</dt><dd class="lines">{{ party.content.address or "–" }}</dd></div>
+    <div><dt>E-Mail für Rechnungen</dt><dd>{{ party.content.email or "–" }}</dd></div>
+    <div><dt>Bestellnummer</dt><dd>{{ party.content.order_reference or "–" }}</dd></div>
+    <div><dt>Leitweg-ID</dt><dd>{{ party.content.route_id or "–" }}</dd></div>
+    <div><dt>Rechnung elektronisch</dt><dd>{{ "Zugestimmt" if party.content.accepts_electronic else "Keine Zustimmung" }}</dd></div>
+  </dl>
+  <p class="button-row">
+    <a class="button" href="/admin/billing/{{ party.id }}/edit?school={{ school.id }}">Empfänger ändern</a>
+    <a href="{{ base }}/billing">Anderen Empfänger wählen</a>
+  </p>
+  {% else %}
+  <p class="muted">Kein Empfänger zugeordnet.</p>
+  <p><a class="button" href="{{ base }}/billing">Empfänger festlegen</a></p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="h-agreement" class="edit">
+  <h2 id="h-agreement">Vertrag zur Auftragsverarbeitung</h2>
+  <form method="post" action="{{ base }}/agreement" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ fields.input("agreement_on", values, errors, type="date", min="2020-01-01", max=today,
+                    hint="Leer lassen, solange es keinen Vertrag gibt.") }}
+    <button type="submit" class="secondary">Datum speichern</button>
+  </form>
+</section>
+
+<section aria-labelledby="h-block" class="edit">
+  {% if school.blocked_at %}
+  <h2 id="h-block">Sperre</h2>
+  <p>Die Schule ist seit {{ blocked_since }} gesperrt.</p>
+  {{ action_form("unblock", "Schule entsperren") }}
+  {% else %}
+  <h2 id="h-block">Schule sperren?</h2>
+  <p>Alle Lehrkräfte dieser Schule verlieren die bezahlten Funktionen, sobald die Schul-App ausgeliefert ist.</p>
+  {{ action_form("block", "Schule sperren", "danger-button") }}
+  {% endif %}
+</section>
+
+{% if not school.archived_at %}
+<section aria-labelledby="h-archive" class="edit">
+  <h2 id="h-archive">Archivieren</h2>
+  <p>Die Schule verschwindet aus der Liste und der Übersicht. Lizenz und Sperre bleiben, wie sie sind.</p>
+  {{ action_form("archive", "Schule archivieren") }}
+</section>
+{% endif %}
+
+<section class="danger" aria-labelledby="h-danger">
+  <h2 id="h-danger">Löschen</h2>
+  <p class="muted">Entfernt die Schule samt Lizenz und Notiz endgültig.</p>
+  <a class="button danger-button" href="{{ base }}/delete">Löschen …</a>
+</section>
+{% endblock %}

@@ -87,7 +87,7 @@ def test_export_follows_filters(logged_in_client, records):  # noqa: F811
 
 
 def test_export_links_in_list_carry_filters(logged_in_client, records):  # noqa: F811
-    r = logged_in_client.get("/admin/", params={"kind": "idea"})
+    r = logged_in_client.get("/admin/feedback", params={"kind": "idea"})
     assert "/admin/export.csv?kind=idea" in r.text
     assert "/admin/export.json?kind=idea" in r.text
 

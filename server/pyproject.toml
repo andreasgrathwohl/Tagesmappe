@@ -12,6 +12,7 @@ dependencies = [
     "itsdangerous",
     "tzdata>=2026.6",
     "cryptography>=51.0.1",
+    "segno>=1.6.6",
 ]
 
 [dependency-groups]

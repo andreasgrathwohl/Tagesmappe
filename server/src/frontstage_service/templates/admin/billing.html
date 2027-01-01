@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% block title %}Rechnungsempfänger{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/admin/schools">← Alle Schulen</a></p>
+<h1>Rechnungsempfänger</h1>
+{% if deleted %}
+<p class="notice" role="status">{{ deleted }}</p>
+{% endif %}
+{% if rows %}
+<div class="table-wrap">
+<table class="data">
+  <caption class="visually-hidden">Rechnungsempfänger nach Name</caption>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Anschrift</th>
+      <th scope="col">Schulen</th>
+      <th scope="col"><span class="visually-hidden">Löschen</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="wrap">{% if can_edit %}<a href="/admin/billing/{{ row.id }}/edit">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+      <td class="wrap">{{ row.address or "–" }}</td>
+      <td class="wrap">
+        {%- for user in row.users %}<a href="/admin/schools/{{ user.id }}">{{ user.content.name }}</a>{{ " (archiviert)" if user.archived_at }}{{ ", " if not loop.last }}
+        {%- else %}keiner Schule zugeordnet{% endfor %}</td>
+      <td class="nowrap"><a href="/admin/billing/{{ row.id }}/delete">Löschen …<span class="visually-hidden"> {{ row.name }}</span></a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">
+  <p>Noch kein Rechnungsempfänger. Du legst ihn auf der Seite einer Schule an.</p>
+</div>
+{% endif %}
+{% endblock %}

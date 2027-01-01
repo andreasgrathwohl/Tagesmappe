@@ -20,6 +20,8 @@ from .templating import templates
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+# Die Liste; /admin/ ist die Übersicht (routes_overview.py)
+LIST_PATH = "/admin/feedback"
 PAGE_SIZE = 50
 # Höchste angenommene Seitenzahl; riesige Werte sprengen sonst den Zahlenbereich von SQLite
 MAX_PAGE = 1_000_000
@@ -115,7 +117,7 @@ def _is_htmx(request: Request) -> bool:
     return request.headers.get("HX-Request") == "true"
 
 
-@router.get("/", response_class=HTMLResponse)
+@router.get("/feedback", response_class=HTMLResponse)
 def feedback_list(
     request: Request,
     _: AdminSessionDep,
@@ -146,11 +148,12 @@ def feedback_list(
         params = {k: v for k, v in active.items() if v}
         if number > 1:
             params["page"] = str(number)
-        return "/admin/" + (f"?{urlencode(params)}" if params else "")
+        return LIST_PATH + (f"?{urlencode(params)}" if params else "")
 
     context = {
         "csrf_token": csrf_token(request),
         "logged_in": True,
+        "nav": "feedback",
         "rows": [_row(r) for r in records],
         "total": total,
         "filtered": any(active.values()),
@@ -232,6 +235,7 @@ def feedback_detail(
     context = {
         "csrf_token": csrf_token(request),
         "logged_in": True,
+        "nav": "feedback",
         "record": record,
         # Beim Veröffentlichen verlorene Bilder sonst unsichtbar (api.py, _store)
         "missing": max(0, record.attachment_count - len(positions)),
@@ -293,7 +297,7 @@ def delete_confirmation(
 ) -> Response:
     """Bestätigungsseite; funktioniert ohne JavaScript und löscht selbst nie."""
     record = _record_or_404(repository, feedback_id)
-    context = {"csrf_token": csrf_token(request), "logged_in": True, "record": record}
+    context = {"csrf_token": csrf_token(request), "logged_in": True, "nav": "feedback", "record": record}
     return templates.TemplateResponse(request, "admin/delete.html", context, headers=NO_STORE)
 
 
@@ -305,7 +309,7 @@ def delete_feedback(
     with repository.transaction():
         repository.delete(record.id)
     store.delete_all(record.id)  # nach dem COMMIT, wie im Aufräumlauf
-    return RedirectResponse(f"/admin/?deleted={record.reference}", status_code=303)
+    return RedirectResponse(f"{LIST_PATH}?deleted={record.reference}", status_code=303)
 
 
 @router.get("/attachments/{feedback_id}/{position}")

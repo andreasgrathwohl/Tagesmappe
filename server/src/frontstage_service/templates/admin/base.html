@@ -16,8 +16,11 @@
     <span class="brand">Frontstage</span>
     {% if logged_in %}
     <nav aria-label="Verwaltung">
-      <a href="/admin/"{% if nav != "usage" %} aria-current="page"{% endif %}>Rückmeldungen</a>
+      <a href="/admin/"{% if nav == "overview" %} aria-current="page"{% endif %}>Übersicht</a>
+      <a href="/admin/schools"{% if nav == "schools" %} aria-current="page"{% endif %}>Schulen</a>
+      <a href="/admin/feedback"{% if nav == "feedback" %} aria-current="page"{% endif %}>Rückmeldungen</a>
       <a href="/admin/usage"{% if nav == "usage" %} aria-current="page"{% endif %}>Nutzung</a>
+      <a href="/admin/settings"{% if nav == "settings" %} aria-current="page"{% endif %}>Einstellungen</a>
     </nav>
     <form method="post" action="/admin/logout">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

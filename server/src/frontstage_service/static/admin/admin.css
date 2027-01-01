@@ -113,7 +113,8 @@ button.secondary, .button, .danger-button {
 .danger-button { color: var(--error); border-color: var(--error); font-weight: 600; }
 button.danger-button { background: var(--bg); }
 .count { margin: 0 0 0.5rem; color: var(--muted); }
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+/* relative: sonst ragen unsichtbare Hilfstexte aus dem Rahmen und die ganze Seite rollt quer */
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
 table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 table.data th, table.data td {
   padding: 0.65rem 0.75rem; text-align: left; vertical-align: top;
@@ -155,7 +156,7 @@ h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
 @media (max-width: 40rem) { .filters .field { flex: 1 1 8rem; } }
 
 /* ---- Navigation und Nutzung (FR-18.4) ---- */
-.topbar nav { display: flex; gap: 0.25rem; margin-right: auto; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-right: auto; }
 .topbar nav a { padding: 0.35rem 0.75rem; border-radius: 8px; color: var(--text); text-decoration: none; }
 .topbar nav a:hover { text-decoration: underline; }
 .topbar nav a[aria-current="page"] { background: var(--selection); font-weight: 600; }
@@ -178,3 +179,18 @@ table.weeks tr.group th { padding-top: 1rem; font-weight: 600; }
   .topbar { flex-wrap: wrap; }
   table.meters th[scope="row"] { width: 9rem; }
 }
+
+/* ---- Schulen (FR-18.5) ---- */
+/* Hier unten, sonst gewinnt die Umrandung der Datumsfelder weiter oben */
+input[type="date"][aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
+h1, .breadcrumb, .names, .confirm p { overflow-wrap: anywhere; }
+h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+.lines { white-space: pre-line; }
+.form-field { margin-bottom: 1rem; }
+.form-field .muted, .form-field .error { margin: 0 0 0.25rem; }
+.error p, .error ul { margin: 0; }
+.error a { color: inherit; }
+.check { display: flex; align-items: baseline; gap: 0.5rem; }
+.check label { margin: 0; font-weight: 400; }
+/* Mindestbreite, sonst schrumpft die Spalte auf schmalen Bildschirmen bis auf einzelne Buchstaben */
+.data .wrap { min-width: 10rem; overflow-wrap: anywhere; }

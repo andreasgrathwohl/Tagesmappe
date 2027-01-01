@@ -260,7 +260,7 @@ def test_failed_storage_does_not_use_up_the_global_limit(client, monkeypatch):
 # D5 – keine 500 bei unsinnigen Werten
 
 
-@pytest.mark.parametrize("path", ["/admin/", "/admin/export.csv", "/admin/export.json"])
+@pytest.mark.parametrize("path", ["/admin/feedback", "/admin/export.csv", "/admin/export.json"])
 @pytest.mark.parametrize(
     "params",
     [{"until": "9999-12-31"}, {"since": "0001-01-01"}, {"since": "9999-12-31", "until": "0001-01-01"}],
@@ -277,7 +277,7 @@ def test_extreme_dates_are_ignored(client, clock, path, params):
 def test_huge_page_number_is_capped(client, clock, page):
     login(client)
     seed(client.app, clock, "idea", "Idee zum Tagesplan")
-    r = client.get("/admin/", params={"page": page})
+    r = client.get("/admin/feedback", params={"page": page})
     assert r.status_code == 200
     assert "Idee zum Tagesplan" in r.text
 
