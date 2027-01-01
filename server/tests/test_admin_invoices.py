@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 from test_admin_feedback import post
-from test_admin_orders import damage, hidden_of, led_to, page, plain, primary, submit
+from test_admin_orders import damage, form_of, hidden_of, led_to, page, plain, primary, submit
 from test_admin_overview import enable_factor, log_in
 from test_invoice_repository import CONTENT, SELLER, add_expired
 
@@ -898,9 +898,58 @@ def test_the_counter_decrypts_nothing(admin, invoice, clock, monkeypatch):
 
 def test_overview_names_accepted_orders_without_invoice(admin, repo, school, order):
     text = page(admin, "/admin/")
-    assert f'<a href="{LIST}?state=unissued">1 angenommener Auftrag ohne Rechnung</a>' in text
+    assert f'<a href="{LIST}?state=unissued">1 Auftrag ohne gültige Rechnung</a>' in text
     repo.confirm(repo.create_order(school.id, CONTENT).id)
-    assert "2 angenommene Aufträge ohne Rechnung" in page(admin, "/admin/")
+    assert "2 Aufträge ohne gültige Rechnung" in page(admin, "/admin/")
+
+
+def test_changed_order_with_valid_codes_stays_to_do(admin, repo, schools, school, order, invoice):
+    """Annehmen, ausstellen, stornieren, ändern: Die Codes gelten, also fehlt weiter eine Rechnung."""
+    path = f"{ORDERS}/{order.id}"
+    link = f'<a href="{LIST}?state=unissued">1 Auftrag ohne gültige Rechnung</a>'
+    warning = "Seine Codes gelten weiter, aber es gibt keine gültige Rechnung."
+    assert link not in page(admin, "/admin/") and "Noch keine gültige" not in page(admin, path)
+    led_to(cancel(admin, invoice))
+    assert link in page(admin, "/admin/") and facts(page(admin, path))["Rechnung"].startswith("Noch keine")
+    form = form_of(page(admin, f"{path}/edit")) | {"order_note": "Anders"}
+    assert led_to(post(admin, f"{path}/edit", **form)) == path
+    assert repo.get_order(order.id).status == OrderStatus.draft
+    assert schools.get_school(school.id).license.seats == 5
+
+    assert link in page(admin, "/admin/")
+    listed = page(admin, f"{LIST}?state=unissued")
+    assert numbers(listed) == ["Noch nicht ausgestellt"] and f'href="{path}"' in listed
+    assert "Entwurf Codes gelten schon" in plain(listed)
+    assert warning in plain(page(admin, path)) and primary(page(admin, path)) == ["Auftrag annehmen"]
+    # Ausstellen bleibt gesperrt, bis er wieder angenommen ist
+    assert led_to(admin.get(f"{path}/issue")) == path
+
+    led_to(submit(admin, f"{path}/quote", valid_until="2027-02-01"))
+    assert link in page(admin, "/admin/") and warning in plain(page(admin, path))
+    led_to(submit(admin, f"{path}/confirm"))
+    assert link in page(admin, "/admin/") and warning not in plain(page(admin, path))
+    issue(admin, order)
+    assert link not in page(admin, "/admin/")
+
+
+def test_withdrawn_order_is_no_longer_to_do(admin, repo, order):
+    repo.update_order(order.id, CONTENT)
+    assert "ohne gültige Rechnung" in page(admin, "/admin/")
+    led_to(submit(admin, f"{ORDERS}/{order.id}/decline"))
+    assert "ohne gültige Rechnung" not in page(admin, "/admin/")
+    assert numbers(page(admin, f"{LIST}?state=unissued")) == []
+    assert "Seine Codes gelten weiter" not in page(admin, f"{ORDERS}/{order.id}")
+
+
+def test_overview_names_refunds_after_a_cancellation(admin, invoice):
+    led_to(pay(admin, invoice, "50"))
+    assert "zu erstatten" not in page(admin, "/admin/")
+    led_to(cancel(admin, invoice))
+    text = page(admin, "/admin/")
+    assert f'<a href="{LIST}?state=cancelled">1 stornierte Rechnung mit offener Erstattung</a>' in text
+    assert "50,00 € zu erstatten" in text
+    led_to(pay(admin, invoice, "-50"))
+    assert "zu erstatten" not in page(admin, "/admin/")
 
 
 def test_overview_asks_for_the_backup_only_with_orders(admin, repo, school, clock):
@@ -959,7 +1008,13 @@ def test_last_years_revenue_ends_the_small_business_rule(admin, repo, clock):
     clock.now = datetime(2026, 12, 31, 23, 0, tzinfo=UTC)
     text = page(admin, "/admin/")
     assert hint in text
-    for part in ("Umsatz 2026: 25.000,01 €", "gilt 2027 damit nicht mehr", "Steuerberater"):
+    for part in (
+        "Umsatz 2026: 25.000,01 €",
+        "Nach den hinterlegten Grenzen",
+        "gilt",
+        "2027 nicht mehr",
+        "sofort mit dem Steuerberater klären",
+    ):
         assert part in plain(text)
     repo.add_tax_mode(date(2027, 1, 1), TaxMode.standard)
     assert "Steuerart für" not in page(admin, "/admin/")
@@ -968,7 +1023,7 @@ def test_last_years_revenue_ends_the_small_business_rule(admin, repo, clock):
 def test_revenue_hint_at_exactly_eighty_percent(admin, repo, invoice):
     led_to(pay(admin, invoice, "96,52"))
     repo.set_external_revenue(2027, D("19903.47"))
-    assert "Umsatz" not in page(admin, "/admin/")
+    assert "Steuerberater" not in page(admin, "/admin/")
     text = plain(page(admin, LIST))
     assert "19.999,99 € von 25.000,00 €" in text and "Keine Steuerberatung" in text
     assert "Steuerberater" not in text.replace("Keine Steuerberatung", "")
@@ -977,6 +1032,35 @@ def test_revenue_hint_at_exactly_eighty_percent(admin, repo, invoice):
     text = plain(page(admin, LIST))
     assert "20.000,00 € von 25.000,00 € (80 %)" in text and "20.000,00 € von 100.000,00 € (20 %)" in text
     assert "Sprich mit deinem Steuerberater" in text
+
+
+def revenue_panel(text: str) -> str:
+    found = re.search(r'<section aria-labelledby="h-revenue".*?</section>', text, re.S)
+    return found.group() if found else ""
+
+
+def test_overview_always_shows_this_years_revenue(admin, repo, order):
+    assert revenue_panel(page(admin, "/admin/")) == ""
+    invoice = repo.get_invoice(issue(admin, order))
+    assert "0,00 € von 25.000,00 €" in plain(revenue_panel(page(admin, "/admin/")))
+    led_to(pay(admin, invoice, "96,52"))
+    repo.set_external_revenue(2027, D("3.48"))
+    text = page(admin, "/admin/")
+    panel = revenue_panel(text)
+    for part in ("Umsatz 2027", "100,00 € von 25.000,00 € (0 %)", "100,00 € von 100.000,00 € (0 %)"):
+        assert part in plain(panel)
+    # Unter der Schwelle ruhig: nichts zu tun, kein Zustand, keine Warnung
+    assert "state-" not in panel and "warn" not in panel and "#h-revenue" not in text
+    repo.set_external_revenue(2027, D("30000"))
+    text = page(admin, "/admin/")
+    assert "#h-revenue" in text and "30.096,52 €" in revenue_panel(text)
+
+
+def test_overview_revenue_names_no_limits_with_standard_taxation(admin, repo, invoice, clock):
+    repo.add_tax_mode(date(2027, 1, 2), TaxMode.standard)
+    clock.now += timedelta(days=1)
+    panel = plain(revenue_panel(page(admin, "/admin/")))
+    assert "Umsatz 2027" in panel and "0,00 €" in panel and "Grenze" not in panel
 
 
 def test_revenue_counts_money_by_its_day(admin, repo, invoice, clock):

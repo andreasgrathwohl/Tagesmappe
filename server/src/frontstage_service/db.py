@@ -93,12 +93,14 @@ _MIGRATIONS: list[str] = [
     CREATE TABLE number_sequences (
         series TEXT NOT NULL, year INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (series, year)
     ) WITHOUT ROWID;
+    -- ``granted``: Der Auftrag steht mit seinen Codes in der Lizenz. Lesbar, denn jede Seite zählt danach;
+    -- der Eintrag selbst steht verschlüsselt in ``content``.
     CREATE TABLE orders (
         id TEXT PRIMARY KEY, school_id TEXT NOT NULL REFERENCES schools (id),
         status TEXT NOT NULL, content TEXT NOT NULL,
         quote_number TEXT UNIQUE, quoted_on TEXT, quote_valid_until TEXT, quote_tax_mode TEXT, quote_pdf BLOB,
-        confirmed_on TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-        revision INTEGER NOT NULL DEFAULT 0
+        confirmed_on TEXT, granted INTEGER NOT NULL DEFAULT 0 CHECK (granted IN (0, 1)),
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE invoices (
         id TEXT PRIMARY KEY, number TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,

@@ -11,10 +11,6 @@ import logging
 import threading
 from collections.abc import Callable
 from datetime import datetime
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from fastapi import FastAPI
 
 logger = logging.getLogger(__name__)
 
@@ -93,12 +89,3 @@ class BackupRunner:
             if not finished:
                 with self._lock:
                     self._thread = None
-
-
-async def request_backup(app: FastAPI) -> None:
-    """Sicherung anstoßen, ohne auf sie zu warten (nach Ausstellen und Stornieren).
-
-    Ohne ``BACKUP_DIR`` oder ``DATA_KEY`` passiert nichts. Aus synchronem Code:
-    ``app.state.backup_runner.request()``.
-    """
-    app.state.backup_runner.request()

@@ -162,13 +162,18 @@ def _add_parties(agreement: ET.Element, document: InvoiceDocument) -> None:
 def _add_settlement(settlement: ET.Element, document: InvoiceDocument) -> None:
     content = document.content
     sums = totals(content, document.tax_mode)
-    _add(settlement, "ram:PaymentReference", document.number)
+    if not document.nothing_to_pay:
+        _add(settlement, "ram:PaymentReference", document.number)
     _add(settlement, "ram:InvoiceCurrencyCode", "EUR")
     means = _add(settlement, "ram:SpecifiedTradeSettlementPaymentMeans")
-    _add(means, "ram:TypeCode", "58")  # SEPA-Überweisung
-    account = _add(means, "ram:PayeePartyCreditorFinancialAccount")
-    _add(account, "ram:IBANID", document.seller.iban)
-    _add(account, "ram:AccountName", document.seller.name)
+    if document.nothing_to_pay:
+        # Nicht festgelegt, ohne Konto: Ganz weglassen darf die XRechnung die Zahlungsart nicht (BR-DE-1)
+        _add(means, "ram:TypeCode", "1")
+    else:
+        _add(means, "ram:TypeCode", "58")  # SEPA-Überweisung
+        account = _add(means, "ram:PayeePartyCreditorFinancialAccount")
+        _add(account, "ram:IBANID", document.seller.iban)
+        _add(account, "ram:AccountName", document.seller.name)
 
     tax = _add(settlement, "ram:ApplicableTradeTax")
     _add(tax, "ram:CalculatedAmount", sums.tax)
@@ -194,7 +199,7 @@ def _add_settlement(settlement: ET.Element, document: InvoiceDocument) -> None:
     if document.payment_terms:
         terms = _add(settlement, "ram:SpecifiedTradePaymentTerms")
         _add(terms, "ram:Description", document.payment_terms)
-        if document.due_on:
+        if document.due_on and not document.nothing_to_pay:
             _add_date(terms, "ram:DueDateDateTime", document.due_on)
 
     summation = _add(settlement, "ram:SpecifiedTradeSettlementHeaderMonetarySummation")

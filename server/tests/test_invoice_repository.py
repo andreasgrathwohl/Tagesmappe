@@ -1215,3 +1215,81 @@ def test_dependency_needs_data_key(settings, clock, connection):
     provider = get_invoice_repository(request(ContentCipher(KEY)))
     assert next(provider).list_invoices() == []
     provider.close()
+
+
+# --- Codes gelten, Rechnung fehlt ---
+
+
+def test_orders_with_codes_but_no_invoice_are_found_in_every_state(repo, connection, school):
+    """Geprüft wird nach jedem Schritt; ``granted`` muss immer zum verschlüsselten Eintrag passen."""
+    order = repo.create_order(school.id, CONTENT)
+
+    def check(expected: bool) -> None:
+        row = connection.execute("SELECT * FROM orders WHERE id = ?", (str(order.id),)).fetchone()
+        assert (
+            bool(row["granted"]) == (repo._order_data(row)[1] is not None) == repo.get_order(order.id).granted
+        )
+        found = [entry.id for entry in repo.unissued_orders()]
+        assert found == [order.id] * expected and repo.count_unissued_orders() == expected
+
+    def issue_and_cancel(content) -> None:
+        invoice = repo.issue(order.id, renderer(content))
+        check(False)
+        repo.cancel(invoice.id, cancel_renderer(invoice))
+        check(True)
+
+    check(False)
+    repo.quote(order.id, END, lambda number: b"x")
+    check(False)
+    repo.confirm(order.id)
+    check(True)
+    issue_and_cancel(CONTENT)
+    changed = replace(CONTENT, seats=6)
+    repo.update_order(order.id, changed)  # Entwurf, die Codes gelten weiter
+    check(True)
+    with pytest.raises(OrderLocked):
+        repo.issue(order.id, renderer(changed))
+    repo.quote(order.id, END, lambda number: b"x")
+    check(True)
+    repo.confirm(order.id)
+    check(True)
+    issue_and_cancel(changed)
+    repo.decline(order.id)
+    check(False)
+    repo.update_order(order.id, CONTENT)
+    check(False)
+    repo.confirm(order.id)
+    check(True)
+    repo.update_order(order.id, changed)
+    repo.decline(order.id)
+    check(False)
+
+
+def test_later_orders_keep_their_mark_when_an_earlier_one_goes(repo, school):
+    first, second = confirmed(repo, school), confirmed(repo, school)
+    repo.decline(first.id)
+    assert [entry.id for entry in repo.unissued_orders()] == [second.id]
+
+
+def test_repaired_order_with_valid_codes_stays_visible(repo, connection, schools, school):
+    """Mit dem beschädigten Inhalt ging der Eintrag verloren, die Codes gelten trotzdem."""
+    order = confirmed(repo, school)
+    connection.execute("UPDATE orders SET content = 'fsv1:AAAA'")
+    assert repo.count_unissued_orders() == 1
+    repo.update_order(order.id, CONTENT)
+    assert repo.count_unissued_orders() == 1 and schools.get_school(school.id).license.seats == 5
+    assert not repo.can_delete_order(order.id)
+    repo.decline(order.id)
+    assert repo.count_unissued_orders() == 0
+
+
+def test_refunds_due(repo, school):
+    invoice = issued(repo, school)
+    repo.add_payment(invoice.id, D("50"), date(2027, 1, 15))
+    assert repo.refunds_due() == (0, D("0.00"))
+    repo.cancel(invoice.id, cancel_renderer(invoice))
+    assert repo.refunds_due() == (1, D("50.00"))
+    repo.add_payment(invoice.id, D("-20"), date(2027, 1, 15))
+    assert repo.refunds_due() == (1, D("30.00"))
+    repo.add_payment(invoice.id, D("-30"), date(2027, 1, 15))
+    assert repo.refunds_due() == (0, D("0.00"))

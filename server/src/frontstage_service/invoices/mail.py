@@ -79,7 +79,9 @@ def invoice_mail(invoice: Invoice, today: date, *, with_xml: bool) -> Mail:
         parts = [f"anbei erhalten Sie die Rechnung {dated} über {euro(invoice.gross)}."]
         due = german_day(invoice.due_on)
         by = f"am {due} fällig" if today > invoice.due_on else ""
-        if not invoice.open_amount:
+        if document.nothing_to_pay:
+            parts.append(document.payment_terms)
+        elif not invoice.open_amount:
             parts.append("Es ist nichts mehr zu zahlen.")
         elif invoice.paid > 0:
             request = f"Der Betrag war {by}." if by else f"Bitte überweisen Sie diesen Betrag bis {due}."

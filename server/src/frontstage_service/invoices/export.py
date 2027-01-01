@@ -1,17 +1,19 @@
-"""Ausfuhr der Rechnungen: CSV für die Buchhaltung, ZIP mit allen Belegen und ihren Prüfsummen."""
+"""Ausfuhr der Rechnungen und Zahlungen: Listen als CSV, ZIP mit allen Belegen und ihren Prüfsummen."""
 
 import csv
 import hashlib
 import io
 import zipfile
 from collections.abc import Iterable, Sequence
+from datetime import datetime
 from decimal import Decimal
 from typing import IO
+from uuid import UUID
 
 from ..admin.export import UTF8_BOM, neutralise
 from ..repository import BERLIN
 from ..schools.models import german_day
-from .models import Invoice, InvoiceKind
+from .models import Invoice, InvoiceKind, Payment
 from .repository import DamagedInvoice, InvoiceRepository
 
 COLUMNS = (
@@ -27,6 +29,7 @@ COLUMNS = (
     "Letzter Eingang",
     "Bezug",
 )
+PAYMENT_COLUMNS = ("Datum", "Betrag", "Rechnungsnummer", "Empfänger")
 
 
 class DamagedExport(Exception):
@@ -35,6 +38,15 @@ class DamagedExport(Exception):
     def __init__(self, numbers: Sequence[str]) -> None:
         super().__init__("Beschädigte Belege.")
         self.numbers = list(numbers)
+
+
+def _csv(columns: Sequence[str], rows: Iterable[Sequence[str]]) -> bytes:
+    """UTF-8 mit BOM, Semikolon; Text aus Eingaben muss schon entschärft sein (``neutralise``)."""
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
+    writer.writerow(columns)
+    writer.writerows(rows)
+    return UTF8_BOM + buffer.getvalue().encode("utf-8")
 
 
 def _amount(value: Decimal) -> str:
@@ -50,11 +62,8 @@ def _related_number(invoices: InvoiceRepository, invoice: Invoice) -> str:
 
 
 def invoices_csv(invoices: InvoiceRepository, entries: Iterable[Invoice]) -> bytes:
-    """UTF-8 mit BOM, Semikolon, Dezimalkomma; Formelanfänge im Text sind entschärft."""
-    buffer = io.StringIO(newline="")
-    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
-    writer.writerow(COLUMNS)
-    damaged = []
+    """Dezimalkomma; Formelanfänge im Text sind entschärft."""
+    rows, damaged = [], []
     for invoice in entries:
         if invoice.document is None:
             damaged.append(invoice.number)
@@ -62,7 +71,7 @@ def invoices_csv(invoices: InvoiceRepository, entries: Iterable[Invoice]) -> byt
         # Bleibt nach Rückzahlungen nichts übrig, gibt es auch keinen Eingang zu nennen
         payments = invoices.payments(invoice.id) if invoice.paid > 0 else []
         received = [payment.received_on for payment in payments if payment.amount > 0]
-        writer.writerow(
+        rows.append(
             (
                 invoice.number,
                 german_day(invoice.issued_on),
@@ -79,21 +88,50 @@ def invoices_csv(invoices: InvoiceRepository, entries: Iterable[Invoice]) -> byt
         )
     if damaged:
         raise DamagedExport(damaged)
-    return UTF8_BOM + buffer.getvalue().encode("utf-8")
+    return _csv(COLUMNS, rows)
 
 
-def write_archive(target: IO[bytes], invoices: InvoiceRepository, entries: Sequence[Invoice]) -> None:
-    """Alle PDF und XML, wie sie ausgestellt wurden, dazu CSV und ``SHA256SUMS``.
+def payments_csv(invoices: InvoiceRepository, payments: Iterable[Payment]) -> bytes:
+    """Eine Zeile je Bewegung, Erstattungen mit Minus; ihre Summe ist ``received_in``."""
+    known: dict[UUID, Invoice | None] = {}
+    rows, damaged = [], set()
+    for payment in payments:
+        if payment.invoice_id not in known:
+            known[payment.invoice_id] = invoices.get_invoice(payment.invoice_id)
+        invoice = known[payment.invoice_id]
+        assert invoice is not None  # noqa: S101 – Fremdschlüssel
+        if invoice.document is None:
+            damaged.add(invoice.number)
+            continue
+        recipient = neutralise(invoice.document.recipient.name)
+        rows.append((german_day(payment.received_on), _amount(payment.amount), invoice.number, recipient))
+    if damaged:
+        raise DamagedExport(sorted(damaged))
+    return _csv(PAYMENT_COLUMNS, rows)
 
-    ``entries`` ist nicht leer. Liest eine Datei nach der anderen. Bei ``DamagedExport`` ist ``target``
-    unfertig und zu verwerfen.
+
+def write_archive(
+    target: IO[bytes],
+    invoices: InvoiceRepository,
+    entries: Sequence[Invoice],
+    payments: Sequence[Payment],
+    now: datetime,
+) -> None:
+    """Alle PDF und XML, wie sie ausgestellt wurden, dazu beide Listen und ``SHA256SUMS``.
+
+    Liest eine Datei nach der anderen. Bei ``DamagedExport`` ist ``target`` unfertig und zu verwerfen.
     """
     damaged = {invoice.number for invoice in entries if invoice.document is None}
+    payment_list = b""
+    try:
+        payment_list = payments_csv(invoices, payments)
+    except DamagedExport as error:
+        damaged.update(error.numbers)
     sums = []
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
 
-        def add(name: str, content: bytes, invoice: Invoice) -> None:
-            moment = invoice.created_at.astimezone(BERLIN).timetuple()[:6]
+        def add(name: str, content: bytes, created_at: datetime) -> None:
+            moment = created_at.astimezone(BERLIN).timetuple()[:6]
             archive.writestr(zipfile.ZipInfo(name, moment), content, zipfile.ZIP_DEFLATED)
             sums.append(f"{hashlib.sha256(content).hexdigest()}  {name}\n")
 
@@ -105,8 +143,9 @@ def write_archive(target: IO[bytes], invoices: InvoiceRepository, entries: Seque
                     damaged.add(invoice.number)
                     continue
                 if not damaged:
-                    add(f"{invoice.number}.{kind}", content, invoice)
+                    add(f"{invoice.number}.{kind}", content, invoice.created_at)
         if damaged:
             raise DamagedExport(sorted(damaged))
-        add("rechnungen.csv", invoices_csv(invoices, entries), entries[-1])
-        add("SHA256SUMS", "".join(sums).encode(), entries[-1])
+        add("rechnungen.csv", invoices_csv(invoices, entries), now)
+        add("zahlungen.csv", payment_list, now)
+        add("SHA256SUMS", "".join(sums).encode(), now)

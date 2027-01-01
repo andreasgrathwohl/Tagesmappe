@@ -125,8 +125,11 @@ Mit `SMTP_HOST` verschickt die Verwaltung Rechnungen, Stornorechnungen und Zahlu
   Danach kann der Dienst jede Adresse im Internet erreichen. Wer das nicht will, lässt `SMTP_HOST` leer oder erlaubt auf dem Host nur den
   Mailserver. Lokal mit `docker-compose.yml` ist nichts zu ändern.
 
-**Herunterladen für die Buchhaltung:** „Rechnungen → Herunterladen“ liefert einen Zeitraum nach Rechnungsdatum als CSV oder als ZIP mit allen PDF und XML,
-der CSV und `SHA256SUMS` (prüfen mit `sha256sum -c SHA256SUMS`). Die Dateien sind unverschlüsselt. „Letzter Eingang“ ist der
+**Herunterladen für die Buchhaltung:** „Rechnungen → Herunterladen“ liefert für einen Zeitraum die Liste der Rechnungen nach Rechnungsdatum
+(`rechnungen.csv`), die Liste der Zahlungen nach Eingangsdatum (`zahlungen.csv`) oder ein ZIP mit allen PDF und XML, beiden Listen und `SHA256SUMS` (prüfen
+mit `sha256sum -c SHA256SUMS`). `zahlungen.csv` hat eine Zeile je Bewegung: Datum, Betrag (Erstattung oder Korrektur mit Minus), Rechnungsnummer,
+Empfänger. Ihre Summe für ein Jahr ist „Eingegangen“ auf der Seite „Rechnungen“; Umsatz außerhalb ist nicht dabei. Ein Jahr lässt sich auch ausführen,
+wenn es darin nur Zahlungen gab. Die Dateien sind unverschlüsselt. „Letzter Eingang“ ist der
 letzte Tag mit einer Einzahlung, Rückzahlungen zählen nicht; die Spalte ist leer, wenn unterm Strich nichts bezahlt ist. Das ZIP entsteht in `/tmp`, im
 Container also im Arbeitsspeicher; bei `mem_limit: 512m` reicht das für einige tausend Belege.
 

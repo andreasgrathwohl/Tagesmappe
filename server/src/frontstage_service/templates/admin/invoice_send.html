@@ -38,6 +38,10 @@
 {% if is_reminder and never_sent %}
 <p class="notice warn">Die Rechnung selbst ist noch nicht als verschickt vermerkt. Prüf zuerst, ob der Empfänger sie hat.</p>
 {% endif %}
+{% if consent_path %}
+<div class="notice warn"><p>Beim Rechnungsempfänger ist keine Zustimmung zur elektronischen Rechnung vermerkt. Hol sie ein, bevor du die
+  Rechnung elektronisch verschickst. <a href="{{ consent_path }}">Beim Empfänger vermerken</a></p></div>
+{% endif %}
 {% if route_id and not is_reminder %}
 <p class="notice warn">Der Empfänger hat eine Leitweg-ID. Viele Behörden nehmen die XRechnung nur über ihr Portal an. Dann lädst du die
   {{ "XML-Datei im Portal der Behörde hoch, statt sie per E-Mail zu schicken." if has_xrechnung else "Rechnung im Portal der Behörde hoch." }}</p>

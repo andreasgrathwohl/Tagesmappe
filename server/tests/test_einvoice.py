@@ -310,6 +310,33 @@ def test_pdf_shows_the_mandatory_details():
     assert EXEMPTION not in text
 
 
+NO_PAYMENT = "Es ist nichts zu zahlen."
+
+
+@pytest.mark.parametrize("sample", ["null-euro", "null-euro-rabatt"])
+def test_nothing_to_pay_asks_for_no_money(sample):
+    document = SAMPLES[sample]
+    for shown in (document, document.cancelled_by("ST-2027-0009", date(2027, 1, 11))):
+        text = text_of(zugferd_pdf(shown))
+        assert NO_PAYMENT in text and "0,00 €" in text
+        for part in ("Zahlbar", "IBAN", "Verwendungszweck", "Musterbank", "erstattet"):
+            assert part not in text, part
+        for xrechnung in (False, True):
+            xml = invoice_xml(shown, xrechnung=xrechnung)
+            assert read_fields(xml)["BT-115"] == "0.00" and read_fields(xml)["BT-9"] is None
+            root = ET.fromstring(xml)  # noqa: S314 – selbst erzeugt
+            settlement = root.find(_SETTLEMENT.rstrip("/"), NS)
+            assert (
+                settlement.findtext("ram:SpecifiedTradePaymentTerms/ram:Description", None, NS) == NO_PAYMENT
+            )
+            # Zahlungsart ist in der XRechnung Pflicht (BR-DE-1); „1“ heißt: nicht festgelegt
+            means = settlement.find("ram:SpecifiedTradeSettlementPaymentMeans", NS)
+            assert [child.text for child in means] == ["1"]
+            assert settlement.find("ram:PaymentReference", NS) is None and b"DE0212" not in xml
+    draft = text_of(draft_pdf(document, CREATED_AT))
+    assert NO_PAYMENT in draft and "IBAN" not in draft
+
+
 def test_cancellation_pdf_names_the_invoice_and_asks_for_no_money():
     text = text_of(zugferd_pdf(SAMPLES["storno"]))
     assert "Stornorechnung ST-2027-0001" in text

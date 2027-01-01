@@ -23,7 +23,6 @@ from test_invoice_repository import KEY, OTHER_KEY, issued
 
 from frontstage_service import backup, main, restore_backup
 from frontstage_service.backup import BackupError, backup_is_fresh, last_backup, write_backup
-from frontstage_service.backup_runner import request_backup
 from frontstage_service.crypto import BACKUP_CONTEXT, ContentCipher
 from frontstage_service.db import DATABASE_NAME, connect, open_connection
 from frontstage_service.invoices.repository import InvoiceRepository
@@ -355,12 +354,12 @@ def test_requests_during_a_run_are_followed_by_exactly_one(settings, clock, fold
         runner = client.app.state.backup_runner
         wait_until(lambda: calls)
         for _ in range(3):
-            asyncio.run(request_backup(client.app))
+            client.app.state.backup_runner.request()
         assert calls == [1]
         release.set()
         wait_until(lambda: not runner.running)
         assert calls == [1, 1]
-        asyncio.run(request_backup(client.app))
+        client.app.state.backup_runner.request()
         wait_until(lambda: not runner.running)
         assert calls == [1, 1, 1]
 
@@ -412,7 +411,7 @@ def test_reading_a_stuck_folder_blocks_nothing(settings, clock, folder, monkeypa
 def test_request_without_backup_folder_does_nothing(settings, clock, monkeypatch):
     monkeypatch.setattr(main, "write_backup", lambda *_: pytest.fail("nicht sichern"))
     with start(with_backup(settings, None), clock) as client:
-        asyncio.run(request_backup(client.app))
+        client.app.state.backup_runner.request()
         wait_until(lambda: not client.app.state.backup_runner.running)
 
 

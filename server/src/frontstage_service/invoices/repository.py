@@ -8,7 +8,7 @@ import hashlib
 import json
 import logging
 import sqlite3
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import asdict, fields, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -80,9 +80,18 @@ _OVERDUE = """
             AND NOT EXISTS (SELECT 1 FROM invoices WHERE cancels_id = i.id)
     ) WHERE gross_cents > paid_cents
 """
+# Was auf stornierte Rechnungen eingegangen und noch nicht erstattet ist, wie ``Invoice.to_refund``
+_REFUNDS = """
+    SELECT COUNT(*) AS count, COALESCE(SUM(cents), 0) AS cents FROM (
+        SELECT SUM(p.cents) AS cents FROM payments p JOIN invoices c ON c.cancels_id = p.invoice_id
+        GROUP BY p.invoice_id
+    ) WHERE cents > 0
+"""
+# Die Codes gelten, eine gültige Rechnung fehlt: auch nach Storno und Änderung, dann als Entwurf
+_UNISSUED = "granted = 1 AND status <> 'invoiced'"
 _ORDERS = """
     SELECT id, school_id, status, content, quote_number, quoted_on, quote_valid_until, quote_tax_mode,
-        confirmed_on, created_at, updated_at, revision
+        confirmed_on, granted, created_at, updated_at, revision
     FROM orders
 """
 
@@ -263,12 +272,15 @@ class InvoiceRepository:
             "INSERT INTO audit_log (at, action, subject) VALUES (?, ?, ?)", (self._now(), action, subject)
         )
 
-    def list_log(self, limit: int, *, subject: str | None = None) -> list[AuditEntry]:
-        """Neueste zuerst."""
+    def list_log(
+        self, limit: int, *, subject: str | None = None, actions: Collection[str] | None = None
+    ) -> list[AuditEntry]:
+        """Neueste zuerst; ``actions`` beschränkt auf diese Vorgänge."""
         rows = self._db.execute(
-            "SELECT at, action, subject FROM audit_log WHERE ?1 IS NULL OR subject = ?1"
-            " ORDER BY id DESC LIMIT ?2",
-            (subject, limit),
+            "SELECT at, action, subject FROM audit_log WHERE (?1 IS NULL OR subject = ?1)"
+            " AND (?2 IS NULL OR action IN (SELECT value FROM json_each(?2)))"
+            " ORDER BY id DESC LIMIT ?3",
+            (subject, None if actions is None else json.dumps(list(actions)), limit),
         )
         return [AuditEntry(_from_iso(row["at"]), row["action"], row["subject"]) for row in rows]
 
@@ -381,6 +393,7 @@ class InvoiceRepository:
             quote_valid_until=_day(row["quote_valid_until"]),
             quote_tax_mode=TaxMode(row["quote_tax_mode"]) if row["quote_tax_mode"] else None,
             confirmed_on=_day(row["confirmed_on"]),
+            granted=bool(row["granted"]),
             created_at=_from_iso(row["created_at"]),
             updated_at=_from_iso(row["updated_at"]),
             revision=row["revision"],
@@ -435,16 +448,14 @@ class InvoiceRepository:
         return self._db.execute("SELECT 1 FROM orders LIMIT 1").fetchone() is not None
 
     def unissued_orders(self) -> list[Order]:
-        """Angenommen und ohne gültige Rechnung, neueste zuerst."""
+        """Aufträge in jedem Zustand, deren Codes gelten und die keine gültige Rechnung haben."""
         rows = self._db.execute(
-            f"{_ORDERS} WHERE status = ? ORDER BY confirmed_on DESC, rowid DESC", (OrderStatus.confirmed,)
+            f"{_ORDERS} WHERE {_UNISSUED} ORDER BY COALESCE(confirmed_on, updated_at) DESC, rowid DESC"
         )
         return [self._order(row) for row in rows]
 
     def count_unissued_orders(self) -> int:
-        return self._db.execute(
-            "SELECT COUNT(*) FROM orders WHERE status = ?", (OrderStatus.confirmed,)
-        ).fetchone()[0]
+        return self._db.execute(f"SELECT COUNT(*) FROM orders WHERE {_UNISSUED}").fetchone()[0]  # noqa: S608
 
     def create_order(self, school_id: UUID, content: OrderContent, order_id: UUID | None = None) -> Order:
         """``IntegrityError`` ohne diese Schule. Gibt es ``order_id`` schon, bleibt alles, wie es ist."""
@@ -604,7 +615,8 @@ class InvoiceRepository:
             row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted, revision=revision)
             content, _ = self._readable_order(row)
             self._apply_replay(order_id, UUID(row["school_id"]), content, license_seen)
-            self._update_order(order_id, OrderStatus.confirmed, confirmed_on=self._today().isoformat())
+            today = self._today().isoformat()
+            self._update_order(order_id, OrderStatus.confirmed, confirmed_on=today, granted=1)
             self.log("order_confirmed", str(order_id))
         return self._stored_order(order_id)
 
@@ -617,7 +629,7 @@ class InvoiceRepository:
                 order_id, OrderStatus.draft, OrderStatus.quoted, OrderStatus.confirmed, revision=revision
             )
             _, grant = self._readable_order(row)
-            self._update_order(order_id, OrderStatus.declined)
+            self._update_order(order_id, OrderStatus.declined, granted=0)
             self.log("order_declined", str(order_id))
             preview = self._apply_replay(order_id, UUID(row["school_id"]), None, license_seen)
             if grant and not preview.edited_by_hand:
@@ -626,9 +638,7 @@ class InvoiceRepository:
 
     def _was_only_a_draft(self, row: sqlite3.Row) -> bool:
         invoiced = self._db.execute("SELECT 1 FROM invoices WHERE order_id = ?", (row["id"],)).fetchone()
-        return not (
-            row["status"] != OrderStatus.draft or row["quote_number"] or invoiced or self._order_data(row)[1]
-        )
+        return not (row["status"] != OrderStatus.draft or row["quote_number"] or invoiced or row["granted"])
 
     def can_delete_order(self, order_id: UUID) -> bool:
         return self._was_only_a_draft(self._order_row(order_id))
@@ -698,13 +708,22 @@ class InvoiceRepository:
         """Nach Rechnungsdatum, beide Tage eingeschlossen, älteste zuerst."""
         return self._invoices("i.issued_on BETWEEN ? AND ?", first.isoformat(), last.isoformat())[::-1]
 
-    def has_invoices(self, school_id: UUID) -> bool:
-        found = self._db.execute("SELECT 1 FROM invoices WHERE school_id = ? LIMIT 1", (str(school_id),))
+    def has_invoices(self, school_id: UUID | None = None) -> bool:
+        """An dieser Schule, ohne Angabe überhaupt."""
+        found = self._db.execute(
+            "SELECT 1 FROM invoices WHERE ?1 IS NULL OR school_id = ?1 LIMIT 1",
+            (str(school_id) if school_id else None,),
+        )
         return found.fetchone() is not None
 
     def overdue(self, today: date) -> tuple[int, Decimal]:
         """Zahl der überfälligen Rechnungen und was darauf offen ist."""
         row = self._db.execute(_OVERDUE, (today.isoformat(),)).fetchone()
+        return row["count"], _from_cents(row["cents"])
+
+    def refunds_due(self) -> tuple[int, Decimal]:
+        """Zahl der stornierten Rechnungen, zu denen noch etwas zu erstatten ist, und die Summe."""
+        row = self._db.execute(_REFUNDS).fetchone()
         return row["count"], _from_cents(row["cents"])
 
     def invoice_file(self, invoice_id: UUID, kind: Literal["pdf", "xml"]) -> bytes:
@@ -886,7 +905,7 @@ class InvoiceRepository:
         Zahlung kommt zurück.
         """
         entry = str(entry_id or uuid4())
-        find = "SELECT id, cents, received_on FROM payments WHERE invoice_id = ? AND entry_id = ?"
+        find = "SELECT id, invoice_id, cents, received_on FROM payments WHERE invoice_id = ? AND entry_id = ?"
         with write_transaction(self._db):
             invoice = self._existing_invoice(invoice_id)
             if invoice.kind != InvoiceKind.invoice:
@@ -905,12 +924,27 @@ class InvoiceRepository:
         return self._payment(row)
 
     def _payment(self, row: sqlite3.Row) -> Payment:
-        return Payment(row["id"], _from_cents(row["cents"]), date.fromisoformat(row["received_on"]))
+        return Payment(
+            row["id"],
+            UUID(row["invoice_id"]),
+            _from_cents(row["cents"]),
+            date.fromisoformat(row["received_on"]),
+        )
 
     def payments(self, invoice_id: UUID) -> list[Payment]:
         """In der Reihenfolge des Eintragens."""
         rows = self._db.execute(
-            "SELECT id, cents, received_on FROM payments WHERE invoice_id = ? ORDER BY id", (str(invoice_id),)
+            "SELECT id, invoice_id, cents, received_on FROM payments WHERE invoice_id = ? ORDER BY id",
+            (str(invoice_id),),
+        )
+        return [self._payment(row) for row in rows]
+
+    def payments_between(self, first: date, last: date) -> list[Payment]:
+        """Alle Bewegungen nach dem Tag des Eingangs, wie ``received_in``; älteste zuerst."""
+        rows = self._db.execute(
+            "SELECT id, invoice_id, cents, received_on FROM payments WHERE received_on BETWEEN ? AND ?"
+            " ORDER BY received_on, id",
+            (first.isoformat(), last.isoformat()),
         )
         return [self._payment(row) for row in rows]
 

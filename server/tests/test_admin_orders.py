@@ -5,7 +5,7 @@ import logging
 import re
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -1017,6 +1017,53 @@ def test_confirm_names_a_start_in_the_future(admin, repo, school):
     assert "beginnt erst am 01.08.2027" in text and "keine Lizenz" in text
 
 
+RENEWAL = {"starts_on": date(2027, 8, 1), "ends_on": date(2028, 7, 31)}
+
+
+def test_confirm_warns_when_a_later_start_already_cuts_the_codes(admin, repo, schools, school):
+    schools.set_license(school.id, SchoolLicense(40, date(2026, 8, 1), END))
+    path = f"{ORDERS}/{repo.create_order(school.id, replace(CONTENT, seats=10, **RENEWAL)).id}/confirm"
+    text = page(admin, path)
+    for part in (
+        "Die neue Zahl gilt ab sofort, nicht erst ab 01.08.2027.",
+        "Statt 40 Codes hat die Schule dann nur noch 10 Codes.",
+        "Nimm den Auftrag erst am 01.08.2027 an",
+    ):
+        assert part in plain(text)
+    # Nur ein Hinweis
+    assert primary(text) == ["Auftrag annehmen"]
+    led_to(submit(admin, path))
+    assert schools.get_school(school.id).license.seats == 10
+
+
+def test_confirm_names_the_day_when_the_cut_license_has_not_begun(admin, repo, schools, school):
+    schools.set_license(school.id, SchoolLicense(40, date(2027, 2, 1), END))
+    order = repo.create_order(school.id, replace(CONTENT, seats=10, **RENEWAL))
+    text = plain(page(admin, f"{ORDERS}/{order.id}/confirm"))
+    assert "Die neue Zahl gilt ab 01.02.2027, nicht erst ab 01.08.2027." in text
+
+
+@pytest.mark.parametrize(
+    ("running", "changes"),
+    [
+        ((40, date(2026, 8, 1), END), {"seats": 40, **RENEWAL}),  # gleich viele
+        ((40, date(2026, 8, 1), END), {"seats": 41, **RENEWAL}),
+        ((40, date(2026, 8, 1), END), {"seats": 10, "starts_on": date(2027, 2, 1)}),  # kommt dazu
+        (
+            (40, date(2026, 8, 1), END),
+            {"seats": 10, "starts_on": date(2027, 1, 1), "ends_on": date(2028, 7, 31)},
+        ),
+        ((40, date(2026, 1, 1), date(2026, 12, 31)), {"seats": 10, **RENEWAL}),  # vorbei, gilt erst dann
+        (None, {"seats": 10, **RENEWAL}),
+    ],
+)
+def test_confirm_does_not_warn_without_a_cut(admin, repo, schools, school, running, changes):
+    if running:
+        schools.set_license(school.id, SchoolLicense(*running))
+    order = repo.create_order(school.id, replace(CONTENT, **changes))
+    assert "Die neue Zahl gilt" not in plain(page(admin, f"{ORDERS}/{order.id}/confirm"))
+
+
 def test_confirm_says_when_the_license_stays(admin, repo, schools, school, order):
     repo.confirm(order.id)
     schools.set_license(school.id, SchoolLicense(3, date(2027, 1, 1), END))
@@ -1339,3 +1386,35 @@ def test_no_names_in_location_title_or_log(admin, repo, school, caplog):
     for text in (*titles, caplog.text, " ".join(entry.subject for entry in repo.list_log(50))):
         for secret in ("Musterschule", "Schulträger", "Haselmaus", "Mustermann"):
             assert secret not in text
+
+
+# --- Verlauf der Einstellungen ---
+
+
+def test_settings_page_shows_its_latest_changes(admin, repo, school, order, clock):
+    assert 'id="h-log"' not in page(admin, BILLING)
+    repo.set_due_days(14)
+    repo.add_tax_mode(date(2027, 2, 1), TaxMode.standard)
+    repo.set_external_revenue(2026, D("1234.56"))
+    repo.set_pricing(DEFAULT_TIERS, DEFAULT_MINIMUM)
+    repo.confirm(order.id)  # gehört nicht hierher
+    clock.now += timedelta(minutes=5)
+    led_to(post(admin, f"{BILLING}/seller", **SELLER_FORM))
+    text = page(admin, BILLING)
+    log = plain(text[text.index('id="h-log"') :])
+    entries = [
+        "Absender geändert 01.01.2027, 10:05 Uhr",
+        "Preisstaffel geändert 01.01.2027, 10:00 Uhr",
+        "Umsatz außerhalb für 2026 geändert",
+        "Steuerart ab 01.02.2027 eingetragen",
+        "Zahlungsziel geändert",
+    ]
+    places = [log.index(entry) for entry in entries]
+    assert places == sorted(places)
+    assert "order_confirmed" not in log and "1.234,56" not in log and str(order.id) not in log
+
+
+def test_settings_log_is_limited(admin, repo, school):
+    for days in range(1, 31):
+        repo.set_due_days(days)
+    assert page(admin, BILLING).count("Zahlungsziel geändert") == 20

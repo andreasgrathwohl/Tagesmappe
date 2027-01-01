@@ -17,6 +17,7 @@ from test_admin_invoices import (  # noqa: F401
     admin,
     admin_without_factor,
     cancel,
+    facts,
     invoice,
     issue,
     order,
@@ -36,6 +37,8 @@ D = Decimal
 EXPORT = f"{LIST}/export"
 YEAR = "from=2027-01-01&to=2027-12-31"
 HEADER = "Nummer;Datum;Art;Empfänger;Netto;Steuer;Brutto;Fällig;Bezahlt;Letzter Eingang;Bezug"
+
+PAYMENTS_HEADER = "Datum;Betrag;Rechnungsnummer;Empfänger"
 
 
 @pytest.fixture
@@ -119,6 +122,7 @@ def test_zip_holds_everything_as_issued(admin, repo, invoice):
     sums = files.pop("SHA256SUMS").decode()
     assert set(files) == {
         "rechnungen.csv",
+        "zahlungen.csv",
         *(f"{number}.{kind}" for number in ("RE-2027-0001", "ST-2027-0001") for kind in ("pdf", "xml")),
     }
     assert sorted(sums.splitlines()) == sorted(
@@ -128,6 +132,7 @@ def test_zip_holds_everything_as_issued(admin, repo, invoice):
         assert files[f"{entry.number}.pdf"] == repo.invoice_file(entry.id, "pdf")
         assert files[f"{entry.number}.xml"] == repo.invoice_file(entry.id, "xml")
     assert files["rechnungen.csv"] == admin.get(f"{EXPORT}?{YEAR}&format=csv").content
+    assert files["zahlungen.csv"].decode("utf-8-sig") == PAYMENTS_HEADER + "\r\n"
 
 
 def test_range_uses_the_invoice_date_in_berlin(admin, repo, school, clock):
@@ -186,3 +191,86 @@ def test_export_changes_nothing_and_closes_its_file(admin, invoice, monkeypatch)
     assert admin.get(f"{EXPORT}?{YEAR}&format=zip").status_code == 200
     assert list(admin.app.state.connection.iterdump()) == before
     assert len(opened) == 1 and opened[0].closed
+
+
+# --- Zahlungen ---
+
+
+def payment_rows(client, query: str) -> list[tuple[str, ...]]:
+    r = client.get(f"{EXPORT}?{query}&format=payments")
+    assert r.status_code == 200 and r.headers["content-type"] == "text/csv; charset=utf-8", r.text
+    assert r.headers["cache-control"] == "no-store"
+    assert r.content.startswith(b"\xef\xbb\xbf" + PAYMENTS_HEADER.encode() + b"\r\n")
+    return [tuple(row.values()) for row in rows(r.content)]
+
+
+def test_payments_by_the_day_they_came_in(admin, invoice, clock):
+    """Rechnung aus 2027, Geld auch 2028: Jedes Jahr nennt seine Bewegungen, auch ohne eigene Rechnung."""
+    led_to(pay(admin, invoice, "50", "2027-01-01"))
+    clock.now = datetime(2028, 3, 1, 9, tzinfo=UTC)
+    led_to(pay(admin, invoice, "46,52", "2028-01-05"))
+    led_to(pay(admin, invoice, "10", "2028-01-05"))
+    led_to(pay(admin, invoice, "-10", "2028-02-01"))
+    number, name = "RE-2027-0001", "Schulträger Musterstadt"
+    assert payment_rows(admin, YEAR) == [("01.01.2027", "50,00", number, name)]
+    year = "from=2028-01-01&to=2028-12-31"
+    found = payment_rows(admin, year)
+    assert found == [
+        ("05.01.2028", "46,52", number, name),
+        ("05.01.2028", "10,00", number, name),
+        ("01.02.2028", "-10,00", number, name),
+    ]
+    assert facts(page(admin, f"{LIST}?year=2028"))["Eingegangen"] == "46,52 €"
+    r = admin.get(f"{EXPORT}?{year}&format=payments")
+    assert 'filename="zahlungen-2028-01-01-bis-2028-12-31.csv"' in r.headers["content-disposition"]
+    # Auch das ZIP gibt es ohne Rechnung aus diesem Jahr
+    with zipfile.ZipFile(io.BytesIO(admin.get(f"{EXPORT}?{year}&format=zip").content)) as archive:
+        assert set(archive.namelist()) == {"rechnungen.csv", "zahlungen.csv", "SHA256SUMS"}
+        assert archive.read("zahlungen.csv") == r.content and rows(archive.read("rechnungen.csv")) == []
+    assert "keine Rechnung" in page(admin, f"{EXPORT}?{year}&format=csv")
+
+
+def test_refunded_payments_stay_visible_and_sums_match(admin, repo, invoice, clock):
+    led_to(pay(admin, invoice, "96,52"))
+    led_to(cancel(admin, invoice))
+    clock.now = datetime(2028, 1, 10, 9, tzinfo=UTC)
+    led_to(pay(admin, invoice, "-96,52", "2028-01-10"))
+    for year, expected in ((2027, "96,52 €"), (2028, "−96,52 €")):
+        found = payment_rows(admin, f"from={year}-01-01&to={year}-12-31")
+        assert sum(D(row[1].replace(",", ".")) for row in found) == repo.received_in(year)
+        assert facts(page(admin, f"{LIST}?year={year}"))["Eingegangen"] == expected
+        assert [row[2] for row in found] == ["RE-2027-0001"]
+
+
+def test_payments_keep_the_recipient_of_the_invoice_and_defuse_formulas(admin, repo, schools, school, order):
+    schools.update_billing_party(school.billing_party_id, replace(RECIPIENT, name="=1+1"))
+    invoice = repo.get_invoice(issue(admin, order))
+    schools.update_billing_party(school.billing_party_id, RECIPIENT)
+    led_to(pay(admin, invoice, "1"))
+    assert payment_rows(admin, YEAR) == [("01.01.2027", "1,00", "RE-2027-0001", "'=1+1")]
+
+
+def test_range_without_payments_says_so(admin, invoice):
+    text = page(admin, f"{EXPORT}?{YEAR}&format=payments")
+    assert "keine Zahlung" in text and "keine Rechnung" not in text
+    text = page(admin, f"{EXPORT}?from=2030-01-01&to=2030-12-31&format=zip")
+    assert "weder eine Rechnung noch eine Zahlung" in text
+
+
+@pytest.mark.parametrize("kind", ["payments", "zip"])
+def test_payment_on_a_damaged_invoice_is_not_left_out(admin, invoice, clock, kind):
+    clock.now = datetime(2028, 1, 10, 9, tzinfo=UTC)
+    led_to(pay(admin, invoice, "5", "2028-01-10"))
+    db = admin.app.state.connection
+    db.execute("DROP TRIGGER invoices_no_update")
+    db.execute("UPDATE invoices SET content = 'fsv1:AAAA'")
+    r = admin.get(f"{EXPORT}?from=2028-01-01&to=2028-12-31&format={kind}")
+    assert r.status_code == 409 and "RE-2027-0001" in r.text
+
+
+def test_export_leaves_no_contents_in_the_log(admin, invoice, caplog):
+    led_to(pay(admin, invoice, "12,34"))
+    caplog.set_level("DEBUG")
+    for kind in ("csv", "payments", "zip"):
+        assert admin.get(f"{EXPORT}?{YEAR}&format={kind}").status_code == 200
+    assert EXPORT in caplog.text and "12,34" not in caplog.text and "Schulträger" not in caplog.text

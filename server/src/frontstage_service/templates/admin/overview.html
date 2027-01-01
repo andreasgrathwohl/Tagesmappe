@@ -42,4 +42,18 @@
   {% endif %}
   {% endif %}
 </section>
+{% if revenue %}
+<section aria-labelledby="h-revenue" class="panel">
+  <div class="panel-head"><h2 id="h-revenue">Umsatz {{ revenue.year }}</h2><a href="{{ invoices_path }}">Rechnungen ansehen</a></div>
+  <dl class="facts">
+    {% if shows_limits %}
+    {% for year, limit, percent in revenue.limits %}
+    <div><dt>Grenze für {{ year }}</dt><dd>{{ revenue.total|euro }} von {{ limit|euro }} ({{ percent }} %)</dd></div>
+    {% endfor %}
+    {% else %}
+    <div><dt>Eingegangen, samt Umsatz außerhalb</dt><dd>{{ revenue.total|euro }}</dd></div>
+    {% endif %}
+  </dl>
+</section>
+{% endif %}
 {% endblock %}

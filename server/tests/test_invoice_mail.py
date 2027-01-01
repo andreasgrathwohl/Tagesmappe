@@ -25,6 +25,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 from test_admin_feedback import post
 from test_admin_invoices import (  # noqa: F401
+    CONTENT,
     DUE,
     KEY,
     LIST,
@@ -241,6 +242,51 @@ def test_route_id_names_the_portal(admin, repo, schools, school, order, invoice)
         assert "Portal der Behörde" in plain(page(admin, path_of(other) + query))
 
 
+NO_CONSENT = "Beim Rechnungsempfänger ist keine Zustimmung zur elektronischen Rechnung vermerkt."
+
+
+@pytest.mark.parametrize("query", ["", "?manual=1"])
+def test_missing_consent_is_named_with_the_way_to_enter_it(admin, schools, school, invoice, smtp, query):
+    """Es gilt der heutige Stand des Empfängers, nicht der beim Ausstellen."""
+    text = page(admin, path_of(invoice) + query)
+    assert NO_CONSENT in plain(text)
+    edit = f"/admin/billing/{school.billing_party_id}/edit?school={school.id}"
+    assert f'href="{edit}"' in text and page(admin, edit)
+    schools.update_billing_party(school.billing_party_id, replace(RECIPIENT, accepts_electronic=True))
+    assert NO_CONSENT not in plain(page(admin, path_of(invoice) + query))
+
+
+def test_missing_consent_warns_but_does_not_stop(admin, repo, invoice, smtp):
+    led_to(deliver(admin, invoice))
+    assert states(repo, invoice) == [DeliveryState.sent]
+    led_to(cancel(admin, invoice))
+    storno = repo.get_invoice(repo.get_invoice(invoice.id).cancelled_by_id)
+    assert NO_CONSENT in plain(page(admin, path_of(storno)))
+
+
+def test_consent_warning_stays_after_a_failed_sending(admin, invoice, smtp):
+    r = deliver(admin, invoice, recipient="amt")
+    assert r.status_code == 422 and NO_CONSENT in plain(r.text)
+
+
+@pytest.mark.parametrize("consent", [False, True])
+@pytest.mark.parametrize("gone", ["removed", "damaged"])
+def test_without_a_recipient_the_invoice_itself_decides(admin, repo, schools, school, order, consent, gone):
+    schools.update_billing_party(school.billing_party_id, replace(RECIPIENT, accepts_electronic=consent))
+    invoice = repo.get_invoice(issue(admin, order))
+    if gone == "removed":
+        schools.set_billing_party(school.id, None)
+    else:
+        admin.app.state.connection.execute("UPDATE billing_parties SET content = 'fsv1:AAAA'")
+    text = page(admin, path_of(invoice))
+    assert (NO_CONSENT in plain(text)) == (not consent)
+    assert (f'href="/admin/schools/{school.id}/billing"' in text) == (not consent)
+
+
+def test_reminder_does_not_ask_for_consent(admin, overdue, smtp):
+    assert NO_CONSENT not in plain(page(admin, path_of(overdue, "/reminder")))
+
+
 def test_cancellation_can_be_sent(admin, repo, invoice, smtp):
     led_to(cancel(admin, invoice))
     storno = repo.get_invoice(repo.get_invoice(invoice.id).cancelled_by_id)
@@ -270,6 +316,15 @@ def test_text_follows_the_payments(admin, invoice, paid, expected):
     led_to(pay(admin, invoice, paid))
     assert expected in fields_of(page(admin, path_of(invoice)))["message"]
     assert primary(page(admin, path_of(invoice, ""))) == ["Rechnung verschicken"]
+
+
+def test_invoice_over_nothing_asks_for_no_transfer(admin, repo, order):
+    repo.update_order(order.id, replace(CONTENT, discount_percent=D(100)))
+    repo.confirm(order.id)
+    invoice = repo.get_invoice(issue(admin, order))
+    message = fields_of(page(admin, path_of(invoice)))["message"]
+    assert "Es ist nichts zu zahlen." in message and "überweisen" not in message
+    assert "Bezahlt" in page(admin, path_of(invoice, ""))
 
 
 # --- Genau einmal ---

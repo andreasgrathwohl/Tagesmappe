@@ -49,7 +49,8 @@
         <span class="sub narrow-only">{% if row.open %}{{ row.open|euro }} offen{% if row.due_on %}, fällig {{ row.due_on|german_day }}{% endif %}
           {%- elif row.gross is not none %}{{ row.gross|euro }}{% endif %}</span></td>
       <td class="wrap wide-only">{{ row.recipient }}</td>
-      <td class="state-cell"><span class="state state-{{ "confirmed" if row.state == "unissued" else row.state }}">{{ "Angenommen" if row.state == "unissued" else states[row.state] }}</span>
+      <td class="state-cell"><span class="state state-{{ row.order_state or row.state }}">{{ row.order_label if row.order_state else states[row.state] }}</span>
+        {% if row.order_state and row.order_state != "confirmed" %}<span class="sub">Codes gelten schon</span>{% endif %}
         {% if row.to_refund %}<span class="sub">{{ row.to_refund|euro }} zu erstatten</span>{% endif %}</td>
       <td class="nowrap wide-only">{{ row.due_on|german_day if row.due_on and row.state != "cancelled" else "–" }}</td>
       <td class="num nowrap wide-only">{{ row.open|euro if row.open is not none and row.state != "cancelled" else "–" }}</td>

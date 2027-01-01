@@ -20,7 +20,7 @@ from ..invoices.forms import (
     pricing_values,
     seller_values,
 )
-from ..invoices.models import OrderStatus
+from ..invoices.models import AuditEntry, OrderStatus
 from ..invoices.repository import InvoiceRepository, TaxModeLocked
 from ..schools.forms import MIN_YEAR
 from ..schools.models import german_day
@@ -46,6 +46,23 @@ SAVED = {
     "due_days": "Gespeichert: Zahlungsziel.",
     "revenue": "Gespeichert: Umsatz außerhalb.",
 }
+
+# Protokollierte Änderungen; ``{}`` steht für den Gegenstand, ein Jahr oder einen Tag
+ACTIONS = {
+    "seller_changed": "Absender geändert",
+    "tax_mode_changed": "Steuerart ab {} eingetragen",
+    "pricing_changed": "Preisstaffel geändert",
+    "due_days_changed": "Zahlungsziel geändert",
+    "external_revenue_changed": "Umsatz außerhalb für {} geändert",
+}
+LOG_ENTRIES = 20
+
+
+def _log_text(entry: AuditEntry) -> str:
+    subject = entry.subject
+    if entry.action == "tax_mode_changed":
+        subject = german_day(date.fromisoformat(subject))
+    return ACTIONS[entry.action].format(subject)
 
 
 def _settings_page(request: Request, template: str, **context: object) -> Response:
@@ -116,6 +133,10 @@ def billing_settings(
         backup_problem=backup_problem(request),
         backup_configured=request.app.state.settings.backup_dir is not None,
         revenue=[(year, invoices.external_revenue(year)) for year in (today.year, today.year - 1)],
+        log=[
+            (german_moment(entry.at), _log_text(entry))
+            for entry in invoices.list_log(LOG_ENTRIES, actions=ACTIONS)
+        ],
     )
 
 

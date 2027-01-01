@@ -37,6 +37,10 @@
   {% if invoice_path %}Seine Rechnung bleibt davon unberührt. Neu eintragen lässt er sich erst nach einem Storno.
   {% else %}Solange das so ist, lässt sich an dieser Schule kein Auftrag annehmen. Trag ihn neu ein.{% endif %}</p>
 {% endif %}
+{% if lacks_invoice and pending %}
+<p class="notice warn">Dieser Auftrag war schon angenommen. Seine Codes gelten weiter, aber es gibt keine gültige Rechnung. Nimm ihn
+  wieder an und stell die Rechnung aus, oder lehn ihn ab.</p>
+{% endif %}
 {% if quote_tax_changed %}
 <p class="notice warn">Das Angebot {{ order.quote_number }} nennt noch die frühere Steuerart. Die Rechnung bekäme einen anderen Hinweis
   oder Betrag. Öffne „Auftrag ändern“, speichere und erstelle dann ein neues Angebot.</p>
@@ -60,6 +64,7 @@
     <div><dt>Rechnungsempfänger</dt><dd>{% if party %}{{ party.content.name }}{% else %}Fehlt oder nicht lesbar{% endif %}</dd></div>
     {% if order.confirmed_on %}<div><dt>{{ "War angenommen am" if order.status == "declined" else "Angenommen am" }}</dt><dd>{{ order.confirmed_on|german_day }}</dd></div>{% endif %}
     {% if invoice_number %}<div><dt>Rechnung</dt><dd>{{ invoice_number }}</dd></div>{% endif %}
+    {% if lacks_invoice %}<div><dt>Rechnung</dt><dd>Noch keine gültige, die Codes gelten schon</dd></div>{% endif %}
     {% if content.note %}<div><dt>Hinweis</dt><dd class="message">{{ content.note }}</dd></div>{% endif %}
   </dl>
 </section>

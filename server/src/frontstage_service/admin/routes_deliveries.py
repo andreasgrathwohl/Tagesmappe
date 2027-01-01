@@ -35,12 +35,13 @@ from ..invoices.models import (
 )
 from ..invoices.pdf import reminder_pdf
 from ..invoices.repository import AlreadySent, DamagedInvoice, InvoiceChanged, InvoiceRepository
+from ..schools.repository import SchoolRepository
 from .auth import AdminSessionDep
 from .csrf import require_csrf
-from .order_view import Problem, file_download, german_moment, invoice_state
+from .order_view import Problem, file_download, german_moment, invoice_state, readable_party
 from .routes_invoices import _invoice_or_404, _invoice_path, _invoices_page, _no_invoice, _title
 from .routes_orders import InvoicesDep
-from .routes_schools import FormDep, _leave_to, _today
+from .routes_schools import BILLING_PATH, SCHOOLS_PATH, FormDep, SchoolsDep, _leave_to, _today
 
 logger = logging.getLogger(__name__)
 
@@ -109,9 +110,24 @@ def _attachments(
     ]
 
 
+def _consent_path(schools: SchoolRepository, invoice: Invoice) -> str:
+    """Wo die Zustimmung zur elektronischen Rechnung fehlt; leer, wenn sie vermerkt ist.
+
+    Es zählt der heutige Stand des Empfängers. Gibt es ihn nicht mehr, gilt, was beim Ausstellen vermerkt war.
+    """
+    school = schools.get_school(invoice.school_id)
+    party = readable_party(schools, school) if school else None
+    if (party.content if party else invoice.document.recipient).accepts_electronic:
+        return ""
+    if party:
+        return f"{BILLING_PATH}/{party.id}/edit?school={school.id}"
+    return f"{SCHOOLS_PATH}/{invoice.school_id}/billing"
+
+
 def _delivery_page(
     request: Request,
     invoices: InvoiceRepository,
+    schools: SchoolRepository,
     invoice: Invoice,
     kind: DeliveryKind,
     *,
@@ -148,6 +164,7 @@ def _delivery_page(
         if kind == DeliveryKind.reminder
         else [f"{invoice.number}.pdf"] + [f"{invoice.number}.xml"] * _has_xrechnung(invoice),
         has_xrechnung=_has_xrechnung(invoice),
+        consent_path=_consent_path(schools, invoice) if kind == DeliveryKind.invoice else "",
         route_id=invoice.document.recipient.route_id,
         earlier=earlier,
         earlier_at=german_moment(earlier.created_at) if earlier else "",
@@ -197,6 +214,7 @@ def _delivery_id(form: Mapping[str, str]) -> UUID | None:
 def _deliver(
     request: Request,
     invoices: InvoiceRepository,
+    schools: SchoolRepository,
     invoice: Invoice,
     kind: DeliveryKind,
     form: Mapping[str, str],
@@ -209,7 +227,9 @@ def _deliver(
         values = (
             None if manual else {name: form.get(name, "") for name in ("recipient", "subject", "message")}
         )
-        return _delivery_page(request, invoices, invoice, kind, manual=manual, values=values, **options)
+        return _delivery_page(
+            request, invoices, schools, invoice, kind, manual=manual, values=values, **options
+        )
 
     mail: Mail | None = None
     errors: dict[str, str] = {}
@@ -306,43 +326,68 @@ def _deliver(
 
 
 def _open_page(
-    request: Request, invoices: InvoiceRepository, invoice_id: str, kind: DeliveryKind, manual: str
+    request: Request,
+    invoices: InvoiceRepository,
+    schools: SchoolRepository,
+    invoice_id: str,
+    kind: DeliveryKind,
+    manual: str,
 ) -> Response:
     invoice = _invoice_or_404(invoices, invoice_id)
     if not _is_sendable(request, invoice, kind):
         raise _leave_to(_invoice_path(invoice))
-    return _delivery_page(request, invoices, invoice, kind, manual=manual == "1")
+    return _delivery_page(request, invoices, schools, invoice, kind, manual=manual == "1")
 
 
 @router.get("/invoices/{invoice_id}/send", response_class=HTMLResponse)
 def send_form(
-    request: Request, invoice_id: str, _: AdminSessionDep, invoices: InvoicesDep, manual: str = ""
+    request: Request,
+    invoice_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoicesDep,
+    manual: str = "",
 ) -> Response:
     """Zeigt, was hinausginge; verschickt selbst nie."""
-    return _open_page(request, invoices, invoice_id, DeliveryKind.invoice, manual)
+    return _open_page(request, invoices, schools, invoice_id, DeliveryKind.invoice, manual)
 
 
 @router.post("/invoices/{invoice_id}/send", dependencies=[Depends(require_csrf)])
 def send_invoice(
-    request: Request, invoice_id: str, _: AdminSessionDep, invoices: InvoicesDep, form: FormDep
+    request: Request,
+    invoice_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoicesDep,
+    form: FormDep,
 ) -> Response:
     invoice = _invoice_or_404(invoices, invoice_id)
-    return _deliver(request, invoices, invoice, DeliveryKind.invoice, form)
+    return _deliver(request, invoices, schools, invoice, DeliveryKind.invoice, form)
 
 
 @router.get("/invoices/{invoice_id}/reminder", response_class=HTMLResponse)
 def reminder_form(
-    request: Request, invoice_id: str, _: AdminSessionDep, invoices: InvoicesDep, manual: str = ""
+    request: Request,
+    invoice_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoicesDep,
+    manual: str = "",
 ) -> Response:
-    return _open_page(request, invoices, invoice_id, DeliveryKind.reminder, manual)
+    return _open_page(request, invoices, schools, invoice_id, DeliveryKind.reminder, manual)
 
 
 @router.post("/invoices/{invoice_id}/reminder", dependencies=[Depends(require_csrf)])
 def send_reminder(
-    request: Request, invoice_id: str, _: AdminSessionDep, invoices: InvoicesDep, form: FormDep
+    request: Request,
+    invoice_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoicesDep,
+    form: FormDep,
 ) -> Response:
     invoice = _invoice_or_404(invoices, invoice_id)
-    return _deliver(request, invoices, invoice, DeliveryKind.reminder, form)
+    return _deliver(request, invoices, schools, invoice, DeliveryKind.reminder, form)
 
 
 @router.get("/invoices/{invoice_id}/reminder.pdf")

@@ -14,6 +14,7 @@ from .auth import AdminSessionDep
 from .csrf import csrf_token
 from .order_view import BILLING_SETTINGS_PATH, INVOICES_PATH, backup_problem
 from .routes_feedback import LIST_PATH, NO_STORE
+from .routes_invoices import _revenue
 from .routes_settings import SETTINGS_PATH
 from .templating import templates
 
@@ -89,8 +90,13 @@ def _open_invoices(request: Request, invoices: InvoiceRepository, today: date) -
         title = "Die Sicherung ist veraltet" if known else "Die Sicherung fehlt"
         add(problem.href, title, "Ohne sie lässt sich keine Rechnung ausstellen.", "grace", "bald prüfen")
     if unissued := invoices.count_unissued_orders():
-        title = f"{_plural(unissued, 'angenommener Auftrag', 'angenommene Aufträge')} ohne Rechnung"
-        add(f"{INVOICES_PATH}?state=unissued", title, "Noch nicht ausgestellt", "confirmed", "angenommen")
+        title = f"{_plural(unissued, 'Auftrag', 'Aufträge')} ohne gültige Rechnung"
+        add(f"{INVOICES_PATH}?state=unissued", title, "Die Codes gelten schon.", "confirmed", "offen")
+    refunds, refund_amount = invoices.refunds_due()
+    if refunds:
+        name = _plural(refunds, "stornierte Rechnung", "stornierte Rechnungen")
+        what = f"{euro(refund_amount)} zu erstatten"
+        add(f"{INVOICES_PATH}?state=cancelled", f"{name} mit offener Erstattung", what, "partly", "offen")
     # Bei Regelbesteuerung sagen die Grenzen nichts mehr; die Seite der Rechnungen nennt sie weiter
     if invoices.tax_mode_on(today) == TaxMode.small_business:
         last_year, small_limit = today.year - 1, REVENUE_LIMITS[0]
@@ -99,9 +105,9 @@ def _open_invoices(request: Request, invoices: InvoiceRepository, today: date) -
             add(
                 f"{BILLING_SETTINGS_PATH}/tax-mode",
                 f"Steuerart für {today.year} prüfen",
-                f"Umsatz {last_year}: {euro(last_total)}, über der Grenze von {euro(small_limit)}. Die "
-                f"Kleinunternehmerregelung gilt {today.year} damit nicht mehr. "
-                "Sprich mit deinem Steuerberater.",
+                f"Umsatz {last_year}: {euro(last_total)}, über der Grenze von {euro(small_limit)}. Nach den "
+                f"hinterlegten Grenzen gilt die Kleinunternehmerregelung {today.year} nicht mehr. "
+                "Bitte sofort mit dem Steuerberater klären.",
                 "ended",
                 "überschritten",
             )
@@ -157,6 +163,9 @@ def overview(
         "nav": "overview",
         "tasks": _open_invoices(request, invoices, today) if invoices else [],
         "schools": _open_work(listed, today),
+        "revenue": _revenue(invoices, today.year) if invoices and invoices.has_invoices() else None,
+        "shows_limits": invoices is not None and invoices.tax_mode_on(today) == TaxMode.small_business,
+        "invoices_path": INVOICES_PATH,
         "new_feedback": new_feedback,
         "new_feedback_url": f"{LIST_PATH}?status={FeedbackStatus.new.value}",
         "has_key": request.app.state.cipher is not None,

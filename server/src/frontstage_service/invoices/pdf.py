@@ -339,7 +339,7 @@ def _invoice_sheet(document: InvoiceDocument, created_at: datetime, **options: b
     sheet.paragraph(document.cancellation_note)
     _add_lines_and_totals(sheet, document, "Rechnungsbetrag")
     sheet.paragraph(document.payment_terms)
-    if document.kind == InvoiceKind.invoice:
+    if document.kind == InvoiceKind.invoice and not document.nothing_to_pay:
         sheet.bank_details(document.seller, document.number)
     sheet.paragraph(document.content.note)
     return sheet

@@ -155,6 +155,11 @@ def _content(order: Order) -> OrderContent:
     return order.content
 
 
+def _log_failed(what: str, subject: UUID, error: Exception) -> None:
+    """Nur Art und Kennung: Der Text der Ausnahme kann Inhalte nennen."""
+    logger.error("%s zu %s nicht erstellt (%s).", what, subject, type(error).__name__)
+
+
 def _seen_revision(form: Mapping[str, str]) -> int:
     """Der Stand, den die abgeschickte Seite gezeigt hat; ohne gültige Angabe einer, den es nie gibt."""
     value = form.get("version", "")
@@ -357,6 +362,7 @@ def _order_page(
         party=readable_party(schools, school),
         invoice_path=f"{INVOICES_PATH}/{invoice.id}" if invoice else "",
         invoice_number=invoice.number if invoice else "",
+        lacks_invoice=order.granted and order.status != OrderStatus.invoiced,
         quote_tax_changed=_quote_is_outdated(order, mode),
         lacks_surcharge=order.status not in (OrderStatus.invoiced, OrderStatus.declined)
         and invoices.lacks_surcharge(order),
@@ -581,11 +587,6 @@ def quote_form(
     return _quote_page(request, invoices, school, order, values, party_known=known)
 
 
-def _log_failed_quote(order: Order, error: Exception) -> None:
-    """Nur Art und Kennung: Der Text der Ausnahme kann Inhalte nennen."""
-    logger.error("Angebot zu Auftrag %s nicht erstellt (%s).", order.id, type(error).__name__)
-
-
 @router.post("/orders/{order_id}/quote", dependencies=[Depends(require_csrf)])
 def create_quote(
     request: Request,
@@ -613,7 +614,7 @@ def create_quote(
         try:
             return quote_pdf(document, valid_until, request.app.state.clock())
         except ValueError as error:
-            _log_failed_quote(order, error)
+            _log_failed("Angebot", order.id, error)
             raise RenderFailed from None
 
     try:
@@ -626,7 +627,7 @@ def create_quote(
         document = order_document(invoices, order, party, "", today)
         problem = render_problem("Das Angebot lässt sich nicht erzeugen.", document)
     except Exception as error:
-        _log_failed_quote(order, error)
+        _log_failed("Angebot", order.id, error)
         problem = Problem(
             "Das Angebot lässt sich gerade nicht erstellen. Es wurde nichts gespeichert. "
             "Versuch es noch einmal; hilft das nicht, steht die Ursache im Protokoll des Dienstes."
@@ -695,6 +696,23 @@ def _deviations(content: OrderContent, license: SchoolLicense | None) -> list[st
     return found
 
 
+def _early_cut(
+    content: OrderContent, before: SchoolLicense | None, after: SchoolLicense | None, today: date
+) -> str:
+    """Beginnt der Auftrag erst später, senkt das Annehmen die Zahl der Codes trotzdem schon vorher."""
+    if before is None or after is None or after.seats >= before.seats or content.starts_on <= today:
+        return ""
+    if after.starts_on >= content.starts_on:
+        return ""
+    begins = german_day(content.starts_on)
+    since = "ab sofort" if after.starts_on <= today else f"ab {german_day(after.starts_on)}"
+    return (
+        f"Die neue Zahl gilt {since}, nicht erst ab {begins}. Statt {codes(before.seats)} hat die Schule "
+        f"dann nur noch {codes(after.seats)}. Nimm den Auftrag erst am {begins} an, wenn bis dahin "
+        "alle Codes gelten sollen."
+    )
+
+
 def _license_page(
     request: Request,
     template: str,
@@ -754,6 +772,7 @@ def _confirm_page(
         hints,
         refused=refused,
         unchanged=unchanged,
+        early_cut=_early_cut(content, school.license, preview.license, _today(request)),
         total=totals(content, invoices.tax_mode_on(_today(request))).gross,
     )
 

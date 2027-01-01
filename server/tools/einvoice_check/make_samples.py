@@ -93,6 +93,16 @@ def _document(number: str, recipient: BillingContent, tax_mode: TaxMode, **conte
 def samples() -> dict[str, InvoiceDocument]:
     small = _document("RE-2027-0001", SCHOOL, TaxMode.small_business)
     discount = _document("RE-2027-0003", AUTHORITY, TaxMode.standard, discount_percent=Decimal("12.5"))
+    nothing = _document(
+        "RE-2027-0005",
+        SCHOOL,
+        TaxMode.small_business,
+        seats=2,
+        lines=(
+            LineItem("Zugangscodes", Decimal(2), Decimal("9.90")),
+            LineItem("Anrechnung Mindestbetrag", Decimal(-1), Decimal("19.80"), is_surcharge=True),
+        ),
+    )
     return {
         "kleinunternehmer": small,
         "regelsteuer": _document("RE-2027-0002", SCHOOL, TaxMode.standard, note="Danke für die Bestellung."),
@@ -100,6 +110,12 @@ def samples() -> dict[str, InvoiceDocument]:
         "storno": discount.cancelled_by("ST-2027-0001", date(2027, 1, 11)),
         # Steuersatz 0 mit negativen Mengen: Hier fiele ein „-0.00“ auf
         "storno-kleinunternehmer": small.cancelled_by("ST-2027-0002", date(2027, 1, 11)),
+        # Nichts zu zahlen: eine Nachbestellung, die der Mindestbetrag schon deckt, und voller Rabatt
+        "null-euro": nothing,
+        "null-euro-rabatt": _document(
+            "RE-2027-0006", AUTHORITY, TaxMode.standard, discount_percent=Decimal(100)
+        ),
+        "null-euro-storno": nothing.cancelled_by("ST-2027-0003", date(2027, 1, 11)),
         # Ohne E-Mail gibt es keine XRechnung; lange Texte, mehrere Seiten, Leistung an einem Tag
         "lang-ohne-mail": _document(
             "RE-2027-0004",

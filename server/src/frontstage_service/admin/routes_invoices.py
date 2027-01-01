@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 
 from ..invoices.einvoice import invoice_xml
-from ..invoices.export import DamagedExport, invoices_csv, write_archive
+from ..invoices.export import DamagedExport, invoices_csv, payments_csv, write_archive
 from ..invoices.forms import input_number, parse_payment
 from ..invoices.models import (
     REVENUE_LIMITS,
@@ -49,7 +49,7 @@ from ..invoices.repository import (
     PaymentTooLow,
 )
 from ..schools.forms import FormReader
-from ..schools.models import BillingParty, School, german_day
+from ..schools.models import BillingParty, School, berlin_today, german_day
 from ..schools.repository import SchoolRepository
 from .auth import AdminSessionDep
 from .csrf import require_csrf
@@ -57,6 +57,7 @@ from .order_view import (
     BILLING_SETTINGS_PATH,
     INVOICE_STATES,
     INVOICES_PATH,
+    ORDER_STATES,
     TAX_MODES,
     Problem,
     backup_problem,
@@ -73,6 +74,7 @@ from .routes_orders import (
     InvoicesDep,
     RenderFailed,
     _content,
+    _log_failed,
     _order_in,
     _order_or_404,
     _order_path,
@@ -159,11 +161,6 @@ def _rendered(document: InvoiceDocument, created_at: datetime) -> RenderedInvoic
     return RenderedInvoice(document, pdf, xml)
 
 
-def _log_failed(what: str, subject: UUID, error: Exception) -> None:
-    """Nur Art und Kennung: Der Text der Ausnahme kann Inhalte nennen."""
-    logger.error("%s zu %s nicht erstellt (%s).", what, subject, type(error).__name__)
-
-
 def _write_document(
     what: str, subject: UUID, document: InvoiceDocument, write: Callable[[], Invoice]
 ) -> Invoice | Problem:
@@ -203,6 +200,7 @@ def _invoice_row(invoice: Invoice, today: date) -> dict[str, object]:
         "recipient": invoice.document.recipient.name if invoice.document else "Inhalt beschädigt",
         "state": invoice_state(invoice, today),
         "day": invoice.issued_on,
+        "order_state": "",
         "due_on": invoice.due_on,
         "open": invoice.open_amount if invoice.kind == InvoiceKind.invoice else None,
         "to_refund": invoice.to_refund,
@@ -224,7 +222,10 @@ def _unissued_rows(
                 "number": FILTERS[UNISSUED],
                 "recipient": party.content.name if party else "Empfänger fehlt",
                 "state": UNISSUED,
-                "day": order.confirmed_on,
+                "order_state": order.status.value,
+                "order_label": ORDER_STATES[order.status],
+                # Nach einer Änderung ist er nicht mehr angenommen; dann zählt der Tag der Änderung
+                "day": order.confirmed_on or berlin_today(order.updated_at),
                 "due_on": None,
                 "open": None,
                 "to_refund": 0,
@@ -300,6 +301,12 @@ def invoice_list(
 CHUNK_BYTES = 64 * 1024
 # Bis hierher bleibt das ZIP im Speicher, darüber liegt es in /tmp (im Container ein tmpfs)
 SPOOL_BYTES = 8 * 1024 * 1024
+# Je Format, was zu sagen ist, wenn der Zeitraum leer ist
+EMPTY_EXPORT = {
+    "zip": "weder eine Rechnung noch eine Zahlung",
+    "csv": "keine Rechnung",
+    "payments": "keine Zahlung",
+}
 
 
 def _export_page(request: Request, values: Mapping[str, str], **context: object) -> Response:
@@ -331,23 +338,28 @@ def invoice_export(
     start, end = read.day("from"), read.day("to")
     if start and end and end < start:
         read.fail("to", "Das Ende darf nicht vor dem Beginn liegen.")
-    if read.errors or wanted not in ("csv", "zip"):
+    if read.errors or wanted not in EMPTY_EXPORT:
         return _export_page(request, values, errors=read.errors)
-    entries = invoices.invoices_between(start, end)
-    if not entries:
-        return _export_page(request, values, empty=True)
+    entries = invoices.invoices_between(start, end) if wanted != "payments" else []
+    payments = invoices.payments_between(start, end) if wanted != "csv" else []
+    if not entries and not payments:
+        return _export_page(request, values, empty=EMPTY_EXPORT[wanted])
+    name = "zahlungen" if wanted == "payments" else "rechnungen"
+    suffix = "zip" if wanted == "zip" else "csv"
     headers = {
         **NO_STORE,
-        "Content-Disposition": f'attachment; filename="rechnungen-{start}-bis-{end}.{wanted}"',
+        "Content-Disposition": f'attachment; filename="{name}-{start}-bis-{end}.{suffix}"',
         "X-Content-Type-Options": "nosniff",
     }
     file = None
     try:
-        if wanted == "csv":
-            content = invoices_csv(invoices, entries)
+        if suffix == "csv":
+            content = (
+                payments_csv(invoices, payments) if wanted == "payments" else invoices_csv(invoices, entries)
+            )
             return Response(content, media_type="text/csv; charset=utf-8", headers=headers)
         file = SpooledTemporaryFile(max_size=SPOOL_BYTES)  # noqa: SIM115 – ``_chunks`` schließt sie
-        write_archive(file, invoices, entries)
+        write_archive(file, invoices, entries, payments, request.app.state.clock())
     except BaseException as error:
         if file:
             file.close()

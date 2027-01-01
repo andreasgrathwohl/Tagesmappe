@@ -211,7 +211,14 @@ class InvoiceDocument:
         )
 
     @property
+    def nothing_to_pay(self) -> bool:
+        """Beleg über 0,00 €, etwa eine Nachbestellung, die der Mindestbetrag schon deckt."""
+        return totals(self.content, self.tax_mode).gross == 0
+
+    @property
     def payment_terms(self) -> str:
+        if self.nothing_to_pay:
+            return "Es ist nichts zu zahlen."
         if self.kind == InvoiceKind.cancellation:
             return "Der stornierte Betrag wird verrechnet oder erstattet."
         return f"Zahlbar ohne Abzug bis {german_day(self.due_on)}." if self.due_on else ""
@@ -231,7 +238,9 @@ class Order:
     """Auftrag; ``content`` ist ``None``, wenn der Datensatz beschädigt ist.
 
     Die Angaben zum Angebot bleiben nach einer Änderung stehen, bis es ein neues gibt: Das alte ist schon
-    verschickt. ``revision`` zählt jeden Schritt am Auftrag: Daran erkennt eine Seite, ob sie veraltet ist.
+    verschickt. ``granted``: Seine Codes stehen in der Lizenz; das gilt auch nach einem Storno und einer
+    Änderung, bis er abgelehnt ist. ``revision`` zählt jeden Schritt am Auftrag:
+    Daran erkennt eine Seite, ob sie veraltet ist.
     """
 
     id: UUID
@@ -243,6 +252,7 @@ class Order:
     quote_valid_until: date | None
     quote_tax_mode: TaxMode | None
     confirmed_on: date | None
+    granted: bool
     created_at: datetime
     updated_at: datetime
     revision: int
@@ -305,6 +315,7 @@ class Payment:
     """Zahlungseingang; negativ bei Gegenbuchung oder Erstattung."""
 
     id: int
+    invoice_id: UUID
     amount: Decimal
     received_on: date
 
