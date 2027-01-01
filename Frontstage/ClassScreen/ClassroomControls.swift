@@ -70,7 +70,7 @@ struct ClassroomControls: View {
         // Der Systemknopf am Mac ist immer einzeilig und schnitt den Hinweis in der Glasspalte ab.
         .buttonStyle(CapsuleActionButtonStyle())
       #endif
-      .sheet(isPresented: $showOffer) { PurchaseOfferView() }
+      .sheet(isPresented: $showOffer) { PurchaseOfferSheet() }
     }
   }
 

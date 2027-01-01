@@ -382,7 +382,7 @@
       .buttonStyle(ToolRowButtonStyle())
       .accessibilityLabel(Text("timer.title"))
       .popover(isPresented: $showsTimer) { TimerPopover { showsTimer = false } }
-      .sheet(isPresented: $showsOffer) { PurchaseOfferView() }
+      .sheet(isPresented: $showsOffer) { PurchaseOfferSheet() }
     }
   }
 

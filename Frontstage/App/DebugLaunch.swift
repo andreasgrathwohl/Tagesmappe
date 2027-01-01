@@ -39,6 +39,7 @@
   ///   (`SecondScreenState.displayConnected`, 16:9) – für die Bildschirmfotos der Regieansicht, ohne Beamer.
   /// - `-FrontstageUnlocked YES`: Klassenbildschirm, Tafel und Timer gelten als freigeschaltet, sonst zeigen die Fotos nur
   ///   die gesperrte Form. Ausgewertet von `ClassroomServices`.
+  /// - `-FrontstagePurchaseOffer YES`: öffnet das Kaufangebot mit Beispielpreisen (Bildschirmfotos, App-Prüfung).
   /// - `-FrontstageOpenBoard YES`: öffnet beim Start die Tafel der laufenden Stunde.
   /// - `-FrontstageMaterialList YES`: klappt in der Regieansicht die Materialliste auf (UI-52).
   /// - `-FrontstageLandscapeCanvas YES`: zeichnet die App verkleinert im Querformat (`DebugLandscapeCanvas`).
@@ -60,6 +61,9 @@
     /// UI-Rauchtests (`-FrontstageUITestSeed`). Swift-Hinweis: Ein Argument ohne Wert landet nicht verlässlich in der
     /// Argument-Domäne von `UserDefaults`, deshalb hier der Blick in die rohe Argumentliste.
     static var uiTestSeed: Bool { ProcessInfo.processInfo.arguments.contains("-FrontstageUITestSeed") }
+
+    /// Kaufangebot mit Beispielpreisen öffnen; ausgewertet von `UnlockRefresh` und `PurchaseOfferView`.
+    static var purchaseOffer: Bool { UserDefaults.standard.bool(forKey: "FrontstagePurchaseOffer") }
 
     /// Stundenbühne beim Start öffnen (`-FrontstageOpenStage YES`); ausgewertet von der Mac-Übersicht.
     static var openStage: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenStage") }

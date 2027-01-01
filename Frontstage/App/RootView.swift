@@ -139,6 +139,8 @@ struct RootView: View {
     #endif
     // Nutzungsdaten (FR-24), vor `appTheme`, damit das Blatt das Erscheinungsbild erbt.
     .modifier(UsageTracking(dataLocation: dataLocation, section: selection.usageMetric))
+    // Abgelaufene Abos erkennen (FR-13).
+    .modifier(UnlockRefresh())
     // Erscheinungsbild (FR-16): Farben, Akzent, Hell/Dunkel; ohne Kauf der Standard (FR-13).
     .appTheme(store: dataLocation.store, unlock: ClassroomServices.shared.unlock)
     // Hilfecenter aus dem Menü „Hilfe“ (nach `appTheme`, damit das Blatt das Erscheinungsbild erbt); die
