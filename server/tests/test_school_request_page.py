@@ -3,10 +3,12 @@
 import logging
 import re
 import sqlite3
+import threading
 from contextlib import closing
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
+from itertools import chain, combinations
 from uuid import uuid4
 
 import pytest
@@ -16,12 +18,15 @@ from test_school_requests import CONTENT, FORM, KEY, NO_BILLING
 from frontstage_service import main as main_module
 from frontstage_service.crypto import ContentCipher
 from frontstage_service.db import open_connection
-from frontstage_service.invoices.pricing import PriceTier
+from frontstage_service.invoices.models import LineItem, OrderContent
+from frontstage_service.invoices.pricing import DEFAULT_TIERS, PriceTier
 from frontstage_service.invoices.repository import InvoiceRepository
 from frontstage_service.legal import ALL_SECTIONS, active_sections, legal_page
 from frontstage_service.main import create_app
 from frontstage_service.school_requests.models import MAX_MESSAGE, MAX_OPEN_REQUESTS
 from frontstage_service.school_requests.repository import SchoolRequestRepository
+from frontstage_service.schools.models import SchoolContent, SchoolLicense
+from frontstage_service.schools.repository import SchoolRepository
 
 PATH = "/schule/anfrage/"
 DONE = "/schule/anfrage/gesendet/"
@@ -45,21 +50,32 @@ REQUESTS_TEXT = (
 SCHOOLS_TEXT = (
     "Bestellt deine Schule bei uns, speichern wir die Angaben zur Schule, zur Ansprechperson und zum "
     "Rechnungsempfänger, dazu Aufträge, Rechnungen und Zahlungen. Wir brauchen sie für den Vertrag und für "
-    "unsere Pflichten bei Steuer und Buchführung (Art. 6 Abs. 1 lit. b und c DSGVO). Wir speichern sie "
-    "verschlüsselt. Rechnungen bewahren wir so lange auf, wie das Gesetz es verlangt, danach löschen wir sie."
+    "unsere Pflichten bei Steuer und Buchführung (Art. 6 Abs. 1 lit. b und c DSGVO). Namen, "
+    "Anschriften, den Inhalt der Aufträge und die Belege speichern wir verschlüsselt. Rechnungen bewahren "
+    "wir so lange auf, wie das Gesetz es verlangt, danach löschen wir sie."
 )
 BACKUP_TEXT = (
     "Wir sichern unsere Datenbank verschlüsselt. Was wir löschen, verschwindet aus den Sicherungen nach "
     "30 Tagen, an denen gesichert wurde."
 )
-OLD_SUMMARY = "was du selbst als Rückmeldung abschickst. Wir löschen es nach zwölf Monaten."
-NEW_SUMMARY = (
-    "Bei uns kommt nur an, was du selbst als Rückmeldung oder als Anfrage abschickst. "
-    "Rückmeldungen löschen wir nach zwölf Monaten."
+OLD_SUMMARY = (
+    "Bei uns kommt nur an, was du selbst als Rückmeldung abschickst. Wir löschen es nach zwölf Monaten."
 )
+NEW_SUMMARY = "Bei uns kommt nur an, was du selbst als Rückmeldung oder als Anfrage abschickst"
+ORDER_SUMMARY = "abschickst, und bei einer Bestellung die Angaben deiner Schule. "
+FEEDBACK_DELETION = "Rückmeldungen löschen wir nach zwölf Monaten."
 OLD_FORM_SENTENCE = "Es gibt kein Formular und keine Anmeldung."
 NEW_FORM_SENTENCE = "Ein Formular gibt es nur für die Anfrage von Schulen, eine Anmeldung nicht."
 DELETED_AT_ONCE = "dann löschen wir sie sofort."
+
+ORDER = OrderContent(
+    (LineItem("Jahreslizenz", Decimal(40), Decimal("5")),),
+    Decimal(0),
+    40,
+    date(2026, 11, 16),
+    date(2027, 7, 31),
+    "",
+)
 
 
 @pytest.fixture
@@ -116,7 +132,7 @@ def test_closed_by_default(client, requests):
     assert PATH not in school
     privacy = client.get("/datenschutz/").text
     assert 'id="schulanfrage"' not in privacy
-    assert OLD_SUMMARY in privacy and OLD_FORM_SENTENCE in privacy
+    assert NEW_SUMMARY not in privacy and OLD_FORM_SENTENCE in privacy
 
 
 def test_without_data_key_there_are_no_requests(settings, clock):
@@ -165,7 +181,7 @@ def test_form_says_what_happens(opened):
 
 
 def test_address_without_slash_redirects(opened):
-    for path in ("/schule/anfrage", "/schule"):
+    for path in ("/schule/anfrage", "/schule", "/schule/anfrage/gesendet"):
         response = opened.get(path)
         assert response.status_code == 308
         assert response.headers["location"] == path + "/"
@@ -188,6 +204,31 @@ def test_prices_follow_the_settings(opened, settings, clock):
     rows = re.findall(r'<th scope="row">(.*?)</th><td>(.*?)</td>', page)
     assert rows == [("1", "20,00 €"), ("2 bis 25", "7,35 €"), ("ab 26", "3,00 €")]
     assert "Mindestbetrag" not in page
+
+
+@pytest.mark.parametrize(
+    ("tiers", "minimum", "text"),
+    [
+        (
+            DEFAULT_TIERS,
+            "99",
+            "Beispiel für 40 Lehrkräfte: 10 × 9,90 €, 20 × 7,90 € und 10 × 5,90 €, "
+            "zusammen 316,00 € netto im Schuljahr.",
+        ),
+        ((PriceTier(None, Decimal("5")),), "0", "40 Lehrkräfte: 40 × 5,00 €, zusammen 200,00 € netto"),
+        (
+            (PriceTier(None, Decimal("2")),),
+            "99",
+            "40 × 2,00 € und 19,00 € bis zum Mindestbetrag, zusammen 99,00 € netto",
+        ),
+    ],
+)
+def test_example_is_computed_from_the_tiers(opened, settings, clock, tiers, minimum, text):
+    with closing(open_connection(settings.data_dir)) as connection:
+        InvoiceRepository(connection, clock, ContentCipher(KEY)).set_pricing(tiers, Decimal(minimum))
+    page = opened.get(PATH).text.replace("\u00a0", " ")
+    assert text in page
+    assert "in seiner Stufe" not in page
 
 
 def test_form_works_without_prices(opened, monkeypatch):
@@ -233,6 +274,46 @@ def test_sending_again_stores_nothing_new_and_does_not_count(opened, requests):
     assert requests.count() == 1
     assert send(opened, request_id=request_id, city="Musterdorf").status_code == 303
     assert requests.count() == 2
+
+
+def _send_twice_at_once(client, monkeypatch, request_id):
+    """Beide prüfen zugleich, ob es die Anfrage schon gibt, sofern nichts sie nacheinander zwingt."""
+    both = threading.Barrier(2)
+    original = SchoolRequestRepository.is_stored
+
+    def slow(self, *args):
+        found = original(self, *args)
+        try:
+            both.wait(timeout=0.5)
+        except threading.BrokenBarrierError:
+            pass
+        return found
+
+    answers = []
+    with monkeypatch.context() as patch:
+        patch.setattr(SchoolRequestRepository, "is_stored", slow)
+        threads = [
+            threading.Thread(target=lambda: answers.append(send(client, request_id=request_id).status_code))
+            for _ in range(2)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    return answers
+
+
+def test_double_click_on_the_last_free_slot_is_not_refused(opened, requests, monkeypatch):
+    for n in range(2):
+        send(opened, school_name=f"Musterschule {n}")
+    assert _send_twice_at_once(opened, monkeypatch, str(uuid4())) == [303, 303]
+    assert requests.count() == 3
+
+
+def test_double_click_uses_one_slot(opened, requests, monkeypatch):
+    assert _send_twice_at_once(opened, monkeypatch, str(uuid4())) == [303, 303]
+    assert requests.count() == 1
+    assert [send(opened, school_name=str(n)).status_code for n in range(3)] == [303, 303, 429]
 
 
 @pytest.mark.parametrize("request_id", ["", "kaputt", "1"])
@@ -302,8 +383,11 @@ def test_empty_body_is_an_incomplete_form(opened):
 # --- Schutz ---
 
 
-def test_filled_trap_field_looks_sent_but_stores_nothing(opened, requests):
-    response = send(opened, website="https://example.com")
+def test_filled_trap_field_looks_sent_but_stores_nothing(opened, requests, caplog):
+    with caplog.at_level(logging.INFO):
+        response = send(opened, website="https://example.com")
+    assert caplog.text.count("verstecktes Feld") == 1
+    assert "example.com" not in caplog.text and "Zitronenfalter" not in caplog.text
     assert response.status_code == 303
     assert response.headers["location"] == DONE
     assert requests.count() == 0
@@ -494,31 +578,90 @@ def test_school_page_links_the_form(opened):
 def test_privacy_page_covers_requests(opened):
     page = opened.get("/datenschutz/").text
     assert 'id="schulanfrage"' in page
-    for text in (REQUESTS_TEXT, NEW_SUMMARY, NEW_FORM_SENTENCE):
+    for text in (REQUESTS_TEXT, NEW_SUMMARY + ORDER_SUMMARY.removeprefix("abschickst"), NEW_FORM_SENTENCE):
         assert text in page
     assert OLD_SUMMARY not in page and OLD_FORM_SENTENCE not in page
 
 
-@pytest.mark.parametrize("sections", [set(), {"requests"}, {"schools"}, {"backup"}, set(ALL_SECTIONS)])
-def test_each_section_stands_alone(settings, sections):
-    page = legal_page(settings, "datenschutz", frozenset(sections))
-    for name, text in {"requests": REQUESTS_TEXT, "schools": SCHOOLS_TEXT, "backup": BACKUP_TEXT}.items():
+@pytest.mark.parametrize(
+    "sections",
+    [
+        frozenset(names)
+        for names in chain.from_iterable(
+            combinations(sorted(ALL_SECTIONS), n) for n in range(len(ALL_SECTIONS) + 1)
+        )
+    ],
+    ids=lambda names: "-".join(sorted(names)) or "nichts",
+)
+def test_every_combination_is_true(settings, sections):
+    page = legal_page(settings, "datenschutz", sections)
+    for name, text in {"request_data": REQUESTS_TEXT, "schools": SCHOOLS_TEXT, "backup": BACKUP_TEXT}.items():
         assert (text in page) == (name in sections)
-    assert (NEW_SUMMARY in page) == ("requests" in sections) == (OLD_SUMMARY not in page)
     assert (NEW_FORM_SENTENCE in page) == ("requests" in sections) == (OLD_FORM_SENTENCE not in page)
     assert (DELETED_AT_ONCE in page) == ("backup" not in sections)
+    more_than_feedback = bool(sections & {"request_data", "schools"})
+    assert (OLD_SUMMARY in page) != more_than_feedback
+    assert (FEEDBACK_DELETION in page) == more_than_feedback
+    assert (NEW_SUMMARY in page) == ("request_data" in sections)
+    assert (ORDER_SUMMARY in page) == ("schools" in sections)
+    assert ("Nur dabei kommen Daten bei uns an." in page) != more_than_feedback
+    assert ("Nur dabei kommen Daten aus der App bei uns an." in page) == more_than_feedback
+    shown = bool(sections & {"request_data", "schools", "backup"})
+    assert ("Stand: Januar 2027" in page) == shown == ("Stand: Dezember 2026" not in page)
     assert "<template" not in page and ":off" not in page
 
 
 def test_sections_follow_what_runs(settings, tmp_path):
-    bare = replace(settings, data_key=None, backup_dir=tmp_path)
-    assert active_sections(bare, requests_open=True) == set()
-    assert active_sections(settings, requests_open=False) == {"schools"}
-    assert active_sections(settings, requests_open=True) == {"schools", "requests"}
-    assert active_sections(replace(settings, backup_dir=tmp_path), requests_open=False) == {
-        "schools",
-        "backup",
-    }
+    def active(settings, requests_open=False, has_request_data=False):
+        return active_sections(settings, requests_open=requests_open, has_request_data=has_request_data)
+
+    assert active(replace(settings, data_key=None, backup_dir=tmp_path), True, True) == set()
+    assert active(settings) == {"schools"}
+    assert active(settings, requests_open=True) == {"schools", "requests", "request_data"}
+    assert active(settings, has_request_data=True) == {"schools", "request_data"}
+    assert active(replace(settings, backup_dir=tmp_path)) == {"schools", "backup"}
+
+
+def test_section_stays_while_requests_are_stored(opened, requests):
+    assert send(opened).status_code == 303
+    requests.set_open(False)
+    privacy = opened.get("/datenschutz/").text
+    assert REQUESTS_TEXT in privacy and NEW_SUMMARY in privacy
+    # Das Formular selbst gibt es nicht mehr
+    assert OLD_FORM_SENTENCE in privacy
+    assert OLD_SENTENCE in opened.get("/schule/").text
+    requests.delete(requests.list()[0].id)
+    assert REQUESTS_TEXT not in opened.get("/datenschutz/").text
+
+
+@pytest.mark.parametrize("step", ["license", "order", "delete"])
+def test_section_stays_for_accepted_schools_without_order(opened, requests, settings, clock, step):
+    send(opened)
+    school_id = requests.accept(requests.list()[0].id)
+    requests.set_open(False)
+    assert REQUESTS_TEXT in opened.get("/datenschutz/").text
+    with closing(open_connection(settings.data_dir)) as connection:
+        schools = SchoolRepository(connection, clock, ContentCipher(KEY))
+        if step == "license":
+            schools.set_license(school_id, SchoolLicense(40, date(2026, 11, 16), date(2027, 7, 31)))
+        elif step == "order":
+            InvoiceRepository(connection, clock, ContentCipher(KEY)).create_order(school_id, ORDER)
+        else:
+            schools.delete_school(school_id)
+    assert REQUESTS_TEXT not in opened.get("/datenschutz/").text
+
+
+def test_schools_entered_by_hand_do_not_show_the_section(client, settings, clock):
+    with closing(open_connection(settings.data_dir)) as connection:
+        SchoolRepository(connection, clock, ContentCipher(KEY)).create_school(SchoolContent("Musterschule"))
+    assert REQUESTS_TEXT not in client.get("/datenschutz/").text
+
+
+@pytest.mark.parametrize("page", ["impressum", "datenschutz", "schule"])
+def test_raw_files_are_not_served(client, page):
+    response = client.get(f"/{page}/index.html")
+    assert response.status_code == 308
+    assert response.headers["location"] == f"/{page}/"
 
 
 def test_other_pages_do_not_change(client, requests):

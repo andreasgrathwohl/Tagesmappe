@@ -31,7 +31,7 @@
 <ul>
 <li>Diese Seite setzt keine Cookies und misst nicht, wer sie besucht.</li>
 <li>Was du in der App anlegst, liegt auf deinen Geräten und in deinem iCloud oder OneDrive. Wir sehen es nicht.</li>
-<li><!-- requests:off -->Bei uns kommt nur an, was du selbst als Rückmeldung abschickst. Wir löschen es nach zwölf Monaten.<!-- /requests:off --><template data-if="requests">Bei uns kommt nur an, was du selbst als Rückmeldung oder als Anfrage abschickst. Rückmeldungen löschen wir nach zwölf Monaten.</template></li>
+<li>Bei uns kommt nur an, was du selbst als Rückmeldung<template data-if="request_data"> oder als Anfrage</template> abschickst<template data-if="schools">, und bei einer Bestellung die Angaben deiner Schule</template>. <!-- request_data schools:off -->Wir löschen es nach zwölf Monaten.<!-- /request_data schools:off --><template data-if="request_data schools">Rückmeldungen löschen wir nach zwölf Monaten.</template></li>
 <li>Es gibt kein Konto bei uns, keine Werbung und keinen Verkauf von Daten.</li>
 </ul>
 </div>
@@ -59,7 +59,7 @@
 <p>Für diese Dienste gelten die Datenschutzhinweise von Apple und von Microsoft.</p>
 
 <h2>Rückmeldung aus der App</h2>
-<p>In der App kannst du uns einen Fehler oder einen Wunsch melden. Nur dabei kommen Daten bei uns an.</p>
+<p>In der App kannst du uns einen Fehler oder einen Wunsch melden. Nur dabei kommen Daten <template data-if="request_data schools">aus der App </template>bei uns an.</p>
 <p><strong>Wann etwas gesendet wird:</strong> nur auf deinen Tipp und nach deiner Zustimmung.</p>
 <p><strong>Was gesendet wird:</strong></p>
 <ul>
@@ -81,11 +81,11 @@
 <h2>Rückmeldung per E-Mail</h2>
 <p>Kann die App nicht senden, bietet sie eine E-Mail an. Dann gelten zusätzlich die Bedingungen deines Mail-Anbieters. Wir nutzen deine Mail nur, um dein Anliegen zu bearbeiten und dir zu antworten.</p>
 
-<template data-if="requests"><h2 id="schulanfrage">Anfrage für deine Schule</h2>
+<template data-if="request_data"><h2 id="schulanfrage">Anfrage für deine Schule</h2>
 <p>Stellst du eine Anfrage für deine Schule, speichern wir Name und Ort der Schule, Ansprechperson, E-Mail-Adresse, Zahl der Lehrkräfte, Rechnungsanschrift und deine Nachricht. Wir brauchen die Angaben, um die Anfrage zu beantworten und ein Angebot vorzubereiten (Art. 6 Abs. 1 lit. b und f DSGVO). Wir speichern sie verschlüsselt. Kommt keine Bestellung zustande, löschen wir sie spätestens sechs Monate nach dem letzten Kontakt. Kommt eine Bestellung zustande, gelten die gesetzlichen Aufbewahrungsfristen.</p>
 
 </template><template data-if="schools"><h2>Bestellung deiner Schule</h2>
-<p>Bestellt deine Schule bei uns, speichern wir die Angaben zur Schule, zur Ansprechperson und zum Rechnungsempfänger, dazu Aufträge, Rechnungen und Zahlungen. Wir brauchen sie für den Vertrag und für unsere Pflichten bei Steuer und Buchführung (Art. 6 Abs. 1 lit. b und c DSGVO). Wir speichern sie verschlüsselt. Rechnungen bewahren wir so lange auf, wie das Gesetz es verlangt, danach löschen wir sie.</p>
+<p>Bestellt deine Schule bei uns, speichern wir die Angaben zur Schule, zur Ansprechperson und zum Rechnungsempfänger, dazu Aufträge, Rechnungen und Zahlungen. Wir brauchen sie für den Vertrag und für unsere Pflichten bei Steuer und Buchführung (Art. 6 Abs. 1 lit. b und c DSGVO). Namen, Anschriften, den Inhalt der Aufträge und die Belege speichern wir verschlüsselt. Rechnungen bewahren wir so lange auf, wie das Gesetz es verlangt, danach löschen wir sie.</p>
 
 </template><template data-if="backup"><h2>Sicherungen</h2>
 <p>Wir sichern unsere Datenbank verschlüsselt. Was wir löschen, verschwindet aus den Sicherungen nach 30 Tagen, an denen gesichert wurde.</p>
@@ -104,7 +104,7 @@
 <p>Schreib uns dafür an die oben genannte Adresse. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Behörde deines Bundeslandes (Art. 77 DSGVO).</p>
 <p>Wir treffen keine automatisierten Entscheidungen über dich und bilden keine Profile.</p>
 
-<p class="legal-stand">Stand: Dezember 2026</p>
+<p class="legal-stand">Stand: <!-- request_data schools backup:off -->Dezember 2026<!-- /request_data schools backup:off --><template data-if="request_data schools backup">Januar 2027</template></p>
 </main>
 <footer class="site-footer field field--night">
   <div class="wrap">

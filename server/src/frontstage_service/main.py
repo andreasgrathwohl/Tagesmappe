@@ -264,6 +264,8 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         [(3, timedelta(hours=1)), (10, timedelta(days=1))], clock
     )
     app.state.school_request_global_limiter = SlidingWindowLimiter([(50, timedelta(hours=1))], clock)
+    # Prüfen, zählen und speichern gehört zusammen, sonst zählt ein Doppelklick zweimal
+    app.state.school_request_lock = threading.Lock()
     # Höchstens zwei Anfragen kodieren gleichzeitig Bilder (Speicher, siehe images.py).
     app.state.image_slots = asyncio.Semaphore(2)
     # Sitzungen der Verwaltung gelten nur zu dieser Kennung; Abmelden und Neustart erneuern sie (auth.py).
@@ -330,20 +332,27 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         def redirect(page: str = page) -> RedirectResponse:
             return RedirectResponse(f"/{page}/", status_code=308)
 
-        app.add_api_route(f"/{page}", redirect, methods=["GET", "HEAD"], include_in_schema=False)
+        # index.html: Die Datei selbst trägt Platzhalter und alle Fassungen zugleich
+        for path in (f"/{page}", f"/{page}/index.html"):
+            app.add_api_route(path, redirect, methods=["GET", "HEAD"], include_in_schema=False)
 
     # Anbieterangaben und geltende Abschnitte einsetzen (legal.py); die Dateien selbst tragen nur Platzhalter.
     def serve_imprint() -> HTMLResponse:
         return HTMLResponse(legal_page(settings, "impressum"))
 
+    def sections_now(requests: SchoolRequestRepository | None) -> frozenset[str]:
+        return active_sections(
+            settings,
+            requests_open=requests_open(requests),
+            has_request_data=requests is not None and requests.has_data(),
+        )
+
     def serve_privacy(requests: SchoolRequestRepositoryDep) -> HTMLResponse:
-        sections = active_sections(settings, requests_open=requests_open(requests))
-        return HTMLResponse(legal_page(settings, "datenschutz", sections))
+        return HTMLResponse(legal_page(settings, "datenschutz", sections_now(requests)))
 
     def serve_school(requests: SchoolRequestRepositoryDep) -> HTMLResponse:
         source = (settings.landing_dir / "schule" / "index.html").read_text(encoding="utf-8")
-        sections = active_sections(settings, requests_open=requests_open(requests))
-        return HTMLResponse(select_sections(source, sections))
+        return HTMLResponse(select_sections(source, sections_now(requests)))
 
     for path, serve in (
         ("/impressum/", serve_imprint),

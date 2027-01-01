@@ -47,7 +47,7 @@
     {% endfor %}
   </tbody>
 </table>
-<p>Jeder Preis gilt nur für die Lehrkräfte in seiner Stufe.{% if minimum %} Der Mindestbetrag je Rechnung ist {{ minimum|euro }} netto.{% endif %}</p>
+<p>{{ example }}{% if minimum %} Der Mindestbetrag je Rechnung ist {{ minimum|euro }} netto.{% endif %}</p>
 {% endif %}
 <form class="request-form" method="post" action="/schule/anfrage/" novalidate>
   <input type="hidden" name="request_id" value="{{ request_id }}">

@@ -7,7 +7,8 @@ Pflichtangabe, bleibt der Entwurf-Hinweis der Seite stehen.
 
 Dazu Abschnitte, die nur gelten, wenn der Dienst das Beschriebene wirklich tut (``ALL_SECTIONS``): Was
 zwischen ``<!-- requests:off -->`` und ``<!-- /requests:off -->`` steht, gilt ohne, was in
-``<template data-if="requests">`` steht, mit. Als bloße Datei geöffnet zeigt die Seite die Fassung ohne.
+``<template data-if="requests">`` steht, mit. Von mehreren Namen, durch Leerzeichen getrennt, genügt einer.
+Als bloße Datei geöffnet zeigt die Seite die Fassung ohne.
 """
 
 from __future__ import annotations
@@ -17,14 +18,15 @@ from html import escape
 
 from .settings import Settings
 
-# Anfragen eingeschaltet; Schulen und Rechnungen möglich; tägliche Sicherung
-ALL_SECTIONS = frozenset({"requests", "schools", "backup"})
+# ``requests``: Das Formular ist eingeschaltet. ``request_data``: Es kann Angaben aus Anfragen geben, auch
+# noch nach dem Ausschalten. ``schools``: Schulen und Rechnungen sind möglich. ``backup``: tägliche Sicherung.
+ALL_SECTIONS = frozenset({"requests", "request_data", "schools", "backup"})
 
 _SPAN = re.compile(r'<span data-legal="(name|address|email|phone)">.*?</span>', re.S)
 _DRAFT_NOTE = re.compile(r'<p class="draft-note"[^>]*>.*?</p>\s*', re.S)
 _OPTIONAL = re.compile(r'<p data-legal-optional="(\w+)">.*?</p>\s*', re.S)
-_SECTION_OFF = re.compile(r"<!-- (\w+):off -->(.*?)<!-- /\1:off -->", re.S)
-_SECTION_ON = re.compile(r'<template data-if="(\w+)">(.*?)</template>', re.S)
+_SECTION_OFF = re.compile(r"<!-- ([\w ]+):off -->(.*?)<!-- /\1:off -->", re.S)
+_SECTION_ON = re.compile(r'<template data-if="([\w ]+)">(.*?)</template>', re.S)
 # Zeilen der Anschrift: in der Umgebungsvariable durch | oder Zeilenumbruch getrennt
 _ADDRESS_SPLIT = re.compile(r"\s*(?:\||\r?\n)\s*")
 
@@ -47,21 +49,26 @@ def legal_details_complete(settings: Settings) -> bool:
     return all(values[key] for key in ("name", "address", "email"))
 
 
-def active_sections(settings: Settings, *, requests_open: bool) -> frozenset[str]:
+def active_sections(settings: Settings, *, requests_open: bool, has_request_data: bool) -> frozenset[str]:
     """Die Abschnitte, die jetzt gelten."""
     if settings.data_key is None:  # ohne Schlüssel weder Schulen noch Anfragen noch Sicherung
         return frozenset()
     sections = {"schools"}
     if requests_open:
         sections.add("requests")
+    if requests_open or has_request_data:
+        sections.add("request_data")
     if settings.backup_dir is not None:
         sections.add("backup")
     return frozenset(sections)
 
 
 def select_sections(source: str, sections: frozenset[str]) -> str:
-    page = _SECTION_OFF.sub(lambda match: "" if match[1] in sections else match[2], source)
-    return _SECTION_ON.sub(lambda match: match[2] if match[1] in sections else "", page)
+    def applies(names: str) -> bool:
+        return not sections.isdisjoint(names.split())
+
+    page = _SECTION_OFF.sub(lambda match: "" if applies(match[1]) else match[2], source)
+    return _SECTION_ON.sub(lambda match: match[2] if applies(match[1]) else "", page)
 
 
 def legal_page(settings: Settings, page: str, sections: frozenset[str] = frozenset()) -> str:

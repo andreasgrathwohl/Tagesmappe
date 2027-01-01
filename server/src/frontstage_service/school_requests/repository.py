@@ -96,6 +96,18 @@ class SchoolRequestRepository:
     def count(self) -> int:
         return self._db.execute("SELECT COUNT(*) FROM school_requests").fetchone()[0]
 
+    def has_data(self) -> bool:
+        """Ob es noch Angaben aus Anfragen gibt, deren Löschfrist ohne Bestellung läuft.
+
+        Auch angenommene zählen, solange die Schule weder Auftrag noch Lizenz hat.
+        """
+        (found,) = self._db.execute(
+            "SELECT EXISTS (SELECT 1 FROM school_requests) OR EXISTS ("
+            " SELECT 1 FROM schools WHERE request_contact_on IS NOT NULL AND seats IS NULL"
+            " AND NOT EXISTS (SELECT 1 FROM orders WHERE school_id = schools.id))"
+        ).fetchone()
+        return bool(found)
+
     def is_stored(self, request_id: UUID, content: RequestContent) -> bool:
         """Ob dieses Formular mit diesem Inhalt schon angekommen ist (Neuladen, zweiter Klick)."""
         return self.get(request_id) is not None and any(request.content == content for request in self.list())

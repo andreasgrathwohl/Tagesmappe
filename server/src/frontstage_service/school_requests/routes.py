@@ -24,7 +24,7 @@ from ..admin.routes_schools import FormDep
 from ..admin.templating import TEMPLATE_DIR
 from ..deps import InvoiceRepositoryDep, SchoolRequestRepositoryDep
 from ..invoices.models import euro
-from ..invoices.pricing import PriceTier
+from ..invoices.pricing import PriceTier, suggest_lines
 from ..invoices.repository import InvoiceRepository
 from ..ratelimit import client_key
 from ..schools.forms import max_length, printable_text
@@ -56,6 +56,8 @@ LABELS = {
     "billing_route_id": "Leitweg-ID",
     "message": "Nachricht",
 }
+# So viele Lehrkräfte hat das Rechenbeispiel unter den Preisen
+EXAMPLE_SEATS = 40
 TOO_MANY_SENDER = "Von deinem Anschluss kamen gerade mehrere Anfragen."
 TOO_MANY_TOTAL = "Gerade kommen sehr viele Anfragen an."
 FULL = "Gerade können wir keine weitere Anfrage annehmen."
@@ -110,6 +112,20 @@ def _price_rows(tiers: Sequence[PriceTier]) -> list[tuple[str, Decimal]]:
     return rows
 
 
+def _example(tiers: Sequence[PriceTier], minimum: Decimal) -> str:
+    """Rechenweg mit denselben Positionen wie auf der Rechnung."""
+    lines = suggest_lines(tiers, minimum, EXAMPLE_SEATS)
+    parts = [
+        f"{euro(line.net)} bis zum Mindestbetrag"
+        if line.is_surcharge
+        else f"{line.quantity:f}\u00a0×\u00a0{euro(line.unit_price)}"
+        for line in lines
+    ]
+    way = " und ".join(filter(None, (", ".join(parts[:-1]), parts[-1])))
+    total = euro(sum((line.net for line in lines), Decimal(0)))
+    return f"Beispiel für {EXAMPLE_SEATS} Lehrkräfte: {way}, zusammen {total} netto im Schuljahr."
+
+
 def _prices(invoices: InvoiceRepository | None) -> dict[str, object]:
     """Leer, wenn die Preise nicht zu lesen sind: Anfragen geht auch ohne sie."""
     if invoices is None:
@@ -119,7 +135,7 @@ def _prices(invoices: InvoiceRepository | None) -> dict[str, object]:
     except sqlite3.Error:
         logger.warning("Preise für das Anfrageformular nicht lesbar")
         return {}
-    return {"prices": _price_rows(tiers), "minimum": minimum}
+    return {"prices": _price_rows(tiers), "minimum": minimum, "example": _example(tiers, minimum)}
 
 
 def _shown(form: Mapping[str, str]) -> dict[str, str]:
@@ -231,6 +247,31 @@ def _store(requests: SchoolRequestRepository, request_id: UUID, content: Request
         return BUSY
 
 
+def _accept(
+    request: Request, requests: SchoolRequestRepository, request_id: UUID, content: RequestContent
+) -> tuple[int, str, int | None] | None:
+    """Speichert höchstens einmal; sonst Status, Meldung und Wartezeit.
+
+    Unter einer Sperre: Der zweite Klick sieht, was der erste gespeichert hat, und zählt nicht.
+    """
+    with request.app.state.school_request_lock:
+        if requests.is_stored(request_id, content):
+            return None
+        if (refusal := _count(request)) is not None:
+            wait, problem = refusal
+            return 429, problem, wait
+        if problem := _store(requests, request_id, content):
+            _uncount(request)
+            return 503, problem, None
+    logger.info("Schulanfrage eingegangen")
+    return None
+
+
+@router.api_route(DONE_PATH.rstrip("/"), methods=READ)
+def redirect_to_done() -> RedirectResponse:
+    return RedirectResponse(DONE_PATH, status_code=308)
+
+
 @router.api_route(SCHOOL_REQUEST_PATH.rstrip("/"), methods=READ)
 def redirect_to_form() -> RedirectResponse:
     return RedirectResponse(SCHOOL_REQUEST_PATH, status_code=308)
@@ -263,24 +304,18 @@ def send_form(
         )
     done = RedirectResponse(DONE_PATH, status_code=303, headers=NO_STORE)
     if form.get(TRAP_FIELD):
+        logger.info("Schulanfrage verworfen: verstecktes Feld ausgefüllt")
         return done
     request_id = _form_id(form)
     content, errors = parse_request(form)
     if content is None:
         return _form_page(request, invoices, request_id, form, errors=errors, status_code=422)
-    # Neuladen und zweiter Klick zählen nicht
-    if requests.is_stored(request_id, content):
+    if (refusal := _accept(request, requests, request_id, content)) is None:
         return done
-    if (refusal := _count(request)) is not None:
-        wait, problem = refusal
-        return _form_page(
-            request, invoices, request_id, form, problem=problem, status_code=429, retry_after=wait
-        )
-    if problem := _store(requests, request_id, content):
-        _uncount(request)
-        return _form_page(request, invoices, request_id, form, problem=problem, status_code=503)
-    logger.info("Schulanfrage eingegangen")
-    return done
+    status_code, problem, wait = refusal
+    return _form_page(
+        request, invoices, request_id, form, problem=problem, status_code=status_code, retry_after=wait
+    )
 
 
 @router.api_route(DONE_PATH, methods=READ)
