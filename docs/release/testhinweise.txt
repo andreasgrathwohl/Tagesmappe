@@ -1,6 +1,10 @@
 Danke fürs Testen! Probiere vor allem aus, wie sich Frontstage an deinem echten Schultag anfühlt: Stundenplan anlegen, in Heute und Vorbereiten arbeiten, einen Sitzplan erstellen.
 
-Neu:
+Neu in 0.1.15:
+- Einrichten › Kauf › Angebote ansehen: Klassenbildschirm und Tafel gibt es später als Jahresabo, Monatsabo oder Einmalkauf. In dieser Testfassung ist alles frei, du musst nichts kaufen. Steht dort, dass die Angebote nicht erreichbar sind, ist das im Test in Ordnung. Sag uns gern, ob die Angebote verständlich sind.
+- Arbeitszeit: Die Legende unter Verlauf läuft nicht mehr in das Diagramm daneben.
+
+Seit den letzten Versionen:
 - Verschlüsselung: Unter Einrichten kannst du am iPad oder Mac deine Daten verschlüsseln. Dann sind sie überall nur mit deinem Schlüssel lesbar, auch in iCloud und OneDrive. Aktualisiere vorher alle deine Geräte auf diese Version. Bewahre den Wiederherstellungscode gut auf: Ohne Code und ohne eines deiner Geräte sind die Daten verloren, auch wir können sie nicht retten. Ausschalten lässt sich die Verschlüsselung nicht.
 - Dein Unterrichtsmaterial, deine Striche in Präsentationen und Dateien, die du teilst, bleiben lesbar. Ältere Notizen neben dem Material werden erst verschlüsselt, wenn du wieder in ihnen schreibst.
 - iPad, Regieansicht mit verbundenem Smartboard: ein großes Bild von dem, was die Klasse sieht. Tafel und Material öffnen genau dort, und du schreibst direkt hinein. Darunter liegen Stifte, Radierer und Zurück, dazu Timer, Sitzplan und Arbeitsform.
