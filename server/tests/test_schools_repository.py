@@ -224,6 +224,43 @@ def test_start_refused_for_every_sealed_table(settings, repo, connection, data_k
     create_app(replace(settings, data_key=KEY))
 
 
+def test_start_with_wrong_key_leaves_plain_feedback_alone(settings, repo, connection):
+    connection.execute(
+        "INSERT INTO feedback (id, client_draft_id, reference, received_at, kind, text, app_version,"
+        " updated_at) VALUES ('a', 'b', 'REF', '2026-01-01', 'idea', 'Beispieltext', '1.0', '2026-01-01')"
+    )
+    repo.create_school(SchoolContent(name="Musterschule"))
+    before = tuple(connection.execute("SELECT * FROM feedback").fetchone())
+    with pytest.raises(SettingsError, match="DATA_KEY"):
+        create_app(replace(settings, data_key=OTHER_KEY))
+    row = connection.execute("SELECT * FROM feedback").fetchone()
+    assert tuple(row) == before and (row["text"], row["sealed"]) == ("Beispieltext", 0)
+
+
+@pytest.mark.parametrize(
+    "term",
+    [
+        SchoolLicense(0, date(2027, 1, 1), date(2027, 7, 31)),
+        SchoolLicense(1001, date(2027, 1, 1), date(2027, 7, 31)),
+        SchoolLicense(40, date(2027, 2, 1), date(2027, 1, 31)),
+    ],
+)
+def test_table_rejects_impossible_licenses(repo, term):
+    school = repo.create_school(SchoolContent(name="Musterschule"))
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        repo.set_license(school.id, term)
+    assert repo.get_school(school.id) == school
+
+
+def test_billing_party_is_created_and_assigned_together(repo):
+    school = repo.create_school(SchoolContent(name="Musterschule"))
+    party = repo.create_assigned_billing_party(school.id, BILLING)
+    assert repo.list_billing_parties() == [party]
+    assert repo.get_school(school.id).billing_party_id == party.id
+    assert repo.create_assigned_billing_party(uuid4(), BILLING) is None
+    assert repo.list_billing_parties() == [party]
+
+
 def test_dependency_needs_data_key(settings, clock, connection):
     def request(cipher):
         state = SimpleNamespace(settings=settings, clock=clock, cipher=cipher)

@@ -138,6 +138,16 @@ def test_ak_197(client, clock, repo):
     assert "2 Rückmeldungen" in listed and "Neue Idee A" in listed and "Neue Idee B" in listed
 
 
+def test_overview_follows_the_day_in_berlin(admin, repo, clock):
+    created = repo.create_school(SchoolContent(name="Musterschule"))
+    repo.set_license(created.id, SchoolLicense(10, date(2026, 8, 1), date(2026, 12, 31)))
+    clock.now = datetime(2026, 12, 31, 22, 59, tzinfo=UTC)
+    log_in(admin)  # die Sitzung vom Morgen ist abgelaufen
+    assert "Musterschule</a>: Lizenz endet am 31.12.2026" in overview(admin)
+    clock.now = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)  # in Berlin schon Neujahr
+    assert "Musterschule</a>: Lizenz abgelaufen am 31.12.2026" in overview(admin)
+
+
 def test_archived_and_blocked_schools_are_not_listed(admin, repo):
     repo.set_archived(school(repo, "Schule Archiv", 5).id, True)
     repo.set_blocked(school(repo, "Schule Gesperrt", -5).id, True)
@@ -163,7 +173,7 @@ def test_empty_overview_says_so(admin, clock):
 
 def test_overview_asks_for_second_factor(admin):
     text = overview(admin)
-    assert "Der zweite Faktor ist noch nicht eingerichtet." in text
+    assert "Der zweite Faktor ist noch nicht eingerichtet. Vor der ersten Schule nötig." in text
     assert 'href="/admin/settings">Zweiten Faktor einrichten</a>' in text
     assert NOTHING not in text
 

@@ -113,7 +113,8 @@ button.secondary, .button, .danger-button {
 .danger-button { color: var(--error); border-color: var(--error); font-weight: 600; }
 button.danger-button { background: var(--bg); }
 .count { margin: 0 0 0.5rem; color: var(--muted); }
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+/* relative: sonst ragen unsichtbare Hilfstexte aus dem Rahmen und die ganze Seite rollt quer */
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
 table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 table.data th, table.data td {
   padding: 0.65rem 0.75rem; text-align: left; vertical-align: top;
@@ -191,3 +192,5 @@ h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
 .error a { color: inherit; }
 .check { display: flex; align-items: baseline; gap: 0.5rem; }
 .check label { margin: 0; font-weight: 400; }
+/* Mindestbreite, sonst schrumpft die Spalte auf schmalen Bildschirmen bis auf einzelne Buchstaben */
+.data .wrap { min-width: 10rem; overflow-wrap: anywhere; }

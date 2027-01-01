@@ -6,12 +6,12 @@
   <h2 id="h-todo">Zu erledigen</h2>
   {# Ohne DATA_KEY fehlt immer etwas, dann ist die Liste nie leer. #}
   {% if not has_key or factor_missing or schools or new_feedback %}
-  <ul>
+  <ul class="names">
     {% if not has_key %}
     <li>Schulen und der zweite Faktor brauchen den DATA_KEY. Er fehlt auf dem Server.
       <a href="{{ settings_path }}">Einstellungen ansehen</a></li>
     {% elif factor_missing %}
-    <li>Der zweite Faktor ist noch nicht eingerichtet.
+    <li>Der zweite Faktor ist noch nicht eingerichtet. Vor der ersten Schule nötig.
       <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></li>
     {% endif %}
     {% for school in schools %}

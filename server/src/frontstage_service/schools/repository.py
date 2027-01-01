@@ -60,9 +60,9 @@ class SchoolRepository:
 
     def _school(self, row: sqlite3.Row) -> School:
         content = self._open(SchoolContent, row["content"], school_context(row["id"]))
-        license = None  # noqa: A001
+        license = None
         if row["seats"] is not None:
-            license = SchoolLicense(  # noqa: A001
+            license = SchoolLicense(
                 seats=row["seats"],
                 starts_on=date.fromisoformat(row["starts_on"]),
                 ends_on=date.fromisoformat(row["ends_on"]),
@@ -102,17 +102,19 @@ class SchoolRepository:
         assert school is not None  # noqa: S101
         return school
 
-    def _update_school(self, school_id: UUID, assignments: str, *values: object) -> None:
+    def _update_school(self, school_id: UUID, assignments: str, *values: object) -> bool:
+        """``False``, wenn es die Schule nicht gibt."""
         # assignments kommt nur aus dem eigenen Code, nie von außen
-        self._db.execute(
+        cursor = self._db.execute(
             f"UPDATE schools SET {assignments}, updated_at = ? WHERE id = ?",  # noqa: S608
             (*values, _to_iso(self._clock()), str(school_id)),
         )
+        return cursor.rowcount == 1
 
     def update_school(self, school_id: UUID, content: SchoolContent) -> None:
         self._update_school(school_id, "content = ?", self._seal(content, school_context(school_id)))
 
-    def set_license(self, school_id: UUID, license: SchoolLicense) -> None:  # noqa: A002
+    def set_license(self, school_id: UUID, license: SchoolLicense) -> None:
         self._update_school(
             school_id,
             "seats = ?, starts_on = ?, ends_on = ?",
@@ -140,8 +142,9 @@ class SchoolRepository:
     def delete_school(self, school_id: UUID) -> None:
         self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
 
-    def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> None:
-        self._update_school(school_id, "billing_party_id = ?", str(party_id) if party_id else None)
+    def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> bool:
+        """``False`` ohne diese Schule; ``sqlite3.IntegrityError`` ohne diesen Empfänger."""
+        return self._update_school(school_id, "billing_party_id = ?", str(party_id) if party_id else None)
 
     # --- Rechnungsempfänger ---
 
@@ -155,6 +158,9 @@ class SchoolRepository:
         rows = self._db.execute("SELECT * FROM billing_parties")
         return sorted((self._billing_party(row) for row in rows), key=lambda party: _order(party.content))
 
+    def has_billing_parties(self) -> bool:
+        return self._db.execute("SELECT 1 FROM billing_parties LIMIT 1").fetchone() is not None
+
     def get_billing_party(self, party_id: UUID) -> BillingParty | None:
         row = self._db.execute("SELECT * FROM billing_parties WHERE id = ?", (str(party_id),)).fetchone()
         return self._billing_party(row) if row else None
@@ -167,6 +173,18 @@ class SchoolRepository:
             (str(party_id), self._seal(content, billing_context(party_id)), now, now),
         )
         return BillingParty(id=party_id, content=content)
+
+    def create_assigned_billing_party(self, school_id: UUID, content: BillingContent) -> BillingParty | None:
+        """Anlegen und der Schule zuordnen; ``None`` ohne diese Schule, dann bleibt auch kein Empfänger."""
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            party = self.create_billing_party(content)
+            assigned = self.set_billing_party(school_id, party.id)
+            self._db.execute("COMMIT" if assigned else "ROLLBACK")
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        return party if assigned else None
 
     def update_billing_party(self, party_id: UUID, content: BillingContent) -> None:
         self._db.execute(

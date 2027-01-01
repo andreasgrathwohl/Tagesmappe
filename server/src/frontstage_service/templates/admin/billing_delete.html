@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% block title %}Rechnungsempfänger löschen{% endblock %}
+{% block content %}
+<section class="card confirm">
+  <h1>{{ "Löschen nicht möglich" if users else "Löschen bestätigen" }}</h1>
+  {% if refused %}
+  <p class="error" role="alert">Der Rechnungsempfänger wurde nicht gelöscht, weil ihn eine Schule benutzt.</p>
+  {% endif %}
+  {% if users %}
+  <p>{{ party.content.name }} wird noch benutzt von:
+    {% for user in users %}<a href="/admin/schools/{{ user.id }}">{{ user.content.name }}</a>{{ " (archiviert)" if user.archived_at }}{{ ", " if not loop.last else "." }}
+    {% endfor %}</p>
+  <p class="muted">Wähle dort zuerst einen anderen oder keinen Empfänger.</p>
+  <p><a href="/admin/billing">Zurück zu den Rechnungsempfängern</a></p>
+  {% else %}
+  <p>{{ party.content.name }} samt Anschrift endgültig löschen?</p>
+  <p class="muted">Das lässt sich nicht rückgängig machen.</p>
+  <form method="post" action="/admin/billing/{{ party.id }}/delete" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="danger-button">Endgültig löschen</button>
+    <a href="/admin/billing" autofocus>Abbrechen</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -3,6 +3,7 @@
 Weiterleitungen nennen nur Kennungen, nie Namen: Adressen landen in Logs und im Verlauf.
 """
 
+import sqlite3
 from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import date, timedelta
@@ -31,6 +32,7 @@ from .routes_settings import SETTINGS_PATH
 from .templating import templates
 
 SCHOOLS_PATH = "/admin/schools"
+BILLING_PATH = "/admin/billing"
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 # Auswahl „kein Empfänger“; ein fehlendes Feld soll die Zuordnung nicht lösen
@@ -46,6 +48,7 @@ SAVED = {
     "archive": "Die Schule ist archiviert.",
     "restore": "Die Schule ist wiederhergestellt.",
 }
+DELETED = {"1": "Die Schule wurde gelöscht.", "billing": "Der Rechnungsempfänger wurde gelöscht."}
 
 
 # --- Zugang ---
@@ -69,6 +72,24 @@ def require_schools(
 SchoolsDep = Annotated[SchoolRepository, Depends(require_schools)]
 
 
+def _billing_reachable(schools: SchoolRepository, factor: SecondFactorDep) -> bool:
+    return factor.is_enabled() or schools.has_schools() or schools.has_billing_parties()
+
+
+def require_billing(
+    _: AdminSessionDep, schools: SchoolRepositoryDep, factor: SecondFactorDep
+) -> SchoolRepository:
+    """Auflisten und Löschen: auch übrig gebliebene Empfänger ohne Schule müssen sich entfernen lassen."""
+    if schools is None:
+        raise _leave_to(SCHOOLS_PATH)
+    if not _billing_reachable(schools, factor):
+        raise _leave_to(SETTINGS_PATH)
+    return schools
+
+
+BillingDep = Annotated[SchoolRepository, Depends(require_billing)]
+
+
 def _require_factor(factor: SecondFactorDep) -> None:
     """Anlegen: nie ohne zweiten Faktor."""
     if not factor.is_enabled():
@@ -84,17 +105,25 @@ async def form_values(request: Request) -> dict[str, str]:
 FormDep = Annotated[dict[str, str], Depends(form_values)]
 
 
+def _no_school() -> HTTPException:
+    return HTTPException(status_code=404, detail="Schule nicht gefunden.")
+
+
+def _no_party() -> HTTPException:
+    return HTTPException(status_code=404, detail="Rechnungsempfänger nicht gefunden.")
+
+
 def _school_or_404(schools: SchoolRepository, school_id: str) -> School:
     school = schools.get_school(_uuid_or_404(school_id))
     if school is None:
-        raise HTTPException(status_code=404, detail="Schule nicht gefunden.")
+        raise _no_school()
     return school
 
 
 def _party_or_404(schools: SchoolRepository, party_id: str) -> BillingParty:
     party = schools.get_billing_party(_uuid_or_404(party_id))
     if party is None:
-        raise HTTPException(status_code=404, detail="Rechnungsempfänger nicht gefunden.")
+        raise _no_party()
     return party
 
 
@@ -125,7 +154,12 @@ def _state_text(school: School, today: date) -> str:
 
 
 def _page(
-    request: Request, template: str, *, errors: Mapping[str, str] | None = None, **context: object
+    request: Request,
+    template: str,
+    *,
+    errors: Mapping[str, str] | None = None,
+    status_code: int = 200,
+    **context: object,
 ) -> Response:
     return templates.TemplateResponse(
         request,
@@ -138,7 +172,7 @@ def _page(
             "errors": errors or {},
             **context,
         },
-        status_code=422 if errors else 200,
+        status_code=422 if errors else status_code,
         headers=NO_STORE,
     )
 
@@ -178,8 +212,9 @@ def school_list(
         rows=rows,
         archived=show_archived,
         any_school=schools is not None and schools.has_schools(),
-        deleted=deleted == "1",
+        deleted=DELETED.get(deleted or ""),
         has_key=schools is not None,
+        billing_reachable=schools is not None and _billing_reachable(schools, factor),
         factor_enabled=factor.is_enabled(),
     )
 
@@ -385,22 +420,31 @@ def set_billing_party(
     if action == "assign":
         wanted = form.get("party_id", "")
         party_id = None if wanted == NO_PARTY else _party_or_404(schools, wanted).id
+        try:
+            assigned = schools.set_billing_party(school.id, party_id)
+        except sqlite3.IntegrityError:
+            raise _no_party() from None  # inzwischen gelöscht
     elif action == "create":
         _require_factor(factor)
         content, errors = parse_billing(form)
         if content is None:
             return _billing_choice(request, schools, factor, school, values=form, errors=errors)
-        party_id = schools.create_billing_party(content).id
+        assigned = schools.create_assigned_billing_party(school.id, content) is not None
     else:
         raise HTTPException(status_code=400, detail="Unbekannte Aktion.")
-    schools.set_billing_party(school.id, party_id)
+    if not assigned:
+        raise _no_school()  # inzwischen gelöscht
     return _saved(school, "billing")
+
+
+def _everyone(schools: SchoolRepository) -> list[School]:
+    """Alle Schulen, archivierte zuletzt."""
+    return schools.list_schools() + schools.list_schools(archived=True)
 
 
 def _users(schools: SchoolRepository, party: BillingParty) -> list[School]:
     """Alle Schulen mit diesem Empfänger, archivierte zuletzt."""
-    everyone = schools.list_schools() + schools.list_schools(archived=True)
-    return [school for school in everyone if school.billing_party_id == party.id]
+    return [school for school in _everyone(schools) if school.billing_party_id == party.id]
 
 
 def _origin(users: list[School], school_id: str | None) -> School | None:
@@ -428,6 +472,33 @@ def _billing_edit(
     )
 
 
+@router.get("/billing", response_class=HTMLResponse)
+def billing_list(
+    request: Request,
+    _: AdminSessionDep,
+    schools: BillingDep,
+    factor: SecondFactorDep,
+    deleted: str | None = None,
+) -> Response:
+    everyone = _everyone(schools)
+    rows = [
+        {
+            "id": party.id,
+            "name": party.content.name,
+            "address": party.content.address.split("\n")[0],
+            "users": [school for school in everyone if school.billing_party_id == party.id],
+        }
+        for party in schools.list_billing_parties()
+    ]
+    return _page(
+        request,
+        "billing.html",
+        rows=rows,
+        deleted=DELETED.get(deleted or ""),
+        can_edit=factor.is_enabled() or bool(everyone),  # wie ``require_schools``
+    )
+
+
 @router.get("/billing/{party_id}/edit", response_class=HTMLResponse)
 def edit_billing_party(
     request: Request, party_id: str, _: AdminSessionDep, schools: SchoolsDep, school: str | None = None
@@ -450,3 +521,39 @@ def update_billing_party(
         return _billing_edit(request, party, users, origin, form, errors)
     schools.update_billing_party(party.id, content)
     return _saved(origin, "billing") if origin else RedirectResponse(SCHOOLS_PATH, status_code=303)
+
+
+def _billing_delete(
+    request: Request, schools: SchoolRepository, party: BillingParty, *, refused: bool = False
+) -> Response:
+    return _page(
+        request,
+        "billing_delete.html",
+        status_code=409 if refused else 200,
+        party=party,
+        users=_users(schools, party),
+        refused=refused,
+    )
+
+
+@router.get("/billing/{party_id}/delete", response_class=HTMLResponse)
+def billing_delete_confirmation(
+    request: Request, party_id: str, _: AdminSessionDep, schools: BillingDep
+) -> Response:
+    """Bestätigungsseite; löscht selbst nie."""
+    return _billing_delete(request, schools, _party_or_404(schools, party_id))
+
+
+@router.post("/billing/{party_id}/delete", dependencies=[Depends(require_csrf)])
+def delete_billing_party(
+    request: Request, party_id: str, _: AdminSessionDep, schools: BillingDep
+) -> Response:
+    party = _party_or_404(schools, party_id)
+    try:
+        # Ob ihn noch eine Schule benutzt, entscheidet die Datenbank: So zählt auch eine Zuordnung von eben
+        schools.delete_billing_party(party.id)
+    except sqlite3.IntegrityError:
+        return _billing_delete(request, schools, party, refused=True)
+    # Nach dem letzten Empfänger kann die Liste ohne zweiten Faktor nicht mehr erreichbar sein
+    target = BILLING_PATH if schools.has_billing_parties() else SCHOOLS_PATH
+    return RedirectResponse(f"{target}?deleted=billing", status_code=303)

@@ -3,7 +3,7 @@
 {% block content %}
 <h1>{{ "Archivierte Schulen" if archived else "Schulen" }}</h1>
 {% if deleted %}
-<p class="notice" role="status">Die Schule wurde gelöscht.</p>
+<p class="notice" role="status">{{ deleted }}</p>
 {% endif %}
 {% if not has_key %}
 <p>Schulen lassen sich noch nicht verwalten: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen Schlüssel könnte
@@ -32,8 +32,8 @@
   <tbody>
     {% for row in rows %}
     <tr>
-      <td><a href="/admin/schools/{{ row.id }}">{{ row.name }}</a></td>
-      <td>{{ row.city or "–" }}</td>
+      <td class="wrap"><a href="/admin/schools/{{ row.id }}">{{ row.name }}</a></td>
+      <td class="wrap">{{ row.city or "–" }}</td>
       <td class="num">{{ row.seats or "–" }}</td>
       <td class="nowrap">{{ row.ends_on or "–" }}</td>
       <td class="nowrap">{{ row.state }}</td>
@@ -54,6 +54,9 @@
 <p><a href="/admin/schools">Zurück zu den aktiven Schulen</a></p>
 {% elif any_school %}
 <p><a href="/admin/schools?archived=1">Archivierte Schulen ansehen</a></p>
+{% endif %}
+{% if billing_reachable %}
+<p><a href="/admin/billing">Rechnungsempfänger</a></p>
 {% endif %}
 {% endif %}
 {% endblock %}

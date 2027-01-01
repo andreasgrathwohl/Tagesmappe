@@ -31,13 +31,13 @@
 <div class="form-field">
   {{ _head(name, errors, hint) }}
   <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="off"{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
-         {%- if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %}{{ _aria(name, errors, hint, required) }} value="{{ values[name] }}">
+         {%- if type == "text" %} maxlength="{{ max_length(name) }}"{% endif %}{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %}{{ _aria(name, errors, hint, required) }} value="{{ values[name] }}">
 </div>
 {% endmacro %}
 {% macro textarea(name, values, errors, rows, hint="", required=false) %}
 <div class="form-field">
   {{ _head(name, errors, hint) }}
-  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" autocomplete="off"{{ _aria(name, errors, hint, required) }}>{{ values[name] }}</textarea>
+  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" maxlength="{{ max_length(name) }}" autocomplete="off"{{ _aria(name, errors, hint, required) }}>{{ values[name] }}</textarea>
 </div>
 {% endmacro %}
 {% macro select(name, values, errors, options, empty) %}

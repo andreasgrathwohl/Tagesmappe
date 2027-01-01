@@ -12,6 +12,8 @@ MAX_EMAIL = 254
 MAX_ADDRESS = 1000
 MAX_NOTE = 5000
 MAX_SEATS = 1000
+# Textfelder, die von MAX_LINE abweichen; gilt für die Prüfung und für ``maxlength`` in den Vorlagen
+_LIMITS = {"contact_email": MAX_EMAIL, "email": MAX_EMAIL, "address": MAX_ADDRESS, "note": MAX_NOTE}
 MIN_YEAR, MAX_YEAR = 2020, 2100
 
 MISSING = "Bitte ausfüllen."
@@ -43,6 +45,10 @@ _NUMBER = re.compile(r"[0-9]{1,9}")
 _DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
+def max_length(field: str) -> int:
+    return _LIMITS.get(field, MAX_LINE)
+
+
 class _Reader:
     """Liest Felder und sammelt je Feld die erste Meldung."""
 
@@ -53,21 +59,22 @@ class _Reader:
     def fail(self, field: str, message: str) -> None:
         self.errors.setdefault(field, message)
 
-    def _checked(self, field: str, value: str, limit: int, required: bool) -> str:
+    def _checked(self, field: str, value: str, required: bool) -> str:
+        limit = max_length(field)
         if required and not value:
             self.fail(field, MISSING)
         elif len(value) > limit:
             self.fail(field, f"Bitte höchstens {limit} Zeichen eintragen.")
         return value
 
-    def text(self, field: str, limit: int, *, required: bool = False) -> str:
+    def text(self, field: str, *, required: bool = False) -> str:
         """Mehrzeilig; Zeilenumbrüche werden zu ``\\n``."""
         value = self._form.get(field, "").replace("\r\n", "\n").replace("\r", "\n").strip()
-        return self._checked(field, value, limit, required)
+        return self._checked(field, value, required)
 
-    def line(self, field: str, limit: int = MAX_LINE, *, required: bool = False) -> str:
+    def line(self, field: str, *, required: bool = False) -> str:
         value = " ".join(self._form.get(field, "").splitlines()).strip()
-        return self._checked(field, value, limit, required)
+        return self._checked(field, value, required)
 
     def name(self) -> str:
         value = self.line("name", required=True)
@@ -77,7 +84,7 @@ class _Reader:
         return value
 
     def email(self, field: str) -> str:
-        value = self.line(field, MAX_EMAIL)
+        value = self.line(field)
         if value and not _EMAIL.fullmatch(value):
             self.fail(field, "Bitte eine Adresse wie name@example.com eintragen.")
         return value
@@ -106,7 +113,7 @@ def parse_school(form: Mapping[str, str]) -> tuple[SchoolContent | None, dict[st
         state=read.line("state"),
         contact_name=read.line("contact_name"),
         contact_email=read.email("contact_email"),
-        note=read.text("note", MAX_NOTE),
+        note=read.text("note"),
     )
     if content.state and content.state not in STATES:
         read.fail("state", "Bitte ein Bundesland aus der Liste wählen.")
@@ -117,7 +124,7 @@ def parse_billing(form: Mapping[str, str]) -> tuple[BillingContent | None, dict[
     read = _Reader(form)
     content = BillingContent(
         name=read.name(),
-        address=read.text("address", MAX_ADDRESS, required=True),
+        address=read.text("address", required=True),
         email=read.email("email"),
         order_reference=read.line("order_reference"),
         route_id=read.line("route_id"),
@@ -136,7 +143,8 @@ def parse_license(form: Mapping[str, str]) -> tuple[SchoolLicense | None, dict[s
         read.fail("seats", f"Bitte eine ganze Zahl von 1 bis {MAX_SEATS} eintragen.")
     starts_on = read.day("starts_on")
     ends_on = read.day("ends_on")
-    if not read.errors and ends_on < starts_on:
+    days_valid = not read.errors.keys() & {"starts_on", "ends_on"}
+    if days_valid and ends_on < starts_on:
         read.fail("ends_on", "Das Ende darf nicht vor dem Beginn liegen.")
     if read.errors:
         return None, read.errors

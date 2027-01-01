@@ -16,13 +16,23 @@ from test_admin_overview import enable_factor, log_in
 from frontstage_service.db import DATABASE_NAME
 from frontstage_service.main import create_app
 from frontstage_service.repository import UNREADABLE
-from frontstage_service.schools.forms import parse_agreement, parse_billing, parse_license, parse_school
+from frontstage_service.schools.forms import (
+    MAX_ADDRESS,
+    MAX_EMAIL,
+    MAX_LINE,
+    MAX_NOTE,
+    parse_agreement,
+    parse_billing,
+    parse_license,
+    parse_school,
+)
 from frontstage_service.schools.models import BillingContent, SchoolContent, SchoolLicense
 from frontstage_service.schools.repository import SchoolRepository
 from frontstage_service.settings import Settings
 
 KEY = bytes(range(32))
 LIST = "/admin/schools"
+BILLING = "/admin/billing"
 SETTINGS = "/admin/settings"
 TERM = SchoolLicense(40, date(2026, 8, 1), date(2027, 7, 31))
 SCHOOL_POST_PATHS = [
@@ -37,6 +47,7 @@ SCHOOL_POST_PATHS = [
     "/admin/schools/{school_id}/restore",
     "/admin/schools/{school_id}/delete",
     "/admin/billing/{party_id}/edit",
+    "/admin/billing/{party_id}/delete",
 ]
 SCHOOL_GET_PATHS = [
     "/admin/schools",
@@ -46,7 +57,9 @@ SCHOOL_GET_PATHS = [
     "/admin/schools/{school_id}/license",
     "/admin/schools/{school_id}/billing",
     "/admin/schools/{school_id}/delete",
+    "/admin/billing",
     "/admin/billing/{party_id}/edit",
+    "/admin/billing/{party_id}/delete",
 ]
 CHANGING_PATHS = [path for path in SCHOOL_POST_PATHS if path != "/admin/schools/new"]
 
@@ -342,6 +355,38 @@ def test_school_limits_count_normalized_text():
     assert not errors and len(content.name) == 200 and len(content.note) == 4999
 
 
+def test_fields_carry_the_limits_of_the_rules(admin, school):
+    def limits(path: str) -> dict[str, int]:
+        found = re.findall(r'<(?:input|textarea) id="(\w+)"[^>]* maxlength="(\d+)"', page(admin, path))
+        return {field: int(limit) for field, limit in found}
+
+    assert limits(f"{LIST}/new") == {
+        "name": MAX_LINE,
+        "city": MAX_LINE,
+        "contact_name": MAX_LINE,
+        "contact_email": MAX_EMAIL,
+        "note": MAX_NOTE,
+    }
+    assert limits(f"{LIST}/{school.id}/billing") == {
+        "name": MAX_LINE,
+        "address": MAX_ADDRESS,
+        "email": MAX_EMAIL,
+        "order_reference": MAX_LINE,
+        "route_id": MAX_LINE,
+    }
+    assert "starts_on" not in limits(f"{LIST}/{school.id}/license")  # Datumsfelder kennen kein maxlength
+
+
+def test_long_names_wrap_in_the_tables(admin, repo, school, party):
+    css = admin.get("/admin/static/admin.css").text
+    assert re.search(r"\.data \.wrap \{[^}]*overflow-wrap: anywhere", css)
+    assert re.search(r"\.names[^{]*\{[^}]*overflow-wrap: anywhere", css)
+    assert re.search(r'<td class="wrap"><a [^>]*>Musterschule</a>', page(admin, LIST))
+    assert re.search(r'<td class="wrap"><a [^>]*>Schulträger Musterstadt</a>', page(admin, BILLING))
+    repo.set_license(school.id, SchoolLicense(40, date(2026, 8, 1), date(2027, 1, 15)))
+    assert re.search(r'<ul class="names">.*Musterschule</a>', page(admin, "/admin/"), re.S)
+
+
 # --- Lizenz ---
 
 
@@ -368,6 +413,23 @@ def test_license_end_before_start_is_rejected(admin, repo, school):
     assert r.status_code == 422 and 'value="2027-01-31"' in r.text
     assert r.text.count('aria-invalid="true"') == 1 and 'id="ends_on-error"' in r.text
     assert repo.get_school(school.id).license is None
+
+
+@pytest.mark.parametrize("seats", ["", "1001"])
+def test_end_before_start_is_reported_next_to_wrong_seats(seats):
+    parsed, errors = parse_license({"seats": seats, "starts_on": "2027-02-01", "ends_on": "2027-01-31"})
+    assert parsed is None and list(errors) == ["seats", "ends_on"]
+    assert "vor dem Beginn" in errors["ends_on"]
+
+
+def test_order_of_days_is_only_judged_when_both_are_valid():
+    for starts_on, ends_on, field in (
+        ("2027-02-01", "2019-01-31", "ends_on"),
+        ("2101-02-01", "2027-01-31", "starts_on"),
+        ("", "2027-01-31", "starts_on"),
+    ):
+        _, errors = parse_license({"seats": "1", "starts_on": starts_on, "ends_on": ends_on})
+        assert list(errors) == [field] and "vor dem Beginn" not in errors[field]
 
 
 @pytest.mark.parametrize("seats", ["", "0", "1001", "-1", "1_000", "+5", "4.5", "٤٠", "²", "9" * 5000])
@@ -523,6 +585,117 @@ def test_billing_rules():
     assert set(parse_billing({})[1]) == {"name", "address"}
 
 
+def test_billing_list_names_address_and_schools(admin, repo, school, party):
+    assert f'href="{BILLING}">Rechnungsempfänger</a>' in page(admin, LIST)
+    archived = repo.create_school(SchoolContent(name="Alte Musterschule"))
+    repo.set_billing_party(archived.id, party.id)
+    repo.set_archived(archived.id, True)
+    unused = repo.create_billing_party(BillingContent(name="Förderverein", address="Musterplatz 3\nOrt"))
+    text = page(admin, BILLING)
+    unused_row, used_row = re.findall(r"<tr>.*?</tr>", text, re.S)[1:]
+    assert "Förderverein" in unused_row and "keiner Schule zugeordnet" in unused_row
+    assert "Musterplatz 3" in unused_row and "Ort" not in unused_row
+    assert f'<a href="{LIST}/{school.id}">Musterschule</a>' in used_row
+    assert f'<a href="{LIST}/{archived.id}">Alte Musterschule</a> (archiviert)' in used_row
+    assert "keiner Schule" not in used_row
+    for row, entry in ((unused_row, unused), (used_row, party)):
+        assert f'href="{BILLING}/{entry.id}/edit"' in row and f'href="{BILLING}/{entry.id}/delete"' in row
+
+
+def test_empty_billing_list_says_so(admin):
+    assert "Noch kein Rechnungsempfänger." in page(admin, BILLING)
+
+
+def test_unused_billing_party_can_be_deleted(admin, repo, school, party):
+    repo.set_billing_party(school.id, None)
+    other = repo.create_billing_party(BillingContent(name="Förderverein", address="Musterplatz 3"))
+    text = page(admin, f"{BILLING}/{party.id}/delete")
+    assert "Schulträger Musterstadt" in text and "Endgültig löschen" in text
+    assert repo.get_billing_party(party.id) == party
+    r = post(admin, f"{BILLING}/{party.id}/delete")
+    assert saved_at(r) == BILLING
+    assert "Der Rechnungsempfänger wurde gelöscht." in page(admin, r.headers["location"])
+    assert repo.list_billing_parties() == [other]
+    assert repo.get_school(school.id) is not None
+
+
+@pytest.mark.parametrize("archived", [False, True])
+def test_used_billing_party_cannot_be_deleted(admin, repo, school, party, archived):
+    repo.set_archived(school.id, archived)
+    path = f"{BILLING}/{party.id}/delete"
+    text = page(admin, path)
+    assert f'<a href="{LIST}/{school.id}">Musterschule</a>' in text and "Endgültig löschen" not in text
+    before = rows(admin)
+    r = post(admin, path)
+    assert r.status_code == 409 and r.headers["cache-control"] == "no-store"
+    assert f"{LIST}/{school.id}" in r.text and "Endgültig löschen" not in html.unescape(r.text)
+    assert rows(admin) == before
+
+
+def test_billing_party_assigned_after_the_confirmation_page_stays(admin, repo, school, party):
+    repo.set_billing_party(school.id, None)
+    path = f"{BILLING}/{party.id}/delete"
+    assert "Endgültig löschen" in page(admin, path)
+    repo.set_billing_party(school.id, party.id)
+    r = post(admin, path)
+    assert r.status_code == 409 and 'role="alert"' in r.text and "nicht gelöscht" in html.unescape(r.text)
+    assert repo.get_billing_party(party.id) == party
+
+
+def test_left_over_billing_party_is_deletable_without_factor(admin_without_factor, repo, school, party):
+    client = admin_without_factor
+    repo.delete_school(school.id)
+    assert f'href="{BILLING}"' in page(client, LIST)
+    text = page(client, BILLING)
+    assert "Schulträger Musterstadt" in text and f"{BILLING}/{party.id}/delete" in text
+    # Ändern bleibt bei der allgemeinen Regel, darum auch kein Link dorthin
+    assert f"{BILLING}/{party.id}/edit" not in text
+    assert client.get(f"{BILLING}/{party.id}/edit").headers["location"] == SETTINGS
+    assert "Endgültig löschen" in page(client, f"{BILLING}/{party.id}/delete")
+    r = post(client, f"{BILLING}/{party.id}/delete")
+    assert saved_at(r) == LIST  # die leere Liste wäre ohne Faktor nicht mehr erreichbar
+    text = page(client, r.headers["location"])
+    assert "Der Rechnungsempfänger wurde gelöscht." in text and f'href="{BILLING}"' not in text
+    assert rows(client) == []
+
+
+def test_damaged_billing_party_can_be_deleted(admin, repo, school, party):
+    repo.set_billing_party(school.id, None)
+    damage(admin, "billing_parties", party.id)
+    assert UNREADABLE in page(admin, BILLING) and UNREADABLE in page(admin, f"{BILLING}/{party.id}/delete")
+    saved_at(post(admin, f"{BILLING}/{party.id}/delete"))
+    assert repo.list_billing_parties() == []
+
+
+def test_billing_party_is_not_kept_when_the_school_vanishes(admin, repo, school, monkeypatch):
+    original = SchoolRepository.get_school
+
+    def deleted_right_after(self, school_id):
+        found = original(self, school_id)
+        self.delete_school(school_id)
+        return found
+
+    monkeypatch.setattr(SchoolRepository, "get_school", deleted_right_after)
+    r = post(admin, f"{LIST}/{school.id}/billing", action="create", name="Neu", address="Musterweg 2")
+    assert r.status_code == 404
+    assert rows(admin) == []
+
+
+def test_assigning_a_vanished_billing_party_is_404(admin, repo, school, party, monkeypatch):
+    repo.set_billing_party(school.id, None)
+    original = SchoolRepository.get_billing_party
+
+    def deleted_right_after(self, party_id):
+        found = original(self, party_id)
+        self.delete_billing_party(party_id)
+        return found
+
+    monkeypatch.setattr(SchoolRepository, "get_billing_party", deleted_right_after)
+    r = post(admin, f"{LIST}/{school.id}/billing", action="assign", party_id=str(party.id))
+    assert r.status_code == 404
+    assert repo.get_school(school.id).billing_party_id is None
+
+
 # --- Vertrag, Sperre, Archiv, Löschen ---
 
 
@@ -642,6 +815,17 @@ def test_school_names_never_reach_the_log(admin, caplog):
     assert "/admin/schools" in caplog.text  # Gegenprobe: es wurde mitgeschrieben
     assert "geheim" not in caplog.text.lower()
     assert "geheim" not in " ".join(locations).lower()
+
+
+def test_deleting_a_billing_party_leaves_no_name_in_log_or_url(admin, repo, caplog):
+    caplog.set_level(logging.DEBUG)
+    party = repo.create_billing_party(BillingContent(name="Geheimträger", address="Geheimweg 1"))
+    admin.get(BILLING)
+    admin.get(f"{BILLING}/{party.id}/delete")
+    r = post(admin, f"{BILLING}/{party.id}/delete")
+    assert saved_at(r) == LIST
+    assert BILLING in caplog.text  # Gegenprobe: es wurde mitgeschrieben
+    assert "geheim" not in (caplog.text + r.headers["location"]).lower()
 
 
 def test_ak_195(admin, repo, settings):

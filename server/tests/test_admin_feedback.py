@@ -164,6 +164,29 @@ def test_detail_shows_text_device_info_and_images(logged_in_client, records):
     assert "Hilfethema" in r.text
 
 
+def links_of(page: str) -> list[tuple[str, str]]:
+    """Alle Ziele im Inhalt der Seite, ohne Ausfuhr und Bilder."""
+    content = page.split("<main", 1)[1]
+    found = re.findall(r'\b(href|action|hx-get|hx-post)="([^"]*)"', content)
+    return [(kind, to) for kind, to in found if not to.startswith(("/admin/export.", "/admin/attachments/"))]
+
+
+def test_list_and_detail_link_below_the_new_path(logged_in_client, clock):
+    for index in range(51):
+        record = seed(logged_in_client.app, clock, "idea", f"Eintrag {index}", images=index % 2)
+    for path, kinds in (
+        ("/admin/feedback?kind=idea", {"href", "action", "hx-get"}),
+        ("/admin/feedback?kind=issue", {"href", "action", "hx-get"}),
+        (f"/admin/feedback/{record.id}", {"href", "action", "hx-post"}),
+        (f"/admin/feedback/{record.id}/delete", {"href", "action"}),
+    ):
+        links = links_of(logged_in_client.get(path).text)
+        assert {kind for kind, _ in links} == kinds, path
+        for _, target in links:
+            assert re.match(r"/admin/feedback(?=[/?]|$)", target), (path, target)
+    assert any("page=2" in to for _, to in links_of(logged_in_client.get("/admin/feedback?kind=idea").text))
+
+
 def test_detail_labels_device_info_in_german(logged_in_client, records):
     r = logged_in_client.get(f"/admin/feedback/{records[2].id}")
     for label in ("Gerätemodell", "Datenort", "Grundton", "Akzentfarbe", "Hell/Dunkel", "Freigeschaltet"):
