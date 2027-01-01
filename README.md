@@ -75,7 +75,7 @@ Stand.
 - **Rückmeldedienst und Startseite**: ein Container beim Betreiber nimmt Rückmeldungen an, bietet eine Verwaltungsseite
   und liefert die Startseite mit Impressum und Datenschutz aus, dazu eine Anleitung zur Bedienung unter `/anleitung/`
   und ein Freigabepaket für Schulen unter `/schule/` (`server/`, ADR-0015).
-- **Für Schulen **: Der Betreiber verwaltet Schulen und Lizenzen auf der Verwaltungsseite (FR-18.5). Später folgen Rechnungen (ADR-0034)
+- **Für Schulen**: Der Betreiber verwaltet Schulen und Lizenzen auf der Verwaltungsseite (FR-18.5). Später folgen Rechnungen (ADR-0034)
   und, wenn Apple zustimmt, eine eigene App mit Zugangscodes, die jede Schule selbst verwaltet (ADR-0033). Zu kaufen gibt es das noch nicht.
 
 ## Dokumente
