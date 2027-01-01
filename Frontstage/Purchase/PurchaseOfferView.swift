@@ -19,8 +19,12 @@ struct PurchaseOfferSheet: View {
   var body: some View {
     NavigationStack {
       ScrollView {
+        // Oben ohne Rand und eng gesetzt, damit die Pflichtangaben auf dem iPad ohne Rollen zu sehen sind.
         PurchaseOfferView { dismiss() }
-          .padding()
+          .padding([.horizontal, .bottom])
+          #if os(macOS)
+            .padding(.top)
+          #endif
       }
       .themedBackground()
       .toolbar {
@@ -61,8 +65,8 @@ struct PurchaseOfferView: View {
   private static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
 
   var body: some View {
-    VStack(spacing: 20) {
-      VStack(spacing: 8) {
+    VStack(spacing: 16) {
+      VStack(spacing: 4) {
         Text("purchase.offer.title")
           .font(.title2.weight(.semibold))
           .foregroundStyle(style.text)

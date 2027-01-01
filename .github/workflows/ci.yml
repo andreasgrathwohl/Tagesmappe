@@ -83,7 +83,8 @@ jobs:
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
         if: success() && steps.mac.outcome == 'success' && !inputs.werbebilder
         continue-on-error: true
-        timeout-minutes: 10
+        # 14 min: Im Lauf 53165046073 fehlten mit 10 min die letzten dunklen Bilder.
+        timeout-minutes: 14
         run: |
           APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
           mkdir -p Screenshots
