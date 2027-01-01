@@ -187,7 +187,7 @@ def test_stored_content_is_unreadable_but_served_unchanged(keyed):
         feedback_id = send(client)
         assert_no_plaintext(keyed.data_dir)
         assert_readable(client, feedback_id)
-        assert post(client, f"/admin/feedback/{feedback_id}/note", note=NOTE).status_code == 303
+        assert post(client, f"/admin/feedback/{feedback_id}/edit", status="new", note=NOTE).status_code == 303
         assert_no_plaintext(keyed.data_dir)
         assert_readable(client, feedback_id, note=NOTE)
     assert_no_plaintext(keyed.data_dir)

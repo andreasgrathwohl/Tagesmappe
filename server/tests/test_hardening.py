@@ -345,7 +345,7 @@ LIMIT = 128 * 1024
 URLENCODED = {"Content-Type": "application/x-www-form-urlencoded"}
 
 
-@pytest.mark.parametrize("path", ["/admin/login", "/admin/logout", "/admin/feedback/x/note"])
+@pytest.mark.parametrize("path", ["/admin/login", "/admin/logout", "/admin/feedback/x/edit"])
 def test_large_admin_body_is_413_before_reading(client, path, monkeypatch):
     read = []
     monkeypatch.setattr("starlette.requests.Request.form", lambda *a, **k: read.append(1))
@@ -371,7 +371,9 @@ def test_longest_note_still_fits(client, clock):
     login(client)
     record = seed(client.app, clock, "idea", "Idee")
     token = token_of(client.get("/admin/").text)
-    r = client.post(f"/admin/feedback/{record.id}/note", data={"csrf_token": token, "note": "😀" * 5000})
+    r = client.post(
+        f"/admin/feedback/{record.id}/edit", data={"csrf_token": token, "status": "done", "note": "😀" * 5000}
+    )
     assert r.status_code == 303
 
 

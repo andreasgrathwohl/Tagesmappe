@@ -18,6 +18,12 @@ Zweite Notiz des Tages; die andere Sitzung (Website, Abo) führt `2027-01-01.md`
 
 Abschnitt A (Plan 33): Schulen, Rechnungsempfänger, Lizenzen, Übersicht, zweiter Faktor. Migration 4.
 
+Verwaltungsseite neu gestaltet (UI-53, Q-47 beantwortet). Vier Design-Gutachten; die wichtigsten Befunde: Abgelaufene Lizenzen fielen nach dem Nachlauf
+still aus der Übersicht, Stand und Notiz einer Rückmeldung konnten einander verdrängen, Fehler erschienen als JSON. Alles behoben.
+
+**Zurückgestellt:** Eine Folge von Lizenzzeiträumen je Schule. Verlängern ändert weiter das Ende; das Formular warnt vor einem neuen Beginn. Den
+Verlauf halten künftig die Rechnungen fest, sie frieren Zeitraum und Codes ein.
+
 ## Kosten
 
 - Ohne `DATA_KEY` keine Schulen. Wer den Schlüssel verliert, verliert die Schuldaten.
@@ -28,8 +34,7 @@ Abschnitt A (Plan 33): Schulen, Rechnungsempfänger, Lizenzen, Übersicht, zweit
 
 - Antwort von Apple, Fall 103060250483 (Q-114). Ohne sie werden Codes, Schulportal und Schul-App nicht gebaut.
 - Andreas: `DATA_KEY` im Stack setzen, Gewerbe und Steuerart klären (Q-116), Vertrag zur Auftragsverarbeitung prüfen lassen (Q-117).
-- Aussehen der Verwaltung (Q-47).
 
 ## Weiter
 
-Abschnitt B (Rechnungen), danach Registrierung und Gestaltung der Verwaltung.
+Abschnitt B (Rechnungen), danach Registrierung der Schulen.

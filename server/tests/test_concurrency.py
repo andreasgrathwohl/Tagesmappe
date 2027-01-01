@@ -37,7 +37,7 @@ def test_admin_write_survives_rollback_of_a_foreign_transaction(client, clock):
     worker = threading.Thread(target=failing_writer)
     worker.start()
     assert begun.wait(5)
-    r = post(client, f"/admin/feedback/{record.id}/status", status="done")
+    r = post(client, f"/admin/feedback/{record.id}/edit", status="done")
     worker.join()
     assert r.status_code == 303
     assert client.app.state.repository.get(record.id).status == FeedbackStatus.done

@@ -569,10 +569,11 @@ def test_setup_page_shows_qr_code_and_keeps_the_secret(client, clock):
     enter_password(client)
     page = client.get("/admin/settings")
     assert page.headers["cache-control"] == "no-store"
-    source = html.unescape(re.search(r'<img src="(data:image/svg\+xml[^"]+)"', page.text).group(1))
+    source = html.unescape(re.search(r'<img class="qr" src="(data:image/svg\+xml[^"]+)"', page.text).group(1))
     assert "<svg" in unquote(source)
     assert 'aria-current="page">Einstellungen' in page.text
-    assert page.text.count('aria-current="page"') == 1
+    # Die Navigation steht zweimal da (breit und schmal), markiert ist jeweils nur diese Seite
+    assert re.findall(r'aria-current="page">([^<]+)', page.text) == ["Einstellungen"] * 2
     secret = shown_secret(page)
     r = post_settings(client, "enable", code=wrong_code(secret, clock))
     assert 'aria-invalid="true"' in r.text

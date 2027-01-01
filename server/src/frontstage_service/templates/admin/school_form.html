@@ -4,26 +4,29 @@
 {% set heading = "Angaben zur Schule ändern" if school else "Schule anlegen" %}
 {% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a href="{{ target }}">← {{ school.content.name if school else "Alle Schulen" }}</a></p>
+<p class="breadcrumb"><a class="back" href="{{ target }}">{{ school.content.name if school else "Alle Schulen" }}</a></p>
 <h1>{{ heading }}</h1>
 {{ fields.summary(errors) }}
 {% if school and school.damaged %}
-<p class="notice">Die gespeicherten Angaben sind nicht lesbar. Speichern ersetzt sie durch das, was du hier einträgst.</p>
+<p class="notice warn">Die gespeicherten Angaben sind nicht lesbar. Speichern ersetzt sie durch das, was du hier einträgst.</p>
 {% endif %}
-<section class="edit">
-  <p>Nur der Name ist nötig.</p>
-  <form method="post" action="{{ target }}/{{ "edit" if school else "new" }}" novalidate>
+<form class="stack" method="post" action="{{ target }}/{{ "edit" if school else "new" }}" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <fieldset>
+    <legend>Schule</legend>
     {{ fields.input("name", values, errors, required=true) }}
     {{ fields.input("city", values, errors) }}
     {{ fields.select("state", values, errors, states, "Keine Angabe") }}
+  </fieldset>
+  <fieldset>
+    <legend>Kontakt</legend>
     {{ fields.input("contact_name", values, errors) }}
-    {{ fields.input("contact_email", values, errors, inputmode="email") }}
+    {{ fields.input("contact_email", values, errors, type="email") }}
     {{ fields.textarea("note", values, errors, 5) }}
+  </fieldset>
     <p class="button-row">
-      <button type="submit" class="secondary">{{ "Speichern" if school else "Schule anlegen" }}</button>
+      <button type="submit" class="primary">{{ "Angaben speichern" if school else "Schule anlegen" }}</button>
       <a href="{{ target }}">Abbrechen</a>
     </p>
-  </form>
-</section>
+</form>
 {% endblock %}

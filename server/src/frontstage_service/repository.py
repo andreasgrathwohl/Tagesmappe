@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from .crypto import ContentCipher, DecryptionError, feedback_context
+from .db import truncate_wal
 from .models import FeedbackFilter, FeedbackIn, FeedbackKind, FeedbackRecord, FeedbackStatus
 
 logger = logging.getLogger(__name__)
@@ -234,6 +235,10 @@ class FeedbackRepository:
 
     def delete(self, id: UUID) -> bool:  # noqa: A002
         return self._db.execute("DELETE FROM feedback WHERE id = ?", (str(id),)).rowcount > 0
+
+    def scrub_deleted(self) -> None:
+        """Nach dem COMMIT eines Löschens; ist gerade belegt, holt es der tägliche Aufräumlauf nach."""
+        truncate_wal(self._db)
 
     def expired_ids(self, before: datetime) -> builtins.list[UUID]:  # list ist hier die Methode
         rows = self._db.execute(

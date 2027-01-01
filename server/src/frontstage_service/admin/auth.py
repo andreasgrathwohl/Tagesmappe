@@ -1,6 +1,7 @@
 """Anmeldung: Passwortprüfung und Sitzungsschutz der Verwaltung."""
 
 import hmac
+import re
 import secrets
 from datetime import datetime, timedelta
 from typing import Annotated
@@ -13,6 +14,8 @@ from fastapi import Depends, HTTPException, Request
 LOGIN_PATH = "/admin/login"
 CODE_PATH = "/admin/login/code"
 ADMIN_HOME = "/admin/"
+# Seite eines einzelnen Datensatzes, am Anfang der Adresse seiner Formulare
+RECORD_PATH = re.compile(r"/admin/(?:schools|feedback)/[0-9a-f-]{36}(?=/)")
 # Dauer einer Sitzung; gilt für das Cookie (max_age) und wird zusätzlich serverseitig geprüft.
 SESSION_LIFETIME = timedelta(hours=8)
 # So lange gilt das richtige Passwort, bis der Code des zweiten Faktors folgen muss
@@ -128,10 +131,13 @@ def require_admin(request: Request) -> None:
     """Abhängigkeit: ohne Sitzung 303 auf die Anmeldung, bei htmx 401 mit ``HX-Redirect``."""
     if is_logged_in(request):
         return
-    target = request.url.path
-    if request.url.query:
+    reading = request.method in ("GET", "HEAD")
+    # Die Adresse eines abgeschickten Formulars lässt sich oft nicht öffnen: zurück zu dem, was es betraf
+    record = RECORD_PATH.match(request.url.path)
+    target = request.url.path if reading else record.group() if record else ADMIN_HOME
+    if reading and target != ADMIN_HOME and request.url.query:
         target += "?" + request.url.query
-    location = f"{LOGIN_PATH}?next={quote(target, safe='')}"
+    location = f"{LOGIN_PATH}?next={quote(target, safe='')}" + ("" if reading else "&lost=1")
     if request.headers.get("HX-Request") == "true":
         raise HTTPException(status_code=401, headers={"HX-Redirect": location})
     raise HTTPException(status_code=303, headers={"Location": location})

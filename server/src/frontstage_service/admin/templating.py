@@ -1,14 +1,42 @@
 """Jinja2-Umgebung der Verwaltung (Autoescape für HTML ist aktiv)."""
 
+from hashlib import sha256
 from pathlib import Path
 
+from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from ..db import open_connection
+from ..models import FeedbackFilter, FeedbackStatus
+from ..repository import FeedbackRepository
 from ..schools.forms import max_length
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static" / "admin"
 
-templates = Jinja2Templates(directory=TEMPLATE_DIR)
+
+def _asset_version() -> str:
+    """Kennung des Inhalts: Nach einem Update zeigt kein Browser die neue Seite mit altem Stil."""
+    content = b"".join((STATIC_DIR / name).read_bytes() for name in ("admin.css", "admin.js"))
+    return sha256(content).hexdigest()[:12]
+
+
+def _navigation(request: Request) -> dict[str, object]:
+    """Zähler der Navigation als Funktion: Nur Seiten mit Navigation fragen die Datenbank."""
+
+    def new_feedback_count() -> int:
+        state = request.app.state
+        connection = open_connection(state.settings.data_dir)
+        try:
+            repository = FeedbackRepository(connection, state.clock, state.cipher)
+            return repository.list(FeedbackFilter(status=FeedbackStatus.new), limit=0, offset=0)[1]
+        finally:
+            connection.close()
+
+    return {"new_feedback_count": new_feedback_count}
+
+
+templates = Jinja2Templates(directory=TEMPLATE_DIR, context_processors=[_navigation])
 # Global, weil importierte Makros den Kontext der Seite nicht sehen
 templates.env.globals["max_length"] = max_length
+templates.env.globals["asset_version"] = _asset_version()

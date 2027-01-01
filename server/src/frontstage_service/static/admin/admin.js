@@ -1,0 +1,28 @@
+// Meldet, wenn eine htmx-Anfrage scheitert: htmx selbst lässt die Seite dann einfach unverändert stehen.
+(() => {
+  const show = (text) => {
+    const box = document.getElementById("request-error");
+    if (!box) return;
+    box.textContent = text;
+    box.hidden = !text;
+    // Der Fokus holt die Meldung auch dann ins Bild, wenn weiter unten geklickt wurde
+    if (text) box.focus();
+  };
+  document.addEventListener("htmx:beforeRequest", () => show(""));
+  document.addEventListener("htmx:sendError", () =>
+    show("Keine Verbindung zum Server. Prüf deine Verbindung und versuch es noch einmal."));
+  document.addEventListener("htmx:responseError", (event) =>
+    show(event.detail.xhr.status === 403
+      ? "Deine Sitzung ist abgelaufen. Lade die Seite neu und melde dich an."
+      : "Das hat nicht geklappt. Lade die Seite neu und versuch es noch einmal."));
+})();
+
+// Warnt, bevor eine getippte, nicht gespeicherte Notiz verloren geht.
+(() => {
+  const form = document.querySelector("form[data-guard]");
+  if (!form) return;
+  let changed = false;
+  form.addEventListener("input", () => { changed = true; });
+  form.addEventListener("submit", () => { changed = false; });
+  window.addEventListener("beforeunload", (event) => { if (changed) event.preventDefault(); });
+})();

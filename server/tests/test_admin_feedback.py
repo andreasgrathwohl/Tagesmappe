@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from frontstage_service.models import FeedbackFilter, FeedbackIn
+from frontstage_service.models import FeedbackFilter, FeedbackIn, FeedbackStatus
 
 PASSWORD = "richtiges-passwort"
 
@@ -177,7 +177,7 @@ def test_list_and_detail_link_below_the_new_path(logged_in_client, clock):
     for path, kinds in (
         ("/admin/feedback?kind=idea", {"href", "action", "hx-get"}),
         ("/admin/feedback?kind=issue", {"href", "action", "hx-get"}),
-        (f"/admin/feedback/{record.id}", {"href", "action", "hx-post"}),
+        (f"/admin/feedback/{record.id}", {"href", "action"}),
         (f"/admin/feedback/{record.id}/delete", {"href", "action"}),
     ):
         links = links_of(logged_in_client.get(path).text)
@@ -206,39 +206,66 @@ def test_text_is_escaped(logged_in_client, clock):
 
 def test_status_and_note_persist_after_reload(logged_in_client, records):  # AK-62
     rec = records[0]
-    r = post(logged_in_client, f"/admin/feedback/{rec.id}/status", status="inProgress")
-    assert r.status_code == 303 and r.headers["location"].startswith(f"/admin/feedback/{rec.id}")
-    r = post(logged_in_client, f"/admin/feedback/{rec.id}/note", note="Notiz <b>eins</b>")
-    assert r.status_code == 303
-    page = logged_in_client.get(f"/admin/feedback/{rec.id}")
-    assert 'value="inProgress" selected' in page.text
-    assert "Notiz &lt;b&gt;eins&lt;/b&gt;" in page.text
-    saved = logged_in_client.get(r.headers["location"])
-    assert "Gespeichert" in saved.text and 'aria-live="polite"' in saved.text
+    r = post(
+        logged_in_client, f"/admin/feedback/{rec.id}/edit", status="inProgress", note="Notiz <b>eins</b>"
+    )
+    assert r.status_code == 303 and r.headers["location"] == f"/admin/feedback/{rec.id}?saved=1"
+    saved = logged_in_client.get(r.headers["location"]).text
+    assert 'value="inProgress" selected' in saved
+    assert "Notiz &lt;b&gt;eins&lt;/b&gt;" in saved
+    # Meldung und Zustand stehen oben auf der Seite
+    assert saved.index("Gespeichert: Stand und Notiz.") < saved.index('id="h-text"')
+    assert '<span class="state state-inProgress">In Arbeit</span>' in saved
     assert "In Arbeit" in logged_in_client.get("/admin/feedback").text
 
 
-def test_htmx_status_returns_partial(logged_in_client, records):
-    rec = records[0]
-    token = token_of(logged_in_client.get("/admin/").text)
-    r = logged_in_client.post(
-        f"/admin/feedback/{rec.id}/status",
-        data={"status": "done"},
-        headers={"HX-Request": "true", "X-CSRF-Token": token},
-    )
-    assert r.status_code == 200 and "<html" not in r.text and "Gespeichert" in r.text
+def test_missing_note_field_keeps_the_note(logged_in_client, records):
+    path = f"/admin/feedback/{records[0].id}/edit"
+    post(logged_in_client, path, status="new", note="Bleibt")
+    post(logged_in_client, path, status="done")
+    assert logged_in_client.app.state.repository.get(records[0].id).note == "Bleibt"
+
+
+def test_way_back_keeps_filter_and_page(logged_in_client, records):
+    listed = logged_in_client.get("/admin/feedback?kind=idea&status=new").text
+    link = re.search(r'href="(/admin/feedback/[0-9a-f-]{36}\?back=[^"]+)"', listed).group(1)
+    assert link.endswith("?back=kind%3Didea%26status%3Dnew")
+    wanted = 'href="/admin/feedback?kind=idea&amp;status=new"'
+    detail = logged_in_client.get(link).text
+    assert wanted in detail and "Zurück zur Auswahl" in detail
+    path = link.split("?")[0]
+    r = post(logged_in_client, f"{path}/edit", status="new", note="", back="kind=idea&status=new")
+    assert wanted in logged_in_client.get(r.headers["location"]).text
+    r = post(logged_in_client, f"{path}/delete", back="kind=idea&status=new&page=2")
+    assert r.headers["location"].startswith("/admin/feedback?kind=idea&status=new&page=2&deleted=")
+
+
+@pytest.mark.parametrize("bad", ["//evil.example.com", "kind=bogus&x=1", '"><script>', "page=-3", "=&&="])
+def test_way_back_ignores_foreign_values(logged_in_client, records, bad):
+    page = logged_in_client.get(f"/admin/feedback/{records[0].id}", params={"back": bad}).text
+    assert 'class="back" href="/admin/feedback">Alle Rückmeldungen' in page
+    assert "evil" not in page and "bogus" not in page
+
+
+def test_reset_link_follows_the_filter(logged_in_client, records):
+    reset = '<a href="/admin/feedback">Filter zurücksetzen</a>'
+    partial = {"HX-Request": "true"}
+    assert reset in logged_in_client.get("/admin/feedback?kind=idea", headers=partial).text
+    assert reset not in logged_in_client.get("/admin/feedback", headers=partial).text
 
 
 def test_invalid_status_and_too_long_note_rejected(logged_in_client, records):
-    rec = records[0]
-    assert post(logged_in_client, f"/admin/feedback/{rec.id}/status", status="bogus").status_code == 400
-    assert post(logged_in_client, f"/admin/feedback/{rec.id}/note", note="x" * 5001).status_code == 400
+    path = f"/admin/feedback/{records[0].id}/edit"
+    assert post(logged_in_client, path, status="bogus").status_code == 400
+    r = post(logged_in_client, path, status="done", note="x" * 5001)
+    assert r.status_code == 400 and "höchstens 5000 Zeichen" in r.text
+    assert logged_in_client.app.state.repository.get(records[0].id).status == FeedbackStatus.new
 
 
 def test_post_without_csrf_is_403(logged_in_client, records):
     rec = records[0]
     assert logged_in_client.post(f"/admin/feedback/{rec.id}/delete").status_code == 403
-    r = logged_in_client.post(f"/admin/feedback/{rec.id}/status", data={"status": "done"})
+    r = logged_in_client.post(f"/admin/feedback/{rec.id}/edit", data={"status": "done"})
     assert r.status_code == 403
     assert logged_in_client.app.state.repository.get(rec.id) is not None
 
@@ -277,4 +304,4 @@ def test_unknown_id_is_404(logged_in_client, records):
     assert logged_in_client.get(f"/admin/attachments/{records[2].id}/9").status_code == 404
     assert logged_in_client.get(f"/admin/attachments/{records[2].id}/..%2F1").status_code == 404
     assert post(logged_in_client, f"/admin/feedback/{unknown}/delete").status_code == 404
-    assert post(logged_in_client, f"/admin/feedback/{unknown}/status", status="done").status_code == 404
+    assert post(logged_in_client, f"/admin/feedback/{unknown}/edit", status="done").status_code == 404
