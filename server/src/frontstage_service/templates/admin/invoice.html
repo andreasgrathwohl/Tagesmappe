@@ -4,6 +4,8 @@
 {% set order_path = "/admin/orders/" ~ invoice.order_id %}
 {% set school_path = "/admin/schools/" ~ invoice.school_id %}
 {% set recipient = document.recipient if document else none %}
+{% set send_name = ("Rechnung" if is_invoice else "Stornorechnung") ~ " verschicken" %}
+{% macro sent_how(delivery) %}{{ german_moment(delivery.created_at) }} {{ "per E-Mail" if delivery.by_mail else "von Hand vermerkt" }}{% endmacro %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <p class="breadcrumb"><a class="back" href="/admin/invoices">Alle Rechnungen</a></p>
@@ -15,6 +17,7 @@
   </div>
   {% if invoice.to_refund %}<a class="button primary" href="{{ base }}/payment">Erstattung eintragen</a>
   {% elif cancelled_by %}<a class="button primary" href="/admin/invoices/{{ cancelled_by.id }}">Stornorechnung ansehen</a>
+  {% elif document and not sent %}<a class="button primary" href="{{ base }}/send">{{ send_name if has_smtp else "Als verschickt vermerken" }}</a>
   {% elif invoice.open_amount %}<a class="button primary" href="{{ base }}/payment">Zahlung eintragen</a>
   {% else %}<a class="button primary" href="{{ base }}/invoice.pdf">PDF herunterladen</a>{% endif %}
 </div>
@@ -32,6 +35,17 @@
 {% elif invoice.overpaid %}
 <p class="notice warn">{{ invoice.overpaid|euro }} zu viel bezahlt. Zahl den Betrag zurück und trag ihn mit Minus ein.</p>
 {% endif %}
+{% for kind, what in (("invoice", "E-Mail"), ("reminder", "Zahlungserinnerung")) if latest[kind] %}
+{% if latest[kind].state == "unclear" %}
+<div class="notice warn" role="alert"><div><p>Die {{ what }} vom {{ german_moment(latest[kind].created_at) }} ist vielleicht angekommen, vielleicht nicht: Der
+  Mailserver hatte sie schon, dann brach die Verbindung ab. Frag am besten beim Empfänger nach.</p>
+  {% if document and not cancelled_by %}{% set step = base ~ ("/send" if kind == "invoice" else "/reminder") %}
+  {% if kind == "invoice" or state_key == "overdue" %}
+  <p>Ist sie da: <a href="{{ step }}?manual=1">als verschickt vermerken</a>. Sonst: <a href="{{ step }}">noch einmal verschicken</a>.</p>{% endif %}{% endif %}</div></div>
+{% elif latest[kind].state == "sending" %}
+<p class="notice warn" role="status">Der Versand der {{ what }} läuft gerade. Lade die Seite gleich neu, dann steht hier, wie es ausging.</p>
+{% endif %}
+{% endfor %}
 {{ blocks.uncovered_credits(uncovered) }}
 
 {% if order_reopened %}
@@ -70,6 +84,13 @@
     <li><span>{{ payment.received_on|german_day }}{% if payment.amount < 0 %} <span class="muted">Erstattung oder Korrektur</span>{% endif %}</span>
       <strong>{{ payment.amount|euro }}</strong></li>
     {% endfor %}
+  </ul>
+  {% endif %}
+  {% if state_key == "overdue" and document %}
+  <h3>Zahlungserinnerung</h3>
+  <ul class="rows-list">
+    <li><p class="what"><span>{% if latest.reminder and latest.reminder.state == "sent" %}Zuletzt {{ sent_how(latest.reminder) }}{% else %}Nennt den offenen Betrag und eine neue Frist von sieben Tagen, ohne Gebühr{% endif %}</span></p>
+      <a class="button" href="{{ base }}/reminder">{{ "Noch einmal erinnern …" if latest.reminder and latest.reminder.state == "sent" else "Erinnern …" }}</a></li>
   </ul>
   {% endif %}
 </section>
@@ -114,6 +135,7 @@
     {% if cancels %}<div><dt>Storniert</dt><dd><a href="/admin/invoices/{{ cancels.id }}">{{ cancels.number }}</a> vom {{ cancels.issued_on|german_day }}</dd></div>{% endif %}
     {% if cancelled_by %}<div><dt>Storniert durch</dt><dd><a href="/admin/invoices/{{ cancelled_by.id }}">{{ cancelled_by.number }}</a> vom {{ cancelled_by.issued_on|german_day }}</dd></div>{% endif %}
     {% if replaced_by %}<div><dt>Neue Rechnung</dt><dd><a href="/admin/invoices/{{ replaced_by.id }}">{{ replaced_by.number }}</a></dd></div>{% endif %}
+    {% if sent %}<div><dt>Verschickt</dt><dd>{{ sent_how(sent) }}{% if document and not cancelled_by %} · <a href="{{ base }}/send">Noch einmal verschicken</a>{% endif %}</dd></div>{% endif %}
     <div><dt>Rechnungsdatum</dt><dd>{{ invoice.issued_on|german_day }}</dd></div>
     {% if document %}
     <div><dt>Zeitraum</dt><dd>{{ document.content.starts_on|german_day }} bis {{ document.content.ends_on|german_day }}</dd></div>

@@ -191,6 +191,7 @@ Person (Q-13).
 | Angebot | die Fassung eines Auftrags, die dem Rechnungsempfänger mit eigener Nummer angeboten wird | Kaufangebot (in der App) | `quote_*` am `Order` |
 | Rechnung, Stornorechnung | der ausgestellte Beleg zu einem Auftrag; die Stornorechnung hebt eine Rechnung vollständig auf | Angebot | `Invoice` mit `InvoiceKind.invoice`, `.cancellation` |
 | Zahlung | ein eingegangener Betrag zu einer Rechnung | Fälligkeit | `Payment` |
+| Versand | ein Mal, dass eine Rechnung, Stornorechnung oder Zahlungserinnerung per E-Mail hinausging oder von Hand als verschickt vermerkt wurde | Zustellung beim Empfänger, die der Dienst nicht kennt | `Delivery` |
 | Absender | wer die Belege ausstellt, mit Anschrift, Steuernummer und Bankverbindung | Rechnungsempfänger | `Seller` |
 | Steuerart | ob als Kleinunternehmer ohne Umsatzsteuer oder mit dem Regelsatz berechnet wird | Steuersatz | `TaxMode.small_business`, `.standard` |
 | Preisstaffel | Preis je Code nach Stufen der Zahl der Codes | Rabatt (gilt für das ganze Dokument) | `PriceTier` |

@@ -5,13 +5,16 @@ Formular aus dem gespeicherten Stand.
 """
 
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
+from ..mail_address import is_mail_address
 from ..schools.forms import MAX_SEATS, MISSING, FormReader
 from ..schools.models import german_day
+from .mail import Mail
 from .models import UNITS, LineItem, OrderContent, Seller, TaxMode, german_number
 from .pricing import PriceTier
 
@@ -232,6 +235,31 @@ def parse_payment(
 
 
 # --- Einstellungen ---
+
+
+def _has_control_characters(value: str, allowed: str = "") -> bool:
+    return any(char not in allowed and unicodedata.category(char) in ("Cc", "Zl", "Zp") for char in value)
+
+
+def parse_mail(form: Mapping[str, str]) -> tuple[Mail | None, dict[str, str]]:
+    read = FormReader(form)
+    for field in ("recipient", "subject"):
+        # Vor dem Lesen, das Umbrüche zu Leerzeichen macht: In einer Kopfzeile ist ein Umbruch ein Angriff
+        if _has_control_characters(form.get(field, "")):
+            read.fail(field, "Bitte ohne Zeilenumbrüche und Steuerzeichen eintragen.")
+    mail = Mail(
+        recipient=read.email("recipient", required=True),
+        subject=read.line("subject", required=True),
+        text=read.text("message", required=True),
+    )
+    if mail.recipient and not is_mail_address(mail.recipient):
+        read.fail(
+            "recipient",
+            "Bitte genau eine Adresse ohne Umlaute eintragen. Eine Domain mit Umlaut beginnt mit xn--.",
+        )
+    if _has_control_characters(mail.text, allowed="\n\t"):
+        read.fail("message", "Der Text enthält unsichtbare Steuerzeichen. Bitte neu eintippen.")
+    return (None if read.errors else mail), read.errors
 
 
 def _iban_is_valid(value: str) -> bool:

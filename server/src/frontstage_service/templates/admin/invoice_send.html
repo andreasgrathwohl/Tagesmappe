@@ -1,0 +1,91 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_order.html" as blocks %}
+{% set base = "/admin/invoices/" ~ invoice.id %}
+{% set labels = {"recipient": "Empfänger", "subject": "Betreff", "message": "Text"} %}
+{% set running = earlier and earlier.state == "sending" %}
+{% set settles = manual and earlier and earlier.state == "unclear" %}
+{% set heading = what.name ~ (" als verschickt vermerken" if manual else " verschicken") %}
+{% macro confirm_again(text) %}
+<div class="check"><input id="again" name="again" type="checkbox" value="{{ earlier.id }}">
+  <label for="again">{{ text }}</label></div>
+{% endmacro %}
+{% macro hidden() %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="delivery_id" value="{{ delivery_id }}">
+  <input type="hidden" name="seen" value="{{ seen }}">
+{% endmacro %}
+{% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ base }}">{{ title }}</a></p>
+<h1>{{ heading }}</h1>
+{{ fields.summary(errors, labels) }}
+{{ blocks.problem(problem) }}
+{% if running %}
+<p class="notice warn">Ein Versand vom {{ earlier_at }} läuft gerade. Lade die Seite gleich neu, dann steht hier, wie er ausging.</p>
+<p class="button-row"><a class="button" href="{{ base }}">Zurück zur Rechnung</a></p>
+{% else %}
+{% if earlier and earlier.state == "unclear" %}
+<p class="notice warn">Am {{ earlier_at }} brach die Verbindung zum Mailserver ab, nachdem er die E-Mail bekommen hatte. Sie ist
+  vielleicht angekommen. Frag am besten beim Empfänger nach.</p>
+{% elif earlier %}
+<p class="notice warn">{{ what.name }} schon verschickt: {{ earlier_at }} {{ "per E-Mail" if earlier.by_mail else "von Hand vermerkt" }}.</p>
+{% endif %}
+{% if is_reminder and never_sent %}
+<p class="notice warn">Die Rechnung selbst ist noch nicht als verschickt vermerkt. Prüf zuerst, ob der Empfänger sie hat.</p>
+{% endif %}
+{% if route_id and not is_reminder %}
+<p class="notice warn">Der Empfänger hat eine Leitweg-ID. Viele Behörden nehmen die XRechnung nur über ihr Portal an. Dann lädst du die
+  {{ "XML-Datei im Portal der Behörde hoch, statt sie per E-Mail zu schicken." if has_xrechnung else "Rechnung im Portal der Behörde hoch." }}</p>
+{% endif %}
+
+{% if manual %}
+<section class="panel" aria-labelledby="h-files">
+  <div class="panel-head"><h2 id="h-files">1. Herunterladen und verschicken</h2></div>
+  <p>Lade die Datei{{ "en" if has_xrechnung and not is_reminder }} herunter und schick sie selbst, zum Beispiel aus deinem Mailprogramm.</p>
+  <p class="button-row">
+    {% if is_reminder %}<a class="button" href="{{ base }}/reminder.pdf">PDF herunterladen</a>
+    {% else %}{% if has_xrechnung and route_id %}<a class="button" href="{{ base }}/invoice.xml">XRechnung herunterladen</a>{% endif %}
+    <a class="button" href="{{ base }}/invoice.pdf">PDF herunterladen</a>
+    {% if has_xrechnung and not route_id %}<a class="button" href="{{ base }}/invoice.xml">XRechnung herunterladen</a>{% endif %}{% endif %}
+  </p>
+  <h3>Vorschlag für die E-Mail</h3>
+  <dl class="facts">
+    <div><dt>Empfänger</dt><dd>{{ suggested.recipient or "–" }}</dd></div>
+    <div><dt>Betreff</dt><dd>{{ suggested.subject }}</dd></div>
+    <div><dt>Text</dt><dd class="lines">{{ suggested.text }}</dd></div>
+  </dl>
+</section>
+<section class="panel" aria-labelledby="h-mark">
+  <div class="panel-head"><h2 id="h-mark">2. Vermerken</h2></div>
+  <p>Ist sie verschickt, halte es hier fest. Der Vermerk steht danach im Verlauf und lässt sich nicht löschen.</p>
+  <form method="post" action="{{ base }}{{ what.step }}">
+    {{ hidden() }}
+    <input type="hidden" name="manual" value="1">
+    {% if earlier and not settles %}{{ confirm_again("Ich habe sie nach dem " ~ earlier_at ~ " noch einmal verschickt.") }}{% endif %}
+    <p class="button-row"><button type="submit" class="primary">Als verschickt vermerken</button>
+      <a href="{{ base }}">Abbrechen</a></p>
+  </form>
+</section>
+{% if sender %}<p><a href="{{ base }}{{ what.step }}">Doch per E-Mail verschicken</a></p>
+{% else %}<p class="muted">Direkt von hier verschicken geht, sobald im Dienst ein Mailserver eingerichtet ist (SMTP_HOST, siehe README).</p>{% endif %}
+{% else %}
+<form class="stack" method="post" action="{{ base }}{{ what.step }}" novalidate>
+  {{ hidden() }}
+  {{ fields.input("recipient", values, errors, required=true, type="email", label=labels.recipient, hint="Gilt nur für diese E-Mail.") }}
+  {{ fields.input("subject", values, errors, required=true, label=labels.subject) }}
+  {{ fields.textarea("message", values, errors, 16 if is_reminder else 14, required=true, label=labels.message) }}
+  <dl class="facts mail-facts">
+    <div><dt>{{ "Anhang" if attachments|length == 1 else "Anhänge" }}</dt><dd>{% for name in attachments %}<span class="attachment">{{ name }}</span>{% endfor %}</dd></div>
+    <div><dt>Absender</dt><dd>{{ sender }}</dd></div>
+  </dl>
+  {% if is_reminder %}<p><a href="{{ base }}/reminder.pdf">Zahlungserinnerung ansehen</a></p>{% endif %}
+  {% if earlier %}{{ confirm_again("Ich will sie trotz des Versands vom " ~ earlier_at ~ " noch einmal verschicken.") }}{% endif %}
+  <p class="button-row"><button type="submit" class="primary">{{ "Noch einmal verschicken" if earlier else "Jetzt verschicken" }}</button>
+    <a href="{{ base }}">Abbrechen</a></p>
+</form>
+<p class="section">Anders verschickt, etwa über ein Portal oder mit der Post?
+  <a href="{{ base }}{{ what.step }}?manual=1">Als verschickt vermerken</a></p>
+{% endif %}
+{% endif %}
+{% endblock %}

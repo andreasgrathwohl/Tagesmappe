@@ -33,6 +33,11 @@ Platzhalter (`example.com`).
 | `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des Verwaltungspassworts |
 | `DATA_KEY` | empfohlen, für Schulen Pflicht | leer | 32 Byte als base64; verschlüsselt Texte, Bilder und Schuldaten (siehe Verschlüsselung) |
 | `BACKUP_DIR` | für Rechnungen Pflicht | leer | Ordner für die tägliche verschlüsselte Sicherung; leer = aus (siehe Sicherung) |
+| `SMTP_HOST` | nein | leer | Mailserver zum Verschicken der Rechnungen, etwa `mail.example.com`; leer = aus (siehe Rechnungen verschicken) |
+| `SMTP_FROM` | mit `SMTP_HOST` | – | Absenderadresse, ohne Namen |
+| `SMTP_USER`, `SMTP_PASSWORD` | nein | leer | Anmeldung am Mailserver; nur beide zusammen, ohne Umlaute |
+| `SMTP_SECURITY` | nein | `tls` | `tls` (von Anfang an verschlüsselt) oder `starttls`; unverschlüsselt geht nicht |
+| `SMTP_PORT` | nein | `465`, bei `starttls` `587` | Port des Mailservers |
 | `RETENTION_DAYS` | nein | `365` | Aufbewahrung der Rückmeldungen in Tagen |
 | `COOKIE_SECURE` | nein | `true` | Sitzungs-Cookie nur über HTTPS und HSTS senden; im Stack fest `true` |
 | `NOINDEX` | nein | `false` | Suchmaschinen aussperren; im Stack fest `true` |
@@ -81,6 +86,32 @@ Unter `/admin/schools` verwaltet der Betreiber Schulen, Rechnungsempfänger und 
 2. Der zweite Faktor unter „Einstellungen“.
 
 Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kennungen, Zahl der Codes und Datumsangaben.
+
+## Rechnungen verschicken
+
+Ohne `SMTP_HOST` lädst du PDF und XRechnung herunter, verschickst sie selbst und vermerkst das auf der Seite der Rechnung.
+Mit `SMTP_HOST` verschickt die Verwaltung Rechnungen, Stornorechnungen und Zahlungserinnerungen; nichts geht ohne Knopfdruck hinaus.
+
+- Die Verbindung ist immer verschlüsselt, Zertifikat und Name des Servers werden geprüft. Nach 15 Sekunden bricht der Dienst ab.
+  Ein falscher Wert in einer der Variablen verhindert den Start; die Meldung nennt die Variable.
+- „Vielleicht angekommen“ heißt: Der Mailserver hatte die Nachricht, hat sie aber nicht bestätigt. Beim Empfänger nachfragen.
+- Ob die E-Mail zugestellt wurde, weiß der Dienst nicht. Unzustellbares meldet der Mailserver an `SMTP_FROM`; dieses Postfach lesen.
+  Eine Kopie der E-Mail legt der Dienst nirgends ab.
+- **Im Dockhand-Stack hat der Dienst keinen Weg nach außen** (Netz `edge` ist `internal`). Zum Verschicken braucht
+  `frontstage-service` in `deploy/docker-compose.yml` zusätzlich ein Netz mit Ausgang:
+
+  ```
+      networks:
+        edge: {}
+        egress: {}
+  ```
+
+  Danach kann der Dienst jede Adresse im Internet erreichen. Wer das nicht will, lässt `SMTP_HOST` leer oder erlaubt auf dem Host nur den
+  Mailserver. Lokal mit `docker-compose.yml` ist nichts zu ändern.
+
+**Herunterladen für die Buchhaltung:** „Rechnungen → Herunterladen“ liefert einen Zeitraum nach Rechnungsdatum als CSV oder als ZIP mit allen PDF und XML,
+der CSV und `SHA256SUMS` (prüfen mit `sha256sum -c SHA256SUMS`). Die Dateien sind unverschlüsselt. Das ZIP entsteht in `/tmp`, im
+Container also im Arbeitsspeicher; bei `mem_limit: 512m` reicht das für einige tausend Belege.
 
 ## Grenzen der Annahme
 

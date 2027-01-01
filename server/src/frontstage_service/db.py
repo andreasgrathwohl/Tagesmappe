@@ -117,6 +117,14 @@ _MIGRATIONS: list[str] = [
         entry_id TEXT NOT NULL, cents INTEGER NOT NULL CHECK (cents <> 0), received_on TEXT NOT NULL,
         created_at TEXT NOT NULL, UNIQUE (invoice_id, entry_id)
     );
+    -- Kein Beleg, nur der Stand des Versands. ``id`` ist die einmalige Kennung des Formulars: Sie wird vor
+    -- dem Senden eingetragen, darum sendet jedes Formular höchstens einmal.
+    CREATE TABLE deliveries (
+        id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL REFERENCES invoices (id),
+        kind TEXT NOT NULL CHECK (kind IN ('invoice','reminder')), by_mail INTEGER NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('sending','sent','failed','unclear')), created_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_deliveries_invoice ON deliveries (invoice_id);
     CREATE TABLE audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, action TEXT NOT NULL, subject TEXT NOT NULL
     );

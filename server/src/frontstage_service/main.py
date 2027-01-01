@@ -22,6 +22,7 @@ from .admin.body_limit import AdminBodyLimitMiddleware
 from .admin.errors import admin_http_exception
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_billing_settings import router as admin_billing_settings_router
+from .admin.routes_deliveries import router as admin_deliveries_router
 from .admin.routes_feedback import router as admin_feedback_router
 from .admin.routes_invoices import router as admin_invoices_router
 from .admin.routes_orders import damaged_order_page
@@ -215,6 +216,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_schools_router)
     app.include_router(admin_orders_router)
     app.include_router(admin_invoices_router)
+    app.include_router(admin_deliveries_router)
     app.include_router(admin_feedback_router)
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)

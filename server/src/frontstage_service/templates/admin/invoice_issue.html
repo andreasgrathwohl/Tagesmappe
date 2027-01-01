@@ -7,6 +7,7 @@
 <section class="panel confirm">
   <h1>{{ "Noch nicht möglich" if missing else "Rechnung ausstellen?" }}</h1>
   {{ blocks.problem(problem) }}
+  {{ blocks.uncovered_credits(uncovered) }}
   {% if missing %}
   <div class="notice warn"><div><p>Das fehlt noch oder passt nicht:</p>
     <ul class="names">{% for item in missing %}<li>{{ item.text }} <a href="{{ item.href }}">{{ item.label }}</a></li>{% endfor %}</ul></div></div>

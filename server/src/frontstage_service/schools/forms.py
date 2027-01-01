@@ -20,6 +20,9 @@ _LIMITS = {
     "contact_email": MAX_EMAIL,
     "email": MAX_EMAIL,
     "note": MAX_NOTE,
+    # E-Mail zu einer Rechnung
+    "recipient": MAX_EMAIL,
+    "message": MAX_NOTE,
     # Acht Positionen und der Hinweis müssen zusammen unter die Obergrenze der Anfrage passen (body_limit.py)
     "description": 500,
     "order_note": 1000,

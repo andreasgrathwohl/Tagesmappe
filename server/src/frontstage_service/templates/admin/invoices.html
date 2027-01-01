@@ -1,7 +1,8 @@
 {% extends "admin/base.html" %}
 {% block title %}Rechnungen{% endblock %}
 {% block content %}
-<h1>Rechnungen</h1>
+<div class="page-head"><h1>Rechnungen</h1>
+  {% if show_filters %}<a class="button" href="/admin/invoices/export">Herunterladen …</a>{% endif %}</div>
 {% if deleted %}
 <p class="notice" role="status" tabindex="-1" autofocus>Die Rechnung und ihre Zahlungen sind gelöscht.</p>
 {% endif %}

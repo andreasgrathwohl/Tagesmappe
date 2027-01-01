@@ -309,6 +309,38 @@ class Payment:
     received_on: date
 
 
+class DeliveryKind(StrEnum):
+    invoice = "invoice"
+    reminder = "reminder"
+
+
+class DeliveryState(StrEnum):
+    """``unclear``: Der Mailserver hatte die Nachricht, hat ihren Empfang aber nicht bestätigt."""
+
+    sending = "sending"
+    sent = "sent"
+    failed = "failed"
+    unclear = "unclear"
+
+
+@dataclass(frozen=True)
+class Delivery:
+    """Versand eines Belegs oder einer Erinnerung; ``by_mail`` ist falsch, wenn er von Hand vermerkt ist."""
+
+    id: UUID
+    invoice_id: UUID
+    kind: DeliveryKind
+    by_mail: bool
+    state: DeliveryState
+    created_at: datetime
+
+
+def latest_delivery(deliveries: Sequence[Delivery], kind: DeliveryKind) -> Delivery | None:
+    """Der letzte Versand, der angekommen ist oder sein könnte; Gescheitertes zählt nicht."""
+    found = [entry for entry in deliveries if entry.kind == kind and entry.state != DeliveryState.failed]
+    return found[-1] if found else None
+
+
 @dataclass(frozen=True)
 class AuditEntry:
     at: datetime

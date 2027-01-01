@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_order.html" as blocks %}
+{% set labels = {"from": "Von", "to": "Bis"} %}
+{% block title %}{{ "Fehler: " if errors }}Rechnungen herunterladen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/invoices">Alle Rechnungen</a></p>
+<h1>Rechnungen herunterladen</h1>
+{{ fields.summary(errors, labels) }}
+{{ blocks.problem(problem) }}
+{% if empty %}
+<p class="notice warn" role="status" tabindex="-1" autofocus>In diesem Zeitraum gibt es keine Rechnung.</p>
+{% endif %}
+<p>Zum Beispiel für die Steuererklärung. Es zählt das Rechnungsdatum, beide Tage eingeschlossen. Stornorechnungen sind dabei.</p>
+<form class="stack" method="get" action="/admin/invoices/export" novalidate>
+  <div class="pair">
+    {{ fields.input("from", values, errors, required=true, type="date", label=labels["from"]) }}
+    {{ fields.input("to", values, errors, required=true, type="date", label=labels["to"]) }}
+  </div>
+  <p class="muted">Das ZIP enthält alle PDF und XML, wie sie ausgestellt wurden, dazu die Liste als CSV und die Prüfsummen. Die Dateien sind
+    nicht verschlüsselt und enthalten Namen und Anschriften.</p>
+  <p class="button-row"><button type="submit" class="primary" name="format" value="zip">ZIP mit allen Belegen</button>
+    <button type="submit" class="secondary" name="format" value="csv">Nur die Liste (CSV)</button></p>
+</form>
+{% endblock %}

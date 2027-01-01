@@ -287,6 +287,8 @@ button.danger-solid:hover { filter: brightness(0.9); }
 .state-overdue::before { color: var(--error); }
 .state-cell .sub { display: block; }
 .facts + p { margin-top: 16px; }
+.mail-facts, .mail-facts + p { margin-bottom: 1.125rem; }
+.attachment { display: block; }
 
 /* ---- Tabellen ---- */
 /* relative: sonst ragen unsichtbare Hilfstexte aus dem Rahmen und die ganze Seite rollt quer */

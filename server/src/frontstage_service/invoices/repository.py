@@ -10,7 +10,7 @@ import logging
 import sqlite3
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, fields, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID, uuid4
@@ -28,6 +28,9 @@ from ..schools.models import BillingContent, SchoolLicense, berlin_today, german
 from ..schools.repository import SchoolRepository
 from .models import (
     AuditEntry,
+    Delivery,
+    DeliveryKind,
+    DeliveryState,
     Invoice,
     InvoiceDocument,
     InvoiceKind,
@@ -42,6 +45,7 @@ from .models import (
     Seller,
     TaxMode,
     cent,
+    latest_delivery,
     license_fingerprint,
     replayed_license,
     retention_until,
@@ -52,6 +56,8 @@ from .pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
 logger = logging.getLogger(__name__)
 
 DEFAULT_DUE_DAYS = 30
+# Länger dauert kein Versand (mail.TIME_LIMIT): Der Dienst wurde mittendrin beendet, der Ausgang ist unklar
+SENDING_LIMIT = timedelta(minutes=2)
 # Gegenstand im Protokoll, wenn es um keine Nummer geht
 _SETTINGS = "billing_settings"
 
@@ -98,6 +104,14 @@ class AlreadyCancelled(Exception):
 
 class PaymentTooLow(Exception):
     """Mit dieser Gegenbuchung wäre weniger als nichts eingegangen."""
+
+
+class InvoiceChanged(Exception):
+    """Die Rechnung ist nicht mehr auf dem Stand, den die Seite gezeigt hat."""
+
+
+class AlreadySent(Exception):
+    """Der Beleg ging schon hinaus oder ist gerade unterwegs, und niemand hat ein weiteres Mal bestätigt."""
 
 
 class TaxModeLocked(Exception):
@@ -679,6 +693,10 @@ class InvoiceRepository:
             return self._invoices("1")
         return self._invoices("i.issued_on BETWEEN ? AND ?", f"{year}-01-01", f"{year}-12-31")
 
+    def invoices_between(self, first: date, last: date) -> list[Invoice]:
+        """Nach Rechnungsdatum, beide Tage eingeschlossen, älteste zuerst."""
+        return self._invoices("i.issued_on BETWEEN ? AND ?", first.isoformat(), last.isoformat())[::-1]
+
     def has_invoices(self, school_id: UUID) -> bool:
         found = self._db.execute("SELECT 1 FROM invoices WHERE school_id = ? LIMIT 1", (str(school_id),))
         return found.fetchone() is not None
@@ -895,6 +913,87 @@ class InvoiceRepository:
         )
         return {row["year"] for row in rows}
 
+    # --- Versand ---
+
+    def _delivery(self, row: sqlite3.Row) -> Delivery:
+        created_at, state = _from_iso(row["created_at"]), DeliveryState(row["state"])
+        if state == DeliveryState.sending and self._clock() - created_at > SENDING_LIMIT:
+            state = DeliveryState.unclear
+        return Delivery(
+            id=UUID(row["id"]),
+            invoice_id=UUID(row["invoice_id"]),
+            kind=DeliveryKind(row["kind"]),
+            by_mail=bool(row["by_mail"]),
+            state=state,
+            created_at=created_at,
+        )
+
+    def deliveries(self, invoice_id: UUID) -> list[Delivery]:
+        """In der Reihenfolge des Versands."""
+        rows = self._db.execute(
+            "SELECT * FROM deliveries WHERE invoice_id = ? ORDER BY rowid", (str(invoice_id),)
+        )
+        return [self._delivery(row) for row in rows]
+
+    def get_delivery(self, delivery_id: UUID) -> Delivery | None:
+        row = self._db.execute("SELECT * FROM deliveries WHERE id = ?", (str(delivery_id),)).fetchone()
+        return self._delivery(row) if row else None
+
+    def start_delivery(
+        self,
+        delivery_id: UUID,
+        invoice_id: UUID,
+        kind: DeliveryKind,
+        *,
+        by_mail: bool,
+        again: str = "",
+        open_amount: Decimal | None = None,
+    ) -> Delivery | None:
+        """Den Versand eintragen, bevor etwas hinausgeht; nur bei ``None`` darf der Aufrufer senden.
+
+        Gibt es ``delivery_id`` schon, kommt dieser Versand zurück. ``again`` ist die Kennung des früheren
+        Versands, nach dem bewusst noch einmal verschickt wird. ``open_amount`` ist der Betrag, den die
+        Erinnerung nennt. Von Hand Vermerktes (``by_mail=False``) gilt sofort als verschickt.
+        """
+        with write_transaction(self._db):
+            if known := self.get_delivery(delivery_id):
+                if (known.invoice_id, known.kind) != (invoice_id, kind):
+                    raise InvoiceChanged("Diese Kennung gehört zu einem anderen Versand.")
+                return known
+            invoice = self._existing_invoice(invoice_id)
+            if invoice.cancelled_by_id or open_amount not in (None, invoice.open_amount):
+                raise InvoiceChanged(f"{invoice.number} hat sich inzwischen geändert.")
+            earlier = latest_delivery(self.deliveries(invoice_id), kind)
+            if earlier:
+                settles = not by_mail and earlier.state == DeliveryState.unclear
+                confirmed = again == str(earlier.id) or settles
+                if earlier.state == DeliveryState.sending or not confirmed:
+                    raise AlreadySent(f"{invoice.number} ging schon hinaus.")
+            state = DeliveryState.sending if by_mail else DeliveryState.sent
+            self._db.execute(
+                "INSERT INTO deliveries (id, invoice_id, kind, by_mail, state, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (str(delivery_id), str(invoice_id), kind, by_mail, state, self._now()),
+            )
+            if not by_mail:
+                self.log(f"{kind}_marked_sent", invoice.number)
+        return None
+
+    def finish_delivery(self, delivery_id: UUID, state: DeliveryState) -> None:
+        """Den Ausgang festhalten; gescheitert steht nicht im Protokoll."""
+        with write_transaction(self._db):
+            row = self._db.execute(
+                "SELECT d.kind, i.number FROM deliveries d JOIN invoices i ON i.id = d.invoice_id"
+                " WHERE d.id = ? AND d.state = 'sending'",
+                (str(delivery_id),),
+            ).fetchone()
+            if row is None:
+                raise LookupError(f"Der Versand {delivery_id} läuft nicht.")
+            self._db.execute("UPDATE deliveries SET state = ? WHERE id = ?", (state, str(delivery_id)))
+            if state != DeliveryState.failed:
+                action = "sent" if state == DeliveryState.sent else "delivery_unclear"
+                self.log(f"{row['kind']}_{action}", row["number"])
+
     # --- Aufbewahrung ---
 
     def expired(self, today: date) -> list[Invoice]:
@@ -922,6 +1021,7 @@ class InvoiceRepository:
                 documents.insert(0, self._existing_invoice(invoice.cancelled_by_id))
             for document in documents:
                 self._db.execute("DELETE FROM payments WHERE invoice_id = ?", (str(document.id),))
+                self._db.execute("DELETE FROM deliveries WHERE invoice_id = ?", (str(document.id),))
             for document in documents:
                 self._db.execute("DELETE FROM invoices WHERE id = ?", (str(document.id),))
                 self.log("invoice_deleted", document.number)

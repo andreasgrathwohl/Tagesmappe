@@ -46,8 +46,14 @@ GET_PATHS = [
     f"{LIST}/{{invoice_id}}/payment",
     f"{LIST}/{{invoice_id}}/cancel",
     f"{LIST}/{{invoice_id}}/delete",
+    f"{LIST}/{{invoice_id}}/send",
+    f"{LIST}/{{invoice_id}}/reminder",
+    f"{LIST}/{{invoice_id}}/reminder.pdf",
 ]
-POST_PATHS = [path for path in GET_PATHS if path.endswith(("/payment", "/cancel", "/delete"))]
+EXPORT = f"{LIST}/export"
+POST_PATHS = [
+    path for path in GET_PATHS if path.endswith(("/payment", "/cancel", "/delete", "/send", "/reminder"))
+]
 
 
 @pytest.fixture
@@ -130,11 +136,11 @@ def cancel(client, invoice):
     return send(client, f"{LIST}/{invoice.id}/cancel")
 
 
-def counts(client) -> tuple[int, int, int]:
+def counts(client) -> tuple[int, ...]:
     db = client.app.state.connection
     return tuple(
         db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608
-        for table in ("invoices", "payments", "audit_log")
+        for table in ("invoices", "payments", "audit_log", "deliveries")
     )
 
 
@@ -158,11 +164,11 @@ def facts(text: str) -> dict[str, str]:
 
 def test_path_lists_are_complete(client):
     paths = {p: set(m) for p, m in client.app.openapi()["paths"].items() if p.startswith(LIST)}
-    assert {path for path, methods in paths.items() if "get" in methods} == set(GET_PATHS)
+    assert {path for path, methods in paths.items() if "get" in methods} == {*GET_PATHS, EXPORT}
     assert {path for path, methods in paths.items() if "post" in methods} == set(POST_PATHS)
 
 
-@pytest.mark.parametrize("path", GET_PATHS)
+@pytest.mark.parametrize("path", [*GET_PATHS, EXPORT])
 def test_without_factor_and_schools_everything_leads_to_settings(admin_without_factor, path):
     target = path.format(invoice_id=uuid4())
     assert led_to(admin_without_factor.get(target)) == SETTINGS
@@ -172,6 +178,8 @@ def test_without_factor_and_schools_everything_leads_to_settings(admin_without_f
 
 @pytest.mark.parametrize("path", [*POST_PATHS, f"{ORDERS}/{{order_id}}/issue"])
 def test_posts_need_session_and_csrf(client, clock, admin, repo, school, invoice, path):
+    if "/reminder" in path:
+        clock.now += timedelta(days=40)  # überfällig
     other = repo.confirm(repo.create_order(school.id, CONTENT).id)
     target = path.format(invoice_id=invoice.id, order_id=other.id)
     data = hidden_of(client.get(target).text) | {"amount": "10", "received_on": "2027-01-01"}
@@ -185,8 +193,10 @@ def test_posts_need_session_and_csrf(client, clock, admin, repo, school, invoice
     assert counts(client) == before
 
 
-@pytest.mark.parametrize("path", [*GET_PATHS, f"{ORDERS}/{{order_id}}/issue"])
-def test_get_needs_session_and_never_changes(client, admin, repo, school, invoice, path):
+@pytest.mark.parametrize("path", [*GET_PATHS, EXPORT, f"{ORDERS}/{{order_id}}/issue"])
+def test_get_needs_session_and_never_changes(client, clock, admin, repo, school, invoice, path):
+    if "/reminder" in path:
+        clock.now += timedelta(days=40)  # überfällig
     other = repo.confirm(repo.create_order(school.id, CONTENT).id)
     target = path.format(invoice_id=invoice.id, order_id=other.id)
     before = list(client.app.state.connection.iterdump())
@@ -237,11 +247,14 @@ def test_from_school_to_paid(admin, repo, school, backups):
     target = led_to(r)
     text = page(admin, r.headers["location"])
     assert "Die Rechnung RE-2027-0001 ist ausgestellt." in text
-    assert "Rechnung RE-2027-0001" in plain(text) and primary(text) == ["Zahlung eintragen"]
+    assert "Rechnung RE-2027-0001" in plain(text) and primary(text) == ["Als verschickt vermerken"]
     assert facts(text)["Offen"] == "316,00 €" and 'class="state state-open">Offen<' in text
     assert backups == [1]
     invoice = repo.get_invoice(UUID(target.rsplit("/", 1)[1]))
     assert invoice.due_on == DUE and invoice.gross == D("316.00")
+
+    r = send(admin, f"{target}/send")
+    assert led_to(r) == target and primary(page(admin, target)) == ["Zahlung eintragen"]
 
     r = pay(admin, invoice, "100,50")
     assert led_to(r) == target and "Die Zahlung ist eingetragen." in page(admin, r.headers["location"])
@@ -1037,6 +1050,9 @@ def test_cancelled_surcharge_names_invoices_that_credit_it(admin, repo, school):
         text = page(admin, path)
         assert notice in plain(text) and link in text, path
     assert notice not in page(admin, f"{LIST}/{credit.id}")
+
+    # Auch vor dem neuen Ausstellen: Dort entscheidet sich, ob der Zuschlag wieder dabei ist
+    assert notice in plain(page(admin, f"{ORDERS}/{paid.order_id}/issue"))
 
     # Neu ausgestellt ist der Zuschlag wieder berechnet
     again = repo.get_invoice(issue(admin, repo.get_order(paid.order_id)))

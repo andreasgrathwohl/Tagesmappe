@@ -7,19 +7,23 @@ Nummern.
 
 import logging
 import sqlite3
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from datetime import date, datetime
-from typing import Literal
+from tempfile import SpooledTemporaryFile
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 
 from ..invoices.einvoice import invoice_xml
+from ..invoices.export import DamagedExport, invoices_csv, write_archive
 from ..invoices.forms import input_number, parse_payment
 from ..invoices.models import (
     REVENUE_LIMITS,
     UNITS,
+    DeliveryKind,
+    DeliveryState,
     Invoice,
     InvoiceDocument,
     InvoiceKind,
@@ -30,6 +34,7 @@ from ..invoices.models import (
     amount_rows,
     euro,
     invoice_fingerprint,
+    latest_delivery,
     reached_revenue_limits,
     totals,
 )
@@ -43,6 +48,7 @@ from ..invoices.repository import (
     OrderLocked,
     PaymentTooLow,
 )
+from ..schools.forms import FormReader
 from ..schools.models import BillingParty, School, german_day
 from ..schools.repository import SchoolRepository
 from .auth import AdminSessionDep
@@ -62,7 +68,7 @@ from .order_view import (
     readable_party,
     render_problem,
 )
-from .routes_feedback import _uuid_or_404
+from .routes_feedback import NO_STORE, _uuid_or_404
 from .routes_orders import (
     InvoicesDep,
     RenderFailed,
@@ -90,8 +96,15 @@ ACTIONS = {
     "invoice_cancelled": "Rechnung storniert",
     "cancellation_issued": "Stornorechnung ausgestellt",
     "payment_added": "Zahlung eingetragen",
+    "invoice_sent": "Per E-Mail verschickt",
+    "invoice_marked_sent": "Als verschickt vermerkt",
+    "invoice_delivery_unclear": "E-Mail mit unklarem Ausgang",
+    "reminder_sent": "Zahlungserinnerung per E-Mail verschickt",
+    "reminder_marked_sent": "Zahlungserinnerung als verschickt vermerkt",
+    "reminder_delivery_unclear": "Zahlungserinnerung mit unklarem Ausgang",
 }
 LOG_ENTRIES = 50
+STALE = "Die Rechnung oder ihr Stand hat sich inzwischen geändert. Es wurde nichts verschickt oder vermerkt."
 # Pflichtangaben des Absenders in PDF und E-Rechnung; die Steuernummer prüft ``_seller_gaps``
 _SELLER_FIELDS = {
     "name": "Name",
@@ -282,6 +295,74 @@ def invoice_list(
     )
 
 
+# --- Ausfuhr ---
+
+CHUNK_BYTES = 64 * 1024
+# Bis hierher bleibt das ZIP im Speicher, darüber liegt es in /tmp (im Container ein tmpfs)
+SPOOL_BYTES = 8 * 1024 * 1024
+
+
+def _export_page(request: Request, values: Mapping[str, str], **context: object) -> Response:
+    return _invoices_page(request, "invoice_export.html", values=values, **context)
+
+
+def _chunks(file: SpooledTemporaryFile) -> Iterator[bytes]:
+    with file:
+        while chunk := file.read(CHUNK_BYTES):
+            yield chunk
+
+
+# Vor ``/invoices/{invoice_id}``, sonst gälte „export“ als Kennung
+@router.get("/invoices/export")
+def invoice_export(
+    request: Request,
+    _: AdminSessionDep,
+    invoices: InvoicesDep,
+    first: Annotated[str | None, Query(alias="from")] = None,
+    last: Annotated[str | None, Query(alias="to")] = None,
+    wanted: Annotated[str, Query(alias="format")] = "",
+) -> Response:
+    """Formular und, mit Zeitraum und Format, die Datei. Liest nur."""
+    today = _today(request)
+    if first is None and last is None:
+        return _export_page(request, {"from": f"{today.year}-01-01", "to": today.isoformat()})
+    values = {"from": first or "", "to": last or ""}
+    read = FormReader(values)
+    start, end = read.day("from"), read.day("to")
+    if start and end and end < start:
+        read.fail("to", "Das Ende darf nicht vor dem Beginn liegen.")
+    if read.errors or wanted not in ("csv", "zip"):
+        return _export_page(request, values, errors=read.errors)
+    entries = invoices.invoices_between(start, end)
+    if not entries:
+        return _export_page(request, values, empty=True)
+    headers = {
+        **NO_STORE,
+        "Content-Disposition": f'attachment; filename="rechnungen-{start}-bis-{end}.{wanted}"',
+        "X-Content-Type-Options": "nosniff",
+    }
+    file = None
+    try:
+        if wanted == "csv":
+            content = invoices_csv(invoices, entries)
+            return Response(content, media_type="text/csv; charset=utf-8", headers=headers)
+        file = SpooledTemporaryFile(max_size=SPOOL_BYTES)  # noqa: SIM115 – ``_chunks`` schließt sie
+        write_archive(file, invoices, entries)
+    except BaseException as error:
+        if file:
+            file.close()
+        if not isinstance(error, DamagedExport):
+            raise
+        text = (
+            f"Nichts heruntergeladen, denn diese Belege sind beschädigt: {', '.join(error.numbers)}. "
+            "Hol sie aus einer früheren Sicherung zurück oder wähl einen anderen Zeitraum."
+        )
+        return _export_page(request, values, problem=Problem(text), status_code=409)
+    headers["Content-Length"] = str(file.tell())
+    file.seek(0)
+    return StreamingResponse(_chunks(file), media_type="application/zip", headers=headers)
+
+
 # --- Ausstellen ---
 
 
@@ -376,6 +457,7 @@ def _issue_page(
         amounts=amount_rows(document.content, document.tax_mode),
         tax_mode=TAX_MODES[document.tax_mode],
         missing=_missing(request, invoices, order, school, party),
+        uncovered=invoices.uncovered_credits(order.id),
         invoice_seen=invoice_fingerprint(document),
         problem=problem,
     )
@@ -463,6 +545,13 @@ def _invoice_page(
     state = invoice_state(invoice, today)
     cancelled = invoice.cancelled_by_id is not None
     school = schools.get_school(invoice.school_id)
+    deliveries = invoices.deliveries(invoice.id)
+    latest = {kind.value: latest_delivery(deliveries, kind) for kind in DeliveryKind}
+    sent = [
+        entry
+        for entry in deliveries
+        if entry.kind == DeliveryKind.invoice and entry.state == DeliveryState.sent
+    ]
     return _invoices_page(
         request,
         "invoice.html",
@@ -490,6 +579,10 @@ def _invoice_page(
             for entry in invoices.list_log(LOG_ENTRIES, subject=invoice.number)
         ],
         deletable=_is_expired(invoices, invoice, today),
+        latest=latest,
+        sent=sent[-1] if sent else None,
+        german_moment=german_moment,
+        has_smtp=request.app.state.settings.smtp is not None,
         message=message,
         problem=problem,
     )
@@ -503,14 +596,19 @@ def invoice_detail(
     schools: SchoolsDep,
     invoices: InvoicesDep,
     saved: str | None = None,
+    stale: str | None = None,
 ) -> Response:
     invoice = _invoice_or_404(invoices, invoice_id)
     messages = {
-        "issued": f"Die Rechnung {invoice.number} ist ausgestellt. Lade sie herunter und schick sie ab.",
+        "issued": f"Die Rechnung {invoice.number} ist ausgestellt. Als Nächstes schickst du sie ab.",
+        "sent": "Der Mailserver hat die E-Mail angenommen.",
+        "reminded": "Der Mailserver hat die Zahlungserinnerung angenommen.",
+        "marked": "Als verschickt vermerkt.",
         "payment": "Die Zahlung ist eingetragen.",
         "cancelled": "Die Rechnung ist storniert. Schick dem Empfänger auch die Stornorechnung.",
     }
-    return _invoice_page(request, invoices, schools, invoice, message=messages.get(saved or "", ""))
+    message = STALE if stale else messages.get(saved or "", "")
+    return _invoice_page(request, invoices, schools, invoice, message=message)
 
 
 def _download(
