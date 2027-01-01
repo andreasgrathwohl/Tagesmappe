@@ -8,6 +8,7 @@ Pflichtangabe, bleibt der Entwurf-Hinweis der Seite stehen.
 Dazu Abschnitte, die nur gelten, wenn der Dienst das Beschriebene wirklich tut (``ALL_SECTIONS``): Was
 zwischen ``<!-- requests:off -->`` und ``<!-- /requests:off -->`` steht, gilt ohne, was in
 ``<template data-if="requests">`` steht, mit. Von mehreren Namen, durch Leerzeichen getrennt, genügt einer.
+Ein ``template`` in einem anderen geht nicht, ein Kommentarpaar darin schon.
 Als bloße Datei geöffnet zeigt die Seite die Fassung ohne.
 """
 

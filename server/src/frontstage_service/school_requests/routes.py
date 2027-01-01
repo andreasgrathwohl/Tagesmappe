@@ -58,6 +58,10 @@ LABELS = {
 }
 # So viele Lehrkräfte hat das Rechenbeispiel unter den Preisen
 EXAMPLE_SEATS = 40
+# So lange wartet eine Anfrage höchstens auf die Sperre, so viele speichern oder warten höchstens zugleich:
+# Hängt die Datenbank, belegten sie sonst alle Threads des Dienstes
+LOCK_SECONDS = 2
+MAX_STORING = 4
 TOO_MANY_SENDER = "Von deinem Anschluss kamen gerade mehrere Anfragen."
 TOO_MANY_TOTAL = "Gerade kommen sehr viele Anfragen an."
 FULL = "Gerade können wir keine weitere Anfrage annehmen."
@@ -252,19 +256,35 @@ def _accept(
 ) -> tuple[int, str, int | None] | None:
     """Speichert höchstens einmal; sonst Status, Meldung und Wartezeit.
 
-    Unter einer Sperre: Der zweite Klick sieht, was der erste gespeichert hat, und zählt nicht.
+    Nur unter der Sperre: Der zweite Klick sieht, was der erste gespeichert hat, und zählt nicht.
     """
-    with request.app.state.school_request_lock:
-        if requests.is_stored(request_id, content):
-            return None
-        if (refusal := _count(request)) is not None:
-            wait, problem = refusal
-            return 429, problem, wait
-        if problem := _store(requests, request_id, content):
-            _uncount(request)
-            return 503, problem, None
-    logger.info("Schulanfrage eingegangen")
+    if requests.is_stored(request_id, content):
+        return None
+    if (refusal := _count(request)) is not None:
+        wait, problem = refusal
+        return 429, problem, wait
+    if problem := _store(requests, request_id, content):
+        _uncount(request)
+        return 503, problem, None
     return None
+
+
+def _accept_in_turn(
+    request: Request, requests: SchoolRequestRepository, request_id: UUID, content: RequestContent
+) -> tuple[int, str, int | None] | None:
+    """Wie ``_accept``; wer zu lange warten müsste, bekommt ``BUSY``."""
+    slots, lock = request.app.state.school_request_slots, request.app.state.school_request_lock
+    if not slots.acquire(blocking=False):
+        return 503, BUSY, None
+    try:
+        if not lock.acquire(timeout=LOCK_SECONDS):
+            return 503, BUSY, None
+        try:
+            return _accept(request, requests, request_id, content)
+        finally:
+            lock.release()
+    finally:
+        slots.release()
 
 
 @router.api_route(DONE_PATH.rstrip("/"), methods=READ)
@@ -304,13 +324,14 @@ def send_form(
         )
     done = RedirectResponse(DONE_PATH, status_code=303, headers=NO_STORE)
     if form.get(TRAP_FIELD):
-        logger.info("Schulanfrage verworfen: verstecktes Feld ausgefüllt")
+        # WARNING, weil der Dienst kein Logging einrichtet: Darunter erscheint nichts
+        logger.warning("Schulanfrage verworfen: verstecktes Feld ausgefüllt")
         return done
     request_id = _form_id(form)
     content, errors = parse_request(form)
     if content is None:
         return _form_page(request, invoices, request_id, form, errors=errors, status_code=422)
-    if (refusal := _accept(request, requests, request_id, content)) is None:
+    if (refusal := _accept_in_turn(request, requests, request_id, content)) is None:
         return done
     status_code, problem, wait = refusal
     return _form_page(

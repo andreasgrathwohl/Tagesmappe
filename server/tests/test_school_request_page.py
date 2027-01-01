@@ -23,6 +23,7 @@ from frontstage_service.invoices.pricing import DEFAULT_TIERS, PriceTier
 from frontstage_service.invoices.repository import InvoiceRepository
 from frontstage_service.legal import ALL_SECTIONS, active_sections, legal_page
 from frontstage_service.main import create_app
+from frontstage_service.school_requests import routes
 from frontstage_service.school_requests.models import MAX_MESSAGE, MAX_OPEN_REQUESTS
 from frontstage_service.school_requests.repository import SchoolRequestRepository
 from frontstage_service.schools.models import SchoolContent, SchoolLicense
@@ -39,8 +40,10 @@ NEW_SENTENCE = (
     "Eine Fassung für Schulen ist in Vorbereitung. Hat deine Schule Interesse, stell eine unverbindliche "
     'Anfrage: <a href="/schule/anfrage/">Anfrage für Schulen</a>.'
 )
+REQUESTS_OPEN = "<p>Stellst du eine Anfrage für deine Schule, "
+REQUESTS_CLOSED = "<p>Hast du eine Anfrage für deine Schule gestellt, "
 REQUESTS_TEXT = (
-    "Stellst du eine Anfrage für deine Schule, speichern wir Name und Ort der Schule, Ansprechperson, "
+    "speichern wir Name und Ort der Schule, Ansprechperson, "
     "E-Mail-Adresse, Zahl der Lehrkräfte, Rechnungsanschrift und deine Nachricht. Wir brauchen die Angaben, "
     "um die Anfrage zu beantworten und ein Angebot vorzubereiten (Art. 6 Abs. 1 lit. b und f DSGVO). "
     "Wir speichern sie verschlüsselt. Kommt keine Bestellung zustande, löschen wir sie spätestens sechs "
@@ -384,7 +387,8 @@ def test_empty_body_is_an_incomplete_form(opened):
 
 
 def test_filled_trap_field_looks_sent_but_stores_nothing(opened, requests, caplog):
-    with caplog.at_level(logging.INFO):
+    # Der Dienst richtet kein Logging ein: Unter WARNING erscheint nichts
+    with caplog.at_level(logging.WARNING):
         response = send(opened, website="https://example.com")
     assert caplog.text.count("verstecktes Feld") == 1
     assert "example.com" not in caplog.text and "Zitronenfalter" not in caplog.text
@@ -457,6 +461,48 @@ def test_busy_database_is_explained(opened, monkeypatch, caplog):
     assert 'value="Musterstadt"' in field(answer.text, "city")
     assert opened.app.state.school_request_limiter.tracked_keys() == 0
     assert "Zitronenfalter" not in caplog.text
+
+
+def assert_not_stored(opened, requests, answer):
+    assert answer.status_code == 503
+    assert "Das Speichern hat nicht geklappt" in answer.text
+    assert 'value="Musterstadt"' in field(answer.text, "city")
+    assert requests.count() == 0
+    assert opened.app.state.school_request_limiter.tracked_keys() == 0
+
+
+def test_waiting_for_the_lock_ends(opened, requests, monkeypatch):
+    # Hängt das Speichern, dürfen Wartende nicht alle Threads des Dienstes belegen
+    assert routes.LOCK_SECONDS == 2
+    monkeypatch.setattr(routes, "LOCK_SECONDS", 0.05)
+    with opened.app.state.school_request_lock:
+        for _ in range(routes.MAX_STORING + 1):  # jeder gibt seinen Platz wieder frei
+            assert_not_stored(opened, requests, send(opened))
+    assert send(opened).status_code == 303
+
+
+def test_only_a_few_wait_for_the_lock(opened, requests, monkeypatch):
+    monkeypatch.setattr(routes, "LOCK_SECONDS", 60)  # wer hier wartet, lässt den Test hängen
+    slots = opened.app.state.school_request_slots
+    for _ in range(routes.MAX_STORING):
+        assert slots.acquire(blocking=False)
+    with opened.app.state.school_request_lock:
+        assert_not_stored(opened, requests, send(opened))
+    for _ in range(routes.MAX_STORING):
+        slots.release()
+    assert send(opened).status_code == 303
+
+
+def test_lock_is_free_after_an_error(opened, monkeypatch):
+    def broken(*_):
+        raise RuntimeError("kaputt")
+
+    for _ in range(routes.MAX_STORING + 1):
+        with monkeypatch.context() as patch:
+            patch.setattr(SchoolRequestRepository, "is_stored", broken)
+            with pytest.raises(RuntimeError):
+                send(opened)
+    assert send(opened).status_code == 303
 
 
 @pytest.mark.parametrize(
@@ -597,6 +643,11 @@ def test_every_combination_is_true(settings, sections):
     page = legal_page(settings, "datenschutz", sections)
     for name, text in {"request_data": REQUESTS_TEXT, "schools": SCHOOLS_TEXT, "backup": BACKUP_TEXT}.items():
         assert (text in page) == (name in sections)
+    assert (REQUESTS_OPEN + REQUESTS_TEXT in page) == (sections >= {"requests", "request_data"})
+    # Ausgeschaltet kann niemand mehr eine Anfrage stellen
+    assert (REQUESTS_CLOSED + REQUESTS_TEXT in page) == (
+        "request_data" in sections and "requests" not in sections
+    )
     assert (NEW_FORM_SENTENCE in page) == ("requests" in sections) == (OLD_FORM_SENTENCE not in page)
     assert (DELETED_AT_ONCE in page) == ("backup" not in sections)
     more_than_feedback = bool(sections & {"request_data", "schools"})
@@ -626,7 +677,7 @@ def test_section_stays_while_requests_are_stored(opened, requests):
     assert send(opened).status_code == 303
     requests.set_open(False)
     privacy = opened.get("/datenschutz/").text
-    assert REQUESTS_TEXT in privacy and NEW_SUMMARY in privacy
+    assert REQUESTS_CLOSED + REQUESTS_TEXT in privacy and NEW_SUMMARY in privacy
     # Das Formular selbst gibt es nicht mehr
     assert OLD_FORM_SENTENCE in privacy
     assert OLD_SENTENCE in opened.get("/schule/").text
