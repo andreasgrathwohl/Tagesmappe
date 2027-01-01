@@ -487,6 +487,53 @@ def test_login_during_enabling_gives_no_session(client, clock, monkeypatch):
     assert not logged_in(client)
 
 
+def test_login_code_during_renewal_gives_no_session(client, clock, monkeypatch):
+    """Während der Codeprüfung enden alle Sitzungen: Die alte Kennung gilt nicht mehr."""
+    secret, _codes = set_up(client, clock)
+    browser = new_client(client.app)
+    enter_password(browser)
+    original = SecondFactor.verify
+
+    def renewed_right_after(self, code):
+        result = original(self, code)
+        client.app.state.session_generation = "neue-kennung"
+        return result
+
+    monkeypatch.setattr(SecondFactor, "verify", renewed_right_after)
+    assert enter_code(browser, totp(secret, clock)).status_code == 303
+    assert not logged_in(browser)
+
+
+def test_setup_secret_expires_after_30_minutes(client, clock):
+    enter_password(client)
+    page = client.get("/admin/settings")
+    secret, token = shown_secret(page), token_of(page)
+    clock.now += timedelta(minutes=30)
+    assert shown_secret(client.get("/admin/settings")) == secret
+    clock.now += timedelta(seconds=1)
+    r = client.post(
+        "/admin/settings/second-factor/enable", data={"csrf_token": token, "code": totp(secret, clock)}
+    )
+    assert r.status_code == 200
+    assert "älter als 30 Minuten" in html.unescape(r.text) and 'aria-invalid="true"' in r.text
+    fresh = shown_secret(r)
+    assert fresh != secret
+    assert "älter als" not in html.unescape(client.get("/admin/settings").text)
+    # Der abgelehnte Versuch hat nichts eingeschaltet, der neue Schlüssel gilt
+    assert shown_secret(client.get("/admin/settings")) == fresh
+    assert len(CODE_PATTERN.findall(main_of(post_settings(client, "enable", code=totp(fresh, clock))))) == 10
+
+
+def test_settings_page_renews_an_expired_setup_secret(client, clock):
+    enter_password(client)
+    secret = shown_secret(client.get("/admin/settings"))
+    clock.now += timedelta(minutes=31)
+    fresh = shown_secret(client.get("/admin/settings"))
+    assert fresh != secret
+    clock.now += timedelta(minutes=29)  # die Frist beginnt mit dem neuen Schlüssel
+    assert shown_secret(client.get("/admin/settings")) == fresh
+
+
 def test_secret_is_neither_in_cookie_nor_database(client, clock, data_dir):
     enter_password(client)
     secret = shown_secret(client.get("/admin/settings"))

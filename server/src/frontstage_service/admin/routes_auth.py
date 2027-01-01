@@ -156,13 +156,15 @@ def login_code(
     next: Annotated[str, Form()] = "",
 ) -> Response:
     next_path = safe_next(next)
+    # Wie in ``login``: Enden während der Prüfung alle Sitzungen, entsteht hier keine neue
+    generation = request.app.state.session_generation
     if not is_pending(request):
         return _redirect_with_next(LOGIN_PATH, next_path)
     try:
         check_code(request, lambda: factor.verify(code))
     except AttemptRejected as rejected:
         return _form_page(request, "admin/login_code.html", next_path, rejected)
-    start_session(request)
+    start_session(request, generation)
     csrf_token(request)
     return RedirectResponse(next_path, status_code=303)
 

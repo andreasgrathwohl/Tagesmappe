@@ -17,6 +17,8 @@ ADMIN_HOME = "/admin/"
 SESSION_LIFETIME = timedelta(hours=8)
 # So lange gilt das richtige Passwort, bis der Code des zweiten Faktors folgen muss
 PENDING_LIFETIME = timedelta(minutes=5)
+# So lange lässt sich der zweite Faktor mit dem angezeigten Schlüssel einschalten
+SETUP_LIFETIME = timedelta(minutes=30)
 
 _hasher = PasswordHasher()
 
@@ -94,6 +96,10 @@ def start_pending(request: Request) -> None:
 
 def is_pending(request: Request) -> bool:
     return _is_recent(request, "pending_at", PENDING_LIFETIME) and _is_bound(request)
+
+
+def is_setup_recent(request: Request) -> bool:
+    return _is_recent(request, "setup_at", SETUP_LIFETIME)
 
 
 def renew_sessions(request: Request) -> None:
