@@ -1,0 +1,1 @@
+"""Angebote, Aufträge und Rechnungen."""

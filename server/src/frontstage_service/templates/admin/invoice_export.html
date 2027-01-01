@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_order.html" as blocks %}
+{% set labels = {"from": "Von", "to": "Bis"} %}
+{% block title %}{{ "Fehler: " if errors }}Rechnungen herunterladen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/invoices">Alle Rechnungen</a></p>
+<h1>Rechnungen herunterladen</h1>
+{{ fields.summary(errors, labels) }}
+{{ blocks.problem(problem) }}
+{% if empty %}
+<p class="notice warn" role="status" tabindex="-1" autofocus>In diesem Zeitraum gibt es {{ empty }}.</p>
+{% endif %}
+<p>Zum Beispiel für die Steuererklärung. Beide Tage zählen mit. Rechnungen und Stornorechnungen zählen nach ihrem Datum,
+  Zahlungen nach dem Tag des Eingangs, auch zu Rechnungen aus einem anderen Zeitraum. Erstattungen stehen mit Minus darin.</p>
+<p>Die Summe der Zahlungen eines Jahres ist „Eingegangen“ auf der Seite der Rechnungen. Umsatz außerhalb ist nicht dabei.</p>
+<form class="stack" method="get" action="/admin/invoices/export" novalidate>
+  <div class="pair">
+    {{ fields.input("from", values, errors, required=true, type="date", label=labels["from"]) }}
+    {{ fields.input("to", values, errors, required=true, type="date", label=labels["to"]) }}
+  </div>
+  <p class="muted">Das ZIP enthält alle PDF und XML, wie sie ausgestellt wurden, dazu beide Listen als CSV und die Prüfsummen. Die Dateien sind
+    nicht verschlüsselt und enthalten Namen und Anschriften.</p>
+  <p class="button-row"><button type="submit" class="primary" name="format" value="zip">ZIP mit allen Belegen</button>
+    <button type="submit" class="secondary" name="format" value="csv">Liste der Rechnungen (CSV)</button>
+    <button type="submit" class="secondary" name="format" value="payments">Liste der Zahlungen (CSV)</button></p>
+</form>
+{% endblock %}

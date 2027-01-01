@@ -1,0 +1,69 @@
+{# Bausteine der Seiten zu Aufträgen und Rechnungen. #}
+{% macro problem(problem) %}
+{% if problem %}
+<div class="error" role="alert" tabindex="-1" autofocus><p>{{ problem.text }}
+  {% if problem.href %}<a href="{{ problem.href }}">{{ problem.label }}</a>{% endif %}</p></div>
+{% endif %}
+{% endmacro %}
+{% macro uncovered_credits(invoices) %}
+{% for invoice in invoices %}
+<p class="notice warn"><span>Die Rechnung <a href="/admin/invoices/{{ invoice.id }}">{{ invoice.number }}</a> rechnet den Zuschlag an, den das
+  Storno aufgehoben hat. Stellst du für diesen Auftrag keine neue Rechnung mit Zuschlag aus, bleiben Codes unbezahlt. Dann stornier auch
+  {{ invoice.number }}, lass die Positionen ihres Auftrags neu vorschlagen und stell sie neu aus.</span></p>
+{% endfor %}
+{% endmacro %}
+{% macro lacks_surcharge(lacking, order) %}
+{% if lacking %}
+<p class="notice warn"><span>Dieser Auftrag rechnet einen Zuschlag an, den die gültigen Rechnungen dieses Zeitraums nicht decken, etwa nach einem
+  Storno. So ausgestellt, bleiben Codes unbezahlt. Stell zuerst die Rechnung mit dem Zuschlag neu aus. Kommt sie nicht wieder,
+  <a href="/admin/orders/{{ order.id }}/edit">ändere den Auftrag</a> und lass die Positionen neu vorschlagen.</span></p>
+{% endif %}
+{% endmacro %}
+{# ``mark_surcharge``: nur am Auftrag, auf dem Beleg steht es nicht. #}
+{% macro line_items(content, units, amounts, mark_surcharge=false) %}
+<table class="lines-table">
+  <caption class="visually-hidden">Positionen</caption>
+  <thead><tr><th scope="col">Leistung</th><th scope="col" class="num">Menge</th><th scope="col" class="num">Einzelpreis</th><th scope="col" class="num">Summe</th></tr></thead>
+  <tbody>
+    {% for line in content.lines %}
+    <tr><td class="line-name">{{ line.name }}{% if line.description %}<span class="sub lines">{{ line.description }}</span>{% endif %}
+        {%- if mark_surcharge and line.is_surcharge %}<span class="sub">Zählt zum Mindestbetrag</span>{% endif %}</td>
+      <td class="num" data-label="Menge">{{ line.quantity|german_number }} {{ units[line.unit] }}</td>
+      <td class="num" data-label="Einzelpreis">{{ line.unit_price|euro }}</td>
+      <td class="num" data-label="Summe">{{ line.net|euro }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<dl class="sums">
+  {% for name, value in amounts %}<div><dt>{{ name }}</dt><dd>{{ value|euro }}</dd></div>{% endfor %}
+</dl>
+{% endmacro %}
+{% macro license_table(rows, when) %}
+<table class="compare">
+  <caption class="visually-hidden">Lizenz jetzt und danach</caption>
+  <thead><tr><th scope="col">Lizenz</th><th scope="col">Jetzt</th><th scope="col">{{ when }}</th></tr></thead>
+  <tbody>
+    {% for name, before, after in rows %}
+    <tr><th scope="row">{{ name }}</th><td>{{ before }}</td><td>{{ after }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+{% macro license_hints(hints, school) %}
+{% if hints %}
+<div class="notice warn"><div>
+  {% for hint in hints %}<p>{{ hint }}</p>{% endfor %}
+  <p><a href="/admin/schools/{{ school.id }}/license">Lizenz prüfen</a></p>
+</div></div>
+{% endif %}
+{% endmacro %}
+{% macro lost_grant(granted_codes, school) %}
+{% if granted_codes == "lost" %}
+<div class="notice warn"><div>
+  <p>Dieser Auftrag war schon angenommen, aber sein Eintrag in der Lizenz ist verloren gegangen. Beim Annehmen kommen seine Codes womöglich ein
+    zweites Mal dazu, beim Ablehnen bleiben sie womöglich in der Lizenz.</p>
+  <p>Prüf zuerst die Lizenz. Stimmt sie danach nicht, berichtige sie von Hand.
+    <a href="/admin/schools/{{ school.id }}/license">Lizenz ändern</a></p>
+</div></div>
+{% endif %}
+{% endmacro %}

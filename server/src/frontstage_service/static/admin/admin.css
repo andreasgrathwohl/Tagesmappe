@@ -146,6 +146,7 @@ abbr { text-decoration: none; }
 .nav-list a[aria-current="page"]::before { color: inherit; }
 .nav-overview a { --icon: var(--i-home); }
 .nav-schools a { --icon: var(--i-school); }
+.nav-invoices a { --icon: var(--i-receipt); }
 .nav-feedback a { --icon: var(--i-message); }
 .nav-usage a { --icon: var(--i-chart); }
 .nav-settings a { --icon: var(--i-gear); }
@@ -210,6 +211,7 @@ button.danger-solid:hover { filter: brightness(0.9); }
 .notice.warn { background: var(--warning-tint); --icon: var(--i-alert); }
 .notice.warn::before { color: var(--warning); }
 .notice form { margin-left: auto; }
+.notice p + p { margin-top: 0.375rem; }
 /* Den Fokus setzt die Seite, damit Vorlesehilfen die Meldung nennen; ein Ring sähe nach Bedienelement aus */
 .notice:focus, .error:focus { outline: none; }
 .error { --icon: var(--i-alert); }
@@ -224,7 +226,7 @@ button.danger-solid:hover { filter: brightness(0.9); }
 .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.75rem; }
 .panel-head a, .panel-head .links { font-weight: 600; }
 .panel-head .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
-.panel > p + p, .panel > p + form, .panel > ul + p, .panel > ol + form, .panel > form + p { margin-top: 0.75rem; }
+.panel > p + p, .panel > p + form, .panel > p + .rows-list, .panel > ul + p, .panel > ol + form, .panel > form + p { margin-top: 0.75rem; }
 .panel h3 { margin-top: 1.25rem; }
 .section { margin-top: 2.25rem; }
 .section > h2 { margin-bottom: 0.75rem; }
@@ -267,6 +269,26 @@ button.danger-solid:hover { filter: brightness(0.9); }
 .state-inProgress { --icon: var(--i-half); }
 .state-done { --icon: var(--i-check); }
 .state-rejected { --icon: var(--i-cross); }
+/* Aufträge */
+.state-quoted { --icon: var(--i-clock); }
+.state-confirmed { --icon: var(--i-half); }
+.state-invoiced { --icon: var(--i-check); }
+.state-declined { --icon: var(--i-cross); }
+.state-confirmed::before, .state-invoiced::before { color: var(--accent); }
+
+/* Rechnungen */
+.state-open { --icon: var(--i-clock); }
+.state-partly { --icon: var(--i-half); }
+.state-overdue { --icon: var(--i-alert); }
+.state-paid { --icon: var(--i-check); }
+.state-cancelled { --icon: var(--i-cross); }
+.state-cancellation { --icon: var(--i-receipt); }
+.state-partly::before, .state-paid::before { color: var(--accent); }
+.state-overdue::before { color: var(--error); }
+.state-cell .sub { display: block; }
+.facts + p { margin-top: 16px; }
+.mail-facts, .mail-facts + p { margin-bottom: 1.125rem; }
+.attachment { display: block; }
 
 /* ---- Tabellen ---- */
 /* relative: sonst ragen unsichtbare Hilfstexte aus dem Rahmen und die ganze Seite rollt quer */
@@ -314,8 +336,9 @@ input[type="password"], input[type="text"], input[type="email"], input[type="dat
   background: var(--surface); border: 1px solid var(--field-border); border-radius: var(--radius-s);
 }
 input[type="date"] { max-width: 12rem; }
-#seats { max-width: 7rem; }
-#route_id, #order_reference, #state, .code-input { max-width: 20rem; }
+#seats, #discount_percent, #due_days { max-width: 7rem; }
+#minimum, #amount { max-width: 12rem; }
+#postcode, #route_id, #order_reference, #state, .code-input { max-width: 20rem; }
 textarea { resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; border-radius: var(--radius-s); }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border: 2px solid var(--error); }
@@ -331,6 +354,32 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .filters .field { flex: 0 1 11rem; min-width: 9rem; }
 .filters .field-wide { flex-basis: 20rem; }
 .filter-actions { display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; }
+
+/* Nummerierte Zeilen: Positionen eines Auftrags, Stufen der Preise */
+.line { margin: 0; padding: 1.125rem 0 0; }
+.line + .line, .more .line:first-of-type { border-top: 1px solid var(--border); }
+.line legend { float: left; width: 100%; margin-bottom: 0.625rem; font-size: 1rem; }
+.line legend + * { clear: both; }
+.line-note { margin-bottom: 0.625rem; }
+.line-numbers, .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0 1rem; align-items: end; }
+.more > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--accent); font-weight: 700; }
+
+/* ---- Aufträge ---- */
+.lines-table, .compare { width: 100%; }
+.lines-table th, .lines-table td, .compare th, .compare td { padding: 0.5rem 0 0.5rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.lines-table th:first-child, .lines-table td:first-child, .compare th:first-child { padding-left: 0; }
+.lines-table thead th, .compare thead th { color: var(--muted); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+.lines-table .num { text-align: right; white-space: nowrap; }
+.line-name { overflow-wrap: anywhere; }
+.line-name .sub { display: block; color: var(--muted); font-size: 0.9375rem; }
+.compare tbody th { color: var(--muted); font-weight: 400; }
+.compare td:last-child { font-weight: 700; }
+.confirm .compare { margin: 0.75rem 0; }
+.confirm .notice, .confirm .error { margin: 1rem 0 0; }
+.sums { display: grid; gap: 0.25rem; margin: 0.75rem 0 1rem; }
+.sums > div { display: flex; justify-content: flex-end; gap: 1.5rem; }
+.sums dd { min-width: 7rem; text-align: right; white-space: nowrap; }
+.sums > div:last-child { font-weight: 700; }
 
 /* ---- Anmeldung und Bestätigung ---- */
 .plain main { display: grid; align-content: center; min-height: 100vh; max-width: 26rem; margin: 0 auto; padding-block: 2rem; }
@@ -398,6 +447,14 @@ table.weeks tr.group th { padding-top: 1rem; font-weight: 700; }
   .sub { color: var(--muted); font-size: 0.9375rem; }
   .filters .field { flex: 1 1 8rem; }
   .facts > div { grid-template-columns: 1fr; gap: 0; }
+  /* Position über ihren Zahlen, sonst bleiben für den Namen wenige Buchstaben je Zeile */
+  .lines-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lines-table, .lines-table tbody { display: block; }
+  .lines-table tr { display: block; padding: 0.625rem 0; border-bottom: 1px solid var(--border); }
+  .lines-table td { display: flex; justify-content: space-between; gap: 1rem; padding: 0.0625rem 0; border: 0; }
+  .lines-table td.line-name { display: block; font-weight: 600; }
+  .lines-table .sub { font-weight: 400; }
+  .lines-table td[data-label]::before { content: attr(data-label); color: var(--muted); }
   .panel-head a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   /* Bezeichnung über dem Balken, sonst bleibt für ihn kaum Breite */
   table.meters, table.meters tbody { display: block; }

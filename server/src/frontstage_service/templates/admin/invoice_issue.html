@@ -1,0 +1,45 @@
+{% extends "admin/base.html" %}
+{% import "admin/_order.html" as blocks %}
+{% set target = "/admin/orders/" ~ order.id %}
+{% block title %}Rechnung ausstellen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ target }}">{{ title }}</a></p>
+<section class="panel confirm">
+  <h1>{{ "Noch nicht möglich" if missing else "Rechnung ausstellen?" }}</h1>
+  {{ blocks.problem(problem) }}
+  {{ blocks.lacks_surcharge(lacks_surcharge, order) }}
+  {{ blocks.uncovered_credits(uncovered) }}
+  {% if missing %}
+  <div class="notice warn"><div><p>Das fehlt noch oder passt nicht:</p>
+    <ul class="names">{% for item in missing %}<li>{{ item.text }} <a href="{{ item.href }}">{{ item.label }}</a></li>{% endfor %}</ul></div></div>
+  {% endif %}
+  <dl class="facts">
+    <div><dt>Empfänger</dt><dd class="lines">{% if party %}{{ party.content.name }}
+{{ party.content.address_lines|join("\n") }}{% else %}–{% endif %}</dd></div>
+    {% for name, value in amounts %}
+    <div><dt>{{ name }}</dt><dd>{% if loop.last %}<strong>{{ value|euro }}</strong>{% else %}{{ value|euro }}{% endif %}</dd></div>
+    {% endfor %}
+    <div><dt>Steuerart</dt><dd>{{ tax_mode }}</dd></div>
+    <div><dt>Rechnungsdatum</dt><dd>{{ document.issued_on|german_day }}</dd></div>
+    <div><dt>Fällig am</dt><dd>{{ document.due_on|german_day }}</dd></div>
+  </dl>
+  {% if party and not party.content.email %}
+  <p>Der Empfänger hat keine E-Mail-Adresse. Darum entsteht keine XRechnung, nur das PDF mit Rechnungsdaten.
+    {% if party.content.route_id %}Mit Leitweg-ID wird sie meist verlangt. {% endif %}Nachtragen geht nur vor dem Ausstellen:
+    <a href="/admin/billing/{{ party.id }}/edit?school={{ school.id }}">Empfänger ändern</a></p>
+  {% endif %}
+  {% if missing %}
+  <p class="button-row"><a href="{{ target }}/draft.pdf">Vorschau</a> <a href="{{ target }}">Zurück zum Auftrag</a></p>
+  {% else %}
+  <p><strong>Danach lässt sich nichts mehr ändern.</strong> Ein Fehler geht dann nur noch über eine Stornorechnung.
+    <a href="{{ target }}/draft.pdf">Vorschau</a></p>
+  <form method="post" action="{{ target }}/issue" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="version" value="{{ order.revision }}">
+    <input type="hidden" name="invoice_seen" value="{{ invoice_seen }}">
+    <button type="submit" class="primary">Rechnung ausstellen</button>
+    <a href="{{ target }}" autofocus>Abbrechen</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

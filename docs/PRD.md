@@ -189,6 +189,16 @@ Person (Q-13).
 | Schnellzugriff | am iPad der letzte Eintrag der Leiste, am Mac eine Palette über dem Fenster (⌘K): die laufende oder nächste Unterrichtsstunde, angeheftetes und zuletzt geöffnetes Material, Klassen und Handgriffe, dazu eine Suche; öffnet alles in „Heute“ | Tagesansicht, Übersicht | `QuickAccess` |
 | Angeheftet | Material (als Zuordnung), das die Lehrkraft im Schnellzugriff festhält, höchstens acht, nur auf diesem Gerät | Zuordnung (gehört zur Unterrichtsstunde) | `QuickAccessHistory.pinned` |
 | Materialregal | am Mac die Spalte neben dem Wochenraster mit Dateien aus OneDrive und den freigegebenen Ordnern, aus der Material auf Unterrichtsstunden gezogen wird | Ablage (wo die Dateien liegen) | `MaterialShelf` |
+| Auftrag | ein Vorgang mit einer Schule vom Entwurf bis zur Rechnung: Positionen, Zeitraum, Zahl der Codes | Rechnung (der Beleg daraus) | `Order` |
+| Angebot | die Fassung eines Auftrags, die dem Rechnungsempfänger mit eigener Nummer angeboten wird | Kaufangebot (in der App) | `quote_*` am `Order` |
+| Rechnung, Stornorechnung | der ausgestellte Beleg zu einem Auftrag; die Stornorechnung hebt eine Rechnung vollständig auf | Angebot | `Invoice` mit `InvoiceKind.invoice`, `.cancellation` |
+| Zahlung | ein eingegangener Betrag zu einer Rechnung | Fälligkeit | `Payment` |
+| Versand | ein Mal, dass eine Rechnung, Stornorechnung oder Zahlungserinnerung per E-Mail hinausging oder von Hand als verschickt vermerkt wurde | Zustellung beim Empfänger, die der Dienst nicht kennt | `Delivery` |
+| Absender | wer die Belege ausstellt, mit Anschrift, Steuernummer und Bankverbindung | Rechnungsempfänger | `Seller` |
+| Steuerart | ob als Kleinunternehmer ohne Umsatzsteuer oder mit dem Regelsatz berechnet wird | Steuersatz | `TaxMode.small_business`, `.standard` |
+| Preisstaffel | Preis je Code nach Stufen der Zahl der Codes | Rabatt (gilt für das ganze Dokument) | `PriceTier` |
+| Protokoll | Aufzeichnung, wann welcher Vorgang an Aufträgen und Belegen geschah, nur mit Kennungen und Nummern | Log des Dienstes | `AuditEntry` |
+| Sicherung | verschlüsselte Datei mit dem Stand der Datenbank, aus der sie sich zurückholen lässt | Datenordner; Wiederherstellungscode | `Backup` |
 
 ## Constraints
 
@@ -1033,6 +1043,10 @@ Rückmeldungen werden zwölf Monate nach Eingang automatisch gelöscht, samt Bil
 Bittet eine Lehrkraft um Löschung, löschen die Entwickler ihre Rückmeldung auf der Verwaltungsseite; dafür zeigt die
 App nach dem Senden eine kurze Kennung der Rückmeldung.
 
+Ergänzt 2027-01-01 (FR-18.8): Ist die tägliche Sicherung des Dienstes eingeschaltet, bleiben gelöschte Texte und Angaben noch bis zu 30 Tage in den
+verschlüsselten Sicherungen. Gezählt werden Tage, an denen es eine Sicherung gibt; fällt sie aus, dauert es entsprechend länger. Bilder der
+Rückmeldungen sind nicht in dieser Sicherung. Nach einer Rücksicherung löscht der Betreiber erneut, was auf Anfrage gelöscht war.
+
 ### FR-18.3 — Nutzungsdaten annehmen [Later]
 
 Der Dienst nimmt Nutzungsdaten an, die eine App nach Zustimmung sendet (FR-24), addiert sie beim Empfang zu Summen je Woche und
@@ -1058,6 +1072,12 @@ Betreiber, auch bei Zahlungsverzug; eine Sperre nimmt allen Codes die bezahlten 
 in der App beim nächsten Kontakt (FR-13.5). Die Inhalte liegen verschlüsselt (NFR-5). Bis es die Schul-App gibt (FR-13.5), öffnet eine Lizenz nichts.
 Auftrag von Andreas, Entwurf abgenommen am 2027-01-01.
 
+Ergänzt 2027-01-01 (FR-18.8): Mehr Codes und Verlängern gehen auch über einen Auftrag. Wird er angenommen, trägt die Verwaltung ihn selbst in die
+Lizenz ein. Endet er nicht später als die Lizenz, kommen seine Codes dazu und das Ende bleibt. Endet er später, ersetzen seine Zahl und sein Ende die
+bisherigen, sofort und auch nach unten; der Beginn einer laufenden Lizenz bleibt. Ob das so bleibt: Q-118. Von Hand ändern geht weiter: Ändert oder
+beendet der Betreiber danach einen früheren Auftrag, bleibt die von Hand geänderte Lizenz stehen, mit Hinweis. Eine Schule ohne Rechnung wird samt
+ihren Aufträgen gelöscht.
+
 ### FR-18.6 — Übersicht der Verwaltung [MVP]
 
 Nach der Anmeldung sieht der Betreiber zuerst, was zu tun ist: Lizenzen, die in höchstens 30 Tagen enden, im Nachlauf oder abgelaufen sind, Schulen
@@ -1066,6 +1086,16 @@ die Lizenz verlängert oder die Schule archiviert ist. Archivierte und gesperrte
 Überfällige Rechnungen, der Umsatz, der Stand der Sicherung und die Meldung, welche Rechnungen nach Ablauf der Aufbewahrung gelöscht werden
 dürfen, kommen mit FR-18.8 dazu.
 
+Geändert 2027-01-01 (FR-18.8 gebaut): Die Übersicht nennt jetzt auch überfällige Rechnungen mit dem offenen Betrag, angenommene Aufträge ohne
+Rechnung, eine fehlende oder mehr als zwei Tage alte Sicherung, sobald es einen Auftrag gibt, und Rechnungen, die gelöscht werden dürfen. Zum Umsatz
+steht dort nur ein Hinweis, wenn eine Grenze zu 80 % erreicht oder überschritten ist; die Zahlen stehen auf der Seite „Rechnungen“. Auch Aufträge und
+Rechnungen archivierter oder gesperrter Schulen erscheinen.
+
+Geändert 2027-01-01 (Endprüfung von FR-18.8, delegiert): Statt „angenommene Aufträge ohne Rechnung“ nennt die Übersicht jeden Auftrag, dessen Codes schon
+gelten und der keine gültige Rechnung hat, also auch einen, der nach Storno und Änderung wieder Entwurf oder Angebot ist. Dazu kommen Beträge, die nach einem
+Storno noch zu erstatten sind. Der Umsatz des laufenden Jahres steht dort immer, sobald es eine Rechnung gibt, in einem eigenen ruhigen Abschnitt
+mit den Grenzen; „Zu erledigen“ nennt ihn weiter erst ab 80 %.
+
 ### FR-18.7 — Zweiter Faktor für die Verwaltung [MVP]
 
 Zur Anmeldung gehört neben dem Passwort ein Einmalcode aus einer Authenticator-App. Jeder Code gilt einmal. Beim Einrichten erscheinen einmalig zehn
@@ -1073,7 +1103,10 @@ Wiederherstellungscodes, die je einmal statt des Einmalcodes gelten; zusätzlich
 bevor die erste Schule angelegt wird. Grund: In der Verwaltung liegen künftig Kundendaten und Rechnungen. Verworfen: Passkeys (sicherer, aber mehr
 JavaScript und ein eigener Rückweg).
 
-### FR-18.8 — Rechnungen [Later]
+Ergänzt 2027-01-01 (FR-18.8): Der Faktor lässt sich wieder ausschalten. Gesperrt ist dann nur das Anlegen von Schulen, Empfängern und Aufträgen; vorhandene
+Rechnungen lassen sich mit dem Passwort allein ansehen, ausstellen, stornieren und nach Ablauf der Frist löschen. Er soll deshalb eingeschaltet bleiben.
+
+### FR-18.8 — Rechnungen [MVP]
 
 Der Betreiber führt Angebot (freiwillig), Auftrag, Rechnung, Zahlung, Erinnerung und Storno auf der Verwaltungsseite, ohne zweites
 Rechnungsprogramm (ADR-0034).
@@ -1100,6 +1133,59 @@ Rechnungsprogramm (ADR-0034).
 - **Aufbewahrung:** acht Jahre ab Jahresende, ausgenommen vom Löschen nach FR-18.2. Danach meldet die Übersicht, was gelöscht werden darf.
 - **Sicherung:** Vor der ersten echten Rechnung muss eine tägliche Sicherung mit nachgewiesener Rücksicherung laufen. Die Übersicht warnt, wenn die
   letzte älter als zwei Tage ist.
+
+Geändert 2027-01-01 (gebaut, Einzelregeln delegiert). Wo der Text oben abweicht, gilt das Folgende:
+
+- **Auftrag:** Er beginnt auf der Seite der Schule mit Codes und Zeitraum und bekommt Positionen vorgeschlagen, höchstens acht, dazu höchstens einen
+  Rabatt in Prozent auf das ganze Dokument. Beim Annehmen zeigt die Verwaltung die Lizenz vorher und nachher und trägt sie ein: Endet der
+  Auftrag nicht später als die Lizenz, kommen seine Codes dazu und das Ende bleibt. Endet er später, ersetzt er Zahl und Ende, sofort und auch nach
+  unten (FR-18.5, Q-118). Wird ein angenommener Auftrag zurückgenommen, gilt sofort wieder die Lizenz, die ohne ihn gälte; das geht nur ohne gültige
+  Rechnung. Ändern sich Codes oder Zeitraum, aber nicht die Positionen, verlangt das Speichern eine Entscheidung.
+- **Angebot:** als PDF mit eigener Nummer (`AN-JJJJ-NNNN`), nur zum Herunterladen. Ein neues Angebot zum selben Auftrag ersetzt das alte.
+- **Nachbestellung:** Mehr Codes mit demselben Ende kosten die Differenz, als wären alle auf einmal bestellt. Die Stufen zählen also weiter, und ein
+  schon bezahlter Zuschlag auf den Mindestbetrag wird angerechnet: 5 Codes kosten 99,00 €, 5 weitere 0,00 €; zu 30 berechneten Codes kosten
+  10 weitere 59,00 €. Verworfen: jede Bestellung für sich staffeln, weil zwei kleine Bestellungen dann mehr kosten als eine große.
+- **Ausstellen:** über eine eigene Seite, die Empfänger, Betrag, Steuerart und Fälligkeit zeigt; ausgestellt wird nur, was dort stand. Möglich ist es
+  erst mit vollständigem Absender, Anschrift des Empfängers und einer Sicherung, die höchstens zwei Tage alt ist. Ein angenommenes Angebot mit anderer
+  Steuerart sperrt ebenfalls. Die „Vorschau“ geht immer, ohne Nummer und als Entwurf gekennzeichnet.
+- **Storno:** hebt immer die ganze Rechnung auf, mit eigener Nummer (`ST-JJJJ-NNNN`). Der Auftrag ist danach wieder offen und lässt sich ändern, neu
+  ausstellen oder zurücknehmen. Schon eingegangenes Geld steht als „zu erstatten“ da.
+- **Steuerart:** mit Gültig-ab-Datum, nur ab einem Tag nach dem letzten Beleg. Ein Wechsel für die Vergangenheit geht deshalb nur über Storno und
+  neue Rechnung, nach Rücksprache mit dem Steuerberater.
+- **Umsatz:** Die Gegenüberstellung steht auf der Seite „Rechnungen“ und für das laufende Jahr in der Übersicht. Verglichen wird je Kalenderjahr mit
+  100.000 € für das laufende und 25.000 € für das folgende Jahr; im neuen Jahr erinnert die Übersicht auch an überschrittene 25.000 € im Vorjahr. Geld
+  zählt am Tag des Eingangs samt Umsatzsteuer, Erstattungen mindern. Ob das steuerlich so zu rechnen ist, ist nicht fachlich geprüft (Q-116).
+- **Dateien und Versand:** Hat der Empfänger eine E-Mail-Adresse, entsteht die XRechnung immer mit; ohne enthält das PDF trotzdem die Rechnungsdaten.
+  Verschickt wird per E-Mail nur, wenn ein Mailserver eingerichtet ist, und nur auf Knopfdruck; sonst lädt der Betreiber herunter und vermerkt den Versand.
+  Die Zustimmung zum elektronischen Empfang steht beim Empfänger; ist keine vermerkt, warnt die Versandseite, sperrt aber nicht.
+- **Zahlung:** Eingetragenes bleibt stehen, korrigiert wird mit einem Minusbetrag.
+- **Aufbewahrung:** Gelöscht wird nie von selbst, sondern nach Ablauf der Frist von Hand. Eine stornierte Rechnung wartet auf die Frist ihrer
+  Stornorechnung.
+- **Protokoll:** Angebot, Annahme, Ablehnen, Ausstellen, Versand, Zahlung, Storno, geänderte Einstellungen und das Löschen von Belegen und ihren
+  Aufträgen nach Ablauf der Frist stehen mit Zeitpunkt in einem Protokoll, das nur wächst. Es nennt Nummern und Kennungen, keine Namen, Beträge oder
+  früheren Werte. Nicht protokolliert wird das Löschen eines bloßen Entwurfs und einer Schule ohne Rechnung, mit der auch ihre angebotenen und
+  angenommenen Aufträge gehen.
+- **Sicherung:** täglich, beim Start und nach jeder Rechnung und jedem Storno, verschlüsselt. Ohne frische Sicherung warnt die Übersicht nicht nur, es
+  lässt sich auch nichts ausstellen.
+
+Geändert 2027-01-01 (Endprüfung, delegiert). Wo der Text oben abweicht, gilt das Folgende:
+
+- **Codes ohne Rechnung:** Nach Storno und Änderung ist der Auftrag wieder Entwurf, seine Codes gelten aber weiter. Die Seite des Auftrags sagt das, und er
+  bleibt in „Zu erledigen“ und unter „Noch nicht ausgestellt“, bis es eine gültige Rechnung gibt oder er abgelehnt ist. Ausstellen lässt er
+  sich weiter erst nach erneutem Annehmen.
+- **Anschluss mit weniger Codes:** Beginnt ein Auftrag erst später und senkt er die Zahl der Codes, gilt die kleinere Zahl schon ab dem Annehmen. Die
+  Bestätigungsseite warnt mit beiden Zahlen und rät, ihn erst zum Beginn anzunehmen. Die Regel selbst bleibt (Q-118).
+- **Ausfuhr:** Neben der Liste der Rechnungen gibt es eine Liste der Zahlungen: eine Zeile je Bewegung mit Datum, Betrag (Erstattung mit Minus),
+  Rechnungsnummer und Empfänger, ausgewählt nach dem Tag des Eingangs. Ihre Summe je Jahr ist das „Eingegangen“ der Umsatzseite. Das ZIP enthält beide.
+- **Zustimmung zur elektronischen Rechnung:** Ist beim Empfänger keine vermerkt, warnt die Versandseite mit Verweis dorthin; sie sperrt nicht. Es zählt der
+  heutige Stand des Empfängers; fehlt er, der beim Ausstellen.
+- **Nichts zu zahlen:** Ein Beleg über 0,00 € nennt weder Frist noch Bankverbindung, sondern „Es ist nichts zu zahlen.“, in PDF, XML und E-Mail.
+- **Umsatz:** Das laufende Jahr steht auch in der Übersicht (FR-18.6). Ist die Vorjahresgrenze überschritten, heißt es: „Nach den hinterlegten Grenzen gilt
+  die Kleinunternehmerregelung … nicht mehr. Bitte sofort mit dem Steuerberater klären.“
+- **Protokoll:** Die letzten 20 Änderungen an den Einstellungen stehen am Ende der Einstellungen zu Rechnungen, ohne Werte.
+
+Ablauf, Zugriff und Aufbewahrung im Zusammenhang: `docs/release/verfahrensbeschreibung-rechnungen.md`. Schritte vor der ersten echten Rechnung:
+`docs/release/pruefliste.md`, Abschnitt 22.
 
 ### FR-19 — Startseite [MVP]
 
@@ -1726,6 +1812,8 @@ alle; kein ausgelieferter Bau sendet Nutzungsdaten.
 Rechnungsempfänger, Lizenz und Rechnungen, später Zugangscodes mit freiwilliger Bezeichnung und Zugänge zum Schulportal. Die Schul-App (FR-13.5)
 überträgt zusätzlich nur Code, zufällige Gerätekennung und Geräteart; gespeichert wird dazu das Datum der letzten Erneuerung, das weder Schule
 noch Betreiber in der Oberfläche sehen. Unterrichtsdaten, Klassenlisten und Arbeitszeiten gehen nie dorthin. Für Frontstage selbst ändert sich nichts.
+Ergänzt 2027-01-01 (FR-18.8): Rechnungen und Zahlungserinnerungen verlassen den Dienst nur auf Knopfdruck des Betreibers, per E-Mail an den
+Rechnungsempfänger oder als Download; die verschlüsselte Sicherung geht in einen Ordner, den der Betreiber bestimmt.
 
 ### FR-29 — Daten verschlüsseln [MVP]
 
@@ -1763,8 +1851,8 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.7 (geprüfte Zahl: 124). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5, FR-18.8.
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.8 (geprüfte Zahl: 125). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
 
@@ -1913,6 +2001,9 @@ Ergänzt 2026-12-12 (FR-22.7, ADR-0021): Solange eine Oberfläche mit Namen von 
 Ergänzt 2026-12-16: Sicherungskopien des Dienstes enthalten gelöschte Rückmeldungen weiter; die Frist dafür ist offen
 (Q-82).
 
+Ergänzt 2027-01-01: In der täglichen Sicherung des Dienstes (FR-18.8) bleiben sie bis zu 30 Tage, ohne Bilder. Für Abzüge von Hand ist die Frist
+weiter offen (Q-82).
+
 ### RISK-12 — Betrieb eines eigenen Dienstes
 
 Mit dem Rückmeldedienst (FR-18) betreibt das Produkt erstmals einen Server: Er kann ausfallen, braucht
@@ -1929,6 +2020,11 @@ eigene Begrenzung, damit sie keine Rückmeldung verdrängt; Checkliste vor der F
 
 Ergänzt 2027-01-01: Mit Schulen und Rechnungen (FR-18.5, FR-18.8) liegen Kundendaten im Dienst. Umgang: verschlüsselt abgelegt, zweiter Faktor
 vor der ersten Schule (FR-18.7). Mit der Schul-App (FR-13.5) hängt erstmals eine bezahlte Funktion am Dienst; eine Störung überbrückt sie bis zu 30 Tage.
+
+Ergänzt 2027-01-01 (FR-18.8): Der Dienst sichert seine Datenbank selbst, verschlüsselt und täglich. Drei Kosten: Geht der `DATA_KEY` verloren, sind
+Bestand und Sicherungen unlesbar. Gelöschte Daten bleiben bis zu 30 Tage in den Sicherungen. Wer E-Mails verschicken will, muss dem Dienst einen Weg
+ins Internet öffnen, den er bisher nicht hat; ohne das bleibt Herunterladen. Ob der Ordner der Sicherung auf einem zweiten Gerät liegt, kann der
+Dienst nicht prüfen.
 
 ### RISK-13 — Unterrichtszeit früherer Wochen folgt dem heutigen Stundenplan
 
@@ -2078,6 +2174,13 @@ Unveränderbarkeit, Archiv über acht Jahre, Sicherung und Verfahrensbeschreibun
 Format treffen jede Rechnung. Umgang: keine echte Rechnung, bevor Steuerart und Gewerbe geklärt sind, der Steuerberater ein Muster gesehen hat und
 eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Validator prüfen.
 
+Geändert 2027-01-01 (FR-18.8 gebaut): Die Datenbank weist Ändern und vorzeitiges Löschen ab, und ohne frische Sicherung stellt der Dienst nichts aus.
+Die Formate prüft ein eigener CI-Lauf an erfundenen Musterbelegen. Es bleibt: Wer vollen Zugriff auf Server und Datenbankdatei hat, kann den Schutz
+entfernen; eine Prüfsumme je Datei macht nur eine veränderte Datei kenntlich. Nach einer Rücksicherung fehlen Belege, Zahlungen und Protokolleinträge,
+die nach der Sicherung entstanden; der Betreiber bewahrt deshalb alle PDF auf, trägt Zahlungen nach dem Kontoauszug nach und nennt die letzte Nummer,
+damit keine doppelt vergeben wird. Offen vor der ersten echten Rechnung: Q-116, das Muster beim Steuerberater und eine Rücksicherung im echten Betrieb
+(`docs/release/pruefliste.md`, Abschnitt 22).
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -2134,7 +2237,7 @@ eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Vali
 - Q-79: Der Wechsel auf iCloud holt zurück, was ein anderes Gerät dort inzwischen gelöscht hat; angesagt wird nur, dass Änderungen OneDrive nicht erreicht haben. — Empfehlung: beim Wechsel auch das Zurückkehren ansagen; Löschmarken für iCloud erst später (Modelländerung, one-way).
 - Q-80: Legen zwei Geräte ohne Verbindung Klassenliste, Sitzregel oder Sitzplan an, entstehen Doppelte ohne Regel zum Zusammenführen. — Empfehlung: je Modell einen fachlichen Schlüssel festlegen (Klassenliste: Klasse und Schuljahr; Sitzplan: dazu der Raum) und zusammenführen wie beim Erscheinungsbild.
 - Q-81: Darf eine Wiederholung mit derselben Entwurfskennung fehlende Bilder nachtragen? — Empfehlung: ja, nur wenn Dateien fehlen, die Wiederholung alle Bilder bringt und die Rückmeldung höchstens 24 Stunden alt ist; geänderter Text wird nicht übernommen.
-- Q-82: Wie lange werden Sicherungen des Rückmeldedienstes aufbewahrt, und was sagt der Datenschutztext dazu? Dazu: Er sagt „IP-Adresse höchstens einen Tag“, real sind es bis etwa 25 Stunden. — Empfehlung: höchstens 30 Tage, im Datenschutztext genannt, sobald die Sicherung so eingerichtet ist; „höchstens etwa einen Tag“.
+- Q-82: Wie lange werden Sicherungen des Rückmeldedienstes aufbewahrt, und was sagt der Datenschutztext dazu? Dazu: Er sagt „IP-Adresse höchstens einen Tag“, real sind es bis etwa 25 Stunden. — Empfehlung: höchstens 30 Tage, im Datenschutztext genannt, sobald die Sicherung so eingerichtet ist; „höchstens etwa einen Tag“. Ergänzt 2027-01-01 (FR-18.8): Die tägliche Sicherung des Dienstes behält 30 Tage mit Sicherung. Offen bleiben die Frist für Abzüge von Hand und der Datenschutztext, der die Sicherungen noch nicht nennt.
 - Q-83: Der Sitzplan am Zweitbildschirm kennt seine Klasse nicht; zeigt die Lehrkraft in der Pause den Plan einer anderen als der folgenden Klasse, greift das Schließen beim Stundenbeginn (FR-22.6) nur über die laufende Stunde. — Empfehlung: die Anfrage gibt die Klasse mit, und der Plan schließt, sobald eine andere Klasse beginnt.
 - Q-84: Soll sich ein ganzer Jahresplan löschen lassen? Dafür fehlt die Funktion im Datenspeicher. — Empfehlung: ja, mit Rückfrage, die Wochen und Leistungsnachweise nennt.
 - Q-85: Das Widget „Heute“ zählt beendete Unterrichtsstunden erst, wenn die App läuft. — Empfehlung: der Schnappschuss trägt die Endzeiten der heutigen Stunden, das Widget legt je Ende einen Zeitleisten-Eintrag an.
@@ -2153,6 +2256,7 @@ eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Vali
 - Q-115: Wie kommt die Schul-App auf den Mac? Richtlinie 2.4.5(vi) verbietet im Mac App Store Lizenzabfragen beim Start. — Empfehlung: die Mac-Fassung für Schulen außerhalb des Mac App Store anbieten (Developer ID, notarisiert), iPad und iPhone über den App Store; Kosten: eigener Weg für Updates am Mac. Entschieden wird nach der Antwort zu Q-114.
 - Q-116: Welche Steuerart gilt für den Verkauf an Schulen (Kleinunternehmer nach § 19 UStG oder Regelbesteuerung), und welche Gewerbeanmeldung ist nötig? Die Umsatzgrenzen gelten über alle Tätigkeiten zusammen. — Empfehlung: vor der ersten echten Rechnung mit dem Steuerberater klären und ihm ein Muster zeigen; Vorgabe beim Einrichten ist Kleinunternehmer.
 - Q-117: Braucht es für Bezeichnungen der Zugangscodes und Zugänge zum Schulportal einen Vertrag zur Auftragsverarbeitung, und mit welchem Wortlaut? — Empfehlung: davon ausgehen und ihn prüfen lassen, bevor FR-13.3 gebaut wird; ohne eingetragenes Vertragsdatum keine Einladung ins Schulportal.
+- Q-118: Brauchen Lizenzen Zeiträume, damit eine kürzere oder längere Anschlusslizenz erst zu ihrem Beginn gilt? Bisher hat eine Schule genau eine Lizenz; ein angenommener Auftrag mit späterem Beginn ersetzt Zahl und Ende sofort, die Verwaltung warnt nur davor (FR-18.8). — Empfehlung: ja, vor den Zugangscodes (Schulmodus, Teil C) entscheiden, weil dort die Zahl der Codes durchgesetzt wird; eigene ADR.
 
 ## Abnahmekriterien
 
@@ -2338,6 +2442,15 @@ eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Vali
 - AK-198 (FR-18.7): Aufbau: Dienst ohne zweiten Faktor. Handlung: eine Schule anlegen wollen; den Faktor einrichten; abmelden; mit Passwort und Einmalcode anmelden; denselben Code erneut benutzen; einen Wiederherstellungscode zweimal benutzen. Ergebnis: Vor dem Einrichten führt das Anlegen zu den Einstellungen; nur mit dem Passwort bleibt die Verwaltung zu; der zweite Gebrauch wird jeweils abgelehnt.
 - AK-199 (FR-13): Aufbau: App aus dem App Store oder Sandbox, kein Kauf. Handlung: „Einrichten › Kauf › Angebote ansehen“ öffnen; Monatsabo abschließen; Tafelbild zeichnen; „Abo verwalten“ antippen und kündigen; Ablauf abwarten; später den Einmalkauf ausführen. Ergebnis: Das Angebot nennt Jahresabo, Monatsabo und Einmalkauf mit Preis und Zeitraum sowie Verlängerung, Nutzungsbedingungen und Datenschutz; nach dem Abschluss ist alles frei; nach dem Ablauf sind Tafel und Klassenbildschirm gesperrt, alles Kostenlose geht weiter; nach dem Einmalkauf ist das Tafelbild wieder da.
 - AK-200 (FR-13): Aufbau: laufendes Abo, Zweitbildschirm verbunden. Handlung: Das Abo läuft ab, während der Klassenbildschirm gezeigt wird; die App verlassen und wieder öffnen; dann den Zweitbildschirm trennen. Ergebnis: Solange der Zweitbildschirm verbunden ist, bleibt alles frei, höchstens zwölf Stunden; nach dem Trennen ist gesperrt.
+- AK-205 (FR-18.8): Aufbau: Dienst mit Absender, zweitem Faktor und frischer Sicherung, Steuerart Kleinunternehmer, „Musterschule“ mit Rechnungsempfänger „Schulträger Musterstadt“. Handlung: einen Auftrag über 40 Codes anlegen, das Angebot erstellen und herunterladen, annehmen, die Rechnung ausstellen und dabei doppelt klicken, verschicken oder den Versand vermerken, nach Ablauf der Frist erinnern, die Zahlung in zwei Teilen eintragen, den Zeitraum als ZIP herunterladen. Ergebnis: Das Angebot lautet auf 316,00 €; mit dem Annehmen stehen 40 Codes in der Lizenz; es entsteht genau eine Rechnung mit der nächsten Nummer; die Erinnerung nennt den offenen Betrag und keine Gebühr; am Ende steht „bezahlt“; das ZIP enthält dieselben Dateien wie die Rechnung. Tests: `test_the_whole_way` (`tests/test_invoice_flow.py`) geht den Weg über die Seiten der Verwaltung, mit Versandvermerk statt E-Mail und ohne Angebot; die übrigen decken einzelne Abschnitte: `test_from_school_to_paid`, `test_double_click_issues_once`, `test_only_what_the_page_showed_is_issued`, `test_quote_is_issued_and_downloaded`, `test_confirm_shows_and_enters_the_license`, `test_issue_then_send_then_pay`, `test_reminder`, `test_csv`, `test_zip_holds_everything_as_issued`.
+- AK-206 (FR-18.8): Aufbau: eine ausgestellte Rechnung. Handlung: Absender und Empfänger ändern und die Rechnung erneut herunterladen; in der Datenbank versuchen, Rechnung, Zahlung oder Protokoll zu ändern, zu ersetzen oder zu löschen; zwei Aufträge gleichzeitig ausstellen; das Erzeugen der Dateien scheitern lassen. Ergebnis: Die Dateien sind Byte für Byte gleich; die Datenbank weist jeden Versuch ab; die Nummern folgen lückenlos aufeinander, ein Fehlschlag verbraucht keine; eine veränderte Datei wird gemeldet statt ausgeliefert. Tests: `test_issue_freezes_everything`, `test_database_refuses_changes`, `test_unpaid_invoice_cannot_be_replaced`, `test_changed_file_is_reported`, `test_retention_is_enforced_by_the_database`, `test_two_orders_at_once_get_consecutive_numbers`, `test_failed_rendering_rolls_everything_back`, `test_files_stay_as_issued`, `test_running_retention_blocks_deleting`.
+- AK-207 (FR-18.8): Aufbau: eine bezahlte Rechnung. Handlung: stornieren, dabei doppelt klicken; dann neu ausstellen. Ergebnis: Es entsteht genau eine Stornorechnung mit Bezug auf die Rechnung; die Lizenz ist unverändert; das Eingegangene steht als „zu erstatten“ da; die Seite bietet an, den Auftrag zu ändern, neu auszustellen, zurückzunehmen oder die Schule zu sperren; die neue Rechnung hat eine neue Nummer. Tests: `test_cancel`, `test_double_click_cancels_once`, `test_paid_then_cancelled_shows_the_refund`, `test_new_invoice_after_the_cancellation_is_linked`, `test_cancel_reopens_the_order`.
+- AK-208 (FR-18.8): Aufbau: zwei Schulen, eine mit berechneten 5 Codes, eine mit 30. Handlung: bei der ersten 5, bei der zweiten 10 Codes mit demselben Ende nachbestellen und annehmen. Ergebnis: Die Nachbestellungen kosten 0,00 € und 59,00 €; die Codes kommen genau einmal zur Lizenz dazu, Beginn und Ende bleiben. Ist die Rechnung mit dem angerechneten Zuschlag storniert, weist die Verwaltung darauf hin. Tests: `test_second_order_costs_the_difference`, `test_reorder_within_the_minimum_is_free`, `test_only_the_paid_surcharge_is_credited`, `test_additional_codes_are_added_once_to_the_running_license`, `test_accepted_credit_without_its_surcharge_is_named`, `test_cancelled_surcharge_names_invoices_that_credit_it`.
+- AK-209 (FR-18.8, FR-18.6): Aufbau: angenommener Auftrag, `BACKUP_DIR` leer oder die letzte Sicherung älter als zwei Tage. Handlung: die Rechnung ausstellen wollen, „Vorschau“ öffnen, die Übersicht ansehen. Ergebnis: Es entsteht keine Rechnung, die Seite nennt den Grund mit Verweis zu den Einstellungen; die Vorschau geht; die Übersicht nennt die fehlende Sicherung. Tests: `test_nothing_is_issued_without_a_backup`, `test_overview_asks_for_the_backup_only_with_orders`, `test_backup_section_explains_the_setup`; zur Vorschau `test_without_recipient_the_primary_action_leads_there` (öffnet sie für einen angenommenen Auftrag ohne eingerichtete Sicherung).
+- AK-210 (FR-18.8): Aufbau: eine Sicherung mit einer ausgestellten Rechnung. Handlung: in einen leeren Ordner zurückspielen, mit `--last-number RE-2027-0012`; wiederholen mit falschem Schlüssel, mit abgeschnittener Datei und in einen Ordner, in dem schon eine Datenbank liegt. Ergebnis: Rechnung und Dateien sind unverändert da, der Nummernkreis steht auf mindestens 12; die drei anderen Versuche brechen mit Meldung ab und verändern nichts. Tests: `test_backup_and_restore_keep_the_invoice`, `test_last_number_raises_but_never_lowers`, `test_wrong_key`, `test_truncated_file`, `test_target_with_a_database_is_left_alone`. Die Rücksicherung im echten Betrieb belegt erst die Prüfliste, Abschnitt 22.
+- AK-211 (FR-18.8, FR-18.6): Aufbau: Steuerart Kleinunternehmer. Handlung: Zahlungen und „Umsatz außerhalb“ so eintragen, dass zusammen erst 20.000 €, dann mehr als 25.000 € und zuletzt mehr als 100.000 € erreicht sind; ins nächste Jahr wechseln; auf Regelbesteuerung umstellen. Ergebnis: Ab genau 80 % steht der Hinweis auf den Steuerberater in der Übersicht, je erreichter Grenze einzeln; im neuen Jahr erinnert sie an die überschrittene Vorjahresgrenze; mit Regelbesteuerung entfällt er. Unter 80 % steht der Umsatz des Jahres ohne Hinweis in der Übersicht, sobald es eine Rechnung gibt (ergänzt 2027-01-01). Tests: `test_revenue_hint_at_exactly_eighty_percent`, `test_every_revenue_limit_is_named`, `test_last_years_revenue_ends_the_small_business_rule`, `test_revenue_hint_ends_with_standard_taxation`, `test_revenue_counts_money_by_its_day`, `test_overview_always_shows_this_years_revenue`.
+- AK-212 (FR-18.8, FR-18.6): Aufbau: ein Auftrag mit ausgestellter, teilweise bezahlter Rechnung. Handlung: stornieren, den Auftrag ändern und speichern, wieder annehmen, neu ausstellen, die Erstattung mit Minus eintragen. Ergebnis: Die Codes bleiben durchgehend in der Lizenz; von Storno bis zur neuen Rechnung steht der Auftrag in „Zu erledigen“ und unter „Noch nicht ausgestellt“, als Entwurf mit Hinweis auf seiner Seite; der Betrag „zu erstatten“ steht in „Zu erledigen“, bis er eingetragen ist. Tests: `test_changed_order_with_valid_codes_stays_to_do`, `test_orders_with_codes_but_no_invoice_are_found_in_every_state`, `test_overview_names_refunds_after_a_cancellation`, `test_the_whole_way`.
+- AK-213 (FR-18.8): Aufbau: eine Rechnung aus 2027, bezahlt teils 2027, teils 2028, eine Zahlung 2028 wieder erstattet. Handlung: für jedes Jahr die Liste der Zahlungen und das ZIP herunterladen. Ergebnis: Jede Bewegung steht in dem Jahr, in dem sie einging, Erstattungen mit Minus; die Summe ist „Eingegangen“ dieses Jahres; 2028 geht auch ohne eigene Rechnung. Tests: `test_payments_by_the_day_they_came_in`, `test_refunded_payments_stay_visible_and_sums_match`, `test_payment_on_a_damaged_invoice_is_not_left_out`, `test_the_whole_way`.
 
 ## Changes
 
@@ -2516,6 +2629,9 @@ eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Vali
 - 2027-01-01: Q-114 bis Q-117 new — Antwort von Apple, Vertrieb am Mac, Steuerart und Gewerbe, Vertrag zur Auftragsverarbeitung
 - 2027-01-01: FR-13 changed, Q-9 und Q-30 changed, Glossar Kaufangebot changed, Abo und Einmalkauf new, AK-199 und AK-200 new, AK-40 und AK-64 changed — Jahresabo und Monatsabo neben dem Einmalkauf (Entscheidung von Andreas, ADR-0035)
 - 2027-01-01: RISK-7 changed — Apple erlaubt Mehrplatzlizenzen für Abos; für Frontstage abgeschaltet, Schulen nehmen die Schullizenz (Andreas).
+- 2027-01-01: FR-18.8 changed [Later] → [MVP], FR-18.2, FR-18.5, FR-18.6 changed, NFR-2, RISK-11, RISK-12, RISK-28, Q-82 changed, AK-205 bis AK-211 new — Rechnungen gebaut (ADR-0034), Einzelregeln delegiert; Abdeckung angepasst; Lieferstufen (125). Neu gegenüber dem Entwurf: Nachbestellung zur Differenz, keine Rechnung ohne frische Sicherung, XRechnung immer statt auf Wunsch, Umsatz auf der Seite „Rechnungen“. Verworfen: jede Nachbestellung für sich staffeln (zwei kleine Bestellungen kosten mehr als eine große); Lizenz beim Ablehnen stehen lassen; Steuerart rückwirkend umstellen. Q-116 bleibt offen
+- 2027-01-01: FR-18.6, FR-18.8, AK-211 changed, AK-212, AK-213, Q-118 new — Endprüfung der Rechnungen (delegiert): Aufträge mit gültigen Codes ohne Rechnung und offene Erstattungen in „Zu erledigen“, Umsatz immer in der Übersicht, Liste der Zahlungen, Warnung ohne Zustimmung zur E-Rechnung und vor vorzeitig gekürzten Codes, Belege über 0,00 € ohne Zahlungsaufforderung. Verworfen: Versand ohne Zustimmung sperren (eine Zustimmung kann auch anders vorliegen); Regel der Anschlusslizenz jetzt ändern (Q-118)
+- 2027-01-01: FR-18.5, FR-18.7, FR-18.8, RISK-28, AK-205, AK-206, AK-209 changed — Beschreibung an den Code angeglichen: ein später endender Auftrag ersetzt die Zahl der Codes (Q-118), Löschen ohne Protokoll, ausgeschalteter zweiter Faktor, Verluste bei einer Rücksicherung; AK-206 ohne „Preisstaffel“, weil kein Test es belegt
 
 ## Anhang A — Abdeckung
 
@@ -2620,9 +2736,9 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-18.3 | AK-158 |
 | FR-18.4 | AK-159 |
 | FR-18.5 | AK-195, AK-196 |
-| FR-18.6 | AK-197 |
+| FR-18.6 | AK-197, AK-209, AK-211, AK-212 |
 | FR-18.7 | AK-198 |
-| FR-18.8 | kein AK ([Later]) |
+| FR-18.8 | AK-205 bis AK-213 |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65 |
 | FR-19.2 | AK-125 |

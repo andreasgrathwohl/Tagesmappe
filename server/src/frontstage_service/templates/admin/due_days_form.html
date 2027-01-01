@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set back = "/admin/settings/billing" %}
+{% block title %}{{ "Fehler: " if errors }}Zahlungsziel{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ back }}">Einstellungen zu Rechnungen</a></p>
+<h1>Zahlungsziel</h1>
+{{ fields.summary(errors) }}
+<p>So viele Tage nach dem Rechnungsdatum ist eine Rechnung fällig. Ausgestellte Rechnungen ändern sich nicht.</p>
+<form class="stack" method="post" action="{{ back }}/due-days" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ fields.input("due_days", values, errors, required=true, inputmode="numeric", hint="1 bis " ~ max_due_days ~ " Tage, üblich sind 30.") }}
+  <p class="button-row"><button type="submit" class="primary">Zahlungsziel speichern</button>
+    <a href="{{ back }}">Abbrechen</a></p>
+</form>
+{% endblock %}

@@ -26,16 +26,30 @@ class SchoolContent:
     note: str = ""
 
 
+def german_day(day: date) -> str:
+    """Der Tag, wie er überall in der Verwaltung und auf den Belegen steht; auch für ``datetime``."""
+    return f"{day:%d.%m.%Y}"
+
+
 @dataclass(frozen=True)
 class BillingContent:
-    """Rechnungsempfänger. ``address`` ist mehrzeilig; ``route_id`` ist die Leitweg-ID."""
+    """Rechnungsempfänger. ``address_extra`` ist die Zusatzzeile; ``route_id`` ist die Leitweg-ID."""
 
     name: str
-    address: str
+    street: str = ""
+    postcode: str = ""
+    city: str = ""
+    address_extra: str = ""
     email: str = ""
     order_reference: str = ""
     route_id: str = ""
     accepts_electronic: bool = False
+
+    @property
+    def address_lines(self) -> list[str]:
+        """Die Zeilen der Anschrift ohne den Namen; Leeres entfällt."""
+        lines = (self.address_extra, self.street, f"{self.postcode} {self.city}".strip())
+        return [line for line in lines if line]
 
 
 @dataclass(frozen=True)

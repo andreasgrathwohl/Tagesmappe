@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..deps import SchoolRepositoryDep, SecondFactorDep
+from ..deps import InvoiceRepositoryDep, SchoolRepositoryDep, SecondFactorDep, schools_reachable
 from ..repository import UNREADABLE
 from ..schools.forms import STATES, parse_agreement, parse_billing, parse_license, parse_school
 from ..schools.models import (
@@ -22,11 +22,13 @@ from ..schools.models import (
     School,
     berlin_today,
     default_license_end,
+    german_day,
     license_state,
 )
 from ..schools.repository import SchoolRepository
 from .auth import AdminSessionDep
 from .csrf import csrf_token, require_csrf
+from .order_view import order_rows
 from .routes_feedback import NO_STORE, _uuid_or_404
 from .routes_settings import SETTINGS_PATH
 from .templating import templates
@@ -45,6 +47,8 @@ STATE_LABELS = {
     LicenseState.none: "Keine Lizenz",
     LicenseState.blocked: "Gesperrt",
 }
+# So viele Aufträge zeigt die Seite einer Schule von sich aus
+RECENT_ORDERS = 5
 # Ab so vielen Schulen lohnen sich Suche und Filter über der Liste
 FILTER_FROM = 10
 # Was eine gerade ausgeführte Aktion wieder aufhebt
@@ -59,6 +63,7 @@ SAVED = {
     "unblock": "Die Sperre ist aufgehoben.",
     "archive": "Die Schule ist archiviert.",
     "restore": "Die Schule ist wiederhergestellt.",
+    "order_deleted": "Der Entwurf ist gelöscht.",
 }
 DELETED = {"1": "Die Schule wurde gelöscht.", "billing": "Der Rechnungsempfänger wurde gelöscht."}
 
@@ -76,7 +81,7 @@ def require_schools(
     """Lesen und Ändern: ohne zweiten Faktor nur, wenn es schon eine Schule gibt."""
     if schools is None:
         raise _leave_to(SCHOOLS_PATH)  # die Liste erklärt den fehlenden DATA_KEY
-    if not factor.is_enabled() and not schools.has_schools():
+    if not schools_reachable(schools, factor):
         raise _leave_to(SETTINGS_PATH)
     return schools
 
@@ -85,7 +90,7 @@ SchoolsDep = Annotated[SchoolRepository, Depends(require_schools)]
 
 
 def _billing_reachable(schools: SchoolRepository, factor: SecondFactorDep) -> bool:
-    return factor.is_enabled() or schools.has_schools() or schools.has_billing_parties()
+    return schools_reachable(schools, factor) or schools.has_billing_parties()
 
 
 def require_billing(
@@ -146,10 +151,6 @@ def _today(request: Request) -> date:
     return berlin_today(request.app.state.clock())
 
 
-def _german(day: date) -> str:
-    return f"{day:%d.%m.%Y}"
-
-
 def _state_text(school: School, today: date) -> str:
     state = license_state(school, today)
     if state is LicenseState.blocked:
@@ -158,10 +159,10 @@ def _state_text(school: School, today: date) -> str:
         return "keine Lizenz"
     term = school.license
     return {
-        LicenseState.upcoming: f"beginnt am {_german(term.starts_on)}",
-        LicenseState.active: f"gültig bis {_german(term.ends_on)}",
-        LicenseState.grace: f"Nachlauf bis {_german(term.ends_on + timedelta(days=GRACE_DAYS))}",
-        LicenseState.ended: f"abgelaufen am {_german(term.ends_on)}",
+        LicenseState.upcoming: f"beginnt am {german_day(term.starts_on)}",
+        LicenseState.active: f"gültig bis {german_day(term.ends_on)}",
+        LicenseState.grace: f"Nachlauf bis {german_day(term.ends_on + timedelta(days=GRACE_DAYS))}",
+        LicenseState.ended: f"abgelaufen am {german_day(term.ends_on)}",
     }[state]
 
 
@@ -273,10 +274,19 @@ def create_school(
 
 @router.get("/schools/{school_id}", response_class=HTMLResponse)
 def school_detail(
-    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, saved: str | None = None
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoiceRepositoryDep,
+    factor: SecondFactorDep,
+    saved: str | None = None,
+    orders: str | None = None,
 ) -> Response:
     school = _school_or_404(schools, school_id)
     today = _today(request)
+    all_orders = invoices.list_orders(school.id) if invoices else []
+    shown_orders = all_orders if orders == "all" else all_orders[:RECENT_ORDERS]
     party = schools.get_billing_party(school.billing_party_id) if school.billing_party_id else None
     return _page(
         request,
@@ -285,15 +295,19 @@ def school_detail(
         state=_state_text(school, today),
         state_key=license_state(school, today).value,
         state_name=STATES.get(school.content.state, ""),
-        license_days=f"{_german(school.license.starts_on)} bis {_german(school.license.ends_on)}"
+        license_days=f"{german_day(school.license.starts_on)} bis {german_day(school.license.ends_on)}"
         if school.license
         else "",
-        blocked_since=_german(berlin_today(school.blocked_at)) if school.blocked_at else "",
-        archived_since=_german(berlin_today(school.archived_at)) if school.archived_at else "",
+        blocked_since=german_day(berlin_today(school.blocked_at)) if school.blocked_at else "",
+        archived_since=german_day(berlin_today(school.archived_at)) if school.archived_at else "",
         party=party,
-        agreement_day=_german(school.agreement_on) if school.agreement_on else "",
+        agreement_day=german_day(school.agreement_on) if school.agreement_on else "",
         saved=SAVED.get(saved or ""),
         undo=UNDO.get(saved or ""),
+        orders=order_rows(invoices, shown_orders, today) if invoices else [],
+        order_count=len(all_orders),
+        # Neues anlegen geht nie ohne zweiten Faktor
+        can_order=party is not None and factor.is_enabled() and school.archived_at is None,
     )
 
 
@@ -408,36 +422,65 @@ def restore_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> R
     return _saved(school, "restore")
 
 
-def _school_delete(request: Request, school: School, errors: Mapping[str, str] | None = None) -> Response:
+def _school_delete(
+    request: Request,
+    school: School,
+    errors: Mapping[str, str] | None = None,
+    *,
+    has_invoice: bool = False,
+    refused: bool = False,
+) -> Response:
+    """Mit Rechnung bleibt nur das Archivieren: Belege sind acht Jahre aufzubewahren."""
     return _page(
         request,
         "school_delete.html",
         errors=errors,
+        status_code=409 if refused else 200,
+        has_invoice=has_invoice,
+        refused=refused,
         school=school,
         state=_state_text(school, _today(request)),
         state_key=license_state(school, _today(request)).value,
         running=_running(request, school),
-        agreement_day=_german(school.agreement_on) if school.agreement_on else "",
+        agreement_day=german_day(school.agreement_on) if school.agreement_on else "",
     )
 
 
 @router.get("/schools/{school_id}/delete", response_class=HTMLResponse)
 def delete_confirmation(
-    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoiceRepositoryDep,
 ) -> Response:
     """Bestätigungsseite; löscht selbst nie."""
-    return _school_delete(request, _school_or_404(schools, school_id))
+    school = _school_or_404(schools, school_id)
+    return _school_delete(
+        request, school, has_invoice=invoices is not None and invoices.has_invoices(school.id)
+    )
 
 
 @router.post("/schools/{school_id}/delete", dependencies=[Depends(require_csrf)])
 def delete_school(
-    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, form: FormDep
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoiceRepositoryDep,
+    form: FormDep,
 ) -> Response:
     school = _school_or_404(schools, school_id)
+    if invoices is not None and invoices.has_invoices(school.id):
+        return _school_delete(request, school, has_invoice=True, refused=True)
     if _running(request, school) and form.get("confirm") != "on":
         message = "Setz das Häkchen, wenn du die Schule trotz laufender Lizenz löschen willst."
         return _school_delete(request, school, {"confirm": message})
-    schools.delete_school(school.id)
+    try:
+        schools.delete_school(school.id)
+    except sqlite3.IntegrityError:
+        # Eben noch eine Rechnung ausgestellt
+        return _school_delete(request, school, has_invoice=True, refused=True)
     return RedirectResponse(f"{SCHOOLS_PATH}?deleted=1", status_code=303)
 
 
@@ -554,7 +597,7 @@ def billing_list(
         {
             "id": party.id,
             "name": party.content.name,
-            "address": party.content.address.split("\n")[0],
+            "address": party.content.street or next(iter(party.content.address_lines), ""),
             "users": [school for school in everyone if school.billing_party_id == party.id],
         }
         for party in schools.list_billing_parties()

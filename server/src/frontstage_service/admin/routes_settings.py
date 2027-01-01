@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ..crypto import ContentCipher, DecryptionError
-from ..deps import SecondFactorDep, SettingsDep
+from ..deps import SchoolRepositoryDep, SecondFactorDep, SettingsDep, schools_reachable
 from ..second_factor import SecondFactor, new_secret, provisioning_uri
 from .auth import AdminSessionDep, is_setup_recent, renew_sessions
 from .csrf import csrf_token, require_csrf
@@ -63,8 +63,12 @@ def _page(
     action: str = "",
     rejected: AttemptRejected | None = None,
     recovery_codes: list[str] | None = None,
+    billing: bool = False,
 ) -> Response:
-    """``action`` und ``rejected`` sagen, an welchem Feld welches Formulars die Meldung steht."""
+    """``action`` und ``rejected`` sagen, an welchem Feld welches Formulars die Meldung steht.
+
+    ``billing``: Die Einstellungen zu Rechnungen sind erreichbar (wie ``require_schools``).
+    """
     cipher = request.app.state.cipher
     enabled = factor.is_enabled()
     context = {
@@ -76,6 +80,7 @@ def _page(
         "error_at": f"{action}-{rejected.field}" if rejected else "",
         "error": rejected.message if rejected else "",
         "recovery_codes": recovery_codes,
+        "billing": billing,
     }
     if cipher is not None and not enabled:
         context |= _setup_context(request, cipher)
@@ -93,8 +98,10 @@ def _back() -> Response:
 
 
 @router.get("", response_class=HTMLResponse)
-def settings_page(request: Request, _: AdminSessionDep, factor: SecondFactorDep) -> Response:
-    return _page(request, factor)
+def settings_page(
+    request: Request, _: AdminSessionDep, factor: SecondFactorDep, schools: SchoolRepositoryDep
+) -> Response:
+    return _page(request, factor, billing=schools_reachable(schools, factor))
 
 
 @router.post("/second-factor/enable", dependencies=[Depends(require_csrf)])

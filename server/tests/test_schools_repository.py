@@ -26,7 +26,9 @@ OTHER_KEY = bytes(range(1, 33))
 
 BILLING = BillingContent(
     name="Musterträger Haselmaus",
-    address="Musterweg 1\n12345 Musterstadt",
+    street="Musterweg 1",
+    postcode="12345",
+    city="Musterstadt",
     email="rechnung@example.com",
     order_reference="B-1",
     route_id="991-00000-00",
@@ -143,7 +145,7 @@ def test_damaged_billing_party_does_not_block_the_list(repo, connection):
     connection.execute("UPDATE billing_parties SET content = 'fsv1:AAAA' WHERE id = ?", (str(damaged.id),))
     listed = repo.list_billing_parties()
     assert names(listed) == ["Zulu", UNREADABLE]
-    assert listed[1].content == BillingContent(name=UNREADABLE, address="")
+    assert listed[1].content == BillingContent(name=UNREADABLE)
 
 
 def test_unknown_keys_are_ignored(repo, connection):
@@ -151,7 +153,44 @@ def test_unknown_keys_are_ignored(repo, connection):
     plain = json.dumps({"name": "Musterträger", "address": "", "spaeter": 1})
     value = ContentCipher(KEY).encrypt_text(plain, billing_context(party.id))
     connection.execute("UPDATE billing_parties SET content = ?", (value,))
-    assert repo.get_billing_party(party.id).content == BillingContent(name="Musterträger", address="")
+    assert repo.get_billing_party(party.id).content == BillingContent(name="Musterträger")
+
+
+@pytest.mark.parametrize(
+    ("address", "street", "postcode", "city", "extra"),
+    [
+        ("Musterweg 1\n12345 Musterstadt", "Musterweg 1", "12345", "Musterstadt", ""),
+        (
+            "Amt für Schulen\nz. Hd. Max Mustermann\n\nMusterweg 1\n12345 Bad Musterstadt\n",
+            "Musterweg 1",
+            "12345",
+            "Bad Musterstadt",
+            "Amt für Schulen, z. Hd. Max Mustermann",
+        ),
+        ("12345 Musterstadt", "", "12345", "Musterstadt", ""),
+        ("Musterweg 1\n1234 Musterstadt", "", "", "", "Musterweg 1, 1234 Musterstadt"),
+    ],
+)
+def test_old_address_is_read_into_fields(repo, connection, address, street, postcode, city, extra):
+    party = repo.create_billing_party(BILLING)
+    plain = json.dumps({"name": "Musterträger", "address": address, "email": "rechnung@example.com"})
+    value = ContentCipher(KEY).encrypt_text(plain, billing_context(party.id))
+    connection.execute("UPDATE billing_parties SET content = ?", (value,))
+    read = repo.get_billing_party(party.id).content
+    assert read == BillingContent("Musterträger", street, postcode, city, extra, email="rechnung@example.com")
+    repo.update_billing_party(party.id, read)
+    (stored,) = connection.execute("SELECT content FROM billing_parties").fetchone()
+    saved = json.loads(ContentCipher(KEY).decrypt_text(stored, billing_context(party.id)))
+    assert "address" not in saved and saved["address_extra"] == extra
+    assert repo.get_billing_party(party.id).content == read
+
+
+def test_old_address_of_a_wrong_type_counts_as_damaged(repo, connection):
+    party = repo.create_billing_party(BILLING)
+    plain = json.dumps({"name": "Musterträger", "address": 5})
+    value = ContentCipher(KEY).encrypt_text(plain, billing_context(party.id))
+    connection.execute("UPDATE billing_parties SET content = ?", (value,))
+    assert repo.get_billing_party(party.id).content == BillingContent(name=UNREADABLE)
 
 
 def test_moved_content_does_not_open(repo, connection):
@@ -283,7 +322,7 @@ def test_existing_database_is_migrated(tmp_path):
     connection.close()
     connection = database.connect(tmp_path)
     try:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
         assert connection.execute("SELECT text FROM feedback").fetchone()[0] == "Beispieltext"
         assert connection.execute("SELECT COUNT(*) FROM schools").fetchone()[0] == 0
     finally:

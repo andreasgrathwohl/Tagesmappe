@@ -1,24 +1,31 @@
-{# Formularfelder der Schulverwaltung. Die id ist der Feldname, darauf zeigen die Sprunglinks der Zusammenfassung. #}
+{# Formularfelder der Verwaltung. Die id ist der Feldname, darauf zeigen die Sprunglinks der Zusammenfassung.
+   ``label`` bzw. ``names`` ersetzen die Bezeichnung, etwa bei nummerierten Zeilen. #}
 {% set labels = {
   "name": "Name", "city": "Ort", "state": "Bundesland", "contact_name": "Ansprechperson", "contact_email": "E-Mail",
-  "note": "Interne Notiz", "address": "Anschrift", "email": "E-Mail für Rechnungen",
+  "note": "Interne Notiz", "street": "Straße und Hausnummer", "postcode": "PLZ",
+  "address_extra": "Adresszusatz", "email": "E-Mail für Rechnungen",
   "order_reference": "Bestellnummer", "route_id": "Leitweg-ID", "seats": "Codes", "starts_on": "Beginn",
   "ends_on": "Ende", "agreement_on": "Datum des Vertrags",
+  "discount_percent": "Rabatt in Prozent", "order_note": "Hinweis auf dem Beleg", "valid_until": "Gültig bis",
+  "contact": "Ansprechperson", "phone": "Telefon", "tax_number": "Steuernummer", "vat_id": "USt-IdNr.",
+  "iban": "IBAN", "bank": "Bank", "valid_from": "Gültig ab", "mode": "Steuerart", "minimum": "Mindestbetrag in Euro",
+  "keep_lines": "Positionen", "due_days": "Zahlungsziel in Tagen", "amount": "Umsatz in Euro",
+  "received_on": "Eingegangen am",
 } %}
-{% macro summary(errors) %}
+{% macro summary(errors, names={}) %}
 {% if errors %}
 <div class="error" role="alert" tabindex="-1" autofocus><div>
   <p>{{ "Eine Angabe fehlt oder passt nicht:" if errors|length == 1 else "Mehrere Angaben fehlen oder passen nicht:" }}</p>
   <ul>
     {% for field, message in errors.items() %}
-    <li><a href="#{{ field }}">{{ labels[field] }}: {{ message }}</a></li>
+    <li><a href="#{{ field }}">{{ names[field] or labels[field] }}: {{ message }}</a></li>
     {% endfor %}
   </ul>
 </div></div>
 {% endif %}
 {% endmacro %}
-{% macro _head(name, errors, hint, optional) %}
-  <label for="{{ name }}">{{ labels[name] }}{% if optional %} <span class="optional">(freiwillig)</span>{% endif %}</label>
+{% macro _head(name, errors, hint, optional, label="") %}
+  <label for="{{ name }}">{{ label or labels[name] }}{% if optional %} <span class="optional">(freiwillig)</span>{% endif %}</label>
   {% if hint %}<p class="muted" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
   {% if name in errors %}<p class="error field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
 {% endmacro %}
@@ -27,24 +34,24 @@
 {%- if name in errors %} aria-invalid="true"{% endif %}
 {%- if hint or name in errors %} aria-describedby="{{ name ~ "-error" if name in errors }}{{ " " if hint and name in errors }}{{ name ~ "-hint" if hint }}"{% endif %}
 {%- endmacro %}
-{% macro input(name, values, errors, hint="", required=false, type="text", inputmode="", min="", max="", optional=none) %}
+{% macro input(name, values, errors, hint="", required=false, type="text", inputmode="", min="", max="", optional=none, label="") %}
 <div class="form-field">
-  {{ _head(name, errors, hint, not required if optional is none else optional) }}
-  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="off"{% if name in ("contact_email", "email", "order_reference", "route_id") %} spellcheck="false"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
+  {{ _head(name, errors, hint, not required if optional is none else optional, label) }}
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="off"{% if name in ("contact_email", "email", "order_reference", "route_id", "iban", "vat_id", "tax_number") %} spellcheck="false"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
          {%- if type in ("text", "email") %} maxlength="{{ max_length(name) }}"{% endif %}{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %}{{ _aria(name, errors, hint, required) }} value="{{ values[name] }}">
 </div>
 {% endmacro %}
-{% macro textarea(name, values, errors, rows, hint="", required=false) %}
+{% macro textarea(name, values, errors, rows, hint="", required=false, label="") %}
 <div class="form-field">
-  {{ _head(name, errors, hint, not required) }}
+  {{ _head(name, errors, hint, not required, label) }}
   <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" maxlength="{{ max_length(name) }}" autocomplete="off"{{ _aria(name, errors, hint, required) }}>{{ values[name] }}</textarea>
 </div>
 {% endmacro %}
-{% macro select(name, values, errors, options, empty) %}
+{% macro select(name, values, errors, options, empty="", required=false, label="") %}
 <div class="form-field">
-  {{ _head(name, errors, "", true) }}
-  <select id="{{ name }}" name="{{ name }}"{{ _aria(name, errors, "", false) }}>
-    <option value="">{{ empty }}</option>
+  {{ _head(name, errors, "", not required, label) }}
+  <select id="{{ name }}" name="{{ name }}"{{ _aria(name, errors, "", required) }}>
+    {% if empty %}<option value="">{{ empty }}</option>{% endif %}
     {% for key, label in options.items() %}
     <option value="{{ key }}"{% if values[name] == key %} selected{% endif %}>{{ label }}</option>
     {% endfor %}

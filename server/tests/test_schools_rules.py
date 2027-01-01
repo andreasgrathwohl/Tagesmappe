@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 
 from frontstage_service.schools.models import (
+    BillingContent,
     School,
     SchoolContent,
     SchoolLicense,
@@ -59,3 +60,10 @@ def test_default_end_is_next_31_july():
 def test_day_changes_at_midnight_in_berlin():
     assert berlin_today(datetime(2027, 7, 31, 21, 59, tzinfo=UTC)) == date(2027, 7, 31)
     assert berlin_today(datetime(2027, 7, 31, 22, 0, tzinfo=UTC)) == date(2027, 8, 1)
+
+
+def test_address_lines_skip_what_is_empty():
+    full = BillingContent("Schulträger", "Musterweg 1", "12345", "Musterstadt", "Amt für Schulen")
+    assert full.address_lines == ["Amt für Schulen", "Musterweg 1", "12345 Musterstadt"]
+    assert BillingContent("Schulträger", city="Musterstadt").address_lines == ["Musterstadt"]
+    assert BillingContent("Schulträger").address_lines == []

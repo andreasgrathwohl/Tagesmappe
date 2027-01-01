@@ -1,0 +1,104 @@
+{% extends "admin/base.html" %}
+{% import "admin/_order.html" as blocks %}
+{% set base = "/admin/orders/" ~ order.id %}
+{% set school_path = "/admin/schools/" ~ school.id %}
+{% set pending = order.status in ("draft", "quoted") %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ school_path }}">{{ school.content.name }}</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="lead"><span class="state state-{{ order.status.value }}">{{ state }}</span>
+      {%- if content %} <span>{{ content.seats }} {{ "Code" if content.seats == 1 else "Codes" }}</span> <span>{{ amounts[-1][1]|euro }}</span>{% endif %}</p>
+  </div>
+  <div class="button-row">
+    {% if invoice_path %}<a class="button primary" href="{{ invoice_path }}">Rechnung ansehen</a>
+    {% elif order.damaged %}<a class="button primary" href="{{ base }}/edit">Auftrag neu eintragen</a>
+    {% elif order.status != "declined" %}
+    {% if order.status == "quoted" %}<a class="button" href="{{ base }}/decline">Abgelehnt</a>
+    {% elif order.status == "draft" and party %}<a class="button" href="{{ base }}/quote">Angebot erstellen</a>{% endif %}
+    {% if not party %}<a class="button primary" href="{{ school_path }}/billing">Empfänger festlegen</a>
+    {% elif pending %}<a class="button primary" href="{{ base }}/confirm">Auftrag annehmen</a>
+    {% else %}<a class="button primary" href="{{ base }}/issue">Rechnung ausstellen</a>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{{ blocks.problem(problem) }}
+{% if message %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
+{% endif %}
+{% if order.damaged %}
+<p class="notice warn">Der Inhalt dieses Auftrags ist beschädigt und nicht lesbar.
+  {% if invoice_path %}Seine Rechnung bleibt davon unberührt. Neu eintragen lässt er sich erst nach einem Storno.
+  {% else %}Solange das so ist, lässt sich an dieser Schule kein Auftrag annehmen. Trag ihn neu ein.{% endif %}</p>
+{% endif %}
+{% if content %}{{ blocks.lost_grant(granted_codes, school) }}{% endif %}
+{% if content and pending and granted_codes and granted_codes != "lost" %}
+<div class="notice warn"><p>Dieser Auftrag war schon angenommen.
+  {% if granted_codes == "removed" %}Die Schule hat keine Lizenz mehr, und es gibt keine gültige Rechnung. Prüf zuerst die Lizenz. Dann nimm ihn
+  {%- else %}{{ "Seine Codes gelten weiter" if granted_codes == "valid" else "Seine Codes stehen schon in der Lizenz" }}, aber es gibt keine gültige Rechnung. Nimm ihn
+  {%- endif %} wieder an und stell die Rechnung aus, oder lehn ihn ab.
+  {% if granted_codes == "removed" %}<a href="{{ school_path }}/license">Lizenz eintragen</a>{% endif %}</p></div>
+{% endif %}
+{% if quote_tax_changed %}
+<p class="notice warn">Das Angebot {{ order.quote_number }} nennt noch die frühere Steuerart. Die Rechnung bekäme einen anderen Hinweis
+  oder Betrag. Öffne „Auftrag ändern“, speichere und erstelle dann ein neues Angebot.</p>
+{% endif %}
+{{ blocks.lacks_surcharge(lacks_surcharge, order) }}
+
+{% if content %}
+<section class="panel" aria-labelledby="h-lines">
+  <div class="panel-head"><h2 id="h-lines">Positionen</h2>
+    <p class="links">{% if order.status != "invoiced" %}<a href="{{ base }}/draft.pdf">Vorschau</a>
+      <a href="{{ base }}/edit">Auftrag ändern</a>{% endif %}</p></div>
+  {{ blocks.line_items(content, units, amounts, mark_surcharge=true) }}
+  <p class="muted">Steuerart: {{ tax_mode }}</p>
+  {% if paid_by_minimum %}<p>Diese Codes sind durch den Mindestbetrag schon bezahlt.</p>{% endif %}
+</section>
+
+<section class="panel" aria-labelledby="h-facts">
+  <div class="panel-head"><h2 id="h-facts">Angaben</h2></div>
+  <dl class="facts">
+    <div><dt>Zeitraum</dt><dd>{{ content.starts_on|german_day }} bis {{ content.ends_on|german_day }}</dd></div>
+    <div><dt>Rechnungsempfänger</dt><dd>{% if party %}{{ party.content.name }}{% else %}Fehlt oder nicht lesbar{% endif %}</dd></div>
+    {% if order.confirmed_on %}<div><dt>{{ "War angenommen am" if order.status == "declined" else "Angenommen am" }}</dt><dd>{{ order.confirmed_on|german_day }}</dd></div>{% endif %}
+    {% if invoice_number %}<div><dt>Rechnung</dt><dd>{{ invoice_number }}</dd></div>{% endif %}
+    {% if granted_codes %}<div><dt>Rechnung</dt><dd>Noch keine gültige, {{ {"valid": "die Codes gelten schon", "entered": "die Codes stehen schon in der Lizenz",
+      "removed": "die Schule hat keine Lizenz mehr", "lost": "und die Lizenz ist zu prüfen"}[granted_codes] }}</dd></div>{% endif %}
+    {% if content.note %}<div><dt>Hinweis</dt><dd class="message">{{ content.note }}</dd></div>{% endif %}
+  </dl>
+</section>
+{% endif %}
+
+{% if order.quote_number %}
+<section class="panel" aria-labelledby="h-quote">
+  <div class="panel-head"><h2 id="h-quote">Angebot</h2><a href="{{ base }}/quote.pdf">Angebot herunterladen</a></div>
+  <dl class="facts">
+    <div><dt>Nummer</dt><dd>{{ order.quote_number }}</dd></div>
+    <div><dt>Erstellt am</dt><dd>{{ order.quoted_on|german_day }}</dd></div>
+    <div><dt>Gültig bis</dt><dd>{{ order.quote_valid_until|german_day }}</dd></div>
+  </dl>
+  {% if order.status == "draft" %}<p>Der Auftrag wurde danach geändert. Dieses Angebot zeigt noch den früheren Stand.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if content and order.status in ("draft", "confirmed") %}
+<section class="panel" aria-labelledby="h-end">
+  <div class="panel-head"><h2 id="h-end">Auftrag beenden</h2></div>
+  <ul class="rows-list">
+    {% if order.status == "confirmed" %}
+    <li><p class="what"><strong>Zurücknehmen</strong> <span>Die Schule tritt zurück. Die Codes dieses Auftrags enden sofort.</span></p>
+      <a class="button" href="{{ base }}/decline">Auftrag zurücknehmen …</a></li>
+    {% else %}
+    <li><p class="what"><strong>Ablehnen</strong> <span>Die Schule will den Auftrag nicht oder nicht mehr.</span></p>
+      <a class="button" href="{{ base }}/decline">Auftrag ablehnen …</a></li>
+    {% endif %}
+    {% if can_delete %}
+    <li><p class="what"><strong>Löschen</strong> <span>Der Entwurf verschwindet ganz. Das geht nur, solange es kein Angebot gab.</span></p>
+      <a class="button danger-button" href="{{ base }}/delete">Entwurf löschen …</a></li>
+    {% endif %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

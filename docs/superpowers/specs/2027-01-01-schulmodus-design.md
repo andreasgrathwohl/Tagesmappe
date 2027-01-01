@@ -111,12 +111,20 @@ Musterschule                                  aktiv
 
 ## Teil 2 – Rechnungen
 
+> **Gebaut 2027-01-01** (Abschnitt B, Plan 34). Maßgeblich ist jetzt FR-18.8 im PRD. Abweichungen vom Text unten: Angebote lädt der Betreiber
+> herunter, der Dienst verschickt sie nicht. Die XRechnung entsteht immer, wenn der Empfänger eine E-Mail-Adresse hat. Der Umsatz steht auf der Seite
+> „Rechnungen“, die Übersicht zeigt nur den Hinweis. Ohne frische Sicherung warnt der Dienst nicht nur, er stellt keine Rechnung aus. Ein Rabatt gilt
+> für das ganze Dokument, nicht als eigene Zeile. Nach der Endprüfung am selben Tag: Der Umsatz des Jahres steht doch immer in der Übersicht, die
+> Ausfuhr hat eine zweite Liste für Zahlungen nach Eingang, und ohne vermerkte Zustimmung zur E-Rechnung warnt der Versand. Vor Teil C zu entscheiden:
+> Brauchen Lizenzen Zeiträume (Q-118)?
+
 **Ablauf:** Angebot (freiwillig) → Auftrag → Rechnung → Zahlung → bei Bedarf Erinnerung oder Storno.
 
 - **Preis [Andreas, 2027-01-01]:** Jahreslizenz, gestaffelt, netto je Code und Schuljahr: Codes 1 bis 10 je 9,90 €, 11 bis 30 je 7,90 €, 31 bis 60
   je 5,90 €, ab dem 61. je 4,90 €; mindestens 99 € je Rechnung. Jeder Stufenpreis gilt nur für die Codes in der Stufe, sonst wären 31 Codes billiger
   als 30. Die Staffel steht in den Einstellungen und ist in jedem Angebot und jeder Rechnung überschreibbar. Freie Positionen und Rabattzeilen sind
-  möglich. Offen für den Plan zu Abschnitt B: wie Staffel und Mindestbetrag bei einer Nachbestellung im laufenden Jahr gelten.
+  möglich. ~~Offen für den Plan zu Abschnitt B: wie Staffel und Mindestbetrag bei einer Nachbestellung im laufenden Jahr gelten.~~ Entschieden 2027-01-01
+  (delegiert): Eine Nachbestellung mit demselben Ende kostet die Differenz, als wäre alles auf einmal bestellt; ein bezahlter Zuschlag wird angerechnet.
   Vorgeschlagen wird immer der volle Preis; für ein angebrochenes Jahr trägt
   der Betreiber einen Rabatt ein. Preise sind Nettopreise: Als Kleinunternehmer ist das der Endbetrag, bei Regelbesteuerung kommen 19 % dazu.
   Offene Angebote behalten ihre Steuerart nicht still: Beim Umstellen listet die Verwaltung sie auf, damit sie neu erstellt werden.
@@ -227,7 +235,7 @@ Jeder Abschnitt bekommt einen eigenen Plan und ist für sich nutzbar.
 | | Inhalt | Voraussetzung |
 |---|---|---|
 | A | Schulen, Rechnungsempfänger, Lizenzen, Übersicht, zweiter Faktor | Merge von `feature/website-und-freigabe` |
-| B | Angebote, Rechnungen, Zahlungen, Export, Sicherung | A |
+| B | Angebote, Rechnungen, Zahlungen, Export, Sicherung (gebaut 2027-01-01) | A |
 | C | Codes, Schulportal, Lizenz-Schnittstelle und Schul-App | A; Antwort von Apple |
 | D | Website, Datenblatt, Vorlagen, Datenschutzerklärung | C; Absprache mit der Website-Sitzung |
 

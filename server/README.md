@@ -32,6 +32,12 @@ Platzhalter (`example.com`).
 | `SESSION_SECRET` | ja | – | Geheimnis des Sitzungs-Cookies, mindestens 32 Zeichen |
 | `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des Verwaltungspassworts |
 | `DATA_KEY` | empfohlen, für Schulen Pflicht | leer | 32 Byte als base64; verschlüsselt Texte, Bilder und Schuldaten (siehe Verschlüsselung) |
+| `BACKUP_DIR` | für Rechnungen Pflicht | leer | Ordner für die tägliche verschlüsselte Sicherung; leer = aus (siehe Sicherung) |
+| `SMTP_HOST` | nein | leer | Mailserver zum Verschicken der Rechnungen, etwa `mail.example.com`; leer = aus (siehe Rechnungen verschicken) |
+| `SMTP_FROM` | mit `SMTP_HOST` | – | Absenderadresse, ohne Namen |
+| `SMTP_USER`, `SMTP_PASSWORD` | nein | leer | Anmeldung am Mailserver; nur beide zusammen, ohne Umlaute |
+| `SMTP_SECURITY` | nein | `tls` | `tls` (von Anfang an verschlüsselt) oder `starttls`; unverschlüsselt geht nicht |
+| `SMTP_PORT` | nein | `465`, bei `starttls` `587` | Port des Mailservers |
 | `RETENTION_DAYS` | nein | `365` | Aufbewahrung der Rückmeldungen in Tagen |
 | `COOKIE_SECURE` | nein | `true` | Sitzungs-Cookie nur über HTTPS und HSTS senden; im Stack fest `true` |
 | `NOINDEX` | nein | `false` | Suchmaschinen aussperren; im Stack fest `true` |
@@ -59,8 +65,8 @@ heruntergeladene Ausfuhr ist Klartext.
 
 **Zu beachten:**
 
-- **Verlust des Schlüssels heißt: Rückmeldungen, Schulen, Rechnungsempfänger und das Geheimnis des zweiten
-  Faktors sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
+- **Verlust des Schlüssels heißt: Rückmeldungen, Schulen, Rechnungsempfänger, Aufträge, Rechnungen, alle Sicherungen und das
+  Geheimnis des zweiten Faktors sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
 - Ohne `DATA_KEY` läuft der Dienst unverschlüsselt und warnt beim Start. Sobald etwas verschlüsselt ist, startet er
   ohne den Schlüssel oder mit einem anderen nicht mehr und verändert nichts.
 - Einen Schlüsselwechsel gibt es nicht.
@@ -80,6 +86,52 @@ Unter `/admin/schools` verwaltet der Betreiber Schulen, Rechnungsempfänger und 
 2. Der zweite Faktor unter „Einstellungen“.
 
 Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kennungen, Zahl der Codes und Datumsangaben.
+
+## Aufträge und Rechnungen
+
+Ein Auftrag beginnt auf der Seite der Schule mit „Rechnung erstellen“; alles Weitere steht unter `/admin/invoices` (FR-18.8). Anlegen
+lässt er sich nur mit `DATA_KEY` und eingerichtetem zweiten Faktor. Ausgestellt wird erst, wenn
+
+1. unter „Einstellungen → Rechnungen“ der Absender vollständig ist,
+2. der Empfänger eine vollständige Anschrift hat,
+3. die letzte Sicherung nach `BACKUP_DIR` höchstens zwei Tage alt ist (siehe Sicherung).
+
+**Eine ausgestellte Rechnung lässt sich weder ändern noch vor Ablauf von acht Jahren löschen, auch keine Probe.** Zum Ausprobieren deshalb einen eigenen
+Testbetrieb mit leerer Datenbank nehmen; im echten Dienst zeigt „Vorschau“ ein Muster ohne Nummer.
+
+Vor der ersten echten Rechnung: [Prüfliste, Abschnitt 22](../docs/release/pruefliste.md). Ablauf, Nummern und Aufbewahrung:
+[Verfahrensbeschreibung](../docs/release/verfahrensbeschreibung-rechnungen.md).
+
+## Rechnungen verschicken
+
+Ohne `SMTP_HOST` lädst du PDF und XRechnung herunter, verschickst sie selbst und vermerkst das auf der Seite der Rechnung.
+Mit `SMTP_HOST` verschickt die Verwaltung Rechnungen, Stornorechnungen und Zahlungserinnerungen; nichts geht ohne Knopfdruck hinaus.
+
+- Die Verbindung ist immer verschlüsselt, Zertifikat und Name des Servers werden geprüft. Nach 15 Sekunden bricht der Dienst ab,
+  auch wenn der Server nur tröpfelnd antwortet. Nur das Auflösen des Servernamens kann länger dauern; seine Grenze setzt das System.
+  Ein falscher Wert in einer der Variablen verhindert den Start; die Meldung nennt die Variable.
+- „Vielleicht angekommen“ heißt: Der Versand lief, aber eine Bestätigung des Mailservers fehlt. Beim Empfänger nachfragen.
+- Ob die E-Mail zugestellt wurde, weiß der Dienst nicht. Unzustellbares meldet der Mailserver an `SMTP_FROM`; dieses Postfach lesen.
+  Eine Kopie der E-Mail legt der Dienst nirgends ab.
+- **Im Dockhand-Stack hat der Dienst keinen Weg nach außen** (Netz `edge` ist `internal`). Zum Verschicken braucht
+  `frontstage-service` in `deploy/docker-compose.yml` zusätzlich ein Netz mit Ausgang:
+
+  ```
+      networks:
+        edge: {}
+        egress: {}
+  ```
+
+  Danach kann der Dienst jede Adresse im Internet erreichen. Wer das nicht will, lässt `SMTP_HOST` leer oder erlaubt auf dem Host nur den
+  Mailserver. Lokal mit `docker-compose.yml` ist nichts zu ändern.
+
+**Herunterladen für die Buchhaltung:** „Rechnungen → Herunterladen“ liefert für einen Zeitraum die Liste der Rechnungen nach Rechnungsdatum
+(`rechnungen.csv`), die Liste der Zahlungen nach Eingangsdatum (`zahlungen.csv`) oder ein ZIP mit allen PDF und XML, beiden Listen und `SHA256SUMS` (prüfen
+mit `sha256sum -c SHA256SUMS`). `zahlungen.csv` hat eine Zeile je Bewegung: Datum, Betrag (Erstattung oder Korrektur mit Minus), Rechnungsnummer,
+Empfänger. Ihre Summe für ein Jahr ist „Eingegangen“ auf der Seite „Rechnungen“; Umsatz außerhalb ist nicht dabei. Ein Jahr lässt sich auch ausführen,
+wenn es darin nur Zahlungen gab. Die Dateien sind unverschlüsselt. „Letzter Eingang“ ist der
+letzte Tag mit einer Einzahlung, Rückzahlungen zählen nicht; die Spalte ist leer, wenn unterm Strich nichts bezahlt ist. Das ZIP entsteht in `/tmp`, im
+Container also im Arbeitsspeicher; bei `mem_limit: 512m` reicht das für einige tausend Belege.
 
 ## Grenzen der Annahme
 
@@ -197,6 +249,58 @@ regelmäßig neu bereitstellen. Das Tunnel-Image ist auf eine Version festgelegt
 
 ## Sicherung
 
+### Tägliche verschlüsselte Sicherung
+
+Mit `BACKUP_DIR` und `DATA_KEY` schreibt der Dienst beim Start und danach täglich die ganze Datenbank samt Belegen
+als eine Datei `frontstage-JJJJMMTT-HHMMSS.fsb` (Zeit in UTC), verschlüsselt mit `DATA_KEY`. Jede Datei wird nach
+dem Schreiben entschlüsselt und geprüft. Auch jeder Neustart, jede Rechnung und jedes Storno schreibt eine. Ist die
+letzte fertige Sicherung älter als zwei Tage, stellt der Dienst keine Rechnung aus; den Stand zeigt die Verwaltung unter
+Einstellungen → Rechnungen → Sicherung.
+
+**Aufbewahrt** wird nach Tagen (UTC): aus den 30 neuesten Tagen, an denen es eine Sicherung gibt, je Tag die neueste
+Datei, von den zwei neuesten Tagen außerdem alle weiteren, solange sie zu den 30 jüngsten Dateien gehören. **Gelöschte
+Daten bleiben damit noch bis zu 30 Sicherungstage lang in den Sicherungen.**
+
+- **Der Ordner gehört auf ein zweites Gerät** (z. B. ein eingehängtes NAS). Dafür sorgt der Betreiber; der Dienst
+  kann das nicht prüfen. Den Mount zeigt `docker-compose.yml` als auskommentiertes Beispiel.
+- Den Ordner vorher anlegen und für den Nutzer im Container freigeben: `sudo chown 10001:10001 <ordner>`. Der
+  Dienst legt ihn nicht an.
+- Scheitert die Sicherung, läuft der Dienst weiter und meldet „Sicherung fehlgeschlagen“ im Log. Sie läuft
+  neben dem Dienst her: Ein nicht erreichbares Laufwerk hält weder Start noch Aufräumen auf; solange eine hängt,
+  meldet jeder weitere Lauf „Sicherung übersprungen“. Dann den Mount prüfen und neu starten.
+- **Speicher:** Sichern und Zurückspielen brauchen ungefähr das Dreifache der Datenbankgröße. Bei `mem_limit: 512m`
+  wird es ab einer Datenbank von grob 100 MB eng; dann das Limit in der Compose-Datei anheben.
+- Ohne `DATA_KEY` ist die Datei nicht zu öffnen. Den Schlüssel getrennt von den Sicherungen aufbewahren.
+- **Nicht enthalten sind die Bilder der Rückmeldungen** (kein Beleg, nach zwölf Monaten ohnehin gelöscht).
+
+**Zurückspielen:** Dienst anhalten. Im Datenvolumen darf keine Datenbank mehr liegen: `frontstage.sqlite3` samt
+`-wal` und `-shm` vorher wegsichern und entfernen. Dann (Dockhand-Stack; `DATA_KEY` in der Shell gesetzt):
+
+```
+docker run --rm -e DATA_KEY -v frontstage_frontstage-data:/data -v /mnt/nas/frontstage-backup:/backup:ro \
+  frontstage-service:lokal python -m frontstage_service.restore_backup /backup/frontstage-JJJJMMTT-HHMMSS.fsb /data
+```
+
+Lokal mit `docker-compose.yml`:
+`docker compose run --rm frontstage python -m frontstage_service.restore_backup /backup/<datei> /data`.
+
+Bei falschem Schlüssel, beschädigter Datei oder vorhandener Datenbank bricht das Kommando ab und schreibt nichts.
+**Alles seit der Sicherung fehlt danach:** ausgestellte Rechnungen (ihre Nummern würden neu vergeben, siehe unten), Zahlungen,
+Versandvermerke und Protokolleinträge. Zahlungen nach dem Kontoauszug nachtragen, auf Anfrage Gelöschtes erneut löschen.
+
+**Wurden nach der Sicherung noch Belege ausgestellt,** beim Zurückspielen je Reihe die höchste vergebene Nummer
+angeben; sie steht auf den versendeten PDF (Rechnung `RE`, Storno `ST`, Angebot `AN`):
+
+```
+… restore_backup /backup/<datei> /data --last-number RE-2027-0012 --last-number ST-2027-0002
+```
+
+Der Nummernkreis wird dann mindestens auf diesen Stand gehoben, nie gesenkt; das Kommando nennt am Ende den Stand
+jeder Reihe. Die Belege selbst fehlen weiterhin in der Datenbank, die versendeten PDF also aufbewahren. Ohne die
+Angabe vergibt der Dienst die Nummern ein zweites Mal.
+
+### Abzug von Hand
+
 Die Daten liegen im Volume `frontstage-data` (`/data`: Datenbank `frontstage.sqlite3`, Anhänge unter
 `attachments/`). Täglich (z. B. per Cron auf dem Host) einen konsistenten Datenbankabzug ziehen:
 
@@ -210,9 +314,10 @@ Das Dateisystem des Containers ist schreibgeschützt, `/data` und `/tmp` ausgeno
 (`/data/attachments`) mit `docker compose cp frontstage:/data/attachments ./attachments-backup` mitsichern.
 Sicherungen enthalten Rückmeldungen und gehören verschlüsselt und befristet aufbewahrt. Mit `DATA_KEY` sind Texte
 und Bilder darin verschlüsselt; den Schlüssel getrennt von ihnen aufbewahren.
-**Aufbewahrungsfrist der Sicherungen: noch festzulegen (Betreiber).** Die Datenschutzseite sagt Löschung nach zwölf
-Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte Rückmeldung bis zu deren Löschung. Nach
-dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen sowie gelöschte Schulen und Rechnungsempfänger erneut löschen.
+**Aufbewahrungsfrist dieser Abzüge: noch festzulegen (Betreiber, Q-82);** die tägliche Sicherung räumt selbst auf. Die
+Datenschutzseite sagt Löschung nach zwölf Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte
+Rückmeldung bis zu deren Löschung. Nach dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen
+sowie gelöschte Schulen und Rechnungsempfänger erneut löschen.
 
 ## Update
 
@@ -243,7 +348,7 @@ Gibt die Zahl der gelöschten Rückmeldungen aus.
 
 ## Offene Punkte
 
-Zu Risiken und offenen Fragen siehe RISK-12 (Betrieb und Sicherheitsupdates) und Q-43 bis Q-45 im PRD
+Zu Risiken und offenen Fragen siehe RISK-12 (Betrieb und Sicherheitsupdates), RISK-28 (Rechnungen), Q-43 bis Q-45, Q-82 und Q-116 im PRD
 (`docs/PRD.md`).
 
 ## Entwicklung
@@ -252,6 +357,15 @@ Zu Risiken und offenen Fragen siehe RISK-12 (Betrieb und Sicherheitsupdates) und
 uv sync
 uv run pytest
 uv run ruff check .
+```
+
+**E-Rechnungen:** Nach Änderungen unter `invoices/` die Musterbelege mit den Prüfwerkzeugen prüfen (Java ab 11, lädt einmalig
+rund 80 MB nach `.einvoice-check/`); in GitHub Actions läuft das als Job `einvoice`:
+
+```
+uv run python tools/einvoice_check/fetch_tools.py
+uv run python tools/einvoice_check/make_samples.py
+uv run python tools/einvoice_check/check.py
 ```
 
 **Anleitung** (`/anleitung/`): Die Inhalte liegen unter `guide/` (eine Datei je Thema, Gerüst `layout.html`, Liste

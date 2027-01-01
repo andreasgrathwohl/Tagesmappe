@@ -1,0 +1,36 @@
+{% extends "admin/base.html" %}
+{% import "admin/_order.html" as blocks %}
+{% set target = "/admin/orders/" ~ order.id %}
+{% block title %}Auftrag annehmen{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>Auftrag annehmen?</h1>
+  <p>{{ school.content.name }}: {{ content.seats }} {{ "Code" if content.seats == 1 else "Codes" }},
+    {{ content.starts_on|german_day }} bis {{ content.ends_on|german_day }}.</p>
+  <p>Gesamtbetrag: <strong>{{ total|euro }}</strong></p>
+  {% if blocked %}
+  <div class="error" role="alert"><p>{{ blocked }}</p></div>
+  {% else %}
+  {% if changed %}<p>{% if not starts_later %}Die Codes gelten ab der Annahme, nicht erst ab der Zahlung. {% endif %}So ändert sich die Lizenz:</p>
+  {% else %}<p><strong>Die Lizenz ändert sich nicht.</strong> {{ unchanged }}</p>{% endif %}
+  {% endif %}
+  {{ blocks.license_table(license_rows, "Danach") }}
+  {% if not before %}<p class="muted">Jetzt hat die Schule keine Lizenz.</p>{% endif %}
+  {% if starts_later %}<p>Die Lizenz beginnt erst am {{ starts_later }}. Vorher gelten die Codes nicht.</p>{% endif %}
+  {{ blocks.lost_grant(granted_codes, school) }}
+  {% if early_cut and not blocked %}<p class="notice warn">{{ early_cut }}</p>{% endif %}
+  {% if not blocked %}{{ blocks.license_hints(hints, school) }}{% endif %}
+  {% if blocked %}
+  <p class="button-row"><a class="button" href="{{ target }}/edit">Auftrag ändern</a>
+    <a href="/admin/schools/{{ school.id }}/license">Lizenz prüfen</a> <a href="{{ target }}">Zurück</a></p>
+  {% else %}
+  <form method="post" action="{{ target }}/confirm" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="version" value="{{ order.revision }}">
+    <input type="hidden" name="license_seen" value="{{ license_seen }}">
+    <button type="submit" class="primary">Auftrag annehmen</button>
+    <a href="{{ target }}" autofocus>Abbrechen</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

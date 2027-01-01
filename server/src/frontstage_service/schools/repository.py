@@ -6,6 +6,7 @@ Spalten.
 
 import json
 import logging
+import re
 import sqlite3
 from collections.abc import Callable
 from dataclasses import asdict, fields
@@ -13,11 +14,26 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from ..crypto import ContentCipher, DecryptionError, billing_context, school_context
-from ..db import truncate_wal
+from ..db import truncate_wal, write_transaction
 from ..repository import UNREADABLE, _from_iso, _to_iso
 from .models import BillingContent, BillingParty, School, SchoolContent, SchoolLicense
 
 logger = logging.getLogger(__name__)
+
+
+def _split_address(address: object) -> dict[str, str]:
+    """Die frühere mehrzeilige Anschrift in Felder; ohne PLZ-Zeile am Ende landet alles im Zusatz."""
+    if not isinstance(address, str):
+        raise TypeError("Falscher Feldtyp.")
+    lines = [line.strip() for line in address.split("\n") if line.strip()]
+    place = re.fullmatch(r"([0-9]{5}) (.+)", lines[-1]) if lines else None
+    street = postcode = city = ""
+    if place:
+        postcode, city = place.groups()
+        lines.pop()
+        street = lines.pop() if lines else ""
+    # Das Feld ist im Formular einzeilig; ein Eingabefeld verschluckt Umbrüche
+    return {"street": street, "postcode": postcode, "city": city, "address_extra": ", ".join(lines)}
 
 
 def _parse[T: (SchoolContent, BillingContent)](kind: type[T], plain: str) -> T:
@@ -25,6 +41,8 @@ def _parse[T: (SchoolContent, BillingContent)](kind: type[T], plain: str) -> T:
     data = json.loads(plain)
     if not isinstance(data, dict):
         raise TypeError("Kein Objekt.")
+    if kind is BillingContent and "address" in data:
+        data |= _split_address(data["address"])
     values = {field.name: data[field.name] for field in fields(kind) if field.name in data}
     if any(not isinstance(values[f.name], f.type) for f in fields(kind) if f.name in values):
         raise TypeError("Falscher Feldtyp.")
@@ -115,14 +133,12 @@ class SchoolRepository:
     def update_school(self, school_id: UUID, content: SchoolContent) -> None:
         self._update_school(school_id, "content = ?", self._seal(content, school_context(school_id)))
 
-    def set_license(self, school_id: UUID, license: SchoolLicense) -> None:
-        self._update_school(
-            school_id,
-            "seats = ?, starts_on = ?, ends_on = ?",
-            license.seats,
-            license.starts_on.isoformat(),
-            license.ends_on.isoformat(),
-        )
+    def set_license(self, school_id: UUID, license: SchoolLicense | None) -> None:
+        """``None`` entfernt die Lizenz."""
+        values = (None, None, None)
+        if license is not None:
+            values = (license.seats, license.starts_on.isoformat(), license.ends_on.isoformat())
+        self._update_school(school_id, "seats = ?, starts_on = ?, ends_on = ?", *values)
 
     def set_agreement(self, school_id: UUID, day: date | None) -> None:
         self._update_school(school_id, "agreement_on = ?", day.isoformat() if day else None)
@@ -141,7 +157,10 @@ class SchoolRepository:
         self._set_mark(school_id, "archived_at", archived)
 
     def delete_school(self, school_id: UUID) -> None:
-        self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
+        """Samt ihren Aufträgen; ``sqlite3.IntegrityError`` mit Rechnung, dann bleibt alles."""
+        with write_transaction(self._db):
+            self._db.execute("DELETE FROM orders WHERE school_id = ?", (str(school_id),))
+            self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
         truncate_wal(self._db)  # ist gerade belegt, holt es der tägliche Aufräumlauf nach
 
     def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> bool:
@@ -152,9 +171,7 @@ class SchoolRepository:
 
     def _billing_party(self, row: sqlite3.Row) -> BillingParty:
         content = self._open(BillingContent, row["content"], billing_context(row["id"]))
-        return BillingParty(
-            id=UUID(row["id"]), content=content or BillingContent(name=UNREADABLE, address="")
-        )
+        return BillingParty(id=UUID(row["id"]), content=content or BillingContent(name=UNREADABLE))
 
     def list_billing_parties(self) -> list[BillingParty]:
         rows = self._db.execute("SELECT * FROM billing_parties")

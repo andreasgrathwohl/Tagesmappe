@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import base64
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .crypto import KEY_LENGTH
+from .mail_address import is_mail_address
 
 MIN_SECRET_LENGTH = 32
 
@@ -30,7 +32,7 @@ def _secret(environ: Mapping[str, str], name: str) -> str:
     return value
 
 
-def _data_key(environ: Mapping[str, str]) -> bytes | None:
+def read_data_key(environ: Mapping[str, str]) -> bytes | None:
     """``DATA_KEY`` ist freiwillig; die Meldung nennt nie den Wert."""
     value = environ.get("DATA_KEY", "").strip()
     if not value:
@@ -60,6 +62,54 @@ def _bool(environ: Mapping[str, str], name: str, default: bool) -> bool:
 
 
 @dataclass(frozen=True)
+class SmtpSettings:
+    """Mailserver für Rechnungen; ``user`` leer = ohne Anmeldung."""
+
+    host: str
+    port: int
+    sender: str
+    user: str = ""
+    password: str = field(default="", repr=False)
+    security: str = "tls"
+
+
+# Vorgabe für SMTP_PORT je SMTP_SECURITY
+_SMTP_PORTS = {"tls": 465, "starttls": 587}
+
+
+def _smtp(environ: Mapping[str, str]) -> SmtpSettings | None:
+    """``None`` ohne ``SMTP_HOST``, dann zählt auch das Übrige nicht. Meldungen nennen nie Zugangsdaten."""
+    host, sender, user, security, raw_port = (
+        environ.get(name, "").strip()
+        for name in ("SMTP_HOST", "SMTP_FROM", "SMTP_USER", "SMTP_SECURITY", "SMTP_PORT")
+    )
+    password = environ.get("SMTP_PASSWORD", "")
+    if not host:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
+        raise SettingsError("SMTP_HOST muss ein Name wie mail.example.com sein, ohne https:// und ohne Port.")
+    security = security.lower() or "tls"
+    if security not in _SMTP_PORTS:
+        raise SettingsError("SMTP_SECURITY muss tls oder starttls sein. Unverschlüsselt wird nie verschickt.")
+    port = _SMTP_PORTS[security]
+    if raw_port:
+        if not re.fullmatch(r"[0-9]{1,5}", raw_port) or not 1 <= int(raw_port) <= 65535:
+            raise SettingsError("SMTP_PORT muss eine ganze Zahl von 1 bis 65535 sein.")
+        port = int(raw_port)
+    if not is_mail_address(sender):
+        raise SettingsError("SMTP_FROM fehlt oder ist keine Adresse wie rechnung@example.com.")
+    if user and not password:
+        raise SettingsError("SMTP_PASSWORD fehlt, obwohl SMTP_USER gesetzt ist.")
+    if password and not user:
+        raise SettingsError("SMTP_USER fehlt, obwohl SMTP_PASSWORD gesetzt ist.")
+    for name, value in (("SMTP_USER", user), ("SMTP_PASSWORD", password)):
+        # smtplib meldet sich nur mit ASCII an und nennt den Wert sonst in seiner Ausnahme
+        if value and not (value.isascii() and value.isprintable()):
+            raise SettingsError(f"{name} darf keine Umlaute, Sonderbuchstaben oder Umbrüche enthalten.")
+    return SmtpSettings(host, port, sender, user, password, security)
+
+
+@dataclass(frozen=True)
 class Settings:
     app_key: str
     admin_password_hash: str
@@ -83,6 +133,10 @@ class Settings:
     testflight_url: str = ""
     # DATA_KEY: verschlüsselt Texte und Bilder im Datenvolumen (ADR-0031). Nie in repr oder Log.
     data_key: bytes | None = field(default=None, repr=False)
+    # BACKUP_DIR: Ordner für die tägliche verschlüsselte Sicherung (backup.py); leer = aus.
+    backup_dir: Path | None = None
+    # SMTP_*: Mailserver zum Verschicken der Rechnungen (invoices/mail.py); ohne SMTP_HOST aus.
+    smtp: SmtpSettings | None = None
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> Settings:
@@ -102,6 +156,7 @@ class Settings:
             if retention_days < 1:
                 raise SettingsError("RETENTION_DAYS muss mindestens 1 sein.")
 
+        backup_dir = environ.get("BACKUP_DIR", "").strip()
         defaults = cls.__dataclass_fields__
         return cls(
             app_key=app_key,
@@ -117,5 +172,7 @@ class Settings:
             legal_email=environ.get("LEGAL_EMAIL", ""),
             legal_phone=environ.get("LEGAL_PHONE", ""),
             testflight_url=environ.get("TESTFLIGHT_URL", ""),
-            data_key=_data_key(environ),
+            data_key=read_data_key(environ),
+            backup_dir=Path(backup_dir) if backup_dir else None,
+            smtp=_smtp(environ),
         )

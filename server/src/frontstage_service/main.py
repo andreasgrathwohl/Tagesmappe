@@ -21,7 +21,12 @@ from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
 from .admin.errors import admin_http_exception
 from .admin.routes_auth import router as admin_auth_router
+from .admin.routes_billing_settings import router as admin_billing_settings_router
+from .admin.routes_deliveries import router as admin_deliveries_router
 from .admin.routes_feedback import router as admin_feedback_router
+from .admin.routes_invoices import router as admin_invoices_router
+from .admin.routes_orders import damaged_order_page
+from .admin.routes_orders import router as admin_orders_router
 from .admin.routes_overview import router as admin_overview_router
 from .admin.routes_schools import router as admin_schools_router
 from .admin.routes_settings import router as admin_settings_router
@@ -29,8 +34,11 @@ from .admin.routes_usage import router as admin_usage_router
 from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
+from .backup import BackupError, last_backup, write_backup
+from .backup_runner import BackupRunner
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
+from .invoices.repository import DamagedOrder
 from .landing_page import render_landing_index, valid_testflight_url
 from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
@@ -45,6 +53,9 @@ from .usage_repository import UsageRepository
 logger = logging.getLogger(__name__)
 
 PURGE_INTERVAL_SECONDS = 24 * 60 * 60
+# So lange wartet das Beenden höchstens, auf Aufräumen und Sicherung zugleich (Docker bricht nach zehn
+# Sekunden hart ab)
+SHUTDOWN_SECONDS = 5
 
 # Python 3.12 kennt .woff2 ohne /etc/mime.types nicht (schlankes Container-Image) und liefert die Schriften
 # der Startseite sonst als application/octet-stream aus (Befund Teilplan 13, Task 5).
@@ -59,6 +70,26 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+async def run_in_daemon(job: Callable[[], None], name: str) -> None:
+    """Wie ``asyncio.to_thread``, aber ein hängender ``job`` hält das Ende des Prozesses nicht auf.
+
+    Ein Abbruch beendet nur das Warten; der Thread läuft weiter. ``job`` meldet seine Fehler selbst.
+    """
+    loop = asyncio.get_running_loop()
+    done = asyncio.Event()
+
+    def work() -> None:
+        try:
+            job()
+        finally:
+            # Nach dem Beenden kann die Ereignisschleife schon zu sein
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(done.set)
+
+    threading.Thread(target=work, name=name, daemon=True).start()
+    await done.wait()
+
+
 def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -> FastAPI:
     # Eigene Verbindung nur für Migration und Aufräumen; Anfragen öffnen je ihre eigene (deps.get_repository).
     connection = connect(settings.data_dir)
@@ -71,8 +102,17 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         connection.close()
         raise
 
+    # Gehalten, solange ein Aufräumlauf die geteilte Verbindung benutzt
+    purge_lock = threading.Lock()
+    closing = threading.Event()
+
     def run_purge() -> None:
-        """Blockierend: läuft im Thread, nie in der Ereignisschleife."""
+        """Blockierend: läuft im Thread, nie in der Ereignisschleife. Beim Beenden ohne Wirkung."""
+        with purge_lock:
+            if not closing.is_set():
+                purge()
+
+    def purge() -> None:
         try:
             count = purge_expired(
                 app.state.repository,
@@ -90,34 +130,92 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             app.state.login_limiter.sweep()
             app.state.usage_limiter.sweep()
 
-    async def run_purge_safely() -> None:
+    def run_purge_safely() -> None:
         # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft)
         # darf weder den Start verhindern noch die tägliche Schleife beenden.
         try:
-            await asyncio.to_thread(run_purge)
+            run_purge()
         except Exception:  # noqa: BLE001
             logger.exception("Aufräumen fehlgeschlagen")
+
+    def run_backup() -> None:
+        """Blockierend (``BackupRunner``); ohne ``BACKUP_DIR`` oder ``DATA_KEY`` passiert nichts."""
+        if settings.backup_dir is None or cipher is None:
+            return
+        now = clock()
+        # Nach einem Neustart zählt die vorige Sicherung, auch wenn diese hier scheitert
+        if backups.last_success is None and (earlier := last_backup(settings.backup_dir, now)):
+            backups.succeeded(earlier)
+        # Eigene Verbindung: Die des Aufräumens geht beim Beenden zu, auch wenn hier noch kopiert wird
+        source = open_connection(settings.data_dir)
+        try:
+            path = write_backup(source, cipher, settings.backup_dir, now)
+        finally:
+            source.close()
+        backups.succeeded(now)
+        logger.info("Sicherung geschrieben: %s", path.name)
+
+    def run_backup_safely() -> None:
+        # Kein Traceback und keine fremde Meldung: Darin könnten Pfade oder Inhalte stehen
+        try:
+            run_backup()
+        except BackupError as error:
+            logger.error("Sicherung fehlgeschlagen: %s", error)
+        except OSError as error:
+            logger.error(
+                "Sicherung fehlgeschlagen, BACKUP_DIR und freien Speicher prüfen: %s", error.strerror
+            )
+        except Exception as error:  # noqa: BLE001
+            logger.error("Sicherung fehlgeschlagen (%s)", type(error).__name__)
+
+    backups = BackupRunner(run_backup_safely)
 
     async def purge_daily() -> None:
         while True:
             await asyncio.sleep(PURGE_INTERVAL_SECONDS)
-            await run_purge_safely()
+            await run_in_daemon(run_purge_safely, "purge")
+            backups.run()  # nach dem Aufräumen: Gelöschtes kommt nicht mehr mit
+
+    def close_connection() -> None:
+        """Blockierend. Schlösse sie unter einem laufenden Aufräumen, könnte der Prozess abstürzen.
+
+        Dauert es zu lange, bleibt sie offen; SQLite verwirft Angefangenes beim nächsten Öffnen.
+        """
+        if not purge_lock.acquire(timeout=SHUTDOWN_SECONDS):
+            logger.warning("Aufräumen läuft noch und wird abgebrochen.")
+            return
+        try:
+            connection.close()
+        finally:
+            purge_lock.release()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        await run_purge_safely()  # einmal beim Start, bevor Anfragen kommen
-        task = asyncio.create_task(purge_daily())
+        task: asyncio.Task[None] | None = None
         try:
+            # Einmal beim Start, bevor Anfragen kommen
+            await run_in_daemon(run_purge_safely, "purge")
+            if settings.backup_dir is not None and cipher is None:
+                logger.warning("BACKUP_DIR ist gesetzt, aber DATA_KEY fehlt: Es wird nicht gesichert.")
+            backups.run()  # im eigenen Thread: Ein hängendes Laufwerk hält den Start nicht auf
+            task = asyncio.create_task(purge_daily())
             yield
         finally:
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
-            connection.close()
+            closing.set()
+            if task is not None:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+            # Zugleich, damit beide zusammen in die Frist passen
+            await asyncio.gather(
+                asyncio.to_thread(backups.close, SHUTDOWN_SECONDS),
+                asyncio.to_thread(close_connection),
+            )
 
     # Kein öffentlicher Schnittstellenkatalog: Docs und OpenAPI aus.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_exception_handler(HTTPException, admin_http_exception)
+    app.add_exception_handler(DamagedOrder, damaged_order_page)
     app.state.settings = settings
     app.state.clock = clock
     # Nur Aufräumlauf (und Tests); Routen nutzen RepositoryDep mit eigener Verbindung je Anfrage
@@ -125,6 +223,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.cipher = cipher
     app.state.repository = FeedbackRepository(connection, clock, cipher)
     app.state.run_purge = run_purge
+    app.state.backup_runner = backups
     app.state.attachment_store = attachment_store
     # 10 je Minute, 30 je Stunde (AK-61); nur im Speicher, je App
     app.state.limiter = SlidingWindowLimiter([(10, timedelta(minutes=1)), (30, timedelta(hours=1))], clock)
@@ -165,9 +264,13 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_auth_router)
     app.include_router(admin_overview_router)
     app.include_router(admin_schools_router)
+    app.include_router(admin_orders_router)
+    app.include_router(admin_invoices_router)
+    app.include_router(admin_deliveries_router)
     app.include_router(admin_feedback_router)
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)
+    app.include_router(admin_billing_settings_router)
     app.mount("/admin/static", StaticFiles(directory=STATIC_DIR), name="admin-static")
 
     @app.get("/healthz")

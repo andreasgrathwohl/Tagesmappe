@@ -1,0 +1,176 @@
+{% extends "admin/base.html" %}
+{% import "admin/_order.html" as blocks %}
+{% set base = "/admin/invoices/" ~ invoice.id %}
+{% set order_path = "/admin/orders/" ~ invoice.order_id %}
+{% set school_path = "/admin/schools/" ~ invoice.school_id %}
+{% set recipient = document.recipient if document else none %}
+{% set send_name = ("Rechnung" if is_invoice else "Stornorechnung") ~ " verschicken" %}
+{% macro sent_how(delivery) %}{{ german_moment(delivery.created_at) }} {{ "per E-Mail" if delivery.by_mail else "von Hand vermerkt" }}{% endmacro %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/invoices">Alle Rechnungen</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="lead"><span class="state state-{{ state_key }}">{{ state }}</span>
+      {% if recipient %}<span>{{ recipient.name }}</span>{% endif %} <span>{{ invoice.gross|euro }}</span></p>
+  </div>
+  {% if invoice.to_refund %}<a class="button primary" href="{{ base }}/payment">Erstattung eintragen</a>
+  {% elif cancelled_by %}<a class="button primary" href="/admin/invoices/{{ cancelled_by.id }}">Stornorechnung ansehen</a>
+  {% elif document and not sent %}<a class="button primary" href="{{ base }}/send">{{ send_name if has_smtp else "Als verschickt vermerken" }}</a>
+  {% elif invoice.open_amount %}<a class="button primary" href="{{ base }}/payment">Zahlung eintragen</a>
+  {% else %}<a class="button primary" href="{{ base }}/invoice.pdf">PDF herunterladen</a>{% endif %}
+</div>
+{{ blocks.problem(problem) }}
+{% if message %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
+{% endif %}
+{% if not document %}
+<p class="notice warn">Der Inhalt dieses Belegs ist beschädigt und nicht lesbar. Nummer, Daten und Beträge stimmen weiter. Hol den Inhalt
+  aus einer früheren Sicherung zurück.</p>
+{% endif %}
+{% if invoice.to_refund %}
+<p class="notice warn">{{ invoice.to_refund|euro }} zu erstatten: So viel ist auf die stornierte Rechnung eingegangen. Trag die Rückzahlung
+  mit Minus ein. Verrechnest du das Geld mit einer neuen Rechnung, trag es hier mit Minus und dort als Zahlung ein.</p>
+{% elif invoice.overpaid %}
+<p class="notice warn">{{ invoice.overpaid|euro }} zu viel bezahlt. Zahl den Betrag zurück und trag ihn mit Minus ein.</p>
+{% endif %}
+{% for kind, what in (("invoice", "E-Mail"), ("reminder", "Zahlungserinnerung")) if latest[kind] %}
+{% if latest[kind].state == "unclear" %}
+<div class="notice warn" role="alert"><div><p>Die {{ what }} vom {{ german_moment(latest[kind].created_at) }} ist vielleicht angekommen, vielleicht nicht: Der
+  Dienst hat vom Mailserver keine Bestätigung. Frag am besten beim Empfänger nach.</p>
+  {% if document and not cancelled_by %}{% set step = base ~ ("/send" if kind == "invoice" else "/reminder") %}
+  {% if kind == "invoice" or state_key == "overdue" %}
+  <p>Ist sie da: <a href="{{ step }}?manual=1">als verschickt vermerken</a>. Sonst: <a href="{{ step }}">noch einmal verschicken</a>.</p>{% endif %}{% endif %}</div></div>
+{% elif latest[kind].state == "sending" %}
+<p class="notice warn" role="status">Der Versand der {{ what }} läuft gerade. Lade die Seite gleich neu, dann steht hier, wie es ausging.</p>
+{% endif %}
+{% endfor %}
+{{ blocks.uncovered_credits(uncovered) }}
+
+{% if order_reopened %}
+<section class="panel" aria-labelledby="h-next">
+  <div class="panel-head"><h2 id="h-next">Nach dem Storno</h2></div>
+  <p>Der Auftrag ist wieder angenommen, die Lizenz ist unverändert.</p>
+  <ul class="rows-list">
+    <li><p class="what"><strong>Berichtigen</strong> <span>Ändere den Auftrag und nimm ihn wieder an. Danach stellst du die neue Rechnung aus.</span></p>
+      <a class="button" href="{{ order_path }}/edit">Auftrag ändern</a></li>
+    <li><p class="what"><strong>Neu ausstellen</strong> <span>Der Auftrag stimmt, falsch war etwas anderes, etwa die Anschrift.</span></p>
+      <a class="button" href="{{ order_path }}/issue">Rechnung ausstellen</a></li>
+    <li><p class="what"><strong>Zurücknehmen</strong> <span>Die Schule tritt zurück. Die Codes dieses Auftrags enden sofort.</span></p>
+      <a class="button" href="{{ order_path }}/decline">Auftrag zurücknehmen …</a></li>
+    {% if school and not school.blocked_at %}
+    <li><p class="what"><strong>Schule auch sperren?</strong> <span>Ein Storno sperrt niemanden. Die Lehrkräfte behalten ihre Codes, bis du die Schule sperrst.</span></p>
+      <a class="button" href="{{ school_path }}/block">Schule sperren …</a></li>
+    {% endif %}
+  </ul>
+</section>
+{% endif %}
+
+{% if is_invoice %}
+<section class="panel" aria-labelledby="h-payments">
+  <div class="panel-head"><h2 id="h-payments">Zahlungen</h2>
+    {% if not (invoice.open_amount or invoice.to_refund) %}<a href="{{ base }}/payment">Zahlung oder Erstattung eintragen</a>{% endif %}</div>
+  <dl class="facts">
+    <div><dt>Betrag</dt><dd>{{ invoice.gross|euro }}</dd></div>
+    <div><dt>Bezahlt</dt><dd>{{ invoice.paid|euro }}</dd></div>
+    <div><dt>Offen</dt><dd><strong>{{ invoice.open_amount|euro }}</strong></dd></div>
+    {% if not cancelled_by %}<div><dt>Fällig am</dt><dd>{{ invoice.due_on|german_day }}</dd></div>{% endif %}
+  </dl>
+  {% if payments %}
+  <h3>Eingetragen</h3>
+  <ul class="rows-list payments">
+    {% for payment in payments %}
+    <li><span>{{ payment.received_on|german_day }}{% if payment.amount < 0 %} <span class="muted">Erstattung oder Korrektur</span>{% endif %}</span>
+      <strong>{{ payment.amount|euro }}</strong></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if state_key == "overdue" and document %}
+  <h3>Zahlungserinnerung</h3>
+  <ul class="rows-list">
+    <li><p class="what"><span>{% if latest.reminder and latest.reminder.state == "sent" %}Zuletzt {{ sent_how(latest.reminder) }}{% else %}Nennt den offenen Betrag und eine neue Frist von sieben Tagen, ohne Gebühr{% endif %}</span></p>
+      <a class="button" href="{{ base }}/reminder">{{ "Noch einmal erinnern …" if latest.reminder and latest.reminder.state == "sent" else "Erinnern …" }}</a></li>
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="h-files">
+  <div class="panel-head"><h2 id="h-files">Dateien</h2></div>
+  {% macro pdf() %}
+  <li><p class="what"><strong>PDF</strong> <span>Zum Lesen und Drucken, mit eingebetteten Rechnungsdaten (ZUGFeRD)</span></p>
+    <a class="button" href="{{ base }}/invoice.pdf">PDF herunterladen</a></li>
+  {% endmacro %}
+  <ul class="rows-list">
+    {% if not recipient %}
+    {{ pdf() }}
+    <li><p class="what"><strong>Rechnungsdaten</strong> <span>Die XML-Datei, wie sie ausgestellt wurde</span></p>
+      <a class="button" href="{{ base }}/invoice.xml">XML herunterladen</a></li>
+    {% elif not recipient.email %}
+    {{ pdf() }}
+    <li><p class="what"><strong>Rechnungsdaten</strong> <span>Dieselben Daten wie im PDF als einzelne XML-Datei. Eine XRechnung gibt es
+      nicht, weil beim Ausstellen keine E-Mail-Adresse des Empfängers eingetragen war. Die ist darin Pflicht.</span></p>
+      <a class="button" href="{{ base }}/invoice.xml">XML herunterladen</a></li>
+    {% else %}
+    {% if not recipient.route_id %}{{ pdf() }}{% endif %}
+    <li><p class="what"><strong>XRechnung</strong> <span>{{ "Der Empfänger hat eine Leitweg-ID und erwartet diese Datei." if recipient.route_id else "Für öffentliche Auftraggeber, die sie verlangen" }}</span></p>
+      <a class="button" href="{{ base }}/invoice.xml">XRechnung herunterladen</a></li>
+    {% if recipient.route_id %}{{ pdf() }}{% endif %}
+    {% endif %}
+  </ul>
+</section>
+
+{% if document %}
+<section class="panel" aria-labelledby="h-lines">
+  <div class="panel-head"><h2 id="h-lines">Positionen</h2></div>
+  {{ blocks.line_items(document.content, units, amounts) }}
+  <p class="muted">Steuerart: {{ tax_mode }}</p>
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="h-facts">
+  <div class="panel-head"><h2 id="h-facts">Angaben</h2></div>
+  <dl class="facts">
+    {% if cancels %}<div><dt>Storniert</dt><dd><a href="/admin/invoices/{{ cancels.id }}">{{ cancels.number }}</a> vom {{ cancels.issued_on|german_day }}</dd></div>{% endif %}
+    {% if cancelled_by %}<div><dt>Storniert durch</dt><dd><a href="/admin/invoices/{{ cancelled_by.id }}">{{ cancelled_by.number }}</a> vom {{ cancelled_by.issued_on|german_day }}</dd></div>{% endif %}
+    {% if replaced_by %}<div><dt>Neue Rechnung</dt><dd><a href="/admin/invoices/{{ replaced_by.id }}">{{ replaced_by.number }}</a></dd></div>{% endif %}
+    {% if sent %}<div><dt>Verschickt</dt><dd>{{ sent_how(sent) }}{% if document and not cancelled_by %} · <a href="{{ base }}/send">Noch einmal verschicken</a>{% endif %}</dd></div>{% endif %}
+    <div><dt>Rechnungsdatum</dt><dd>{{ invoice.issued_on|german_day }}</dd></div>
+    {% if document %}
+    <div><dt>Zeitraum</dt><dd>{{ document.content.starts_on|german_day }} bis {{ document.content.ends_on|german_day }}</dd></div>
+    <div><dt>Rechnungsempfänger</dt><dd class="lines">{{ recipient.name }}
+{{ recipient.address_lines|join("\n") }}</dd></div>
+    {% if recipient.order_reference %}<div><dt>Bestellnummer</dt><dd>{{ recipient.order_reference }}</dd></div>{% endif %}
+    {% if recipient.route_id %}<div><dt>Leitweg-ID</dt><dd>{{ recipient.route_id }}</dd></div>{% endif %}
+    <div><dt>Kundennummer</dt><dd>{{ document.customer_number }}</dd></div>
+    {% endif %}
+    {% if school %}<div><dt>Schule</dt><dd><a href="{{ school_path }}">{{ school.content.name }}</a></dd></div>{% endif %}
+    {% if order %}<div><dt>Auftrag</dt><dd><a href="{{ order_path }}">{{ order_title }}</a></dd></div>{% endif %}
+    <div><dt>Aufbewahren bis</dt><dd>{{ invoice.retention_until|german_day }}</dd></div>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="h-log">
+  <div class="panel-head"><h2 id="h-log">Verlauf</h2></div>
+  <ul class="rows-list payments">
+    {% for when, what in log %}<li><span>{{ what }}</span> <span class="muted">{{ when }}</span></li>{% endfor %}
+  </ul>
+</section>
+
+{% if is_invoice and (not cancelled_by or deletable) %}
+<section class="panel" aria-labelledby="h-manage">
+  <div class="panel-head"><h2 id="h-manage">Rechnung verwalten</h2></div>
+  <ul class="rows-list">
+    {% if not cancelled_by %}
+    <li><p class="what"><strong>Stornieren</strong> <span>Ändern lässt sich die Rechnung nicht mehr. Ist etwas falsch, hebt eine Stornorechnung sie auf.</span></p>
+      <a class="button" href="{{ base }}/cancel">Rechnung stornieren …</a></li>
+    {% endif %}
+    {% if deletable %}
+    <li><p class="what"><strong>Löschen</strong> <span>Die Aufbewahrung ist abgelaufen.</span></p>
+      <a class="button danger-button" href="{{ base }}/delete">Rechnung löschen …</a></li>
+    {% endif %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

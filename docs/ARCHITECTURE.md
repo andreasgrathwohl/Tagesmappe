@@ -191,7 +191,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - Die Schulversion (FR-13.2, später) wäre ein zweites Ziel im selben Xcode-Projekt, das die
   Freischaltung fest auf „gekauft“ setzt und als bezahlte App ohne In-App-Kauf erscheint.
   Geändert 2027-01-01 (ADR-0033, `proposed`): Das zweite Ziel bleibt, die Freischaltung käme aber aus der Schullizenz, nicht fest und
-  nicht aus einer bezahlten App. Geplant, noch nicht gebaut; siehe `dienst`, „Rechnungen, Schulportal und Schul-App (geplant)“.
+  nicht aus einer bezahlten App. Geplant, noch nicht gebaut; siehe `dienst`, „Schulportal und Schul-App (geplant)“.
 
 ### Hilfe und Rückmeldung
 
@@ -846,12 +846,13 @@ Zustimmung (ADR-0029, noch nicht freigeschaltet). Die App funktioniert ohne ihn 
 
 - Ordner `server/`: Paket `frontstage_service` (FastAPI-Anwendung), `templates/` (Jinja2 für die Verwaltungsseite),
   `landing/` (statische Startseite samt Impressum, Datenschutz und der gebauten Anleitung), `guide/` (Quellen der
-  Anleitung), `tools/` (Generator der Anleitung), `tests/` (pytest, HTTPX), `Dockerfile`,
+  Anleitung), `tools/` (Generator der Anleitung, Prüfung der E-Rechnungen), `tests/` (pytest, HTTPX), `Dockerfile`,
   `docker-compose.yml`, `pyproject.toml` (Abhängigkeiten mit uv gesperrt), `README.md` (Betrieb).
 - Ein Prozess (Uvicorn), ein Image (Python 3.12 slim, Nutzer ohne Root-Rechte), ein Volume `/data` mit
   `frontstage.sqlite3` (WAL) und `attachments/<rückmeldung>/<n>.<png|jpg>`.
 - Einstellungen nur aus Umgebungsvariablen: `APP_KEY`, `ADMIN_PASSWORD_HASH` (Argon2), `SESSION_SECRET`,
-  `RETENTION_DAYS` (365), `DATA_DIR` (`/data`). Fehlt eine Pflichtangabe, startet der Dienst nicht.
+  `RETENTION_DAYS` (365), `DATA_DIR` (`/data`). Fehlt eine Pflichtangabe, startet der Dienst nicht. Dazu `DATA_KEY` (Pflicht für Schulen und
+  Rechnungen), `BACKUP_DIR` (Pflicht zum Ausstellen) und `SMTP_*` (freiwillig); vollständig in `server/README.md`.
 
 ### Annahme
 
@@ -908,7 +909,8 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
   (`forms.py`) und das Repository. Schule und Rechnungsempfänger liegen als verschlüsseltes JSON in einer Spalte, wie die Rückmeldungen gemäß
   ADR-0031 (E7); lesbar bleiben Kennungen, Daten und Zahlen. Gespeichert wird nur mit `DATA_KEY`; sonst erklärt die Seite, was fehlt.
 - Ein nicht lesbarer Datensatz bleibt in der Liste und lässt sich sperren, archivieren und löschen.
-- `/admin/` ist die Übersicht (endende und abgelaufene Lizenzen, fehlende Angaben, neue Rückmeldungen, fehlender zweiter Faktor). Die Rückmeldungen stehen unter `/admin/feedback`;
+- `/admin/` ist die Übersicht (endende und abgelaufene Lizenzen, fehlende Angaben, neue Rückmeldungen, fehlender zweiter Faktor, dazu Aufträge,
+  Rechnungen, Sicherung und Umsatzgrenzen). Die Rückmeldungen stehen unter `/admin/feedback`;
   alte Adressen mit Filter leitet der Dienst um.
 - Fehler der Verwaltung zeigt `admin/errors.py` als Seite mit Klartext und Rückweg; Schnittstellen und htmx behalten ihre Antwort.
 - Der Zustand einer Lizenz wird aus Kalendertagen in Berlin berechnet und nicht gespeichert; der Nachlauf dauert 30 Tage.
@@ -917,12 +919,41 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
   zehn Minuten sperren die Codeeingabe für alle Absender. Ein- und Ausschalten beendet alle anderen Sitzungen. Zurücksetzen geht nur im Container
   (`python -m frontstage_service.reset_second_factor`).
 
-### Rechnungen, Schulportal und Schul-App (geplant)
+### Rechnungen
+
+Gebaut nach FR-18.8, gemäß ADR-0034, im selben Prozess und derselben Datenbank. Ablauf aus Sicht des Betreibers:
+`docs/release/verfahrensbeschreibung-rechnungen.md`.
+
+- **Paket `invoices/`:** `models.py` und `pricing.py` rechnen ohne Ein-/Ausgabe (Staffel, Nachbestellung, Umsatzgrenzen), `forms.py` prüft Formulare,
+  `repository.py` schreibt, `einvoice.py` erzeugt das XML nach EN 16931 (ZUGFeRD und XRechnung) mit der Standardbibliothek, `pdf.py` das PDF/A-3b mit
+  diesem XML als Anhang, `mail.py` verschickt, `export.py` liefert zwei CSV (Rechnungen nach Rechnungsdatum, Zahlungen nach Eingang) und ZIP. Einzige neue Abhängigkeit im Betrieb ist `fpdf2` (LGPL-3.0, dazu
+  `fonttools`, direkt benutzt und darum eigens deklariert); die Schrift Noto Sans (OFL) liegt im Paket.
+- **Auftrag und Angebot sind ein Datensatz** (`orders`) mit dem Stand `draft`, `quoted`, `confirmed`, `invoiced` oder `declined`. Jede inhaltliche
+  Änderung setzt ihn auf `draft` zurück. Formulare tragen die Revision des Auftrags; eine veraltete Seite ändert nichts.
+  Der Stand sagt nicht, ob die Codes gelten: Das zeigt die lesbare Spalte `granted`, gesetzt beim Annehmen, gelöscht beim Ablehnen. Aufträge ohne gültige
+  Rechnung findet der Dienst damit ohne Entschlüsseln.
+- **Lizenz als Kette:** Jeder angenommene Auftrag merkt sich die Lizenz davor und danach. Ändern oder Zurücknehmen rechnet die späteren Aufträge von
+  dort neu durch. Passt die Lizenz nicht mehr zur Kette, wurde sie von Hand geändert; dann überschreibt der Dienst sie nicht, sondern zeigt die
+  Abweichung.
+- **Ausstellen** läuft in einer Transaktion (`BEGIN IMMEDIATE`): Nummer je Reihe und Jahr aus `number_sequences`, Inhalt, PDF, XML und Prüfsummen. Das
+  Formular trägt einen Fingerabdruck dessen, was die Seite zeigte; weicht der Inhalt ab, entsteht nichts.
+- **Unveränderbar:** Trigger weisen `UPDATE`, `DELETE` und `INSERT OR REPLACE` auf `invoices`, `payments` und `audit_log` ab. Löschen von Rechnungen
+  und Zahlungen lassen sie zu, sobald `retention_until` vor dem Datum der Datenbank liegt. Wer die Datenbankdatei selbst in der Hand hat, kann Trigger
+  entfernen.
+- **Ablage:** Belege liegen als verschlüsselte BLOB in SQLite statt als Dateien, damit Nummer, Inhalt und Datei in einer Transaktion entstehen und
+  eine Sicherung alles umfasst. Kosten: Die Datenbank wächst je Beleg um grob 100 KB. Lesbar bleiben Kennungen, Nummern, Daten, Beträge und Zustände.
+- **Versand** (`deliveries`): Die Kennung des Formulars ist der Primärschlüssel und wird vor dem Senden eingetragen; so geht jedes Formular höchstens
+  einmal hinaus. Gesendet wird außerhalb der Transaktion mit `smtplib`, immer verschlüsselt, höchstens 15 Sekunden. Bleibt die Bestätigung des
+  Mailservers aus, gilt der Versand als unklar. Ohne `SMTP_HOST` ist er aus.
+- **Im Stack** hängt der Dienst nur im internen Netz `edge`. Für E-Mail braucht er zusätzlich `egress`, für die Sicherung einen eingehängten Ordner;
+  beides schaltet der Betreiber ein.
+- **Prüfung der Formate:** Der Job `einvoice` in `server.yml` prüft Musterbelege mit Mustang, KoSIT-Validator und veraPDF; Versionen und Prüfsummen
+  stehen in `tools/einvoice_check/fetch_tools.py`. Der Job `test` erzeugt außerdem im gebauten Image ein PDF und eine Sicherung als UID 10001.
+
+### Schulportal und Schul-App (geplant)
 
 Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-design.md`.
 
-- **Rechnungen (FR-18.8), als Nächstes,** gemäß ADR-0034: im selben Prozess und derselben Datenbank, ausgestellte Rechnungen unveränderbar. E-Mail-Versand
-  und Sicherung an einen zweiten Ort brauchen einen Weg nach außen, den der Stack heute nicht hat.
 - **Schulportal, Funktionsfreigabe und Schul-App (FR-13.3 bis FR-13.5), nach der Antwort von Apple** (Q-114 im PRD), gemäß ADR-0033
   (`proposed`): `/portal` mit eigener, von `/admin` getrennter Sitzung und eine Schnittstelle, die der Schul-App signierte Bestätigungen
   ausstellt.
@@ -973,8 +1004,12 @@ Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-d
   Bildordner (FR-18.2).
 - `GET /healthz` prüft, ob die Datenbank lesbar ist. Der Reverse-Proxy des Betreibers beendet TLS und setzt
   `X-Forwarded-For`; der Container lauscht nur intern.
-- Sicherung: das Volume täglich kopieren (SQLite mit `.backup` bzw. `VACUUM INTO`); Image regelmäßig neu bauen
-  (RISK-12).
+- Sicherung (ADR-0034, E7): Mit `BACKUP_DIR` und `DATA_KEY` schreibt `backup.py` beim Start, alle 24 Stunden und nach jeder Rechnung und jedem Storno
+  die ganze Datenbank als eine verschlüsselte Datei, öffnet und prüft sie und räumt nach Tagen auf (30 neueste Tage mit Sicherung, von den zwei
+  neuesten alle Dateien bis 30). `backup_runner.py` lässt das neben dem Dienst laufen und merkt sich die letzte fertige Sicherung im Speicher, damit
+  ein hängendes Laufwerk keine Anfrage aufhält. Zurück geht es mit `python -m frontstage_service.restore_backup`; `--last-number` hebt die
+  Nummernkreise an. Bilder der Rückmeldungen sind nicht enthalten, dafür bleibt der Abzug von Hand.
+- Image regelmäßig neu bauen (RISK-12).
 - CI: eigener Linux-Lauf (`.github/workflows/server.yml`) mit Tests und Image-Bau, bei Pull Requests mit Änderungen
   unter `server/**` und von Hand; berührt die macOS-Läufe nicht.
 
@@ -1313,4 +1348,7 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-31: daten, plattform changed — Verschlüsselung in der App (`DataVault`, `LocalSealer`), Schema V7, Datenordner Format 2, zweite Schlüsselbund-Gruppe (ADR-0032)
 - 2027-01-01: dienst changed — Startseite mit echten Bildern der Beispielschule (`build_pictures.py`, CI-Eingabe `werbebilder`), Freigabepaket unter `/schule/` (FR-19.4), Größenbudget neu geschnitten
 - 2027-01-01: dienst changed — Schulen, Lizenzen, zweiter Faktor, Rechnungen und Schulportal als geplant beschrieben (ADR-0033 `proposed`, ADR-0034); plattform changed — Freischaltung der Schulversion aus der Schullizenz, geplant
+- 2027-01-01: dienst changed — Belege erzeugen (`invoices/einvoice.py`, `pdf.py`), neue Abhängigkeit `fpdf2`, Prüfung der E-Rechnungen als Job `einvoice` (ADR-0034)
 - 2027-01-01: Kauf changed — Jahresabo und Monatsabo neben dem Einmalkauf, erneute Abfrage und Aufschub (ADR-0035)
+- 2027-01-01: dienst changed — Abschnitt „Rechnungen“ vom Plan zum gebauten Stand (FR-18.8, ADR-0034): Aufträge, Ausstellen, Trigger, Versand, Ausfuhr; eigene verschlüsselte Sicherung mit Rücksicherung; „Schulportal und Schul-App (geplant)“ steht jetzt für sich
+- 2027-01-01: dienst changed — Endprüfung der Rechnungen: Spalte `granted`, Liste der Zahlungen, `fonttools` deklariert, PDF und Sicherung im Image geprüft

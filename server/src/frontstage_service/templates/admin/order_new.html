@@ -1,0 +1,34 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_order.html" as blocks %}
+{% set target = "/admin/schools/" ~ school.id %}
+{% block title %}{{ "Fehler: " if errors }}Rechnung erstellen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ target }}">{{ school.content.name }}</a></p>
+<h1>Rechnung erstellen</h1>
+{{ fields.summary(errors) }}
+{{ blocks.problem(problem) }}
+{% if open_orders %}
+<div class="notice warn" role="status"><div>
+  <p>Bis zum {{ period_end }} gibt es schon {{ "einen offenen Auftrag" if open_orders|length == 1 else "offene Aufträge" }}:
+    {% for order in open_orders %}<a href="/admin/orders/{{ order.id }}">{{ order.title }}, {{ order.codes }}</a>{{ ", " if not loop.last }}{% endfor %}.</p>
+  <p>Beide Aufträge rechnen dann mit dem Mindestbetrag. Ändere besser den vorhandenen oder stell zuerst seine Rechnung aus.</p>
+</div></div>
+{% endif %}
+<p>Zuerst entsteht ein Auftrag mit vorgeschlagenen Positionen. Du kannst ihn ändern, als Angebot verschicken und
+  nach dem Annehmen die Rechnung ausstellen.</p>
+<form class="stack" method="post" action="{{ target }}/orders/new" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="order_id" value="{{ order_id }}">
+    <input type="hidden" name="seen_end" value="{{ seen_end }}">
+    {{ fields.input("seats", values, errors, required=true, inputmode="numeric",
+                    hint="Zusätzliche Codes, 1 bis 1000. Schon berechnete Codes zählen nicht mit.") }}
+    {{ fields.input("starts_on", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31") }}
+    {{ fields.input("ends_on", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31",
+                    hint="Bei einer Nachbestellung das Ende der laufenden Lizenz, sonst meist der nächste 31. Juli.") }}
+    <p class="button-row">
+      <button type="submit" class="primary">Positionen vorschlagen</button>
+      <a href="{{ target }}">Abbrechen</a>
+    </p>
+</form>
+{% endblock %}

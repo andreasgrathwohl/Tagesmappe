@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% import "admin/_order.html" as blocks %}
+{% set withdraw = order.status == "confirmed" %}
+{% set verb = "zurücknehmen" if withdraw else "ablehnen" %}
+{% set target = "/admin/orders/" ~ order.id %}
+{% block title %}Auftrag {{ verb }}{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>Auftrag {{ verb }}?</h1>
+  <p>{{ school.content.name }}: {{ content.seats }} {{ "Code" if content.seats == 1 else "Codes" }},
+    {{ content.starts_on|german_day }} bis {{ content.ends_on|german_day }}.</p>
+  {% if blocked %}
+  <div class="error" role="alert"><p>{{ blocked }}</p></div>
+  {% endif %}
+  {% if changed %}
+  {% if not blocked %}<p>Der Auftrag {{ "ist" if withdraw else "war schon" }} angenommen. Seine Codes enden sofort, so ändert sich die Lizenz:</p>{% endif %}
+  {{ blocks.license_table(license_rows, "Danach") }}
+  {% if not after %}<p>Danach hat die Schule keine Lizenz.</p>{% endif %}
+  {% if starts_later %}<p>Die Lizenz beginnt dann erst am {{ starts_later }}. Vorher gelten keine Codes.</p>{% endif %}
+  {% elif not blocked %}
+  <p>Die Lizenz bleibt, wie sie ist.</p>
+  {% endif %}
+  {{ blocks.lost_grant(granted_codes, school) }}
+  {{ blocks.license_hints(hints, school) }}
+  {{ blocks.uncovered_credits(uncovered) }}
+  {% if blocked %}
+  <p class="button-row"><a class="button" href="/admin/schools/{{ school.id }}/license">Lizenz prüfen</a>
+    <a href="{{ target }}">Zurück</a></p>
+  {% else %}
+  <p class="muted">Du kannst den Auftrag später ändern und damit wieder aufnehmen.</p>
+  <form method="post" action="{{ target }}/decline" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="version" value="{{ order.revision }}">
+    <input type="hidden" name="license_seen" value="{{ license_seen }}">
+    <button type="submit" class="primary">Auftrag {{ verb }}</button>
+    <a href="{{ target }}" autofocus>Abbrechen</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

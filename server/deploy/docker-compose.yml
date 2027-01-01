@@ -31,6 +31,11 @@ services:
       - /tmp
     volumes:
       - frontstage-data:/data
+      # Ordner für die Sicherung (README, Sicherung): am besten auf einem zweiten Gerät, etwa ein eingehängtes
+      # NAS. Auf dem Host anlegen, der Nutzer im Container (UID 10001) muss hineinschreiben dürfen:
+      #   sudo chown 10001:10001 /mnt/nas/frontstage-backup
+      # Zum Einschalten die Zeile aktivieren und die Stack-Variable BACKUP_DIR=/backup setzen.
+      # - /mnt/nas/frontstage-backup:/backup
     environment:
       TZ: Europe/Berlin
       COOKIE_SECURE: "true"
@@ -54,6 +59,16 @@ services:
       # Verschlüsselt Texte und Bilder im Volume (ADR-0031). Darf leer sein, bis der Betreiber den Schlüssel
       # setzt; ist einmal verschlüsselt, startet der Dienst ohne ihn nicht mehr (README, Verschlüsselung).
       DATA_KEY: ${DATA_KEY:-}
+      # Ordner im Container für die tägliche verschlüsselte Sicherung (Bind-Mount oben). Leer = aus.
+      BACKUP_DIR: ${BACKUP_DIR:-}
+      # Mailserver zum Verschicken der Rechnungen. Leer = aus. Braucht zusätzlich das Netz egress am Dienst
+      # (README, Rechnungen verschicken); ohne das ist kein Mailserver erreichbar.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       # X-Forwarded-For wird nur dem Tunnel-Container geglaubt (feste Adresse unten)
       TRUSTED_PROXIES: 10.89.251.10
     # Nur das interne Netz: der Dienst selbst hat keinen Zugang nach außen

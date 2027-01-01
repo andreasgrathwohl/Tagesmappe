@@ -17,7 +17,6 @@ from frontstage_service.db import DATABASE_NAME
 from frontstage_service.main import create_app
 from frontstage_service.repository import UNREADABLE
 from frontstage_service.schools.forms import (
-    MAX_ADDRESS,
     MAX_EMAIL,
     MAX_LINE,
     MAX_NOTE,
@@ -46,6 +45,7 @@ SCHOOL_POST_PATHS = [
     "/admin/schools/{school_id}/archive",
     "/admin/schools/{school_id}/restore",
     "/admin/schools/{school_id}/delete",
+    "/admin/schools/{school_id}/orders/new",
     "/admin/billing/{party_id}/edit",
     "/admin/billing/{party_id}/delete",
 ]
@@ -59,6 +59,7 @@ SCHOOL_GET_PATHS = [
     "/admin/schools/{school_id}/agreement",
     "/admin/schools/{school_id}/block",
     "/admin/schools/{school_id}/delete",
+    "/admin/schools/{school_id}/orders/new",
     "/admin/billing",
     "/admin/billing/{party_id}/edit",
     "/admin/billing/{party_id}/delete",
@@ -102,11 +103,12 @@ def school(repo):
 
 @pytest.fixture
 def party(repo, school):
-    created = repo.create_billing_party(
-        BillingContent(name="Schulträger Musterstadt", address="Musterweg 1\n12345 Musterstadt")
-    )
+    created = repo.create_billing_party(BillingContent(name="Schulträger Musterstadt", **ADDRESS))
     repo.set_billing_party(school.id, created.id)
     return created
+
+
+ADDRESS = {"street": "Musterweg 1", "postcode": "12345", "city": "Musterstadt"}
 
 
 def page(client, path: str, status: int = 200) -> str:
@@ -183,7 +185,7 @@ def test_factor_switched_off_later_allows_changes_but_no_new_records(
     text = page(client, f"{detail}/billing")
     assert "Schulträger Musterstadt" in text and 'value="create"' not in text and SETTINGS in text
     before = rows(client)
-    r = post(client, f"{detail}/billing", action="create", name="Neu", address="Musterweg 2")
+    r = post(client, f"{detail}/billing", action="create", name="Neu", **ADDRESS)
     assert r.headers["location"] == SETTINGS
     assert post(client, f"{LIST}/new", name="Neu").headers["location"] == SETTINGS
     assert rows(client) == before
@@ -219,7 +221,7 @@ def test_path_lists_are_complete(client):
 def test_posts_need_session_and_csrf(client, clock, repo, school, party, path):
     enable_factor(client.app, clock)
     target = path.format(school_id=school.id, party_id=party.id)
-    data = {"name": "Geändert", "address": "Anders", "action": "assign", "party_id": "none"}
+    data = {"name": "Geändert", **ADDRESS, "street": "Anders", "action": "assign", "party_id": "none"}
     before = rows(client)
     assert client.post(target, data=data).status_code == 403
     token = re.search(r'name="csrf_token" value="([^"]+)"', client.get("/admin/login").text).group(1)
@@ -252,7 +254,7 @@ def test_unknown_school_is_404(admin, school, unknown):
         if "{" in path:
             assert admin.get(path.format(school_id=unknown, party_id=unknown)).status_code == 404, path
     for path in CHANGING_PATHS:
-        r = post(admin, path.format(school_id=unknown, party_id=unknown), name="Neu", address="Neu")
+        r = post(admin, path.format(school_id=unknown, party_id=unknown), name="Neu", street="Neu")
         assert r.status_code == 404, path
     r = post(admin, f"{LIST}/{school.id}/billing", action="assign", party_id=unknown)
     assert r.status_code == 404
@@ -371,7 +373,10 @@ def test_fields_carry_the_limits_of_the_rules(admin, school):
     }
     assert limits(f"{LIST}/{school.id}/billing") == {
         "name": MAX_LINE,
-        "address": MAX_ADDRESS,
+        "street": MAX_LINE,
+        "postcode": MAX_LINE,
+        "city": MAX_LINE,
+        "address_extra": MAX_LINE,
         "email": MAX_EMAIL,
         "order_reference": MAX_LINE,
         "route_id": MAX_LINE,
@@ -486,7 +491,8 @@ def test_billing_party_shared_by_two_schools(admin, repo, school):
         f"{first_page}/billing",
         action="create",
         name="Schulträger Musterstadt",
-        address="Musterweg 1\r\n12345 Musterstadt",
+        **ADDRESS,
+        address_extra="Amt für Schulen",
         email="rechnung@example.com",
         order_reference="B-1",
         route_id="04011000-12345-03",
@@ -496,7 +502,10 @@ def test_billing_party_shared_by_two_schools(admin, repo, school):
     (party,) = repo.list_billing_parties()
     assert party.content == BillingContent(
         "Schulträger Musterstadt",
-        "Musterweg 1\n12345 Musterstadt",
+        "Musterweg 1",
+        "12345",
+        "Musterstadt",
+        "Amt für Schulen",
         "rechnung@example.com",
         "B-1",
         "04011000-12345-03",
@@ -517,7 +526,7 @@ def test_billing_party_shared_by_two_schools(admin, repo, school):
         edit,
         school=str(second.id),
         name="Schulträger Musterstadt",
-        address="Neuer Platz 5\n12345 Musterstadt",
+        **{**ADDRESS, "street": "Neuer Platz 5"},
     )
     assert saved_at(r) == second_page
     assert repo.get_billing_party(party.id).content.accepts_electronic is False
@@ -532,7 +541,7 @@ def test_billing_edit_names_archived_schools_and_ignores_foreign_return(admin, r
     text = page(admin, f"{edit}?school={other.id}")
     assert "Musterschule</a> (archiviert)" in text and "Andere Musterschule" not in text
     for wanted in (str(other.id), "//evil.example.com", ""):
-        r = post(admin, edit, school=wanted, name="Schulträger Musterstadt", address="Musterweg 1")
+        r = post(admin, edit, school=wanted, name="Schulträger Musterstadt", **ADDRESS)
         assert saved_at(r) == BILLING
 
 
@@ -540,7 +549,7 @@ def test_billing_party_without_school_returns_to_the_list(admin, repo, school, p
     repo.set_billing_party(school.id, None)
     edit = f"/admin/billing/{party.id}/edit"
     assert "Keine Schule" in page(admin, edit)
-    assert saved_at(post(admin, edit, name="Schulträger Musterstadt", address="Musterweg 1")) == BILLING
+    assert saved_at(post(admin, edit, name="Schulträger Musterstadt", **ADDRESS)) == BILLING
     assert "Gespeichert: Rechnungsempfänger." in page(admin, f"{BILLING}?saved=billing")
 
 
@@ -565,31 +574,46 @@ def test_billing_errors_keep_input(admin, repo, school, party):
         (f"{LIST}/{school.id}/billing", {"action": "create"}),
         (f"/admin/billing/{party.id}/edit", {"school": str(school.id)}),
     ):
-        r = post(admin, path, name="Neu", address=" ", route_id="1-12", accepts_electronic="on", **extra)
+        data = {"name": "Neu", **ADDRESS, "street": " ", "route_id": "1-12", "accepts_electronic": "on"}
+        r = post(admin, path, **data, **extra)
         assert r.status_code == 422 and 'value="Neu"' in r.text and 'value="1-12"' in r.text
         assert r.text.count('aria-invalid="true"') == 2
         assert re.search(r'id="accepts_electronic"[^>]* checked', r.text)
     assert repo.list_billing_parties() == [party]
 
 
-@pytest.mark.parametrize("route_id", ["04011000-12345-03", "99-12", ""])
+@pytest.mark.parametrize("route_id", ["04011000-12345-03", ""])
 def test_route_id_accepted(route_id):
-    content, errors = parse_billing({"name": "x", "address": "y", "route_id": route_id})
+    content, errors = parse_billing({"name": "x", **ADDRESS, "route_id": route_id})
     assert not errors and content.route_id == route_id
 
 
 @pytest.mark.parametrize("route_id", ["1-12", "04011000", "04011000-ü-03"])
 def test_route_id_rejected(route_id):
-    content, errors = parse_billing({"name": "x", "address": "y", "route_id": route_id})
+    content, errors = parse_billing({"name": "x", **ADDRESS, "route_id": route_id})
     assert content is None and list(errors) == ["route_id"]
+    assert errors["route_id"] == "Bitte eine Leitweg-ID wie 04011000-12345-03 eintragen."
+
+
+@pytest.mark.parametrize("route_id", ["04011000-12345-04", "99-12"])
+def test_route_id_with_wrong_check_digit_is_rejected(route_id):
+    content, errors = parse_billing({"name": "x", **ADDRESS, "route_id": route_id})
+    assert content is None and errors == {"route_id": "Die Prüfziffer der Leitweg-ID stimmt nicht."}
+
+
+@pytest.mark.parametrize("postcode", ["1234", "123456", "1234a", "١٢٣٤٥"])
+def test_postcode_needs_five_digits(postcode):
+    content, errors = parse_billing({"name": "x", **ADDRESS, "postcode": postcode})
+    assert content is None and errors == {"postcode": "Bitte fünf Ziffern eintragen."}
 
 
 def test_billing_rules():
     content, errors = parse_billing(
-        {"name": "", "address": "x" * 1001, "email": "falsch", "order_reference": "x" * 201}
+        {"name": "", "address_extra": "x" * 201, "email": "falsch", "order_reference": "x" * 201}
     )
-    assert content is None and set(errors) == {"name", "address", "email", "order_reference"}
-    assert set(parse_billing({})[1]) == {"name", "address"}
+    assert content is None
+    assert set(errors) == {"name", "street", "postcode", "city", "address_extra", "email", "order_reference"}
+    assert set(parse_billing({})[1]) == {"name", "street", "postcode", "city"}
 
 
 def test_billing_list_names_address_and_schools(admin, repo, school, party):
@@ -597,7 +621,9 @@ def test_billing_list_names_address_and_schools(admin, repo, school, party):
     archived = repo.create_school(SchoolContent(name="Alte Musterschule"))
     repo.set_billing_party(archived.id, party.id)
     repo.set_archived(archived.id, True)
-    unused = repo.create_billing_party(BillingContent(name="Förderverein", address="Musterplatz 3\nOrt"))
+    unused = repo.create_billing_party(
+        BillingContent(name="Förderverein", street="Musterplatz 3", city="Ort")
+    )
     text = page(admin, BILLING)
     unused_row, used_row = re.findall(r'<tr role="row">.*?</tr>', text, re.S)[1:]
     assert "Förderverein" in unused_row and "keiner Schule zugeordnet" in unused_row
@@ -615,7 +641,7 @@ def test_empty_billing_list_says_so(admin):
 
 def test_unused_billing_party_can_be_deleted(admin, repo, school, party):
     repo.set_billing_party(school.id, None)
-    other = repo.create_billing_party(BillingContent(name="Förderverein", address="Musterplatz 3"))
+    other = repo.create_billing_party(BillingContent(name="Förderverein", street="Musterplatz 3"))
     text = page(admin, f"{BILLING}/{party.id}/delete")
     assert "Schulträger Musterstadt" in text and "Endgültig löschen" in text
     assert repo.get_billing_party(party.id) == party
@@ -683,7 +709,7 @@ def test_billing_party_is_not_kept_when_the_school_vanishes(admin, repo, school,
         return found
 
     monkeypatch.setattr(SchoolRepository, "get_school", deleted_right_after)
-    r = post(admin, f"{LIST}/{school.id}/billing", action="create", name="Neu", address="Musterweg 2")
+    r = post(admin, f"{LIST}/{school.id}/billing", action="create", name="Neu", **ADDRESS)
     assert r.status_code == 404
     assert rows(admin) == []
 
@@ -802,9 +828,9 @@ def test_damaged_billing_party_never_saves_the_placeholder(admin, repo, school, 
     edit = f"/admin/billing/{party.id}/edit"
     text = page(admin, edit)
     assert value_of(text, "name") == "" and "ersetzt" in text
-    assert post(admin, edit, name=UNREADABLE, address="Musterweg 1").status_code == 422
-    saved_at(post(admin, edit, name="Schulträger Musterstadt", address="Musterweg 1"))
-    assert repo.get_billing_party(party.id).content.address == "Musterweg 1"
+    assert post(admin, edit, name=UNREADABLE, **ADDRESS).status_code == 422
+    saved_at(post(admin, edit, name="Schulträger Musterstadt", **ADDRESS))
+    assert repo.get_billing_party(party.id).content.street == "Musterweg 1"
 
 
 # --- Datenschutz und Abnahme ---
@@ -819,7 +845,7 @@ def test_school_names_never_reach_the_log(admin, caplog):
     post(admin, f"{LIST}/new", **{**secret, "contact_email": "falsch"})
     for path, data in (
         ("edit", secret),
-        ("billing", {"action": "create", "name": "Geheimträger", "address": "Geheimweg 1"}),
+        ("billing", {"action": "create", "name": "Geheimträger", **ADDRESS, "street": "Geheimweg 1"}),
         ("delete", {}),
     ):
         admin.get(f"{detail}/{path}")
@@ -831,7 +857,7 @@ def test_school_names_never_reach_the_log(admin, caplog):
 
 def test_deleting_a_billing_party_leaves_no_name_in_log_or_url(admin, repo, caplog):
     caplog.set_level(logging.DEBUG)
-    party = repo.create_billing_party(BillingContent(name="Geheimträger", address="Geheimweg 1"))
+    party = repo.create_billing_party(BillingContent(name="Geheimträger", street="Geheimweg 1"))
     admin.get(BILLING)
     admin.get(f"{BILLING}/{party.id}/delete")
     r = post(admin, f"{BILLING}/{party.id}/delete")
@@ -843,11 +869,7 @@ def test_deleting_a_billing_party_leaves_no_name_in_log_or_url(admin, repo, capl
 def test_ak_195(admin, repo, settings):
     first = saved_at(post(admin, f"{LIST}/new", name="Musterschule"))
     second = saved_at(post(admin, f"{LIST}/new", name="Musterschule Zwei"))
-    saved_at(
-        post(
-            admin, f"{first}/billing", action="create", name="Schulträger Musterstadt", address="Musterweg 1"
-        )
-    )
+    saved_at(post(admin, f"{first}/billing", action="create", name="Schulträger Musterstadt", **ADDRESS))
     (party,) = repo.list_billing_parties()
     saved_at(post(admin, f"{second}/billing", action="assign", party_id=str(party.id)))
     form = page(admin, f"{first}/license")
@@ -856,7 +878,10 @@ def test_ak_195(admin, repo, settings):
     assert "gültig bis 31.07.2027" in page(admin, first)
     saved_at(
         post(
-            admin, f"/admin/billing/{party.id}/edit", name="Schulträger Musterstadt", address="Neuer Platz 5"
+            admin,
+            f"/admin/billing/{party.id}/edit",
+            name="Schulträger Musterstadt",
+            **{**ADDRESS, "street": "Neuer Platz 5"},
         )
     )
     for detail in (first, second):
@@ -872,7 +897,7 @@ def test_ak_195(admin, repo, settings):
 
 def test_deleted_data_leaves_no_trace_on_disk(admin, repo, settings):
     created = repo.create_school(SchoolContent(name="Musterschule West"))
-    party = repo.create_billing_party(BillingContent(name="Schulträger West", address="Musterweg 2"))
+    party = repo.create_billing_party(BillingContent(name="Schulträger West", street="Musterweg 2"))
     db = admin.app.state.connection
     sealed = [
         db.execute("SELECT content FROM schools WHERE id = ?", (str(created.id),)).fetchone()[0],

@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% import "admin/_order.html" as blocks %}
+{% set base = "/admin/invoices/" ~ invoice.id %}
+{% block title %}Rechnung stornieren{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ base }}">{{ title }}</a></p>
+<section class="panel confirm">
+  {% if blocked %}
+  <h1>Stornieren nicht möglich</h1>
+  <p>{{ blocked.text }}{% if blocked.href %} <a href="{{ blocked.href }}">{{ blocked.label }}</a>{% endif %}</p>
+  <p class="button-row"><a href="{{ base }}">Zurück</a></p>
+  {% else %}
+  <h1>Rechnung stornieren?</h1>
+  {{ blocks.problem(problem) }}
+  <p>{{ invoice.number }} vom {{ invoice.issued_on|german_day }} an {{ recipient }} über <strong>{{ invoice.gross|euro }}</strong>.</p>
+  <p>Es entsteht eine Stornorechnung über den ganzen Betrag. Das lässt sich nicht rückgängig machen.</p>
+  <p>Der Auftrag ist danach wieder angenommen: Du kannst ihn berichtigen und neu ausstellen oder zurücknehmen. Die Lizenz ändert sich nicht.</p>
+  {% if invoice.paid %}<p class="notice warn">Danach sind {{ invoice.paid|euro }} zu erstatten, denn so viel ist schon eingegangen.</p>{% endif %}
+  <form method="post" action="{{ base }}/cancel" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="primary">Rechnung stornieren</button>
+    <a href="{{ base }}" autofocus>Abbrechen</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

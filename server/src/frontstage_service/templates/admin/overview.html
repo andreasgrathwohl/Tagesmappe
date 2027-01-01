@@ -18,8 +18,12 @@
 {% endif %}
 <section aria-labelledby="h-todo" class="panel">
   <div class="panel-head"><h2 id="h-todo">Zu erledigen</h2></div>
-  {% if schools or new_feedback %}
+  {% if tasks or schools or new_feedback %}
   <ul class="rows-list">
+    {% for task in tasks %}
+    <li><p class="what"><a href="{{ task.href }}">{{ task.title }}</a> <span>{{ task.what }}</span></p>
+      <span class="state state-{{ task.state }}">{{ task.label }}</span></li>
+    {% endfor %}
     {% for school in schools %}
     <li><p class="what"><a href="/admin/schools/{{ school.id }}">{{ school.name }}</a> <span>{{ school.what }}</span></p>
       <span class="state state-{{ school.state }}">{{ school.label }}</span></li>
@@ -38,4 +42,18 @@
   {% endif %}
   {% endif %}
 </section>
+{% if revenue %}
+<section aria-labelledby="h-revenue" class="panel">
+  <div class="panel-head"><h2 id="h-revenue">Umsatz {{ revenue.year }}</h2><a href="{{ invoices_path }}">Rechnungen ansehen</a></div>
+  <dl class="facts">
+    {% if shows_limits %}
+    {% for year, limit, percent in revenue.limits %}
+    <div><dt>Grenze für {{ year }}</dt><dd>{{ revenue.total|euro }} von {{ limit|euro }} ({{ percent }} %)</dd></div>
+    {% endfor %}
+    {% else %}
+    <div><dt>Eingegangen, samt Umsatz außerhalb</dt><dd>{{ revenue.total|euro }}</dd></div>
+    {% endif %}
+  </dl>
+</section>
+{% endif %}
 {% endblock %}

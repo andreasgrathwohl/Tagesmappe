@@ -18,6 +18,8 @@ MAGIC = b"FSV1"
 TEXT_PREFIX = "fsv1:"
 _NONCE_LENGTH = 12
 SECOND_FACTOR_CONTEXT = "second_factor:secret"
+# Die Sicherung ist als Ganzes verschlüsselt (backup.py)
+BACKUP_CONTEXT = "backup"
 
 
 class DecryptionError(Exception):
@@ -38,6 +40,22 @@ def school_context(school_id: UUID | str) -> str:
 
 def billing_context(party_id: UUID | str) -> str:
     return f"billing:{party_id}:content"
+
+
+def billing_settings_context(column: str) -> str:
+    return f"billing_settings:{column}"
+
+
+def order_context(order_id: UUID | str, column: str) -> str:
+    return f"order:{order_id}:{column}"
+
+
+def invoice_context(invoice_id: UUID | str, column: str) -> str:
+    return f"invoice:{invoice_id}:{column}"
+
+
+def delivery_context(delivery_id: UUID | str) -> str:
+    return f"delivery:{delivery_id}:fingerprint"
 
 
 class ContentCipher:

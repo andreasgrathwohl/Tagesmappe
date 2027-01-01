@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 
 from ..deps import UsageRepositoryDep
 from ..repository import BERLIN
+from ..schools.models import german_day
 from ..usage_metrics import iso_week, week_monday
 from ..usage_report import (
     DEFAULT_SEGMENT,
@@ -36,7 +37,7 @@ def _today(request: Request) -> date:
 def _week_label(week: str) -> str:
     monday = week_monday(week)
     sunday = date.fromordinal(monday.toordinal() + 6)
-    return f"KW {int(week[-2:])} · {monday:%d.%m.} bis {sunday:%d.%m.%Y}"
+    return f"KW {int(week[-2:])} · {monday:%d.%m.} bis {german_day(sunday)}"
 
 
 def _selection(

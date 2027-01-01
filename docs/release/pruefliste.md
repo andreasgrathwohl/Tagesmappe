@@ -429,3 +429,72 @@ Im Browser auf `/admin`, nur mit erfundenen Daten, nach jeder Auslieferung mit �
 - [ ] Schule sperren und entsperren › Zustand wechselt (AK-195)
 - [ ] Lizenzende auf in 20 Tagen setzen › steht in der Übersicht (AK-197)
 - [ ] Schule und Rechnungsempfänger wieder löschen › beide Listen sind leer
+
+## 21. Rechnungen in der Verwaltung (AK-205 bis AK-213)
+
+Nur in einem eigenen Testbetrieb mit leerer Datenbank (`server/README.md`, „Einrichten“), nie im echten Dienst: Eine ausgestellte Rechnung bleibt acht
+Jahre und verbraucht eine Nummer. Nur erfundene Daten.
+
+- [ ] Ohne `BACKUP_DIR` eine Rechnung ausstellen wollen › „Noch nicht möglich“ mit Grund; „Vorschau“ geht (AK-209)
+- [ ] `BACKUP_DIR` setzen, neu starten › Einstellungen › Rechnungen › **Sicherung** zeigt die letzte Sicherung
+- [ ] Absender eintragen › „Musterschule“ › **Rechnung erstellen** mit 40 Codes › Angebot über 316,00 € herunterladen › annehmen › Lizenz zeigt 40
+      Codes (AK-205)
+- [ ] Rechnung ausstellen › PDF öffnen: Nummer, Anschriften, Positionen und Steuerhinweis lesbar; XML lässt sich herunterladen
+- [ ] An ein eigenes Postfach verschicken › E-Mail mit Anhängen kommt an › noch einmal verschicken verlangt ein Häkchen
+- [ ] Teilzahlung, dann Rest eintragen › „bezahlt“
+- [ ] Absender ändern › PDF der alten Rechnung zeigt weiter den alten (AK-206)
+- [ ] Stornieren › Stornorechnung nennt die Rechnung, Betrag „zu erstatten“, Lizenz unverändert (AK-207)
+- [ ] Danach „Auftrag ändern“ und speichern › steht weiter in „Zu erledigen“, die Auftragsseite nennt die gültigen Codes (AK-212)
+- [ ] Zweite Schule: 5 Codes berechnen, 5 mit demselben Ende nachbestellen › 0,00 € (AK-208)
+- [ ] **Herunterladen …** › ZIP mit allen Belegen öffnet, `sha256sum -c SHA256SUMS` ohne Fehler; Summe in `zahlungen.csv` gleich „Eingegangen“ (AK-213)
+- [ ] „Umsatz außerhalb“ auf 20.000 € setzen › Hinweis in der Übersicht (AK-211)
+- [ ] Am Telefon: Liste, Auftrag und Rechnung ohne seitliches Rollen
+
+## 22. Vor der ersten echten Rechnung (einmalig)
+
+Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbeschreibung](verfahrensbeschreibung-rechnungen.md).
+
+- [ ] Gewerbe und Steuerart mit dem Steuerberater geklärt (Q-116 im PRD) und die Antwort dort eingetragen
+- [ ] `DATA_KEY` im Stack gesetzt und getrennt vom Server und von den Sicherungen verwahrt
+- [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
+- [ ] **Vor** `BACKUP_DIR`: Datenschutzseite um Schul- und Rechnungsdaten und die Sicherungen ergänzt und veröffentlicht. Grund: Sie verspricht heute, dass
+      Rückmeldungen auf Wunsch sofort gelöscht werden; ab der ersten Sicherung bleiben gelöschte Daten aber bis zu 30 Tage darin (Q-82 im PRD). Der
+      Text kommt mit den Schulanfragen (FR-18.9, geplant). Bis dahin bleibt `BACKUP_DIR` leer, und es lässt sich keine Rechnung ausstellen.
+- [ ] Ordner auf einem **zweiten Gerät** angelegt, in `server/deploy/docker-compose.yml` eingehängt, `BACKUP_DIR=/backup` gesetzt, neu bereitgestellt
+      (`server/README.md`, „Sicherung“) › Einstellungen › Rechnungen › **Sicherung** zeigt eine frische. Ohne sie stellt der Dienst nichts aus.
+- [ ] Rücksicherung einmal ausgeführt, in ein **leeres Probe-Volume**, nie in das echte. Datum: ________
+
+      Die Zeilen sind aus `server/README.md` und `server/deploy/docker-compose.yml` abgeleitet und **noch nicht im echten Stack gelaufen**. Auf dem Server
+      ausführen; der echte Dienst läuft dabei weiter. Pfad und Dateiname der Sicherung anpassen.
+
+      ```
+      # Geheimnisse ohne Spur im Verlauf der Shell eingeben (Werte wie im Stack)
+      read -rs DATA_KEY && export DATA_KEY
+      read -rs ADMIN_PASSWORD_HASH && export ADMIN_PASSWORD_HASH
+
+      docker volume create frontstage-probe
+      docker run --rm --tmpfs /tmp -e DATA_KEY \
+        -v frontstage-probe:/data -v /mnt/nas/frontstage-backup:/backup:ro \
+        frontstage-service:lokal \
+        python -m frontstage_service.restore_backup /backup/frontstage-JJJJMMTT-HHMMSS.fsb /data
+
+      # Zweiter Dienst nur für die Probe, nur auf diesem Rechner erreichbar, ohne Sicherung und E-Mail
+      docker run --rm --name frontstage-probe --tmpfs /tmp -p 127.0.0.1:8001:8000 \
+        -e DATA_KEY -e ADMIN_PASSWORD_HASH -e COOKIE_SECURE=false \
+        -e APP_KEY="$(openssl rand -base64 48)" -e SESSION_SECRET="$(openssl rand -base64 48)" \
+        -v frontstage-probe:/data frontstage-service:lokal
+      ```
+
+      › Der erste Lauf meldet „Sicherung zurückgespielt“ und die Nummernkreise › vom eigenen Rechner `ssh -L 8001:127.0.0.1:8001 <server>`, dann
+      `http://localhost:8001/admin` öffnen, mit Passwort und Code aus der App anmelden, eine Schule ansehen › mit Strg+C beenden, dann aufräumen:
+
+      ```
+      docker volume rm frontstage-probe
+      unset DATA_KEY ADMIN_PASSWORD_HASH
+      ```
+- [ ] E-Mail entschieden: entweder `SMTP_HOST`, `SMTP_FROM` und Anmeldung gesetzt **und** dem Dienst das Netz `egress` gegeben (`server/README.md`,
+      „Rechnungen verschicken“), oder bewusst herunterladen und von Hand vermerken. Einen Versand an das eigene Postfach vorher im Testbetrieb mit
+      denselben SMTP-Angaben prüfen; der echte Dienst verschickt nur echte Rechnungen.
+- [ ] Absender, Steuerart, Preisstaffel und Zahlungsziel unter Einstellungen › Rechnungen eingetragen und gegengelesen
+- [ ] Muster aus „Vorschau“ (trägt „Entwurf“, keine Nummer) und die Verfahrensbeschreibung dem Steuerberater gezeigt; Antwort: ________
+- [ ] Empfänger geprüft: Anschrift, Leitweg-ID oder Bestellnummer, Zustimmung zur elektronischen Rechnung. Nach dem Ausstellen ist nichts davon zu ändern.

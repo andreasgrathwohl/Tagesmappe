@@ -103,12 +103,12 @@ Lehrkräfte mit eigenem iPad, mit oder ohne Mac oder iPhone, mit oder ohne Micro
 Eltern oder Verwaltung; einzige Ausnahme sind die Anzeigenamen für den Sitzplan (ADR-0021).
 
 Schulen sollen Frontstage später für ihr Kollegium kaufen können: per Rechnung, mit Zugangscodes, die sie selbst verwalten, und einer eigenen
-App (FR-13.2, ADR-0033). Ob Apple das annimmt, ist angefragt. Zuerst entsteht die Verwaltung der Schulen und Lizenzen beim Betreiber
-(FR-18.5). Unterrichtsdaten sieht die Schule nie.
+App (FR-13.2, ADR-0033). Ob Apple das annimmt, ist angefragt. Gebaut ist die Verwaltung beim Betreiber: Schulen und Lizenzen
+(FR-18.5) und Rechnungen (FR-18.8). Eine echte Rechnung gibt es erst, wenn Steuerart und Gewerbe geklärt sind (Q-116). Unterrichtsdaten sieht die Schule nie.
 
 ## Grundsätze
 
-- **Keine Nutzerdaten auf unseren Servern** – nur eine Rückmeldung, die die Lehrkraft ausdrücklich sendet, erreicht den Dienst der Entwickler, dazu künftig Vertrags- und Lizenzdaten der Schulen (NFR-2); alle Daten bleiben bei der Lehrkraft, wahlweise in iCloud oder in ihrem OneDrive; ein zweites Gerät koppelt per QR-Code. Eingeschaltet verschlüsselt die App alles selbst (NFR-5, FR-29).
+- **Keine Nutzerdaten auf unseren Servern** – nur eine Rückmeldung, die die Lehrkraft ausdrücklich sendet, erreicht den Dienst der Entwickler, dazu Vertrags-, Lizenz- und Rechnungsdaten der Schulen (NFR-2); alle Daten bleiben bei der Lehrkraft, wahlweise in iCloud oder in ihrem OneDrive; ein zweites Gerät koppelt per QR-Code. Eingeschaltet verschlüsselt die App alles selbst (NFR-5, FR-29).
 - **Notizen neben dem Dokument** – Stiftnotizen liegen als Notiz-Datei und lesbares PDF im Ordner des Materials.
 - **Ein Stand je Datei** – Zuordnen verweist, kopiert nie.
 - **Folien bearbeiten bleibt in PowerPoint** – die App zeigt Präsentationen aus OneDrive selbst, mit Stift, und schreibt

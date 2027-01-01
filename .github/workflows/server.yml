@@ -1,4 +1,4 @@
-# Rückmeldedienst (server/): Lint, Tests, Image-Bau und Rauchtest auf Linux.
+# Rückmeldedienst (server/): Lint, Tests, Image-Bau, Rauchtest und Prüfung der E-Rechnungen auf Linux.
 # Linux-Minuten sind für öffentliche Repos frei; die macOS-Sparregeln (ci.yml) betreffen diesen Lauf nicht.
 name: server
 
@@ -8,6 +8,9 @@ on:
     paths:
       - "server/**"
       - ".github/workflows/server.yml"
+
+permissions:
+  contents: read
 
 # Eigene Gruppe: dieselbe Gruppe wie ci.yml würde den macOS-Lauf auf demselben Ref abbrechen.
 concurrency:
@@ -59,3 +62,93 @@ jobs:
           test "$(docker exec fs-test id -u)" = "10001"
           docker rm -f fs-test
           test "${ok:-0}" = "1"
+
+      # Was nur im Image scheitern kann: Rechte am eingehängten Ordner, Schriften, mitgelieferte Dateien.
+      # Gehärtet wie in docker-compose.yml.
+      - name: Sicherung und PDF im Image
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cleanup() {
+            code=$?
+            [ "$code" = 0 ] || docker logs fs-backup || true
+            docker rm -f fs-backup > /dev/null 2>&1 || true
+            sudo rm -rf "$work"
+            exit "$code"
+          }
+          trap cleanup EXIT
+          mkdir "$work/backup" "$work/pdf"
+          sudo chown 10001:10001 "$work/backup" "$work/pdf"
+          sudo chmod 700 "$work/backup"
+          HASH=$(uv run python -c "from argon2 import PasswordHasher; print(PasswordHasher().hash('ci-test-passwort'))")
+          docker run -d --name fs-backup --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -e APP_KEY="$(openssl rand -hex 24)" -e SESSION_SECRET="$(openssl rand -hex 24)" \
+            -e ADMIN_PASSWORD_HASH="$HASH" -e COOKIE_SECURE=false \
+            -e DATA_KEY="$(openssl rand -base64 32)" -e BACKUP_DIR=/backup \
+            -v "$work/backup:/backup" -v "$work/pdf:/pdf" \
+            -v "$PWD/tools/einvoice_check:/tools/einvoice_check:ro" frontstage-service:ci
+
+          # Beim Start entsteht die erste Sicherung; der fertige Name steht erst da, wenn sie geprüft ist
+          file=""
+          for i in $(seq 1 30); do
+            file=$(sudo find "$work/backup" -name 'frontstage-*.fsb')
+            [ -z "$file" ] || break
+            sleep 1
+          done
+          test -n "$file"
+          test "$(sudo stat -c %u "$file")" = "10001"
+          docker exec fs-backup python -m frontstage_service.restore_backup "/backup/$(basename "$file")" /tmp/restored
+          docker exec fs-backup python -c "
+          import sqlite3
+          tables = {row[0] for row in sqlite3.connect('/tmp/restored/frontstage.sqlite3').execute('SELECT name FROM sqlite_master')}
+          assert {'orders', 'invoices', 'payments'} <= tables, tables
+          "
+
+          docker exec -e PYTHONPATH=/tools/einvoice_check -e PYTHONDONTWRITEBYTECODE=1 fs-backup python -c "
+          from pathlib import Path
+          from make_samples import CREATED_AT, samples
+          from frontstage_service.invoices.einvoice import invoice_xml
+          from frontstage_service.invoices.pdf import invoice_pdf
+          document = samples()['kleinunternehmer']
+          Path('/pdf/rechnung.pdf').write_bytes(invoice_pdf(document, invoice_xml(document, xrechnung=False), CREATED_AT))
+          "
+          uv run python - "$work/pdf/rechnung.pdf" <<'PYTHON'
+          import sys
+          from pypdf import PdfReader
+          reader = PdfReader(sys.argv[1])
+          text = "".join(page.extract_text() for page in reader.pages)
+          for part in ("RE-2027-0001", "Musterschule", "257,00 €"):
+              assert part in text, part
+          assert b"CrossIndustryInvoice" in reader.attachments["factur-x.xml"][0]
+          PYTHON
+
+  # Musterbelege mit Mustang, KoSIT-Validator und veraPDF prüfen (ADR-0034, E4)
+  einvoice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Abhängigkeiten
+        run: uv sync --frozen
+
+      - uses: actions/cache@v4
+        with:
+          path: server/.einvoice-check/tools
+          key: einvoice-tools-${{ hashFiles('server/tools/einvoice_check/fetch_tools.py') }}
+
+      - name: Prüfwerkzeuge laden
+        run: uv run python tools/einvoice_check/fetch_tools.py
+
+      - name: Musterbelege erzeugen
+        run: uv run python tools/einvoice_check/make_samples.py
+
+      - name: Musterbelege prüfen
+        run: JAVA_HOME="${JAVA_HOME_21_X64:?Java 21 fehlt auf dem Runner}" uv run python tools/einvoice_check/check.py
