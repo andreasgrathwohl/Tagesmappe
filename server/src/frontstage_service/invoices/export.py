@@ -59,7 +59,9 @@ def invoices_csv(invoices: InvoiceRepository, entries: Iterable[Invoice]) -> byt
         if invoice.document is None:
             damaged.append(invoice.number)
             continue
-        received = [payment.received_on for payment in invoices.payments(invoice.id) if payment.amount > 0]
+        # Bleibt nach Rückzahlungen nichts übrig, gibt es auch keinen Eingang zu nennen
+        payments = invoices.payments(invoice.id) if invoice.paid > 0 else []
+        received = [payment.received_on for payment in payments if payment.amount > 0]
         writer.writerow(
             (
                 invoice.number,

@@ -41,6 +41,7 @@
 <p class="notice warn">Das Angebot {{ order.quote_number }} nennt noch die frühere Steuerart. Die Rechnung bekäme einen anderen Hinweis
   oder Betrag. Öffne „Auftrag ändern“, speichere und erstelle dann ein neues Angebot.</p>
 {% endif %}
+{{ blocks.lacks_surcharge(lacks_surcharge, order) }}
 
 {% if content %}
 <section class="panel" aria-labelledby="h-lines">

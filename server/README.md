@@ -92,9 +92,10 @@ Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kenn
 Ohne `SMTP_HOST` lädst du PDF und XRechnung herunter, verschickst sie selbst und vermerkst das auf der Seite der Rechnung.
 Mit `SMTP_HOST` verschickt die Verwaltung Rechnungen, Stornorechnungen und Zahlungserinnerungen; nichts geht ohne Knopfdruck hinaus.
 
-- Die Verbindung ist immer verschlüsselt, Zertifikat und Name des Servers werden geprüft. Nach 15 Sekunden bricht der Dienst ab.
+- Die Verbindung ist immer verschlüsselt, Zertifikat und Name des Servers werden geprüft. Nach 15 Sekunden bricht der Dienst ab,
+  auch wenn der Server nur tröpfelnd antwortet. Nur das Auflösen des Servernamens kann länger dauern; seine Grenze setzt das System.
   Ein falscher Wert in einer der Variablen verhindert den Start; die Meldung nennt die Variable.
-- „Vielleicht angekommen“ heißt: Der Mailserver hatte die Nachricht, hat sie aber nicht bestätigt. Beim Empfänger nachfragen.
+- „Vielleicht angekommen“ heißt: Der Versand lief, aber eine Bestätigung des Mailservers fehlt. Beim Empfänger nachfragen.
 - Ob die E-Mail zugestellt wurde, weiß der Dienst nicht. Unzustellbares meldet der Mailserver an `SMTP_FROM`; dieses Postfach lesen.
   Eine Kopie der E-Mail legt der Dienst nirgends ab.
 - **Im Dockhand-Stack hat der Dienst keinen Weg nach außen** (Netz `edge` ist `internal`). Zum Verschicken braucht
@@ -110,7 +111,8 @@ Mit `SMTP_HOST` verschickt die Verwaltung Rechnungen, Stornorechnungen und Zahlu
   Mailserver. Lokal mit `docker-compose.yml` ist nichts zu ändern.
 
 **Herunterladen für die Buchhaltung:** „Rechnungen → Herunterladen“ liefert einen Zeitraum nach Rechnungsdatum als CSV oder als ZIP mit allen PDF und XML,
-der CSV und `SHA256SUMS` (prüfen mit `sha256sum -c SHA256SUMS`). Die Dateien sind unverschlüsselt. Das ZIP entsteht in `/tmp`, im
+der CSV und `SHA256SUMS` (prüfen mit `sha256sum -c SHA256SUMS`). Die Dateien sind unverschlüsselt. „Letzter Eingang“ ist der
+letzte Tag mit einer Einzahlung, Rückzahlungen zählen nicht; die Spalte ist leer, wenn unterm Strich nichts bezahlt ist. Das ZIP entsteht in `/tmp`, im
 Container also im Arbeitsspeicher; bei `mem_limit: 512m` reicht das für einige tausend Belege.
 
 ## Grenzen der Annahme

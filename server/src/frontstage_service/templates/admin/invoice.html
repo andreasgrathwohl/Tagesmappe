@@ -38,7 +38,7 @@
 {% for kind, what in (("invoice", "E-Mail"), ("reminder", "Zahlungserinnerung")) if latest[kind] %}
 {% if latest[kind].state == "unclear" %}
 <div class="notice warn" role="alert"><div><p>Die {{ what }} vom {{ german_moment(latest[kind].created_at) }} ist vielleicht angekommen, vielleicht nicht: Der
-  Mailserver hatte sie schon, dann brach die Verbindung ab. Frag am besten beim Empfänger nach.</p>
+  Dienst hat vom Mailserver keine Bestätigung. Frag am besten beim Empfänger nach.</p>
   {% if document and not cancelled_by %}{% set step = base ~ ("/send" if kind == "invoice" else "/reminder") %}
   {% if kind == "invoice" or state_key == "overdue" %}
   <p>Ist sie da: <a href="{{ step }}?manual=1">als verschickt vermerken</a>. Sonst: <a href="{{ step }}">noch einmal verschicken</a>.</p>{% endif %}{% endif %}</div></div>

@@ -19,6 +19,7 @@ from ..crypto import (
     ContentCipher,
     DecryptionError,
     billing_settings_context,
+    delivery_context,
     invoice_context,
     order_context,
 )
@@ -56,7 +57,7 @@ from .pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
 logger = logging.getLogger(__name__)
 
 DEFAULT_DUE_DAYS = 30
-# Länger dauert kein Versand (mail.TIME_LIMIT): Der Dienst wurde mittendrin beendet, der Ausgang ist unklar
+# Weit über mail.TIME_LIMIT: Ob der Dienst mittendrin endete oder der Versand hängt, ist dann nicht bekannt
 SENDING_LIMIT = timedelta(minutes=2)
 # Gegenstand im Protokoll, wenn es um keine Nummer geht
 _SETTINGS = "billing_settings"
@@ -768,6 +769,25 @@ class InvoiceRepository:
                 found += [invoice for invoice, content in billed if content.surcharge < 0]
         return found
 
+    def lacks_surcharge(self, order: Order) -> bool:
+        """Rechnet der Auftrag mehr Zuschlag an, als die gültigen Rechnungen seines Zeitraums noch tragen?
+
+        Gegenstück zu ``uncovered_credits`` vor dem Ausstellen: So ausgestellt, blieben Codes unbezahlt. Nur
+        ein Hinweis; beschädigte Rechnungen zählen nicht mit.
+        """
+        content = order.content
+        if content is None or content.surcharge >= 0:
+            return False
+        valid = self._invoices(
+            "i.school_id = ? AND i.kind = 'invoice' AND c.id IS NULL", str(order.school_id)
+        )
+        billed = [
+            invoice.document.content.paid_surcharge
+            for invoice in valid
+            if invoice.document and invoice.document.content.ends_on == content.ends_on
+        ]
+        return sum(billed, content.paid_surcharge) < 0
+
     def _insert_invoice(
         self, rendered: RenderedInvoice, order_id: UUID, school_id: UUID, cancels_id: UUID | None
     ) -> UUID:
@@ -919,6 +939,12 @@ class InvoiceRepository:
         created_at, state = _from_iso(row["created_at"]), DeliveryState(row["state"])
         if state == DeliveryState.sending and self._clock() - created_at > SENDING_LIMIT:
             state = DeliveryState.unclear
+        fingerprint = ""
+        if row["fingerprint"] is not None:
+            try:
+                fingerprint = self._cipher.decrypt_text(row["fingerprint"], delivery_context(row["id"]))
+            except DecryptionError:
+                fingerprint = None
         return Delivery(
             id=UUID(row["id"]),
             invoice_id=UUID(row["invoice_id"]),
@@ -926,6 +952,7 @@ class InvoiceRepository:
             by_mail=bool(row["by_mail"]),
             state=state,
             created_at=created_at,
+            fingerprint=fingerprint,
         )
 
     def deliveries(self, invoice_id: UUID) -> list[Delivery]:
@@ -946,14 +973,16 @@ class InvoiceRepository:
         kind: DeliveryKind,
         *,
         by_mail: bool,
+        fingerprint: str = "",
         again: str = "",
         open_amount: Decimal | None = None,
     ) -> Delivery | None:
         """Den Versand eintragen, bevor etwas hinausgeht; nur bei ``None`` darf der Aufrufer senden.
 
         Gibt es ``delivery_id`` schon, kommt dieser Versand zurück. ``again`` ist die Kennung des früheren
-        Versands, nach dem bewusst noch einmal verschickt wird. ``open_amount`` ist der Betrag, den die
-        Erinnerung nennt. Von Hand Vermerktes (``by_mail=False``) gilt sofort als verschickt.
+        Versands, nach dem bewusst noch einmal verschickt wird. ``open_amount`` ist der offene Betrag, auf den
+        sich der Text bezieht, ``fingerprint`` steht für den Inhalt der E-Mail. Von Hand Vermerktes
+        (``by_mail=False``) gilt sofort als verschickt.
         """
         with write_transaction(self._db):
             if known := self.get_delivery(delivery_id):
@@ -970,10 +999,12 @@ class InvoiceRepository:
                 if earlier.state == DeliveryState.sending or not confirmed:
                     raise AlreadySent(f"{invoice.number} ging schon hinaus.")
             state = DeliveryState.sending if by_mail else DeliveryState.sent
+            context = delivery_context(delivery_id)
+            sealed = self._cipher.encrypt_text(fingerprint, context) if fingerprint else None
             self._db.execute(
-                "INSERT INTO deliveries (id, invoice_id, kind, by_mail, state, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
-                (str(delivery_id), str(invoice_id), kind, by_mail, state, self._now()),
+                "INSERT INTO deliveries (id, invoice_id, kind, by_mail, state, fingerprint, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (str(delivery_id), str(invoice_id), kind, by_mail, state, sealed, self._now()),
             )
             if not by_mail:
                 self.log(f"{kind}_marked_sent", invoice.number)

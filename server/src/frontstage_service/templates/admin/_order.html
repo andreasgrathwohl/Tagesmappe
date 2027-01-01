@@ -12,6 +12,13 @@
   {{ invoice.number }}, lass die Positionen ihres Auftrags neu vorschlagen und stell sie neu aus.</span></p>
 {% endfor %}
 {% endmacro %}
+{% macro lacks_surcharge(lacking, order) %}
+{% if lacking %}
+<p class="notice warn"><span>Dieser Auftrag rechnet einen Zuschlag an, den die gültigen Rechnungen dieses Zeitraums nicht decken, etwa nach einem
+  Storno. So ausgestellt, bleiben Codes unbezahlt. Stell zuerst die Rechnung mit dem Zuschlag neu aus. Kommt sie nicht wieder,
+  <a href="/admin/orders/{{ order.id }}/edit">ändere den Auftrag</a> und lass die Positionen neu vorschlagen.</span></p>
+{% endif %}
+{% endmacro %}
 {# ``mark_surcharge``: nur am Auftrag, auf dem Beleg steht es nicht. #}
 {% macro line_items(content, units, amounts, mark_surcharge=false) %}
 <table class="lines-table">

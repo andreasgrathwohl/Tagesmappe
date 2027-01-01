@@ -5,7 +5,7 @@ Reine Regeln ohne I/O. Geld ist ``Decimal`` und wird nur mit :func:`cent` gerund
 
 import hashlib
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
@@ -315,7 +315,7 @@ class DeliveryKind(StrEnum):
 
 
 class DeliveryState(StrEnum):
-    """``unclear``: Der Mailserver hatte die Nachricht, hat ihren Empfang aber nicht bestätigt."""
+    """``unclear``: Die Nachricht ging womöglich hinaus, eine Bestätigung des Mailservers fehlt."""
 
     sending = "sending"
     sent = "sent"
@@ -325,7 +325,10 @@ class DeliveryState(StrEnum):
 
 @dataclass(frozen=True)
 class Delivery:
-    """Versand eines Belegs oder einer Erinnerung; ``by_mail`` ist falsch, wenn er von Hand vermerkt ist."""
+    """Versand eines Belegs oder einer Erinnerung; ``by_mail`` ist falsch, wenn er von Hand vermerkt ist.
+
+    ``fingerprint`` steht für Empfänger, Betreff und Text (``Mail.fingerprint``), ``None`` für unlesbar.
+    """
 
     id: UUID
     invoice_id: UUID
@@ -333,6 +336,7 @@ class Delivery:
     by_mail: bool
     state: DeliveryState
     created_at: datetime
+    fingerprint: str | None = field(default="", repr=False)
 
 
 def latest_delivery(deliveries: Sequence[Delivery], kind: DeliveryKind) -> Delivery | None:

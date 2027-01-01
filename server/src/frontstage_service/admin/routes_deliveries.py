@@ -81,9 +81,14 @@ def _has_xrechnung(invoice: Invoice) -> bool:
     return bool(invoice.document and invoice.document.recipient.email)
 
 
-def _seen(request: Request, invoice: Invoice, kind: DeliveryKind) -> str:
-    """Worauf sich eine Erinnerung bezieht: offener Betrag und Tag, von dem ihre Frist zählt."""
-    return f"{_today(request)} {invoice.open_amount}" if kind == DeliveryKind.reminder else ""
+def _seen(request: Request, invoice: Invoice, kind: DeliveryKind, *, manual: bool) -> str:
+    """Worauf sich der Text bezieht: offener Betrag, bei Erinnerungen auch der Tag, von dem ihre Frist zählt.
+
+    Leer, wenn eine Rechnung von Hand vermerkt wird: Eine Zahlung ändert nichts daran, dass sie hinausging.
+    """
+    if kind == DeliveryKind.reminder:
+        return f"{_today(request)} {invoice.open_amount}"
+    return "" if manual else str(invoice.open_amount)
 
 
 def _reminder_name(invoice: Invoice) -> str:
@@ -117,6 +122,7 @@ def _delivery_page(
 ) -> Response:
     today = _today(request)
     smtp = request.app.state.settings.smtp
+    manual = manual or smtp is None
     deliveries = invoices.deliveries(invoice.id)
     earlier = latest_delivery(deliveries, kind)
     if kind == DeliveryKind.reminder:
@@ -133,7 +139,7 @@ def _delivery_page(
         title=_title(invoice),
         what=_document_of(invoice, kind),
         is_reminder=kind == DeliveryKind.reminder,
-        manual=manual or smtp is None,
+        manual=manual,
         sender=smtp.sender if smtp else "",
         values=values or {**fields, "message": fields["text"]},
         suggested=suggested,
@@ -146,7 +152,7 @@ def _delivery_page(
         earlier_at=german_moment(earlier.created_at) if earlier else "",
         never_sent=latest_delivery(deliveries, DeliveryKind.invoice) is None,
         delivery_id=delivery_id or uuid4(),
-        seen=_seen(request, invoice, kind),
+        seen=_seen(request, invoice, kind, manual=manual),
         problem=problem,
     )
 
@@ -159,6 +165,17 @@ def _result(invoice: Invoice, delivery: Delivery) -> Response:
             "marked" if not delivery.by_mail else {"invoice": "sent"}.get(delivery.kind, "reminded")
         )
     return RedirectResponse(_invoice_path(invoice, saved), status_code=303)
+
+
+def _used_up(known: Delivery) -> Problem:
+    """Die Kennung ist verbraucht, und was jetzt ankam, ging nicht hinaus."""
+    if known.state == DeliveryState.failed:
+        return Problem(NOT_SENT)
+    earlier = {
+        DeliveryState.sending: "Die frühere Fassung wird gerade verschickt.",
+        DeliveryState.unclear: "Die frühere Fassung ist vielleicht angekommen.",
+    }.get(known.state, "Die frühere Fassung ging hinaus.")
+    return Problem(f"Deine Änderungen sind nicht verschickt. {earlier}")
 
 
 def _delivery_id(form: Mapping[str, str]) -> UUID | None:
@@ -185,25 +202,32 @@ def _deliver(
         )
         return _delivery_page(request, invoices, invoice, kind, manual=manual, values=values, **options)
 
+    mail: Mail | None = None
+    errors: dict[str, str] = {}
+    if not manual:
+        mail, errors = parse_mail(form)
+    fingerprint = mail.fingerprint if mail else ""
+
+    def is_repeat(known: Delivery) -> bool:
+        """Dasselbe unverändert abgeschickt, etwa mit einem Doppelklick: Dann gilt der frühere Ausgang."""
+        return known.state != DeliveryState.failed and not errors and known.fingerprint == fingerprint
+
     known = invoices.get_delivery(delivery_id) if delivery_id else None
-    if known and known.invoice_id == invoice.id and known.kind == kind:
-        # Doppelt abgeschickt: nur den Ausgang zeigen
-        return (
-            show(problem=Problem(NOT_SENT))
-            if known.state == DeliveryState.failed
-            else _result(invoice, known)
-        )
-    if not _is_sendable(request, invoice, kind) or form.get("seen", "") != _seen(request, invoice, kind):
+    if known and (known.invoice_id, known.kind) != (invoice.id, kind):
         raise _stale(invoice)
+    if known and is_repeat(known):
+        return _result(invoice, known)
+    seen = _seen(request, invoice, kind, manual=manual)
+    if not _is_sendable(request, invoice, kind) or form.get("seen", "") != seen:
+        raise _stale(invoice)
+    if known:
+        return show(problem=_used_up(known), errors=errors)
     if not manual and smtp is None:
         return show(
             problem=Problem("Die E-Mail ist nicht verschickt: Im Dienst ist kein Mailserver eingerichtet.")
         )
-    mail: Mail | None = None
-    if not manual:
-        mail, errors = parse_mail(form)
-        if mail is None:
-            return show(delivery_id=delivery_id, errors=errors)
+    if errors:
+        return show(delivery_id=delivery_id, errors=errors)
     if delivery_id is None:
         return show(
             problem=Problem("Es ist noch nichts vermerkt. Versuch es noch einmal." if manual else NOT_SENT)
@@ -235,8 +259,9 @@ def _deliver(
             invoice.id,
             kind,
             by_mail=not manual,
+            fingerprint=fingerprint,
             again=form.get("again", ""),
-            open_amount=invoice.open_amount if kind == DeliveryKind.reminder else None,
+            open_amount=invoice.open_amount if seen else None,
         )
     except AlreadySent:
         done = "Es ist nichts vermerkt" if manual else "Die E-Mail ist nicht verschickt"
@@ -246,6 +271,9 @@ def _deliver(
         raise _stale(invoice) from None
     except LookupError:
         raise _no_invoice() from None
+    if known and not is_repeat(known):
+        # Ein paralleles Absenden war schneller
+        return show(problem=_used_up(known))
     if known is None and message is not None:
         state = DeliveryState.sent
         problem = None
@@ -255,7 +283,7 @@ def _deliver(
             logger.error("E-Mail zu %s nicht verschickt (%s).", invoice.number, error.cause)
             state, problem = DeliveryState.failed, Problem(f"Die E-Mail ist nicht verschickt. {error.text}")
         except MailUnclear:
-            logger.error("E-Mail zu %s: Ausgang unklar, die Verbindung brach ab.", invoice.number)
+            logger.error("E-Mail zu %s: Ausgang unklar, die Bestätigung fehlt.", invoice.number)
             state = DeliveryState.unclear
         try:
             invoices.finish_delivery(delivery_id, state)

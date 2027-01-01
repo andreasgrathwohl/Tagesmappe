@@ -358,6 +358,8 @@ def _order_page(
         invoice_path=f"{INVOICES_PATH}/{invoice.id}" if invoice else "",
         invoice_number=invoice.number if invoice else "",
         quote_tax_changed=_quote_is_outdated(order, mode),
+        lacks_surcharge=order.status not in (OrderStatus.invoiced, OrderStatus.declined)
+        and invoices.lacks_surcharge(order),
         can_delete=content is not None and invoices.can_delete_order(order.id),
         message=message,
         repaired=repaired,

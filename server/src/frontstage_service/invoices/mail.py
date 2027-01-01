@@ -5,7 +5,11 @@
 """
 
 import contextlib
+import hashlib
+import io
+import json
 import smtplib
+import socket
 import ssl
 import time
 from collections.abc import Iterable
@@ -21,8 +25,7 @@ from ..settings import SmtpSettings
 from .models import Invoice, InvoiceKind, euro
 from .pdf import REMINDER_DAYS
 
-# Sekunden für das ganze Gespräch. smtplib kennt nur eine Grenze je Lesen oder Schreiben; darum bekommt jeder
-# Schritt als Grenze, was übrig ist. Ein Server, der tröpfelt, kann sie innerhalb eines Schritts noch dehnen.
+# Sekunden für das ganze Gespräch (``_Connection``); nur das Auflösen des Servernamens kann länger dauern
 TIME_LIMIT = 15.0
 # So viel muss vor der Übergabe übrig sein; sonst hieße der eigene Zeitablauf „vielleicht angekommen“
 HANDOVER_RESERVE = 3.0
@@ -37,6 +40,11 @@ class Mail:
     recipient: str
     subject: str
     text: str
+
+    @property
+    def fingerprint(self) -> str:
+        """Gleich nur bei gleichem Inhalt. Nur verschlüsselt speichern: Kurze Inhalte ließen sich erraten."""
+        return hashlib.sha256(json.dumps([self.recipient, self.subject, self.text]).encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -144,6 +152,7 @@ def _domain(smtp: SmtpSettings) -> str:
 # Wobei es gescheitert ist, wenn die Ausnahme selbst nichts Genaueres sagt
 _STEPS = {
     "connect": "Der Mailserver ist nicht erreichbar. Prüf SMTP_HOST, SMTP_PORT und das Netz des Dienstes.",
+    "ehlo": "Der Mailserver nimmt die Begrüßung (EHLO) nicht an. Sie nennt die Domain aus SMTP_FROM.",
     "starttls": "Die verschlüsselte Verbindung kam nicht zustande. Prüf SMTP_PORT und SMTP_SECURITY.",
     "login": "Die Anmeldung am Mailserver hat nicht geklappt. Prüf SMTP_USER und SMTP_PASSWORD.",
     "sender": "Der Mailserver nimmt den Absender nicht an. Prüf SMTP_FROM.",
@@ -178,6 +187,67 @@ def _refused(step: str) -> MailFailed:
     return MailFailed(_STEPS[step], f"{step}, abgelehnt")
 
 
+class _Reader(io.RawIOBase):
+    """Liest Antworten; jeder Zugriff wartet nur, solange das Gespräch noch dauern darf."""
+
+    def __init__(self, connection: "_Connection") -> None:
+        self._connection = connection
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: memoryview) -> int:
+        sock = self._connection.sock
+        sock.settimeout(self._connection.rest())
+        return sock.recv_into(buffer)
+
+
+class _Connection(smtplib.SMTP):
+    """SMTP mit einer Grenze fürs ganze Gespräch.
+
+    smtplib selbst begrenzt nur jeden einzelnen Zugriff: Eine Antwort, die tröpfelt, dauerte beliebig lange.
+    """
+
+    def __init__(self, smtp: SmtpSettings, deadline: float) -> None:
+        self.deadline = deadline
+        # Prüft Zertifikat und Name des Servers
+        self._tls = ssl.create_default_context() if smtp.security == "tls" else None
+        # local_hostname: Die Vorgabe fragte den Namensdienst und verriete den Namen des Containers
+        super().__init__(smtp.host, smtp.port, local_hostname=_domain(smtp), timeout=TIME_LIMIT)
+
+    def rest(self) -> float:
+        rest = self.deadline - time.monotonic()
+        if rest <= 0:
+            raise TimeoutError
+        return rest
+
+    def _get_socket(self, host: str, port: int, timeout: float) -> socket.socket:
+        """Wie in ``SMTP_SSL`` der vorgesehene Ort für TLS von Anfang an."""
+        connected = self._connected(host, port)
+        connected.settimeout(self.rest())
+        return self._tls.wrap_socket(connected, server_hostname=host) if self._tls else connected
+
+    def _connected(self, host: str, port: int) -> socket.socket:
+        # create_connection mit dem Namen gäbe jeder seiner Adressen die volle Zeit
+        failed = OSError("Keine Adresse.")
+        for *_, address in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
+            try:
+                return socket.create_connection(address[:2], self.rest())
+            except OSError as error:
+                failed = error
+        raise failed
+
+    def getreply(self) -> tuple[int, bytes]:
+        if self.file is None and self.sock is not None:
+            self.file = io.BufferedReader(_Reader(self))
+        return super().getreply()
+
+    def send(self, s: bytes | str) -> None:
+        if self.sock is not None:
+            self.sock.settimeout(self.rest())
+        super().send(s)
+
+
 def send_message(smtp: SmtpSettings, message: EmailMessage) -> None:
     """Blockiert bis zu ``TIME_LIMIT``; kehrt nur zurück, wenn der Server die Nachricht angenommen hat.
 
@@ -186,47 +256,32 @@ def send_message(smtp: SmtpSettings, message: EmailMessage) -> None:
     content = message.as_bytes()
     recipient = message["To"].addresses[0].addr_spec
     deadline = time.monotonic() + TIME_LIMIT
-    # Prüft Zertifikat und Name des Servers
-    context = ssl.create_default_context()
-    connection: smtplib.SMTP | None = None
-
-    def limit(reserve: float = 0.0) -> None:
-        rest = deadline - time.monotonic()
-        if rest <= reserve:
-            raise TimeoutError
-        if connection.sock is not None:
-            connection.sock.settimeout(rest)
-
+    connection: _Connection | None = None
     step = "connect"
     try:
-        # local_hostname: Die Vorgabe fragte den Namensdienst und verriete den Namen des Containers
-        options = {"timeout": TIME_LIMIT, "local_hostname": _domain(smtp)}
-        if smtp.security == "tls":
-            connection = smtplib.SMTP_SSL(smtp.host, smtp.port, context=context, **options)
-        else:
-            connection = smtplib.SMTP(smtp.host, smtp.port, **options)
-            step = "starttls"
-            limit()
-            # Wirft, wenn der Server es nicht anbietet oder ablehnt
-            connection.starttls(context=context)
-        step = "login"
-        limit()
+        connection = _Connection(smtp, deadline)
+        step = "ehlo"
         connection.ehlo_or_helo_if_needed()
+        if smtp.security == "starttls":
+            step = "starttls"
+            # Wirft, wenn der Server es nicht anbietet oder ablehnt
+            connection.starttls(context=ssl.create_default_context())
+            step = "ehlo"
+            connection.ehlo_or_helo_if_needed()
         if smtp.user:
-            limit()
+            step = "login"
             connection.login(smtp.user, smtp.password)
         step = "sender"
-        limit()
         code, _ = connection.mail(smtp.sender)
         if code != 250:
             raise _refused(step)
         step = "recipient"
-        limit()
         code, _ = connection.rcpt(recipient)
         if code not in (250, 251):
             raise _refused(step)
         step = "data"
-        limit(HANDOVER_RESERVE)
+        if deadline - time.monotonic() <= HANDOVER_RESERVE:
+            raise TimeoutError
         _hand_over(connection, content)
     except (MailFailed, MailUnclear):
         raise
@@ -237,7 +292,7 @@ def send_message(smtp: SmtpSettings, message: EmailMessage) -> None:
             _close(connection)
 
 
-def _hand_over(connection: smtplib.SMTP, content: bytes) -> None:
+def _hand_over(connection: _Connection, content: bytes) -> None:
     try:
         code, _ = connection.data(content)
     except smtplib.SMTPDataError:
@@ -252,10 +307,9 @@ def _hand_over(connection: smtplib.SMTP, content: bytes) -> None:
         raise MailUnclear
 
 
-def _close(connection: smtplib.SMTP) -> None:
+def _close(connection: _Connection) -> None:
     """Höflich beenden; was dabei schiefgeht, ändert am Ausgang nichts."""
     with contextlib.suppress(Exception):
-        if connection.sock is not None:
-            connection.sock.settimeout(1)
-            connection.quit()
+        connection.deadline = time.monotonic() + 1
+        connection.quit()
     connection.close()

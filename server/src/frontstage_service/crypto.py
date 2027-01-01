@@ -54,6 +54,10 @@ def invoice_context(invoice_id: UUID | str, column: str) -> str:
     return f"invoice:{invoice_id}:{column}"
 
 
+def delivery_context(delivery_id: UUID | str) -> str:
+    return f"delivery:{delivery_id}:fingerprint"
+
+
 class ContentCipher:
     def __init__(self, key: bytes) -> None:
         # AESGCM nähme auch 16 oder 24 Byte an; hier gilt nur AES-256.

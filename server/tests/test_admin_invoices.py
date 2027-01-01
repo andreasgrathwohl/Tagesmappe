@@ -1066,6 +1066,36 @@ def test_cancelled_surcharge_names_invoices_that_credit_it(admin, repo, school):
     assert notice not in page(admin, f"{LIST}/{again.id}")
 
 
+def test_accepted_credit_without_its_surcharge_is_named(admin, repo, school):
+    """Der Auftrag mit der Anrechnung ist noch nicht berechnet, wenn der Zuschlag entfällt."""
+    confirmed = [
+        repo.confirm(repo.create_order(school.id, with_surcharge(amount)).id) for amount in ("39", "-19.80")
+    ]
+    paid, credit = confirmed
+    invoice = repo.get_invoice(issue(admin, paid))
+    notice, edit = "Dieser Auftrag rechnet einen Zuschlag an", f'href="{ORDERS}/{credit.id}/edit"'
+    pages = [f"{ORDERS}/{credit.id}{step}" for step in ("", "/issue")]
+    for path in pages:
+        assert notice not in plain(page(admin, path)), path
+    led_to(cancel(admin, invoice))
+    for path in pages:
+        text = page(admin, path)
+        assert notice in plain(text) and edit in text[text.index("rechnet einen Zuschlag an") :], path
+    # Nur ein Hinweis
+    assert primary(text) == ["Rechnung ausstellen"]
+    assert notice not in plain(page(admin, f"{ORDERS}/{paid.id}/issue"))
+
+    issue(admin, paid)
+    for path in pages:
+        assert notice not in plain(page(admin, path)), path
+    issue(admin, credit)
+    assert notice not in plain(page(admin, pages[0]))
+    # Der Zuschlag reicht nur einmal: Eine zweite Anrechnung zählt die erste mit
+    for amount, expected in (("-19.20", False), ("-19.21", True)):
+        other = repo.create_order(school.id, with_surcharge(amount))
+        assert (notice in plain(page(admin, f"{ORDERS}/{other.id}"))) == expected
+
+
 def test_surcharge_of_another_period_is_not_credited(admin, repo, school):
     paid = repo.confirm(repo.create_order(school.id, with_surcharge("39")).id)
     invoice = repo.get_invoice(issue(admin, paid))

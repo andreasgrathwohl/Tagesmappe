@@ -91,6 +91,13 @@ def test_csv(admin, repo, schools, school, order, invoice, clock):
     assert second["Nummer"] == other.number and second["Empfänger"] == '\'=HYPERLINK("x");Müller'
 
 
+def test_last_receipt_is_empty_when_nothing_remains_paid(admin, invoice):
+    led_to(pay(admin, invoice, "20"))
+    led_to(pay(admin, invoice, "-20"))
+    (row,) = rows(admin.get(f"{EXPORT}?{YEAR}&format=csv").content)
+    assert (row["Bezahlt"], row["Letzter Eingang"]) == ("0,00", "")
+
+
 def test_csv_with_tax_and_thousands(admin, repo, school):
     repo.add_tax_mode(date(2027, 1, 1), TaxMode.standard)
     lines = (replace(CONTENT.lines[0], quantity=D(1), unit_price=D("12345.60")),)

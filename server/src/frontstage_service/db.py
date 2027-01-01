@@ -122,7 +122,9 @@ _MIGRATIONS: list[str] = [
     CREATE TABLE deliveries (
         id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL REFERENCES invoices (id),
         kind TEXT NOT NULL CHECK (kind IN ('invoice','reminder')), by_mail INTEGER NOT NULL,
-        state TEXT NOT NULL CHECK (state IN ('sending','sent','failed','unclear')), created_at TEXT NOT NULL
+        state TEXT NOT NULL CHECK (state IN ('sending','sent','failed','unclear')),
+        -- Verschlüsselter Abdruck von Empfänger, Betreff und Text; leer, wenn von Hand vermerkt
+        fingerprint TEXT, created_at TEXT NOT NULL
     );
     CREATE INDEX idx_deliveries_invoice ON deliveries (invoice_id);
     CREATE TABLE audit_log (

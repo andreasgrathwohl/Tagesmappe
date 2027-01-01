@@ -4,6 +4,8 @@
 {% set base = "/admin/invoices/" ~ invoice.id %}
 {% set labels = {"recipient": "Empfänger", "subject": "Betreff", "message": "Text"} %}
 {% set running = earlier and earlier.state == "sending" %}
+{# Nach einem abgewiesenen Absenden bleiben die Eingaben auch dann stehen, wenn noch ein Versand läuft #}
+{% set waits = running and (manual or not problem) %}
 {% set settles = manual and earlier and earlier.state == "unclear" %}
 {% set heading = what.name ~ (" als verschickt vermerken" if manual else " verschicken") %}
 {% macro confirm_again(text) %}
@@ -21,13 +23,15 @@
 <h1>{{ heading }}</h1>
 {{ fields.summary(errors, labels) }}
 {{ blocks.problem(problem) }}
-{% if running %}
+{% if waits %}
 <p class="notice warn">Ein Versand vom {{ earlier_at }} läuft gerade. Lade die Seite gleich neu, dann steht hier, wie er ausging.</p>
 <p class="button-row"><a class="button" href="{{ base }}">Zurück zur Rechnung</a></p>
 {% else %}
-{% if earlier and earlier.state == "unclear" %}
-<p class="notice warn">Am {{ earlier_at }} brach die Verbindung zum Mailserver ab, nachdem er die E-Mail bekommen hatte. Sie ist
-  vielleicht angekommen. Frag am besten beim Empfänger nach.</p>
+{% if running %}
+<p class="notice warn">Ein Versand vom {{ earlier_at }} läuft gerade. Warte kurz, bevor du noch einmal verschickst.</p>
+{% elif earlier and earlier.state == "unclear" %}
+<p class="notice warn">Die E-Mail vom {{ earlier_at }} ist vielleicht angekommen, vielleicht nicht: Der Dienst hat vom Mailserver keine
+  Bestätigung. Frag am besten beim Empfänger nach.</p>
 {% elif earlier %}
 <p class="notice warn">{{ what.name }} schon verschickt: {{ earlier_at }} {{ "per E-Mail" if earlier.by_mail else "von Hand vermerkt" }}.</p>
 {% endif %}

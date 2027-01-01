@@ -15,6 +15,7 @@ import time
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
@@ -89,8 +90,7 @@ class FakeSmtp:
         self.during = lambda: None
         self.sock = None
 
-    def connect(self, host, port, **options):
-        self.options = {"host": host, "port": port, **options}
+    def connect(self, smtp, deadline):
         return self._step("connect", self)
 
     def _step(self, name, result):
@@ -103,7 +103,6 @@ class FakeSmtp:
         self._step("ehlo", None)
 
     def starttls(self, *, context):
-        self.options["context"] = context
         self._step("starttls", (220, b""))
 
     def login(self, user, password):
@@ -135,8 +134,7 @@ class FakeSmtp:
 @pytest.fixture(autouse=True)
 def smtp(monkeypatch) -> FakeSmtp:
     fake = FakeSmtp()
-    monkeypatch.setattr(smtplib, "SMTP_SSL", fake.connect)
-    monkeypatch.setattr(smtplib, "SMTP", fake.connect)
+    monkeypatch.setattr(mail_module, "_Connection", fake.connect)
     return fake
 
 
@@ -397,6 +395,7 @@ def test_failed_connection_is_explained(admin, repo, invoice, smtp, caplog, name
         ("mail", smtplib.SMTPServerDisconnected("geheimer Grund"), "abgebrochen"),
         ("data", smtplib.SMTPDataError(554, b"geheimer Grund"), "abgelehnt"),
         ("ehlo", RuntimeError("geheimer Grund"), "nicht geklappt"),
+        ("ehlo", smtplib.SMTPHeloError(550, b"geheimer Grund"), "Begrüßung (EHLO)"),
     ],
 )
 def test_failed_step_is_explained(admin, repo, invoice, smtp, caplog, step, error, expected):
@@ -443,6 +442,150 @@ def test_failed_page_sent_again_does_not_send(admin, repo, invoice, smtp):
     assert len(smtp.messages) == 1
 
 
+def test_failed_form_is_not_offered_again_when_it_no_longer_applies(admin, repo, invoice, smtp):
+    form = fields_of(page(admin, path_of(invoice)))
+    smtp.fail["connect"] = OSError()
+    post(admin, path_of(invoice), **form)
+    led_to(cancel(admin, invoice))
+    assert post(admin, path_of(invoice), **form).headers["location"] == path_of(invoice, "?stale=1")
+
+
+CHANGED = {
+    "recipient": "kasse@example.com",
+    "subject": "Anderer Betreff",
+    "message": "Anderer Text",
+}
+
+
+def check_changed_repeat(admin, repo, invoice, smtp, form, change: dict[str, str], expected: str) -> str:
+    """Die Kennung ist verbraucht, der Inhalt neu: Das darf nicht wie ein Erfolg aussehen."""
+    sent = smtp.steps.count("data")
+    r = post(admin, path_of(invoice), **form | change)
+    text = plain(r.text)
+    assert r.status_code == 409 and "Deine Änderungen sind nicht verschickt" in text and expected in text
+    shown = fields_of(r.text)
+    assert all(shown[name].strip() == value for name, value in change.items())
+    assert shown["delivery_id"] != form["delivery_id"] and 'name="again"' in r.text
+    assert smtp.steps.count("data") == sent and len(repo.deliveries(invoice.id)) == 1
+    return r.text
+
+
+@pytest.mark.parametrize("field", CHANGED)
+def test_changed_repeat_after_success_is_not_a_success(admin, repo, invoice, smtp, field):
+    form = fields_of(page(admin, path_of(invoice)))
+    led_to(post(admin, path_of(invoice), **form))
+    change = {field: CHANGED[field]}
+    text = check_changed_repeat(admin, repo, invoice, smtp, form, change, "Die frühere Fassung ging hinaus")
+    # Mit der neuen Kennung und dem Häkchen geht die geänderte Fassung wirklich hinaus
+    led_to(post(admin, path_of(invoice), **fields_of(text), again=again_of(text)))
+    assert len(smtp.messages) == 2
+    # Unverändert abgeschickt bleibt es beim früheren Ausgang
+    assert post(admin, path_of(invoice), **form).headers["location"] == path_of(invoice, "?saved=sent")
+    assert len(smtp.messages) == 2
+
+
+def test_invalid_change_on_a_repeat_is_not_a_success(admin, repo, invoice, smtp):
+    form = fields_of(page(admin, path_of(invoice)))
+    led_to(post(admin, path_of(invoice), **form))
+    r = post(admin, path_of(invoice), **form | {"recipient": "kasse"})
+    assert r.status_code == 422 and 'id="recipient-error"' in r.text and len(smtp.messages) == 1
+    assert "Deine Änderungen sind nicht verschickt" in plain(r.text)
+
+
+def test_changed_repeat_after_an_unclear_result(admin, repo, invoice, smtp):
+    form = fields_of(page(admin, path_of(invoice)))
+    smtp.fail["data"] = TimeoutError()
+    post(admin, path_of(invoice), **form)
+    change = {"recipient": "kasse@example.com"}
+    check_changed_repeat(
+        admin, repo, invoice, smtp, form, change, "Die frühere Fassung ist vielleicht angekommen"
+    )
+
+
+def test_changed_repeat_while_sending(admin, repo, invoice, smtp):
+    form = fields_of(page(admin, path_of(invoice)))
+    change = {"recipient": "kasse@example.com"}
+
+    def second_click() -> None:
+        smtp.during = lambda: None
+        expected = "Die frühere Fassung wird gerade verschickt"
+        text = check_changed_repeat(admin, repo, invoice, smtp, form, change, expected)
+        # Solange sie läuft, hilft auch das Häkchen nicht, und die Eingaben bleiben stehen
+        r = post(admin, path_of(invoice), **fields_of(text), again=again_of(text))
+        assert r.status_code == 409 and fields_of(r.text)["recipient"] == "kasse@example.com"
+
+    smtp.during = second_click
+    led_to(post(admin, path_of(invoice), **form))
+    assert smtp.recipient == "amt@example.com" and len(smtp.messages) == 1
+
+
+@pytest.mark.parametrize("failed", [False, True])
+@pytest.mark.parametrize("change", [{}, {"recipient": "kasse@example.com"}])
+def test_parallel_post_that_lost_the_race(admin, repo, invoice, smtp, monkeypatch, failed, change):
+    """Die Kennung war beim ersten Nachsehen noch frei und beim Reservieren schon vergeben."""
+    form = fields_of(page(admin, path_of(invoice)))
+    if failed:
+        smtp.fail["connect"] = OSError()
+    post(admin, path_of(invoice), **form)
+    smtp.fail = {}
+    original, looked = InvoiceRepository.get_delivery, []
+
+    def too_early(self, delivery_id):
+        looked.append(delivery_id)
+        return None if len(looked) == 1 else original(self, delivery_id)
+
+    monkeypatch.setattr(InvoiceRepository, "get_delivery", too_early)
+    r = post(admin, path_of(invoice), **form | change)
+    if failed:
+        assert r.status_code == 409 and "noch nicht verschickt" in plain(r.text)
+        assert "ging hinaus" not in plain(r.text)
+    elif change:
+        assert r.status_code == 409 and "Deine Änderungen sind nicht verschickt" in plain(r.text)
+    else:
+        assert r.headers["location"] == path_of(invoice, "?saved=sent")
+    assert len(smtp.messages) == (0 if failed else 1)
+
+
+def test_fingerprint_is_not_readable(admin, repo, invoice, smtp):
+    led_to(deliver(admin, invoice))
+    (row,) = admin.app.state.connection.execute("SELECT * FROM deliveries").fetchall()
+    assert row["fingerprint"].startswith("fsv1:") and "amt@" not in str(tuple(row))
+    (delivery,) = repo.deliveries(invoice.id)
+    assert delivery.fingerprint and delivery.fingerprint not in row["fingerprint"] + repr(delivery)
+
+
+@pytest.mark.parametrize("paid", ["10", "96.52"])
+def test_invoice_mail_after_a_payment_is_not_sent(admin, repo, invoice, smtp, paid):
+    """Der Text auf der Seite verlangt sonst Geld, das schon da ist."""
+    form = fields_of(page(admin, path_of(invoice)))
+    repo.add_payment(invoice.id, D(paid), date(2027, 1, 1))
+    r = post(admin, path_of(invoice), **form)
+    assert r.headers["location"] == path_of(invoice, "?stale=1") and smtp.steps == []
+    assert "nichts verschickt" in page(admin, r.headers["location"])
+    form = fields_of(page(admin, path_of(invoice)))
+    assert ("überweisen" in form["message"]) == (paid == "10")
+    led_to(post(admin, path_of(invoice), **form))
+    assert len(smtp.messages) == 1
+
+
+def test_payment_just_before_the_invoice_stops_it(admin, repo, invoice, smtp, monkeypatch):
+    original = InvoiceRepository.start_delivery
+
+    def paid_first(self, *args, **kwargs):
+        repo.add_payment(invoice.id, D("96.52"), date(2027, 1, 1))
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(InvoiceRepository, "start_delivery", paid_first)
+    assert deliver(admin, invoice).headers["location"].endswith("?stale=1") and smtp.steps == []
+
+
+def test_payment_does_not_stop_marking_by_hand(admin, repo, invoice):
+    """Verschickt ist verschickt, auch wenn inzwischen Geld kam."""
+    form = hidden_of(page(admin, path_of(invoice, "/send?manual=1")))
+    repo.add_payment(invoice.id, D("10"), date(2027, 1, 1))
+    assert post(admin, path_of(invoice), **form).headers["location"].endswith("?saved=marked")
+
+
 @pytest.mark.parametrize(
     "error", [smtplib.SMTPServerDisconnected("geheimer Grund"), TimeoutError(), ssl.SSLError("x")]
 )
@@ -479,7 +622,11 @@ def test_crash_during_sending_is_unclear(admin, repo, invoice, clock):
     assert states(repo, invoice) == [DeliveryState.sending]
     clock.now += timedelta(minutes=3)
     assert states(repo, invoice) == [DeliveryState.unclear]
-    assert "vielleicht angekommen" in page(admin, path_of(invoice, ""))
+    # Warum die Bestätigung fehlt, ist hier nicht bekannt
+    for step in ("", "/send"):
+        text = page(admin, path_of(invoice, step))
+        assert "vielleicht angekommen" in text and "keine Bestätigung" in plain(text)
+        assert "Verbindung" not in plain(text)
 
 
 def test_unsaved_result_is_unclear_not_an_error(admin, repo, invoice, smtp, monkeypatch, clock):
@@ -787,14 +934,14 @@ def certificate(tmp_path_factory):
 class LocalServer:
     """Spricht gerade genug SMTP; ``drop`` bricht nach diesem Befehl ab, ``stall`` schweigt dann.
 
-    ``slow`` sind die Sekunden vor jeder Antwort.
+    ``slow`` sind die Sekunden vor jeder Antwort; nach ``drip`` kommt sie endlos, Zeichen für Zeichen.
     """
 
-    def __init__(self, certificate, *, tls=True, offer=True, drop="", stall="", slow=0.0) -> None:
+    def __init__(self, certificate, *, tls=True, offer=True, drop="", stall="", slow=0.0, drip="") -> None:
         self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.context.load_cert_chain(certificate)
         self.tls, self.offer, self.drop, self.stall = tls, offer, drop, stall
-        self.slow = slow
+        self.slow, self.drip = slow, drip
         self.commands: list[tuple[str, bool]] = []
         self.content = b""
         self.done = threading.Event()
@@ -830,6 +977,8 @@ class LocalServer:
             if command == self.stall:
                 self.done.wait(5)
                 return
+            while command == self.drip and not self.done.wait(0.1):
+                connection.sendall(b"2")
             if command == self.drop:
                 reader.close()
                 connection.close()
@@ -845,14 +994,13 @@ class LocalServer:
                 connection.sendall(b"235 ok\r\n" if command == "AUTH" else b"250 ok\r\n")
 
 
-REAL = {"SMTP": smtplib.SMTP, "SMTP_SSL": smtplib.SMTP_SSL}
+REAL = mail_module._Connection
 
 
 @pytest.fixture
 def talk(monkeypatch, certificate):
     """Verschickt an den Server auf diesem Rechner; ``trusted``: Sein Zertifikat gilt als vertraut."""
-    for name, original in REAL.items():
-        monkeypatch.setattr(smtplib, name, original)
+    monkeypatch.setattr(mail_module, "_Connection", REAL)
     # Unter Windows wartet „localhost“ sonst zwei Sekunden auf IPv6
     connect = socket.create_connection
     monkeypatch.setattr(
@@ -925,6 +1073,37 @@ def test_time_limit_covers_the_whole_conversation(talk, monkeypatch):
     with pytest.raises(MailFailed):
         talk(slow=0.6, stall="MAIL")
     assert time.monotonic() - started < 2.8
+
+
+@pytest.mark.parametrize("security", ["tls", "starttls"])
+@pytest.mark.parametrize(("drip", "error"), [("EHLO", MailFailed), ("DATA", MailUnclear)])
+def test_dripping_server_does_not_stretch_the_limit(talk, monkeypatch, security, drip, error):
+    """Jedes Zeichen kommt rechtzeitig, die Antwort nie."""
+    monkeypatch.setattr(mail_module, "TIME_LIMIT", 1.5)
+    monkeypatch.setattr(mail_module, "HANDOVER_RESERVE", 0.2)
+    started = time.monotonic()
+    with pytest.raises(error):
+        talk(security, drip=drip)
+    assert time.monotonic() - started < 3
+
+
+def test_limit_covers_all_addresses_of_the_server(monkeypatch):
+    """Hat der Name mehrere Adressen, bekommt jede nur den Rest."""
+    limits = []
+    now = [100.0]
+    monkeypatch.setattr(mail_module, "time", SimpleNamespace(monotonic=lambda: now[0]))
+
+    def connect(address, timeout):
+        limits.append((address[0], timeout))
+        now[0] += 2
+        raise TimeoutError
+
+    found = [(0, 0, 0, "", (f"192.0.2.{n}", 465)) for n in (1, 2)]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **options: found)
+    monkeypatch.setattr(socket, "create_connection", connect)
+    with pytest.raises(TimeoutError):
+        REAL(SMTP, now[0] + 5)
+    assert limits == [("192.0.2.1", 5), ("192.0.2.2", 3)]
 
 
 def test_late_connection_is_not_handed_over(smtp, monkeypatch):

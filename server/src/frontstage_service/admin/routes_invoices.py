@@ -104,7 +104,7 @@ ACTIONS = {
     "reminder_delivery_unclear": "Zahlungserinnerung mit unklarem Ausgang",
 }
 LOG_ENTRIES = 50
-STALE = "Die Rechnung oder ihr Stand hat sich inzwischen geändert. Es wurde nichts verschickt oder vermerkt."
+STALE = "Die Rechnung oder ihr Stand hat sich inzwischen geändert. Jetzt ist nichts verschickt oder vermerkt."
 # Pflichtangaben des Absenders in PDF und E-Rechnung; die Steuernummer prüft ``_seller_gaps``
 _SELLER_FIELDS = {
     "name": "Name",
@@ -457,6 +457,7 @@ def _issue_page(
         amounts=amount_rows(document.content, document.tax_mode),
         tax_mode=TAX_MODES[document.tax_mode],
         missing=_missing(request, invoices, order, school, party),
+        lacks_surcharge=invoices.lacks_surcharge(order),
         uncovered=invoices.uncovered_credits(order.id),
         invoice_seen=invoice_fingerprint(document),
         problem=problem,
