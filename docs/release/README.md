@@ -118,9 +118,13 @@ Drei Produkte, alle schalten dasselbe frei. Die Produkt-IDs genau so übernehmen
 | Monatsabo | *Abonnements*, Gruppe „Frontstage Plus“ | `frontstage.plus.monthly` | 1 Monat | 1,99 € |
 | Einmalkauf | *In-App-Käufe*, Nicht-Verbrauchsartikel | `frontstage.classroom` | – | 29,99 € |
 
+**Stand 2027-01-01:** Gruppe und alle drei Produkte sind mit Preis, deutschen Texten und allen Ländern angelegt. Offen: Vertrag für
+kostenpflichtige Apps, Kulanzzeitraum, Prüfungs-Bildschirmfotos.
+
 - **Eine** Abogruppe für beide Abos, beide auf derselben Stufe: So läuft nie ein Monats- neben einem Jahresabo.
 - Anzeigename und Beschreibung auf Deutsch, für die Gruppe ebenso. Familienfreigabe aus.
-- **Kulanzzeitraum** (*Billing Grace Period*) für die Abos einschalten, 16 Tage: Scheitert eine Abbuchung, bleibt alles frei,
+- **Kulanzzeitraum** (in App Store Connect *Abrechnungsnachfrist*, *Billing Grace Period*) für die Abos einschalten, 16 Tage, alle
+  Verlängerungen, *Produktions- und Sandbox-Umgebung*; Apple verlangt dabei eine Zustimmung mit Bezug auf den Vertrag: Scheitert eine Abbuchung, bleibt alles frei,
   während Apple es erneut versucht. Die App erkennt das ohne weiteres Zutun.
 - Prüfungs-Bildschirmfoto je Produkt: das Bild `ipad-light-purchaseOffer` aus dem CI-Lauf (`fotos`, `foto_auswahl: purchaseOffer`).
 - Alle drei mit der ersten App-Version zusammen zur Prüfung einreichen.
