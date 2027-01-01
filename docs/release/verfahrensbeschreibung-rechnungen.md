@@ -16,7 +16,8 @@ Steuernummer und Bankverbindung stehen nur in der Datenbank, nie im öffentliche
    änderbar und hat keine Nummer.
 2. **Angebot,** freiwillig. Es ist ein PDF mit eigener Nummer. Der Betreiber lädt es herunter und verschickt es selbst. Ein neues Angebot zum selben
    Auftrag ersetzt das alte PDF; im Protokoll bleibt die alte Nummer.
-3. **Annehmen.** Die bestellten Codes kommen zur Lizenz der Schule. Das ist noch kein Beleg.
+3. **Annehmen.** Die bestellten Codes kommen zur Lizenz der Schule. Das ist noch kein Beleg. Die Verwaltung zeigt jeden Auftrag an, dessen Codes gelten und
+   der keine gültige Rechnung hat.
 4. **Rechnung ausstellen.** Eine eigene Seite zeigt Empfänger, Betrag, Steuerart, Datum und Fälligkeit. Ausgestellt wird nur, was dort steht.
 5. **Verschicken,** per E-Mail aus der Verwaltung oder von Hand mit Vermerk. Nichts geht ohne Knopfdruck hinaus.
 6. **Zahlung.** Betrag und Tag trägt der Betreiber nach dem Kontoauszug ein, auch in Teilen. Eine Eintragung bleibt stehen; eine falsche wird mit
@@ -24,7 +25,8 @@ Steuernummer und Bankverbindung stehen nur in der Datenbank, nie im öffentliche
 7. **Erinnerung,** nur bei überfälligen Rechnungen: ein PDF mit dem offenen Betrag und einer neuen Frist von sieben Tagen, ohne Gebühr. Es wird nicht
    gespeichert, nur der Versand steht im Protokoll.
 8. **Storno.** Eine ausgestellte Rechnung wird nie geändert. Ein Fehler wird durch eine eigene Stornorechnung über den ganzen Betrag aufgehoben, die
-   Nummer und Datum der Rechnung nennt. Danach lässt sich der Auftrag berichtigen und neu berechnen.
+   Nummer und Datum der Rechnung nennt. Danach lässt sich der Auftrag berichtigen und neu berechnen. Schon eingegangenes Geld steht
+   als „zu erstatten“ in der Übersicht, bis die Rückzahlung mit Minus eingetragen ist.
 
 ## 3. Nummern
 
@@ -53,7 +55,7 @@ Ob die Formate stimmen, prüfen offizielle Werkzeuge an erfundenen Musterbelegen
 - Die Datenbank selbst weist jedes Ändern, Ersetzen und vorzeitige Löschen von Rechnungen und Zahlungen ab, auch wenn das Programm einen Fehler hätte.
 - Das **Protokoll** wächst nur und lässt sich auch nach Ablauf der Fristen nicht löschen. Es nennt Zeitpunkt, Vorgang und Nummer oder Kennung für:
   Angebot, Annehmen, Ablehnen und Zurücknehmen, Ausstellen, Storno, Zahlung, Versand, Löschen und geänderte Einstellungen. Namen, Beträge und die
-  früheren Werte einer Einstellung stehen nicht darin. Eine E-Mail, die sicher nicht hinausging, steht ebenfalls nicht darin.
+  früheren Werte einer Einstellung stehen nicht darin. Die letzten Änderungen an den Einstellungen zeigt die Seite der Einstellungen zu Rechnungen. Eine E-Mail, die sicher nicht hinausging, steht ebenfalls nicht darin.
 - **Grenze:** Wer vollen Zugriff auf den Server und die Datenbankdatei hat, könnte diesen Schutz entfernen. Dagegen helfen nur der beschränkte Zugriff
   (Abschnitt 6) und die Sicherungen auf einem zweiten Gerät (Abschnitt 7).
 
@@ -83,8 +85,14 @@ ihrer Stornorechnung um ist. Eine Schule mit Rechnung lässt sich nur archiviere
 
 ## 9. Ausfuhr
 
-Unter „Rechnungen › Herunterladen“ liefert der Dienst für einen Zeitraum nach Rechnungsdatum eine Liste (CSV) oder ein ZIP mit allen PDF und XML, der
-Liste und den Prüfsummen. Die Dateien sind unverschlüsselt. Ist ein Beleg beschädigt, gibt es kein unvollständiges ZIP, sondern eine Meldung mit der
+Unter „Rechnungen › Herunterladen“ liefert der Dienst für einen Zeitraum:
+
+- die Liste der Rechnungen und Stornorechnungen nach Rechnungsdatum (CSV),
+- die Liste der Zahlungen nach dem Tag des Eingangs (CSV), eine Zeile je Bewegung, Erstattungen und Korrekturen mit Minus. Die Summe eines Jahres ist der
+  eingegangene Umsatz auf der Seite „Rechnungen“, ohne den Umsatz außerhalb,
+- ein ZIP mit allen PDF und XML des Zeitraums, beiden Listen und den Prüfsummen.
+
+Die Dateien sind unverschlüsselt. Ist ein Beleg beschädigt, gibt es keine unvollständige Datei, sondern eine Meldung mit der
 Nummer.
 
 ## 10. Was der Betreiber selbst tut
@@ -95,7 +103,8 @@ Nummer.
 - Den Ordner der Sicherung auf ein zweites Gerät legen und gelegentlich eine Rücksicherung üben; beides kann der Dienst nicht prüfen.
 - `DATA_KEY` und Wiederherstellungscodes getrennt vom Server aufbewahren.
 - Angebote, selbst verschickte E-Mails und Schriftwechsel aufbewahren, soweit das nötig ist; der Dienst legt keine Kopie verschickter E-Mails ab.
-- Vor dem elektronischen Versand auf die Zustimmung des Empfängers achten. Sie steht auf der Seite der Schule; der Dienst prüft sie beim Verschicken nicht.
+- Vor dem elektronischen Versand auf die Zustimmung des Empfängers achten. Sie wird beim Rechnungsempfänger vermerkt; fehlt der
+  Vermerk, warnt der Dienst beim Verschicken, sperrt aber nicht.
 
 ## Offen
 

@@ -2239,7 +2239,10 @@ festgelegt wurde:
   weil sie zum Ablauf gehören; rot gefüllt ist weiter nur das endgültige Löschen. Fehlt etwas, nennt die Seite jeden Punkt mit Verweis, statt den
   Knopf ohne Erklärung zu sperren.
 - **Umsatz:** als Zahlen und Prozent unter der Liste, nicht als Balken. Der Entwurf zeigte einen Balken auf der Übersicht; dort steht jetzt nur ein
-  Hinweis, wenn etwas zu tun ist.
+  Hinweis, wenn etwas zu tun ist. Geändert 2027-01-01 (Endprüfung, delegiert): Die Übersicht zeigt den Umsatz des Jahres immer, sobald es eine Rechnung
+  gibt, als eigener Abschnitt unter „Zu erledigen“, mit denselben Zahlen und ohne Farbe oder Symbol. Der Hinweis ab 80 % bleibt in „Zu erledigen“.
+- **Hinweise vor dem Handeln (ergänzt 2027-01-01):** Was nicht sperrt, aber Folgen hat (Codes gelten ohne Rechnung, weniger Codes schon vor dem Beginn,
+  keine Zustimmung zur E-Rechnung), steht als gelber Hinweis mit Folge und nächstem Schritt über der Hauptaktion.
 
 **Geprüft:** vier Gutachten (`impeccable critique`, `web-design-guidelines`, `enterprise-ux-patterns`, `dataviz`), blind füreinander; kein
 Widerspruch zwischen ihnen.
@@ -2307,6 +2310,7 @@ Widerspruch zwischen ihnen.
 
 ## Changes
 
+- 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)
 - 2027-01-01: UI-53 changed — Seiten zu Aufträgen und Rechnungen ergänzt (FR-18.8, delegiert); Verweis des Schulportals berichtigt (FR-13.3 statt FR-18.8)
 - 2027-01-01: UI-53 new, Q-47 beantwortet — Verwaltungsseite übernimmt die Gestaltung der App (Auftrag von Andreas, delegiert)
 - 2026-12-31: UI-47 new — Verschlüsselung einschalten, Code, fehlender Schlüssel (FR-29, FR-29.1, delegiert)

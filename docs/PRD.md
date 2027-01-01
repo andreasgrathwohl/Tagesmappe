@@ -1089,6 +1089,11 @@ Rechnung, eine fehlende oder mehr als zwei Tage alte Sicherung, sobald es einen 
 steht dort nur ein Hinweis, wenn eine Grenze zu 80 % erreicht oder überschritten ist; die Zahlen stehen auf der Seite „Rechnungen“. Auch Aufträge und
 Rechnungen archivierter oder gesperrter Schulen erscheinen.
 
+Geändert 2027-01-01 (Endprüfung von FR-18.8, delegiert): Statt „angenommene Aufträge ohne Rechnung“ nennt die Übersicht jeden Auftrag, dessen Codes schon
+gelten und der keine gültige Rechnung hat, also auch einen, der nach Storno und Änderung wieder Entwurf oder Angebot ist. Dazu kommen Beträge, die nach einem
+Storno noch zu erstatten sind. Der Umsatz des laufenden Jahres steht dort immer, sobald es eine Rechnung gibt, in einem eigenen ruhigen Abschnitt
+mit den Grenzen; „Zu erledigen“ nennt ihn weiter erst ab 80 %.
+
 ### FR-18.7 — Zweiter Faktor für die Verwaltung [MVP]
 
 Zur Anmeldung gehört neben dem Passwort ein Einmalcode aus einer Authenticator-App. Jeder Code gilt einmal. Beim Einrichten erscheinen einmalig zehn
@@ -1154,6 +1159,22 @@ Geändert 2027-01-01 (gebaut, Einzelregeln delegiert). Wo der Text oben abweicht
   das nur wächst. Es nennt Nummern und Kennungen, keine Namen, Beträge oder früheren Werte.
 - **Sicherung:** täglich, beim Start und nach jeder Rechnung und jedem Storno, verschlüsselt. Ohne frische Sicherung warnt die Übersicht nicht nur, es
   lässt sich auch nichts ausstellen.
+
+Geändert 2027-01-01 (Endprüfung, delegiert). Wo der Text oben abweicht, gilt das Folgende:
+
+- **Codes ohne Rechnung:** Nach Storno und Änderung ist der Auftrag wieder Entwurf, seine Codes gelten aber weiter. Die Seite des Auftrags sagt das, und er
+  bleibt in „Zu erledigen“ und unter „Noch nicht ausgestellt“, bis es eine gültige Rechnung gibt oder er abgelehnt ist. Ausstellen lässt er
+  sich weiter erst nach erneutem Annehmen.
+- **Anschluss mit weniger Codes:** Beginnt ein Auftrag erst später und senkt er die Zahl der Codes, gilt die kleinere Zahl schon ab dem Annehmen. Die
+  Bestätigungsseite warnt mit beiden Zahlen und rät, ihn erst zum Beginn anzunehmen. Die Regel selbst bleibt (Q-118).
+- **Ausfuhr:** Neben der Liste der Rechnungen gibt es eine Liste der Zahlungen: eine Zeile je Bewegung mit Datum, Betrag (Erstattung mit Minus),
+  Rechnungsnummer und Empfänger, ausgewählt nach dem Tag des Eingangs. Ihre Summe je Jahr ist das „Eingegangen“ der Umsatzseite. Das ZIP enthält beide.
+- **Zustimmung zur elektronischen Rechnung:** Ist beim Empfänger keine vermerkt, warnt die Versandseite mit Verweis dorthin; sie sperrt nicht. Es zählt der
+  heutige Stand des Empfängers; fehlt er, der beim Ausstellen.
+- **Nichts zu zahlen:** Ein Beleg über 0,00 € nennt weder Frist noch Bankverbindung, sondern „Es ist nichts zu zahlen.“, in PDF, XML und E-Mail.
+- **Umsatz:** Das laufende Jahr steht auch in der Übersicht (FR-18.6). Ist die Vorjahresgrenze überschritten, heißt es: „Nach den hinterlegten Grenzen gilt
+  die Kleinunternehmerregelung … nicht mehr. Bitte sofort mit dem Steuerberater klären.“
+- **Protokoll:** Die letzten 20 Änderungen an den Einstellungen stehen am Ende der Einstellungen zu Rechnungen, ohne Werte.
 
 Ablauf, Zugriff und Aufbewahrung im Zusammenhang: `docs/release/verfahrensbeschreibung-rechnungen.md`. Schritte vor der ersten echten Rechnung:
 `docs/release/pruefliste.md`, Abschnitt 22.
@@ -2226,6 +2247,7 @@ Q-116, das Muster beim Steuerberater und eine Rücksicherung im echten Betrieb (
 - Q-115: Wie kommt die Schul-App auf den Mac? Richtlinie 2.4.5(vi) verbietet im Mac App Store Lizenzabfragen beim Start. — Empfehlung: die Mac-Fassung für Schulen außerhalb des Mac App Store anbieten (Developer ID, notarisiert), iPad und iPhone über den App Store; Kosten: eigener Weg für Updates am Mac. Entschieden wird nach der Antwort zu Q-114.
 - Q-116: Welche Steuerart gilt für den Verkauf an Schulen (Kleinunternehmer nach § 19 UStG oder Regelbesteuerung), und welche Gewerbeanmeldung ist nötig? Die Umsatzgrenzen gelten über alle Tätigkeiten zusammen. — Empfehlung: vor der ersten echten Rechnung mit dem Steuerberater klären und ihm ein Muster zeigen; Vorgabe beim Einrichten ist Kleinunternehmer.
 - Q-117: Braucht es für Bezeichnungen der Zugangscodes und Zugänge zum Schulportal einen Vertrag zur Auftragsverarbeitung, und mit welchem Wortlaut? — Empfehlung: davon ausgehen und ihn prüfen lassen, bevor FR-13.3 gebaut wird; ohne eingetragenes Vertragsdatum keine Einladung ins Schulportal.
+- Q-118: Brauchen Lizenzen Zeiträume, damit eine kürzere oder längere Anschlusslizenz erst zu ihrem Beginn gilt? Bisher hat eine Schule genau eine Lizenz; ein angenommener Auftrag mit späterem Beginn ersetzt Zahl und Ende sofort, die Verwaltung warnt nur davor (FR-18.8). — Empfehlung: ja, vor den Zugangscodes (Schulmodus, Teil C) entscheiden, weil dort die Zahl der Codes durchgesetzt wird; eigene ADR.
 
 ## Abnahmekriterien
 
@@ -2417,7 +2439,9 @@ Q-116, das Muster beim Steuerberater und eine Rücksicherung im echten Betrieb (
 - AK-208 (FR-18.8): Aufbau: zwei Schulen, eine mit berechneten 5 Codes, eine mit 30. Handlung: bei der ersten 5, bei der zweiten 10 Codes mit demselben Ende nachbestellen und annehmen. Ergebnis: Die Nachbestellungen kosten 0,00 € und 59,00 €; die Codes kommen genau einmal zur Lizenz dazu, Beginn und Ende bleiben. Ist die Rechnung mit dem angerechneten Zuschlag storniert, weist die Verwaltung darauf hin. Tests: `test_second_order_costs_the_difference`, `test_reorder_within_the_minimum_is_free`, `test_only_the_paid_surcharge_is_credited`, `test_additional_codes_are_added_once_to_the_running_license`, `test_accepted_credit_without_its_surcharge_is_named`, `test_cancelled_surcharge_names_invoices_that_credit_it`.
 - AK-209 (FR-18.8, FR-18.6): Aufbau: angenommener Auftrag, `BACKUP_DIR` leer oder die letzte Sicherung älter als zwei Tage. Handlung: die Rechnung ausstellen wollen, „Vorschau“ öffnen, die Übersicht ansehen. Ergebnis: Es entsteht keine Rechnung, die Seite nennt den Grund mit Verweis zu den Einstellungen; die Vorschau geht; die Übersicht nennt die fehlende Sicherung. Tests: `test_nothing_is_issued_without_a_backup`, `test_overview_asks_for_the_backup_only_with_orders`, `test_backup_section_explains_the_setup`.
 - AK-210 (FR-18.8): Aufbau: eine Sicherung mit einer ausgestellten Rechnung. Handlung: in einen leeren Ordner zurückspielen, mit `--last-number RE-2027-0012`; wiederholen mit falschem Schlüssel, mit abgeschnittener Datei und in einen Ordner, in dem schon eine Datenbank liegt. Ergebnis: Rechnung und Dateien sind unverändert da, der Nummernkreis steht auf mindestens 12; die drei anderen Versuche brechen mit Meldung ab und verändern nichts. Tests: `test_backup_and_restore_keep_the_invoice`, `test_last_number_raises_but_never_lowers`, `test_wrong_key`, `test_truncated_file`, `test_target_with_a_database_is_left_alone`. Die Rücksicherung im echten Betrieb belegt erst die Prüfliste, Abschnitt 22.
-- AK-211 (FR-18.8, FR-18.6): Aufbau: Steuerart Kleinunternehmer. Handlung: Zahlungen und „Umsatz außerhalb“ so eintragen, dass zusammen erst 20.000 €, dann mehr als 25.000 € und zuletzt mehr als 100.000 € erreicht sind; ins nächste Jahr wechseln; auf Regelbesteuerung umstellen. Ergebnis: Ab genau 80 % steht der Hinweis auf den Steuerberater in der Übersicht, je erreichter Grenze einzeln; im neuen Jahr erinnert sie an die überschrittene Vorjahresgrenze; mit Regelbesteuerung entfällt er. Tests: `test_revenue_hint_at_exactly_eighty_percent`, `test_every_revenue_limit_is_named`, `test_last_years_revenue_ends_the_small_business_rule`, `test_revenue_hint_ends_with_standard_taxation`, `test_revenue_counts_money_by_its_day`.
+- AK-211 (FR-18.8, FR-18.6): Aufbau: Steuerart Kleinunternehmer. Handlung: Zahlungen und „Umsatz außerhalb“ so eintragen, dass zusammen erst 20.000 €, dann mehr als 25.000 € und zuletzt mehr als 100.000 € erreicht sind; ins nächste Jahr wechseln; auf Regelbesteuerung umstellen. Ergebnis: Ab genau 80 % steht der Hinweis auf den Steuerberater in der Übersicht, je erreichter Grenze einzeln; im neuen Jahr erinnert sie an die überschrittene Vorjahresgrenze; mit Regelbesteuerung entfällt er. Unter 80 % steht der Umsatz des Jahres ohne Hinweis in der Übersicht, sobald es eine Rechnung gibt (ergänzt 2027-01-01). Tests: `test_revenue_hint_at_exactly_eighty_percent`, `test_every_revenue_limit_is_named`, `test_last_years_revenue_ends_the_small_business_rule`, `test_revenue_hint_ends_with_standard_taxation`, `test_revenue_counts_money_by_its_day`, `test_overview_always_shows_this_years_revenue`.
+- AK-212 (FR-18.8, FR-18.6): Aufbau: ein Auftrag mit ausgestellter, teilweise bezahlter Rechnung. Handlung: stornieren, den Auftrag ändern und speichern, wieder annehmen, neu ausstellen, die Erstattung mit Minus eintragen. Ergebnis: Die Codes bleiben durchgehend in der Lizenz; von Storno bis zur neuen Rechnung steht der Auftrag in „Zu erledigen“ und unter „Noch nicht ausgestellt“, als Entwurf mit Hinweis auf seiner Seite; der Betrag „zu erstatten“ steht in „Zu erledigen“, bis er eingetragen ist. Tests: `test_changed_order_with_valid_codes_stays_to_do`, `test_orders_with_codes_but_no_invoice_are_found_in_every_state`, `test_overview_names_refunds_after_a_cancellation`, `test_the_whole_way`.
+- AK-213 (FR-18.8): Aufbau: eine Rechnung aus 2027, bezahlt teils 2027, teils 2028, eine Zahlung 2028 wieder erstattet. Handlung: für jedes Jahr die Liste der Zahlungen und das ZIP herunterladen. Ergebnis: Jede Bewegung steht in dem Jahr, in dem sie einging, Erstattungen mit Minus; die Summe ist „Eingegangen“ dieses Jahres; 2028 geht auch ohne eigene Rechnung. Tests: `test_payments_by_the_day_they_came_in`, `test_refunded_payments_stay_visible_and_sums_match`, `test_payment_on_a_damaged_invoice_is_not_left_out`, `test_the_whole_way`.
 
 ## Changes
 
@@ -2597,6 +2621,7 @@ Q-116, das Muster beim Steuerberater und eine Rücksicherung im echten Betrieb (
 - 2027-01-01: FR-13 changed, Q-9 und Q-30 changed, Glossar Kaufangebot changed, Abo und Einmalkauf new, AK-199 und AK-200 new, AK-40 und AK-64 changed — Jahresabo und Monatsabo neben dem Einmalkauf (Entscheidung von Andreas, ADR-0035)
 - 2027-01-01: RISK-7 changed — Apple erlaubt Mehrplatzlizenzen für Abos; für Frontstage abgeschaltet, Schulen nehmen die Schullizenz (Andreas).
 - 2027-01-01: FR-18.8 changed [Later] → [MVP], FR-18.2, FR-18.5, FR-18.6 changed, NFR-2, RISK-11, RISK-12, RISK-28, Q-82 changed, AK-205 bis AK-211 new — Rechnungen gebaut (ADR-0034), Einzelregeln delegiert; Abdeckung angepasst; Lieferstufen (125). Neu gegenüber dem Entwurf: Nachbestellung zur Differenz, keine Rechnung ohne frische Sicherung, XRechnung immer statt auf Wunsch, Umsatz auf der Seite „Rechnungen“. Verworfen: jede Nachbestellung für sich staffeln (zwei kleine Bestellungen kosten mehr als eine große); Lizenz beim Ablehnen stehen lassen; Steuerart rückwirkend umstellen. Q-116 bleibt offen
+- 2027-01-01: FR-18.6, FR-18.8, AK-211 changed, AK-212, AK-213, Q-118 new — Endprüfung der Rechnungen (delegiert): Aufträge mit gültigen Codes ohne Rechnung und offene Erstattungen in „Zu erledigen“, Umsatz immer in der Übersicht, Liste der Zahlungen, Warnung ohne Zustimmung zur E-Rechnung und vor vorzeitig gekürzten Codes, Belege über 0,00 € ohne Zahlungsaufforderung. Verworfen: Versand ohne Zustimmung sperren (eine Zustimmung kann auch anders vorliegen); Regel der Anschlusslizenz jetzt ändern (Q-118)
 
 ## Anhang A — Abdeckung
 
@@ -2701,9 +2726,9 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-18.3 | AK-158 |
 | FR-18.4 | AK-159 |
 | FR-18.5 | AK-195, AK-196 |
-| FR-18.6 | AK-197, AK-209, AK-211 |
+| FR-18.6 | AK-197, AK-209, AK-211, AK-212 |
 | FR-18.7 | AK-198 |
-| FR-18.8 | AK-205 bis AK-211 |
+| FR-18.8 | AK-205 bis AK-213 |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65 |
 | FR-19.2 | AK-125 |

@@ -430,7 +430,7 @@ Im Browser auf `/admin`, nur mit erfundenen Daten, nach jeder Auslieferung mit �
 - [ ] Lizenzende auf in 20 Tagen setzen › steht in der Übersicht (AK-197)
 - [ ] Schule und Rechnungsempfänger wieder löschen › beide Listen sind leer
 
-## 21. Rechnungen in der Verwaltung (AK-205 bis AK-211)
+## 21. Rechnungen in der Verwaltung (AK-205 bis AK-213)
 
 Nur in einem eigenen Testbetrieb mit leerer Datenbank (`server/README.md`, „Einrichten“), nie im echten Dienst: Eine ausgestellte Rechnung bleibt acht
 Jahre und verbraucht eine Nummer. Nur erfundene Daten.
@@ -444,8 +444,9 @@ Jahre und verbraucht eine Nummer. Nur erfundene Daten.
 - [ ] Teilzahlung, dann Rest eintragen › „bezahlt“
 - [ ] Absender ändern › PDF der alten Rechnung zeigt weiter den alten (AK-206)
 - [ ] Stornieren › Stornorechnung nennt die Rechnung, Betrag „zu erstatten“, Lizenz unverändert (AK-207)
+- [ ] Danach „Auftrag ändern“ und speichern › steht weiter in „Zu erledigen“, die Auftragsseite nennt die gültigen Codes (AK-212)
 - [ ] Zweite Schule: 5 Codes berechnen, 5 mit demselben Ende nachbestellen › 0,00 € (AK-208)
-- [ ] **Herunterladen …** › ZIP mit allen Belegen öffnet, `sha256sum -c SHA256SUMS` ohne Fehler
+- [ ] **Herunterladen …** › ZIP mit allen Belegen öffnet, `sha256sum -c SHA256SUMS` ohne Fehler; Summe in `zahlungen.csv` gleich „Eingegangen“ (AK-213)
 - [ ] „Umsatz außerhalb“ auf 20.000 € setzen › Hinweis in der Übersicht (AK-211)
 - [ ] Am Telefon: Liste, Auftrag und Rechnung ohne seitliches Rollen
 
@@ -456,6 +457,8 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
 - [ ] Gewerbe und Steuerart mit dem Steuerberater geklärt (Q-116 im PRD) und die Antwort dort eingetragen
 - [ ] `DATA_KEY` im Stack gesetzt und getrennt vom Server und von den Sicherungen verwahrt
 - [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
+- [ ] **Vor** `BACKUP_DIR`: Datenschutzseite um Schul- und Rechnungsdaten und die Sicherungen ergänzt und veröffentlicht: Gelöschte Daten, auch
+      Rückmeldungen, bleiben bis zu 30 Tage in den Sicherungen (Q-82 im PRD)
 - [ ] Ordner auf einem **zweiten Gerät** angelegt, in `server/deploy/docker-compose.yml` eingehängt, `BACKUP_DIR=/backup` gesetzt, neu bereitgestellt
       (`server/README.md`, „Sicherung“) › Einstellungen › Rechnungen › **Sicherung** zeigt eine frische. Ohne sie stellt der Dienst nichts aus.
 - [ ] Rücksicherung einmal ausgeführt: diese Sicherung in ein **leeres Probe-Volume** zurückspielen, nicht in das echte › „Sicherung zurückgespielt“ ›
@@ -465,5 +468,4 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
       denselben SMTP-Angaben prüfen; der echte Dienst verschickt nur echte Rechnungen.
 - [ ] Absender, Steuerart, Preisstaffel und Zahlungsziel unter Einstellungen › Rechnungen eingetragen und gegengelesen
 - [ ] Muster aus „Vorschau“ (trägt „Entwurf“, keine Nummer) und die Verfahrensbeschreibung dem Steuerberater gezeigt; Antwort: ________
-- [ ] Datenschutztext um Schul- und Rechnungsdaten und die Sicherungen ergänzt (Q-82 im PRD)
 - [ ] Empfänger geprüft: Anschrift, Leitweg-ID oder Bestellnummer, Zustimmung zur elektronischen Rechnung. Nach dem Ausstellen ist nichts davon zu ändern.

@@ -114,7 +114,9 @@ Musterschule                                  aktiv
 > **Gebaut 2027-01-01** (Abschnitt B, Plan 34). Maßgeblich ist jetzt FR-18.8 im PRD. Abweichungen vom Text unten: Angebote lädt der Betreiber
 > herunter, der Dienst verschickt sie nicht. Die XRechnung entsteht immer, wenn der Empfänger eine E-Mail-Adresse hat. Der Umsatz steht auf der Seite
 > „Rechnungen“, die Übersicht zeigt nur den Hinweis. Ohne frische Sicherung warnt der Dienst nicht nur, er stellt keine Rechnung aus. Ein Rabatt gilt
-> für das ganze Dokument, nicht als eigene Zeile.
+> für das ganze Dokument, nicht als eigene Zeile. Nach der Endprüfung am selben Tag: Der Umsatz des Jahres steht doch immer in der Übersicht, die
+> Ausfuhr hat eine zweite Liste für Zahlungen nach Eingang, und ohne vermerkte Zustimmung zur E-Rechnung warnt der Versand. Vor Teil C zu entscheiden:
+> Brauchen Lizenzen Zeiträume (Q-118)?
 
 **Ablauf:** Angebot (freiwillig) → Auftrag → Rechnung → Zahlung → bei Bedarf Erinnerung oder Storno.
 

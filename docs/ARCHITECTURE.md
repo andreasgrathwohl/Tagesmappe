@@ -926,10 +926,12 @@ Gebaut nach FR-18.8, gemäß ADR-0034, im selben Prozess und derselben Datenbank
 
 - **Paket `invoices/`:** `models.py` und `pricing.py` rechnen ohne Ein-/Ausgabe (Staffel, Nachbestellung, Umsatzgrenzen), `forms.py` prüft Formulare,
   `repository.py` schreibt, `einvoice.py` erzeugt das XML nach EN 16931 (ZUGFeRD und XRechnung) mit der Standardbibliothek, `pdf.py` das PDF/A-3b mit
-  diesem XML als Anhang, `mail.py` verschickt, `export.py` liefert CSV und ZIP. Einzige neue Abhängigkeit im Betrieb ist `fpdf2` (LGPL-3.0, dazu
-  `fonttools`); die Schrift Noto Sans (OFL) liegt im Paket.
+  diesem XML als Anhang, `mail.py` verschickt, `export.py` liefert zwei CSV (Rechnungen nach Rechnungsdatum, Zahlungen nach Eingang) und ZIP. Einzige neue Abhängigkeit im Betrieb ist `fpdf2` (LGPL-3.0, dazu
+  `fonttools`, direkt benutzt und darum eigens deklariert); die Schrift Noto Sans (OFL) liegt im Paket.
 - **Auftrag und Angebot sind ein Datensatz** (`orders`) mit dem Stand `draft`, `quoted`, `confirmed`, `invoiced` oder `declined`. Jede inhaltliche
   Änderung setzt ihn auf `draft` zurück. Formulare tragen die Revision des Auftrags; eine veraltete Seite ändert nichts.
+  Der Stand sagt nicht, ob die Codes gelten: Das zeigt die lesbare Spalte `granted`, gesetzt beim Annehmen, gelöscht beim Ablehnen. Aufträge ohne gültige
+  Rechnung findet der Dienst damit ohne Entschlüsseln.
 - **Lizenz als Kette:** Jeder angenommene Auftrag merkt sich die Lizenz davor und danach. Ändern oder Zurücknehmen rechnet die späteren Aufträge von
   dort neu durch. Passt die Lizenz nicht mehr zur Kette, wurde sie von Hand geändert; dann überschreibt der Dienst sie nicht, sondern zeigt die
   Abweichung.
@@ -946,7 +948,7 @@ Gebaut nach FR-18.8, gemäß ADR-0034, im selben Prozess und derselben Datenbank
 - **Im Stack** hängt der Dienst nur im internen Netz `edge`. Für E-Mail braucht er zusätzlich `egress`, für die Sicherung einen eingehängten Ordner;
   beides schaltet der Betreiber ein.
 - **Prüfung der Formate:** Der Job `einvoice` in `server.yml` prüft Musterbelege mit Mustang, KoSIT-Validator und veraPDF; Versionen und Prüfsummen
-  stehen in `tools/einvoice_check/fetch_tools.py`.
+  stehen in `tools/einvoice_check/fetch_tools.py`. Der Job `test` erzeugt außerdem im gebauten Image ein PDF und eine Sicherung als UID 10001.
 
 ### Schulportal und Schul-App (geplant)
 
@@ -1349,3 +1351,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-01: dienst changed — Belege erzeugen (`invoices/einvoice.py`, `pdf.py`), neue Abhängigkeit `fpdf2`, Prüfung der E-Rechnungen als Job `einvoice` (ADR-0034)
 - 2027-01-01: Kauf changed — Jahresabo und Monatsabo neben dem Einmalkauf, erneute Abfrage und Aufschub (ADR-0035)
 - 2027-01-01: dienst changed — Abschnitt „Rechnungen“ vom Plan zum gebauten Stand (FR-18.8, ADR-0034): Aufträge, Ausstellen, Trigger, Versand, Ausfuhr; eigene verschlüsselte Sicherung mit Rücksicherung; „Schulportal und Schul-App (geplant)“ steht jetzt für sich
+- 2027-01-01: dienst changed — Endprüfung der Rechnungen: Spalte `granted`, Liste der Zahlungen, `fonttools` deklariert, PDF und Sicherung im Image geprüft
