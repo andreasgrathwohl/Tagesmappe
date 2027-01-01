@@ -519,7 +519,7 @@ jobs:
       - name: Werbebilder (iPad simulator)
         # Beispielschule im Querformat (`-FrontstageShowcase`, `-FrontstageLandscapeCanvas`); „board…“ ist allein das Bild
         # des Smartboards. Die Bilder sind hochkant mit leerem unteren Teil und werden danach zugeschnitten.
-        if: ${{ success() && inputs.werbebilder }}
+        if: ${{ success() && inputs.werbebilder && !inputs.nur_iphone }}
         continue-on-error: true
         timeout-minutes: 35
         run: |
@@ -604,6 +604,17 @@ jobs:
             fi
           }
           xcrun simctl ui "$UDID" appearance light
+          if [ "${{ inputs.werbebilder }}" = "true" ]; then
+            # Store-Bilder (`nur_iphone` zusammen mit `werbebilder`): Beispielschule, Freitag 16:10 Uhr.
+            xcrun simctl status_bar "$UDID" override --time 16:10 --batteryState discharging --batteryLevel 100 || true
+            SHOW="-FrontstageShowcase YES -FrontstageInitialSection workTime"
+            # $SHOW bewusst ohne Anführungszeichen: Es soll in einzelne Argumente zerfallen.
+            shoot show-today today $SHOW
+            for CLOCK in running paused; do shoot "show-clock-$CLOCK" today $SHOW -FrontstageClock "$CLOCK"; done
+            shoot show-report report $SHOW
+            shoot show-report-end report $SHOW -FrontstageReportEnd YES
+            exit 0
+          fi
           for TAB in today report setup; do shoot "light-$TAB" "$TAB"; done
           shoot light-report-end report -FrontstageReportEnd YES
           for CLOCK in running paused; do shoot "light-clock-$CLOCK" today -FrontstageClock "$CLOCK"; done

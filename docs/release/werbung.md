@@ -26,8 +26,9 @@ Die Schritte 1 bis 5 kann nur der Betreiber selbst erledigen.
 5. **App Store Small Business Program beantragen.** Es senkt Apples Anteil in der EU von 26 auf 15 Prozent und
    gilt erst nach dem Antrag (Apple, gelesen 2027-01-01: <https://developer.apple.com/app-store/small-business-program/>,
    <https://developer.apple.com/support/dma-and-apps-in-the-eu/>).
-6. **Abos und Einmalkauf**: am 2027-01-01 angelegt. Offen: Abrechnungsnachfrist und Prüfungsbilder (`README.md`, Abschnitt 3c).
-7. **Bilder aus `werbung/app-store/` und Texte aus `store-texte.md` eintragen,** dann App, Abos und Einmalkauf zusammen zur Prüfung einreichen.
+6. **Abos und Einmalkauf**: am 2027-01-01 angelegt. Offen: Abrechnungsnachfrist (`README.md`, Abschnitt 3c).
+7. **Bilder aus `werbung/app-store/` und Texte aus `store-texte.md`:** eingetragen am 2027-01-01. Offen: Kontakt und Prüfnotiz (`README.md`,
+   Zeile „Store-Eintrag“), dann App, Abos und Einmalkauf zusammen zur Prüfung einreichen.
 8. **Pilotschule:** mit dem Paket unter `/schule/` eine schriftliche Genehmigung holen, erst ohne Klassenliste.
 9. **Startwoche:** Texte unten verschicken, Flyer im eigenen Lehrerzimmer aufhängen.
 
@@ -54,9 +55,10 @@ Schulen kaufen nicht im App Store, sondern per Jahreslizenz mit Staffelpreis; Pr
 | `werbung/flyer-a5.pdf` | Lehrerzimmer, Fortbildung, Mailanhang |
 | `werbung/plakat-a3.pdf` | Aushang |
 | `werbung/social/*.png` | Instagram und Mastodon (4:5), Vorschau beim Teilen eines Links (1200 × 630) |
-| `werbung/app-store/*.png` | Store-Bilder für iPad 13" und Mac |
+| `werbung/app-store/*.png` | Store-Bilder für iPad 13", iPhone und Mac, dazu Kopfzeile und Bild für die Suchergebnisse |
 
 Neu bauen nach neuen Bildern oder Texten, in `server/`: `uv run --with segno python tools/build_marketing.py <Ordner mit den CI-Fotos>`.
+Einzelne Motive: Namen anhängen, etwa `app-store/kopfzeile`. iPhone-Bilder kommen aus einem Lauf von `ci.yml` mit `nur_iphone` und `werbebilder` zusammen.
 Die Linkvorschau liegt zusätzlich unter `server/landing/assets/bilder/`; die Startseite nennt sie als `og:image`.
 
 ## Nachricht an das eigene Kollegium
