@@ -15,7 +15,10 @@ from .crypto import (
     ContentCipher,
     DecryptionError,
     billing_context,
+    billing_settings_context,
     feedback_context,
+    invoice_context,
+    order_context,
     school_context,
 )
 from .db import truncate_wal
@@ -88,11 +91,25 @@ def _sealed_values(
         yield _attempt(cipher, row["content"], billing_context(row["id"]))
     for row in connection.execute("SELECT secret FROM second_factor"):
         yield _attempt(cipher, row["secret"], SECOND_FACTOR_CONTEXT)
+    for row in connection.execute("SELECT seller, pricing FROM billing_settings"):
+        for column in ("seller", "pricing"):
+            if row[column] is not None:
+                yield _attempt(cipher, row[column], billing_settings_context(column))
+    for row in connection.execute("SELECT id, content, quote_pdf FROM orders"):
+        for column in ("content", "quote_pdf"):
+            if row[column] is not None:
+                yield _attempt(cipher, row[column], order_context(row["id"], column))
+    for row in connection.execute("SELECT id, content, pdf, xml FROM invoices"):
+        for column in ("content", "pdf", "xml"):
+            yield _attempt(cipher, row[column], invoice_context(row["id"], column))
 
 
-def _attempt(cipher: ContentCipher | None, value: str, context: str) -> Callable[[], object]:
-    # Ohne Schlüssel wird der Versuch nie aufgerufen, nur gezählt
-    return partial(cipher.decrypt_text, value, context) if cipher else lambda: None
+def _attempt(cipher: ContentCipher | None, value: str | bytes, context: str) -> Callable[[], object]:
+    if cipher is None:
+        # Ohne Schlüssel wird der Versuch nie aufgerufen, nur gezählt
+        return lambda: None
+    decrypt = cipher.decrypt if isinstance(value, bytes) else cipher.decrypt_text
+    return partial(decrypt, value, context)
 
 
 def _sealed_files(attachments: AttachmentStore) -> Iterator[Callable[[], object]]:

@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 
 from .attachments import AttachmentStore
 from .db import open_connection
+from .invoices.repository import InvoiceRepository
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
 from .schools.repository import SchoolRepository
@@ -53,6 +54,19 @@ def get_school_repository(request: Request) -> Iterator[SchoolRepository | None]
         connection.close()
 
 
+def get_invoice_repository(request: Request) -> Iterator[InvoiceRepository | None]:
+    """``None`` ohne ``DATA_KEY``: Rechnungen werden nie unverschlüsselt gespeichert."""
+    cipher = request.app.state.cipher
+    if cipher is None:
+        yield None
+        return
+    connection = open_connection(request.app.state.settings.data_dir)
+    try:
+        yield InvoiceRepository(connection, request.app.state.clock, cipher)
+    finally:
+        connection.close()
+
+
 def get_second_factor(request: Request) -> Iterator[SecondFactor]:
     """Auch ohne ``DATA_KEY``: Ob der Faktor eingeschaltet ist, muss immer feststellbar sein."""
     state = request.app.state
@@ -75,6 +89,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 RepositoryDep = Annotated[FeedbackRepository, Depends(get_repository)]
 UsageRepositoryDep = Annotated[UsageRepository, Depends(get_usage_repository)]
 SchoolRepositoryDep = Annotated[SchoolRepository | None, Depends(get_school_repository)]
+InvoiceRepositoryDep = Annotated[InvoiceRepository | None, Depends(get_invoice_repository)]
 SecondFactorDep = Annotated[SecondFactor, Depends(get_second_factor)]
 AttachmentStoreDep = Annotated[AttachmentStore, Depends(get_attachment_store)]
 LimiterDep = Annotated[SlidingWindowLimiter, Depends(get_limiter)]

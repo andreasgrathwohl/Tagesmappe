@@ -76,6 +76,85 @@ _MIGRATIONS: list[str] = [
     );
     CREATE TABLE recovery_codes (digest TEXT PRIMARY KEY, used_at TEXT) WITHOUT ROWID;
     """,
+    # Rechnungen (ADR-0034): ``seller``, ``pricing``, ``content``, ``pdf``, ``xml`` und ``quote_pdf`` sind
+    # immer verschlüsselt, Beträge ganze Cent. Die Trigger verhindern Ändern und Löschen auch am Dienst
+    # vorbei; die ``_no_replace``-Trigger sind nötig, weil INSERT OR REPLACE beim Verdrängen keinen
+    # DELETE-Trigger auslöst.
+    """
+    CREATE TABLE billing_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1), seller TEXT, pricing TEXT, due_days INTEGER NOT NULL DEFAULT 30
+    );
+    CREATE TABLE tax_modes (
+        valid_from TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK (mode IN ('small_business','standard'))
+    );
+    CREATE TABLE external_revenue (year INTEGER PRIMARY KEY, cents INTEGER NOT NULL CHECK (cents >= 0));
+    CREATE TABLE number_sequences (
+        series TEXT NOT NULL, year INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (series, year)
+    ) WITHOUT ROWID;
+    CREATE TABLE orders (
+        id TEXT PRIMARY KEY, school_id TEXT NOT NULL REFERENCES schools (id),
+        status TEXT NOT NULL, content TEXT NOT NULL,
+        quote_number TEXT UNIQUE, quoted_on TEXT, quote_valid_until TEXT, quote_tax_mode TEXT, quote_pdf BLOB,
+        confirmed_on TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE invoices (
+        id TEXT PRIMARY KEY, number TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+        order_id TEXT NOT NULL REFERENCES orders (id),
+        school_id TEXT NOT NULL REFERENCES schools (id),
+        cancels_id TEXT UNIQUE REFERENCES invoices (id),
+        issued_on TEXT NOT NULL, due_on TEXT, tax_mode TEXT NOT NULL,
+        net_cents INTEGER NOT NULL, tax_cents INTEGER NOT NULL, gross_cents INTEGER NOT NULL,
+        content TEXT NOT NULL, pdf BLOB NOT NULL, xml BLOB NOT NULL,
+        pdf_sha256 TEXT NOT NULL, xml_sha256 TEXT NOT NULL,
+        retention_until TEXT NOT NULL, created_at TEXT NOT NULL,
+        CHECK ((kind = 'cancellation') = (cancels_id IS NOT NULL))
+    );
+    CREATE TABLE payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_id TEXT NOT NULL REFERENCES invoices (id),
+        cents INTEGER NOT NULL CHECK (cents <> 0), received_on TEXT NOT NULL, created_at TEXT NOT NULL
+    );
+    CREATE TABLE audit_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, action TEXT NOT NULL, subject TEXT NOT NULL
+    );
+
+    CREATE TRIGGER invoices_no_update BEFORE UPDATE ON invoices
+    BEGIN SELECT RAISE(ABORT, 'Rechnungen sind unveränderbar.'); END;
+    CREATE TRIGGER invoices_no_delete BEFORE DELETE ON invoices WHEN OLD.retention_until >= date('now')
+    BEGIN SELECT RAISE(ABORT, 'Die Aufbewahrungsfrist läuft noch.'); END;
+    CREATE TRIGGER invoices_no_replace BEFORE INSERT ON invoices
+    WHEN EXISTS (
+        SELECT 1 FROM invoices WHERE id = NEW.id OR number = NEW.number OR cancels_id = NEW.cancels_id
+    )
+    BEGIN SELECT RAISE(ABORT, 'Rechnungen sind unveränderbar.'); END;
+
+    CREATE TRIGGER payments_no_update BEFORE UPDATE ON payments
+    BEGIN SELECT RAISE(ABORT, 'Zahlungen sind unveränderbar.'); END;
+    CREATE TRIGGER payments_no_delete BEFORE DELETE ON payments
+    WHEN EXISTS (SELECT 1 FROM invoices WHERE id = OLD.invoice_id AND retention_until >= date('now'))
+    BEGIN SELECT RAISE(ABORT, 'Die Aufbewahrungsfrist läuft noch.'); END;
+    CREATE TRIGGER payments_no_replace BEFORE INSERT ON payments
+    WHEN EXISTS (SELECT 1 FROM payments WHERE id = NEW.id)
+    BEGIN SELECT RAISE(ABORT, 'Zahlungen sind unveränderbar.'); END;
+
+    CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
+    BEGIN SELECT RAISE(ABORT, 'Das Protokoll ist unveränderbar.'); END;
+    CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
+    BEGIN SELECT RAISE(ABORT, 'Das Protokoll ist unveränderbar.'); END;
+    CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log
+    WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id)
+    BEGIN SELECT RAISE(ABORT, 'Das Protokoll ist unveränderbar.'); END;
+
+    CREATE TRIGGER tax_modes_no_update BEFORE UPDATE ON tax_modes
+    WHEN EXISTS (SELECT 1 FROM invoices WHERE issued_on >= OLD.valid_from)
+    BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
+    CREATE TRIGGER tax_modes_no_delete BEFORE DELETE ON tax_modes
+    WHEN EXISTS (SELECT 1 FROM invoices WHERE issued_on >= OLD.valid_from)
+    BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
+    CREATE TRIGGER tax_modes_no_replace BEFORE INSERT ON tax_modes
+    WHEN EXISTS (SELECT 1 FROM tax_modes WHERE valid_from = NEW.valid_from)
+        AND EXISTS (SELECT 1 FROM invoices WHERE issued_on >= NEW.valid_from)
+    BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
+    """,
 ]
 
 

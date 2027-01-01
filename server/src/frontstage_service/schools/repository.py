@@ -159,7 +159,15 @@ class SchoolRepository:
         self._set_mark(school_id, "archived_at", archived)
 
     def delete_school(self, school_id: UUID) -> None:
-        self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
+        """Samt ihren Aufträgen; ``sqlite3.IntegrityError`` mit Rechnung, dann bleibt alles."""
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            self._db.execute("DELETE FROM orders WHERE school_id = ?", (str(school_id),))
+            self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
+            self._db.execute("COMMIT")
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
         truncate_wal(self._db)  # ist gerade belegt, holt es der tägliche Aufräumlauf nach
 
     def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> bool:

@@ -1,0 +1,705 @@
+"""Aufträge, Belege, Zahlungen und Protokoll (reines SQL über stdlib sqlite3, ADR-0034).
+
+Inhalte und Dateien liegen nur verschlüsselt vor. Jede Änderung läuft in ``BEGIN IMMEDIATE``: Zustand prüfen,
+Nummer ziehen, Beleg erzeugen und protokollieren gelingen zusammen oder gar nicht.
+"""
+
+import hashlib
+import json
+import logging
+import sqlite3
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import asdict, fields
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from ..crypto import (
+    ContentCipher,
+    DecryptionError,
+    billing_settings_context,
+    invoice_context,
+    order_context,
+)
+from ..db import truncate_wal
+from ..repository import _from_iso, _to_iso
+from ..schools.models import BillingContent, SchoolLicense, berlin_today
+from ..schools.repository import SchoolRepository
+from .models import (
+    AuditEntry,
+    Invoice,
+    InvoiceDocument,
+    InvoiceKind,
+    LineItem,
+    Order,
+    OrderContent,
+    OrderStatus,
+    Payment,
+    RenderedInvoice,
+    Seller,
+    TaxMode,
+    cent,
+    extended_license,
+    retention_until,
+    totals,
+)
+from .pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_DUE_DAYS = 30
+# Gegenstand im Protokoll, wenn es um keine Nummer geht
+_SETTINGS = "billing_settings"
+
+# Ohne pdf und xml: Listen sollen die Dateien nicht laden
+_INVOICES = """
+    SELECT i.id, i.number, i.kind, i.order_id, i.school_id, i.cancels_id, i.issued_on, i.due_on, i.tax_mode,
+        i.net_cents, i.tax_cents, i.gross_cents, i.content, i.retention_until, i.created_at,
+        c.id AS cancelled_by_id,
+        (SELECT COALESCE(SUM(cents), 0) FROM payments WHERE invoice_id = i.id) AS paid_cents
+    FROM invoices i LEFT JOIN invoices c ON c.cancels_id = i.id
+"""
+_ORDERS = """
+    SELECT id, school_id, status, content, quote_number, quoted_on, quote_valid_until, quote_tax_mode,
+        confirmed_on, created_at, updated_at
+    FROM orders
+"""
+
+
+class OrderLocked(Exception):
+    """Der Zustand des Auftrags lässt diesen Schritt nicht zu."""
+
+
+class AlreadyCancelled(Exception):
+    """Die Rechnung ist schon storniert."""
+
+
+class DamagedOrder(Exception):
+    """Der Inhalt des Auftrags oder sein Angebot lässt sich nicht lesen."""
+
+
+class DamagedInvoice(Exception):
+    """Der Beleg lässt sich nicht lesen oder passt nicht zu seiner Prüfsumme."""
+
+
+# --- Umwandeln ---
+
+
+def _to_cents(value: Decimal) -> int:
+    return int(cent(value) * 100)
+
+
+def _from_cents(value: int) -> Decimal:
+    return cent(Decimal(value) / 100)
+
+
+def _day(value: str | None) -> date | None:
+    return date.fromisoformat(value) if value else None
+
+
+def _to_json(data: object) -> str:
+    # default=str: Decimal und date als Text, nie über float
+    return json.dumps(data, ensure_ascii=False, default=str)
+
+
+def _build[T](kind: type[T], data: dict, /, **convert: Callable) -> T:
+    """Datensatz aus JSON; unbekannte Schlüssel werden übergangen, Fehlendes wirft ``TypeError``."""
+    values = {field.name: data[field.name] for field in fields(kind) if field.name in data}
+    return kind(**values | {name: read(data[name]) for name, read in convert.items()})
+
+
+def _line(data: dict) -> LineItem:
+    return _build(LineItem, data, quantity=Decimal, unit_price=Decimal)
+
+
+def _order_content(data: dict) -> OrderContent:
+    return _build(
+        OrderContent,
+        data,
+        lines=lambda lines: tuple(_line(line) for line in lines),
+        discount_percent=Decimal,
+        starts_on=date.fromisoformat,
+        ends_on=date.fromisoformat,
+        surcharge=Decimal,
+    )
+
+
+def _document(data: dict) -> InvoiceDocument:
+    return _build(
+        InvoiceDocument,
+        data,
+        kind=InvoiceKind,
+        issued_on=date.fromisoformat,
+        due_on=_day,
+        seller=lambda seller: _build(Seller, seller),
+        recipient=lambda recipient: _build(BillingContent, recipient),
+        content=_order_content,
+        tax_mode=TaxMode,
+        cancels=lambda value: (value[0], date.fromisoformat(value[1])) if value else None,
+    )
+
+
+def _pricing(data: dict) -> tuple[tuple[PriceTier, ...], Decimal]:
+    tiers = tuple(_build(PriceTier, tier, price=Decimal) for tier in data["tiers"])
+    return tiers, Decimal(data["minimum"])
+
+
+def _granted(data: dict) -> tuple[int, date] | None:
+    value = data.get("granted")
+    return (value[0], date.fromisoformat(value[1])) if value else None
+
+
+class InvoiceRepository:
+    """Gehört genau einer Verbindung. Nie zwischen Anfragen teilen.
+
+    Unbekannte Kennungen werfen ``LookupError``, außer bei ``get_…``. Was die Datenbank selbst verbietet,
+    kommt als ``sqlite3.IntegrityError`` an.
+    """
+
+    def __init__(
+        self, connection: sqlite3.Connection, clock: Callable[[], datetime], cipher: ContentCipher
+    ) -> None:
+        self._db = connection
+        self._clock = clock
+        self._cipher = cipher
+        self._schools = SchoolRepository(connection, clock, cipher)
+
+    @contextmanager
+    def _transaction(self) -> Iterator[None]:
+        """Sperrt das Schreiben sofort: Zwischen Prüfen und Ändern kommt niemand dazwischen."""
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self._db.execute("COMMIT")
+        except BaseException:
+            # Nach manchen Fehlern (etwa volle Platte) hat SQLite schon selbst zurückgerollt
+            if self._db.in_transaction:
+                self._db.execute("ROLLBACK")
+            raise
+
+    def _now(self) -> str:
+        return _to_iso(self._clock())
+
+    def _today(self) -> date:
+        return berlin_today(self._clock())
+
+    def _open[T](self, read: Callable[[dict], T], value: str, context: str) -> T | None:
+        """``None``, wenn der Datensatz beschädigt ist; die Meldung nennt nur die Stelle."""
+        try:
+            return read(json.loads(self._cipher.decrypt_text(value, context)))
+        # ArithmeticError: Decimal meldet so einen Text, der keine Zahl ist
+        except (DecryptionError, ValueError, TypeError, LookupError, AttributeError, ArithmeticError):
+            logger.error("Datensatz beschädigt (%s).", context)
+            return None
+
+    def _next_number(self, series: str, year: int) -> str:
+        """Nur in einer Transaktion: Scheitert sie, ist auch die Nummer wieder frei."""
+        # fetchall: Eine nicht zu Ende gelesene RETURNING-Anweisung würde das COMMIT verhindern
+        ((last,),) = self._db.execute(
+            "INSERT INTO number_sequences (series, year, last) VALUES (?, ?, 1)"
+            " ON CONFLICT (series, year) DO UPDATE SET last = last + 1 RETURNING last",
+            (series, year),
+        ).fetchall()
+        return f"{series}-{year}-{last:04d}"
+
+    # --- Protokoll ---
+
+    def log(self, action: str, subject: str) -> None:
+        """``subject`` ist eine Nummer oder Kennung, nie ein Name, Betrag oder eine Adresse."""
+        self._db.execute(
+            "INSERT INTO audit_log (at, action, subject) VALUES (?, ?, ?)", (self._now(), action, subject)
+        )
+
+    def list_log(self, limit: int, *, subject: str | None = None) -> list[AuditEntry]:
+        """Neueste zuerst."""
+        rows = self._db.execute(
+            "SELECT at, action, subject FROM audit_log WHERE ?1 IS NULL OR subject = ?1"
+            " ORDER BY id DESC LIMIT ?2",
+            (subject, limit),
+        )
+        return [AuditEntry(_from_iso(row["at"]), row["action"], row["subject"]) for row in rows]
+
+    # --- Einstellungen ---
+
+    def _setting(self, column: str) -> str | int | None:
+        row = self._db.execute("SELECT * FROM billing_settings").fetchone()
+        return row[column] if row else None
+
+    def _set_setting(self, column: str, value: str | int) -> None:
+        # column kommt nur aus dem eigenen Code, nie von außen
+        with self._transaction():
+            self._db.execute(
+                f"INSERT INTO billing_settings (id, {column}) VALUES (1, ?)"  # noqa: S608
+                f" ON CONFLICT (id) DO UPDATE SET {column} = excluded.{column}",
+                (value,),
+            )
+            self.log(f"{column}_changed", _SETTINGS)
+
+    def get_seller(self) -> Seller | None:
+        """``None`` auch, wenn die Angaben beschädigt sind: Dann müssen sie neu eingetragen werden."""
+        value = self._setting("seller")
+        if value is None:
+            return None
+        return self._open(lambda data: _build(Seller, data), value, billing_settings_context("seller"))
+
+    def set_seller(self, seller: Seller) -> None:
+        context = billing_settings_context("seller")
+        self._set_setting("seller", self._cipher.encrypt_text(_to_json(asdict(seller)), context))
+
+    def get_pricing(self) -> tuple[tuple[PriceTier, ...], Decimal]:
+        """Staffel und Mindestbetrag; ohne (lesbaren) Eintrag die Vorgabe."""
+        value = self._setting("pricing")
+        stored = self._open(_pricing, value, billing_settings_context("pricing")) if value else None
+        return stored or (DEFAULT_TIERS, DEFAULT_MINIMUM)
+
+    def set_pricing(self, tiers: Sequence[PriceTier], minimum: Decimal) -> None:
+        plain = _to_json({"tiers": [asdict(tier) for tier in tiers], "minimum": minimum})
+        context = billing_settings_context("pricing")
+        self._set_setting("pricing", self._cipher.encrypt_text(plain, context))
+
+    def get_due_days(self) -> int:
+        value = self._setting("due_days")
+        return DEFAULT_DUE_DAYS if value is None else value
+
+    def set_due_days(self, days: int) -> None:
+        self._set_setting("due_days", days)
+
+    def tax_mode_on(self, day: date) -> TaxMode:
+        row = self._db.execute(
+            "SELECT mode FROM tax_modes WHERE valid_from <= ? ORDER BY valid_from DESC LIMIT 1",
+            (day.isoformat(),),
+        ).fetchone()
+        return TaxMode(row["mode"]) if row else TaxMode.small_business
+
+    def list_tax_modes(self) -> list[tuple[date, TaxMode]]:
+        rows = self._db.execute("SELECT valid_from, mode FROM tax_modes ORDER BY valid_from")
+        return [(date.fromisoformat(row["valid_from"]), TaxMode(row["mode"])) for row in rows]
+
+    def add_tax_mode(self, valid_from: date, mode: TaxMode) -> None:
+        """Ersetzt einen Eintrag desselben Tages; ``IntegrityError``, sobald es ab da eine Rechnung gibt."""
+        with self._transaction():
+            self._db.execute(
+                "INSERT INTO tax_modes (valid_from, mode) VALUES (?, ?)"
+                " ON CONFLICT (valid_from) DO UPDATE SET mode = excluded.mode",
+                (valid_from.isoformat(), mode),
+            )
+            self.log("tax_mode_changed", valid_from.isoformat())
+
+    def external_revenue(self, year: int) -> Decimal:
+        row = self._db.execute("SELECT cents FROM external_revenue WHERE year = ?", (year,)).fetchone()
+        return _from_cents(row["cents"] if row else 0)
+
+    def set_external_revenue(self, year: int, amount: Decimal) -> None:
+        with self._transaction():
+            self._db.execute(
+                "INSERT INTO external_revenue (year, cents) VALUES (?, ?)"
+                " ON CONFLICT (year) DO UPDATE SET cents = excluded.cents",
+                (year, _to_cents(amount)),
+            )
+            self.log("external_revenue_changed", str(year))
+
+    # --- Aufträge ---
+
+    def _order_data(self, row: sqlite3.Row) -> tuple[OrderContent | None, tuple[int, date] | None]:
+        """Inhalt und was der Auftrag schon in die Lizenz eingetragen hat."""
+        stored = self._open(
+            lambda data: (_order_content(data["order"]), _granted(data)),
+            row["content"],
+            order_context(row["id"], "content"),
+        )
+        return stored or (None, None)
+
+    def _seal_order(self, order_id: UUID, content: OrderContent, granted: tuple[int, date] | None) -> str:
+        plain = _to_json({"order": asdict(content), "granted": granted})
+        return self._cipher.encrypt_text(plain, order_context(order_id, "content"))
+
+    def _order(self, row: sqlite3.Row) -> Order:
+        return Order(
+            id=UUID(row["id"]),
+            school_id=UUID(row["school_id"]),
+            status=OrderStatus(row["status"]),
+            content=self._order_data(row)[0],
+            quote_number=row["quote_number"],
+            quoted_on=_day(row["quoted_on"]),
+            quote_valid_until=_day(row["quote_valid_until"]),
+            quote_tax_mode=TaxMode(row["quote_tax_mode"]) if row["quote_tax_mode"] else None,
+            confirmed_on=_day(row["confirmed_on"]),
+            created_at=_from_iso(row["created_at"]),
+            updated_at=_from_iso(row["updated_at"]),
+        )
+
+    def _order_row(self, order_id: UUID, *allowed: OrderStatus) -> sqlite3.Row:
+        """Die Zeile des Auftrags; ``OrderLocked``, wenn sein Zustand nicht in ``allowed`` steht."""
+        row = self._db.execute(f"{_ORDERS} WHERE id = ?", (str(order_id),)).fetchone()
+        if row is None:
+            raise LookupError(f"Auftrag {order_id} gibt es nicht.")
+        if allowed and row["status"] not in allowed:
+            raise OrderLocked(f"Auftrag {order_id} ist im Zustand {row['status']}.")
+        return row
+
+    def _readable_order(self, row: sqlite3.Row) -> tuple[OrderContent, tuple[int, date] | None]:
+        content, granted = self._order_data(row)
+        if content is None:
+            raise DamagedOrder(f"Auftrag {row['id']} ist beschädigt.")
+        return content, granted
+
+    def _update_order(self, order_id: UUID, status: OrderStatus, **values: object) -> None:
+        # Die Spaltennamen kommen nur aus dem eigenen Code, nie von außen
+        assignments = "".join(f", {column} = ?" for column in values)
+        self._db.execute(
+            f"UPDATE orders SET status = ?, updated_at = ?{assignments} WHERE id = ?",  # noqa: S608
+            (status, self._now(), *values.values(), str(order_id)),
+        )
+
+    def _stored_order(self, order_id: UUID) -> Order:
+        return self._order(self._order_row(order_id))
+
+    def get_order(self, order_id: UUID) -> Order | None:
+        row = self._db.execute(f"{_ORDERS} WHERE id = ?", (str(order_id),)).fetchone()
+        return self._order(row) if row else None
+
+    def list_orders(self, school_id: UUID | None = None) -> list[Order]:
+        """Neueste zuerst."""
+        rows = self._db.execute(
+            f"{_ORDERS} WHERE ?1 IS NULL OR school_id = ?1 ORDER BY created_at DESC, rowid DESC",
+            (str(school_id) if school_id else None,),
+        )
+        return [self._order(row) for row in rows]
+
+    def create_order(self, school_id: UUID, content: OrderContent) -> Order:
+        """``IntegrityError`` ohne diese Schule."""
+        order_id = uuid4()
+        now = self._now()
+        self._db.execute(
+            "INSERT INTO orders (id, school_id, status, content, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                str(order_id),
+                str(school_id),
+                OrderStatus.draft,
+                self._seal_order(order_id, content, None),
+                now,
+                now,
+            ),
+        )
+        return self._stored_order(order_id)
+
+    def update_order(self, order_id: UUID, content: OrderContent) -> Order:
+        """Setzt auf Entwurf zurück; ``OrderLocked``, solange eine gültige Rechnung da ist."""
+        with self._transaction():
+            row = self._order_row(order_id, *(set(OrderStatus) - {OrderStatus.invoiced}))
+            sealed = self._seal_order(order_id, content, self._order_data(row)[1])
+            self._update_order(order_id, OrderStatus.draft, content=sealed, confirmed_on=None)
+        return self._stored_order(order_id)
+
+    def quote(self, order_id: UUID, valid_until: date, render: Callable[[str], bytes]) -> Order:
+        """Angebot zu einem Entwurf. ``render`` bekommt die Nummer und darf nur lesen."""
+        with self._transaction():
+            self._readable_order(self._order_row(order_id, OrderStatus.draft))
+            today = self._today()
+            number = self._next_number("AN", today.year)
+            pdf = self._cipher.encrypt(render(number), order_context(order_id, "quote_pdf"))
+            self._update_order(
+                order_id,
+                OrderStatus.quoted,
+                quote_number=number,
+                quoted_on=today.isoformat(),
+                quote_valid_until=valid_until.isoformat(),
+                quote_tax_mode=self.tax_mode_on(today),
+                quote_pdf=pdf,
+            )
+            self.log("quote_issued", number)
+        return self._stored_order(order_id)
+
+    def quote_file(self, order_id: UUID) -> bytes | None:
+        """Das letzte Angebot als PDF; ``None``, wenn es keins gibt."""
+        row = self._db.execute("SELECT quote_pdf FROM orders WHERE id = ?", (str(order_id),)).fetchone()
+        if row is None:
+            raise LookupError(f"Auftrag {order_id} gibt es nicht.")
+        if row["quote_pdf"] is None:
+            return None
+        try:
+            return self._cipher.decrypt(row["quote_pdf"], order_context(order_id, "quote_pdf"))
+        except DecryptionError as error:
+            raise DamagedOrder(f"Das Angebot zu Auftrag {order_id} ist beschädigt.") from error
+
+    def _license_after(self, row: sqlite3.Row) -> SchoolLicense | None:
+        content, granted = self._readable_order(row)
+        school = self._schools.get_school(UUID(row["school_id"]))
+        assert school is not None  # noqa: S101 – Fremdschlüssel
+        return extended_license(school.license, content, granted, self._today())
+
+    def license_after_confirm(self, order_id: UUID) -> SchoolLicense | None:
+        """Die Lizenz, die ``confirm`` jetzt eintragen würde; ändert nichts."""
+        return self._license_after(self._order_row(order_id))
+
+    def confirm(self, order_id: UUID) -> Order:
+        """Auftrag annehmen und die Lizenz eintragen; ``IntegrityError``, wenn die Lizenz unmöglich wäre."""
+        with self._transaction():
+            row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
+            content, _ = self._readable_order(row)
+            license = self._license_after(row)
+            if license is not None:
+                self._schools.set_license(UUID(row["school_id"]), license)
+            self._update_order(
+                order_id,
+                OrderStatus.confirmed,
+                content=self._seal_order(order_id, content, (content.seats, content.ends_on)),
+                confirmed_on=self._today().isoformat(),
+            )
+            self.log("order_confirmed", str(order_id))
+        return self._stored_order(order_id)
+
+    def decline(self, order_id: UUID) -> Order:
+        with self._transaction():
+            self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
+            self._update_order(order_id, OrderStatus.declined)
+            self.log("order_declined", str(order_id))
+        return self._stored_order(order_id)
+
+    def delete_order(self, order_id: UUID) -> None:
+        """Nur ein Entwurf, zu dem es nie ein Angebot, eine Annahme oder einen Beleg gab."""
+        with self._transaction():
+            row = self._order_row(order_id, OrderStatus.draft)
+            invoiced = self._db.execute(
+                "SELECT 1 FROM invoices WHERE order_id = ?", (str(order_id),)
+            ).fetchone()
+            if row["quote_number"] or invoiced or self._order_data(row)[1]:
+                raise OrderLocked(f"Auftrag {order_id} ist nicht mehr nur ein Entwurf.")
+            self._db.execute("DELETE FROM orders WHERE id = ?", (str(order_id),))
+        truncate_wal(self._db)
+
+    # --- Belege ---
+
+    def _invoice(self, row: sqlite3.Row) -> Invoice:
+        return Invoice(
+            id=UUID(row["id"]),
+            number=row["number"],
+            kind=InvoiceKind(row["kind"]),
+            order_id=UUID(row["order_id"]),
+            school_id=UUID(row["school_id"]),
+            cancels_id=UUID(row["cancels_id"]) if row["cancels_id"] else None,
+            cancelled_by_id=UUID(row["cancelled_by_id"]) if row["cancelled_by_id"] else None,
+            issued_on=date.fromisoformat(row["issued_on"]),
+            due_on=_day(row["due_on"]),
+            tax_mode=TaxMode(row["tax_mode"]),
+            net=_from_cents(row["net_cents"]),
+            tax=_from_cents(row["tax_cents"]),
+            gross=_from_cents(row["gross_cents"]),
+            paid=_from_cents(row["paid_cents"]),
+            retention_until=date.fromisoformat(row["retention_until"]),
+            created_at=_from_iso(row["created_at"]),
+            document=self._open(_document, row["content"], invoice_context(row["id"], "content")),
+        )
+
+    def _invoices(self, condition: str, *values: object) -> list[Invoice]:
+        """Neueste zuerst."""
+        # condition kommt nur aus dem eigenen Code, nie von außen
+        rows = self._db.execute(
+            f"{_INVOICES} WHERE {condition} ORDER BY i.issued_on DESC, i.rowid DESC", values
+        )
+        return [self._invoice(row) for row in rows]
+
+    def _existing_invoice(self, invoice_id: UUID) -> Invoice:
+        invoice = self.get_invoice(invoice_id)
+        if invoice is None:
+            raise LookupError(f"Beleg {invoice_id} gibt es nicht.")
+        return invoice
+
+    def get_invoice(self, invoice_id: UUID) -> Invoice | None:
+        found = self._invoices("i.id = ?", str(invoice_id))
+        return found[0] if found else None
+
+    def find_invoice_for_order(self, order_id: UUID) -> Invoice | None:
+        """Die gültige Rechnung; nach einem Storno ``None``, bis es eine neue gibt."""
+        found = self._invoices("i.order_id = ? AND i.kind = 'invoice' AND c.id IS NULL", str(order_id))
+        return found[0] if found else None
+
+    def list_invoices(self, year: int | None = None) -> list[Invoice]:
+        """Rechnungen und Stornorechnungen nach Rechnungsdatum, neueste zuerst."""
+        if year is None:
+            return self._invoices("1")
+        return self._invoices("i.issued_on BETWEEN ? AND ?", f"{year}-01-01", f"{year}-12-31")
+
+    def invoice_files(self, invoice_id: UUID) -> tuple[bytes, bytes]:
+        """PDF und XML; ``DamagedInvoice``, wenn eine der Dateien nicht mehr die ausgestellte ist."""
+        row = self._db.execute(
+            "SELECT pdf, xml, pdf_sha256, xml_sha256 FROM invoices WHERE id = ?", (str(invoice_id),)
+        ).fetchone()
+        if row is None:
+            raise LookupError(f"Beleg {invoice_id} gibt es nicht.")
+        files = []
+        for column in ("pdf", "xml"):
+            context = invoice_context(invoice_id, column)
+            try:
+                plain = self._cipher.decrypt(row[column], context)
+            except DecryptionError as error:
+                raise DamagedInvoice(f"Datei beschädigt ({context}).") from error
+            if hashlib.sha256(plain).hexdigest() != row[f"{column}_sha256"]:
+                raise DamagedInvoice(f"Die Prüfsumme stimmt nicht ({context}).")
+            files.append(plain)
+        return files[0], files[1]
+
+    def billed(self, school_id: UUID, ends_on: date) -> tuple[int, Decimal]:
+        """Codes und Summe der Zuschläge aller gültigen Rechnungen, deren Zeitraum an diesem Tag endet."""
+        seats, surcharge = 0, Decimal(0)
+        for invoice in self._invoices(
+            "i.school_id = ? AND i.kind = 'invoice' AND c.id IS NULL", str(school_id)
+        ):
+            if invoice.document is None:
+                # Übergehen hieße, die Codes ein zweites Mal zu berechnen
+                raise DamagedInvoice(f"Der Inhalt von {invoice.number} ist beschädigt.")
+            content = invoice.document.content
+            if content.ends_on == ends_on:
+                seats += content.seats
+                surcharge += content.surcharge
+        return seats, cent(surcharge)
+
+    def _insert_invoice(
+        self, rendered: RenderedInvoice, order_id: UUID, school_id: UUID, cancels_id: UUID | None
+    ) -> UUID:
+        invoice_id = uuid4()
+        document = rendered.document
+        amounts = totals(document.content, document.tax_mode)
+        values = {
+            "id": str(invoice_id),
+            "number": document.number,
+            "kind": document.kind,
+            "order_id": str(order_id),
+            "school_id": str(school_id),
+            "cancels_id": str(cancels_id) if cancels_id else None,
+            "issued_on": document.issued_on.isoformat(),
+            "due_on": document.due_on.isoformat() if document.due_on else None,
+            "tax_mode": document.tax_mode,
+            "net_cents": _to_cents(amounts.net),
+            "tax_cents": _to_cents(amounts.tax),
+            "gross_cents": _to_cents(amounts.gross),
+            "content": self._cipher.encrypt_text(
+                _to_json(asdict(document)), invoice_context(invoice_id, "content")
+            ),
+            "pdf": self._cipher.encrypt(rendered.pdf, invoice_context(invoice_id, "pdf")),
+            "xml": self._cipher.encrypt(rendered.xml, invoice_context(invoice_id, "xml")),
+            "pdf_sha256": hashlib.sha256(rendered.pdf).hexdigest(),
+            "xml_sha256": hashlib.sha256(rendered.xml).hexdigest(),
+            "retention_until": retention_until(document.issued_on).isoformat(),
+            "created_at": self._now(),
+        }
+        marks = ", ".join("?" * len(values))
+        self._db.execute(
+            f"INSERT INTO invoices ({', '.join(values)}) VALUES ({marks})",  # noqa: S608
+            tuple(values.values()),
+        )
+        return invoice_id
+
+    def issue(self, order_id: UUID, render: Callable[[str, date], RenderedInvoice]) -> Invoice:
+        """Rechnung zu einem angenommenen Auftrag ausstellen; danach ist sie unveränderbar.
+
+        ``render`` bekommt Nummer und Rechnungsdatum und darf nur lesen. Passt das Ergebnis nicht zum Auftrag,
+        wie er jetzt gespeichert ist, oder zur Steuerart des Tages, wirft ``issue`` ``ValueError``.
+        """
+        with self._transaction():
+            row = self._order_row(order_id, OrderStatus.confirmed)
+            content, _ = self._readable_order(row)
+            today = self._today()
+            number = self._next_number("RE", today.year)
+            rendered = render(number, today)
+            document = rendered.document
+            actual = (document.kind, document.number, document.issued_on, document.content, document.tax_mode)
+            if actual != (InvoiceKind.invoice, number, today, content, self.tax_mode_on(today)):
+                raise ValueError("Der erzeugte Beleg passt nicht zum Auftrag.")
+            invoice_id = self._insert_invoice(rendered, order_id, UUID(row["school_id"]), None)
+            self._update_order(order_id, OrderStatus.invoiced)
+            self.log("invoice_issued", number)
+        return self._existing_invoice(invoice_id)
+
+    def cancel(self, invoice_id: UUID, render: Callable[[str, date], RenderedInvoice]) -> Invoice:
+        """Stornorechnung über die ganze Rechnung; der Auftrag ist danach wieder angenommen.
+
+        ``render`` wie bei ``issue``; der Beleg muss aus ``InvoiceDocument.cancelled_by`` stammen.
+        """
+        with self._transaction():
+            invoice = self._existing_invoice(invoice_id)
+            if invoice.kind != InvoiceKind.invoice:
+                raise ValueError("Eine Stornorechnung lässt sich nicht stornieren.")
+            if invoice.cancelled_by_id:
+                raise AlreadyCancelled(f"{invoice.number} ist schon storniert.")
+            if invoice.document is None:
+                raise DamagedInvoice(f"Der Inhalt von {invoice.number} ist beschädigt.")
+            today = self._today()
+            number = self._next_number("ST", today.year)
+            rendered = render(number, today)
+            if rendered.document != invoice.document.cancelled_by(number, today):
+                raise ValueError("Der erzeugte Beleg passt nicht zur Rechnung.")
+            cancellation_id = self._insert_invoice(rendered, invoice.order_id, invoice.school_id, invoice_id)
+            self._update_order(invoice.order_id, OrderStatus.confirmed)
+            self.log("cancellation_issued", number)
+            self.log("invoice_cancelled", invoice.number)
+        return self._existing_invoice(cancellation_id)
+
+    # --- Zahlungen ---
+
+    def add_payment(self, invoice_id: UUID, amount: Decimal, received_on: date) -> None:
+        """``IntegrityError`` bei 0 €; negativ ist erlaubt (Gegenbuchung, Erstattung)."""
+        with self._transaction():
+            invoice = self._existing_invoice(invoice_id)
+            self._db.execute(
+                "INSERT INTO payments (invoice_id, cents, received_on, created_at) VALUES (?, ?, ?, ?)",
+                (str(invoice_id), _to_cents(amount), received_on.isoformat(), self._now()),
+            )
+            self.log("payment_added", invoice.number)
+
+    def payments(self, invoice_id: UUID) -> list[Payment]:
+        """In der Reihenfolge des Eintragens."""
+        rows = self._db.execute(
+            "SELECT id, cents, received_on FROM payments WHERE invoice_id = ? ORDER BY id", (str(invoice_id),)
+        )
+        return [
+            Payment(row["id"], _from_cents(row["cents"]), date.fromisoformat(row["received_on"]))
+            for row in rows
+        ]
+
+    def received_in(self, year: int) -> Decimal:
+        """Summe der Zahlungen mit Eingang in diesem Jahr."""
+        row = self._db.execute(
+            "SELECT COALESCE(SUM(cents), 0) AS cents FROM payments WHERE received_on BETWEEN ? AND ?",
+            (f"{year}-01-01", f"{year}-12-31"),
+        ).fetchone()
+        return _from_cents(row["cents"])
+
+    # --- Aufbewahrung ---
+
+    def expired(self, today: date) -> list[Invoice]:
+        """Rechnungen, deren Frist vorbei ist, auch die ihres Stornos; das Storno selbst steht nicht dabei."""
+        day = today.isoformat()
+        return self._invoices(
+            "i.kind = 'invoice' AND i.retention_until < ? AND (c.id IS NULL OR c.retention_until < ?)",
+            day,
+            day,
+        )
+
+    def delete_expired(self, invoice_id: UUID) -> None:
+        """Rechnung samt Zahlungen und Storno löschen; ``IntegrityError``, solange eine Frist noch läuft.
+
+        Ob sie läuft, entscheidet die Uhr der Datenbank. Geht der letzte Beleg eines berechneten Auftrags,
+        geht auch der Auftrag: Er enthält dieselben Angaben.
+        """
+        with self._transaction():
+            invoice = self._existing_invoice(invoice_id)
+            if invoice.cancels_id:
+                # Ohne sein Storno gälte die Rechnung wieder
+                invoice = self._existing_invoice(invoice.cancels_id)
+            documents = [invoice]
+            if invoice.cancelled_by_id:
+                documents.insert(0, self._existing_invoice(invoice.cancelled_by_id))
+            for document in documents:
+                self._db.execute("DELETE FROM payments WHERE invoice_id = ?", (str(document.id),))
+            for document in documents:
+                self._db.execute("DELETE FROM invoices WHERE id = ?", (str(document.id),))
+                self.log("invoice_deleted", document.number)
+            self._db.execute(
+                "DELETE FROM orders WHERE id = ?1 AND status = 'invoiced'"
+                " AND NOT EXISTS (SELECT 1 FROM invoices WHERE order_id = ?1)",
+                (str(invoice.order_id),),
+            )
+        truncate_wal(self._db)

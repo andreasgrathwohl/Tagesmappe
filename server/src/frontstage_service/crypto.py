@@ -40,6 +40,18 @@ def billing_context(party_id: UUID | str) -> str:
     return f"billing:{party_id}:content"
 
 
+def billing_settings_context(column: str) -> str:
+    return f"billing_settings:{column}"
+
+
+def order_context(order_id: UUID | str, column: str) -> str:
+    return f"order:{order_id}:{column}"
+
+
+def invoice_context(invoice_id: UUID | str, column: str) -> str:
+    return f"invoice:{invoice_id}:{column}"
+
+
 class ContentCipher:
     def __init__(self, key: bytes) -> None:
         # AESGCM nähme auch 16 oder 24 Byte an; hier gilt nur AES-256.

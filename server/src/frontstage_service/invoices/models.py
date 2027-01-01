@@ -4,11 +4,12 @@ Reine Regeln ohne I/O. Geld ist ``Decimal`` und wird nur mit :func:`cent` gerund
 """
 
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+from uuid import UUID
 
-from ..schools.models import BillingContent
+from ..schools.models import BillingContent, SchoolLicense
 
 # Erlaubte Einheiten einer Position (Codes nach UN/ECE Rec. 20) mit ihrem Namen auf dem Beleg
 UNITS = {"C62": "Stück", "HUR": "Stunde", "LS": "pauschal"}
@@ -161,6 +162,113 @@ class InvoiceDocument:
         if self.kind == InvoiceKind.cancellation:
             return "Der stornierte Betrag wird verrechnet oder erstattet."
         return f"Zahlbar ohne Abzug bis {self.due_on:%d.%m.%Y}." if self.due_on else ""
+
+
+@dataclass(frozen=True)
+class RenderedInvoice:
+    """Ein fertiger Beleg, wie er eingefroren wird."""
+
+    document: InvoiceDocument
+    pdf: bytes
+    xml: bytes
+
+
+@dataclass(frozen=True)
+class Order:
+    """Auftrag; ``content`` ist ``None``, wenn der Datensatz beschädigt ist.
+
+    Die Angaben zum Angebot bleiben nach einer Änderung stehen, bis es ein neues gibt: Das alte ist schon
+    verschickt.
+    """
+
+    id: UUID
+    school_id: UUID
+    status: OrderStatus
+    content: OrderContent | None
+    quote_number: str | None
+    quoted_on: date | None
+    quote_valid_until: date | None
+    quote_tax_mode: TaxMode | None
+    confirmed_on: date | None
+    created_at: datetime
+    updated_at: datetime
+
+    @property
+    def damaged(self) -> bool:
+        return self.content is None
+
+
+@dataclass(frozen=True)
+class Invoice:
+    """Ausgestellter Beleg; ``document`` ist ``None``, wenn der Inhalt beschädigt ist.
+
+    ``cancels_id`` zeigt vom Storno auf die Rechnung, ``cancelled_by_id`` von der Rechnung auf ihr Storno.
+    """
+
+    id: UUID
+    number: str
+    kind: InvoiceKind
+    order_id: UUID
+    school_id: UUID
+    cancels_id: UUID | None
+    cancelled_by_id: UUID | None
+    issued_on: date
+    due_on: date | None
+    tax_mode: TaxMode
+    net: Decimal
+    tax: Decimal
+    gross: Decimal
+    paid: Decimal
+    retention_until: date
+    created_at: datetime
+    document: InvoiceDocument | None
+
+    @property
+    def damaged(self) -> bool:
+        return self.document is None
+
+
+@dataclass(frozen=True)
+class Payment:
+    """Zahlungseingang; negativ bei Gegenbuchung oder Erstattung."""
+
+    id: int
+    amount: Decimal
+    received_on: date
+
+
+@dataclass(frozen=True)
+class AuditEntry:
+    at: datetime
+    action: str
+    subject: str
+
+
+def extended_license(
+    current: SchoolLicense | None,
+    content: OrderContent,
+    granted: tuple[int, date] | None,
+    today: date,
+) -> SchoolLicense | None:
+    """Die Lizenz, nachdem ein Auftrag angenommen ist.
+
+    Im selben Zeitraum kommen die Codes zu den vorhandenen dazu, sonst gelten Zahl und Ende des Auftrags.
+    ``granted`` sind Codes und Ende, die derselbe Auftrag vor einer Änderung schon eingetragen hat.
+    """
+    if content.seats == 0:
+        return current
+    same_end = current is not None and current.ends_on == content.ends_on
+    if current is None or (current.ends_on < today and not same_end):
+        return SchoolLicense(content.seats, content.starts_on, content.ends_on)
+    seats = content.seats
+    if same_end:
+        already = granted[0] if granted and granted[1] == content.ends_on else 0
+        seats += max(current.seats - already, 0)
+    starts_on = current.starts_on
+    if starts_on > today:
+        # Noch nicht begonnen: Der Auftrag darf die Codes früher gelten lassen
+        starts_on = min(starts_on, content.starts_on)
+    return SchoolLicense(seats, starts_on, content.ends_on)
 
 
 def payment_state(gross: Decimal, paid: Decimal, due_on: date, today: date, cancelled: bool) -> PaymentState:
