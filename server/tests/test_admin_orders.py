@@ -155,7 +155,8 @@ def form_of(text: str) -> dict[str, str]:
     """Was der Browser aus dem Formular abschicken würde."""
     form = {
         name: html.unescape(value)
-        for name, value in re.findall(r'<input id="\w+" name="(\w+)"[^>]* value="([^"]*)"', text)
+        for tag, name, value in re.findall(r'(<input id="\w+" name="(\w+)"[^>]* value="([^"]*)"[^>]*>)', text)
+        if 'type="checkbox"' not in tag or " checked" in tag
     }
     for name, body in re.findall(r'<select id="\w+" name="(\w+)".*?>(.*?)</select>', text, re.S):
         chosen = re.search(r'<option value="(\w*)" selected', body) or re.search(r'value="(\w*)"', body)
@@ -721,11 +722,11 @@ def test_changed_terms_need_a_word_about_the_lines(admin, repo, school, change):
     r = post(admin, path, **form)
     assert r.status_code == 422 and repo.get_order(order_id) == before
     assert "Positionen neu vorschlagen" in r.text and "Positionen so lassen" in r.text
-    assert 'href="#lines_for"' in r.text and "Nachbestellung" in r.text
-    terms = re.search(r'id="lines_for" name="lines_for" type="checkbox" value="([^"]+)"', r.text).group(1)
+    assert 'href="#keep_lines"' in r.text and "Nachbestellung" in r.text
+    terms = re.search(r'id="keep_lines" name="keep_lines" type="checkbox" value="([^"]+)"', r.text).group(1)
     # Die Zusage gilt nur für genau diese Angaben
-    assert post(admin, path, **{**form, "seats": "61", "lines_for": terms}).status_code == 422
-    led_to(post(admin, path, **form, lines_for=terms))
+    assert post(admin, path, **{**form, "seats": "61", "keep_lines": terms}).status_code == 422
+    led_to(post(admin, path, **form, keep_lines=terms))
     assert repo.get_order(order_id).content.lines[0].name == "Andere Bezeichnung"
     # Danach gilt es als entschieden
     led_to(post(admin, path, **form_of(page(admin, path)) | {"order_note": "Hinweis"}))
@@ -738,6 +739,56 @@ def test_suggested_lines_count_as_an_answer(admin, repo, school):
     suggested = form_of(post(admin, path, **form).text)
     led_to(post(admin, path, **suggested))
     assert repo.get_order(order_id).content.starts_on == date(2027, 2, 1)
+
+
+@pytest.mark.parametrize("change", [{"seats": "80"}, {"ends_on": "2027-08-31"}, {"seats": "40"}])
+def test_terms_changed_after_a_suggestion_ask_again(admin, repo, school, change):
+    """Vorgeschlagen für 60 Codes; gespeichert sind 40."""
+    order_id = create(admin, school, seats="40")
+    path = f"{ORDERS}/{order_id}/edit"
+    before = repo.get_order(order_id)
+    form = form_of(page(admin, path)) | {"seats": "60"}
+    form = form_of(post(admin, path, **form, action="suggest").text) | change
+    r = post(admin, path, **form)
+    assert r.status_code == 422 and "Positionen so lassen" in r.text
+    # Ohne Antwort noch einmal abgeschickt: dieselbe Frage
+    again = form_of(r.text)
+    r = post(admin, path, **again)
+    assert r.status_code == 422 and repo.get_order(order_id) == before
+    # Auch ein anderer Fehler dazwischen räumt sie nicht weg
+    broken = form_of(post(admin, path, **again | {"price_1": "x"}).text) | {"price_1": "9,90"}
+    assert post(admin, path, **broken).status_code == 422
+    terms = re.search(r'id="keep_lines"[^>]* value="([^"]+)"', r.text).group(1)
+    led_to(post(admin, path, **again, keep_lines=terms))
+    assert repo.get_order(order_id).content.seats == int(change.get("seats", 60))
+
+
+@pytest.mark.parametrize("forged", ["", "x", "40 2027-01-01 2027-07-31"])
+def test_forged_lines_for_is_no_answer(admin, repo, school, forged):
+    order_id = create(admin, school, seats="40")
+    path = f"{ORDERS}/{order_id}/edit"
+    form = form_of(page(admin, path)) | {"seats": "60", "lines_for": forged}
+    assert post(admin, path, **form).status_code == 422 and repo.get_order(order_id).content.seats == 40
+
+
+def test_repair_with_outdated_suggestion_asks_too(admin, repo, order):
+    damage(admin, order.id)
+    path = f"{ORDERS}/{order.id}/edit"
+    form = form_of(page(admin, path)) | {"seats": "60"}
+    form = form_of(post(admin, path, **form, action="suggest").text)
+    assert post(admin, path, **form | {"seats": "80"}).status_code == 422
+    led_to(post(admin, path, **form))
+
+
+def test_an_old_answer_does_not_survive_a_suggestion(admin, repo, school):
+    order_id = create(admin, school, seats="40")
+    path = f"{ORDERS}/{order_id}/edit"
+    form = form_of(page(admin, path)) | {"seats": "60"}
+    r = post(admin, path, **form)
+    terms = re.search(r'id="keep_lines"[^>]* value="([^"]+)"', r.text).group(1)
+    form |= {"seats": "80", "keep_lines": terms, "action": "suggest"}
+    form = form_of(post(admin, path, **form).text) | {"seats": "60"}
+    assert post(admin, path, **form).status_code == 422
 
 
 def test_confirm_shows_the_total(admin, repo, school):
@@ -990,6 +1041,34 @@ def test_confirm_says_why_the_license_stays(admin, repo, schools, school, order)
     schools.set_license(school.id, SchoolLicense(3, date(2027, 1, 1), END))
     text = page(admin, path)
     assert "von Hand" in text and "später angenommener Auftrag" not in text
+
+
+@pytest.mark.parametrize("later", [False, True])
+def test_confirm_blames_no_later_order_without_reason(admin, repo, schools, school, order, later):
+    """Ein anderer Beginn ändert eine laufende Lizenz nie, ob danach noch ein Auftrag kam oder nicht."""
+    schools.set_license(school.id, SchoolLicense(40, date(2026, 8, 1), END))
+    repo.confirm(order.id)
+    if later:
+        repo.confirm(repo.create_order(school.id, CONTENT).id)
+    repo.update_order(order.id, replace(CONTENT, starts_on=date(2027, 2, 1)))
+    text = page(admin, f"{ORDERS}/{order.id}/confirm")
+    assert "ändert sich nicht" in text and "derselben Lizenz" in text
+    assert "später angenommener Auftrag" not in text and "schon eingetragen" not in text
+
+
+def test_withdrawn_order_names_its_acceptance_as_history(admin, repo, order):
+    path = f"{ORDERS}/{order.id}"
+    repo.confirm(order.id)
+    assert "Angenommen am 01.01.2027" in plain(page(admin, path))
+    repo.decline(order.id)
+    text = plain(page(admin, path))
+    assert "War angenommen am 01.01.2027" in text and "Angenommen am" not in text
+
+
+def test_order_page_marks_the_surcharge_line(admin, repo, order):
+    text = plain(page(admin, f"{ORDERS}/{order.id}"))
+    assert text.count("Zählt zum Mindestbetrag") == 1
+    assert text.index("Zuschlag") < text.index("Zählt zum Mindestbetrag")
 
 
 def test_confirm_names_a_different_end(admin, repo, schools, school):

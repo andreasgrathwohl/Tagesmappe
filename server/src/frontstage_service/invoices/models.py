@@ -319,11 +319,13 @@ class LicensePreview:
 
     ``edited_by_hand``: Sie wurde von Hand geändert; der Auftrag ändert sie darum nicht.
     ``already_entered``: Der Auftrag steht mit denselben Codes und demselben Zeitraum schon darin.
+    ``set_by_later``: Der Auftrag ändert seinen eigenen Eintrag, aber ein später angenommener gleicht das aus.
     """
 
     license: SchoolLicense | None
     edited_by_hand: bool = False
     already_entered: bool = False
+    set_by_later: bool = False
 
 
 def license_fingerprint(current: SchoolLicense | None, preview: LicensePreview) -> str:

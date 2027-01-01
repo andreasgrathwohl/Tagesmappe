@@ -9,7 +9,7 @@ import json
 import logging
 import sqlite3
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -508,7 +508,10 @@ class InvoiceRepository:
             return stored, LicensePreview(current, already_entered=True)
         keys = {grant.position: key for key, grant in stored.items()}
         chain, preview = replayed_license(list(stored.values()), own.position, changed, current)
-        return {keys[grant.position]: grant for grant in chain}, preview
+        grants = {keys[grant.position]: grant for grant in chain}
+        if changed and not preview.edited_by_hand and preview.license == current:
+            preview = replace(preview, set_by_later=grants[order_id].after != own.after)
+        return grants, preview
 
     def _apply_replay(
         self, order_id: UUID, school_id: UUID, changed: OrderContent | None, license_seen: str | None

@@ -52,7 +52,8 @@
     <thead><tr><th scope="col">Leistung</th><th scope="col" class="num">Menge</th><th scope="col" class="num">Einzelpreis</th><th scope="col" class="num">Summe</th></tr></thead>
     <tbody>
       {% for line in content.lines %}
-      <tr><td class="line-name">{{ line.name }}{% if line.description %}<span class="sub lines">{{ line.description }}</span>{% endif %}</td>
+      <tr><td class="line-name">{{ line.name }}{% if line.description %}<span class="sub lines">{{ line.description }}</span>{% endif %}
+          {%- if line.is_surcharge %}<span class="sub">Zählt zum Mindestbetrag</span>{% endif %}</td>
         <td class="num" data-label="Menge">{{ line.quantity|german_number }} {{ units[line.unit] }}</td>
         <td class="num" data-label="Einzelpreis">{{ line.unit_price|euro }}</td>
         <td class="num" data-label="Summe">{{ line.net|euro }}</td></tr>
@@ -71,7 +72,7 @@
   <dl class="facts">
     <div><dt>Zeitraum</dt><dd>{{ content.starts_on|german_day }} bis {{ content.ends_on|german_day }}</dd></div>
     <div><dt>Rechnungsempfänger</dt><dd>{% if party %}{{ party.content.name }}{% else %}Fehlt oder nicht lesbar{% endif %}</dd></div>
-    {% if order.confirmed_on %}<div><dt>Angenommen am</dt><dd>{{ order.confirmed_on|german_day }}</dd></div>{% endif %}
+    {% if order.confirmed_on %}<div><dt>{{ "War angenommen am" if order.status == "declined" else "Angenommen am" }}</dt><dd>{{ order.confirmed_on|german_day }}</dd></div>{% endif %}
     {% if invoice_number %}<div><dt>Rechnung</dt><dd>{{ invoice_number }}</dd></div>{% endif %}
     {% if content.note %}<div><dt>Hinweis</dt><dd class="message">{{ content.note }}</dd></div>{% endif %}
   </dl>

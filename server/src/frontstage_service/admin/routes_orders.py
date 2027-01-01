@@ -451,7 +451,7 @@ def edit_order(
 
 
 LINES_LEFT_BEHIND = (
-    "Codes oder Zeitraum sind geändert, die Positionen nicht. "
+    "Codes oder Zeitraum sind geändert, die Positionen passen womöglich nicht mehr. "
     "Lass sie neu vorschlagen oder bestätige, dass sie so bleiben."
 )
 
@@ -498,7 +498,7 @@ def update_order(
         kept = {
             key: value
             for key, value in form.items()
-            if key not in LINE_LABELS and not key.startswith(SURCHARGE_FIELD)
+            if key not in LINE_LABELS and key != "keep_lines" and not key.startswith(SURCHARGE_FIELD)
         }
         values = kept | line_values(lines) | {"lines_for": terms_key(wanted)}
         return _edit_page(request, invoices, school, order, values, suggested=True)
@@ -516,9 +516,9 @@ def update_order(
             return _saved(order, "order")
     if revision != order.revision:
         return _edit_conflict(request, invoices, school, order_id, form)
-    if order.content and lines_left_behind(form, order.content, content):
-        values = {**form, "lines_for": terms_key(content)}
-        return _edit_page(request, invoices, school, order, values, errors={"lines_for": LINES_LEFT_BEHIND})
+    if lines_left_behind(form, order.content, content):
+        values = {**form, "keep_lines": terms_key(content)}
+        return _edit_page(request, invoices, school, order, values, errors={"keep_lines": LINES_LEFT_BEHIND})
     try:
         invoices.update_order(order.id, content, revision=revision)
     except OrderChanged:
@@ -738,8 +738,10 @@ def _confirm_page(
         hints.append("Zieh die Lizenz nach, wenn sie noch nicht stimmt.")
     elif preview.already_entered:
         unchanged = "Dieser Auftrag ist mit denselben Codes und demselben Zeitraum schon eingetragen."
-    else:
+    elif preview.set_by_later:
         unchanged = "Ein später angenommener Auftrag bestimmt sie schon."
+    else:
+        unchanged = "Der Auftrag führt zu derselben Lizenz."
     return _license_page(
         request,
         "order_confirm.html",

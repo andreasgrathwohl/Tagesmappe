@@ -113,21 +113,30 @@ def used_lines(form: Mapping[str, str]) -> list[int]:
 
 
 def terms_key(terms: NewOrder | OrderContent) -> str:
-    """Codes und Zeitraum als Wert des Felds ``lines_for``: Zu ihnen passen die Positionen."""
+    """Codes und Zeitraum als Feldwert.
+
+    ``lines_for``: Dafür wurden die Positionen vorgeschlagen. ``keep_lines``: Dafür sollen sie so bleiben.
+    """
     return f"{terms.seats} {terms.starts_on} {terms.ends_on}"
 
 
-def lines_left_behind(form: Mapping[str, str], old: OrderContent, new: OrderContent) -> bool:
-    """Codes oder Zeitraum geändert, aber keine Menge und kein Preis, und niemand hat das bestätigt."""
+def lines_left_behind(form: Mapping[str, str], old: OrderContent | None, new: OrderContent) -> bool:
+    """Ob die Positionen womöglich nicht zu Codes und Zeitraum passen und niemand das bestätigt hat.
+
+    Nach einem Vorschlag zählt, wofür er galt. Ohne Vorschlag zählt der gespeicherte Auftrag ``old``
+    (``None``: unlesbar): Codes oder Zeitraum geändert, aber keine Menge und kein Preis.
+    """
+    key = terms_key(new)
+    suggested_for = form.get("lines_for", "")
+    if key in (suggested_for, form.get("keep_lines")):
+        return False
+    if suggested_for:
+        return True
 
     def amounts(content: OrderContent) -> list[tuple[Decimal, Decimal]]:
         return [(line.quantity, line.unit_price) for line in content.lines]
 
-    return (
-        terms_key(old) != terms_key(new)
-        and amounts(old) == amounts(new)
-        and form.get("lines_for") != terms_key(new)
-    )
+    return old is not None and terms_key(old) != key and amounts(old) == amounts(new)
 
 
 def without_empty_marks(form: Mapping[str, str]) -> dict[str, str]:
