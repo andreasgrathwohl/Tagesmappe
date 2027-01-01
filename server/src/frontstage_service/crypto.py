@@ -17,6 +17,7 @@ KEY_LENGTH = 32
 MAGIC = b"FSV1"
 TEXT_PREFIX = "fsv1:"
 _NONCE_LENGTH = 12
+SECOND_FACTOR_CONTEXT = "second_factor:secret"
 
 
 class DecryptionError(Exception):
@@ -29,6 +30,14 @@ def feedback_context(feedback_id: UUID | str, column: str) -> str:
 
 def attachment_context(feedback_id: UUID | str, position: int) -> str:
     return f"attachment:{feedback_id}:{position}"
+
+
+def school_context(school_id: UUID | str) -> str:
+    return f"school:{school_id}:content"
+
+
+def billing_context(party_id: UUID | str) -> str:
+    return f"billing:{party_id}:content"
 
 
 class ContentCipher:

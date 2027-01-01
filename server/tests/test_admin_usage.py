@@ -55,7 +55,8 @@ def test_empty_state_and_navigation(admin):
     assert page.headers["cache-control"] == "no-store"
     assert "Noch keine Nutzungsdaten" in page.text
     assert '<a href="/admin/usage" aria-current="page">Nutzung</a>' in page.text
-    assert '<a href="/admin/" aria-current="page">Rückmeldungen</a>' in admin.get("/admin/").text
+    listed = admin.get("/admin/feedback").text
+    assert '<a href="/admin/feedback" aria-current="page">Rückmeldungen</a>' in listed
 
 
 def test_shows_shares_without_inline_styles(admin, settings, clock):

@@ -102,7 +102,7 @@ def assert_readable(client: TestClient, feedback_id: str, note: str = "") -> Non
     login(client)
     detail = client.get(f"/admin/feedback/{feedback_id}").text
     assert TEXT in detail and TOPIC in detail and SYSTEM in detail and note in detail
-    assert TEXT in client.get("/admin/").text
+    assert TEXT in client.get("/admin/feedback").text
     exported = json.loads(client.get("/admin/export.json").content)[0]
     assert (exported["text"], exported["topic"], exported["note"]) == (TEXT, TOPIC, note)
     assert exported["device_info"]["systemName"] == SYSTEM
@@ -297,7 +297,7 @@ def test_one_damaged_value_does_not_block_the_list(keyed):
             "UPDATE feedback SET text = 'fsv1:AAAA', device_info = 'fsv1:AAAA' WHERE id = ?", (damaged,)
         )
         login(client)
-        page = client.get("/admin/")
+        page = client.get("/admin/feedback")
         assert page.status_code == 200
         assert UNREADABLE in page.text
         assert TEXT in page.text

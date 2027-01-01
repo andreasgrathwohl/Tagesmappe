@@ -1,0 +1,62 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ "Archivierte Schulen" if archived else "Schulen" }}{% endblock %}
+{% block content %}
+<h1>{{ "Archivierte Schulen" if archived else "Schulen" }}</h1>
+{% if deleted %}
+<p class="notice" role="status">{{ deleted }}</p>
+{% endif %}
+{% if not has_key %}
+<p>Schulen lassen sich noch nicht verwalten: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen Schlüssel könnte
+  der Dienst die Angaben nur unverschlüsselt speichern. Setz <code>DATA_KEY</code> in der Umgebung des Dienstes und
+  starte ihn neu.</p>
+{% else %}
+{% if not factor_enabled %}
+<p>Neue Schulen und Rechnungsempfänger kannst du erst anlegen, wenn der zweite Faktor eingerichtet ist.
+  <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></p>
+{% elif rows %}
+<p><a class="button" href="/admin/schools/new">Schule anlegen</a></p>
+{% endif %}
+{% if rows %}
+<div class="table-wrap">
+<table class="data">
+  <caption class="visually-hidden">{{ "Archivierte Schulen" if archived else "Schulen" }} nach Name</caption>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Ort</th>
+      <th scope="col" class="num">Codes</th>
+      <th scope="col">Lizenzende</th>
+      <th scope="col">Zustand</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="wrap"><a href="/admin/schools/{{ row.id }}">{{ row.name }}</a></td>
+      <td class="wrap">{{ row.city or "–" }}</td>
+      <td class="num">{{ row.seats or "–" }}</td>
+      <td class="nowrap">{{ row.ends_on or "–" }}</td>
+      <td class="nowrap">{{ row.state }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">
+  <p>{% if archived %}Keine archivierte Schule.{% elif any_school %}Keine aktive Schule.{% else %}Noch keine Schule.{% endif %}</p>
+  {% if factor_enabled and not archived %}
+  <p><a class="button" href="/admin/schools/new">Schule anlegen</a></p>
+  {% endif %}
+</div>
+{% endif %}
+{% if archived %}
+<p><a href="/admin/schools">Zurück zu den aktiven Schulen</a></p>
+{% elif any_school %}
+<p><a href="/admin/schools?archived=1">Archivierte Schulen ansehen</a></p>
+{% endif %}
+{% if billing_reachable %}
+<p><a href="/admin/billing">Rechnungsempfänger</a></p>
+{% endif %}
+{% endif %}
+{% endblock %}

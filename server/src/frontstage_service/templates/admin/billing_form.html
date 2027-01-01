@@ -1,0 +1,85 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{# Zwei Seiten: mit ``party`` den Empfänger ändern, sonst für ``school`` einen wählen oder anlegen. #}
+{% set back = "/admin/schools/" ~ school.id if school else "/admin/schools" %}
+{% set heading = "Rechnungsempfänger ändern" if party else "Rechnungsempfänger festlegen" %}
+{% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
+{% macro billing_fields(button) %}
+    <p>Name und Anschrift sind nötig, alles andere ist freiwillig.</p>
+    {{ fields.input("name", values, errors, required=true) }}
+    {{ fields.textarea("address", values, errors, 4, required=true) }}
+    {{ fields.input("email", values, errors, inputmode="email") }}
+    {{ fields.input("order_reference", values, errors) }}
+    {{ fields.input("route_id", values, errors, hint="Nur bei Behörden, zum Beispiel 04011000-12345-03.") }}
+    <p class="check">
+      <input id="accepts_electronic" name="accepts_electronic" type="checkbox" value="on"{% if values["accepts_electronic"] %} checked{% endif %}>
+      <label for="accepts_electronic">Hat zugestimmt, Rechnungen elektronisch zu bekommen</label>
+    </p>
+    <p class="button-row">
+      <button type="submit" class="secondary">{{ button }}</button>
+      <a href="{{ back }}">Abbrechen</a>
+    </p>
+{% endmacro %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ back }}">← {{ school.content.name if school else "Alle Schulen" }}</a></p>
+<h1>{{ heading }}</h1>
+{{ fields.summary(errors) }}
+{% if party %}
+{% if damaged %}
+<p class="notice">Die gespeicherten Angaben sind nicht lesbar. Speichern ersetzt sie durch das, was du hier einträgst.</p>
+{% endif %}
+{% if users %}
+<p>Die Änderung gilt für {{ "diese Schule" if users|length == 1 else "alle Schulen mit diesem Empfänger" }}:</p>
+<ul class="names">
+  {% for user in users %}
+  <li><a href="/admin/schools/{{ user.id }}">{{ user.content.name }}</a>{{ " (archiviert)" if user.archived_at }}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Keine Schule benutzt diesen Empfänger.</p>
+{% endif %}
+<section class="edit">
+  <form method="post" action="/admin/billing/{{ party.id }}/edit" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if school %}<input type="hidden" name="school" value="{{ school.id }}">{% endif %}
+    {{ billing_fields("Speichern") }}
+  </form>
+</section>
+{% else %}
+{% if parties %}
+<section class="edit" aria-labelledby="h-assign">
+  <h2 id="h-assign">Vorhandenen Empfänger wählen</h2>
+  <form method="post" action="{{ back }}/billing">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="assign">
+    <div class="form-field">
+      <label for="party_id">Rechnungsempfänger</label>
+      <select id="party_id" name="party_id">
+        <option value="{{ no_party }}">Kein Empfänger</option>
+        {% for option in parties %}
+        <option value="{{ option.id }}"{% if option.id == school.billing_party_id %} selected{% endif %}>{{ option.content.name }}{% if option.content.address %} ({{ option.content.address.split("\n")|join(", ") }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <p class="button-row">
+      <button type="submit" class="secondary">Auswahl speichern</button>
+      <a href="{{ back }}">Abbrechen</a>
+    </p>
+  </form>
+</section>
+{% endif %}
+<section class="edit" aria-labelledby="h-create">
+  <h2 id="h-create">Neuen Empfänger anlegen</h2>
+  {% if factor_enabled %}
+  <form method="post" action="{{ back }}/billing" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="create">
+    {{ billing_fields("Anlegen und zuordnen") }}
+  </form>
+  {% else %}
+  <p>Das geht erst, wenn der zweite Faktor eingerichtet ist.
+    <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

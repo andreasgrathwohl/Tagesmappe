@@ -31,7 +31,7 @@ Platzhalter (`example.com`).
 | `APP_KEY` | ja | – | Schlüssel der App, mindestens 32 Zeichen |
 | `SESSION_SECRET` | ja | – | Geheimnis des Sitzungs-Cookies, mindestens 32 Zeichen |
 | `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des Verwaltungspassworts |
-| `DATA_KEY` | empfohlen | leer | 32 Byte als base64; verschlüsselt Texte und Bilder (siehe Verschlüsselung) |
+| `DATA_KEY` | empfohlen, für Schulen Pflicht | leer | 32 Byte als base64; verschlüsselt Texte, Bilder und Schuldaten (siehe Verschlüsselung) |
 | `RETENTION_DAYS` | nein | `365` | Aufbewahrung der Rückmeldungen in Tagen |
 | `COOKIE_SECURE` | nein | `true` | Sitzungs-Cookie nur über HTTPS und HSTS senden; im Stack fest `true` |
 | `NOINDEX` | nein | `false` | Suchmaschinen aussperren; im Stack fest `true` |
@@ -70,6 +70,15 @@ heruntergeladene Ausfuhr ist Klartext.
 - Geschützt sind das Volume und seine Sicherungen, nicht ein Server im Betrieb: Wer die Variablen des Stacks lesen
   kann, hat auch den Schlüssel.
 
+## Schulen und Lizenzen
+
+Unter `/admin/schools` verwaltet der Betreiber Schulen, Rechnungsempfänger und Lizenzen (FR-18.5). Zwei Dinge müssen vorher eingerichtet sein:
+
+1. `DATA_KEY` (Abschnitt Verschlüsselung).
+2. Der zweite Faktor unter „Einstellungen“.
+
+Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kennungen, Zahl der Codes und Datumsangaben.
+
 ## Grenzen der Annahme
 
 - Je Absender 10 Anfragen je Minute und 30 je Stunde; jeder Versuch mit gültigem Schlüssel zählt. Ein Absender ist
@@ -83,6 +92,16 @@ heruntergeladene Ausfuhr ist Klartext.
 Die Anmeldung gilt 8 Stunden (serverseitig geprüft); 5 Fehlversuche je Absender sperren 10 Minuten. Abmelden,
 ein neuer `ADMIN_PASSWORD_HASH` und jeder Neustart des Dienstes (auch ein Update) beenden alle Sitzungen.
 Die Formulare nehmen höchstens 128 KB und keine Dateien an.
+
+## Verwaltung: zweiter Faktor
+
+Einrichten: „Einstellungen“ öffnen, QR-Code mit einer Authenticator-App scannen, den angezeigten Code eingeben. Danach erscheinen **einmalig** zehn
+Wiederherstellungscodes; jeder gilt einmal statt des Codes aus der App. Getrennt vom Telefon aufbewahren.
+
+- Telefon und Wiederherstellungscodes verloren: `docker exec frontstage-service python -m frontstage_service.reset_second_factor` schaltet den
+  zweiten Faktor aus. Danach den Container neu starten, sonst bleiben offene Sitzungen gültig, und den Faktor neu einrichten.
+- Ein neues `SESSION_SECRET` macht alle Wiederherstellungscodes ungültig; der Code aus der App gilt weiter. Danach unter „Einstellungen“ neue erzeugen.
+- Fünf falsche Codes sperren die Codeeingabe zehn Minuten, für alle Absender zusammen. Häuft sich das, kennt jemand das Passwort: Passwort wechseln.
 
 ## Reverse-Proxy (Caddy)
 
@@ -206,7 +225,7 @@ docker compose up -d
 ## Löschung auf Anfrage
 
 Wer die Löschung seiner Rückmeldung verlangt, nennt die Kennung aus der Eingangsbestätigung. In der Verwaltung
-(`/admin`) die Rückmeldung über die Kennung suchen, öffnen und löschen; Anhänge verschwinden mit ihr.
+(`/admin/feedback`) die Rückmeldung über die Kennung suchen, öffnen und löschen; Anhänge verschwinden mit ihr.
 Abgelaufene Rückmeldungen löscht der Dienst selbst (`RETENTION_DAYS`, täglich und beim Start).
 
 Nutzungsdaten lassen sich niemandem zuordnen und deshalb nicht einzeln löschen; Summen verfallen fest nach 365 Tagen,

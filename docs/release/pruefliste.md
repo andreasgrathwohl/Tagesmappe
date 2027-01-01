@@ -419,3 +419,13 @@ Zuerst v0.1.13 auf allen Geräten installieren. Vorher am besten mit Beispieldat
 - [ ] [iPad] Bildschirm über AirPlay spiegeln › Code bleibt verborgen, bis man ihn ausdrücklich zeigt
 - [ ] [iPad] Notizen in ein PDF schreiben › am Mac dieselben Notizen
 - [ ] [iPad + Mac] Ein Gerät bleibt auf 0.1.12, das andere schaltet ein (nur mit Beispieldaten) › nach zehn Minuten fehlt auf keinem Gerät etwas
+
+## 20. Verwaltung des Dienstes (AK-195 bis AK-198)
+
+Im Browser auf `/admin`, nur mit erfundenen Daten, nach jeder Auslieferung mit Änderungen an der Verwaltung.
+
+- [ ] QR-Code mit einer echten Authenticator-App scannen, einschalten, Wiederherstellungscodes sichern › abmelden › Anmelden verlangt den Code (AK-198)
+- [ ] „Musterschule“ mit Rechnungsempfänger und Lizenz anlegen › vorgeschlagenes Ende ist der nächste 31. Juli (AK-195)
+- [ ] Schule sperren und entsperren › Zustand wechselt (AK-195)
+- [ ] Lizenzende auf in 20 Tagen setzen › steht in der Übersicht (AK-197)
+- [ ] Schule und Rechnungsempfänger wieder löschen › beide Listen sind leer

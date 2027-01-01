@@ -10,7 +10,14 @@ from collections.abc import Callable, Iterator
 from functools import partial
 
 from .attachments import AttachmentStore
-from .crypto import ContentCipher, DecryptionError, feedback_context
+from .crypto import (
+    SECOND_FACTOR_CONTEXT,
+    ContentCipher,
+    DecryptionError,
+    billing_context,
+    feedback_context,
+    school_context,
+)
 from .repository import SEALED_COLUMNS
 from .settings import SettingsError
 
@@ -72,8 +79,19 @@ def _sealed_values(
         for column in SEALED_COLUMNS:
             if row[column] is not None:
                 context = feedback_context(row["id"], column)
-                # Ohne Schlüssel wird der Versuch nie aufgerufen, nur gezählt
-                yield partial(cipher.decrypt_text, row[column], context) if cipher else lambda: None
+                yield _attempt(cipher, row[column], context)
+    # Diese Tabellen sind immer verschlüsselt, auch ohne Spalte ``sealed``
+    for row in connection.execute("SELECT id, content FROM schools"):
+        yield _attempt(cipher, row["content"], school_context(row["id"]))
+    for row in connection.execute("SELECT id, content FROM billing_parties"):
+        yield _attempt(cipher, row["content"], billing_context(row["id"]))
+    for row in connection.execute("SELECT secret FROM second_factor"):
+        yield _attempt(cipher, row["secret"], SECOND_FACTOR_CONTEXT)
+
+
+def _attempt(cipher: ContentCipher | None, value: str, context: str) -> Callable[[], object]:
+    # Ohne Schlüssel wird der Versuch nie aufgerufen, nur gezählt
+    return partial(cipher.decrypt_text, value, context) if cipher else lambda: None
 
 
 def _sealed_files(attachments: AttachmentStore) -> Iterator[Callable[[], object]]:

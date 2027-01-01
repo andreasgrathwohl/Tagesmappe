@@ -9,6 +9,8 @@ from .attachments import AttachmentStore
 from .db import open_connection
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
+from .schools.repository import SchoolRepository
+from .second_factor import SecondFactor
 from .settings import Settings
 from .usage_repository import UsageRepository
 
@@ -38,6 +40,29 @@ def get_usage_repository(request: Request) -> Iterator[UsageRepository]:
         connection.close()
 
 
+def get_school_repository(request: Request) -> Iterator[SchoolRepository | None]:
+    """``None`` ohne ``DATA_KEY``: Schulen werden nie unverschlüsselt gespeichert."""
+    cipher = request.app.state.cipher
+    if cipher is None:
+        yield None
+        return
+    connection = open_connection(request.app.state.settings.data_dir)
+    try:
+        yield SchoolRepository(connection, request.app.state.clock, cipher)
+    finally:
+        connection.close()
+
+
+def get_second_factor(request: Request) -> Iterator[SecondFactor]:
+    """Auch ohne ``DATA_KEY``: Ob der Faktor eingeschaltet ist, muss immer feststellbar sein."""
+    state = request.app.state
+    connection = open_connection(state.settings.data_dir)
+    try:
+        yield SecondFactor(connection, state.clock, state.cipher, state.settings.session_secret)
+    finally:
+        connection.close()
+
+
 def get_attachment_store(request: Request) -> AttachmentStore:
     return request.app.state.attachment_store
 
@@ -49,5 +74,7 @@ def get_limiter(request: Request) -> SlidingWindowLimiter:
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 RepositoryDep = Annotated[FeedbackRepository, Depends(get_repository)]
 UsageRepositoryDep = Annotated[UsageRepository, Depends(get_usage_repository)]
+SchoolRepositoryDep = Annotated[SchoolRepository | None, Depends(get_school_repository)]
+SecondFactorDep = Annotated[SecondFactor, Depends(get_second_factor)]
 AttachmentStoreDep = Annotated[AttachmentStore, Depends(get_attachment_store)]
 LimiterDep = Annotated[SlidingWindowLimiter, Depends(get_limiter)]

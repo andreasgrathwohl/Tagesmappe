@@ -54,6 +54,28 @@ _MIGRATIONS: list[str] = [
     ALTER TABLE feedback ADD COLUMN sealed INTEGER NOT NULL DEFAULT 0;
     CREATE TABLE scrubbed (done INTEGER PRIMARY KEY);
     """,
+    # Schulmodus (ADR-0033/0034): ``content`` und ``secret`` sind immer verschlüsselt.
+    """
+    CREATE TABLE billing_parties (
+        id TEXT PRIMARY KEY, content TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE schools (
+        id TEXT PRIMARY KEY, content TEXT NOT NULL,
+        billing_party_id TEXT REFERENCES billing_parties (id),
+        seats INTEGER, starts_on TEXT, ends_on TEXT,
+        agreement_on TEXT, blocked_at TEXT, archived_at TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        CHECK ((seats IS NULL) = (starts_on IS NULL) AND (seats IS NULL) = (ends_on IS NULL)),
+        CHECK (seats IS NULL OR seats BETWEEN 1 AND 1000),
+        CHECK (ends_on IS NULL OR ends_on >= starts_on)
+    );
+    CREATE INDEX idx_schools_billing_party ON schools (billing_party_id);
+    CREATE TABLE second_factor (
+        id INTEGER PRIMARY KEY CHECK (id = 1), secret TEXT NOT NULL, last_step INTEGER NOT NULL,
+        confirmed_at TEXT NOT NULL
+    );
+    CREATE TABLE recovery_codes (digest TEXT PRIMARY KEY, used_at TEXT) WITHOUT ROWID;
+    """,
 ]
 
 

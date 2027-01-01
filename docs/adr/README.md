@@ -103,3 +103,10 @@ Die Freigabe oben gilt fort.
 
 Ergänzt 2026-12-31: ADR-0032 (Form der Verschlüsselung, `Amends: ADR-0012, ADR-0020, ADR-0031`) ist `one-way` und **`accepted`** als Umsetzung
 von ADR-0031; die Einzelregeln sind delegiert.
+
+Ergänzt 2027-01-01: ADR-0033 (Schulversion als eigene App mit Schullizenz, signierter Bestätigung und Funktionsfreigabe, `Amends: ADR-0015`) ist
+`one-way` und **`proposed`**: Weg von Andreas gewählt, angenommen wird sie erst nach der Antwort von Apple (Q-114 im PRD). Bis dahin gilt die
+Freigabe oben für sie nicht, und nichts daraus wird gebaut. Offen und im PRD geführt: Q-115 (Vertrieb am Mac), Q-117 (Auftragsverarbeitung).
+
+Ergänzt 2027-01-01: ADR-0034 (Rechnungen im eigenen Dienst, `Amends: ADR-0015`) ist `one-way` und **`accepted`**: Entscheidung von Andreas vom
+2027-01-01. Offen und im PRD geführt: Q-116 (Steuerart und Gewerbe).
