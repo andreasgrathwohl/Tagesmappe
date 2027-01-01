@@ -119,7 +119,7 @@ Drei Produkte, alle schalten dasselbe frei. Die Produkt-IDs genau so übernehmen
 | Einmalkauf | *In-App-Käufe*, Nicht-Verbrauchsartikel | `frontstage.classroom` | – | 29,99 € |
 
 **Stand 2027-01-01:** Gruppe und alle drei Produkte sind mit Preis, deutschen Texten und allen Ländern angelegt. Offen: Vertrag für
-kostenpflichtige Apps, Kulanzzeitraum, Prüfungs-Bildschirmfotos.
+kostenpflichtige Apps, Kulanzzeitraum. Die Prüfungs-Bildschirmfotos stammen aus Lauf 53165046073, vor den letzten Abständen und Farben.
 
 - **Eine** Abogruppe für beide Abos, beide auf derselben Stufe: So läuft nie ein Monats- neben einem Jahresabo.
 - Anzeigename und Beschreibung auf Deutsch, für die Gruppe ebenso. Familienfreigabe aus.
@@ -475,6 +475,8 @@ Für alle drei: Zweck **App-Funktionalität** (Apple zählt Kundensupport dazu),
 (die App sendet keine Konto-, Geräte- oder Werbekennung; die Entwurfskennung ist je Rückmeldung zufällig),
 **kein Tracking**.
 
+Eingetragen und veröffentlicht am 2027-01-01 (Freigabe durch Andreas).
+
 Nutzungsdaten (FR-24) sind gebaut, aber ausgeschaltet und deshalb hier **nicht** anzugeben. Was sich mit der Freischaltung ändert, steht
 in [nutzungsdaten-texte.md](nutzungsdaten-texte.md).
 
@@ -498,11 +500,11 @@ TestFlight geht mit dem Stand oben. Für den **App Store** sind außerdem offen:
 | **Q-31** Markenprüfung „Frontstage“ | Ein Name im Store, der eine eingetragene Marke verletzt, kann zur Entfernung führen. |
 | **Q-42** Adresse für Rückmeldungen | Ohne echte Adresse gibt es nur Teilen/Kopieren als Rückfall; die Datenschutzerklärung muss sie nennen. |
 | **Q-44** Impressum und Datenschutzerklärung | App Store Connect verlangt eine Datenschutz-URL. Die Texte sind seit 2026-12-02 ausformuliert; es fehlen deine Anbieterangaben: im Dockhand-Stack die Variablen `LEGAL_NAME`, `LEGAL_ADDRESS` (Zeilen mit `|` trennen), `LEGAL_EMAIL` und wahlweise `LEGAL_PHONE` setzen, Stack neu bereitstellen, beide Seiten durchlesen. Solange eine fehlt, steht dort „Entwurf“. Bereits enthalten: Bildschirmfotos einer Rückmeldung können personenbezogene Daten Dritter zeigen (Schülernamen); die App bietet Schwärzen an. |
-| Store-Eintrag | Texte und Adressen stehen seit 2026-12-12 ([store-texte.md](store-texte.md)); Beschreibung mit Abo und Bildschirmfotos (iPad 13", Mac) seit 2027-01-01 für iOS und macOS. Es fehlen Bildschirmfotos fürs iPhone, Altersfreigabe, Inhaltsrechte, Angaben zum App-Datenschutz ([nutzungsdaten-texte.md](nutzungsdaten-texte.md)), Copyright, Build, Kontakt und Prüfnotiz für Apple (samt „Anmeldung erforderlich“). |
+| Store-Eintrag | Texte und Adressen stehen seit 2026-12-12 ([store-texte.md](store-texte.md)); seit 2027-01-01 auch Beschreibung mit Abo, Bildschirmfotos (iPad 13", iPhone, Mac), Kopfzeile, Bild für die Suchergebnisse, Copyright, Build 0.1.15 (191), Altersfreigabe (4+), Inhaltsrechte und der veröffentlichte App-Datenschutz (Abschnitt 8). Es fehlen nur Kontaktperson und ausführliche Prüfnotiz für Apple; ohne Telefonnummer speichert App Store Connect sie nicht. |
 | Herausgeberverifizierung (Microsoft) | Ohne sie können Lehrkräfte mit Schulkonto der App nicht selbst zustimmen (Abschnitt 5, Q-34). Voraussetzungen: Konto im Microsoft AI Cloud Partner Program (kostenlos, liefert die MPN-ID) und eine im Verzeichnis bestätigte eigene Domain als Herausgeberdomäne (bisher die `onmicrosoft.com`-Adresse). Für TestFlight mit persönlichem Konto nicht nötig. |
 | Händlerstatus (EU) | App Store Connect verlangt die Angabe nach dem Gesetz über digitale Dienste (Digital Services Act), bevor eine App in der EU verkauft wird. Wer als Händler gilt – bei einer kostenpflichtigen App eines Einzelanbieters wahrscheinlich –, dessen Adresse, Telefon und E-Mail zeigt der Store öffentlich an. Für TestFlight nicht nötig. |
 | CloudKit-Schema | Schritt 7 nach jeder Modelländerung. |
-| iPhone (ADR-0025) | Mit der ersten Veröffentlichung im Store wird die iPhone-Unterstützung dauerhaft: Ein späteres Update darf sie nicht wieder nehmen. Bis dahin prüfen, ob sie sich im Test bewährt; zusätzlich nötig sind Bildschirmfotos fürs iPhone. |
+| iPhone (ADR-0025) | Mit der ersten Veröffentlichung im Store wird die iPhone-Unterstützung dauerhaft: Ein späteres Update darf sie nicht wieder nehmen. Bis dahin prüfen, ob sie sich im Test bewährt. |
 
 ## Lokal am Mac bauen (optional)
 

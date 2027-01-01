@@ -4,7 +4,8 @@ Alle Motive stehen unten als Liste und nutzen Farben, Schrift und Kapsel der Sta
 ungeschrumpft aus demselben Ordner wie bei `build_pictures.py`. Gezeichnet wird mit Chrome ohne Fenster.
 
 Aufruf im Ordner `server/`:
-    uv run --with segno python tools/build_marketing.py <Ordner mit den CI-Fotos>
+    uv run --with segno python tools/build_marketing.py <Ordner mit den CI-Fotos> [Motiv …]
+Mit Motiven (etwa `app-store/kopfzeile`) entstehen nur diese.
 """
 
 # CSS und Motivliste: eine Regel oder ein Motiv je Zeile liest sich besser als umbrochen.
@@ -37,6 +38,9 @@ PAID = "Mit Abo oder Einmalkauf"
 EXTRA = [
     Picture("mac-uebersicht", "mac-overview.png", (1600, 1000)),
     Picture("mac-arbeitszeit", "mac-workTime.png", (1600, 1000)),
+    Picture("phone-heute", "iphone-show-clock-running.png", (1206, 2622)),
+    Picture("phone-auswertung", "iphone-show-report.png", (1206, 2622)),
+    Picture("phone-klassen", "iphone-show-report-end.png", (1206, 2622)),
 ]
 
 CSS = """
@@ -59,6 +63,8 @@ img { display: block; }
 .board img { width: 100%; border-radius: calc(var(--w) * .006); }
 .mac { width: var(--w); border-radius: calc(var(--w) * .022); overflow: hidden; background: none; }
 .mac img { width: 100%; }
+.phone { position: absolute; width: var(--w); padding: calc(var(--w) * .03); border-radius: calc(var(--w) * .16); background: #171c1e; }
+.phone img { width: 100%; border-radius: calc(var(--w) * .13); }
 .brand { display: flex; align-items: center; font-weight: 700; letter-spacing: -.03em; }
 .brand img { border-radius: 22.5%; }
 .paid { font-weight: 600; opacity: .8; }
@@ -103,6 +109,13 @@ def store(
         tone,
         css,
     )
+
+
+def phone(name: str, title: str, picture: str, *, tone: str = "") -> Motif:
+    """Store-Bild fürs iPhone, hochkant: zwei Zeilen oben, darunter das Gerät."""
+    css = "h1 { position: absolute; left: calc(var(--u) * 7); top: calc(var(--u) * 9); font-size: calc(var(--u) * 11.4); }"
+    body = f"<h1>{title}</h1>" + device("phone", picture, at(86, 7, 39))
+    return Motif(f"app-store/{name}", (1206, 2622), body, tone, css)
 
 
 def social(name: str, title: str, devices: str, *, tone: str = "") -> Motif:
@@ -207,6 +220,28 @@ MOTIFS = [
         device("mac", "mac-uebersicht", at(84, 8, 12)),
         tone="night",
         size=MAC,
+    ),
+    phone("iphone-1-heute", "Arbeitszeit,<br>mit einem Tipp.", "phone-heute"),
+    phone("iphone-2-auswertung", "Wie viel arbeitest<br>du wirklich?", "phone-auswertung", tone="tint"),
+    phone("iphone-3-klassen", "Und für welche<br>Klasse?", "phone-klassen"),
+    # Kopfzeile der Produktseite und Bild in den Suchergebnissen (iOS und iPadOS 27). Apple beschneidet je nach Gerät;
+    # sicher ist nur die Mitte: Kopfzeile 1646 × 661 ab (1097, 493), Suche 2168 × 1030 ab (836, 765). Dort liegt alles
+    # Wichtige. Kein Preis, keine Adresse; das iPad verdeckt den Timer am Smartboard (bezahlt, sonst mit Hinweis).
+    Motif(
+        "app-store/kopfzeile",
+        (3840, 1646),
+        shape(46, 7.5, 70, 29)
+        + device("board", "board-arbeitsblatt", at(28, 28.6, 12.6))
+        + device("pad", "ipad-tag", at(22.6, 48.8, 13)),
+    ),
+    Motif(
+        "app-store/suche",
+        (3840, 2560),
+        shape(44, 33, 80, 38)
+        + "<h1>Ein Tipp, und<br>die Klasse sieht es.</h1>"
+        + device("board", "board-arbeitsblatt", at(44, 21.8, 33.5))
+        + device("pad", "ipad-tag", at(30.4, 47.8, 35)),
+        css="h1 { position: absolute; left: calc(var(--u) * 21.8); top: calc(var(--u) * 20.4); font-size: calc(var(--u) * 5.8); }",
     ),
     social(
         "01-smartboard",
@@ -320,7 +355,8 @@ def render(motif: Motif, work: Path, browser: str) -> str:
     return f"{target.relative_to(TARGET)}: {target.stat().st_size // 1024} KB"
 
 
-def main(folder: Path) -> None:
+def main(folder: Path, names: list[str]) -> None:
+    motifs = [motif for motif in MOTIFS if not names or motif.name in names]
     browser = chrome()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as name:
         work = Path(name)
@@ -331,13 +367,13 @@ def main(folder: Path) -> None:
         segno.make(SITE, error="m").save(work / "qr.svg", border=0, dark="#0d2327")
         # Vier Fenster zugleich: schnell, ohne den Rechner zu belegen.
         with ThreadPoolExecutor(4) as pool:
-            for line in pool.map(lambda motif: render(motif, work, browser), MOTIFS):
+            for line in pool.map(lambda motif: render(motif, work, browser), motifs):
                 print(line)
     # Die Startseite nennt die Vorschau als `og:image`.
     shutil.copy(TARGET / "social" / "linkvorschau.png", ASSETS / "bilder")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), sys.argv[2:])

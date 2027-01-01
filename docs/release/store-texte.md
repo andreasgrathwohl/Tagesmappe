@@ -94,10 +94,50 @@ Frontstage – damit vorne alles läuft.
 
 ## Was nicht in App Store Connect hochgeladen wird
 
-- **App-Symbol:** kommt aus dem Build (`Frontstage/Resources/Assets.xcassets/AppIcon.appiconset`, UI-1). App Store
-  Connect zeigt es, sobald der erste Build verarbeitet ist; hochladen lässt es sich dort nicht.
+- **App-Symbol:** kommt aus dem Build (`Frontstage/Resources/Assets.xcassets/AppIcon.appiconset`, UI-1). App Store Connect zeigt es, sobald
+  der Version ein Build zugeordnet ist; hochladen lässt es sich dort nicht.
+- **App-Store-Schlagwörter (Tags):** vergibt Apple selbst aus den englischen Texten, bisher nur im US-Store. Man kann sie nur abwählen.
 
 ## Bildschirmfotos
 
-Fertig unter `werbung/app-store/` (iPad 13" quer, 2752 × 2064; Mac 2880 × 1800), in der Reihenfolge der Dateinamen hochladen. Sie zeigen
+Fertig unter `werbung/app-store/` (iPad 13" quer, 2752 × 2064; iPhone 1206 × 2622; Mac 2880 × 1800), in der Reihenfolge der Dateinamen hochladen. Sie zeigen
 die erfundene Beispielschule. Bilder bezahlter Funktionen tragen „Mit Abo oder Einmalkauf“. Neu bauen: `werbung.md`.
+
+## Kopfzeile und Suchergebnisse (nur iOS-Version, ab iOS und iPadOS 27)
+
+`werbung/app-store/kopfzeile.png` (3840 × 1646) und `suche.png` (3840 × 2560). Apple beschneidet je nach Gerät, sicher ist nur die Mitte;
+die Maße stehen in `server/tools/build_marketing.py`. Keine Preise, keine Adressen, keine Funktion mit Abo ohne Hinweis. Nach dem Hochladen
+mit *Vorschau* am iPhone und am iPad quer ansehen.
+
+## Copyright und Veröffentlichung
+
+Copyright `2027 Andreas Grathwohl`. *Diese Version manuell veröffentlichen* (Andreas, 2027-01-01): Nach Apples Freigabe bestimmt Andreas
+den Tag. *Anmeldung erforderlich* ist aus.
+
+## Altersfreigabe und Inhaltsrechte
+
+Freigegeben von Andreas am 2027-01-01. Altersfreigabe: überall „Nein“ oder „Nie“, ergibt 4+. Inhaltsrechte: „Ja“, die App zeigt fremde Inhalte
+und hat die Rechte daran (Ferien und Feiertage von OpenHolidays, Lizenz ODbL).
+
+## Prüfnotiz für Apple (Feld „Anmerkungen“)
+
+Eingetragen ist bisher nur „No sign-in needed.“ (iOS und macOS). Den ganzen Text speichert App Store Connect erst, wenn Vorname, Nachname, Telefon und E-Mail der Kontaktperson eingetragen sind. Der letzte Absatz ist
+nötig: Apples Prüfung läuft in der Sandbox, dort ist alles frei (`Unlock.runsFromTestFlight`), und das Angebot käme nie von selbst.
+Für macOS entfällt der Satz zum iPhone.
+
+```
+Frontstage is a day planner for teachers on iPad and Mac. The interface is in German. On iPhone the app intentionally offers only work time tracking.
+
+NO SIGN-IN NEEDED
+There is no Frontstage account. All features work without signing in. Signing in to Microsoft OneDrive is optional; it only adds OneDrive as a place for files and data.
+
+FIRST STEPS (iPad, Mac)
+1. Open "Einrichten" (Settings) > "Stundenplan" (Timetable) and add a lesson for today.
+2. Open "Heute" (Today), select the lesson and choose "Material hinzufügen" (Add material) to attach a PDF or image.
+3. Connect an external display (AirPlay or cable) to see what the class sees.
+
+IN-APP PURCHASES (iPad, Mac)
+Yearly subscription, monthly subscription and one-time purchase all unlock the same features: class screen with timer, board, showing the seating plan on the external display, custom appearance.
+Where to find them: "Einrichten" > section "Kauf" (Purchase) > "Angebote ansehen" (View offers). "Käufe wiederherstellen" (Restore purchases) is in the same section.
+Please note: in the sandbox environment (TestFlight, App Review) these features are already unlocked without a purchase, so that testers can try them. The offers can still be opened and bought there as described above.
+```
