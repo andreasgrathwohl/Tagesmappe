@@ -71,10 +71,11 @@ def max_length(field: str) -> int:
 
 
 def _is_invisible(char: str) -> bool:
+    """Auch einzelne Surrogate (``Cs``): Sie lassen sich weder anzeigen noch speichern."""
     if char in "\t\n":
         return False
     variation = "\ufe00" <= char <= "\ufe0f" or "\U000e0100" <= char <= "\U000e01ef"
-    return variation or unicodedata.category(char) in ("Cc", "Cf")
+    return variation or unicodedata.category(char) in ("Cc", "Cf", "Cs")
 
 
 def printable_text(text: str) -> str:

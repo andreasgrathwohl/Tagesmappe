@@ -6,7 +6,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import closing
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,7 +16,7 @@ import pytest
 
 from frontstage_service import db as database
 from frontstage_service import purge
-from frontstage_service.crypto import ContentCipher, school_request_context
+from frontstage_service.crypto import ContentCipher, billing_context, school_context, school_request_context
 from frontstage_service.db import DATABASE_NAME
 from frontstage_service.deps import get_school_request_repository
 from frontstage_service.main import create_app
@@ -30,7 +30,7 @@ from frontstage_service.school_requests.models import (
     retention_ends_on,
 )
 from frontstage_service.school_requests.repository import SchoolRequestRepository
-from frontstage_service.schools.models import BillingContent, SchoolContent
+from frontstage_service.schools.models import BillingContent, SchoolContent, SchoolLicense
 from frontstage_service.schools.repository import SchoolRepository
 from frontstage_service.settings import SettingsError
 
@@ -114,11 +114,16 @@ def test_valid_form():
 
 @pytest.mark.parametrize(
     "extra",
-    [{}, {"billing_accepts_electronic": "on"}, {"billing_name": "  ", "billing_street": "\u200b"}],
+    [{}, {"billing_name": "  ", "billing_street": "\u200b"}],
 )
 def test_empty_billing_means_to_be_clarified_later(extra):
     content, errors = parse_request(NO_BILLING | extra)
     assert errors == {} and content == replace(CONTENT, billing=None)
+
+
+def test_tick_without_billing_party_is_kept():
+    content, errors = parse_request(NO_BILLING | {"billing_accepts_electronic": "on"})
+    assert errors == {} and content.billing == BillingContent(name="", accepts_electronic=True)
 
 
 def test_partial_billing_reports_missing_fields_with_prefix():
@@ -142,6 +147,9 @@ def test_required_fields():
         ("city", "Muster\u3164stadt"),
         ("contact_name", "Max 😀"),
         ("contact_email", "ohne-at"),
+        # Dorthin ließe sich keine Rechnung schicken (mail_address.py)
+        ("contact_email", "mäx@example.com"),
+        ("contact_email", "<x>@example.com"),
         ("contact_email", "a" * 250 + "@example.com"),
         ("seats", "0"),
         ("seats", "1001"),
@@ -173,6 +181,14 @@ def test_breaks_and_invisible_characters_are_cleaned():
     assert content.school_name == "Musterschule Nord"
     # Die Nachricht steht auf keinem Beleg: Emoji sind dort erlaubt
     assert content.message == "Gut 👍\nDanke"
+
+
+@pytest.mark.parametrize("field", ["message", "school_name", "billing_name"])
+def test_lone_surrogate_is_removed(repo, field):
+    """Mit ``charset=utf-7`` kommt so etwas durch; speichern ließe es sich nicht."""
+    content, errors = parse_request(FORM | {field: FORM[field] + "\ud800"})
+    assert (content, errors) == (CONTENT, {})
+    assert repo.add(uuid4(), content)
 
 
 # --- Ablage ---
@@ -305,8 +321,33 @@ def test_accept_creates_school_and_billing_party(repo, schools, clock):
     )
     assert school.request_contact_on == date(2026, 12, 1)
     (party,) = schools.list_billing_parties()
-    assert party.content == BILLING and school.billing_party_id == party.id
+    # Häkchen ohne eigene Adresse: Rechnungen gehen an die Ansprechperson
+    assert (
+        party.content == replace(BILLING, email="kontakt@example.com") and school.billing_party_id == party.id
+    )
     assert repo.count() == 0 and repo.accept(request_id) is None
+
+
+@pytest.mark.parametrize(
+    "billing",
+    [replace(BILLING, accepts_electronic=False), replace(BILLING, email="rechnung@example.com")],
+)
+def test_accept_fills_in_no_email_without_tick_and_replaces_none(repo, schools, billing):
+    repo.accept(add(repo, replace(CONTENT, billing=billing)))
+    (party,) = schools.list_billing_parties()
+    assert party.content == billing
+
+
+def test_tick_without_address_is_noted_at_the_school(repo, schools):
+    content, _ = parse_request(NO_BILLING | {"billing_accepts_electronic": "on"})
+    request_id = add(repo, content)
+    assert repo.get(request_id).content == content
+    school = schools.get_school(repo.accept(request_id))
+    assert schools.list_billing_parties() == []
+    assert school.content.note == (
+        "Angefragt: 40 Codes\nRechnung per E-Mail ist in Ordnung; eine Rechnungsanschrift fehlt noch."
+        "\n\nBitte ein Angebot.\nDanke!"
+    )
 
 
 @pytest.mark.parametrize("billing", [None, BillingContent(name="Schulträger Musterstadt")])
@@ -424,26 +465,91 @@ def test_purge_command_deletes_expired_requests(settings, monkeypatch, repo, cap
     assert [request.id for request in repo.list()] == [kept]
 
 
+def test_purge_command_removes_content_from_the_wal(settings, monkeypatch, repo, connection, data_dir):
+    """``connection`` bleibt offen wie im laufenden Dienst; sonst leerte schon das Schließen das WAL."""
+    request_id = add(repo)
+    sealed = connection.execute("SELECT content FROM school_requests").fetchone()[0].encode()
+    wal = data_dir / f"{DATABASE_NAME}-wal"
+    repo.touch(request_id, date(2020, 1, 1))
+    assert sealed[:200] in wal.read_bytes()
+    monkeypatch.setattr(
+        purge.Settings, "from_env", classmethod(lambda cls, env: replace(settings, data_key=KEY))
+    )
+    purge.main()
+    assert repo.count() == 0
+    assert sealed[:200] not in wal.read_bytes()
+    assert sealed[:200] not in (data_dir / DATABASE_NAME).read_bytes()
+
+
 # --- Migration ---
 
 
-def test_migration_from_version_5_equals_a_fresh_database(tmp_path, clock):
+def test_migration_from_version_5_keeps_all_data(tmp_path, clock):
     old, new = tmp_path / "alt", tmp_path / "neu"
     old.mkdir()
+    cipher = ContentCipher(KEY)
+    school_id, party_id, order_id = uuid4(), uuid4(), uuid4()
+    rows = {
+        "billing_parties": {
+            "id": str(party_id),
+            "content": cipher.encrypt_text(json.dumps(asdict(BILLING)), billing_context(party_id)),
+            "created_at": "2026-09-01T08:00:00.000000Z",
+            "updated_at": "2026-09-02T08:00:00.000000Z",
+        },
+        "schools": {
+            "id": str(school_id),
+            "content": cipher.encrypt_text('{"name": "Musterschule"}', school_context(school_id)),
+            "billing_party_id": str(party_id),
+            "seats": 40,
+            "starts_on": "2026-09-01",
+            "ends_on": "2027-07-31",
+            "agreement_on": "2026-09-03",
+            "blocked_at": "2026-10-01T08:00:00.000000Z",
+            "archived_at": None,
+            "created_at": "2026-09-01T08:00:00.000000Z",
+            "updated_at": "2026-10-01T08:00:00.000000Z",
+        },
+        "orders": {
+            "id": str(order_id),
+            "school_id": str(school_id),
+            "status": "confirmed",
+            "content": "verschlüsselt",
+            "quote_number": "AN-2026-0001",
+            "quoted_on": "2026-08-20",
+            "quote_valid_until": "2026-09-20",
+            "quote_tax_mode": "small_business",
+            "quote_pdf": b"%PDF",
+            "confirmed_on": "2026-09-01",
+            "granted": 1,
+            "created_at": "2026-08-20T08:00:00.000000Z",
+            "updated_at": "2026-09-01T08:00:00.000000Z",
+            "revision": 3,
+        },
+    }
     with closing(sqlite3.connect(old / DATABASE_NAME, isolation_level=None)) as connection:
         for version, script in enumerate(database._MIGRATIONS[:5], start=1):
             connection.executescript(f"BEGIN;\n{script}\nPRAGMA user_version = {version};\nCOMMIT;")
-        value = ContentCipher(KEY).encrypt_text('{"name": "Musterschule"}', "school:a:content")
-        connection.execute(
-            "INSERT INTO schools (id, content, created_at, updated_at) VALUES ('a', ?, 'x', 'x')", (value,)
-        )
+        for table, row in rows.items():
+            marks = ", ".join("?" * len(row))
+            connection.execute(
+                f"INSERT INTO {table} ({', '.join(row)}) VALUES ({marks})",  # noqa: S608
+                tuple(row.values()),
+            )
     query = "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
     with closing(database.connect(old)) as migrated, closing(database.connect(new)) as fresh:
         assert migrated.execute("PRAGMA user_version").fetchone()[0] == 6
         assert [tuple(r) for r in migrated.execute(query)] == [tuple(r) for r in fresh.execute(query)]
-        row = migrated.execute("SELECT content, request_contact_on FROM schools").fetchone()
-        assert tuple(row) == (value, None)
-        repo = SchoolRequestRepository(migrated, clock, ContentCipher(KEY))
+        rows["schools"]["request_contact_on"] = None
+        for table, row in rows.items():
+            stored = migrated.execute(f"SELECT * FROM {table}").fetchall()  # noqa: S608
+            assert [dict(r) for r in stored] == [row]
+        assert migrated.execute("PRAGMA foreign_key_check").fetchall() == []
+        schools = SchoolRepository(migrated, clock, cipher)
+        school = schools.get_school(school_id)
+        assert school.content == SchoolContent(name="Musterschule") and school.request_contact_on is None
+        assert school.license == SchoolLicense(40, date(2026, 9, 1), date(2027, 7, 31))
+        assert schools.get_billing_party(party_id).content == BILLING
+        repo = SchoolRequestRepository(migrated, clock, cipher)
         assert repo.is_open() is False and repo.count() == 0
 
 

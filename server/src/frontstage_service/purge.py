@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from .attachments import AttachmentStore
 from .crypto import ContentCipher
-from .db import connect
+from .db import connect, truncate_wal
 from .repository import FeedbackRepository
 from .retention import purge_expired
 from .school_requests.repository import SchoolRequestRepository
@@ -28,6 +28,8 @@ def main() -> None:
             cipher = ContentCipher(settings.data_key)
             requests = SchoolRequestRepository(connection, lambda: datetime.now(UTC), cipher)
             requests.delete_expired(berlin_today(datetime.now(UTC)))
+        # Läuft der Dienst, leert das Schließen das WAL nicht; ist es belegt, holt es sein Aufräumlauf nach
+        truncate_wal(connection)
     finally:
         connection.close()
     print(f"{count} Rückmeldungen gelöscht")  # noqa: T201

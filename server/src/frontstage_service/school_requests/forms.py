@@ -6,6 +6,7 @@ Die Felder heißen wie in ``RequestContent``, die des Rechnungsempfängers wie i
 
 from collections.abc import Mapping
 
+from ..mail_address import MAIL_ADDRESS_HINT, is_mail_address
 from ..schools.forms import MAX_SEATS, FormReader, parse_billing, printable_text
 from ..schools.models import BillingContent
 from .models import MAX_MESSAGE, RequestContent
@@ -15,12 +16,13 @@ _BILLING_TEXTS = ("name", "address_extra", "street", "postcode", "city", "route_
 
 
 def _parse_billing(form: Mapping[str, str]) -> tuple[BillingContent | None, dict[str, str]]:
-    """Ohne einen einzigen Text (das Häkchen zählt nicht) bleibt der Empfänger offen: ``(None, {})``."""
+    """Ohne einen einzigen Text bleibt der Empfänger offen: ``None`` oder, mit Häkchen, nur das Häkchen."""
+    accepts_electronic = form.get(f"{BILLING_PREFIX}accepts_electronic", "")
     values = {field: form.get(BILLING_PREFIX + field, "") for field in _BILLING_TEXTS}
     if not any(printable_text(value).strip() for value in values.values()):
-        return None, {}
-    values["accepts_electronic"] = form.get(f"{BILLING_PREFIX}accepts_electronic", "")
-    billing, errors = parse_billing(values)
+        only_tick = BillingContent(name="", accepts_electronic=True)
+        return (only_tick if accepts_electronic == "on" else None), {}
+    billing, errors = parse_billing(values | {"accepts_electronic": accepts_electronic})
     return billing, {BILLING_PREFIX + field: message for field, message in errors.items()}
 
 
@@ -37,5 +39,8 @@ def parse_request(form: Mapping[str, str]) -> tuple[RequestContent | None, dict[
         billing=billing,
         message=read.text("message", limit=MAX_MESSAGE, printed=False),
     )
+    if content.contact_email and not is_mail_address(content.contact_email):
+        # Hierhin gehen Antwort und Rechnung; eine frühere Meldung am Feld bleibt stehen
+        read.fail("contact_email", MAIL_ADDRESS_HINT)
     errors = read.errors | billing_errors
     return (None if errors else content), errors

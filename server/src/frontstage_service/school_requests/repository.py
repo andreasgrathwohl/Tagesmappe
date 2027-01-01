@@ -4,7 +4,7 @@ import json
 import logging
 import sqlite3
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
@@ -25,9 +25,21 @@ def _parse(plain: str) -> RequestContent:
     return build_content(RequestContent, data)
 
 
+def _billing_party(content: RequestContent) -> BillingContent | None:
+    """``None`` ohne Anschrift. Mit „Rechnung per E-Mail“ gilt ohne eigene Adresse die der Ansprechperson."""
+    billing = content.billing
+    if billing is None or not billing.address_lines:
+        return None
+    if billing.accepts_electronic and not billing.email:
+        return replace(billing, email=content.contact_email)
+    return billing
+
+
 def _school_note(content: RequestContent) -> str:
     """Zahl der Codes und Nachricht; die Anfrage selbst gibt es nach dem Annehmen nicht mehr."""
     seats = f"Angefragt: {content.seats} {'Code' if content.seats == 1 else 'Codes'}"
+    if content.billing and content.billing.accepts_electronic and not content.billing.address_lines:
+        seats += "\nRechnung per E-Mail ist in Ordnung; eine Rechnungsanschrift fehlt noch."
     return f"{seats}\n\n{content.message}" if content.message else seats
 
 
@@ -146,8 +158,8 @@ class SchoolRequestRepository:
                 )
             )
             schools.set_request_contact(school.id, request.last_contact_on)
-            if content.billing is not None and content.billing.address_lines:
-                party = schools.create_billing_party(content.billing)
+            if (billing := _billing_party(content)) is not None:
+                party = schools.create_billing_party(billing)
                 schools.set_billing_party(school.id, party.id)
             self._delete(request_id)
         truncate_wal(self._db)

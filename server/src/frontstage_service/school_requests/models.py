@@ -15,7 +15,11 @@ MAX_MESSAGE = 1000
 
 @dataclass(frozen=True)
 class RequestContent:
-    """``billing`` ist ``None``, wenn die Schule den Rechnungsempfänger später klärt."""
+    """``billing`` ist ``None``, wenn die Schule den Rechnungsempfänger später klärt.
+
+    Hat sie dabei „Rechnung per E-Mail“ angekreuzt, steht dort nur ``accepts_electronic`` ohne Namen und
+    Anschrift.
+    """
 
     school_name: str
     city: str
