@@ -243,7 +243,8 @@ def test_required_sections():
     }
     assert required <= ids, f"Abschnitte fehlen: {required - ids}"
     text = _visible_text(page)
-    assert "kein Abo" in text
+    assert "Abo oder Einmalkauf" in text
+    assert "kein Abo" not in text
     assert not re.search(r"\d+,\d{2}\s?€", text), "Eurobetrag auf der Startseite"
 
 

@@ -32,7 +32,7 @@ TARGET = SERVER.parent / "werbung"
 SITE = "https://frontstage.grathwohl.dev/"
 SITE_TEXT = "frontstage.grathwohl.dev"
 # Kennzeichnung im Store: Bezahltes muss im Bild als solches erkennbar sein (App Review Guideline 2.3.2).
-PAID = "Im Einmalkauf enthalten"
+PAID = "Mit Abo oder Einmalkauf"
 
 EXTRA = [
     Picture("mac-uebersicht", "mac-overview.png", (1600, 1000)),
@@ -251,8 +251,7 @@ MOTIFS = [
         + '<div class="facts" style="top: calc(var(--u) * 92)">'
         "<p><strong>Nichts suchen</strong>Dein Material liegt bei der Stunde, zu der es gehört.</p>"
         "<p><strong>Bleibt privat</strong>Die Klasse sieht nur, was du freigibst.</p>"
-        "<p><strong>Kein Abo</strong>Der Alltag ist kostenlos. Tafel und Klassenbildschirm kaufst du einmal.</p></div>"
-        + foot(),
+        "<p><strong>Kostenlos</strong>Der Alltag kostet nichts, nur Extras wie die Tafel.</p></div>" + foot(),
         css=PRINT_CSS,
         pdf=True,
     ),

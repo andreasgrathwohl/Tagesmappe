@@ -107,18 +107,28 @@ Eine App-ID gilt für iPadOS und macOS zugleich; eine zweite für den Mac brauch
 *Geschäftliches* (Business) → **Vertrag für kostenpflichtige Apps** (Paid Applications Agreement) annehmen, Bank- und
 Steuerangaben eintragen. Ohne gültigen Vertrag liefert StoreKit den In-App-Kauf nicht aus, auch nicht in TestFlight.
 
-### 3c. In-App-Kauf
+### 3c. Abos und Einmalkauf
 
-In der App → *Monetarisierung* → *In-App-Käufe* → `+`:
+Drei Produkte, alle schalten dasselbe frei. Die Produkt-IDs genau so übernehmen; sie stehen im Code (`UnlockPlan`) und in
+`Frontstage/Resources/Frontstage.storekit`. Apple lässt eine vergebene ID nie ändern und nie neu vergeben.
 
-- Typ **Nicht-Verbrauchsartikel** (Non-Consumable), Referenzname „Klassenraum“, Produkt-ID **`frontstage.classroom`**
-  (genau so, steht in `Frontstage/Resources/Frontstage.storekit` und im Code).
-- Preis: zwischen **14,99 € und 19,99 €** (PRD Q-30, der genaue Betrag wird hier gewählt).
-- Anzeigename und Beschreibung auf Deutsch, Prüfungs-Bildschirmfoto des Kaufangebots. Der Kauf wird mit der ersten
-  App-Version zur Prüfung eingereicht; in TestFlight lässt er sich vorher kostenlos mit Sandbox-Konten testen.
-- Eine Fassung aus TestFlight ist ohne Kauf ganz freigeschaltet (PRD FR-13, `Unlock.runsFromTestFlight`): Testende
-  brauchen weder den Vertrag noch den angelegten Kauf. Das Kaufangebot erscheint dort deshalb nicht; den Kaufablauf
-  prüft `FrontstageTests/UnlockTests.swift` mit der `.storekit`-Datei.
+| Angebot | Wo | Produkt-ID | Dauer | Preis (Deutschland) |
+|---|---|---|---|---|
+| Jahresabo | *Abonnements*, Gruppe „Frontstage Plus“ | `frontstage.plus.yearly` | 1 Jahr | 11,99 € |
+| Monatsabo | *Abonnements*, Gruppe „Frontstage Plus“ | `frontstage.plus.monthly` | 1 Monat | 1,99 € |
+| Einmalkauf | *In-App-Käufe*, Nicht-Verbrauchsartikel | `frontstage.classroom` | – | 29,99 € |
+
+- **Eine** Abogruppe für beide Abos, beide auf derselben Stufe: So läuft nie ein Monats- neben einem Jahresabo.
+- Anzeigename und Beschreibung auf Deutsch, für die Gruppe ebenso. Familienfreigabe aus.
+- **Kulanzzeitraum** (*Billing Grace Period*) für die Abos einschalten, 16 Tage: Scheitert eine Abbuchung, bleibt alles frei,
+  während Apple es erneut versucht. Die App erkennt das ohne weiteres Zutun.
+- Prüfungs-Bildschirmfoto je Produkt: das Bild `ipad-light-purchaseOffer` aus dem CI-Lauf (`fotos`, `foto_auswahl: purchaseOffer`).
+- Alle drei mit der ersten App-Version zusammen zur Prüfung einreichen.
+- Apple verlangt bei Abos in der App **und** in der Beschreibung Verlängerung, Nutzungsbedingungen und Datenschutz (Richtlinie 3.1.2);
+  beides ist enthalten (`PurchaseOfferView`, [store-texte.md](store-texte.md)).
+- Eine Fassung aus TestFlight ist ohne Kauf ganz freigeschaltet (PRD FR-13, `Unlock.runsFromTestFlight`): Testende brauchen weder den
+  Vertrag noch die angelegten Produkte. Das Angebot öffnet sich dort unter *Einrichten › Kauf › Angebote ansehen*; Käufe laufen in
+  der Sandbox und kosten nichts. Den Ablauf prüft außerdem `FrontstageTests/UnlockTests.swift` mit der `.storekit`-Datei.
 
 ### 3d. API-Schlüssel für GitHub Actions
 
