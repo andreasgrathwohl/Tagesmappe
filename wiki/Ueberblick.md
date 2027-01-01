@@ -113,4 +113,4 @@ App (FR-13.2, ADR-0033). Ob Apple das annimmt, ist angefragt. Zuerst entsteht di
 - **Ein Stand je Datei** – Zuordnen verweist, kopiert nie.
 - **Folien bearbeiten bleibt in PowerPoint** – die App zeigt Präsentationen aus OneDrive selbst, mit Stift, und schreibt
   neue Striche nach einmaliger Zustimmung beim Schließen als Freihand in die Datei; Inhalt und Animationen bleiben PowerPoints Sache.
-- **Kein Abo** – der Kern ist kostenlos, Klassenbildschirm und Tafel kosten einmal.
+- **Kein Abozwang** – der Kern ist kostenlos, Klassenbildschirm und Tafel gibt es im Abo oder als Einmalkauf.
