@@ -45,7 +45,7 @@ flowchart TB
     OH["OpenHolidays API<br/>(Schulferien, nur auf Tipp)"]
     Mail["Mail-Programm des Systems<br/>(Rückfall für Rückmeldungen)"]
     subgraph Betreiber["Beim Betreiber (Container hinter Reverse-Proxy mit TLS) — Area dienst"]
-        Dienst["Frontstage-Dienst<br/>Annahme /api/v1/feedback · Verwaltungsseite /admin ·<br/>Startseite, Impressum, Datenschutz /"]
+        Dienst["Frontstage-Dienst<br/>Annahme /api/v1/feedback · Verwaltungsseite /admin ·<br/>Startseite, Impressum, Datenschutz / ·<br/>Anfrageformular für Schulen /schule/anfrage/"]
         DVol[("Volume /data<br/>SQLite + Bilder")]
     end
     Browser["Browser<br/>(Betreiber, Interessierte)"]
@@ -919,6 +919,24 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
   zehn Minuten sperren die Codeeingabe für alle Absender. Ein- und Ausschalten beendet alle anderen Sitzungen. Zurücksetzen geht nur im Container
   (`python -m frontstage_service.reset_second_factor`).
 
+### Schulanfragen
+
+Gebaut nach FR-18.9, im selben Prozess und derselben Datenbank. Weg der Daten: Formular der Website → Dienst → verschlüsselt in `school_requests` →
+„Schule anlegen“ → Schule und Rechnungsempfänger (verschlüsselt wie oben), die Anfrage wird gelöscht.
+
+- **Paket `school_requests/`:** `models.py` (Frist, ohne Ein-/Ausgabe), `forms.py` (Prüfung), `repository.py` (Schalter, Anfragen, Annehmen in einer
+  Transaktion), `routes.py` (öffentlich); die Verwaltung liegt in `admin/routes_school_requests.py`, Vorlagen unter `templates/public/`.
+- **Daten (Migration 6, nur additiv):** `school_request_settings` (eine Zeile, Schalter; ohne Zeile aus), `school_requests` (Inhalt als
+  verschlüsseltes JSON; lesbar Kennung, Eingang, letzter Kontakt), Spalte `schools.request_contact_on`. Sicherung und Rücksicherung kopieren die
+  ganze Datei und brauchen keine Änderung.
+- **Ohne Sitzung und Cookie:** Statt eines CSRF-Tokens prüft der Dienst `Sec-Fetch-Site`, ersatzweise `Origin`. Fehlt beides, nimmt er an.
+- **Genau einmal:** Das Formular trägt eine Einmal-Kennung. Prüfen, Zählen und Speichern laufen unter einer Sperre (höchstens 2 s Wartezeit, höchstens
+  vier zugleich, sonst 503). Die Kennung der Schule wird aus der der Anfrage abgeleitet, damit ein zweiter Klick auf „Annehmen“ sie wiederfindet.
+- **Grenzen:** zwei Begrenzer im Speicher (je Absender 3 je Stunde und 10 je Tag, über alle 50 je Stunde), höchstens 200 offene Anfragen, 32 KB je
+  Sendung.
+- **Bestellung** heißt Auftrag mit Stand `confirmed` oder `invoiced`, ein Beleg oder eine Lizenz. Dieselbe Regel steuert die Meldung in der Übersicht
+  und den Abschnitt der Datenschutzseite.
+
 ### Rechnungen
 
 Gebaut nach FR-18.8, gemäß ADR-0034, im selben Prozess und derselben Datenbank. Ablauf aus Sicht des Betreibers:
@@ -973,6 +991,8 @@ Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-d
   `LEGAL_ADDRESS` (Zeilen mit `|` getrennt), `LEGAL_EMAIL` und `LEGAL_PHONE` aus der Umgebung, HTML-maskiert, und
   entfernt den Hinweis „Entwurf“, sobald Name, Anschrift und E-Mail gesetzt sind. Die Angaben stehen so nie im
   öffentlichen Repository.
+- Bedingte Abschnitte (FR-18.9): `datenschutz/` und `schule/` tragen Fassungen für „läuft“ (`<template data-if="…">`) und „läuft nicht“
+  (`<!-- …:off -->`). `legal.py` wählt beim Ausliefern nach `requests`, `request_data`, `schools` und `backup`; die Verwaltung zeigt als Vorschau alle.
 - Anleitung (FR-19.2): Die Inhalte liegen als HTML-Ausschnitte unter `server/guide/` (eine Datei je Thema, dazu das
   Gerüst `layout.html`). `tools/build_guide.py` setzt sie zusammen (Gerüst, Themenliste, Sprungliste ab drei
   Abschnitten, „Zurück“/„Weiter“) und schreibt `landing/anleitung/<thema>/index.html`. Die gebauten Seiten sind
@@ -1001,7 +1021,8 @@ Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-d
 ### Aufbewahrung und Betrieb
 
 - Beim Start und danach alle 24 Stunden löscht der Dienst Rückmeldungen, die älter als `RETENTION_DAYS` sind, samt
-  Bildordner (FR-18.2).
+  Bildordner (FR-18.2). Im selben Lauf löscht er Schulanfragen, deren letzter Kontakt mehr als sechs Monate zurückliegt (FR-18.9), und leert die
+  Begrenzer; diese leert er außerdem jede Minute. `python -m frontstage_service.purge` räumt Rückmeldungen und Anfragen von Hand auf.
 - `GET /healthz` prüft, ob die Datenbank lesbar ist. Der Reverse-Proxy des Betreibers beendet TLS und setzt
   `X-Forwarded-For`; der Container lauscht nur intern.
 - Sicherung (ADR-0034, E7): Mit `BACKUP_DIR` und `DATA_KEY` schreibt `backup.py` beim Start, alle 24 Stunden und nach jeder Rechnung und jedem Storno
@@ -1352,3 +1373,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-01: Kauf changed — Jahresabo und Monatsabo neben dem Einmalkauf, erneute Abfrage und Aufschub (ADR-0035)
 - 2027-01-01: dienst changed — Abschnitt „Rechnungen“ vom Plan zum gebauten Stand (FR-18.8, ADR-0034): Aufträge, Ausstellen, Trigger, Versand, Ausfuhr; eigene verschlüsselte Sicherung mit Rücksicherung; „Schulportal und Schul-App (geplant)“ steht jetzt für sich
 - 2027-01-01: dienst changed — Endprüfung der Rechnungen: Spalte `granted`, Liste der Zahlungen, `fonttools` deklariert, PDF und Sicherung im Image geprüft
+- 2027-01-01: dienst changed — Schulanfragen (FR-18.9): öffentliches Formular, Paket `school_requests/`, Migration 6, bedingte Abschnitte der Datenschutzseite

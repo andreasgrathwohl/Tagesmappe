@@ -22,6 +22,8 @@ deaktivieren. Der Betreiber erledigt Schulen, Rechnungsstellung „und alles“ 
 
 - Keine Ausgaben, keine EÜR, keine Steuererklärung, keine Bankanbindung. Der Betreiber exportiert für den Steuerberater.
 - Keine Online-Bezahlung und keine Selbstregistrierung von Schulen.
+  **Geändert 2027-01-01 [Andreas]:** Schulen können über die Website unverbindlich anfragen, siehe „Registrierung“. Ausgeschlossen bleiben
+  Online-Bezahlung und ein Zugang, den sich eine Schule selbst anlegt.
 - Keine Unterrichtsfunktionen für die Schulverwaltung (Vertretungsplan, gemeinsame Pläne).
 - Keine Verwaltung mehrerer Betreiberkonten.
 
@@ -148,6 +150,22 @@ Musterschule                                  aktiv
 - **Sicherung:** Voraussetzung für die erste echte Rechnung. Täglich eine verschlüsselte Sicherung von Datenbank und Belegen an einen zweiten Ort,
   plus eine nachgewiesene Rücksicherung. Die Übersicht warnt, wenn die letzte Sicherung älter als zwei Tage ist.
 - **Verfahrensbeschreibung** unter `docs/release/`, damit der Betreiber den Ablauf einer Prüfung erklären kann.
+
+## Registrierung (Schulanfragen)
+
+> **Gebaut 2027-01-01** (Plan 35). Maßgeblich ist FR-18.9 im PRD.
+
+Auftrag **[Andreas]**: „Und Schul Registrierung“. Die Einzelregeln sind delegiert; er kann sie ändern.
+
+- **Anfrage statt Konto.** Die Schule schickt ein Formular und bekommt keinen Zugang; den gibt es erst mit dem Schulportal (Teil 3). Aus der Anfrage
+  legt der Betreiber Schule und Rechnungsempfänger an.
+- **Standard aus.** Schalter in der Verwaltung, nur mit `DATA_KEY`, zweitem Faktor und gelesenem Datenschutztext. Verworfen: Umgebungsvariable (braucht
+  einen neuen Stack-Lauf).
+- **Keine automatische Mail** an die angegebene Adresse (sonst Mailschleuder); die Bestätigung steht auf der Seite.
+- **Löschen:** Anfragen sechs Monate nach dem letzten Kontakt von selbst, Ablehnen sofort. Angenommene Schulen ohne Bestellung meldet die Übersicht;
+  gelöscht wird von Hand. Verworfen: automatisch löschen (von Hand Ergänztes ginge verloren). Kosten: Die Frist hängt am Betreiber.
+- **Datenschutzseite folgt dem, was läuft**, mit bedingten Abschnitten für Anfragen, Bestellungen und Sicherungen.
+- **Datensparsam und ohne Cookie:** kein Telefon, kein Pflichtfeld für das Bundesland, keine IP-Adresse in der Datenbank.
 
 ## Teil 3 – Schulportal (`/portal`)
 

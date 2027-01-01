@@ -87,6 +87,21 @@ Unter `/admin/schools` verwaltet der Betreiber Schulen, Rechnungsempfänger und 
 
 Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kennungen, Zahl der Codes und Datumsangaben.
 
+## Anfragen von Schulen
+
+Unter „Einstellungen → Anfragen von Schulen“ (FR-18.9) schaltet der Betreiber das Formular unter `/schule/anfrage/` ein und aus. Vorgabe ist aus; es
+gibt keine Umgebungsvariable dafür. Zum Einschalten braucht es `DATA_KEY`, den zweiten Faktor und das Häkchen, den Datenschutz-Text gelesen zu haben.
+Schritte: `docs/release/pruefliste.md`, Abschnitt 23.
+
+- Die Anfragen stehen unter `/admin/requests`, erreichbar über „Schulen“ und die Übersicht. Der Dienst verschickt dazu keine E-Mail, auch nicht an den
+  Betreiber.
+- Grenzen: je Absender 3 Anfragen je Stunde und 10 je Tag, über alle 50 je Stunde, höchstens 200 offene. Wie bei den Rückmeldungen zählt der Absender
+  nach `TRUSTED_PROXIES`.
+- Offene Anfragen löscht der tägliche Aufräumlauf sechs Monate nach dem letzten Kontakt. Angenommene Schulen ohne Bestellung löscht er
+  nicht; die Übersicht meldet sie.
+- **Die Datenschutz-Seite ändert sich auch ohne diesen Schalter:** Mit `DATA_KEY` zeigt sie den Abschnitt zu Bestellungen, mit `BACKUP_DIR` dazu den
+  zu Sicherungen.
+
 ## Aufträge und Rechnungen
 
 Ein Auftrag beginnt auf der Seite der Schule mit „Rechnung erstellen“; alles Weitere steht unter `/admin/invoices` (FR-18.8). Anlegen
@@ -344,7 +359,8 @@ Prüfsummen nach 21. Vor der Freischaltung gilt die Checkliste in `docs/release/
 docker compose exec frontstage python -m frontstage_service.purge
 ```
 
-Gibt die Zahl der gelöschten Rückmeldungen aus.
+Gibt die Zahl der gelöschten Rückmeldungen aus. Mit `DATA_KEY` löscht das Kommando auch abgelaufene Schulanfragen (ohne Ausgabe dazu). Rechnungen
+löscht es nicht.
 
 ## Offene Punkte
 

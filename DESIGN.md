@@ -2307,6 +2307,7 @@ Widerspruch zwischen ihnen.
 - Q-102: Übersicht bei kleiner Fensterhöhe und Wochenraster bei Mindestbreite: scrollen, Regal ausblendbar oder größere Mindestgröße? — Empfehlung: scrollende Variante der Übersicht, Regal ausblendbar, 900 × 560 bleibt; Mindestbreite neu rechnen.
 - Q-103: Grautöne über Deckkraft (hell 4,45:1 bzw. 4,20:1), Glas auf Inhalt und der Fachton Petrol gleich dem Akzent (UI-28.7, UI-29.2, UI-29.3)? — Empfehlung: eine Design-Runde.
 - Q-104: Hover-Rückmeldung an Karten und Zeilen und Tastaturfokus für die Zeilen des Materialregals? — Empfehlung: beides, zuerst der Tastaturfokus.
+- Q-119: Welche Farbe zeigt Fehler im Formular der Website (`--error` in `server/landing/assets/site.css`, hell `#a8261f`, dunkel `#ffb0a6`)? Sie ist mit dem Anfrageformular für Schulen (FR-18.9) ohne Beschluss entstanden. — Empfehlung: so lassen und beim nächsten Gestaltungsdurchgang der Website mit entscheiden.
 
 ## Changes
 

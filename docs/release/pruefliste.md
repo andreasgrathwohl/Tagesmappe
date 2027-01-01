@@ -457,9 +457,9 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
 - [ ] Gewerbe und Steuerart mit dem Steuerberater geklärt (Q-116 im PRD) und die Antwort dort eingetragen
 - [ ] `DATA_KEY` im Stack gesetzt und getrennt vom Server und von den Sicherungen verwahrt
 - [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
-- [ ] **Vor** `BACKUP_DIR`: Datenschutzseite um Schul- und Rechnungsdaten und die Sicherungen ergänzt und veröffentlicht. Grund: Sie verspricht heute, dass
-      Rückmeldungen auf Wunsch sofort gelöscht werden; ab der ersten Sicherung bleiben gelöschte Daten aber bis zu 30 Tage darin (Q-82 im PRD). Der
-      Text kommt mit den Schulanfragen (FR-18.9, geplant). Bis dahin bleibt `BACKUP_DIR` leer, und es lässt sich keine Rechnung ausstellen.
+- [ ] **Vor** `BACKUP_DIR`: unter Einstellungen › Anfragen von Schulen › **Datenschutz-Text ansehen** den Text gelesen, besonders „Bestellung deiner
+      Schule“ und „Sicherungen“ (Q-44). Beide erscheinen ohne eigenen Schalter: „Bestellung deiner Schule“ steht **sofort öffentlich**, sobald
+      `DATA_KEY` gesetzt ist, „Sicherungen“, sobald zusätzlich `BACKUP_DIR` gesetzt ist.
 - [ ] Ordner auf einem **zweiten Gerät** angelegt, in `server/deploy/docker-compose.yml` eingehängt, `BACKUP_DIR=/backup` gesetzt, neu bereitgestellt
       (`server/README.md`, „Sicherung“) › Einstellungen › Rechnungen › **Sicherung** zeigt eine frische. Ohne sie stellt der Dienst nichts aus.
 - [ ] Rücksicherung einmal ausgeführt, in ein **leeres Probe-Volume**, nie in das echte. Datum: ________
@@ -498,3 +498,27 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
 - [ ] Absender, Steuerart, Preisstaffel und Zahlungsziel unter Einstellungen › Rechnungen eingetragen und gegengelesen
 - [ ] Muster aus „Vorschau“ (trägt „Entwurf“, keine Nummer) und die Verfahrensbeschreibung dem Steuerberater gezeigt; Antwort: ________
 - [ ] Empfänger geprüft: Anschrift, Leitweg-ID oder Bestellnummer, Zustimmung zur elektronischen Rechnung. Nach dem Ausstellen ist nichts davon zu ändern.
+
+## 23. Anfragen von Schulen einschalten (AK-214 bis AK-220)
+
+Im echten Dienst, nach dem Ausrollen. Für die Probe nur erfundene Daten (Musterschule, `example.com`).
+
+**Achtung:** Sobald `DATA_KEY` gesetzt ist, steht der Abschnitt „Bestellung deiner Schule“ **sofort öffentlich** auf der Datenschutzseite, auch bei
+ausgeschalteten Anfragen. Mit `BACKUP_DIR` kommt „Sicherungen“ dazu. Wer den Text vorher lesen will, öffnet vor dem Setzen von `DATA_KEY` in der
+angemeldeten Verwaltung `/admin/settings/requests/privacy` (die Einstellungen zeigen den Verweis erst mit Schlüssel).
+
+- [ ] `DATA_KEY` im Stack gesetzt und getrennt verwahrt (`server/README.md`, „Verschlüsselung der Rückmeldungen“)
+- [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
+- [ ] Einstellungen › Anfragen von Schulen › **Datenschutz-Text ansehen** vollständig gelesen (Q-44)
+- [ ] Häkchen setzen, **Anfragen einschalten** › `/schule/` verweist auf das Formular, `/datenschutz/` nennt die Anfrage
+- [ ] Über die öffentliche Adresse (durch den Tunnel), vom Telefon im Mobilfunk: eine Probeanfrage senden › „Danke“-Seite › sie steht in der Übersicht
+      und unter den Anfragen
+- [ ] Begrenzung je Absender: vom selben Telefon noch drei neue Anfragen senden › die vierte insgesamt wird abgewiesen („Von deinem Anschluss …“);
+      von einem anderen Anschluss (WLAN zu Hause) geht weiterhin eine. Wird der zweite Anschluss mit abgewiesen, stimmt `TRUSTED_PROXIES` nicht.
+- [ ] Eine Probeanfrage annehmen (**Schule anlegen**) › Schule und Rechnungsempfänger stimmen, die Anfrage ist weg
+- [ ] Alle Proben wieder löschen: übrige Anfragen ablehnen; die Probeschule löschen, mit dem Häkchen für den Rechnungsempfänger; **ohne** Auftrag oder
+      Rechnung anzulegen (eine Rechnung bliebe acht Jahre) › die Proben stehen weder in der Übersicht noch in den Listen
+- [ ] **Anfragen ausschalten** und wieder einschalten › `/schule/anfrage/` antwortet dazwischen „Anfragen nehmen wir gerade nicht an“
+
+Laufend: „Zu erledigen“ ansehen. Anfragen löscht der Dienst selbst; angenommene Schulen ohne Bestellung, übrige Rechnungsempfänger und Belege nach
+Ablauf der Aufbewahrung löscht der Betreiber von Hand.
