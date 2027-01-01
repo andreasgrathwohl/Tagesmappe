@@ -110,3 +110,6 @@ Freigabe oben für sie nicht, und nichts daraus wird gebaut. Offen und im PRD ge
 
 Ergänzt 2027-01-01: ADR-0034 (Rechnungen im eigenen Dienst, `Amends: ADR-0015`) ist `one-way` und **`accepted`**: Entscheidung von Andreas vom
 2027-01-01. Offen und im PRD geführt: Q-116 (Steuerart und Gewerbe).
+
+Ergänzt 2027-01-01: ADR-0035 (Jahresabo und Monatsabo neben dem Einmalkauf) ist `one-way` und **`accepted`**: Angebote und Preise von Andreas am
+2027-01-01 angenommen; die Regeln zu Quelle, Ablauf und gescheiterter Abbuchung sind delegiert. Die Freigabe oben gilt fort.

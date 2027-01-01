@@ -15,8 +15,11 @@ struct PaidGate<Content: View>: View {
   var body: some View {
     if unlock.isUnlocked {
       content()
-    } else {
+    } else if feature == .appearance {
+      // Steht in einem `Form`, das selbst rollt.
       PurchaseOfferView()
+    } else {
+      ScrollView { PurchaseOfferView().padding() }
     }
   }
 }

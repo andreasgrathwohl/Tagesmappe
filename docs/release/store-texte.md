@@ -1,7 +1,7 @@
 # Texte für den App-Store-Eintrag
 
-Quelle der Texte, die in App Store Connect stehen. Abgeleitete Darstellung: Was die App kann und was der Einmalkauf
-freischaltet, entscheidet das PRD (FR-13); ändert sich dort etwas, wird dieser Text mitgezogen und in App Store Connect
+Quelle der Texte, die in App Store Connect stehen. Abgeleitete Darstellung: Was die App kann und was Abo und Einmalkauf
+freischalten, entscheidet das PRD (FR-13); ändert sich dort etwas, wird dieser Text mitgezogen und in App Store Connect
 neu eingetragen. Sprache Deutsch, Anrede „du“ wie in der App.
 
 Grenzen von Apple: Untertitel 30 Zeichen, Werbetext 170, Beschreibung 4000, Schlüsselwörter 100 (mit Komma getrennt,
@@ -9,8 +9,8 @@ ohne Leerzeichen; Wörter aus Name und Untertitel zählen schon und gehören nic
 ohne neue Version ändern, alle anderen Texte nur mit einer neuen Version.
 
 Bewusst nicht behauptet: nichts zu Datenschutzrecht („DSGVO-konform“ o. ä.), solange Impressum und Datenschutzerklärung
-nicht fertig sind (Q-44); keine Schulmanager-Anbindung (abgeschaltet, ADR-0016); kein Preis (wird beim In-App-Kauf
-gewählt, Q-30).
+nicht fertig sind (Q-44); keine Schulmanager-Anbindung (abgeschaltet, ADR-0016); kein Preis (der App Store zeigt
+ihn selbst an).
 
 ## Untertitel (App-Informationen)
 
@@ -66,12 +66,14 @@ DEINE ARBEITSZEIT, EHRLICH ERFASST
 • Widget, Live-Aktivität auf dem Sperrbildschirm, Siri und Kurzbefehle, am Mac direkt in der Menüleiste
 • Am iPhone: Lücken im Schultag mit einem Tipp füllen und Hefte beim Korrigieren zählen
 
-KLASSENBILDSCHIRM UND TAFEL – PER EINMALKAUF
+KLASSENBILDSCHIRM UND TAFEL – IM ABO ODER ALS EINMALKAUF
 • Ist gerade nichts geöffnet, zeigt die Wand Klasse, Fach, Uhrzeit und Thema der Stunde
 • Timer und Arbeitsform für die ganze Klasse sichtbar
 • Ein Tipp macht dein iPad zur Tafel – das Tafelbild bleibt bei der Stunde
 • Eigene Farben und Erscheinungsbild ganz nach deinem Geschmack
-Ein einziger Kauf schaltet alles dauerhaft auf all deinen Geräten frei. Kein Abo.
+Jahresabo, Monatsabo und Einmalkauf schalten dasselbe frei, auf all deinen Geräten. Ein Abo verlängert sich automatisch, bis du es kündigst – spätestens 24 Stunden vor Ende des Zeitraums in den Einstellungen deiner Apple-ID. Deine Tafelbilder bleiben auch danach gespeichert.
+Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Datenschutz: https://frontstage.grathwohl.dev/datenschutz/
 
 DEINE DATEN BLEIBEN BEI DIR
 Kein Frontstage-Konto, keine Werbung, kein Tracking. Stundenplan und Zuordnungen liegen in deinem iCloud oder deinem OneDrive, dein Material bleibt in deiner Ablage – nichts davon auf unseren Servern. iPad und Mac gleichen sich darüber ab.
@@ -98,4 +100,4 @@ Frontstage – damit vorne alles läuft.
 ## Bildschirmfotos
 
 Fertig unter `werbung/app-store/` (iPad 13" quer, 2752 × 2064; Mac 2880 × 1800), in der Reihenfolge der Dateinamen hochladen. Sie zeigen
-die erfundene Beispielschule. Bilder bezahlter Funktionen tragen „Im Einmalkauf enthalten“. Neu bauen: `werbung.md`.
+die erfundene Beispielschule. Bilder bezahlter Funktionen tragen „Mit Abo oder Einmalkauf“. Neu bauen: `werbung.md`.

@@ -4668,7 +4668,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einmalkauf, kein Abo – gilt auf allen Geräten mit derselben Apple-ID."
+            "value" : "Alle drei Angebote schalten dasselbe frei, auf allen Geräten mit derselben Apple-ID."
           }
         }
       }
@@ -6774,7 +6774,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Am iPad startest du mit einem Tipp 5, 10, 15 oder 20 Minuten, oder du wählst die Dauer und dann **Starten**. **+1 Min.** verlängert. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet. Du kannst sie schon in der Pause wählen.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zum Einmalkauf. Siehe den Artikel „Kauf“. Ohne Kauf steht dort ein Schloss."
+            "value" : "Der Klassenbildschirm erscheint auf dem Smartboard, sobald es verbunden ist.\n\n## Was darauf steht\n- Klasse, Fach und Uhrzeit der Stunde\n- das Thema\n- was die Klasse **Bereitlegen** soll\n- in den letzten fünf Minuten die **Hausaufgabe**\n- unter **Gleich:** die nächste Stunde\n\n## Timer und Arbeitsform\nMit dem **Timer** zählst du eine Arbeitsphase herunter. Am iPad startest du mit einem Tipp 5, 10, 15 oder 20 Minuten, oder du wählst die Dauer und dann **Starten**. **+1 Min.** verlängert. Ist die Zeit um, steht „Zeit ist um“ auf dem Bildschirm.\n\nDie **Arbeitsform** zeigt der Klasse, ob sie in **Einzelarbeit**, **Partnerarbeit** oder **Gruppenarbeit** arbeitet. Du kannst sie schon in der Pause wählen.\n\n> Klassenbildschirm, Timer und Arbeitsform gehören zu den bezahlten Funktionen. Siehe den Artikel „Kauf“. Ohne Kauf steht dort ein Schloss."
           }
         }
       }
@@ -6818,7 +6818,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nAm iPad füllt die Tafel den Bildschirm. Ist ein Smartboard verbunden, steht sie im Bild der Klasse; darunter liegen Stifte, Radierer, **Zurück** und der Knopf **Tafelwerkzeuge**.\n\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild wird von selbst gesichert und bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zum Einmalkauf. Siehe den Artikel „Kauf“."
+            "value" : "Mit der **Tafel** schreibst du mit dem Stift vor der Klasse, auf dem Smartboard und am Gerät.\n\n## Seiten und Hintergründe\nAm iPad füllt die Tafel den Bildschirm. Ist ein Smartboard verbunden, steht sie im Bild der Klasse; darunter liegen Stifte, Radierer, **Zurück** und der Knopf **Tafelwerkzeuge**.\n\nMit **Seite hinzufügen** legst du weitere Seiten an. Als Hintergrund gibt es **Leer**, **Liniert** und **Kariert**.\n\n## Kamera und Vorlage\n- **Kamera** zeigt ein Bild der Kamera. Mit **Standbild** hältst du es an.\n- Als **Vorlage** nimmst du eine Seite aus dem Material der Stunde oder aus der Ablage. Du kannst die ganze Seite oder einen Ausschnitt wählen.\n\n## Abdecken\n**Abdecken** verdeckt einen Teil der Tafel, bis du ihn aufdeckst.\n\n## Tafelbild sichern\nDas Tafelbild wird von selbst gesichert und bleibt bei der Stunde. Mit **Letztes Tafelbild** holst du das der vorigen Stunde dieser Klasse. **Als PDF sichern** speichert es als Datei.\n\n> Die Tafel gehört zu den bezahlten Funktionen. Siehe den Artikel „Kauf“."
           }
         }
       }
@@ -7390,7 +7390,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unter **Einrichten** findest du das **Erscheinungsbild**.\n\n## Was du einstellen kannst\n- **Grundton**: **Warm** (der Standard), **System**, **Kühl** oder **Petrol**.\n- **Akzentfarbe**: Frontstage prüft den Kontrast und passt die Farbe an, wenn sie schlecht lesbar wäre. Das steht dann in der Vorschau.\n- **Hell/Dunkel**: **Wie das System**, **Hell** oder **Dunkel**.\n\nDie **Vorschau** zeigt die Wirkung mit einem Beispiel wie „Arbeitsblatt Vokabeln“, hell und dunkel nebeneinander. Mit **Auf Standard zurücksetzen** kehrst du zurück.\n\n## Kostenlos oder Kauf\nDer Standard ist kostenlos. Die übrige Auswahl gehört zum Einmalkauf. Ohne Kauf bleibt deine Auswahl gespeichert und gilt wieder, sobald du kaufst.\n\n> Das Erscheinungsbild gilt auf allen deinen Geräten."
+            "value" : "Unter **Einrichten** findest du das **Erscheinungsbild**.\n\n## Was du einstellen kannst\n- **Grundton**: **Warm** (der Standard), **System**, **Kühl** oder **Petrol**.\n- **Akzentfarbe**: Frontstage prüft den Kontrast und passt die Farbe an, wenn sie schlecht lesbar wäre. Das steht dann in der Vorschau.\n- **Hell/Dunkel**: **Wie das System**, **Hell** oder **Dunkel**.\n\nDie **Vorschau** zeigt die Wirkung mit einem Beispiel wie „Arbeitsblatt Vokabeln“, hell und dunkel nebeneinander. Mit **Auf Standard zurücksetzen** kehrst du zurück.\n\n## Kostenlos oder Kauf\nDer Standard ist kostenlos. Die übrige Auswahl gehört zu den bezahlten Funktionen. Ohne Kauf bleibt deine Auswahl gespeichert und gilt wieder, sobald du kaufst.\n\n> Das Erscheinungsbild gilt auf allen deinen Geräten."
           }
         }
       }
@@ -7412,7 +7412,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Kern von Frontstage ist kostenlos, ein einmaliger Kauf schaltet weitere Funktionen frei."
+            "value" : "Der Kern von Frontstage ist kostenlos, ein Abo oder ein einmaliger Kauf schaltet weitere Funktionen frei."
           }
         }
       }
@@ -7423,7 +7423,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preis, Einmalkauf, Abo, Kaufen, Freischalten, Wiederherstellen"
+            "value" : "Preis, Abo, Jahresabo, Monatsabo, Einmalkauf, Kündigen, Freischalten, Wiederherstellen"
           }
         }
       }
@@ -7434,7 +7434,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage hat kein Abo. Es gibt einen einmaligen Kauf.\n\n## Kostenlos\n- der Kern: Heute, Vorbereiten, Material, Jahresplan, Stundenplan\n- die Hilfe\n- die Rückmeldung an den Entwickler\n\n## Im Einmalkauf\n- der **Klassenbildschirm**\n- **Timer** und **Arbeitsform**\n- die **Tafel**\n- das **Erscheinungsbild** über den Standard hinaus\n\n## Auf mehreren Geräten\nDer Kauf gilt auf allen Geräten mit derselben Apple-ID. Auf einem neuen Gerät wählst du unter **Einrichten** im Abschnitt **Kauf** die Option **Käufe wiederherstellen**.\n\n> Der Kauf läuft über den App Store. Den aktuellen Preis siehst du dort, bevor du bestätigst."
+            "value" : "Der Kern von Frontstage ist kostenlos. Für Klassenbildschirm und Tafel wählst du zwischen Jahresabo, Monatsabo und Einmalkauf. Alle drei schalten dasselbe frei.\n\n## Kostenlos\n- der Kern: Heute, Vorbereiten, Material, Jahresplan, Stundenplan\n- die Hilfe\n- die Rückmeldung an den Entwickler\n\n## Mit Abo oder Einmalkauf\n- der **Klassenbildschirm**\n- **Timer** und **Arbeitsform**\n- die **Tafel**\n- den **Sitzplan** am Smartboard zeigen\n- das **Erscheinungsbild** über den Standard hinaus\n\n## Abo kündigen\nEin Abo verlängert sich, bis du es kündigst. Unter **Einrichten** im Abschnitt **Kauf** führt **Abo verwalten** zu deinen Abos bei Apple. Kündigst du, bleibt alles bis zum Ende des bezahlten Zeitraums frei.\n\nDanach sind die bezahlten Funktionen gesperrt, nie mitten in einer Stunde, in der du gerade etwas zeigst. Deine **Tafelbilder** bleiben gespeichert und sind wieder da, sobald du erneut freischaltest.\n\n## Auf mehreren Geräten\nDer Kauf gilt auf allen Geräten mit derselben Apple-ID. Auf einem neuen Gerät wählst du unter **Einrichten** im Abschnitt **Kauf** die Option **Käufe wiederherstellen**.\n\n> Der Kauf läuft über den App Store. Die aktuellen Preise siehst du unter **Angebote ansehen**, bevor du bestätigst."
           }
         }
       }
@@ -7522,7 +7522,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast eine Idee oder einen Fehler gefunden? Öffne die Rückmeldung über das Fragezeichen im Hilfecenter.\n\n## Was du mitschicken kannst\n- Eine Beschreibung in deinen Worten.\n- Ein **Bildschirmfoto** der aktuellen Ansicht. Du kannst darauf zeichnen und Stellen **schwärzen**, die niemand sehen soll.\n- Höchstens fünf Bilder.\n- Geräteangaben wie Modell und App-Version. Das ist freiwillig, du entscheidest.\n\n## Verschicken\nDu siehst alles, bevor du sendest. Beim ersten Senden fragt Frontstage einmal, ob die Rückmeldung an den Rückmeldedienst der Entwickler hochgeladen werden darf. Danach siehst du eine **Kennung**: Mit ihr kannst du die Löschung verlangen, sonst wird die Rückmeldung nach zwölf Monaten gelöscht. Willst du nicht hochladen oder ist der Dienst nicht erreichbar, bereitet Frontstage eine E-Mail vor. Hast du auf dem Gerät kein Mail-Konto, kannst du den Text **Teilen** oder **Kopieren** und anders verschicken.\n\n## Entwurf\nDein Entwurf bleibt auf dem Gerät. Schließt du das Fenster, kannst du später weiterschreiben.\n\n> Rückmeldung ist kostenlos und gehört nicht zum Einmalkauf."
+            "value" : "Du hast eine Idee oder einen Fehler gefunden? Öffne die Rückmeldung über das Fragezeichen im Hilfecenter.\n\n## Was du mitschicken kannst\n- Eine Beschreibung in deinen Worten.\n- Ein **Bildschirmfoto** der aktuellen Ansicht. Du kannst darauf zeichnen und Stellen **schwärzen**, die niemand sehen soll.\n- Höchstens fünf Bilder.\n- Geräteangaben wie Modell und App-Version. Das ist freiwillig, du entscheidest.\n\n## Verschicken\nDu siehst alles, bevor du sendest. Beim ersten Senden fragt Frontstage einmal, ob die Rückmeldung an den Rückmeldedienst der Entwickler hochgeladen werden darf. Danach siehst du eine **Kennung**: Mit ihr kannst du die Löschung verlangen, sonst wird die Rückmeldung nach zwölf Monaten gelöscht. Willst du nicht hochladen oder ist der Dienst nicht erreichbar, bereitet Frontstage eine E-Mail vor. Hast du auf dem Gerät kein Mail-Konto, kannst du den Text **Teilen** oder **Kopieren** und anders verschicken.\n\n## Entwurf\nDein Entwurf bleibt auf dem Gerät. Schließt du das Fenster, kannst du später weiterschreiben.\n\n> Rückmeldung ist kostenlos und gehört nicht zu den bezahlten Funktionen."
           }
         }
       }
@@ -12211,7 +12211,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn im Bereich **Sitzpläne** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen, ohne Stunde **Sitzplan ansehen** bei der Klasse im Bereich **Sitzpläne**. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zum Einmalkauf. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn im Bereich **Sitzpläne** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen, ohne Stunde **Sitzplan ansehen** bei der Klasse im Bereich **Sitzpläne**. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zu den bezahlten Funktionen. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
           }
         }
       }
@@ -16948,6 +16948,256 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Andere Zeit"
+          }
+        }
+      }
+    },
+    "purchase.offer.show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angebote ansehen"
+          }
+        }
+      }
+    },
+    "purchase.offer.close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        }
+      }
+    },
+    "purchase.offer.includes.classScreen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenbildschirm mit Timer und Arbeitsform"
+          }
+        }
+      }
+    },
+    "purchase.offer.includes.board" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafel mit Stift, Kamera und Vorlagen"
+          }
+        }
+      }
+    },
+    "purchase.offer.includes.seatingPlan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzplan am Smartboard zeigen"
+          }
+        }
+      }
+    },
+    "purchase.offer.includes.appearance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erscheinungsbild nach Wunsch"
+          }
+        }
+      }
+    },
+    "purchase.offer.loading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angebote werden geladen"
+          }
+        }
+      }
+    },
+    "purchase.offer.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Angebote sind gerade nicht erreichbar. Prüfe die Internetverbindung und versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "purchase.offer.retry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "purchase.offer.pending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kauf wartet noch auf eine Freigabe. Danach schaltet sich alles von selbst frei."
+          }
+        }
+      }
+    },
+    "purchase.offer.failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kauf hat nicht geklappt. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "purchase.offer.active" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv"
+          }
+        }
+      }
+    },
+    "purchase.offer.savings %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %% günstiger als zwölf einzelne Monate"
+          }
+        }
+      }
+    },
+    "purchase.offer.renewal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Abo verlängert sich zum angegebenen Preis, bis du es kündigst. Das geht jederzeit in den Einstellungen deiner Apple-ID, spätestens 24 Stunden vor dem Ende des Zeitraums. Deine Tafelbilder bleiben auch danach gespeichert."
+          }
+        }
+      }
+    },
+    "purchase.offer.keepsSubscription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Abo endet durch den Einmalkauf nicht von selbst. Kündige es danach unter „Abo verwalten“."
+          }
+        }
+      }
+    },
+    "purchase.offer.terms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsbedingungen"
+          }
+        }
+      }
+    },
+    "purchase.offer.privacy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz"
+          }
+        }
+      }
+    },
+    "purchase.plan.yearly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahresabo"
+          }
+        }
+      }
+    },
+    "purchase.plan.monthly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monatsabo"
+          }
+        }
+      }
+    },
+    "purchase.plan.lifetime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einmalkauf"
+          }
+        }
+      }
+    },
+    "purchase.period.yearly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pro Jahr"
+          }
+        }
+      }
+    },
+    "purchase.period.monthly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pro Monat"
+          }
+        }
+      }
+    },
+    "purchase.period.lifetime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "einmalig"
+          }
+        }
+      }
+    },
+    "purchase.manage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abo verwalten"
+          }
+        }
+      }
+    },
+    "purchase.manage.redundant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast den Einmalkauf und noch ein laufendes Abo. Das Abo brauchst du nicht mehr und kannst es kündigen."
           }
         }
       }

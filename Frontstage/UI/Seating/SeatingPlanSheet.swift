@@ -164,19 +164,7 @@ struct SeatingPlanSheet: View {
       .frame(minWidth: 640, idealWidth: 860, minHeight: 480, idealHeight: 640)
     #endif
     .seatingPlanConfirmation(host: seatingConfirmationHost)
-    .sheet(isPresented: $showsOffer) {
-      NavigationStack {
-        PaidGate(feature: .classScreen) { EmptyView() }
-          .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-              Button("seating.done") { showsOffer = false }
-            }
-          }
-      }
-      #if os(macOS)
-        .frame(minWidth: 420, idealWidth: 480, minHeight: 420, idealHeight: 520)
-      #endif
-    }
+    .sheet(isPresented: $showsOffer) { PurchaseOfferSheet() }
     .containsPersonalData()
   }
 

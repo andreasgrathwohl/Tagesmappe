@@ -82,6 +82,7 @@
       .environment(\.feedbackContext, .app(dataLocation: dataLocation))
       .onAppear { support.context = .app(dataLocation: dataLocation) }
       .modifier(UsageTracking(dataLocation: dataLocation, section: selection.usageMetric))
+      .modifier(UnlockRefresh())
       .appTheme(store: dataLocation.store, unlock: ClassroomServices.shared.unlock)
       .sheet(isPresented: $support.showsHelpCenter, onDismiss: { support.helpCenterDidDismiss() }) {
         HelpSheet(root: .center) { kind, _ in support.requestFeedbackFromHelpCenter(kind: kind) }

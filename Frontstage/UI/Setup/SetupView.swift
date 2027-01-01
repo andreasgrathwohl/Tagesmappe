@@ -14,8 +14,6 @@ struct SetupView: View {
   let dataLocation: DataLocationController
   let account: MicrosoftAccount
   let services: ScopedServicesHolder
-  /// Ergebnis von „Käufe wiederherstellen“; `nil`, solange nichts versucht wurde.
-  @State private var restoreOutcome: RestoreOutcome?
   @State private var feedbackSession: FeedbackSession?
   @Environment(\.feedbackContext) private var feedbackContext
 
@@ -58,39 +56,7 @@ struct SetupView: View {
             scoped { AppearanceSettingsScreen() }
           }
         }
-        Section {
-          Button("purchase.restore") {
-            Task {
-              do {
-                let unlock = ClassroomServices.shared.unlock
-                try await unlock.restore()
-                // Rückmeldung in jedem Fall (HIG): freigeschaltet oder kein Kauf unter dieser Apple-ID.
-                restoreOutcome = unlock.isUnlocked ? .restored : .nothingFound
-              } catch {
-                restoreOutcome = .failed
-              }
-            }
-          }
-          switch restoreOutcome {
-          case .restored:
-            Label("purchase.restore.unlocked", systemImage: "checkmark.circle")
-          case .nothingFound:
-            Label("purchase.restore.nothingFound", systemImage: "info.circle")
-          case .failed:
-            // Wort in Textfarbe, Signalfarbe nur im Symbol (UI-11).
-            InlineErrorLabel(Text("purchase.restore.failed"))
-          case nil:
-            EmptyView()
-          }
-        } header: {
-          HStack {
-            Text("setup.purchase.title")
-            Spacer()
-            HelpButton(topic: .purchase)
-          }
-        } footer: {
-          Text("purchase.offer.note")
-        }
+        PurchaseSettingsSection()
         UsageSettingsSection()
         Section {
           NavigationLink("help.center.title") {
@@ -123,9 +89,4 @@ struct SetupView: View {
       ScopedAppContent(controller: dataLocation, services: services, content: content)
     }
   }
-}
-
-/// Ergebnis von „Käufe wiederherstellen“ unter „Einrichten › Kauf“.
-private enum RestoreOutcome {
-  case restored, nothingFound, failed
 }

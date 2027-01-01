@@ -176,7 +176,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 
 ### Kauf
 
-- Der Einmalkauf (FR-13) ist ein dauerhafter In-App-Kauf über Apples Kaufsystem (StoreKit 2). Ob er
+- Jahresabo und Monatsabo (eine Abogruppe) und der Einmalkauf (FR-13, gemäß ADR-0035) laufen über Apples Kaufsystem (StoreKit 2). Ob er
   besteht, prüft die App auf dem Gerät mit den signierten Kaufbelegen, die StoreKit liefert – ohne
   eigenen Server (NFR-2). Auf weiteren Geräten derselben Apple-ID meldet StoreKit den Kauf von selbst;
   „Käufe wiederherstellen“ gibt es zusätzlich, weil der App Store es verlangt.
@@ -184,6 +184,8 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Ohne Kauf gilt der Standard des Erscheinungsbilds; eine gespeicherte Wahl bleibt erhalten und gilt, sobald der Kauf besteht (FR-13, FR-16).
   Ohne Kauf zeigen Klassenbildschirm und Tafel ein Kaufangebot; der Zweitbildschirm zeigt dann statt des Klassenbildschirms
   eine neutrale Fläche, und Material am Zweitbildschirm (FR-6.2) bleibt kostenlos.
+- Der Ablauf eines Abos meldet sich nicht von selbst. Die App fragt deshalb beim Aktivwerden und nach dem Trennen des Zweitbildschirms neu
+  (`UnlockRefresh`). Solange etwas gezeigt wird, schiebt `UnlockRules.staysUnlocked` die Sperre auf, höchstens zwölf Stunden.
 - Der Kaufstand wird nicht in den App-Daten gespeichert und nicht gespiegelt – StoreKit ist die
   einzige Quelle.
 - Die Schulversion (FR-13.2, später) wäre ein zweites Ziel im selben Xcode-Projekt, das die
@@ -1311,3 +1313,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-31: daten, plattform changed — Verschlüsselung in der App (`DataVault`, `LocalSealer`), Schema V7, Datenordner Format 2, zweite Schlüsselbund-Gruppe (ADR-0032)
 - 2027-01-01: dienst changed — Startseite mit echten Bildern der Beispielschule (`build_pictures.py`, CI-Eingabe `werbebilder`), Freigabepaket unter `/schule/` (FR-19.4), Größenbudget neu geschnitten
 - 2027-01-01: dienst changed — Schulen, Lizenzen, zweiter Faktor, Rechnungen und Schulportal als geplant beschrieben (ADR-0033 `proposed`, ADR-0034); plattform changed — Freischaltung der Schulversion aus der Schullizenz, geplant
+- 2027-01-01: Kauf changed — Jahresabo und Monatsabo neben dem Einmalkauf, erneute Abfrage und Aufschub (ADR-0035)

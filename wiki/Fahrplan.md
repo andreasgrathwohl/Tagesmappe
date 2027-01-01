@@ -23,7 +23,7 @@
 | Verkauf an Schulen | Schulen, Rechnungsempfänger und Lizenzen verwalten (FR-18.5), Übersicht der Verwaltung (FR-18.6), zweiter Faktor (FR-18.7); gebaut, Rechnungen folgen |
 | Startseite | erklärt sich selbst und zeigt einen Schultag mit der App (FR-19), Impressum und Datenschutz (FR-19.1), Anleitung zur Bedienung mit Beispielansichten (FR-19.2), Einladung zum Testen über TestFlight (FR-19.3), Freigabepaket für Schulen (FR-19.4) |
 | Qualität | sofort und aktuell verfügbar (NFR-1), keine Nutzerdaten auf Servern des Produkts, nur ausdrücklich gesendete Rückmeldungen und Vertragsdaten der Schulen (NFR-2), jede Ablage (NFR-3), Zugangsdaten nur auf dem Gerät (NFR-4) |
-| Preis | Kern kostenlos, Klassenbildschirm, Tafel und Anpassung des Erscheinungsbilds per Einmalkauf, kein Abo (FR-13); Hilfe und Rückmeldung immer kostenlos |
+| Preis | Kern kostenlos, Klassenbildschirm, Tafel und Anpassung des Erscheinungsbilds per Jahresabo (11,99 €), Monatsabo (1,99 €) oder Einmalkauf (29,99 €) (FR-13, ADR-0035); Hilfe und Rückmeldung immer kostenlos |
 
 ## Als Nächstes
 

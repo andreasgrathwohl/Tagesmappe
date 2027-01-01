@@ -68,7 +68,7 @@
           if let section = presenter.router.takePendingSection() { selection = section }
         }
         .background {
-          Color.clear.sheet(isPresented: $presenter.showsOffer) { PurchaseOfferView() }
+          Color.clear.sheet(isPresented: $presenter.showsOffer) { PurchaseOfferSheet() }
         }
         #if DEBUG
           .onAppear {
