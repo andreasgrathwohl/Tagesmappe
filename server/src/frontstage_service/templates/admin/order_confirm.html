@@ -7,11 +7,12 @@
   <h1>Auftrag annehmen?</h1>
   <p>{{ school.content.name }}: {{ content.seats }} {{ "Code" if content.seats == 1 else "Codes" }},
     {{ content.starts_on|german_day }} bis {{ content.ends_on|german_day }}.</p>
+  <p>Gesamtbetrag: <strong>{{ total|euro }}</strong></p>
   {% if blocked %}
   <div class="error" role="alert"><p>{{ blocked }}</p></div>
   {% else %}
   {% if changed %}<p>{% if not starts_later %}Die Codes gelten ab der Annahme, nicht erst ab der Zahlung. {% endif %}So ändert sich die Lizenz:</p>
-  {% else %}<p><strong>Die Lizenz ändert sich nicht.</strong></p>{% endif %}
+  {% else %}<p><strong>Die Lizenz ändert sich nicht.</strong> {{ unchanged }}</p>{% endif %}
   {% endif %}
   {{ blocks.license_table(license_rows, "Danach") }}
   {% if not before %}<p class="muted">Jetzt hat die Schule keine Lizenz.</p>{% endif %}
@@ -23,6 +24,8 @@
   {% else %}
   <form method="post" action="{{ target }}/confirm" class="button-row">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="version" value="{{ order.revision }}">
+    <input type="hidden" name="license_seen" value="{{ license_seen }}">
     <button type="submit" class="primary">Auftrag annehmen</button>
     <a href="{{ target }}" autofocus>Abbrechen</a>
   </form>

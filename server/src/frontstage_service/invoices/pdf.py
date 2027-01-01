@@ -4,6 +4,7 @@ Die Rechnung ist ein PDF/A-3b mit dem XML als Anhang (ZUGFeRD). Gleiche Eingaben
 Fehlt der Schrift ein Zeichen, zeigt der Entwurf dort „�“; alles andere geht hinaus und wirft ``ValueError``.
 """
 
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import replace
 from datetime import date, datetime, timedelta
@@ -17,7 +18,7 @@ from fpdf import FPDF
 from fpdf.enums import AssociatedFileRelationship, DocumentCompliance
 from fpdf.fonts import FontFace
 
-from ..schools.models import BillingContent, berlin_today
+from ..schools.models import BillingContent, berlin_today, german_day
 from .models import (
     SMALL_BUSINESS_NOTICE,
     UNITS,
@@ -26,6 +27,7 @@ from .models import (
     OrderContent,
     Seller,
     TaxMode,
+    amount_rows,
     euro,
     german_number,
     totals,
@@ -60,8 +62,11 @@ def unprintable_characters(text: str) -> list[str]:
     return sorted({char for char in text if ord(char) not in _printable()})
 
 
-def _day(value: date) -> str:
-    return f"{value:%d.%m.%Y}"
+def shown_character(char: str) -> str:
+    """Ein Zeichen für eine Meldung; was man nicht sähe, steht mit seiner Nummer da."""
+    # Leerraum, Steuer- und Verbindungszeichen; dazu leere Füllzeichen, die Unicode als Buchstaben führt
+    unseen = unicodedata.category(char)[0] in "ZCM" or char in "\u115f\u1160\u2800\u3164\uffa0"
+    return f"„U+{ord(char):04X}“" if unseen else f"„{char}“"
 
 
 def _xmp(title: str, author: str, created_at: datetime) -> str:
@@ -300,8 +305,8 @@ def _footer_text(seller: Seller) -> str:
 
 def _term(content: OrderContent) -> str:
     if content.starts_on == content.ends_on:
-        return _day(content.starts_on)
-    return f"{_day(content.starts_on)} – {_day(content.ends_on)}"
+        return german_day(content.starts_on)
+    return f"{german_day(content.starts_on)} – {german_day(content.ends_on)}"
 
 
 def _references(document: InvoiceDocument) -> list[tuple[str, str]]:
@@ -314,16 +319,8 @@ def _references(document: InvoiceDocument) -> list[tuple[str, str]]:
 
 def _add_lines_and_totals(sheet: _Sheet, document: InvoiceDocument, total_name: str) -> None:
     content = document.content
-    sums = totals(content, document.tax_mode)
     sheet.line_items(content)
-    rows = []
-    if sums.discount:
-        rows.append(("Summe der Positionen", sums.lines))
-        rows.append((f"Rabatt {german_number(content.discount_percent)} %", -sums.discount))
-    if document.tax_mode == TaxMode.standard:
-        rows.append(("Nettobetrag", sums.net))
-        rows.append((f"Umsatzsteuer {german_number(sums.tax_rate)} %", sums.tax))
-    sheet.amounts([*rows, (total_name, sums.gross)])
+    sheet.amounts(amount_rows(content, document.tax_mode, total_name))
     if document.tax_mode == TaxMode.small_business:
         sheet.paragraph(f"{SMALL_BUSINESS_NOTICE}. Es wird keine Umsatzsteuer berechnet.")
 
@@ -334,7 +331,7 @@ def _invoice_sheet(document: InvoiceDocument, created_at: datetime, **options: b
     sheet = _Sheet(title, document, created_at, **options)
     sheet.facts(
         [
-            ("Rechnungsdatum", _day(document.issued_on)),
+            ("Rechnungsdatum", german_day(document.issued_on)),
             ("Leistungszeitraum", _term(document.content)),
             *_references(document),
         ]
@@ -374,13 +371,13 @@ def quote_pdf(document: InvoiceDocument, valid_until: date, created_at: datetime
     sheet = _Sheet(f"Angebot {document.number}", document, created_at)
     sheet.facts(
         [
-            ("Datum", _day(document.issued_on)),
+            ("Datum", german_day(document.issued_on)),
             ("Leistungszeitraum", _term(document.content)),
             *_references(document),
         ]
     )
     _add_lines_and_totals(sheet, document, "Gesamtbetrag")
-    sheet.paragraph(f"Dieses Angebot ist gültig bis {_day(valid_until)}.")
+    sheet.paragraph(f"Dieses Angebot ist gültig bis {german_day(valid_until)}.")
     sheet.paragraph(document.content.note)
     return sheet.finish()
 
@@ -392,16 +389,16 @@ def reminder_pdf(document: InvoiceDocument, open_amount: Decimal, created_at: da
     sheet = _Sheet("Zahlungserinnerung", document, created_at)
     sheet.facts(
         [
-            ("Datum", _day(today)),
-            ("Rechnung", f"{document.number} vom {_day(document.issued_on)}"),
-            ("Fällig am", _day(document.due_on) if document.due_on else ""),
+            ("Datum", german_day(today)),
+            ("Rechnung", f"{document.number} vom {german_day(document.issued_on)}"),
+            ("Fällig am", german_day(document.due_on) if document.due_on else ""),
             *_references(document),
         ]
     )
     sheet.paragraph(
         "Guten Tag,\n\nzu dieser Rechnung ist noch ein Betrag offen. "
         "Vielleicht ist die Zahlung nur untergegangen. "
-        f"Bitte überweisen Sie den offenen Betrag bis {_day(today + timedelta(days=REMINDER_DAYS))}."
+        f"Bitte überweisen Sie den offenen Betrag bis {german_day(today + timedelta(days=REMINDER_DAYS))}."
     )
     sheet.amounts(
         [

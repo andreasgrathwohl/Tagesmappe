@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from ..invoices.models import route_id_is_valid
-from ..invoices.pdf import unprintable_characters
+from ..invoices.pdf import shown_character, unprintable_characters
 from ..repository import UNREADABLE
 from .models import BillingContent, SchoolContent, SchoolLicense
 
@@ -105,7 +105,7 @@ class FormReader:
         elif len(value) > limit:
             self.fail(field, f"Bitte höchstens {limit} Zeichen eintragen.")
         elif self._printable and (unknown := unprintable_characters(value)):
-            shown = ", ".join(f"„{char}“" for char in unknown[:5])
+            shown = ", ".join(map(shown_character, unknown[:5]))
             what = "Dieses Zeichen lässt" if len(unknown) == 1 else "Diese Zeichen lassen"
             self.fail(field, f"{what} sich nicht drucken: {shown}. Bitte ersetzen oder löschen.")
         return value
@@ -163,7 +163,7 @@ class FormReader:
         if not _DECIMAL.fullmatch(value) or _LOOKS_LIKE_THOUSANDS.fullmatch(value):
             self.fail(field, "Bitte eine Zahl wie 9,90 eintragen, ohne Tausenderpunkt.")
             return None
-        number = Decimal(value.replace(",", "."))
+        number = Decimal(value.replace(",", ".")) + 0  # macht aus -0 eine 0
         if -number.as_tuple().exponent > places:
             self.fail(field, f"Bitte höchstens {places} Nachkommastellen eintragen.")
         elif not low <= number <= high:

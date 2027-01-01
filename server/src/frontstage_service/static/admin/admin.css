@@ -345,6 +345,7 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .line + .line, .more .line:first-of-type { border-top: 1px solid var(--border); }
 .line legend { float: left; width: 100%; margin-bottom: 0.625rem; font-size: 1rem; }
 .line legend + * { clear: both; }
+.line-note { margin-bottom: 0.625rem; }
 .line-numbers, .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0 1rem; align-items: end; }
 .more > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--accent); font-weight: 700; }
 

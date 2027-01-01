@@ -23,7 +23,7 @@ from ..crypto import (
 )
 from ..db import truncate_wal, write_transaction
 from ..repository import _from_iso, _to_iso
-from ..schools.models import BillingContent, SchoolLicense, berlin_today
+from ..schools.models import BillingContent, SchoolLicense, berlin_today, german_day
 from ..schools.repository import SchoolRepository
 from .models import (
     AuditEntry,
@@ -41,6 +41,7 @@ from .models import (
     Seller,
     TaxMode,
     cent,
+    license_fingerprint,
     replayed_license,
     retention_until,
     totals,
@@ -63,13 +64,21 @@ _INVOICES = """
 """
 _ORDERS = """
     SELECT id, school_id, status, content, quote_number, quoted_on, quote_valid_until, quote_tax_mode,
-        confirmed_on, created_at, updated_at
+        confirmed_on, created_at, updated_at, revision
     FROM orders
 """
 
 
 class OrderLocked(Exception):
     """Der Zustand des Auftrags lässt diesen Schritt nicht zu."""
+
+
+class OrderChanged(OrderLocked):
+    """Auftrag oder Lizenz sind nicht mehr auf dem Stand, den die Seite gezeigt hat."""
+
+
+class UnknownOrder(OrderLocked, LookupError):
+    """Den Auftrag gibt es nicht (mehr)."""
 
 
 class AlreadyCancelled(Exception):
@@ -133,7 +142,6 @@ def _order_content(data: dict) -> OrderContent:
         discount_percent=Decimal,
         starts_on=date.fromisoformat,
         ends_on=date.fromisoformat,
-        surcharge=Decimal,
     )
 
 
@@ -295,7 +303,8 @@ class InvoiceRepository:
         with write_transaction(self._db):
             latest = _day(self._db.execute("SELECT MAX(issued_on) FROM invoices").fetchone()[0])
             if latest and valid_from <= latest:
-                raise TaxModeLocked(f"Die letzte Rechnung ist vom {latest:%d.%m.%Y}; wähl einen Tag danach.")
+                day = german_day(latest)
+                raise TaxModeLocked(f"Die letzte Rechnung ist vom {day}; wähl einen Tag danach.")
             self._db.execute(
                 "INSERT INTO tax_modes (valid_from, mode) VALUES (?, ?)"
                 " ON CONFLICT (valid_from) DO UPDATE SET mode = excluded.mode",
@@ -344,15 +353,21 @@ class InvoiceRepository:
             confirmed_on=_day(row["confirmed_on"]),
             created_at=_from_iso(row["created_at"]),
             updated_at=_from_iso(row["updated_at"]),
+            revision=row["revision"],
         )
 
-    def _order_row(self, order_id: UUID, *allowed: OrderStatus) -> sqlite3.Row:
-        """Die Zeile des Auftrags; ``OrderLocked``, wenn sein Zustand nicht in ``allowed`` steht."""
+    def _order_row(self, order_id: UUID, *allowed: OrderStatus, revision: int | None = None) -> sqlite3.Row:
+        """Die Zeile des Auftrags; ``OrderLocked``, wenn sein Zustand nicht in ``allowed`` steht.
+
+        ``revision`` ist der Stand, den jemand gesehen hat: ``OrderChanged``, wenn er überholt ist.
+        """
         row = self._db.execute(f"{_ORDERS} WHERE id = ?", (str(order_id),)).fetchone()
         if row is None:
-            raise LookupError(f"Auftrag {order_id} gibt es nicht.")
+            raise UnknownOrder(f"Auftrag {order_id} gibt es nicht.")
         if allowed and row["status"] not in allowed:
             raise OrderLocked(f"Auftrag {order_id} ist im Zustand {row['status']}.")
+        if revision is not None and row["revision"] != revision:
+            raise OrderChanged(f"Auftrag {order_id} wurde inzwischen geändert.")
         return row
 
     def _readable_order(self, row: sqlite3.Row) -> tuple[OrderContent, LicenseGrant | None]:
@@ -365,7 +380,8 @@ class InvoiceRepository:
         # Die Spaltennamen kommen nur aus dem eigenen Code, nie von außen
         assignments = "".join(f", {column} = ?" for column in values)
         self._db.execute(
-            f"UPDATE orders SET status = ?, updated_at = ?{assignments} WHERE id = ?",  # noqa: S608
+            "UPDATE orders SET status = ?, updated_at = ?, revision = revision + 1"  # noqa: S608
+            f"{assignments} WHERE id = ?",
             (status, self._now(), *values.values(), str(order_id)),
         )
 
@@ -384,13 +400,13 @@ class InvoiceRepository:
         )
         return [self._order(row) for row in rows]
 
-    def create_order(self, school_id: UUID, content: OrderContent) -> Order:
-        """``IntegrityError`` ohne diese Schule."""
-        order_id = uuid4()
+    def create_order(self, school_id: UUID, content: OrderContent, order_id: UUID | None = None) -> Order:
+        """``IntegrityError`` ohne diese Schule. Gibt es ``order_id`` schon, bleibt alles, wie es ist."""
+        order_id = order_id or uuid4()
         now = self._now()
         self._db.execute(
             "INSERT INTO orders (id, school_id, status, content, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
             (
                 str(order_id),
                 str(school_id),
@@ -402,18 +418,28 @@ class InvoiceRepository:
         )
         return self._stored_order(order_id)
 
-    def update_order(self, order_id: UUID, content: OrderContent) -> Order:
-        """Setzt auf Entwurf zurück; ``OrderLocked``, solange eine gültige Rechnung da ist."""
+    def update_order(self, order_id: UUID, content: OrderContent, *, revision: int | None = None) -> Order:
+        """Setzt auf Entwurf zurück; ``OrderLocked``, solange eine gültige Rechnung da ist.
+
+        ``revision`` hier und bei den folgenden Schritten: siehe ``_order_row``.
+        """
         with write_transaction(self._db):
-            row = self._order_row(order_id, *(set(OrderStatus) - {OrderStatus.invoiced}))
+            row = self._order_row(order_id, *(set(OrderStatus) - {OrderStatus.invoiced}), revision=revision)
             sealed = self._seal_order(order_id, content, self._order_data(row)[1])
             self._update_order(order_id, OrderStatus.draft, content=sealed, confirmed_on=None)
         return self._stored_order(order_id)
 
-    def quote(self, order_id: UUID, valid_until: date, render: Callable[[str], bytes]) -> Order:
+    def quote(
+        self,
+        order_id: UUID,
+        valid_until: date,
+        render: Callable[[str], bytes],
+        *,
+        revision: int | None = None,
+    ) -> Order:
         """Angebot zu einem Entwurf. ``render`` bekommt die Nummer und darf nur lesen."""
         with write_transaction(self._db):
-            self._readable_order(self._order_row(order_id, OrderStatus.draft))
+            self._readable_order(self._order_row(order_id, OrderStatus.draft, revision=revision))
             today = self._today()
             number = self._next_number("AN", today.year)
             pdf = self._cipher.encrypt(render(number), order_context(order_id, "quote_pdf"))
@@ -479,15 +505,24 @@ class InvoiceRepository:
             own.starts_on,
             own.ends_on,
         ):
-            return stored, LicensePreview(current)
+            return stored, LicensePreview(current, already_entered=True)
         keys = {grant.position: key for key, grant in stored.items()}
         chain, preview = replayed_license(list(stored.values()), own.position, changed, current)
         return {keys[grant.position]: grant for grant in chain}, preview
 
-    def _apply_replay(self, order_id: UUID, school_id: UUID, changed: OrderContent | None) -> LicensePreview:
-        """Nur in einer Transaktion: schreibt das Ergebnis von ``_replay`` in Aufträge und Lizenz."""
+    def _apply_replay(
+        self, order_id: UUID, school_id: UUID, changed: OrderContent | None, license_seen: str | None
+    ) -> LicensePreview:
+        """Nur in einer Transaktion: schreibt das Ergebnis von ``_replay`` in Aufträge und Lizenz.
+
+        ``license_seen`` ist der ``license_fingerprint`` der Bestätigungsseite; ``OrderChanged``, wenn die
+        Lizenz inzwischen eine andere ist oder würde.
+        """
+        current = self._current_license(school_id)
         stored = self._grants(school_id)
         grants, preview = self._replay(order_id, school_id, changed)
+        if license_seen is not None and license_seen != license_fingerprint(current, preview):
+            raise OrderChanged(f"Die Lizenz zu Auftrag {order_id} wurde inzwischen geändert.")
         for key in stored.keys() | grants.keys():
             content, old = stored.get(key, (changed, None))
             if grants.get(key) != old:
@@ -496,7 +531,7 @@ class InvoiceRepository:
                     "UPDATE orders SET content = ? WHERE id = ?",
                     (self._seal_order(key, content, grants.get(key)), str(key)),
                 )
-        if preview.license != self._current_license(school_id):
+        if preview.license != current:
             self._schools.set_license(school_id, preview.license)
         return preview
 
@@ -512,35 +547,48 @@ class InvoiceRepository:
         self._readable_order(row)
         return self._replay(order_id, UUID(row["school_id"]), None)[1]
 
-    def confirm(self, order_id: UUID) -> Order:
+    def confirm(
+        self, order_id: UUID, *, revision: int | None = None, license_seen: str | None = None
+    ) -> Order:
         """Auftrag annehmen und die Lizenz eintragen; ``IntegrityError``, wenn die Lizenz unmöglich wäre."""
         with write_transaction(self._db):
-            row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
+            row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted, revision=revision)
             content, _ = self._readable_order(row)
-            self._apply_replay(order_id, UUID(row["school_id"]), content)
+            self._apply_replay(order_id, UUID(row["school_id"]), content, license_seen)
             self._update_order(order_id, OrderStatus.confirmed, confirmed_on=self._today().isoformat())
             self.log("order_confirmed", str(order_id))
         return self._stored_order(order_id)
 
-    def decline(self, order_id: UUID) -> Order:
-        """Ablehnen; war der Auftrag vor einer Änderung schon angenommen, gibt er seine Codes zurück."""
+    def decline(
+        self, order_id: UUID, *, revision: int | None = None, license_seen: str | None = None
+    ) -> Order:
+        """Ablehnen oder zurücknehmen; war der Auftrag schon angenommen, gibt er seine Codes zurück."""
         with write_transaction(self._db):
-            row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
+            row = self._order_row(
+                order_id, OrderStatus.draft, OrderStatus.quoted, OrderStatus.confirmed, revision=revision
+            )
             _, grant = self._readable_order(row)
             self._update_order(order_id, OrderStatus.declined)
             self.log("order_declined", str(order_id))
-            if grant and not self._apply_replay(order_id, UUID(row["school_id"]), None).edited_by_hand:
+            preview = self._apply_replay(order_id, UUID(row["school_id"]), None, license_seen)
+            if grant and not preview.edited_by_hand:
                 self.log("license_withdrawn", str(order_id))
         return self._stored_order(order_id)
 
-    def delete_order(self, order_id: UUID) -> None:
+    def _was_only_a_draft(self, row: sqlite3.Row) -> bool:
+        invoiced = self._db.execute("SELECT 1 FROM invoices WHERE order_id = ?", (row["id"],)).fetchone()
+        return not (
+            row["status"] != OrderStatus.draft or row["quote_number"] or invoiced or self._order_data(row)[1]
+        )
+
+    def can_delete_order(self, order_id: UUID) -> bool:
+        return self._was_only_a_draft(self._order_row(order_id))
+
+    def delete_order(self, order_id: UUID, *, revision: int | None = None) -> None:
         """Nur ein Entwurf ohne Angebot und Beleg, der nicht (mehr) als angenommen gilt."""
         with write_transaction(self._db):
-            row = self._order_row(order_id, OrderStatus.draft)
-            invoiced = self._db.execute(
-                "SELECT 1 FROM invoices WHERE order_id = ?", (str(order_id),)
-            ).fetchone()
-            if row["quote_number"] or invoiced or self._order_data(row)[1]:
+            row = self._order_row(order_id, OrderStatus.draft, revision=revision)
+            if not self._was_only_a_draft(row):
                 raise OrderLocked(f"Auftrag {order_id} ist nicht mehr nur ein Entwurf.")
             self._db.execute("DELETE FROM orders WHERE id = ?", (str(order_id),))
         truncate_wal(self._db)
@@ -617,7 +665,7 @@ class InvoiceRepository:
         return files[0], files[1]
 
     def billed(self, school_id: UUID, ends_on: date) -> tuple[int, Decimal]:
-        """Codes und Summe der Zuschläge aller gültigen Rechnungen, deren Zeitraum an diesem Tag endet."""
+        """Codes und bezahlte Zuschläge aller gültigen Rechnungen, deren Zeitraum an diesem Tag endet."""
         seats, surcharge = 0, Decimal(0)
         for invoice in self._invoices(
             "i.school_id = ? AND i.kind = 'invoice' AND c.id IS NULL", str(school_id)
@@ -628,7 +676,7 @@ class InvoiceRepository:
             content = invoice.document.content
             if content.ends_on == ends_on:
                 seats += content.seats
-                surcharge += content.surcharge
+                surcharge += content.paid_surcharge
         return seats, cent(surcharge)
 
     def _insert_invoice(

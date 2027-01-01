@@ -19,6 +19,7 @@
   nach dem Annehmen die Rechnung ausstellen.</p>
 <form class="stack" method="post" action="{{ target }}/orders/new" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="order_id" value="{{ order_id }}">
     <input type="hidden" name="seen_end" value="{{ seen_end }}">
     {{ fields.input("seats", values, errors, required=true, inputmode="numeric",
                     hint="Zusätzliche Codes, 1 bis 1000. Schon berechnete Codes zählen nicht mit.") }}

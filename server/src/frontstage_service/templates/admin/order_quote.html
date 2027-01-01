@@ -16,6 +16,7 @@
   Änderst du den Auftrag später, brauchst du ein neues.</p>
 <form class="stack" method="post" action="{{ target }}/quote" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="version" value="{{ values.version }}">
   {{ fields.input("valid_until", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31") }}
   <p class="button-row"><button type="submit" class="primary">Angebot erstellen</button>
     <a href="{{ target }}">Abbrechen</a></p>

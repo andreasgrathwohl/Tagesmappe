@@ -39,7 +39,7 @@
 {% endif %}
 {% if quote_tax_changed %}
 <p class="notice warn">Das Angebot {{ order.quote_number }} nennt noch die frühere Steuerart. Die Rechnung bekäme einen anderen Hinweis
-  oder Betrag. Ändere den Auftrag und erstelle ein neues Angebot.</p>
+  oder Betrag. Öffne „Auftrag ändern“, speichere und erstelle dann ein neues Angebot.</p>
 {% endif %}
 
 {% if content %}
@@ -93,12 +93,19 @@
 {% if content and order.status in ("draft", "confirmed") %}
 <section class="panel" aria-labelledby="h-end">
   <div class="panel-head"><h2 id="h-end">Auftrag beenden</h2></div>
-  {% if pending %}
-  <ul class="rows-list"><li><p class="what"><strong>Ablehnen</strong> <span>Die Schule will den Auftrag nicht oder nicht mehr.</span></p>
-    <a class="button" href="{{ base }}/decline">Auftrag ablehnen …</a></li></ul>
-  {% else %}
-  <p>Tritt die Schule zurück, öffne „Auftrag ändern“ und speichere. Der Auftrag ist dann wieder ein Entwurf, und du kannst ihn ablehnen.</p>
-  {% endif %}
+  <ul class="rows-list">
+    {% if order.status == "confirmed" %}
+    <li><p class="what"><strong>Zurücknehmen</strong> <span>Die Schule tritt zurück. Die Codes dieses Auftrags enden sofort.</span></p>
+      <a class="button" href="{{ base }}/decline">Auftrag zurücknehmen …</a></li>
+    {% else %}
+    <li><p class="what"><strong>Ablehnen</strong> <span>Die Schule will den Auftrag nicht oder nicht mehr.</span></p>
+      <a class="button" href="{{ base }}/decline">Auftrag ablehnen …</a></li>
+    {% endif %}
+    {% if can_delete %}
+    <li><p class="what"><strong>Löschen</strong> <span>Der Entwurf verschwindet ganz. Das geht nur, solange es kein Angebot gab.</span></p>
+      <a class="button danger-button" href="{{ base }}/delete">Entwurf löschen …</a></li>
+    {% endif %}
+  </ul>
 </section>
 {% endif %}
 {% endblock %}

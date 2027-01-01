@@ -7,17 +7,27 @@
 {% if message %}
 <p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
 {% endif %}
-{% if outdated_quotes %}
+{% macro quotes(rows) %}
+<ul class="rows-list">
+  {% for order in rows %}
+  <li><p class="what"><a href="/admin/orders/{{ order.id }}">{{ order.title }}</a> <span>{{ order.details }}</span></p>
+    <span class="state state-{{ order.state_key }}">{{ order.state }}</span></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% if outdated_quotes or affected_quotes %}
 <section class="panel" aria-labelledby="h-outdated">
   <div class="panel-head"><h2 id="h-outdated">Angebote mit anderer Steuerart</h2></div>
-  <p>Diese Angebote sind noch offen und nennen nicht die Steuerart, die für ihre Rechnung gilt oder bald gilt. Ändere den
-    Auftrag und erstelle ein neues Angebot.</p>
-  <ul class="rows-list">
-    {% for order in outdated_quotes %}
-    <li><p class="what"><a href="/admin/orders/{{ order.id }}">{{ order.title }}</a> <span>{{ order.number }}</span></p>
-      <span class="state state-{{ order.state_key }}">{{ order.state }}</span></li>
-    {% endfor %}
-  </ul>
+  {% if outdated_quotes %}
+  <p>Für diese Angebote gilt schon eine andere Steuerart. Öffne den Auftrag mit „Auftrag ändern“, speichere und erstelle ein
+    neues Angebot.</p>
+  {{ quotes(outdated_quotes) }}
+  {% endif %}
+  {% if affected_quotes %}
+  <p>Diese Angebote sind nur betroffen, wenn die Rechnung am genannten Tag oder später ausgestellt wird. Stell sie vorher aus
+    oder erstelle nach der Umstellung ein neues Angebot.</p>
+  {{ quotes(affected_quotes) }}
+  {% endif %}
 </section>
 {% endif %}
 

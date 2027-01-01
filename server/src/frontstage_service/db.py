@@ -97,7 +97,8 @@ _MIGRATIONS: list[str] = [
         id TEXT PRIMARY KEY, school_id TEXT NOT NULL REFERENCES schools (id),
         status TEXT NOT NULL, content TEXT NOT NULL,
         quote_number TEXT UNIQUE, quoted_on TEXT, quote_valid_until TEXT, quote_tax_mode TEXT, quote_pdf BLOB,
-        confirmed_on TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        confirmed_on TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        revision INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE invoices (
         id TEXT PRIMARY KEY, number TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,

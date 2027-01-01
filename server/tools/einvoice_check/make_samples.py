@@ -70,12 +70,11 @@ LONG_LINES = tuple(
 
 def _document(number: str, recipient: BillingContent, tax_mode: TaxMode, **content) -> InvoiceDocument:
     order = OrderContent(
-        lines=suggest_lines(DEFAULT_TIERS, DEFAULT_MINIMUM, 30)[0],
+        lines=suggest_lines(DEFAULT_TIERS, DEFAULT_MINIMUM, 30),
         discount_percent=Decimal(0),
         seats=30,
         starts_on=date(2027, 1, 4),
         ends_on=date(2027, 7, 31),
-        surcharge=Decimal(0),
         note="",
     )
     return InvoiceDocument(

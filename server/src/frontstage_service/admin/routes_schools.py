@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..deps import InvoiceRepositoryDep, SchoolRepositoryDep, SecondFactorDep
+from ..deps import InvoiceRepositoryDep, SchoolRepositoryDep, SecondFactorDep, schools_reachable
 from ..repository import UNREADABLE
 from ..schools.forms import STATES, parse_agreement, parse_billing, parse_license, parse_school
 from ..schools.models import (
@@ -22,6 +22,7 @@ from ..schools.models import (
     School,
     berlin_today,
     default_license_end,
+    german_day,
     license_state,
 )
 from ..schools.repository import SchoolRepository
@@ -62,6 +63,7 @@ SAVED = {
     "unblock": "Die Sperre ist aufgehoben.",
     "archive": "Die Schule ist archiviert.",
     "restore": "Die Schule ist wiederhergestellt.",
+    "order_deleted": "Der Entwurf ist gelöscht.",
 }
 DELETED = {"1": "Die Schule wurde gelöscht.", "billing": "Der Rechnungsempfänger wurde gelöscht."}
 
@@ -79,7 +81,7 @@ def require_schools(
     """Lesen und Ändern: ohne zweiten Faktor nur, wenn es schon eine Schule gibt."""
     if schools is None:
         raise _leave_to(SCHOOLS_PATH)  # die Liste erklärt den fehlenden DATA_KEY
-    if not factor.is_enabled() and not schools.has_schools():
+    if not schools_reachable(schools, factor):
         raise _leave_to(SETTINGS_PATH)
     return schools
 
@@ -88,7 +90,7 @@ SchoolsDep = Annotated[SchoolRepository, Depends(require_schools)]
 
 
 def _billing_reachable(schools: SchoolRepository, factor: SecondFactorDep) -> bool:
-    return factor.is_enabled() or schools.has_schools() or schools.has_billing_parties()
+    return schools_reachable(schools, factor) or schools.has_billing_parties()
 
 
 def require_billing(
@@ -149,10 +151,6 @@ def _today(request: Request) -> date:
     return berlin_today(request.app.state.clock())
 
 
-def _german(day: date) -> str:
-    return f"{day:%d.%m.%Y}"
-
-
 def _state_text(school: School, today: date) -> str:
     state = license_state(school, today)
     if state is LicenseState.blocked:
@@ -161,10 +159,10 @@ def _state_text(school: School, today: date) -> str:
         return "keine Lizenz"
     term = school.license
     return {
-        LicenseState.upcoming: f"beginnt am {_german(term.starts_on)}",
-        LicenseState.active: f"gültig bis {_german(term.ends_on)}",
-        LicenseState.grace: f"Nachlauf bis {_german(term.ends_on + timedelta(days=GRACE_DAYS))}",
-        LicenseState.ended: f"abgelaufen am {_german(term.ends_on)}",
+        LicenseState.upcoming: f"beginnt am {german_day(term.starts_on)}",
+        LicenseState.active: f"gültig bis {german_day(term.ends_on)}",
+        LicenseState.grace: f"Nachlauf bis {german_day(term.ends_on + timedelta(days=GRACE_DAYS))}",
+        LicenseState.ended: f"abgelaufen am {german_day(term.ends_on)}",
     }[state]
 
 
@@ -297,13 +295,13 @@ def school_detail(
         state=_state_text(school, today),
         state_key=license_state(school, today).value,
         state_name=STATES.get(school.content.state, ""),
-        license_days=f"{_german(school.license.starts_on)} bis {_german(school.license.ends_on)}"
+        license_days=f"{german_day(school.license.starts_on)} bis {german_day(school.license.ends_on)}"
         if school.license
         else "",
-        blocked_since=_german(berlin_today(school.blocked_at)) if school.blocked_at else "",
-        archived_since=_german(berlin_today(school.archived_at)) if school.archived_at else "",
+        blocked_since=german_day(berlin_today(school.blocked_at)) if school.blocked_at else "",
+        archived_since=german_day(berlin_today(school.archived_at)) if school.archived_at else "",
         party=party,
-        agreement_day=_german(school.agreement_on) if school.agreement_on else "",
+        agreement_day=german_day(school.agreement_on) if school.agreement_on else "",
         saved=SAVED.get(saved or ""),
         undo=UNDO.get(saved or ""),
         orders=order_rows(invoices, shown_orders, today) if invoices else [],
@@ -433,7 +431,7 @@ def _school_delete(request: Request, school: School, errors: Mapping[str, str] |
         state=_state_text(school, _today(request)),
         state_key=license_state(school, _today(request)).value,
         running=_running(request, school),
-        agreement_day=_german(school.agreement_on) if school.agreement_on else "",
+        agreement_day=german_day(school.agreement_on) if school.agreement_on else "",
     )
 
 
@@ -570,7 +568,7 @@ def billing_list(
         {
             "id": party.id,
             "name": party.content.name,
-            "address": party.content.street,
+            "address": party.content.street or next(iter(party.content.address_lines), ""),
             "users": [school for school in everyone if school.billing_party_id == party.id],
         }
         for party in schools.list_billing_parties()

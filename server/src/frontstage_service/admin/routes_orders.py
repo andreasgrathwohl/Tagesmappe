@@ -4,11 +4,14 @@ Jeder Zustand hat genau eine Hauptaktion. Annehmen und Ablehnen zeigen vorher, w
 Regeln dafür stehen allein im Repository. Weiterleitungen nennen nur Kennungen.
 """
 
+import logging
+import re
 import sqlite3
 from collections.abc import Mapping
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -17,20 +20,35 @@ from ..deps import InvoiceRepositoryDep, SecondFactorDep
 from ..invoices.forms import (
     LINE_LABELS,
     MAX_LINES,
+    SURCHARGE_FIELD,
     NewOrder,
     line_values,
+    lines_left_behind,
     order_values,
     parse_new_order,
     parse_order,
     parse_quote,
+    terms_key,
     used_lines,
+    without_empty_marks,
 )
-from ..invoices.models import UNITS, LicensePreview, Order, OrderContent, OrderStatus, totals
+from ..invoices.models import (
+    UNITS,
+    LicensePreview,
+    Order,
+    OrderContent,
+    OrderStatus,
+    TaxMode,
+    amount_rows,
+    euro,
+    license_fingerprint,
+    totals,
+)
 from ..invoices.pdf import draft_pdf, quote_pdf
 from ..invoices.pricing import suggest_lines
-from ..invoices.repository import DamagedInvoice, DamagedOrder, InvoiceRepository, OrderLocked
+from ..invoices.repository import DamagedInvoice, DamagedOrder, InvoiceRepository, OrderChanged, OrderLocked
 from ..schools.forms import MAX_SEATS
-from ..schools.models import School, SchoolLicense, default_license_end
+from ..schools.models import School, SchoolLicense, default_license_end, german_day
 from ..schools.repository import SchoolRepository
 from .auth import AdminSessionDep, is_logged_in
 from .csrf import csrf_token, require_csrf
@@ -42,9 +60,7 @@ from .order_view import (
     ORDERS_PATH,
     TAX_MODES,
     Problem,
-    amount_rows,
     codes,
-    german_day,
     order_document,
     order_title,
     paid_by_minimum,
@@ -66,6 +82,8 @@ from .routes_schools import (
 )
 from .templating import templates
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 # So lange gilt ein Angebot, wenn nichts anderes eingetragen wird
@@ -75,8 +93,17 @@ SAVED = {
     "quote": "Das Angebot ist erstellt.",
     "confirm": "Der Auftrag ist angenommen.",
     "decline": "Der Auftrag ist abgelehnt.",
+    "withdraw": "Der Auftrag ist zurückgenommen.",
 }
-STALE = "Der Auftrag war inzwischen in einem anderen Zustand. Hier siehst du den jetzigen Stand."
+STALE = (
+    "Der Auftrag oder die Lizenz hat sich inzwischen geändert. Hier siehst du den jetzigen Stand. "
+    "Wenn der Schritt noch fehlt, öffne ihn noch einmal."
+)
+_REVISION = re.compile(r"[0-9]{1,9}")
+
+
+class RenderFailed(Exception):
+    """Der Beleg lässt sich mit diesen Angaben nicht erzeugen."""
 
 
 def require_invoices(_: SchoolsDep, invoices: InvoiceRepositoryDep) -> InvoiceRepository:
@@ -127,6 +154,20 @@ def _content(order: Order) -> OrderContent:
     return order.content
 
 
+def _seen_revision(form: Mapping[str, str]) -> int:
+    """Der Stand, den die abgeschickte Seite gezeigt hat; ohne gültige Angabe einer, den es nie gibt."""
+    value = form.get("version", "")
+    return int(value) if _REVISION.fullmatch(value) else -1
+
+
+def _quote_is_outdated(order: Order, mode: TaxMode) -> bool:
+    """Mit der alten Steuerart stimmen Hinweis oder Betrag des Angebots nicht mehr."""
+    return order.status in (OrderStatus.quoted, OrderStatus.confirmed) and order.quote_tax_mode not in (
+        None,
+        mode,
+    )
+
+
 def _saved(order: Order, what: str) -> Response:
     return RedirectResponse(_order_path(order, f"?saved={what}"), status_code=303)
 
@@ -159,7 +200,7 @@ def _suggested(invoices: InvoiceRepository, school: School, wanted: NewOrder) ->
     """Auftrag mit vorgeschlagenen Positionen; ``DamagedInvoice``, wenn eine frühere Rechnung unlesbar ist."""
     tiers, minimum = invoices.get_pricing()
     billed_seats, billed_surcharge = invoices.billed(school.id, wanted.ends_on)
-    lines, surcharge = suggest_lines(
+    lines = suggest_lines(
         tiers, minimum, wanted.seats, billed_seats=billed_seats, billed_surcharge=billed_surcharge
     )
     return OrderContent(
@@ -168,7 +209,6 @@ def _suggested(invoices: InvoiceRepository, school: School, wanted: NewOrder) ->
         seats=wanted.seats,
         starts_on=wanted.starts_on,
         ends_on=wanted.ends_on,
-        surcharge=surcharge,
         note="",
     )
 
@@ -187,6 +227,14 @@ def _default_term(school: School, today: date) -> NewOrder:
     return NewOrder(0, max(today, term.starts_on), term.ends_on)
 
 
+def _form_order_id(form: Mapping[str, str]) -> UUID:
+    """Die Kennung aus dem Formular: Doppelt abgeschickt entsteht damit trotzdem nur ein Auftrag."""
+    try:
+        return UUID(form.get("order_id", ""))
+    except ValueError:
+        return uuid4()
+
+
 def _open_orders(invoices: InvoiceRepository, school: School, ends_on: date) -> list[Order]:
     return [
         order
@@ -202,6 +250,7 @@ def _new_order_page(
     values: Mapping[str, str],
     ends_on: date | None,
     *,
+    order_id: UUID | None = None,
     errors: Mapping[str, str] | None = None,
     problem: Problem | None = None,
 ) -> Response:
@@ -214,6 +263,7 @@ def _new_order_page(
         school=school,
         values=values,
         problem=problem,
+        order_id=order_id or uuid4(),
         seen_end=ends_on.isoformat() if ends_on else "",
         period_end=german_day(ends_on) if ends_on else "",
         open_orders=[
@@ -254,11 +304,18 @@ def create_order(
     wanted, errors = parse_new_order(form)
     if wanted is None:
         return _new_order_page(request, invoices, school, form, None, errors=errors)
+    order_id = _form_order_id(form)
+    if existing := invoices.get_order(order_id):
+        same = existing.school_id == school.id and existing.content
+        if same and terms_key(existing.content) == terms_key(wanted):
+            return RedirectResponse(_order_path(existing, "/edit"), status_code=303)
+        # Zurückgeblättert und anderes eingetragen: Das wäre ein zweiter Auftrag, also erst zeigen
+        return _new_order_page(request, invoices, school, form, wanted.ends_on)
     # Zu einem anderen Ende gewechselt, für das es schon einen offenen Auftrag gibt: erst darauf hinweisen
     if form.get("seen_end") != wanted.ends_on.isoformat() and _open_orders(invoices, school, wanted.ends_on):
-        return _new_order_page(request, invoices, school, form, wanted.ends_on)
+        return _new_order_page(request, invoices, school, form, wanted.ends_on, order_id=order_id)
     try:
-        order = invoices.create_order(school.id, _suggested(invoices, school, wanted))
+        order = invoices.create_order(school.id, _suggested(invoices, school, wanted), order_id)
     except DamagedInvoice:
         return _new_order_page(request, invoices, school, form, wanted.ends_on, problem=NO_SUGGESTION)
     except sqlite3.IntegrityError:
@@ -299,9 +356,8 @@ def _order_page(
         party=readable_party(schools, school),
         invoice_path=f"{INVOICES_PATH}/{invoice.id}" if invoice else "",
         invoice_number=invoice.number if invoice else "",
-        # Mit der alten Steuerart stimmt der Betrag des Angebots nicht mehr
-        quote_tax_changed=order.status in (OrderStatus.quoted, OrderStatus.confirmed)
-        and order.quote_tax_mode not in (None, mode),
+        quote_tax_changed=_quote_is_outdated(order, mode),
+        can_delete=content is not None and invoices.can_delete_order(order.id),
         message=message,
         repaired=repaired,
         problem=problem,
@@ -354,9 +410,11 @@ def _edit_page(
     suggested: bool = False,
     problem: Problem | None = None,
 ) -> Response:
+    values = without_empty_marks(values)
     # Alles bis zur letzten ausgefüllten Zeile und eine freie; der Rest ist zugeklappt
     shown = min(max(used_lines(values), default=0) + 1, MAX_LINES)
     stored = order.content
+    mode = invoices.tax_mode_on(_today(request))
     return _page(
         request,
         "order_form.html",
@@ -370,9 +428,10 @@ def _edit_page(
         units=UNITS,
         shown=shown,
         line_count=MAX_LINES,
-        stored_total=totals(stored, invoices.tax_mode_on(_today(request))).gross if stored else None,
+        stored_total=totals(stored, mode).gross if stored else None,
         paid_by_minimum=stored is not None and not suggested and paid_by_minimum(stored),
         suggested=suggested,
+        quote_tax_changed=_quote_is_outdated(order, mode),
         problem=problem,
     )
 
@@ -388,7 +447,32 @@ def edit_order(
     else:
         term = _default_term(school, _today(request))
         values = {"starts_on": term.starts_on.isoformat(), "ends_on": term.ends_on.isoformat()}
-    return _edit_page(request, invoices, school, order, values)
+    return _edit_page(request, invoices, school, order, values | {"version": str(order.revision)})
+
+
+LINES_LEFT_BEHIND = (
+    "Codes oder Zeitraum sind geändert, die Positionen nicht. "
+    "Lass sie neu vorschlagen oder bestätige, dass sie so bleiben."
+)
+
+
+def _edit_conflict(
+    request: Request, invoices: InvoiceRepository, school: School, order_id: str, form: Mapping[str, str]
+) -> Response:
+    """Die Eingaben bleiben stehen; wer dann noch einmal speichert, ersetzt wissentlich den neuen Stand."""
+    order = _order_in(invoices, order_id, *(set(OrderStatus) - {OrderStatus.invoiced}))
+    now = [ORDER_STATES[order.status]]
+    if order.content:
+        gross = totals(order.content, invoices.tax_mode_on(_today(request))).gross
+        now += [codes(order.content.seats), euro(gross)]
+    problem = Problem(
+        f"Der Auftrag wurde inzwischen geändert. Jetziger Stand: {', '.join(now)}. Deine Eingaben sind noch "
+        "nicht gespeichert. Speicherst du jetzt, ersetzen sie diesen Stand.",
+        _order_path(order),
+        "Jetzigen Stand ansehen",
+    )
+    values = {**form, "version": str(order.revision)}
+    return _edit_page(request, invoices, school, order, values, problem=problem)
 
 
 @router.post("/orders/{order_id}/edit", dependencies=[Depends(require_csrf)])
@@ -411,17 +495,36 @@ def update_order(
             lines = _suggested(invoices, school, wanted).lines
         except DamagedInvoice:
             return _edit_page(request, invoices, school, order, form, problem=NO_SUGGESTION)
-        kept = {key: value for key, value in form.items() if key not in LINE_LABELS}
-        return _edit_page(request, invoices, school, order, kept | line_values(lines), suggested=True)
+        kept = {
+            key: value
+            for key, value in form.items()
+            if key not in LINE_LABELS and not key.startswith(SURCHARGE_FIELD)
+        }
+        values = kept | line_values(lines) | {"lines_for": terms_key(wanted)}
+        return _edit_page(request, invoices, school, order, values, suggested=True)
     content, errors = parse_order(form)
     if content is None:
         return _edit_page(request, invoices, school, order, form, errors=errors)
-    # Ohne Änderung bleibt das Angebot gültig. Angenommenes und Abgelehntes öffnet Speichern immer wieder
-    if content != order.content or order.status not in (OrderStatus.draft, OrderStatus.quoted):
-        try:
-            invoices.update_order(order.id, content)
-        except OrderLocked:
-            raise _stale(order) from None
+    revision = _seen_revision(form)
+    if content == order.content:
+        # Ohne Änderung bleiben Angebot und Annahme gültig, außer es braucht ein neues Angebot
+        reopens = order.status == OrderStatus.declined or _quote_is_outdated(
+            order, invoices.tax_mode_on(_today(request))
+        )
+        # Ein Entwurf mit genau diesem Inhalt: doppelt abgeschickt, kein Konflikt
+        if order.status == OrderStatus.draft or (revision == order.revision and not reopens):
+            return _saved(order, "order")
+    if revision != order.revision:
+        return _edit_conflict(request, invoices, school, order_id, form)
+    if order.content and lines_left_behind(form, order.content, content):
+        values = {**form, "lines_for": terms_key(content)}
+        return _edit_page(request, invoices, school, order, values, errors={"lines_for": LINES_LEFT_BEHIND})
+    try:
+        invoices.update_order(order.id, content, revision=revision)
+    except OrderChanged:
+        return _edit_conflict(request, invoices, school, order_id, form)
+    except OrderLocked:
+        raise _stale(order) from None
     return _saved(order, "repaired" if order.damaged else "order")
 
 
@@ -467,9 +570,17 @@ def quote_form(
     order = _order_in(invoices, order_id, OrderStatus.draft)
     _content(order)
     school = _school_of(schools, order)
-    values = {"valid_until": (_today(request) + timedelta(days=QUOTE_DAYS)).isoformat()}
+    values = {
+        "valid_until": (_today(request) + timedelta(days=QUOTE_DAYS)).isoformat(),
+        "version": str(order.revision),
+    }
     known = readable_party(schools, school) is not None
     return _quote_page(request, invoices, school, order, values, party_known=known)
+
+
+def _log_failed_quote(order: Order, error: Exception) -> None:
+    """Nur Art und Kennung: Der Text der Ausnahme kann Inhalte nennen."""
+    logger.error("Angebot zu Auftrag %s nicht erstellt (%s).", order.id, type(error).__name__)
 
 
 @router.post("/orders/{order_id}/quote", dependencies=[Depends(require_csrf)])
@@ -496,17 +607,30 @@ def create_quote(
     def render(number: str) -> bytes:
         # In der Transaktion neu gelesen: Angeboten wird, was jetzt gespeichert ist
         document = order_document(invoices, invoices.get_order(order.id) or order, party, number, today)
-        return quote_pdf(document, valid_until, request.app.state.clock())
+        try:
+            return quote_pdf(document, valid_until, request.app.state.clock())
+        except ValueError as error:
+            _log_failed_quote(order, error)
+            raise RenderFailed from None
 
     try:
-        invoices.quote(order.id, valid_until, render)
+        invoices.quote(order.id, valid_until, render, revision=_seen_revision(form))
     except OrderLocked:
         raise _stale(order) from None
-    except ValueError:  # nie ins Log: Die Meldung kann Inhalte nennen
+    except DamagedOrder:
+        raise
+    except RenderFailed:
         document = order_document(invoices, order, party, "", today)
         problem = render_problem("Das Angebot lässt sich nicht erzeugen.", document)
-        return _quote_page(request, invoices, school, order, form, party_known=True, problem=problem)
-    return _saved(order, "quote")
+    except Exception as error:
+        _log_failed_quote(order, error)
+        problem = Problem(
+            "Das Angebot lässt sich gerade nicht erstellen. Es wurde nichts gespeichert. "
+            "Versuch es noch einmal; hilft das nicht, steht die Ursache im Protokoll des Dienstes."
+        )
+    else:
+        return _saved(order, "quote")
+    return _quote_page(request, invoices, school, order, form, party_known=True, problem=problem)
 
 
 @router.get("/orders/{order_id}/quote.pdf")
@@ -577,6 +701,7 @@ def _license_page(
     hints: list[str],
     *,
     refused: bool = False,
+    **context: object,
 ) -> Response:
     blocked = _too_many(preview)
     if refused and not blocked:
@@ -594,9 +719,11 @@ def _license_page(
         after=after,
         license_rows=_license_rows(school.license, after),
         changed=after != school.license,
+        license_seen=license_fingerprint(school.license, preview),
         hints=hints,
         blocked=blocked,
         starts_later=german_day(after.starts_on) if after and after.starts_on > _today(request) else "",
+        **context,
     )
 
 
@@ -604,16 +731,26 @@ def _confirm_page(
     request: Request, invoices: InvoiceRepository, school: School, order: Order, *, refused: bool = False
 ) -> Response:
     preview = invoices.license_after_confirm(order.id)
-    hints = []
+    content = _content(order)
+    hints = _deviations(content, preview.license)
     if preview.edited_by_hand:
-        hints.append(
-            "Die Lizenz wurde von Hand geändert. Darum trägt der Auftrag seine Codes nicht selbst ein: "
-            "Zieh die Lizenz nach, wenn sie noch nicht stimmt."
-        )
-    elif preview.license == school.license:
-        hints.append("Der Auftrag war schon einmal angenommen; Codes und Zeitraum sind dieselben geblieben.")
-    hints += _deviations(_content(order), preview.license)
-    return _license_page(request, "order_confirm.html", school, order, preview, hints, refused=refused)
+        unchanged = "Sie wurde von Hand geändert, darum trägt der Auftrag seine Codes nicht selbst ein."
+        hints.append("Zieh die Lizenz nach, wenn sie noch nicht stimmt.")
+    elif preview.already_entered:
+        unchanged = "Dieser Auftrag ist mit denselben Codes und demselben Zeitraum schon eingetragen."
+    else:
+        unchanged = "Ein später angenommener Auftrag bestimmt sie schon."
+    return _license_page(
+        request,
+        "order_confirm.html",
+        school,
+        order,
+        preview,
+        hints,
+        refused=refused,
+        unchanged=unchanged,
+        total=totals(content, invoices.tax_mode_on(_today(request))).gross,
+    )
 
 
 def _confirmable(
@@ -639,11 +776,16 @@ def confirm_confirmation(
 
 @router.post("/orders/{order_id}/confirm", dependencies=[Depends(require_csrf)])
 def confirm_order(
-    request: Request, order_id: str, _: AdminSessionDep, schools: SchoolsDep, invoices: InvoicesDep
+    request: Request,
+    order_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoicesDep,
+    form: FormDep,
 ) -> Response:
     order, school = _confirmable(invoices, schools, order_id)
     try:
-        invoices.confirm(order.id)
+        invoices.confirm(order.id, revision=_seen_revision(form), license_seen=form.get("license_seen", ""))
     except OrderLocked:
         raise _stale(order) from None
     except sqlite3.IntegrityError:
@@ -668,20 +810,65 @@ def _decline_page(
 def decline_confirmation(
     request: Request, order_id: str, _: AdminSessionDep, schools: SchoolsDep, invoices: InvoicesDep
 ) -> Response:
-    """Bestätigungsseite; lehnt selbst nie ab."""
-    order = _order_in(invoices, order_id, OrderStatus.draft, OrderStatus.quoted)
+    """Bestätigungsseite; lehnt selbst nie ab. Ein angenommener Auftrag wird zurückgenommen."""
+    order = _order_in(invoices, order_id, *OPEN_STATES)
     return _decline_page(request, invoices, _school_of(schools, order), order)
 
 
 @router.post("/orders/{order_id}/decline", dependencies=[Depends(require_csrf)])
 def decline_order(
-    request: Request, order_id: str, _: AdminSessionDep, schools: SchoolsDep, invoices: InvoicesDep
+    request: Request,
+    order_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoicesDep,
+    form: FormDep,
 ) -> Response:
-    order = _order_in(invoices, order_id, OrderStatus.draft, OrderStatus.quoted)
+    order = _order_in(invoices, order_id, *OPEN_STATES)
     try:
-        invoices.decline(order.id)
+        invoices.decline(order.id, revision=_seen_revision(form), license_seen=form.get("license_seen", ""))
     except OrderLocked:
         raise _stale(order) from None
     except sqlite3.IntegrityError:
         return _decline_page(request, invoices, _school_of(schools, order), order, refused=True)
-    return _saved(order, "decline")
+    return _saved(order, "withdraw" if order.status == OrderStatus.confirmed else "decline")
+
+
+# --- Löschen ---
+
+
+def _deletable(invoices: InvoiceRepository, order_id: str) -> Order:
+    order = _order_in(invoices, order_id, OrderStatus.draft)
+    # Beschädigt: Ob er schon einmal angenommen war, ist dann ungewiss
+    _content(order)
+    if not invoices.can_delete_order(order.id):
+        raise _stale(order)
+    return order
+
+
+@router.get("/orders/{order_id}/delete", response_class=HTMLResponse)
+def delete_confirmation(
+    request: Request, order_id: str, _: AdminSessionDep, schools: SchoolsDep, invoices: InvoicesDep
+) -> Response:
+    """Bestätigungsseite; löscht selbst nie."""
+    order = _deletable(invoices, order_id)
+    return _page(
+        request,
+        "order_delete.html",
+        school=_school_of(schools, order),
+        order=order,
+        title=order_title(order),
+        content=order.content,
+    )
+
+
+@router.post("/orders/{order_id}/delete", dependencies=[Depends(require_csrf)])
+def delete_order(
+    order_id: str, _: AdminSessionDep, schools: SchoolsDep, invoices: InvoicesDep, form: FormDep
+) -> Response:
+    order = _deletable(invoices, order_id)
+    try:
+        invoices.delete_order(order.id, revision=_seen_revision(form))
+    except OrderLocked:
+        raise _stale(order) from None
+    return RedirectResponse(f"{SCHOOLS_PATH}/{order.school_id}?saved=order_deleted", status_code=303)

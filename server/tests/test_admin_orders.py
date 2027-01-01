@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from test_admin_feedback import post
 from test_admin_overview import enable_factor, log_in
 from test_admin_schools import value_of
-from test_invoice_repository import CONTENT, SELLER, renderer
+from test_invoice_repository import CONTENT, SELLER, cancel_renderer, renderer
 
 from frontstage_service.admin import routes_orders
 from frontstage_service.invoices.forms import (
@@ -27,7 +27,7 @@ from frontstage_service.invoices.forms import (
     parse_seller,
     parse_tax_mode,
 )
-from frontstage_service.invoices.models import LineItem, OrderStatus, TaxMode
+from frontstage_service.invoices.models import LineItem, OrderStatus, TaxMode, license_fingerprint
 from frontstage_service.invoices.pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
 from frontstage_service.invoices.repository import InvoiceRepository
 from frontstage_service.main import create_app
@@ -63,6 +63,7 @@ GET_PATHS = [
     f"{ORDERS}/{{order_id}}/quote",
     f"{ORDERS}/{{order_id}}/confirm",
     f"{ORDERS}/{{order_id}}/decline",
+    f"{ORDERS}/{{order_id}}/delete",
     f"{ORDERS}/{{order_id}}/draft.pdf",
     f"{ORDERS}/{{order_id}}/quote.pdf",
     BILLING,
@@ -72,7 +73,8 @@ GET_PATHS = [
     f"{BILLING}/due-days",
     f"{BILLING}/revenue/{{year}}",
 ]
-POST_PATHS = [path for path in GET_PATHS if path.endswith(("/edit", "/quote", "/confirm", "/decline"))] + [
+STEPS = ("/edit", "/quote", "/confirm", "/decline", "/delete")
+POST_PATHS = [path for path in GET_PATHS if path.endswith(STEPS)] + [
     path for path in GET_PATHS if path.startswith(f"{BILLING}/")
 ]
 NEW_ORDER = f"{SCHOOLS}/{{school_id}}/orders/new"
@@ -160,7 +162,19 @@ def form_of(text: str) -> dict[str, str]:
         form[name] = chosen.group(1)
     for name, body in re.findall(r'<textarea id="\w+" name="(\w+)"[^>]*>(.*?)</textarea>', text, re.S):
         form[name] = html.unescape(body)
-    return form
+    return form | hidden_of(text)
+
+
+def hidden_of(text: str) -> dict[str, str]:
+    hidden = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', text))
+    hidden.pop("csrf_token", None)
+    return hidden
+
+
+def submit(client, path: str, **data):
+    """Seite öffnen und abschicken; von ihren Feldern nur der Stand, auf dem sie beruht."""
+    hidden = hidden_of(client.get(path).text)
+    return post(client, path, **{k: v for k, v in hidden.items() if k in ("version", "license_seen")} | data)
 
 
 def state_of(client) -> list[tuple]:
@@ -324,7 +338,7 @@ def test_reorder_within_the_minimum_is_free(admin, repo, school):
     content = repo.get_order(second).content
     assert content.surcharge == D("-49.50") and content.lines[-1].quantity == -1
     # Unverändert gespeichert bleibt alles, auch die Anrechnung
-    saved = post(admin, f"{ORDERS}/{second}/edit", **form_of(page(admin, f"{ORDERS}/{second}/edit")))
+    saved = submit(admin, f"{ORDERS}/{second}/edit", **form_of(page(admin, f"{ORDERS}/{second}/edit")))
     assert led_to(saved) == f"{ORDERS}/{second}" and repo.get_order(second).content == content
 
 
@@ -357,6 +371,64 @@ def test_damaged_invoice_stops_the_suggestion(admin, repo, school):
     assert r.status_code == 409 and "nicht lesbar" in r.text and len(repo.list_orders()) == 1
 
 
+def test_submitting_a_new_order_twice_creates_one(admin, repo, school):
+    path = NEW_ORDER.format(school_id=school.id)
+    form = {**form_of(page(admin, path)), "seats": "5"}
+    assert led_to(post(admin, path, **form)) == led_to(post(admin, path, **form))
+    assert len(repo.list_orders()) == 1
+    # Zurück und andere Angaben: nichts still verschlucken
+    r = post(admin, path, **{**form, "seats": "60"})
+    assert r.status_code == 200 and "offenen Auftrag" in r.text and len(repo.list_orders()) == 1
+    assert value_of(r.text, "seats") == "60"
+    led_to(post(admin, path, **form_of(r.text)))
+    assert len(repo.list_orders()) == 2
+
+
+def test_order_id_of_another_school_is_not_used(admin, repo, schools, order):
+    other = schools.create_school(SchoolContent(name="Andere Musterschule"))
+    form = {**TERM, "seen_end": "2027-07-31", "order_id": str(order.id)}
+    r = post(admin, NEW_ORDER.format(school_id=other.id), **form)
+    assert r.status_code == 200 and len(repo.list_orders()) == 1
+
+
+def test_unquoted_draft_can_be_deleted(admin, repo, school, order):
+    path = f"{ORDERS}/{order.id}"
+    assert f'href="{path}/delete"' in page(admin, path)
+    assert "endgültig" in page(admin, f"{path}/delete")
+    r = submit(admin, f"{path}/delete")
+    assert led_to(r) == f"{SCHOOLS}/{school.id}"
+    assert "Entwurf ist gelöscht" in page(admin, r.headers["location"])
+    assert repo.list_orders() == [] and admin.get(path).status_code == 404
+
+
+def test_other_orders_cannot_be_deleted(admin, repo, school):
+    quoted, granted = (repo.create_order(school.id, CONTENT).id for _ in range(2))
+    repo.quote(quoted, date(2027, 2, 1), lambda number: b"%PDF")
+    repo.update_order(quoted, CONTENT)
+    repo.confirm(granted)
+    repo.update_order(granted, CONTENT)
+    for order_id in (quoted, granted):
+        path = f"{ORDERS}/{order_id}"
+        assert f'href="{path}/delete"' not in page(admin, path)
+        assert led_to(admin.get(f"{path}/delete")) == path
+        version = str(repo.get_order(order_id).revision)
+        assert led_to(post(admin, f"{path}/delete", version=version)) == path
+    assert len(repo.list_orders()) == 2
+
+
+def test_order_deleted_meanwhile_is_not_found(admin, repo, order, monkeypatch):
+    form = form_of(page(admin, f"{ORDERS}/{order.id}/confirm"))
+    original = InvoiceRepository.confirm
+
+    def overtaken(self, *args, **kwargs):
+        repo.delete_order(order.id)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(InvoiceRepository, "confirm", overtaken)
+    r = post(admin, f"{ORDERS}/{order.id}/confirm", **form)
+    assert led_to(r) == f"{ORDERS}/{order.id}" and admin.get(r.headers["location"]).status_code == 404
+
+
 # --- Formular ---
 
 
@@ -383,7 +455,7 @@ def test_edit_saves_lines_discount_and_note(admin, repo, order):
         "discount_percent": "10,5",
         "order_note": "Vielen Dank",
     }
-    assert led_to(post(admin, path, **form)) == f"{ORDERS}/{order.id}"
+    assert led_to(submit(admin, path, **form)) == f"{ORDERS}/{order.id}"
     content = repo.get_order(order.id).content
     assert content.lines == (LineItem("Einführung", D("1.5"), D("80"), "HUR", "Erste Zeile\nZweite Zeile"),)
     assert (content.seats, content.discount_percent, content.note) == (7, D("10.5"), "Vielen Dank")
@@ -450,6 +522,19 @@ def test_message_names_the_character():
     assert "„→“" in errors["item_1"]
 
 
+@pytest.mark.parametrize(("char", "shown"), [("\u3164", "„U+3164“"), ("\u2800", "„U+2800“"), ("→", "„→“")])
+def test_message_names_what_cannot_be_seen(char, shown):
+    _, errors = parse_order({**ORDER_FORM, "item_1": f"Lizenz {char} neu"})
+    assert shown in errors["item_1"]
+
+
+def test_minus_zero_is_zero():
+    content, errors = parse_order({**ORDER_FORM, "price_1": "-0", "discount_percent": "-0,00"})
+    assert not errors
+    assert not content.lines[0].unit_price.is_signed() and not content.discount_percent.is_signed()
+    assert not parse_revenue({"amount": "-0"})[0].is_signed()
+
+
 def test_invisible_characters_disappear():
     form = {
         **ORDER_FORM,
@@ -476,7 +561,7 @@ def test_maximum_order_fits_the_body_limit_and_the_pdf(admin, repo, order):
     for n in range(1, MAX_LINES + 1):
         form |= {f"item_{n}": "ß" * 200, f"description_{n}": "€" * 500, f"unit_{n}": "HUR"}
         form |= {f"quantity_{n}": "10", f"price_{n}": "99999,99"}
-    led_to(post(admin, f"{ORDERS}/{order.id}/edit", **form))
+    led_to(submit(admin, f"{ORDERS}/{order.id}/edit", **form))
     r = admin.get(f"{ORDERS}/{order.id}/draft.pdf")
     assert r.status_code == 200 and r.content.startswith(b"%PDF")
 
@@ -494,7 +579,7 @@ def test_suggest_again_fills_the_form_without_saving(admin, repo, order):
 def test_input_is_escaped(admin, order):
     evil = "<script>x</script>"
     form = {**ORDER_FORM, "item_1": evil, "description_1": evil, "order_note": evil}
-    led_to(post(admin, f"{ORDERS}/{order.id}/edit", **form))
+    led_to(submit(admin, f"{ORDERS}/{order.id}/edit", **form))
     for path in (f"{ORDERS}/{order.id}", f"{ORDERS}/{order.id}/edit"):
         assert evil not in admin.get(path).text and "&lt;script&gt;" in admin.get(path).text
 
@@ -534,7 +619,7 @@ def test_without_recipient_the_primary_action_leads_there(admin, repo, schools, 
         assert primary(text) == ["Empfänger festlegen"]
         assert f'href="{SCHOOLS}/{school.id}/billing"' in text
         assert led_to(admin.get(f"{path}/confirm")) == path
-        assert led_to(post(admin, f"{path}/confirm")) == path
+        assert led_to(submit(admin, f"{path}/confirm")) == path
         if repo.get_order(order.id).status == OrderStatus.draft:
             repo.confirm(order.id)
     assert admin.get(f"{path}/draft.pdf").status_code == 200
@@ -546,12 +631,165 @@ def test_steps_that_no_longer_fit_lead_back(admin, repo, order):
     repo.confirm(order.id)
     repo.issue(order.id, renderer())
     before = state_of(admin)
-    for step in ("edit", "quote", "confirm", "decline"):
+    for step in ("edit", "quote", "confirm", "decline", "delete"):
         assert led_to(admin.get(f"{path}/{step}")) == path
-        r = post(admin, f"{path}/{step}", **ORDER_FORM, valid_until="2027-02-01")
+        r = submit(admin, f"{path}/{step}", **ORDER_FORM, valid_until="2027-02-01")
         assert led_to(r) == path
     assert state_of(admin) == before
     assert "inzwischen" in page(admin, r.headers["location"])
+
+
+# --- Veraltete Seiten ---
+
+
+def test_old_edit_form_saves_nothing_and_keeps_the_input(admin, repo, order):
+    path = f"{ORDERS}/{order.id}/edit"
+    form = {**form_of(page(admin, path)), "price_1": "8,75"}
+    repo.confirm(order.id)
+    confirmed = repo.get_order(order.id)
+    r = post(admin, path, **form)
+    assert r.status_code == 409 and "inzwischen geändert" in r.text and "Angenommen" in r.text
+    assert value_of(r.text, "price_1") == "8,75" and repo.get_order(order.id) == confirmed
+    # Wer den neuen Stand gesehen hat, darf ihn ersetzen
+    led_to(post(admin, path, **form_of(r.text)))
+    assert repo.get_order(order.id).status == OrderStatus.draft
+    assert repo.get_order(order.id).content.lines[0].unit_price == D("8.75")
+
+
+def test_saving_twice_is_no_conflict(admin, repo, order):
+    path = f"{ORDERS}/{order.id}/edit"
+    form = {**form_of(page(admin, path)), "price_1": "8,75"}
+    for _ in range(2):
+        assert led_to(post(admin, path, **form)) == f"{ORDERS}/{order.id}"
+
+
+def test_edit_notices_a_change_inside_the_transaction(admin, repo, order, monkeypatch):
+    path = f"{ORDERS}/{order.id}/edit"
+    form = {**form_of(page(admin, path)), "price_1": "8,75"}
+    original = InvoiceRepository.update_order
+
+    def overtaken(self, *args, **kwargs):
+        monkeypatch.setattr(InvoiceRepository, "update_order", original)
+        repo.confirm(order.id)
+        return self.update_order(*args, **kwargs)
+
+    monkeypatch.setattr(InvoiceRepository, "update_order", overtaken)
+    r = post(admin, path, **form)
+    assert r.status_code == 409 and "inzwischen geändert" in r.text
+    assert repo.get_order(order.id).status == OrderStatus.confirmed
+
+
+@pytest.mark.parametrize("step", ["quote", "confirm", "decline", "delete"])
+@pytest.mark.parametrize("version", ["shown", "", "x", "9" * 5000])
+def test_old_pages_do_nothing(admin, repo, order, step, version):
+    repo.set_seller(SELLER)
+    path = f"{ORDERS}/{order.id}"
+    form = form_of(page(admin, f"{path}/{step}")) | ({} if version == "shown" else {"version": version})
+    if version == "shown":
+        repo.update_order(order.id, replace(CONTENT, seats=400))
+    before = state_of(admin)
+    r = post(admin, f"{path}/{step}", **form)
+    assert led_to(r) == path and "inzwischen" in page(admin, r.headers["location"])
+    assert state_of(admin) == before
+
+
+@pytest.mark.parametrize("step", ["confirm", "decline"])
+def test_changed_license_is_shown_again_before_it_counts(admin, repo, schools, school, order, step):
+    if step == "decline":
+        repo.confirm(order.id)
+    path = f"{ORDERS}/{order.id}"
+    form = form_of(page(admin, f"{path}/{step}"))
+    repo.confirm(repo.create_order(school.id, replace(CONTENT, seats=40)).id)
+    before = state_of(admin)
+    r = post(admin, f"{path}/{step}", **form)
+    assert led_to(r) == path and "Lizenz" in page(admin, r.headers["location"])
+    assert state_of(admin) == before
+    led_to(submit(admin, f"{path}/{step}"))
+    assert schools.get_school(school.id).license.seats == (45 if step == "confirm" else 40)
+
+
+# --- Codes und Positionen ---
+
+
+@pytest.mark.parametrize("change", [{"seats": "60"}, {"starts_on": "2027-02-01"}, {"ends_on": "2027-08-31"}])
+def test_changed_terms_need_a_word_about_the_lines(admin, repo, school, change):
+    order_id = create(admin, school, seats="40")
+    path = f"{ORDERS}/{order_id}/edit"
+    before = repo.get_order(order_id)
+    # Ein anderer Text an der Position ändert den Betrag nicht
+    form = {**form_of(page(admin, path)), **change, "item_1": "Andere Bezeichnung"}
+    r = post(admin, path, **form)
+    assert r.status_code == 422 and repo.get_order(order_id) == before
+    assert "Positionen neu vorschlagen" in r.text and "Positionen so lassen" in r.text
+    assert 'href="#lines_for"' in r.text and "Nachbestellung" in r.text
+    terms = re.search(r'id="lines_for" name="lines_for" type="checkbox" value="([^"]+)"', r.text).group(1)
+    # Die Zusage gilt nur für genau diese Angaben
+    assert post(admin, path, **{**form, "seats": "61", "lines_for": terms}).status_code == 422
+    led_to(post(admin, path, **form, lines_for=terms))
+    assert repo.get_order(order_id).content.lines[0].name == "Andere Bezeichnung"
+    # Danach gilt es als entschieden
+    led_to(post(admin, path, **form_of(page(admin, path)) | {"order_note": "Hinweis"}))
+
+
+def test_suggested_lines_count_as_an_answer(admin, repo, school):
+    order_id = create(admin, school, seats="40")
+    path = f"{ORDERS}/{order_id}/edit"
+    form = {**form_of(page(admin, path)), "starts_on": "2027-02-01", "action": "suggest"}
+    suggested = form_of(post(admin, path, **form).text)
+    led_to(post(admin, path, **suggested))
+    assert repo.get_order(order_id).content.starts_on == date(2027, 2, 1)
+
+
+def test_confirm_shows_the_total(admin, repo, school):
+    order_id = create(admin, school, seats="40")
+    assert "Gesamtbetrag: 316,00 €" in plain(page(admin, f"{ORDERS}/{order_id}/confirm"))
+    repo.add_tax_mode(date(2027, 1, 1), TaxMode.standard)
+    assert "Gesamtbetrag: 376,04 €" in plain(page(admin, f"{ORDERS}/{order_id}/confirm"))
+
+
+# --- Zuschlag bis zum Mindestbetrag ---
+
+
+def reordered(admin, repo, school, **changes):
+    """Fünf Codes berechnet, mit ``changes`` im Formular; dann fünf weitere vorgeschlagen."""
+    first = create(admin, school)
+    path = f"{ORDERS}/{first}/edit"
+    led_to(post(admin, path, **form_of(page(admin, path)) | changes))
+    repo.confirm(first)
+    repo.issue(first, renderer(repo.get_order(first).content))
+    return repo.get_order(create(admin, school)).content
+
+
+def test_renamed_surcharge_is_still_credited(admin, repo, school):
+    content = reordered(admin, repo, school, item_2="Pauschale")
+    assert sum(line.net for line in content.lines) == 0 and content.surcharge == D("-49.50")
+
+
+@pytest.mark.parametrize(
+    ("discount", "credited"), [("10", "44.55"), ("100", "0"), ("33,33", "33.00"), ("", "49.50")]
+)
+def test_only_the_paid_surcharge_is_credited(admin, repo, school, discount, credited):
+    content = reordered(admin, repo, school, discount_percent=discount)
+    assert content.surcharge == -D(credited)
+
+
+def test_emptied_row_is_no_surcharge_any_more(admin, repo, school):
+    order_id = create(admin, school)
+    path = f"{ORDERS}/{order_id}/edit"
+    form = form_of(page(admin, path))
+    assert form["surcharge_2"] == "on"
+    form |= {"item_2": "", "quantity_2": "", "price_2": "", "price_1": "x"}
+    again = form_of(post(admin, path, **form).text)
+    assert "surcharge_2" not in again
+    again |= {"price_1": "9,90", "item_2": "Beratung", "quantity_2": "1", "price_2": "10"}
+    led_to(post(admin, path, **again))
+    assert repo.get_order(order_id).content.surcharge == 0
+
+
+def test_surcharge_mark_is_checked():
+    form = {**ORDER_FORM, "surcharge_1": "on"}
+    assert parse_order(form)[0].surcharge == D("49.50")
+    assert list(parse_order({**form, "surcharge_1": "ja"})[1]) == ["item_1"]
 
 
 # --- Angebot und Vorschau ---
@@ -561,7 +799,7 @@ def test_quote_is_issued_and_downloaded(admin, repo, order):
     repo.set_seller(SELLER)
     path = f"{ORDERS}/{order.id}"
     assert value_of(page(admin, f"{path}/quote"), "valid_until") == "2027-01-31"
-    assert led_to(post(admin, f"{path}/quote", valid_until="2027-02-15")) == path
+    assert led_to(submit(admin, f"{path}/quote", valid_until="2027-02-15")) == path
     assert repo.get_order(order.id).quote_valid_until == date(2027, 2, 15)
     r = admin.get(f"{path}/quote.pdf")
     assert r.status_code == 200 and r.content.startswith(b"%PDF")
@@ -570,7 +808,7 @@ def test_quote_is_issued_and_downloaded(admin, repo, order):
     assert r.headers["x-content-type-options"] == "nosniff"
 
     form = {**form_of(page(admin, f"{path}/edit")), "price_1": "8"}
-    assert led_to(post(admin, f"{path}/edit", **form)) == path
+    assert led_to(submit(admin, f"{path}/edit", **form)) == path
     assert repo.get_order(order.id).status == OrderStatus.draft
     text = page(admin, path)
     assert "Entwurf" in text and "AN-2027-0001" in text and "geändert" in text
@@ -586,21 +824,49 @@ def test_saving_without_change_keeps_the_quote(admin, repo, school):
     assert repo.get_order(order_id).status == OrderStatus.quoted
 
 
-def test_confirmed_order_can_be_reopened_and_declined(admin, repo, schools, school):
-    """Rücktritt der Schule: auch ohne Änderung führt Speichern zurück zum Entwurf."""
+def test_confirmed_order_is_withdrawn_directly(admin, repo, schools, school):
     order_id = create(admin, school)
     repo.confirm(order_id)
     path = f"{ORDERS}/{order_id}"
-    led_to(post(admin, f"{path}/edit", **form_of(page(admin, f"{path}/edit"))))
-    assert repo.get_order(order_id).status == OrderStatus.draft
-    assert led_to(post(admin, f"{path}/decline")) == path
+    text = page(admin, path)
+    assert "Auftrag zurücknehmen …" in text and f'href="{path}/decline"' in text
+    text = plain(page(admin, f"{path}/decline"))
+    assert "Auftrag zurücknehmen?" in text and "ablehnen" not in text and "Codes 5 –" in text
+    r = submit(admin, f"{path}/decline")
+    assert led_to(r) == path and "zurückgenommen" in page(admin, r.headers["location"])
+    assert repo.get_order(order_id).status == OrderStatus.declined
     assert schools.get_school(school.id).license is None
+
+
+def test_withdrawal_after_a_cancelled_invoice(admin, repo, school):
+    issued = invoice(repo, school, CONTENT)
+    path = f"{ORDERS}/{issued.order_id}"
+    assert "zurücknehmen" not in page(admin, path)
+    repo.cancel(issued.id, cancel_renderer(issued))
+    assert "Auftrag zurücknehmen …" in page(admin, path)
+    led_to(submit(admin, f"{path}/decline"))
+    assert repo.get_order(issued.order_id).status == OrderStatus.declined
+
+
+def test_unchanged_save_keeps_a_confirmed_order(admin, repo, order):
+    repo.confirm(order.id)
+    path = f"{ORDERS}/{order.id}/edit"
+    led_to(post(admin, path, **form_of(page(admin, path))))
+    assert repo.get_order(order.id).status == OrderStatus.confirmed
+
+
+def test_unchanged_save_reopens_when_the_quoted_tax_mode_is_outdated(admin, repo, order):
+    repo.quote(order.id, date(2027, 2, 1), lambda number: b"%PDF")
+    repo.add_tax_mode(date(2027, 1, 1), TaxMode.standard)
+    path = f"{ORDERS}/{order.id}/edit"
+    led_to(post(admin, path, **form_of(page(admin, path))))
+    assert repo.get_order(order.id).status == OrderStatus.draft
 
 
 @pytest.mark.parametrize("day", ["", "2026-12-31", "2028-01-02"])
 def test_quote_needs_a_sensible_day(admin, repo, order, day):
     repo.set_seller(SELLER)
-    r = post(admin, f"{ORDERS}/{order.id}/quote", valid_until=day)
+    r = submit(admin, f"{ORDERS}/{order.id}/quote", valid_until=day)
     assert r.status_code == 422 and 'id="valid_until-error"' in r.text
     assert repo.get_order(order.id) == order
 
@@ -609,7 +875,7 @@ def test_quote_without_seller_explains(admin, repo, order):
     path = f"{ORDERS}/{order.id}/quote"
     text = page(admin, path)
     assert f'href="{BILLING}/seller"' in text and primary(text) == []
-    assert post(admin, path, valid_until="2027-02-01").status_code == 409
+    assert submit(admin, path, valid_until="2027-02-01").status_code == 409
     assert repo.get_order(order.id) == order
 
 
@@ -618,7 +884,7 @@ def test_unprintable_stored_text_becomes_a_message(admin, repo, schools, school,
     repo.set_seller(SELLER)
     party = schools.get_billing_party(school.billing_party_id)
     schools.update_billing_party(party.id, replace(party.content, name="Haselmaus 😀"))
-    r = post(admin, f"{ORDERS}/{order.id}/quote", valid_until="2027-02-01")
+    r = submit(admin, f"{ORDERS}/{order.id}/quote", valid_until="2027-02-01")
     assert r.status_code == 409 and "😀" in r.text and "Rechnungsempfänger" in r.text
     assert repo.get_order(order.id) == order and repo.list_log(5)[0].action != "quote_issued"
     assert admin.get(f"{ORDERS}/{order.id}/draft.pdf").status_code == 200
@@ -633,6 +899,28 @@ def test_failing_preview_becomes_a_message(admin, order, monkeypatch, caplog):
     r = admin.get(f"{ORDERS}/{order.id}/draft.pdf")
     assert r.status_code == 409 and "Vorschau" in r.text and "geheimer Text" not in r.text
     assert "geheimer Text" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("target", "name", "error", "shown"),
+    [
+        (routes_orders, "quote_pdf", ValueError, "Prüfe Absender"),
+        (routes_orders, "quote_pdf", RuntimeError, "Es wurde nichts gespeichert"),
+        (InvoiceRepository, "quote", ValueError, "Es wurde nichts gespeichert"),
+    ],
+)
+def test_failing_quote_names_only_what_it_knows(
+    admin, repo, order, monkeypatch, caplog, target, name, error, shown
+):
+    def broken(*_, **__):
+        raise error("geheimer Text")
+
+    repo.set_seller(SELLER)
+    monkeypatch.setattr(target, name, broken)
+    r = submit(admin, f"{ORDERS}/{order.id}/quote", valid_until="2027-02-01")
+    assert r.status_code == 409 and shown in r.text and "geheimer Text" not in r.text
+    assert error.__name__ in caplog.text and str(order.id) in caplog.text
+    assert "geheimer Text" not in caplog.text and repo.get_order(order.id) == order
 
 
 def test_draft_preview_downloads_without_seller(admin, order):
@@ -659,11 +947,12 @@ def test_confirm_shows_and_enters_the_license(admin, repo, schools, school):
     assert "Codes 40 45" in text and "Ende 31.07.2027 31.07.2027" in text
     assert "Beginn 01.08.2026 01.08.2026" in text
     assert repo.get_order(order_id).status == OrderStatus.draft
-    assert led_to(post(admin, path)) == f"{ORDERS}/{order_id}"
+    shown = hidden_of(admin.get(path).text)
+    assert led_to(post(admin, path, **shown)) == f"{ORDERS}/{order_id}"
     assert repo.get_order(order_id).status == OrderStatus.confirmed
     assert schools.get_school(school.id).license == SchoolLicense(45, date(2026, 8, 1), END)
     # Doppelklick
-    assert led_to(post(admin, path)) == f"{ORDERS}/{order_id}"
+    assert led_to(post(admin, path, **shown)) == f"{ORDERS}/{order_id}"
     assert schools.get_school(school.id).license.seats == 45
 
 
@@ -688,6 +977,21 @@ def test_confirm_says_when_the_license_stays(admin, repo, schools, school, order
     )
 
 
+def test_confirm_says_why_the_license_stays(admin, repo, schools, school, order):
+    path = f"{ORDERS}/{order.id}/confirm"
+    repo.confirm(order.id)
+    repo.update_order(order.id, replace(CONTENT, note="Anders"))
+    text = page(admin, path)
+    assert "schon eingetragen" in text and "von Hand" not in text
+    repo.confirm(repo.create_order(school.id, replace(CONTENT, seats=9, ends_on=date(2028, 7, 31))).id)
+    repo.update_order(order.id, replace(CONTENT, seats=7))
+    text = page(admin, path)
+    assert "später angenommener Auftrag" in text and "schon eingetragen" not in text
+    schools.set_license(school.id, SchoolLicense(3, date(2027, 1, 1), END))
+    text = page(admin, path)
+    assert "von Hand" in text and "später angenommener Auftrag" not in text
+
+
 def test_confirm_names_a_different_end(admin, repo, schools, school):
     schools.set_license(school.id, SchoolLicense(40, date(2026, 8, 1), date(2027, 12, 31)))
     text = page(admin, f"{ORDERS}/{repo.create_order(school.id, CONTENT).id}/confirm")
@@ -700,12 +1004,14 @@ def test_too_many_codes_on_confirm(admin, repo, schools, school, order):
     before = state_of(admin)
     text = page(admin, path)
     assert "1000 Codes" in text and primary(text) == []
-    r = post(admin, path)
+    # Die Seite bietet den Schritt nicht an; trotzdem abgeschickt, ändert er nichts
+    seen = license_fingerprint(schools.get_school(school.id).license, repo.license_after_confirm(order.id))
+    r = post(admin, path, version=str(repo.get_order(order.id).revision), license_seen=seen)
     assert r.status_code == 409 and "1000 Codes" in r.text
     assert state_of(admin) == before
 
 
-def test_too_many_codes_on_decline(admin, repo, school):
+def test_too_many_codes_on_decline(admin, repo, schools, school):
     """Fällt die Verlängerung weg, zählen ihre Nachbestellungen zur früheren Lizenz und sprengen sie."""
     next_year = {"starts_on": date(2027, 8, 1), "ends_on": date(2028, 7, 31)}
     big = repo.create_order(school.id, replace(CONTENT, seats=900, ends_on=date(2028, 7, 31)))
@@ -718,7 +1024,9 @@ def test_too_many_codes_on_decline(admin, repo, school):
     before = state_of(admin)
     path = f"{ORDERS}/{renewal.id}/decline"
     assert "1000 Codes" in page(admin, path)
-    r = post(admin, path)
+    # Die Seite bietet den Schritt nicht an; trotzdem abgeschickt, ändert er nichts
+    seen = license_fingerprint(schools.get_school(school.id).license, repo.license_after_decline(renewal.id))
+    r = post(admin, path, version=str(repo.get_order(renewal.id).revision), license_seen=seen)
     assert r.status_code == 409 and "1000 Codes" in r.text
     assert state_of(admin) == before
 
@@ -731,7 +1039,7 @@ def test_decline_shows_what_happens_to_the_codes(admin, repo, schools, school, o
     text = plain(page(admin, path))
     assert "Codes 5 –" in text and "keine Lizenz" in text
     assert schools.get_school(school.id).license is not None
-    assert led_to(post(admin, path)) == f"{ORDERS}/{order.id}"
+    assert led_to(submit(admin, path)) == f"{ORDERS}/{order.id}"
     assert schools.get_school(school.id).license is None
 
 
@@ -748,7 +1056,7 @@ def test_damaged_order_is_named_and_can_be_repaired(admin, repo, school, order):
     damage(admin, broken.id)
     for method, step in (("get", "confirm"), ("post", "confirm")):
         path = f"{ORDERS}/{order.id}/{step}"
-        r = admin.get(path) if method == "get" else post(admin, path)
+        r = admin.get(path) if method == "get" else submit(admin, path, version="0")
         assert r.status_code == 409 and f'href="{ORDERS}/{broken.id}"' in r.text and "beschädigt" in r.text
     text = page(admin, f"{ORDERS}/{broken.id}")
     assert "beschädigt" in text and f'href="{ORDERS}/{broken.id}/edit"' in text
@@ -757,7 +1065,7 @@ def test_damaged_order_is_named_and_can_be_repaired(admin, repo, school, order):
         assert r.status_code == 409 and "beschädigt" in r.text, path
     assert "beschädigt" in page(admin, f"{SCHOOLS}/{school.id}")
     page(admin, f"{ORDERS}/{broken.id}/edit")
-    r = post(admin, f"{ORDERS}/{broken.id}/edit", **ORDER_FORM)
+    r = submit(admin, f"{ORDERS}/{broken.id}/edit", **ORDER_FORM)
     assert led_to(r) == f"{ORDERS}/{broken.id}"
     text = page(admin, r.headers["location"])
     assert "doppelt" in text and f'href="{SCHOOLS}/{school.id}/license"' in text
@@ -788,6 +1096,8 @@ def test_billing_list_shows_the_street(admin, schools, school):
     schools.update_billing_party(party.id, replace(party.content, address_extra="Amt für Schulen"))
     text = page(admin, "/admin/billing")
     assert "Musterweg 1" in text and "Amt für Schulen" not in text
+    schools.update_billing_party(party.id, BillingContent("Träger", city="Musterstadt", postcode="12345"))
+    assert "12345 Musterstadt" in page(admin, "/admin/billing")
 
 
 # --- Einstellungen ---
@@ -888,6 +1198,16 @@ def test_tax_mode_change_lists_open_quotes(admin, repo, school, order):
     assert "01.02.2027" in text and "Regelbesteuerung" in text and "Kleinunternehmer" in text
 
 
+def test_tax_mode_notice_separates_now_from_later(admin, repo, order):
+    repo.quote(order.id, date(2027, 2, 1), lambda number: b"%PDF")
+    repo.add_tax_mode(date(2027, 2, 1), TaxMode.standard)
+    text = plain(page(admin, BILLING))
+    assert "betroffen ab 01.02.2027" in text and "gilt schon" not in text
+    repo.add_tax_mode(date(2027, 1, 1), TaxMode.standard)
+    text = plain(page(admin, BILLING))
+    assert "gilt schon" in text and "betroffen ab" not in text
+
+
 def test_tax_mode_after_the_last_invoice_only(admin, repo, school):
     invoice(repo, school, CONTENT)
     r = post(admin, f"{BILLING}/tax-mode", valid_from="2027-01-01", mode="standard")
@@ -923,9 +1243,9 @@ def test_no_names_in_location_title_or_log(admin, repo, school, caplog):
     order_id = create(admin, school)
     path = f"{ORDERS}/{order_id}"
     answers = [
-        post(admin, f"{path}/edit", **{**ORDER_FORM, "item_1": "Haselmaus"}),
-        post(admin, f"{path}/quote", valid_until="2027-02-01"),
-        post(admin, f"{path}/confirm"),
+        submit(admin, f"{path}/edit", **{**ORDER_FORM, "item_1": "Haselmaus"}),
+        submit(admin, f"{path}/quote", valid_until="2027-02-01"),
+        submit(admin, f"{path}/confirm"),
     ]
     for answer in answers:
         assert re.fullmatch(rf"{path}(\?\w+=\w+)?", answer.headers["location"])

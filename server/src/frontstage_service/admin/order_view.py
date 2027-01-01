@@ -6,7 +6,6 @@ Liest nur; die Routen entscheiden, was geschieht.
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
-from decimal import Decimal
 from uuid import UUID
 
 from fastapi.responses import Response
@@ -20,13 +19,12 @@ from ..invoices.models import (
     Seller,
     TaxMode,
     euro,
-    german_number,
     totals,
 )
-from ..invoices.pdf import unprintable_characters
+from ..invoices.pdf import shown_character, unprintable_characters
 from ..invoices.repository import InvoiceRepository
 from ..repository import UNREADABLE
-from ..schools.models import BillingContent, BillingParty, School, berlin_today
+from ..schools.models import BillingContent, BillingParty, School, berlin_today, german_day
 from ..schools.repository import SchoolRepository
 from .routes_feedback import NO_STORE
 
@@ -60,10 +58,6 @@ class Problem:
     text: str
     href: str = ""
     label: str = ""
-
-
-def german_day(day: date) -> str:
-    return f"{day:%d.%m.%Y}"
 
 
 def codes(count: int) -> str:
@@ -108,19 +102,6 @@ def order_rows(invoices: InvoiceRepository, orders: Iterable[Order], today: date
             }
         )
     return rows
-
-
-def amount_rows(content: OrderContent, mode: TaxMode) -> list[tuple[str, Decimal]]:
-    """Beträge wie auf dem Beleg; der letzte ist der Gesamtbetrag."""
-    sums = totals(content, mode)
-    rows = []
-    if sums.discount:
-        rows.append(("Summe der Positionen", sums.lines))
-        rows.append((f"Rabatt {german_number(content.discount_percent)} %", -sums.discount))
-    if mode == TaxMode.standard:
-        rows.append(("Nettobetrag", sums.net))
-        rows.append((f"Umsatzsteuer {german_number(sums.tax_rate)} %", sums.tax))
-    return [*rows, ("Gesamtbetrag", sums.gross)]
 
 
 def paid_by_minimum(content: OrderContent) -> bool:
@@ -170,7 +151,7 @@ def render_problem(what: str, document: InvoiceDocument) -> Problem:
     ):
         unknown = unprintable_characters("".join(_texts(asdict(part))))
         if unknown:
-            found.append(f"{name}: {', '.join(f'„{char}“' for char in unknown[:5])}")
+            found.append(f"{name}: {', '.join(map(shown_character, unknown[:5]))}")
     if found:
         return Problem(f"{what} Diese Zeichen lassen sich nicht drucken. {'; '.join(found)}.")
     return Problem(f"{what} Prüfe Absender, Rechnungsempfänger und Positionen.")

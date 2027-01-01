@@ -33,6 +33,7 @@ from frontstage_service.invoices.models import (
     Seller,
     TaxMode,
     extended_license,
+    license_fingerprint,
 )
 from frontstage_service.invoices.pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
 from frontstage_service.invoices.repository import (
@@ -40,6 +41,7 @@ from frontstage_service.invoices.repository import (
     DamagedInvoice,
     DamagedOrder,
     InvoiceRepository,
+    OrderChanged,
     OrderLocked,
     TaxModeLocked,
 )
@@ -70,12 +72,14 @@ RECIPIENT = BillingContent(
     name="Schulträger Haselmaus", street="Musterweg 2", postcode="12345", city="Musterstadt"
 )
 CONTENT = OrderContent(
-    lines=(LineItem("Jahreslizenz Zitronenfalter", D(5), D("9.90")), LineItem("Zuschlag", D(1), D("49.50"))),
+    lines=(
+        LineItem("Jahreslizenz Zitronenfalter", D(5), D("9.90")),
+        LineItem("Zuschlag", D(1), D("49.50"), is_surcharge=True),
+    ),
     discount_percent=D("2.5"),
     seats=5,
     starts_on=date(2027, 1, 15),
     ends_on=END,
-    surcharge=D("49.50"),
     note="Hinweis",
 )
 
@@ -274,6 +278,58 @@ def test_quote_gets_a_new_number_after_a_change(repo, school):
             step(order.id)
 
 
+def test_every_step_counts_the_revision(repo, school):
+    order = repo.create_order(school.id, CONTENT)
+    seen = [order.revision]
+    seen.append(repo.update_order(order.id, CONTENT).revision)
+    seen.append(repo.quote(order.id, END, lambda number: b"x").revision)
+    seen.append(repo.confirm(order.id).revision)
+    repo.cancel((invoice := repo.issue(order.id, renderer())).id, cancel_renderer(invoice))
+    seen.append(repo.get_order(order.id).revision)
+    seen.append(repo.decline(order.id).revision)
+    assert seen == sorted(set(seen))
+
+
+def test_old_revision_changes_nothing(repo, connection, school):
+    order = repo.create_order(school.id, CONTENT)
+    old = order.revision
+    repo.update_order(order.id, replace(CONTENT, seats=400))
+    before = dump(connection)
+    for step in (
+        lambda: repo.update_order(order.id, CONTENT, revision=old),
+        lambda: repo.quote(order.id, END, lambda number: b"x", revision=old),
+        lambda: repo.confirm(order.id, revision=old),
+        lambda: repo.decline(order.id, revision=old),
+        lambda: repo.delete_order(order.id, revision=old),
+    ):
+        with pytest.raises(OrderChanged):
+            step()
+    assert dump(connection) == before
+
+
+def test_another_license_than_shown_changes_nothing(repo, connection, schools, school):
+    order = repo.create_order(school.id, CONTENT)
+    shown = license_fingerprint(None, repo.license_after_confirm(order.id))
+    schools.set_license(school.id, RUNNING)
+    before = dump(connection)
+    for step in (repo.confirm, repo.decline):
+        with pytest.raises(OrderChanged):
+            step(order.id, license_seen=shown)
+    assert dump(connection) == before
+    repo.confirm(order.id, license_seen=license_fingerprint(RUNNING, repo.license_after_confirm(order.id)))
+    after = schools.get_school(school.id).license
+    repo.decline(order.id, license_seen=license_fingerprint(after, repo.license_after_decline(order.id)))
+    assert schools.get_school(school.id).license == RUNNING
+
+
+def test_same_id_creates_one_order(repo, school):
+    order_id = uuid4()
+    first = repo.create_order(school.id, CONTENT, order_id)
+    assert repo.create_order(school.id, replace(CONTENT, seats=9), order_id) == first
+    with pytest.raises(sqlite3.IntegrityError):
+        repo.create_order(uuid4(), CONTENT)
+
+
 def test_failed_quote_changes_nothing(repo, connection, school):
     order = repo.create_order(school.id, CONTENT)
     before = dump(connection)
@@ -381,9 +437,12 @@ def reconfirm(repo, order_id, content, *, by_hand=False) -> None:
 
 
 def decline(repo, order_id) -> None:
-    """Ein angenommener Auftrag lässt sich nur über den Entwurf ablehnen."""
-    repo.update_order(order_id, repo.get_order(order_id).content)
-    repo.decline(order_id)
+    """Zurücknehmen; die Vorschau muss dasselbe sagen."""
+    if repo.get_order(order_id).status == OrderStatus.declined:
+        repo.update_order(order_id, repo.get_order(order_id).content)
+    preview = repo.license_after_decline(order_id)
+    order = repo.decline(order_id)
+    assert repo._schools.get_school(order.school_id).license == preview.license
 
 
 def term(seats: int, ends_on: date, starts_on: date = CONTENT.starts_on) -> SchoolLicense:
@@ -798,17 +857,22 @@ def test_failed_cancellation_rolls_everything_back(repo, connection, school):
     assert repo.cancel(invoice.id, cancel_renderer(invoice)).number == "ST-2027-0001"
 
 
+def surcharge(quantity: int, amount: str) -> tuple[LineItem, ...]:
+    return (CONTENT.lines[0], LineItem("Umbenannt", D(quantity), D(amount), is_surcharge=True))
+
+
 def test_billed_counts_only_valid_invoices_of_the_period(repo, schools, school):
+    """Angerechnet wird nach Rabatt (2,5 %): 48,26 €, −48,26 € und 12,03 €."""
     other = schools.create_school(SchoolContent(name="Andere Musterschule"))
     first = issued(repo, school)
-    issued(repo, school, replace(CONTENT, seats=10, surcharge=D("-49.50")))
-    issued(repo, school, replace(CONTENT, seats=3, surcharge=D("12.34")))
+    issued(repo, school, replace(CONTENT, seats=10, lines=surcharge(-1, "49.50")))
+    issued(repo, school, replace(CONTENT, seats=3, lines=surcharge(1, "12.34")))
     issued(repo, school, replace(CONTENT, ends_on=date(2028, 7, 31)))
     issued(repo, other)
     confirmed(repo, school)
-    assert repo.billed(school.id, END) == (18, D("12.34"))
+    assert repo.billed(school.id, END) == (18, D("12.03"))
     repo.cancel(first.id, cancel_renderer(first))
-    assert repo.billed(school.id, END) == (13, D("-37.16"))
+    assert repo.billed(school.id, END) == (13, D("-36.23"))
     assert repo.billed(uuid4(), END) == (0, D("0.00"))
 
 

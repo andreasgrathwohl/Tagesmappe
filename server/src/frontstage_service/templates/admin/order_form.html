@@ -6,6 +6,10 @@
 {% macro line(n) %}
 <fieldset class="line">
   <legend>Position {{ n }}</legend>
+  {% if values["surcharge_" ~ n] == "on" %}
+  <div><input type="hidden" name="surcharge_{{ n }}" value="on">
+    <p class="muted line-note">Eine Nachbestellung rechnet diese Zeile auf den Mindestbetrag an. Für etwas anderes nimm eine freie Zeile.</p></div>
+  {% endif %}
   {{ fields.input("item_" ~ n, values, errors, optional=false, label="Leistung") }}
   {{ fields.textarea("description_" ~ n, values, errors, rows=2, label="Beschreibung") }}
   <div class="line-numbers">
@@ -21,14 +25,17 @@
 {{ fields.summary(errors, labels) }}
 {{ blocks.problem(problem) }}
 {% if suggested %}
-<p class="notice warn" role="status" tabindex="-1" autofocus>Die Positionen sind neu vorgeschlagen, aber noch nicht gespeichert.</p>
+<p class="notice warn" role="status" tabindex="-1" autofocus>Die Positionen sind neu vorgeschlagen, aber noch nicht gespeichert. Selbst eingetragene sind dabei entfallen; ergänze sie, wenn du sie noch brauchst.</p>
 {% endif %}
 {% if order.damaged %}
 <p class="notice warn">Die gespeicherten Angaben sind nicht lesbar. Speichern ersetzt sie durch das, was du hier einträgst.</p>
+{% elif quote_tax_changed %}
+<p class="notice warn">Das Angebot {{ order.quote_number }} nennt noch die frühere Steuerart. Speichern macht den Auftrag wieder zum Entwurf, auch
+  ohne Änderung. Erstelle danach ein neues Angebot.</p>
 {% elif order.status == "quoted" %}
 <p class="notice warn">Änderst du etwas, wird der Auftrag wieder ein Entwurf. Das Angebot {{ order.quote_number }} passt dann nicht mehr dazu.</p>
 {% elif order.status == "confirmed" %}
-<p class="notice warn">Speichern macht aus dem Auftrag wieder einen Entwurf, den du danach neu annimmst oder ablehnst. Bis dahin bleibt die Lizenz, wie sie ist.</p>
+<p class="notice warn">Änderst du etwas, wird der Auftrag wieder ein Entwurf, und du nimmst ihn danach neu an. Bis dahin bleibt die Lizenz, wie sie ist.</p>
 {% elif order.status == "declined" %}
 <p class="notice warn">Speichern macht aus dem abgelehnten Auftrag wieder einen Entwurf.</p>
 {% endif %}
@@ -40,6 +47,8 @@
 {% endif %}
 <form class="stack" method="post" action="{{ target }}/edit" novalidate data-guard>
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="version" value="{{ values.version }}">
+  {% if values.lines_for and "lines_for" not in errors %}<input type="hidden" name="lines_for" value="{{ values.lines_for }}">{% endif %}
   <section class="panel" aria-labelledby="h-term">
     <div class="panel-head"><h2 id="h-term">Codes und Zeitraum</h2></div>
     {{ fields.input("seats", values, errors, required=true, inputmode="numeric",
@@ -52,7 +61,7 @@
   <section class="panel" aria-labelledby="h-lines">
     <div class="panel-head"><h2 id="h-lines">Positionen</h2></div>
     <p class="muted">Leere Zeilen entfallen. Zahlen mit Komma oder Punkt, ohne Tausenderpunkt. Für einen Abzug steht das Minus
-      vor der Menge. Zuschlag und Anrechnung zum Mindestbetrag zählen bei einer Nachbestellung nur mit ihrem vorgeschlagenen Namen.</p>
+      vor der Menge.</p>
     {% for n in range(1, shown + 1) %}{{ line(n) }}{% endfor %}
     {% if shown < line_count %}
     <details class="more"><summary>Weitere Positionen</summary>
@@ -65,6 +74,16 @@
     {{ fields.input("discount_percent", values, errors, inputmode="decimal", hint="Gilt für alle Positionen zusammen.") }}
     {{ fields.textarea("order_note", values, errors, rows=3, hint="Steht auf Angebot und Rechnung unter den Beträgen.") }}
   </section>
+  {% if "lines_for" in errors %}
+  <section class="panel" aria-labelledby="h-choice">
+    <div class="panel-head"><h2 id="h-choice">Passen die Positionen noch?</h2></div>
+    <p class="error field-error" id="lines_for-error">{{ errors.lines_for }}</p>
+    <p class="check"><input id="lines_for" name="lines_for" type="checkbox" value="{{ values.lines_for }}" aria-invalid="true"
+        aria-describedby="lines_for-error lines_for-hint"> <label for="lines_for">Positionen so lassen</label></p>
+    <p class="muted" id="lines_for-hint">Berechnet werden dann nur diese Positionen. Trotzdem gelten alle {{ values.seats }} Codes als berechnet,
+      auch bei jeder Nachbestellung.</p>
+  </section>
+  {% endif %}
   <p class="button-row">
     <button type="submit" class="primary">Auftrag speichern</button>
     <button type="submit" class="secondary" name="action" value="suggest">Positionen neu vorschlagen</button>

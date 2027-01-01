@@ -93,3 +93,8 @@ InvoiceRepositoryDep = Annotated[InvoiceRepository | None, Depends(get_invoice_r
 SecondFactorDep = Annotated[SecondFactor, Depends(get_second_factor)]
 AttachmentStoreDep = Annotated[AttachmentStore, Depends(get_attachment_store)]
 LimiterDep = Annotated[SlidingWindowLimiter, Depends(get_limiter)]
+
+
+def schools_reachable(schools: SchoolRepository | None, factor: SecondFactor) -> bool:
+    """Schulen, Aufträge und Rechnungen: ohne zweiten Faktor nur, wenn es schon eine Schule gibt."""
+    return schools is not None and (factor.is_enabled() or schools.has_schools())

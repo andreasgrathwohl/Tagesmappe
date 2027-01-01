@@ -26,6 +26,11 @@ class SchoolContent:
     note: str = ""
 
 
+def german_day(day: date) -> str:
+    """Der Tag, wie er überall in der Verwaltung und auf den Belegen steht; auch für ``datetime``."""
+    return f"{day:%d.%m.%Y}"
+
+
 @dataclass(frozen=True)
 class BillingContent:
     """Rechnungsempfänger. ``address_extra`` ist die Zusatzzeile; ``route_id`` ist die Leitweg-ID."""

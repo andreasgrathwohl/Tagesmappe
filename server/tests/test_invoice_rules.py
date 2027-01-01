@@ -11,6 +11,7 @@ from frontstage_service.invoices.models import (
     OrderContent,
     PaymentState,
     TaxMode,
+    amount_rows,
     cent,
     payment_state,
     retention_until,
@@ -37,9 +38,12 @@ def order(lines, discount="0") -> OrderContent:
         seats=30,
         starts_on=date(2027, 1, 1),
         ends_on=date(2027, 7, 31),
-        surcharge=D(0),
         note="",
     )
+
+
+def surcharge(lines) -> Decimal:
+    return order(lines).surcharge
 
 
 @pytest.mark.parametrize(
@@ -57,37 +61,37 @@ def order(lines, discount="0") -> OrderContent:
     ],
 )
 def test_price_of_a_first_order(seats, net):
-    lines, _ = suggest(seats)
+    lines = suggest(seats)
     assert amount(lines) == D(net)
 
 
 def test_second_order_costs_the_difference():
-    _, first = suggest(5)
+    first = surcharge(suggest(5))
     assert first == D("49.50")
-    for billed, surcharge, more, net, new_surcharge in (
+    for billed, paid, more, net, new_surcharge in (
         (5, first, 5, "0.00", "-49.50"),
         (5, first, 20, "118.50", "-49.50"),
         (30, D(0), 10, "59.00", "0"),
         (2, D("79.20"), 3, "0.00", "-29.70"),  # auch zusammen noch unter dem Mindestbetrag
     ):
-        lines, added = suggest(more, billed_seats=billed, billed_surcharge=surcharge)
+        lines = suggest(more, billed_seats=billed, billed_surcharge=paid)
         assert amount(lines) == D(net)
-        assert added == D(new_surcharge)
+        assert surcharge(lines) == D(new_surcharge)
 
 
 def test_lines_name_their_tier():
-    lines, surcharge = suggest(31)
-    assert surcharge == 0
+    lines = suggest(31)
+    assert surcharge(lines) == 0
     assert [(line.name, line.quantity, line.unit_price, line.unit) for line in lines] == [
         ("Jahreslizenz Frontstage Schule, Codes 1 bis 10", 10, D("9.90"), "C62"),
         ("Jahreslizenz Frontstage Schule, Codes 11 bis 30", 20, D("7.90"), "C62"),
         ("Jahreslizenz Frontstage Schule, Code 31", 1, D("5.90"), "C62"),
     ]
-    first, _ = suggest(5)
-    assert first[-1] == LineItem("Zuschlag bis zum Mindestbetrag", D(1), D("49.50"))
-    again, _ = suggest(20, billed_seats=5, billed_surcharge=D("49.50"))
+    first = suggest(5)
+    assert first[-1] == LineItem("Zuschlag bis zum Mindestbetrag", D(1), D("49.50"), is_surcharge=True)
+    again = suggest(20, billed_seats=5, billed_surcharge=D("49.50"))
     assert again[0].name == "Jahreslizenz Frontstage Schule, Codes 6 bis 10"
-    assert again[-1] == LineItem("Anrechnung Mindestbetrag", D(-1), D("49.50"))
+    assert again[-1] == LineItem("Anrechnung Mindestbetrag", D(-1), D("49.50"), is_surcharge=True)
 
 
 @pytest.mark.parametrize(
@@ -99,9 +103,32 @@ def test_lines_name_their_tier():
     ],
 )
 def test_totals_small_business_and_standard(mode, discount, discounted, net, rate, tax, gross):
-    result = totals(order(suggest(30)[0], discount), mode)
+    result = totals(order(suggest(30), discount), mode)
     assert (result.lines, result.discount, result.net) == (D("257.00"), D(discounted), D(net))
     assert (result.tax_rate, result.tax, result.gross) == (D(rate), D(tax), D(gross))
+
+
+@pytest.mark.parametrize(
+    "discount,paid", [("0", "49.50"), ("10", "44.55"), ("100", "0.00"), ("33.33", "33.00"), ("0.01", "49.50")]
+)
+def test_paid_surcharge_is_after_discount(discount, paid):
+    lines = suggest(5)
+    assert order(lines, discount).paid_surcharge == D(paid)
+    # Steht nur der Zuschlag auf dem Beleg, sind beide Rundungen dieselbe
+    alone = order(lines[-1:], discount)
+    assert alone.paid_surcharge == totals(alone, TaxMode.small_business).net
+
+
+def test_amount_rows_follow_the_document():
+    content = order(suggest(30), "10")
+    assert amount_rows(content, TaxMode.standard, "Rechnungsbetrag") == [
+        ("Summe der Positionen", D("257.00")),
+        ("Rabatt 10 %", D("-25.70")),
+        ("Nettobetrag", D("231.30")),
+        ("Umsatzsteuer 19 %", D("43.95")),
+        ("Rechnungsbetrag", D("275.25")),
+    ]
+    assert amount_rows(order(suggest(30)), TaxMode.small_business) == [("Gesamtbetrag", D("257.00"))]
 
 
 def test_money_is_rounded_half_up():
@@ -112,7 +139,7 @@ def test_money_is_rounded_half_up():
 
 
 def test_negated_totals_add_up_to_zero_without_minus_zero():
-    content = order(suggest(31)[0], "10")
+    content = order(suggest(31), "10")
     negated = replace(content, lines=tuple(replace(line, quantity=-line.quantity) for line in content.lines))
     for mode in TaxMode:
         plus, minus = totals(content, mode), totals(negated, mode)

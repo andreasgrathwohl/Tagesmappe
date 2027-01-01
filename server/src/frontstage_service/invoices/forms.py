@@ -11,8 +11,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from ..schools.forms import MAX_SEATS, MISSING, FormReader
+from ..schools.models import german_day
 from .models import UNITS, LineItem, OrderContent, Seller, TaxMode, german_number
-from .pricing import PriceTier, surcharge_in
+from .pricing import PriceTier
 
 MAX_LINES = 8
 # Höchstens so viele Stufen, dass ein Vorschlag samt Zuschlag ins Auftragsformular passt
@@ -27,6 +28,8 @@ MAX_DUE_DAYS = 120
 MAX_QUOTE_DAYS = 365
 _ZERO = Decimal(0)
 
+# Verstecktes Feld je Zeile für ``LineItem.is_surcharge``
+SURCHARGE_FIELD = "surcharge_"
 _LINE_FIELDS = ("item", "description", "quantity", "price")
 # Namen der Felder in der Zusammenfassung der Fehler
 LINE_LABELS = {
@@ -89,9 +92,12 @@ def _line(read: FormReader, n: int) -> LineItem | None:
     if unit not in UNITS:
         read.fail(f"unit_{n}", "Bitte eine Einheit aus der Liste wählen.")
     price = read.decimal(f"price_{n}", places=2, low=_ZERO, high=MAX_PRICE)
+    mark = read.line(f"{SURCHARGE_FIELD}{n}")
+    if mark not in ("", "on"):
+        read.fail(f"item_{n}", "Bitte diese Zeile leeren und die Position neu eintragen.")
     if quantity is None or price is None:
         return None
-    line = LineItem(name, quantity, price, unit, description)
+    line = LineItem(name, quantity, price, unit, description, is_surcharge=mark == "on")
     if abs(line.net) > MAX_LINE_NET:
         read.fail(f"price_{n}", f"Eine Position darf höchstens {german_number(MAX_LINE_NET, 2)} € betragen.")
     return line
@@ -104,6 +110,30 @@ def used_lines(form: Mapping[str, str]) -> list[int]:
         for n in range(1, MAX_LINES + 1)
         if any(form.get(f"{field}_{n}", "").strip() for field in _LINE_FIELDS)
     ]
+
+
+def terms_key(terms: NewOrder | OrderContent) -> str:
+    """Codes und Zeitraum als Wert des Felds ``lines_for``: Zu ihnen passen die Positionen."""
+    return f"{terms.seats} {terms.starts_on} {terms.ends_on}"
+
+
+def lines_left_behind(form: Mapping[str, str], old: OrderContent, new: OrderContent) -> bool:
+    """Codes oder Zeitraum geändert, aber keine Menge und kein Preis, und niemand hat das bestätigt."""
+
+    def amounts(content: OrderContent) -> list[tuple[Decimal, Decimal]]:
+        return [(line.quantity, line.unit_price) for line in content.lines]
+
+    return (
+        terms_key(old) != terms_key(new)
+        and amounts(old) == amounts(new)
+        and form.get("lines_for") != terms_key(new)
+    )
+
+
+def without_empty_marks(form: Mapping[str, str]) -> dict[str, str]:
+    """Eine geleerte Zeile ist kein Zuschlag mehr, auch wenn danach etwas anderes darin steht."""
+    used = {f"{SURCHARGE_FIELD}{n}" for n in used_lines(form)}
+    return {key: value for key, value in form.items() if not key.startswith(SURCHARGE_FIELD) or key in used}
 
 
 def parse_order(form: Mapping[str, str]) -> tuple[OrderContent | None, dict[str, str]]:
@@ -129,7 +159,6 @@ def parse_order(form: Mapping[str, str]) -> tuple[OrderContent | None, dict[str,
         seats=terms.seats,
         starts_on=terms.starts_on,
         ends_on=terms.ends_on,
-        surcharge=surcharge_in(lines),
         note=note,
     ), {}
 
@@ -144,6 +173,8 @@ def line_values(lines: Sequence[LineItem]) -> dict[str, str]:
             f"unit_{n}": line.unit,
             f"price_{n}": input_number(line.unit_price, 2),
         }
+        if line.is_surcharge:
+            values[f"{SURCHARGE_FIELD}{n}"] = "on"
     return values
 
 
@@ -163,7 +194,7 @@ def parse_quote(form: Mapping[str, str], today: date) -> tuple[date | None, dict
     day = read.day("valid_until")
     last = today + timedelta(days=MAX_QUOTE_DAYS)
     if day is not None and not today <= day <= last:
-        read.fail("valid_until", f"Bitte einen Tag von heute bis zum {last:%d.%m.%Y} eintragen.")
+        read.fail("valid_until", f"Bitte einen Tag von heute bis zum {german_day(last)} eintragen.")
     return (None if read.errors else day), read.errors
 
 

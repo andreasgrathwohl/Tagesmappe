@@ -3,6 +3,7 @@
 Reine Regeln ohne I/O. Geld ist ``Decimal`` und wird nur mit :func:`cent` gerundet.
 """
 
+import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -10,7 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from uuid import UUID
 
-from ..schools.models import BillingContent, SchoolLicense
+from ..schools.models import BillingContent, SchoolLicense, german_day
 
 # Erlaubte Einheiten einer Position (Codes nach UN/ECE Rec. 20) mit ihrem Namen auf dem Beleg
 UNITS = {"C62": "Stück", "HUR": "Stunde", "LS": "pauschal"}
@@ -66,13 +67,18 @@ class PaymentState(StrEnum):
 
 @dataclass(frozen=True)
 class LineItem:
-    """Eine Position; ``unit`` ist ein Schlüssel aus ``UNITS``."""
+    """Eine Position; ``unit`` ist ein Schlüssel aus ``UNITS``.
+
+    ``is_surcharge`` kennzeichnet den Zuschlag bis zum Mindestbetrag und seine Anrechnung, auch wenn jemand
+    sie umbenennt.
+    """
 
     name: str
     quantity: Decimal
     unit_price: Decimal
     unit: str = "C62"
     description: str = ""
+    is_surcharge: bool = False
 
     @property
     def net(self) -> Decimal:
@@ -81,15 +87,29 @@ class LineItem:
 
 @dataclass(frozen=True)
 class OrderContent:
-    """Inhalt eines Auftrags. ``surcharge`` ist der Zuschlag bis zum Mindestbetrag (negativ: Anrechnung)."""
+    """Inhalt eines Auftrags."""
 
     lines: tuple[LineItem, ...]
     discount_percent: Decimal
     seats: int
     starts_on: date
     ends_on: date
-    surcharge: Decimal
     note: str
+
+    @property
+    def surcharge(self) -> Decimal:
+        """Zuschlag bis zum Mindestbetrag vor Rabatt (negativ: Anrechnung)."""
+        return cent(sum((line.net for line in self.lines if line.is_surcharge), Decimal(0)))
+
+    @property
+    def paid_surcharge(self) -> Decimal:
+        """Der Zuschlag nach Rabatt; ihn rechnet die nächste Bestellung an.
+
+        Gerundet wird wie in ``totals``: erst der Abzug. Weil dort nur einmal über alle Positionen gerundet
+        wird, kann die Summe einzeln gerundeter Anteile um einen Cent abweichen. Es gilt dieser Anteil; der
+        Cent zählt zu den übrigen Positionen, der Betrag der Rechnung bleibt, wie er ist.
+        """
+        return self.surcharge - cent(self.surcharge * self.discount_percent / 100)
 
 
 @dataclass(frozen=True)
@@ -110,6 +130,21 @@ def totals(content: OrderContent, mode: TaxMode) -> Totals:
     tax_rate = STANDARD_TAX_RATE if mode == TaxMode.standard else Decimal(0)
     tax = cent(net * tax_rate / 100)
     return Totals(lines=lines, discount=discount, net=net, tax_rate=tax_rate, tax=tax, gross=net + tax)
+
+
+def amount_rows(
+    content: OrderContent, mode: TaxMode, total_name: str = "Gesamtbetrag"
+) -> list[tuple[str, Decimal]]:
+    """Die Zeilen unter den Positionen, auf dem Beleg wie in der Verwaltung; zuletzt der Gesamtbetrag."""
+    sums = totals(content, mode)
+    rows = []
+    if sums.discount:
+        rows.append(("Summe der Positionen", sums.lines))
+        rows.append((f"Rabatt {german_number(content.discount_percent)} %", -sums.discount))
+    if mode == TaxMode.standard:
+        rows.append(("Nettobetrag", sums.net))
+        rows.append((f"Umsatzsteuer {german_number(sums.tax_rate)} %", sums.tax))
+    return [*rows, (total_name, sums.gross)]
 
 
 @dataclass(frozen=True)
@@ -164,7 +199,7 @@ class InvoiceDocument:
             return ""
         number, day = self.cancels
         return (
-            f"Stornorechnung zur Rechnung {number} vom {day:%d.%m.%Y}. "
+            f"Stornorechnung zur Rechnung {number} vom {german_day(day)}. "
             "Die Rechnung wird vollständig aufgehoben."
         )
 
@@ -172,7 +207,7 @@ class InvoiceDocument:
     def payment_terms(self) -> str:
         if self.kind == InvoiceKind.cancellation:
             return "Der stornierte Betrag wird verrechnet oder erstattet."
-        return f"Zahlbar ohne Abzug bis {self.due_on:%d.%m.%Y}." if self.due_on else ""
+        return f"Zahlbar ohne Abzug bis {german_day(self.due_on)}." if self.due_on else ""
 
 
 @dataclass(frozen=True)
@@ -189,7 +224,7 @@ class Order:
     """Auftrag; ``content`` ist ``None``, wenn der Datensatz beschädigt ist.
 
     Die Angaben zum Angebot bleiben nach einer Änderung stehen, bis es ein neues gibt: Das alte ist schon
-    verschickt.
+    verschickt. ``revision`` zählt jeden Schritt am Auftrag: Daran erkennt eine Seite, ob sie veraltet ist.
     """
 
     id: UUID
@@ -203,6 +238,7 @@ class Order:
     confirmed_on: date | None
     created_at: datetime
     updated_at: datetime
+    revision: int
 
     @property
     def damaged(self) -> bool:
@@ -279,13 +315,20 @@ class LicenseGrant:
 
 @dataclass(frozen=True)
 class LicensePreview:
-    """Die Lizenz nach dem Annehmen.
+    """Die Lizenz nach dem Annehmen oder Ablehnen.
 
     ``edited_by_hand``: Sie wurde von Hand geändert; der Auftrag ändert sie darum nicht.
+    ``already_entered``: Der Auftrag steht mit denselben Codes und demselben Zeitraum schon darin.
     """
 
     license: SchoolLicense | None
     edited_by_hand: bool = False
+    already_entered: bool = False
+
+
+def license_fingerprint(current: SchoolLicense | None, preview: LicensePreview) -> str:
+    """Kennzeichen für „Lizenz jetzt und danach“: Damit gilt nur, was die Bestätigungsseite gezeigt hat."""
+    return hashlib.sha256(repr((current, preview)).encode()).hexdigest()
 
 
 def extended_license(

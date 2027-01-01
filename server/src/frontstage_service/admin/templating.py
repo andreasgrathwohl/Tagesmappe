@@ -11,6 +11,7 @@ from ..invoices.models import euro, german_number
 from ..models import FeedbackFilter, FeedbackStatus
 from ..repository import FeedbackRepository
 from ..schools.forms import max_length
+from ..schools.models import german_day
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static" / "admin"
@@ -44,4 +45,4 @@ templates.env.globals["asset_version"] = _asset_version()
 # Beträge und Zahlen überall wie auf dem Beleg
 templates.env.filters["euro"] = euro
 templates.env.filters["german_number"] = german_number
-templates.env.filters["german_day"] = lambda day: f"{day:%d.%m.%Y}"
+templates.env.filters["german_day"] = german_day

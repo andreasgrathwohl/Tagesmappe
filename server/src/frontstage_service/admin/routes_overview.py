@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ..deps import RepositoryDep, SchoolRepositoryDep, SecondFactorDep
 from ..models import FeedbackFilter, FeedbackStatus
-from ..schools.models import GRACE_DAYS, LicenseState, School, berlin_today, license_state
+from ..schools.models import GRACE_DAYS, LicenseState, School, berlin_today, german_day, license_state
 from .auth import AdminSessionDep
 from .csrf import csrf_token
 from .routes_feedback import LIST_PATH, NO_STORE
@@ -41,12 +41,12 @@ def _open_work(schools: list[School], today: date) -> list[dict[str, str]]:
         end = school.license.ends_on
         what = ""
         if state is LicenseState.ended:
-            what, label = f"Lizenz abgelaufen am {end:%d.%m.%Y}", "abgelaufen"
+            what, label = f"Lizenz abgelaufen am {german_day(end)}", "abgelaufen"
         elif state is LicenseState.grace:
-            what = f"Lizenz abgelaufen am {end:%d.%m.%Y}"
-            label = f"Nachlauf bis {end + timedelta(days=GRACE_DAYS):%d.%m.%Y}"
+            what = f"Lizenz abgelaufen am {german_day(end)}"
+            label = f"Nachlauf bis {german_day(end + timedelta(days=GRACE_DAYS))}"
         elif state is LicenseState.active and (end - today).days <= EXPIRY_NOTICE_DAYS:
-            what, label, state = f"Lizenz endet am {end:%d.%m.%Y}", "endet bald", LicenseState.upcoming
+            what, label, state = f"Lizenz endet am {german_day(end)}", "endet bald", LicenseState.upcoming
         if what:
             due.append((end, {**entry, "what": what, "state": state.value, "label": label}))
             continue
@@ -71,7 +71,7 @@ def _next_end(schools: list[School], today: date) -> dict[str, str] | None:
     if not active:
         return None
     first = min(active, key=lambda school: school.license.ends_on)
-    return {"id": str(first.id), "name": first.content.name, "day": f"{first.license.ends_on:%d.%m.%Y}"}
+    return {"id": str(first.id), "name": first.content.name, "day": german_day(first.license.ends_on)}
 
 
 @router.get("/", response_class=HTMLResponse)

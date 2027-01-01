@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ..crypto import ContentCipher, DecryptionError
-from ..deps import SchoolRepositoryDep, SecondFactorDep, SettingsDep
+from ..deps import SchoolRepositoryDep, SecondFactorDep, SettingsDep, schools_reachable
 from ..second_factor import SecondFactor, new_secret, provisioning_uri
 from .auth import AdminSessionDep, is_setup_recent, renew_sessions
 from .csrf import csrf_token, require_csrf
@@ -101,8 +101,7 @@ def _back() -> Response:
 def settings_page(
     request: Request, _: AdminSessionDep, factor: SecondFactorDep, schools: SchoolRepositoryDep
 ) -> Response:
-    billing = schools is not None and (factor.is_enabled() or schools.has_schools())
-    return _page(request, factor, billing=billing)
+    return _page(request, factor, billing=schools_reachable(schools, factor))
 
 
 @router.post("/second-factor/enable", dependencies=[Depends(require_csrf)])

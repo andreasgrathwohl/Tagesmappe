@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from ..deps import AttachmentStoreDep, RepositoryDep
 from ..models import FeedbackFilter, FeedbackKind, FeedbackRecord, FeedbackStatus
 from ..repository import BERLIN, MAX_NOTE_LENGTH, FeedbackRepository
+from ..schools.models import german_day
 from .auth import AdminSessionDep
 from .csrf import csrf_token, require_csrf
 from .export import to_csv, to_json
@@ -84,7 +85,7 @@ def _row(record: FeedbackRecord) -> dict:
     local = _local(record.received_at)
     return {
         "id": record.id,
-        "date": local.strftime("%d.%m.%Y"),
+        "date": german_day(local),
         "time": local.strftime("%H:%M"),
         "kind": KIND_LABELS[record.kind],
         "status": STATUS_LABELS[record.status],

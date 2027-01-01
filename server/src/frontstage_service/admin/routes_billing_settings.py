@@ -23,9 +23,10 @@ from ..invoices.forms import (
 from ..invoices.models import OrderStatus
 from ..invoices.repository import InvoiceRepository, TaxModeLocked
 from ..schools.forms import MIN_YEAR
+from ..schools.models import german_day
 from .auth import AdminSessionDep
 from .csrf import require_csrf
-from .order_view import BILLING_SETTINGS_PATH, ORDER_STATES, TAX_MODES, german_day, order_title
+from .order_view import BILLING_SETTINGS_PATH, ORDER_STATES, TAX_MODES, order_title
 from .routes_orders import InvoicesDep
 from .routes_schools import FormDep, _page, _today
 
@@ -60,23 +61,27 @@ def _tiers(invoices: InvoiceRepository) -> list[tuple[str, object]]:
     return rows
 
 
-def _outdated_quotes(invoices: InvoiceRepository, today: date) -> list[dict[str, object]]:
-    """Angebote, deren Rechnung jetzt oder nach einer geplanten Umstellung eine andere Steuerart hätte."""
-    coming = {mode for day, mode in invoices.list_tax_modes() if day > today}
-    modes = coming | {invoices.tax_mode_on(today)}
-    return [
-        {
+def _quotes_with_other_tax(invoices: InvoiceRepository, today: date) -> dict[str, list[dict[str, object]]]:
+    """Offene Angebote, deren Rechnung eine andere Steuerart hätte: schon heute oder ab einer Umstellung."""
+    current = invoices.tax_mode_on(today)
+    planned = [(day, mode) for day, mode in invoices.list_tax_modes() if day > today]
+    outdated, affected = [], []
+    for order in invoices.list_orders():
+        quoted = order.quote_tax_mode
+        if order.status not in (OrderStatus.quoted, OrderStatus.confirmed) or quoted is None:
+            continue
+        row = {
             "id": order.id,
             "title": order_title(order),
-            "number": order.quote_number,
+            "details": order.quote_number,
             "state_key": order.status.value,
             "state": ORDER_STATES[order.status],
         }
-        for order in invoices.list_orders()
-        if order.status in (OrderStatus.quoted, OrderStatus.confirmed)
-        and order.quote_tax_mode is not None
-        and modes != {order.quote_tax_mode}
-    ]
+        if quoted != current:
+            outdated.append(row)
+        elif change := next((day for day, mode in planned if mode != quoted), None):
+            affected.append(row | {"details": f"{order.quote_number} · betroffen ab {german_day(change)}"})
+    return {"outdated_quotes": outdated, "affected_quotes": affected}
 
 
 @router.get("", response_class=HTMLResponse)
@@ -95,7 +100,7 @@ def billing_settings(
         tax_modes=[
             (german_day(day), TAX_MODES[mode], day > today) for day, mode in invoices.list_tax_modes()
         ],
-        outdated_quotes=_outdated_quotes(invoices, today),
+        **_quotes_with_other_tax(invoices, today),
         tiers=_tiers(invoices),
         minimum=invoices.get_pricing()[1],
         due_days=invoices.get_due_days(),
