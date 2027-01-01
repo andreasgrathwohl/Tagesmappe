@@ -206,7 +206,7 @@ docker compose up -d
 ## Löschung auf Anfrage
 
 Wer die Löschung seiner Rückmeldung verlangt, nennt die Kennung aus der Eingangsbestätigung. In der Verwaltung
-(`/admin`) die Rückmeldung über die Kennung suchen, öffnen und löschen; Anhänge verschwinden mit ihr.
+(`/admin/feedback`) die Rückmeldung über die Kennung suchen, öffnen und löschen; Anhänge verschwinden mit ihr.
 Abgelaufene Rückmeldungen löscht der Dienst selbst (`RETENTION_DAYS`, täglich und beim Start).
 
 Nutzungsdaten lassen sich niemandem zuordnen und deshalb nicht einzeln löschen; Summen verfallen fest nach 365 Tagen,

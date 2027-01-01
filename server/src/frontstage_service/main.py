@@ -20,6 +20,7 @@ from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_feedback import router as admin_feedback_router
+from .admin.routes_overview import router as admin_overview_router
 from .admin.routes_settings import router as admin_settings_router
 from .admin.routes_usage import router as admin_usage_router
 from .admin.templating import STATIC_DIR
@@ -157,6 +158,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(feedback_router)
     app.include_router(usage_router)
     app.include_router(admin_auth_router)
+    app.include_router(admin_overview_router)
     app.include_router(admin_feedback_router)
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)

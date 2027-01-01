@@ -78,7 +78,7 @@ def records(logged_in_client, clock):
 
 
 def test_list_shows_all_newest_first(logged_in_client, records):
-    r = logged_in_client.get("/admin/")
+    r = logged_in_client.get("/admin/feedback")
     assert r.status_code == 200
     assert "5 Rückmeldungen" in r.text
     assert r.text.index("Hinweis fünf") < r.text.index("Idee vier") < r.text.index("Hinweis eins")
@@ -89,24 +89,24 @@ def test_list_shows_all_newest_first(logged_in_client, records):
 
 
 def test_filter_issue_shows_three(logged_in_client, records):  # AK-62
-    r = logged_in_client.get("/admin/", params={"kind": "issue"})
+    r = logged_in_client.get("/admin/feedback", params={"kind": "issue"})
     assert "3 Rückmeldungen" in r.text
     assert "Idee zwei" not in r.text
-    r = logged_in_client.get("/admin/", params={"since": "2026-11-12", "until": "2026-11-13"})
+    r = logged_in_client.get("/admin/feedback", params={"since": "2026-11-12", "until": "2026-11-13"})
     assert "2 Rückmeldungen" in r.text
 
 
 def test_htmx_filter_returns_table_partial_only(logged_in_client, records):
-    r = logged_in_client.get("/admin/", params={"kind": "idea"}, headers={"HX-Request": "true"})
+    r = logged_in_client.get("/admin/feedback", params={"kind": "idea"}, headers={"HX-Request": "true"})
     assert r.status_code == 200
     assert "<html" not in r.text and "2 Rückmeldungen" in r.text
-    full = logged_in_client.get("/admin/")
+    full = logged_in_client.get("/admin/feedback")
     assert "<html" in full.text and 'id="table"' in full.text and 'hx-push-url="true"' in full.text
 
 
 def test_htmx_history_restore_returns_full_page(logged_in_client, records):
     r = logged_in_client.get(
-        "/admin/",
+        "/admin/feedback",
         params={"kind": "idea"},
         headers={"HX-Request": "true", "HX-History-Restore-Request": "true"},
     )
@@ -115,12 +115,13 @@ def test_htmx_history_restore_returns_full_page(logged_in_client, records):
 
 def test_invalid_filter_values_are_ignored(logged_in_client, records):
     r = logged_in_client.get(
-        "/admin/", params={"kind": "xyz", "status": "foo", "since": "2026-13-40", "until": "x", "page": "abc"}
+        "/admin/feedback",
+        params={"kind": "xyz", "status": "foo", "since": "2026-13-40", "until": "x", "page": "abc"},
     )
     assert r.status_code == 200
     assert "5 Rückmeldungen" in r.text
-    assert logged_in_client.get("/admin/", params={"page": "-4"}).status_code == 200
-    assert logged_in_client.get("/admin/", params={"page": "999"}).status_code == 200
+    assert logged_in_client.get("/admin/feedback", params={"page": "-4"}).status_code == 200
+    assert logged_in_client.get("/admin/feedback", params={"page": "999"}).status_code == 200
 
 
 def test_parse_filter_unit():
@@ -132,9 +133,9 @@ def test_parse_filter_unit():
 
 
 def test_empty_states(logged_in_client):
-    r = logged_in_client.get("/admin/")
+    r = logged_in_client.get("/admin/feedback")
     assert "Noch keine Rückmeldungen." in r.text
-    r = logged_in_client.get("/admin/", params={"kind": "idea"})
+    r = logged_in_client.get("/admin/feedback", params={"kind": "idea"})
     assert "Keine Rückmeldungen für diese Filter." in r.text
     assert "Filter zurücksetzen" in r.text
 
@@ -143,9 +144,9 @@ def test_pagination_fifty_per_page(logged_in_client, clock):
     for i in range(53):
         seed(logged_in_client.app, clock, "idea", f"Eintrag {i:02d}", days=0)
         clock.now += timedelta(seconds=i)
-    p1 = logged_in_client.get("/admin/")
+    p1 = logged_in_client.get("/admin/feedback")
     assert "53 Rückmeldungen" in p1.text and p1.text.count("<tr") == 51  # Kopf + 50
-    p2 = logged_in_client.get("/admin/", params={"page": 2, "kind": "idea"})
+    p2 = logged_in_client.get("/admin/feedback", params={"page": 2, "kind": "idea"})
     assert p2.text.count("<tr") == 4 and "kind=idea" in p2.text
 
 
@@ -177,7 +178,7 @@ def test_text_is_escaped(logged_in_client, clock):
     rec = seed(logged_in_client.app, clock, "issue", "<script>alert(1)</script>\nzweite Zeile")
     r = logged_in_client.get(f"/admin/feedback/{rec.id}")
     assert "&lt;script&gt;" in r.text and "<script>alert" not in r.text
-    assert "&lt;script&gt;" in logged_in_client.get("/admin/").text
+    assert "&lt;script&gt;" in logged_in_client.get("/admin/feedback").text
 
 
 def test_status_and_note_persist_after_reload(logged_in_client, records):  # AK-62
@@ -191,7 +192,7 @@ def test_status_and_note_persist_after_reload(logged_in_client, records):  # AK-
     assert "Notiz &lt;b&gt;eins&lt;/b&gt;" in page.text
     saved = logged_in_client.get(r.headers["location"])
     assert "Gespeichert" in saved.text and 'aria-live="polite"' in saved.text
-    assert "In Arbeit" in logged_in_client.get("/admin/").text
+    assert "In Arbeit" in logged_in_client.get("/admin/feedback").text
 
 
 def test_htmx_status_returns_partial(logged_in_client, records):

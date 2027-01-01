@@ -16,7 +16,8 @@
     <span class="brand">Frontstage</span>
     {% if logged_in %}
     <nav aria-label="Verwaltung">
-      <a href="/admin/"{% if nav not in ("usage", "settings") %} aria-current="page"{% endif %}>Rückmeldungen</a>
+      <a href="/admin/"{% if nav == "overview" %} aria-current="page"{% endif %}>Übersicht</a>
+      <a href="/admin/feedback"{% if nav == "feedback" %} aria-current="page"{% endif %}>Rückmeldungen</a>
       <a href="/admin/usage"{% if nav == "usage" %} aria-current="page"{% endif %}>Nutzung</a>
       <a href="/admin/settings"{% if nav == "settings" %} aria-current="page"{% endif %}>Einstellungen</a>
     </nav>

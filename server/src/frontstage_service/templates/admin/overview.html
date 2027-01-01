@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}Übersicht{% endblock %}
+{% block content %}
+<h1>Übersicht</h1>
+<section aria-labelledby="h-todo">
+  <h2 id="h-todo">Zu erledigen</h2>
+  {# Ohne DATA_KEY fehlt immer etwas, dann ist die Liste nie leer. #}
+  {% if not has_key or factor_missing or schools or new_feedback %}
+  <ul>
+    {% if not has_key %}
+    <li>Schulen und der zweite Faktor brauchen den DATA_KEY. Er fehlt auf dem Server.
+      <a href="{{ settings_path }}">Einstellungen ansehen</a></li>
+    {% elif factor_missing %}
+    <li>Der zweite Faktor ist noch nicht eingerichtet.
+      <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></li>
+    {% endif %}
+    {% for school in schools %}
+    <li>{{ school.name }}: {{ school.what }}</li>
+    {% endfor %}
+    {% if new_feedback %}
+    <li><a href="{{ new_feedback_url }}">{{ new_feedback }} {{ "neue Rückmeldung" if new_feedback == 1 else "neue Rückmeldungen" }}</a></li>
+    {% endif %}
+  </ul>
+  {% else %}
+  <p>Nichts zu erledigen.</p>
+  {% endif %}
+</section>
+{% endblock %}
