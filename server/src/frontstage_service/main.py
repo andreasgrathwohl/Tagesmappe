@@ -53,8 +53,9 @@ from .usage_repository import UsageRepository
 logger = logging.getLogger(__name__)
 
 PURGE_INTERVAL_SECONDS = 24 * 60 * 60
-# So lange wartet das Beenden auf eine laufende Sicherung (Docker bricht nach zehn Sekunden hart ab)
-SHUTDOWN_BACKUP_SECONDS = 5
+# So lange wartet das Beenden höchstens, auf Aufräumen und Sicherung zugleich (Docker bricht nach zehn
+# Sekunden hart ab)
+SHUTDOWN_SECONDS = 5
 
 # Python 3.12 kennt .woff2 ohne /etc/mime.types nicht (schlankes Container-Image) und liefert die Schriften
 # der Startseite sonst als application/octet-stream aus (Befund Teilplan 13, Task 5).
@@ -69,6 +70,26 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+async def run_in_daemon(job: Callable[[], None], name: str) -> None:
+    """Wie ``asyncio.to_thread``, aber ein hängender ``job`` hält das Ende des Prozesses nicht auf.
+
+    Ein Abbruch beendet nur das Warten; der Thread läuft weiter. ``job`` meldet seine Fehler selbst.
+    """
+    loop = asyncio.get_running_loop()
+    done = asyncio.Event()
+
+    def work() -> None:
+        try:
+            job()
+        finally:
+            # Nach dem Beenden kann die Ereignisschleife schon zu sein
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(done.set)
+
+    threading.Thread(target=work, name=name, daemon=True).start()
+    await done.wait()
+
+
 def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -> FastAPI:
     # Eigene Verbindung nur für Migration und Aufräumen; Anfragen öffnen je ihre eigene (deps.get_repository).
     connection = connect(settings.data_dir)
@@ -81,8 +102,17 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         connection.close()
         raise
 
+    # Gehalten, solange ein Aufräumlauf die geteilte Verbindung benutzt
+    purge_lock = threading.Lock()
+    closing = threading.Event()
+
     def run_purge() -> None:
-        """Blockierend: läuft im Thread, nie in der Ereignisschleife."""
+        """Blockierend: läuft im Thread, nie in der Ereignisschleife. Beim Beenden ohne Wirkung."""
+        with purge_lock:
+            if not closing.is_set():
+                purge()
+
+    def purge() -> None:
         try:
             count = purge_expired(
                 app.state.repository,
@@ -100,11 +130,11 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             app.state.login_limiter.sweep()
             app.state.usage_limiter.sweep()
 
-    async def run_purge_safely() -> None:
+    def run_purge_safely() -> None:
         # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft)
         # darf weder den Start verhindern noch die tägliche Schleife beenden.
         try:
-            await asyncio.to_thread(run_purge)
+            run_purge()
         except Exception:  # noqa: BLE001
             logger.exception("Aufräumen fehlgeschlagen")
 
@@ -116,7 +146,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         # Nach einem Neustart zählt die vorige Sicherung, auch wenn diese hier scheitert
         if backups.last_success is None and (earlier := last_backup(settings.backup_dir, now)):
             backups.succeeded(earlier)
-        # Eigene Verbindung: Beim Beenden darf die des Aufräumens nicht mitten im Kopieren zugehen
+        # Eigene Verbindung: Die des Aufräumens geht beim Beenden zu, auch wenn hier noch kopiert wird
         source = open_connection(settings.data_dir)
         try:
             path = write_backup(source, cipher, settings.backup_dir, now)
@@ -143,24 +173,44 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     async def purge_daily() -> None:
         while True:
             await asyncio.sleep(PURGE_INTERVAL_SECONDS)
-            await run_purge_safely()
+            await run_in_daemon(run_purge_safely, "purge")
             backups.run()  # nach dem Aufräumen: Gelöschtes kommt nicht mehr mit
+
+    def close_connection() -> None:
+        """Blockierend. Schlösse sie unter einem laufenden Aufräumen, könnte der Prozess abstürzen.
+
+        Dauert es zu lange, bleibt sie offen; SQLite verwirft Angefangenes beim nächsten Öffnen.
+        """
+        if not purge_lock.acquire(timeout=SHUTDOWN_SECONDS):
+            logger.warning("Aufräumen läuft noch und wird abgebrochen.")
+            return
+        try:
+            connection.close()
+        finally:
+            purge_lock.release()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        await run_purge_safely()  # einmal beim Start, bevor Anfragen kommen
-        if settings.backup_dir is not None and cipher is None:
-            logger.warning("BACKUP_DIR ist gesetzt, aber DATA_KEY fehlt: Es wird nicht gesichert.")
-        backups.run()  # im eigenen Thread: Ein hängendes Laufwerk hält den Start nicht auf
-        task = asyncio.create_task(purge_daily())
+        task: asyncio.Task[None] | None = None
         try:
+            # Einmal beim Start, bevor Anfragen kommen
+            await run_in_daemon(run_purge_safely, "purge")
+            if settings.backup_dir is not None and cipher is None:
+                logger.warning("BACKUP_DIR ist gesetzt, aber DATA_KEY fehlt: Es wird nicht gesichert.")
+            backups.run()  # im eigenen Thread: Ein hängendes Laufwerk hält den Start nicht auf
+            task = asyncio.create_task(purge_daily())
             yield
         finally:
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
-            await asyncio.to_thread(backups.close, SHUTDOWN_BACKUP_SECONDS)
-            connection.close()
+            closing.set()
+            if task is not None:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+            # Zugleich, damit beide zusammen in die Frist passen
+            await asyncio.gather(
+                asyncio.to_thread(backups.close, SHUTDOWN_SECONDS),
+                asyncio.to_thread(close_connection),
+            )
 
     # Kein öffentlicher Schnittstellenkatalog: Docs und OpenAPI aus.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)

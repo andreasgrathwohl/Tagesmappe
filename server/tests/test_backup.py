@@ -335,7 +335,7 @@ def count_purges(monkeypatch) -> list[int]:
 def test_a_stuck_backup_blocks_nothing(settings, clock, folder, monkeypatch, caplog, stuck):
     release, calls = stuck
     monkeypatch.setattr(main, "PURGE_INTERVAL_SECONDS", 0.01)
-    monkeypatch.setattr(main, "SHUTDOWN_BACKUP_SECONDS", 0.1)
+    monkeypatch.setattr(main, "SHUTDOWN_SECONDS", 0.1)
     purges = count_purges(monkeypatch)
     started = time.monotonic()
     with start(with_backup(settings, folder), clock) as client:
@@ -401,7 +401,7 @@ def test_a_failed_run_does_not_count(settings, clock, tmp_path):
 def test_reading_a_stuck_folder_blocks_nothing(settings, clock, folder, monkeypatch):
     release = threading.Event()
     monkeypatch.setattr(main, "last_backup", lambda *_: release.wait(30) and None)
-    monkeypatch.setattr(main, "SHUTDOWN_BACKUP_SECONDS", 0.1)
+    monkeypatch.setattr(main, "SHUTDOWN_SECONDS", 0.1)
     with start(with_backup(settings, folder), clock) as client:
         assert client.get("/healthz").status_code == 200
         assert client.app.state.backup_runner.last_success is None
