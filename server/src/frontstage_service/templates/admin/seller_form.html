@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set back = "/admin/settings/billing" %}
+{% block title %}{{ "Fehler: " if errors }}Absender{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ back }}">Einstellungen zu Rechnungen</a></p>
+<h1>Absender</h1>
+{{ fields.summary(errors, {"email": "E-Mail"}) }}
+<p>So stehst du auf jedem Angebot und jeder Rechnung. Ausgestellte Rechnungen ändern sich dadurch nicht.</p>
+<form class="stack" method="post" action="{{ back }}/seller" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ fields.input("name", values, errors, required=true) }}
+  {{ fields.input("street", values, errors, required=true) }}
+  {{ fields.input("postcode", values, errors, required=true, inputmode="numeric") }}
+  {{ fields.input("city", values, errors, required=true) }}
+  {{ fields.input("contact", values, errors, required=true) }}
+  {{ fields.input("phone", values, errors, required=true, inputmode="tel") }}
+  {{ fields.input("email", values, errors, required=true, type="email", label="E-Mail") }}
+  {{ fields.input("tax_number", values, errors, optional=false, hint="Steuernummer oder USt-IdNr., eine von beiden genügt.") }}
+  {{ fields.input("vat_id", values, errors, optional=false, hint="Zum Beispiel DE123456789.") }}
+  {{ fields.input("iban", values, errors, required=true) }}
+  {{ fields.input("bank", values, errors, required=true) }}
+  <p class="button-row"><button type="submit" class="primary">Absender speichern</button>
+    <a href="{{ back }}">Abbrechen</a></p>
+</form>
+{% endblock %}

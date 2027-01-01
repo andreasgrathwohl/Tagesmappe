@@ -28,6 +28,16 @@ def cent(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"), ROUND_HALF_UP) + Decimal("0.00")
 
 
+def german_number(value: Decimal, places: int = 0) -> str:
+    """Deutsche Schreibweise mit mindestens ``places`` Nachkommastellen und echtem Minuszeichen."""
+    places = max(places, -value.normalize().as_tuple().exponent)
+    return f"{value:,.{places}f}".translate(str.maketrans(",.-", ".,−"))
+
+
+def euro(value: Decimal) -> str:
+    return f"{german_number(value, 2)} €"
+
+
 class TaxMode(StrEnum):
     small_business = "small_business"
     standard = "standard"

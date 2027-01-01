@@ -1,0 +1,78 @@
+{% extends "admin/base.html" %}
+{% set base = "/admin/settings/billing" %}
+{% block title %}Einstellungen zu Rechnungen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/settings">Einstellungen</a></p>
+<h1>Einstellungen zu Rechnungen</h1>
+{% if message %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
+{% endif %}
+{% if outdated_quotes %}
+<section class="panel" aria-labelledby="h-outdated">
+  <div class="panel-head"><h2 id="h-outdated">Angebote mit anderer Steuerart</h2></div>
+  <p>Diese Angebote sind noch offen und nennen nicht die Steuerart, die für ihre Rechnung gilt oder bald gilt. Ändere den
+    Auftrag und erstelle ein neues Angebot.</p>
+  <ul class="rows-list">
+    {% for order in outdated_quotes %}
+    <li><p class="what"><a href="/admin/orders/{{ order.id }}">{{ order.title }}</a> <span>{{ order.number }}</span></p>
+      <span class="state state-{{ order.state_key }}">{{ order.state }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="h-seller">
+  <div class="panel-head"><h2 id="h-seller">Absender</h2><a href="{{ base }}/seller">{{ "Absender ändern" if seller else "Absender eintragen" }}</a></div>
+  {% if seller %}
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ seller.name }}</dd></div>
+    <div><dt>Anschrift</dt><dd class="lines">{{ seller.street }}
+{{ seller.postcode }} {{ seller.city }}</dd></div>
+    <div><dt>Ansprechperson</dt><dd>{{ seller.contact }}</dd></div>
+    <div><dt>Telefon</dt><dd>{{ seller.phone }}</dd></div>
+    <div><dt>E-Mail</dt><dd>{{ seller.email }}</dd></div>
+    <div><dt>Steuernummer</dt><dd>{{ seller.tax_number or "–" }}</dd></div>
+    <div><dt>USt-IdNr.</dt><dd>{{ seller.vat_id or "–" }}</dd></div>
+    <div><dt>Bank</dt><dd class="lines">{{ seller.bank }}
+{{ iban }}</dd></div>
+  </dl>
+  {% else %}
+  <p class="muted">Noch kein Absender eingetragen. Ohne ihn gibt es weder Angebot noch Rechnung.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="h-tax">
+  <div class="panel-head"><h2 id="h-tax">Steuerart</h2><a href="{{ base }}/tax-mode">Steuerart ändern</a></div>
+  <dl class="facts">
+    <div><dt>Heute</dt><dd>{{ tax_mode }}</dd></div>
+    {% for day, name, planned in tax_modes %}
+    <div><dt>{{ "Geplant ab" if planned else "Eingetragen ab" }} {{ day }}</dt><dd>{{ name }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="h-pricing">
+  <div class="panel-head"><h2 id="h-pricing">Preisstaffel</h2><a href="{{ base }}/pricing">Preisstaffel ändern</a></div>
+  <dl class="facts">
+    {% for name, price in tiers %}<div><dt>{{ name }}</dt><dd>{{ price|euro }} je Code</dd></div>{% endfor %}
+    <div><dt>Mindestbetrag</dt><dd>{{ minimum|euro }}</dd></div>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="h-due">
+  <div class="panel-head"><h2 id="h-due">Zahlungsziel</h2><a href="{{ base }}/due-days">Zahlungsziel ändern</a></div>
+  <p>{{ due_days }} {{ "Tag" if due_days == 1 else "Tage" }} nach dem Rechnungsdatum</p>
+</section>
+
+<section class="panel" aria-labelledby="h-revenue">
+  <div class="panel-head"><h2 id="h-revenue">Umsatz außerhalb</h2></div>
+  <p>Umsatz, der nicht aus diesen Rechnungen kommt, zum Beispiel aus dem App Store. Er zählt für die Grenzen der
+    Kleinunternehmerregelung mit.</p>
+  <ul class="rows-list">
+    {% for year, amount in revenue %}
+    <li><p class="what"><strong>{{ year }}</strong> <span>{{ amount|euro }}</span></p>
+      <a href="{{ base }}/revenue/{{ year }}">Ändern<span class="visually-hidden"> für {{ year }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

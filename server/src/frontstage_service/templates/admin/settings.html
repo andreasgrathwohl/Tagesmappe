@@ -76,4 +76,11 @@
   <p class="muted">Beim Einschalten werden alle anderen Sitzungen abgemeldet.</p>
   {% endif %}
 </section>
+{% if billing %}
+<section class="panel" aria-labelledby="h-invoicing">
+  <div class="panel-head"><h2 id="h-invoicing">Rechnungen</h2>
+    <a href="/admin/settings/billing">Einstellungen zu Rechnungen</a></div>
+  <p>Absender, Steuerart, Preisstaffel, Zahlungsziel und Umsatz außerhalb.</p>
+</section>
+{% endif %}
 {% endblock %}

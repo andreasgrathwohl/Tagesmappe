@@ -1,0 +1,74 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_order.html" as blocks %}
+{% set target = "/admin/orders/" ~ order.id %}
+{% block title %}{{ "Fehler: " if errors }}{{ title }} ändern{% endblock %}
+{% macro line(n) %}
+<fieldset class="line">
+  <legend>Position {{ n }}</legend>
+  {{ fields.input("item_" ~ n, values, errors, optional=false, label="Leistung") }}
+  {{ fields.textarea("description_" ~ n, values, errors, rows=2, label="Beschreibung") }}
+  <div class="line-numbers">
+    {{ fields.input("quantity_" ~ n, values, errors, optional=false, inputmode="decimal", label="Menge") }}
+    {{ fields.select("unit_" ~ n, values, errors, units, required=true, label="Einheit") }}
+    {{ fields.input("price_" ~ n, values, errors, optional=false, inputmode="decimal", label="Einzelpreis in Euro") }}
+  </div>
+</fieldset>
+{% endmacro %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ target }}">{{ title }}</a></p>
+<h1>Auftrag ändern</h1>
+{{ fields.summary(errors, labels) }}
+{{ blocks.problem(problem) }}
+{% if suggested %}
+<p class="notice warn" role="status" tabindex="-1" autofocus>Die Positionen sind neu vorgeschlagen, aber noch nicht gespeichert.</p>
+{% endif %}
+{% if order.damaged %}
+<p class="notice warn">Die gespeicherten Angaben sind nicht lesbar. Speichern ersetzt sie durch das, was du hier einträgst.</p>
+{% elif order.status == "quoted" %}
+<p class="notice warn">Änderst du etwas, wird der Auftrag wieder ein Entwurf. Das Angebot {{ order.quote_number }} passt dann nicht mehr dazu.</p>
+{% elif order.status == "confirmed" %}
+<p class="notice warn">Speichern macht aus dem Auftrag wieder einen Entwurf, den du danach neu annimmst oder ablehnst. Bis dahin bleibt die Lizenz, wie sie ist.</p>
+{% elif order.status == "declined" %}
+<p class="notice warn">Speichern macht aus dem abgelehnten Auftrag wieder einen Entwurf.</p>
+{% endif %}
+{% if stored_total is not none %}
+<p>Gespeicherter Gesamtbetrag: <strong>{{ stored_total|euro }}</strong></p>
+{% endif %}
+{% if paid_by_minimum %}
+<p>Diese Codes sind durch den Mindestbetrag schon bezahlt.</p>
+{% endif %}
+<form class="stack" method="post" action="{{ target }}/edit" novalidate data-guard>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <section class="panel" aria-labelledby="h-term">
+    <div class="panel-head"><h2 id="h-term">Codes und Zeitraum</h2></div>
+    {{ fields.input("seats", values, errors, required=true, inputmode="numeric",
+                    hint="Die Positionen ändern sich erst, wenn du sie unten neu vorschlagen lässt.") }}
+    <div class="pair">
+      {{ fields.input("starts_on", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31") }}
+      {{ fields.input("ends_on", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31") }}
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="h-lines">
+    <div class="panel-head"><h2 id="h-lines">Positionen</h2></div>
+    <p class="muted">Leere Zeilen entfallen. Zahlen mit Komma oder Punkt, ohne Tausenderpunkt. Für einen Abzug steht das Minus
+      vor der Menge. Zuschlag und Anrechnung zum Mindestbetrag zählen bei einer Nachbestellung nur mit ihrem vorgeschlagenen Namen.</p>
+    {% for n in range(1, shown + 1) %}{{ line(n) }}{% endfor %}
+    {% if shown < line_count %}
+    <details class="more"><summary>Weitere Positionen</summary>
+      {% for n in range(shown + 1, line_count + 1) %}{{ line(n) }}{% endfor %}
+    </details>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="h-extra">
+    <div class="panel-head"><h2 id="h-extra">Rabatt und Hinweis</h2></div>
+    {{ fields.input("discount_percent", values, errors, inputmode="decimal", hint="Gilt für alle Positionen zusammen.") }}
+    {{ fields.textarea("order_note", values, errors, rows=3, hint="Steht auf Angebot und Rechnung unter den Beträgen.") }}
+  </section>
+  <p class="button-row">
+    <button type="submit" class="primary">Auftrag speichern</button>
+    <button type="submit" class="secondary" name="action" value="suggest">Positionen neu vorschlagen</button>
+    <a href="{{ target }}">Abbrechen</a>
+  </p>
+</form>
+{% endblock %}

@@ -15,6 +15,8 @@ from .templating import templates
 AREAS = {
     "/admin/schools": ("schools", "/admin/schools", "Zu den Schulen"),
     "/admin/billing": ("schools", "/admin/billing", "Zu den Rechnungsempfängern"),
+    "/admin/orders": ("schools", "/admin/schools", "Zu den Schulen"),
+    "/admin/settings/billing": ("settings", "/admin/settings/billing", "Zu den Einstellungen für Rechnungen"),
     "/admin/feedback": ("feedback", "/admin/feedback", "Zu den Rückmeldungen"),
 }
 HOME = ("overview", "/admin/", "Zur Übersicht")

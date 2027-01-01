@@ -21,7 +21,10 @@ from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
 from .admin.errors import admin_http_exception
 from .admin.routes_auth import router as admin_auth_router
+from .admin.routes_billing_settings import router as admin_billing_settings_router
 from .admin.routes_feedback import router as admin_feedback_router
+from .admin.routes_orders import damaged_order_page
+from .admin.routes_orders import router as admin_orders_router
 from .admin.routes_overview import router as admin_overview_router
 from .admin.routes_schools import router as admin_schools_router
 from .admin.routes_settings import router as admin_settings_router
@@ -33,6 +36,7 @@ from .backup import BackupError, write_backup
 from .backup_runner import BackupRunner
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
+from .invoices.repository import DamagedOrder
 from .landing_page import render_landing_index, valid_testflight_url
 from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
@@ -154,6 +158,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     # Kein öffentlicher Schnittstellenkatalog: Docs und OpenAPI aus.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_exception_handler(HTTPException, admin_http_exception)
+    app.add_exception_handler(DamagedOrder, damaged_order_page)
     app.state.settings = settings
     app.state.clock = clock
     # Nur Aufräumlauf (und Tests); Routen nutzen RepositoryDep mit eigener Verbindung je Anfrage
@@ -202,9 +207,11 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_auth_router)
     app.include_router(admin_overview_router)
     app.include_router(admin_schools_router)
+    app.include_router(admin_orders_router)
     app.include_router(admin_feedback_router)
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)
+    app.include_router(admin_billing_settings_router)
     app.mount("/admin/static", StaticFiles(directory=STATIC_DIR), name="admin-static")
 
     @app.get("/healthz")

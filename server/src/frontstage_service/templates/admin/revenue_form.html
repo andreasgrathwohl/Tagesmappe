@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set back = "/admin/settings/billing" %}
+{% block title %}{{ "Fehler: " if errors }}Umsatz außerhalb {{ year }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ back }}">Einstellungen zu Rechnungen</a></p>
+<h1>Umsatz außerhalb {{ year }}</h1>
+{{ fields.summary(errors) }}
+<p>Die Jahressumme aller Einnahmen, die nicht aus diesen Rechnungen kommen. Sie ersetzt den bisherigen Wert.</p>
+<form class="stack" method="post" action="{{ back }}/revenue/{{ year }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ fields.input("amount", values, errors, required=true, inputmode="decimal", hint="Zum Beispiel 1250,00, ohne Tausenderpunkt.") }}
+  <p class="button-row"><button type="submit" class="primary">Umsatz speichern</button>
+    <a href="{{ back }}">Abbrechen</a></p>
+</form>
+{% endblock %}

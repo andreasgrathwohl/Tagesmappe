@@ -4,7 +4,7 @@ Jeder Stufenpreis gilt nur für die Codes in seiner Stufe. Eine Nachbestellung k
 alles zusammen bestellt worden.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -26,6 +26,9 @@ DEFAULT_TIERS = (
     PriceTier(None, Decimal("4.90")),
 )
 DEFAULT_MINIMUM = Decimal("99.00")
+# An diesen Namen erkennt ``surcharge_in`` die Positionen wieder, auch nach dem Bearbeiten
+SURCHARGE_NAME = "Zuschlag bis zum Mindestbetrag"
+CREDIT_NAME = "Anrechnung Mindestbetrag"
 
 
 def _tier_lines(tiers: Sequence[PriceTier], first: int, last: int) -> list[LineItem]:
@@ -53,15 +56,22 @@ def suggest_lines(
 ) -> tuple[tuple[LineItem, ...], Decimal]:
     """Positionen für ``seats`` zusätzliche Codes und der neue Zuschlag (negativ bei Anrechnung).
 
-    ``billed_seats`` und ``billed_surcharge`` sind im laufenden Zeitraum schon berechnet.
+    ``billed_seats`` und ``billed_surcharge`` sind im laufenden Zeitraum schon berechnet:
+    ``billed_surcharge`` ist die Summe ALLER früheren Zuschläge dieses Zeitraums, Anrechnungen mit
+    ihrem Minus, nicht nur der Zuschlag der letzten Rechnung (``InvoiceRepository.billed``).
     """
     total = billed_seats + seats
     lines = _tier_lines(tiers, billed_seats + 1, total)
     tier_total = sum((line.net for line in _tier_lines(tiers, 1, total)), Decimal(0))
     surcharge = cent(max(minimum - tier_total, Decimal(0)) - billed_surcharge)
     if surcharge > 0:
-        lines.append(LineItem("Zuschlag bis zum Mindestbetrag", Decimal(1), surcharge))
+        lines.append(LineItem(SURCHARGE_NAME, Decimal(1), surcharge))
     elif surcharge < 0:
         # Menge −1 statt negativem Preis: den verbietet die E-Rechnung (BR-27)
-        lines.append(LineItem("Anrechnung Mindestbetrag", Decimal(-1), -surcharge))
+        lines.append(LineItem(CREDIT_NAME, Decimal(-1), -surcharge))
     return tuple(lines), surcharge
+
+
+def surcharge_in(lines: Iterable[LineItem]) -> Decimal:
+    """Zuschlag (negativ: Anrechnung) in den Positionen; die nächste Bestellung rechnet ihn an."""
+    return cent(sum((line.net for line in lines if line.name in (SURCHARGE_NAME, CREDIT_NAME)), Decimal(0)))

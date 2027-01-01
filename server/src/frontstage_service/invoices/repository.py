@@ -81,7 +81,14 @@ class TaxModeLocked(Exception):
 
 
 class DamagedOrder(Exception):
-    """Der Inhalt des Auftrags oder sein Angebot lässt sich nicht lesen."""
+    """Der Inhalt des Auftrags oder sein Angebot lässt sich nicht lesen.
+
+    ``order_id`` ist der beschädigte Auftrag, nicht immer der, um den es gerade ging.
+    """
+
+    def __init__(self, message: str, order_id: UUID) -> None:
+        super().__init__(message)
+        self.order_id = order_id
 
 
 class DamagedInvoice(Exception):
@@ -351,7 +358,7 @@ class InvoiceRepository:
     def _readable_order(self, row: sqlite3.Row) -> tuple[OrderContent, LicenseGrant | None]:
         content, grant = self._order_data(row)
         if content is None:
-            raise DamagedOrder(f"Auftrag {row['id']} ist beschädigt.")
+            raise DamagedOrder(f"Auftrag {row['id']} ist beschädigt.", UUID(row["id"]))
         return content, grant
 
     def _update_order(self, order_id: UUID, status: OrderStatus, **values: object) -> None:
@@ -432,7 +439,7 @@ class InvoiceRepository:
         try:
             return self._cipher.decrypt(row["quote_pdf"], order_context(order_id, "quote_pdf"))
         except DecryptionError as error:
-            raise DamagedOrder(f"Das Angebot zu Auftrag {order_id} ist beschädigt.") from error
+            raise DamagedOrder(f"Das Angebot zu Auftrag {order_id} ist beschädigt.", order_id) from error
 
     def _grants(self, school_id: UUID) -> dict[UUID, tuple[OrderContent, LicenseGrant]]:
         """Die Einträge aller angenommenen Aufträge einer Schule in der Reihenfolge der Annahme.
@@ -498,6 +505,12 @@ class InvoiceRepository:
         row = self._order_row(order_id)
         content, _ = self._readable_order(row)
         return self._replay(order_id, UUID(row["school_id"]), content)[1]
+
+    def license_after_decline(self, order_id: UUID) -> LicensePreview:
+        """Die Lizenz, die nach ``decline`` gälte; ändert nichts."""
+        row = self._order_row(order_id)
+        self._readable_order(row)
+        return self._replay(order_id, UUID(row["school_id"]), None)[1]
 
     def confirm(self, order_id: UUID) -> Order:
         """Auftrag annehmen und die Lizenz eintragen; ``IntegrityError``, wenn die Lizenz unmöglich wäre."""

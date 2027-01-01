@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set back = "/admin/settings/billing" %}
+{% block title %}{{ "Fehler: " if errors }}Preisstaffel{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ back }}">Einstellungen zu Rechnungen</a></p>
+<h1>Preisstaffel</h1>
+{{ fields.summary(errors, labels) }}
+<p>Jeder Preis gilt nur für die Codes seiner Stufe, netto und für ein Schuljahr. Die letzte Stufe bleibt ohne Obergrenze, leere
+  Zeilen am Ende entfallen. Bestehende Aufträge ändern sich nicht.</p>
+<form class="stack" method="post" action="{{ back }}/pricing" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% for n in range(1, tier_count + 1) %}
+  <fieldset class="line">
+    <legend>Stufe {{ n }}</legend>
+    <div class="pair">
+      {{ fields.input("up_to_" ~ n, values, errors, optional=false, inputmode="numeric", label="Bis Code") }}
+      {{ fields.input("tier_price_" ~ n, values, errors, optional=false, inputmode="decimal", label="Preis je Code in Euro") }}
+    </div>
+  </fieldset>
+  {% endfor %}
+  {{ fields.input("minimum", values, errors, required=true, inputmode="decimal",
+                  hint="So viel kostet ein Zeitraum mindestens. Eine Nachbestellung rechnet den Zuschlag an.") }}
+  <p class="button-row"><button type="submit" class="primary">Preisstaffel speichern</button>
+    <a href="{{ back }}">Abbrechen</a></p>
+</form>
+{% endblock %}

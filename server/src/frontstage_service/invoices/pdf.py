@@ -26,6 +26,8 @@ from .models import (
     OrderContent,
     Seller,
     TaxMode,
+    euro,
+    german_number,
     totals,
 )
 
@@ -56,16 +58,6 @@ def _printable() -> frozenset[int]:
 def unprintable_characters(text: str) -> list[str]:
     """Die Zeichen aus ``text``, die auf einem Beleg fehlen würden, jedes einmal."""
     return sorted({char for char in text if ord(char) not in _printable()})
-
-
-def _number(value: Decimal, places: int = 0) -> str:
-    """Deutsche Schreibweise mit mindestens ``places`` Nachkommastellen und echtem Minuszeichen."""
-    places = max(places, -value.normalize().as_tuple().exponent)
-    return f"{value:,.{places}f}".translate(str.maketrans(",.-", ".,−"))
-
-
-def _euro(value: Decimal) -> str:
-    return f"{_number(value, 2)} €"
 
 
 def _day(value: date) -> str:
@@ -250,8 +242,8 @@ class _Sheet(FPDF):
             table.row(("#", "Leistung", "Menge", "Einheit", "Preis €", "Summe €"))
             for number, line in enumerate(content.lines, 1):
                 first, *more = self._chunks("\n".join(filter(None, (line.name, line.description))))
-                quantity, price = _number(line.quantity), _number(line.unit_price, 2)
-                table.row((str(number), first, quantity, UNITS[line.unit], price, _number(line.net, 2)))
+                quantity, price = german_number(line.quantity), german_number(line.unit_price, 2)
+                table.row((str(number), first, quantity, UNITS[line.unit], price, german_number(line.net, 2)))
                 for text in more:
                     table.row(("", text, "", "", "", ""))
         self.ln(3)
@@ -273,7 +265,7 @@ class _Sheet(FPDF):
         for index, (name, value) in enumerate(rows, 1):
             self.set_font("Noto", "B" if index == len(rows) else "", 9.5)
             self.cell(130, 5.5, name, align="R")
-            self.cell(40, 5.5, _euro(value), align="R", **_NEXT_LINE)
+            self.cell(40, 5.5, euro(value), align="R", **_NEXT_LINE)
         self.ln(4)
 
     def bank_details(self, seller: Seller, number: str) -> None:
@@ -327,10 +319,10 @@ def _add_lines_and_totals(sheet: _Sheet, document: InvoiceDocument, total_name: 
     rows = []
     if sums.discount:
         rows.append(("Summe der Positionen", sums.lines))
-        rows.append((f"Rabatt {_number(content.discount_percent)} %", -sums.discount))
+        rows.append((f"Rabatt {german_number(content.discount_percent)} %", -sums.discount))
     if document.tax_mode == TaxMode.standard:
         rows.append(("Nettobetrag", sums.net))
-        rows.append((f"Umsatzsteuer {_number(sums.tax_rate)} %", sums.tax))
+        rows.append((f"Umsatzsteuer {german_number(sums.tax_rate)} %", sums.tax))
     sheet.amounts([*rows, (total_name, sums.gross)])
     if document.tax_mode == TaxMode.small_business:
         sheet.paragraph(f"{SMALL_BUSINESS_NOTICE}. Es wird keine Umsatzsteuer berechnet.")

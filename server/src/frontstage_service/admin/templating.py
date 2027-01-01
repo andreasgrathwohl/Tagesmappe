@@ -7,6 +7,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from ..db import open_connection
+from ..invoices.models import euro, german_number
 from ..models import FeedbackFilter, FeedbackStatus
 from ..repository import FeedbackRepository
 from ..schools.forms import max_length
@@ -40,3 +41,7 @@ templates = Jinja2Templates(directory=TEMPLATE_DIR, context_processors=[_navigat
 # Global, weil importierte Makros den Kontext der Seite nicht sehen
 templates.env.globals["max_length"] = max_length
 templates.env.globals["asset_version"] = _asset_version()
+# Beträge und Zahlen überall wie auf dem Beleg
+templates.env.filters["euro"] = euro
+templates.env.filters["german_number"] = german_number
+templates.env.filters["german_day"] = lambda day: f"{day:%d.%m.%Y}"

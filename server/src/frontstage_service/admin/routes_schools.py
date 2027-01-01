@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..deps import SchoolRepositoryDep, SecondFactorDep
+from ..deps import InvoiceRepositoryDep, SchoolRepositoryDep, SecondFactorDep
 from ..repository import UNREADABLE
 from ..schools.forms import STATES, parse_agreement, parse_billing, parse_license, parse_school
 from ..schools.models import (
@@ -27,6 +27,7 @@ from ..schools.models import (
 from ..schools.repository import SchoolRepository
 from .auth import AdminSessionDep
 from .csrf import csrf_token, require_csrf
+from .order_view import order_rows
 from .routes_feedback import NO_STORE, _uuid_or_404
 from .routes_settings import SETTINGS_PATH
 from .templating import templates
@@ -45,6 +46,8 @@ STATE_LABELS = {
     LicenseState.none: "Keine Lizenz",
     LicenseState.blocked: "Gesperrt",
 }
+# So viele Aufträge zeigt die Seite einer Schule von sich aus
+RECENT_ORDERS = 5
 # Ab so vielen Schulen lohnen sich Suche und Filter über der Liste
 FILTER_FROM = 10
 # Was eine gerade ausgeführte Aktion wieder aufhebt
@@ -273,10 +276,19 @@ def create_school(
 
 @router.get("/schools/{school_id}", response_class=HTMLResponse)
 def school_detail(
-    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, saved: str | None = None
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoiceRepositoryDep,
+    factor: SecondFactorDep,
+    saved: str | None = None,
+    orders: str | None = None,
 ) -> Response:
     school = _school_or_404(schools, school_id)
     today = _today(request)
+    all_orders = invoices.list_orders(school.id) if invoices else []
+    shown_orders = all_orders if orders == "all" else all_orders[:RECENT_ORDERS]
     party = schools.get_billing_party(school.billing_party_id) if school.billing_party_id else None
     return _page(
         request,
@@ -294,6 +306,10 @@ def school_detail(
         agreement_day=_german(school.agreement_on) if school.agreement_on else "",
         saved=SAVED.get(saved or ""),
         undo=UNDO.get(saved or ""),
+        orders=order_rows(invoices, shown_orders, today) if invoices else [],
+        order_count=len(all_orders),
+        # Neues anlegen geht nie ohne zweiten Faktor
+        can_order=party is not None and factor.is_enabled() and school.archived_at is None,
     )
 
 
@@ -554,7 +570,7 @@ def billing_list(
         {
             "id": party.id,
             "name": party.content.name,
-            "address": next(iter(party.content.address_lines), ""),
+            "address": party.content.street,
             "users": [school for school in everyone if school.billing_party_id == party.id],
         }
         for party in schools.list_billing_parties()

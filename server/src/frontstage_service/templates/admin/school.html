@@ -17,6 +17,7 @@
   </div>
   {% if school.archived_at %}{{ action_form("restore", "Wiederherstellen", "primary") }}
   {% elif school.blocked_at %}{{ action_form("unblock", "Schule entsperren", "primary") }}
+  {% elif can_order %}<a class="button primary" href="{{ base }}/orders/new">Rechnung erstellen</a>
   {% elif not school.license %}<a class="button primary" href="{{ base }}/license">Lizenz eintragen</a>
   {% elif not party %}<a class="button primary" href="{{ base }}/billing">Empfänger festlegen</a>{% endif %}
 </div>
@@ -44,6 +45,24 @@
   </dl>
   {% else %}
   <p class="muted">Noch keine Lizenz eingetragen.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="h-orders" class="panel">
+  <div class="panel-head"><h2 id="h-orders">Aufträge und Rechnungen</h2>
+    {% if can_order %}<a href="{{ base }}/orders/new">Rechnung erstellen</a>{% endif %}</div>
+  {% if orders %}
+  <ul class="rows-list">
+    {% for order in orders %}
+    <li><p class="what"><a href="/admin/orders/{{ order.id }}">{{ order.title }}</a> <span>{{ order.details }}</span></p>
+      <span class="state state-{{ order.state_key }}">{{ order.state }}</span></li>
+    {% endfor %}
+  </ul>
+  {% if order_count > orders|length %}
+  <p><a href="{{ base }}?orders=all#h-orders">Alle {{ order_count }} Aufträge anzeigen</a></p>
+  {% endif %}
+  {% else %}
+  <p class="muted">Noch kein Auftrag.{% if not party %} Leg zuerst den Rechnungsempfänger fest.{% endif %}</p>
   {% endif %}
 </section>
 

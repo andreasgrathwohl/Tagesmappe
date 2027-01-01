@@ -1,0 +1,26 @@
+{# Bausteine der Auftragsseiten. #}
+{% macro problem(problem) %}
+{% if problem %}
+<div class="error" role="alert" tabindex="-1" autofocus><p>{{ problem.text }}
+  {% if problem.href %}<a href="{{ problem.href }}">{{ problem.label }}</a>{% endif %}</p></div>
+{% endif %}
+{% endmacro %}
+{% macro license_table(rows, when) %}
+<table class="compare">
+  <caption class="visually-hidden">Lizenz jetzt und danach</caption>
+  <thead><tr><th scope="col">Lizenz</th><th scope="col">Jetzt</th><th scope="col">{{ when }}</th></tr></thead>
+  <tbody>
+    {% for name, before, after in rows %}
+    <tr><th scope="row">{{ name }}</th><td>{{ before }}</td><td>{{ after }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+{% macro license_hints(hints, school) %}
+{% if hints %}
+<div class="notice warn"><div>
+  {% for hint in hints %}<p>{{ hint }}</p>{% endfor %}
+  <p><a href="/admin/schools/{{ school.id }}/license">Lizenz prüfen</a></p>
+</div></div>
+{% endif %}
+{% endmacro %}

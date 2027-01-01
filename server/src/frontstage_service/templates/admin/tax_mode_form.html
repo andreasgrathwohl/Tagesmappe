@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set back = "/admin/settings/billing" %}
+{% block title %}{{ "Fehler: " if errors }}Steuerart{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ back }}">Einstellungen zu Rechnungen</a></p>
+<h1>Steuerart</h1>
+{{ fields.summary(errors) }}
+<p>Die Steuerart gilt für alle Rechnungen ab diesem Tag. Rechnungen davor bleiben, wie sie sind; darum muss der Tag nach
+  der letzten Rechnung liegen. Offene Angebote mit der alten Steuerart siehst du nach dem Speichern.</p>
+<p>Sprich vor der ersten Umstellung auf die Regelbesteuerung mit deinem Steuerberater.</p>
+<form class="stack" method="post" action="{{ back }}/tax-mode" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ fields.select("mode", values, errors, modes, required=true) }}
+  {{ fields.input("valid_from", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31") }}
+  <p class="button-row"><button type="submit" class="primary">Steuerart speichern</button>
+    <a href="{{ back }}">Abbrechen</a></p>
+</form>
+{% endblock %}
