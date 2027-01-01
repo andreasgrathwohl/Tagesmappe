@@ -16,6 +16,7 @@ AREAS = {
     "/admin/schools": ("schools", "/admin/schools", "Zu den Schulen"),
     "/admin/billing": ("schools", "/admin/billing", "Zu den Rechnungsempfängern"),
     "/admin/orders": ("schools", "/admin/schools", "Zu den Schulen"),
+    "/admin/invoices": ("invoices", "/admin/invoices", "Zu den Rechnungen"),
     "/admin/settings/billing": ("settings", "/admin/settings/billing", "Zu den Einstellungen für Rechnungen"),
     "/admin/feedback": ("feedback", "/admin/feedback", "Zu den Rückmeldungen"),
 }

@@ -146,6 +146,7 @@ abbr { text-decoration: none; }
 .nav-list a[aria-current="page"]::before { color: inherit; }
 .nav-overview a { --icon: var(--i-home); }
 .nav-schools a { --icon: var(--i-school); }
+.nav-invoices a { --icon: var(--i-receipt); }
 .nav-feedback a { --icon: var(--i-message); }
 .nav-usage a { --icon: var(--i-chart); }
 .nav-settings a { --icon: var(--i-gear); }
@@ -274,6 +275,18 @@ button.danger-solid:hover { filter: brightness(0.9); }
 .state-invoiced { --icon: var(--i-check); }
 .state-declined { --icon: var(--i-cross); }
 .state-confirmed::before, .state-invoiced::before { color: var(--accent); }
+
+/* Rechnungen */
+.state-open { --icon: var(--i-clock); }
+.state-partly { --icon: var(--i-half); }
+.state-overdue { --icon: var(--i-alert); }
+.state-paid { --icon: var(--i-check); }
+.state-cancelled { --icon: var(--i-cross); }
+.state-cancellation { --icon: var(--i-receipt); }
+.state-partly::before, .state-paid::before { color: var(--accent); }
+.state-overdue::before { color: var(--error); }
+.state-cell .sub { display: block; }
+.facts + p { margin-top: 16px; }
 
 /* ---- Tabellen ---- */
 /* relative: sonst ragen unsichtbare Hilfstexte aus dem Rahmen und die ganze Seite rollt quer */

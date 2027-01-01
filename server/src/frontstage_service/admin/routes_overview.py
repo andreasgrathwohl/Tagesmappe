@@ -5,11 +5,14 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..deps import RepositoryDep, SchoolRepositoryDep, SecondFactorDep
+from ..deps import InvoiceRepositoryDep, RepositoryDep, SchoolRepositoryDep, SecondFactorDep
+from ..invoices.models import TaxMode, euro, reached_revenue_limit
+from ..invoices.repository import InvoiceRepository
 from ..models import FeedbackFilter, FeedbackStatus
 from ..schools.models import GRACE_DAYS, LicenseState, School, berlin_today, german_day, license_state
 from .auth import AdminSessionDep
 from .csrf import csrf_token
+from .order_view import INVOICES_PATH, backup_problem
 from .routes_feedback import LIST_PATH, NO_STORE
 from .routes_settings import SETTINGS_PATH
 from .templating import templates
@@ -65,6 +68,48 @@ def _open_work(schools: list[School], today: date) -> list[dict[str, str]]:
     return [entry for _end, entry in due] + incomplete
 
 
+def _plural(count: int, one: str, many: str) -> str:
+    return f"{count} {one if count == 1 else many}"
+
+
+def _open_invoices(request: Request, invoices: InvoiceRepository, today: date) -> list[dict[str, str]]:
+    """Was bei Aufträgen und Rechnungen zu tun ist, Dringendes zuerst; je Anlass eine Zeile."""
+    found = []
+
+    def add(href: str, title: str, what: str, state: str, label: str) -> None:
+        found.append({"href": href, "title": title, "what": what, "state": state, "label": label})
+
+    overdue, open_amount = invoices.overdue(today)
+    if overdue:
+        title = f"{_plural(overdue, 'Rechnung', 'Rechnungen')} überfällig"
+        add(f"{INVOICES_PATH}?state=overdue", title, f"{euro(open_amount)} offen", "overdue", "überfällig")
+    # Vor dem ersten Auftrag gibt es nichts, was eine Sicherung voraussetzt
+    if (problem := backup_problem(request)) and invoices.has_orders():
+        known = request.app.state.backup_runner.last_success is not None
+        title = "Die Sicherung ist veraltet" if known else "Die Sicherung fehlt"
+        add(problem.href, title, "Ohne sie lässt sich keine Rechnung ausstellen.", "grace", "bald prüfen")
+    if unissued := invoices.count_unissued_orders():
+        title = f"{_plural(unissued, 'angenommener Auftrag', 'angenommene Aufträge')} ohne Rechnung"
+        add(f"{INVOICES_PATH}?state=unissued", title, "Noch nicht ausgestellt", "confirmed", "angenommen")
+    total = invoices.received_in(today.year) + invoices.external_revenue(today.year)
+    limit = reached_revenue_limit(total)
+    # Bei Regelbesteuerung sagen die Grenzen nichts mehr; die Seite der Rechnungen nennt sie weiter
+    if limit and invoices.tax_mode_on(today) == TaxMode.small_business:
+        exceeded = total > limit
+        reached = "Über der Grenze" if exceeded else "Mindestens 80 % der Grenze"
+        add(
+            f"{INVOICES_PATH}#h-revenue",
+            f"Umsatz {today.year}: {euro(total)}",
+            f"{reached} von {euro(limit)}. Sprich mit deinem Steuerberater.",
+            "ended" if exceeded else "grace",
+            "überschritten" if exceeded else "bald erreicht",
+        )
+    if expired := len(invoices.expired(today)):
+        title = f"{_plural(expired, 'Rechnung', 'Rechnungen')} zum Löschen frei"
+        add(f"{INVOICES_PATH}?state=expired", title, "Die Aufbewahrung ist abgelaufen.", "none", "abgelaufen")
+    return found
+
+
 def _next_end(schools: list[School], today: date) -> dict[str, str] | None:
     """Die laufende Lizenz, die als Erste endet."""
     active = [school for school in schools if license_state(school, today) is LicenseState.active]
@@ -80,6 +125,7 @@ def overview(
     _: AdminSessionDep,
     repository: RepositoryDep,
     schools: SchoolRepositoryDep,
+    invoices: InvoiceRepositoryDep,
     factor: SecondFactorDep,
 ) -> Response:
     # Alte Filterlinks zeigen noch hierher; nur die Parameter wandern mit, das Ziel steht fest
@@ -94,6 +140,7 @@ def overview(
         "csrf_token": csrf_token(request),
         "logged_in": True,
         "nav": "overview",
+        "tasks": _open_invoices(request, invoices, today) if invoices else [],
         "schools": _open_work(listed, today),
         "new_feedback": new_feedback,
         "new_feedback_url": f"{LIST_PATH}?status={FeedbackStatus.new.value}",

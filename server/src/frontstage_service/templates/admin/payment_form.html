@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_order.html" as blocks %}
+{% set base = "/admin/invoices/" ~ invoice.id %}
+{% set heading = "Erstattung eintragen" if invoice.to_refund else "Zahlung eintragen" %}
+{% set labels = {"amount": "Betrag in Euro", "received_on": "Zurückgezahlt am" if invoice.to_refund else "Eingegangen am"} %}
+{% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="{{ base }}">{{ title }}</a></p>
+<h1>{{ heading }}</h1>
+{{ fields.summary(errors, labels) }}
+{{ blocks.problem(problem) }}
+<p>{% if invoice.cancelled_by_id %}Die Rechnung ist storniert. Eingegangen und nicht erstattet: <strong class="nowrap">{{ invoice.to_refund|euro }}</strong>.
+  {%- else %}{{ invoice.paid|euro }} von {{ invoice.gross|euro }} sind bezahlt, offen sind <strong class="nowrap">{{ invoice.open_amount|euro }}</strong>.{% endif %}</p>
+<form class="stack" method="post" action="{{ base }}/payment" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="entry_id" value="{{ entry_id }}">
+  {{ fields.input("amount", values, errors, required=true, inputmode="decimal", label=labels.amount, hint="Zum Beispiel 1250,00, ohne Tausenderpunkt. Erstattungen und Korrekturen mit Minus davor.") }}
+  {{ fields.input("received_on", values, errors, required=true, type="date", label=labels.received_on, min="2020-01-01", max=today, hint="Der Tag auf dem Kontoauszug.") }}
+  <p class="muted">Eine Zahlung lässt sich danach nicht ändern oder löschen. Einen Tippfehler gleichst du mit einer Zahlung mit Minus aus.</p>
+  <p class="button-row"><button type="submit" class="primary">{{ heading }}</button>
+    <a href="{{ base }}">Abbrechen</a></p>
+</form>
+{% endblock %}

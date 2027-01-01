@@ -23,6 +23,7 @@ from .admin.errors import admin_http_exception
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_billing_settings import router as admin_billing_settings_router
 from .admin.routes_feedback import router as admin_feedback_router
+from .admin.routes_invoices import router as admin_invoices_router
 from .admin.routes_orders import damaged_order_page
 from .admin.routes_orders import router as admin_orders_router
 from .admin.routes_overview import router as admin_overview_router
@@ -32,7 +33,7 @@ from .admin.routes_usage import router as admin_usage_router
 from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
-from .backup import BackupError, write_backup
+from .backup import BackupError, last_backup, write_backup
 from .backup_runner import BackupRunner
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
@@ -110,12 +111,17 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         """Blockierend (``BackupRunner``); ohne ``BACKUP_DIR`` oder ``DATA_KEY`` passiert nichts."""
         if settings.backup_dir is None or cipher is None:
             return
+        now = clock()
+        # Nach einem Neustart zählt die vorige Sicherung, auch wenn diese hier scheitert
+        if backups.last_success is None and (earlier := last_backup(settings.backup_dir, now)):
+            backups.succeeded(earlier)
         # Eigene Verbindung: Beim Beenden darf die des Aufräumens nicht mitten im Kopieren zugehen
         source = open_connection(settings.data_dir)
         try:
-            path = write_backup(source, cipher, settings.backup_dir, clock())
+            path = write_backup(source, cipher, settings.backup_dir, now)
         finally:
             source.close()
+        backups.succeeded(now)
         logger.info("Sicherung geschrieben: %s", path.name)
 
     def run_backup_safely() -> None:
@@ -208,6 +214,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_overview_router)
     app.include_router(admin_schools_router)
     app.include_router(admin_orders_router)
+    app.include_router(admin_invoices_router)
     app.include_router(admin_feedback_router)
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)

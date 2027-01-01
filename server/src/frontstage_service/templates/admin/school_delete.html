@@ -3,8 +3,30 @@
 {% block title %}{{ "Fehler: " if errors }}Schule löschen{% endblock %}
 {% block content %}
 <section class="panel confirm">
+  {% if has_invoice %}
+  <h1>Löschen nicht möglich</h1>
+  {% if refused %}
+  <p class="error" role="alert">Die Schule wurde nicht gelöscht.</p>
+  {% endif %}
+  <p>Zu {{ school.content.name }} gibt es mindestens eine Rechnung. Rechnungen sind acht Jahre aufzubewahren, so lange bleibt auch
+    die Schule gespeichert.</p>
+  {% if school.archived_at %}
+  <p>Die Schule ist schon archiviert und steht nicht mehr in der Liste und der Übersicht.</p>
+  {% else %}
+  <p>Archivier sie, dann verschwindet sie aus der Liste und der Übersicht.</p>
+  {% endif %}
+  <div class="button-row">
+    {% if not school.archived_at %}
+    <form method="post" action="{{ base }}/archive">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="primary">Schule archivieren</button>
+    </form>
+    {% endif %}
+    <a href="{{ base }}">Zurück zur Schule</a>
+  </div>
+  {% else %}
   <h1>Löschen bestätigen</h1>
-  <p>{{ school.content.name }} samt Lizenz und Notiz endgültig löschen?</p>
+  <p>{{ school.content.name }} samt Lizenz, Notiz und Aufträgen endgültig löschen?</p>
   <dl class="facts">
     <div><dt>Lizenz</dt><dd><span class="state state-{{ state_key }}">{{ state }}</span>
       {%- if school.license %}, {{ school.license.seats }} {{ "Code" if school.license.seats == 1 else "Codes" }}{% endif %}</dd></div>
@@ -28,6 +50,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <button type="submit" class="secondary">Stattdessen archivieren</button>
   </form>
+  {% endif %}
   {% endif %}
 </section>
 {% endblock %}

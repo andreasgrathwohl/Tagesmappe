@@ -16,15 +16,16 @@
 </head>
 {% set nav_items = [
   ("overview", "/admin/", "Übersicht"), ("schools", "/admin/schools", "Schulen"),
+  ("invoices", "/admin/invoices", "Rechnungen"),
   ("feedback", "/admin/feedback", "Rückmeldungen"), ("usage", "/admin/usage", "Nutzung"),
 ] %}
 {% macro brand() %}<p class="brand"><img src="/admin/static/mark.svg" alt="" width="30" height="30">Frontstage</p>{% endmacro %}
-{% macro item(key, href, label, new_feedback=0) %}
+{% macro item(key, href, label, count=(0, "")) %}
 <li class="nav-{{ key }}"><a href="{{ href }}"{% if nav == key %} aria-current="page"{% endif %}>{{ label }}
-  {%- if new_feedback %} <span class="badge">{{ new_feedback }}<span class="visually-hidden"> neu</span></span>{% endif %}</a></li>
+  {%- if count[0] %} <span class="badge">{{ count[0] }}<span class="visually-hidden"> {{ count[1] }}</span></span>{% endif %}</a></li>
 {% endmacro %}
-{% macro navigation(new_feedback) %}
-<ul class="nav-list">{% for key, href, label in nav_items %}{{ item(key, href, label, new_feedback if key == "feedback" else 0) }}{% endfor %}</ul>
+{% macro navigation(counts) %}
+<ul class="nav-list">{% for key, href, label in nav_items %}{{ item(key, href, label, counts.get(key, (0, ""))) }}{% endfor %}</ul>
 <div class="nav-foot">
   <ul class="nav-list">{{ item("settings", "/admin/settings", "Einstellungen") }}</ul>
   <form method="post" action="/admin/logout" class="logout">
@@ -37,8 +38,8 @@
   {% if logged_in %}
   <a class="skip" href="#main">Zum Inhalt</a>
   {# Zweimal dieselbe Navigation: Das CSS zeigt je Breite genau eine, auch ohne JavaScript. #}
-  {% set current = {"schools": "Schulen", "feedback": "Rückmeldungen", "usage": "Nutzung", "settings": "Einstellungen"}.get(nav, "Übersicht") %}
-  {% set waiting = new_feedback_count() %}
+  {% set current = {"schools": "Schulen", "invoices": "Rechnungen", "feedback": "Rückmeldungen", "usage": "Nutzung", "settings": "Einstellungen"}.get(nav, "Übersicht") %}
+  {% set waiting = navigation_counts() %}
   <header class="sidebar">
     {{ brand() }}
     <nav aria-label="Verwaltung">{{ navigation(waiting) }}</nav>

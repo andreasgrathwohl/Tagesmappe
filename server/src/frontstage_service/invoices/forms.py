@@ -26,6 +26,10 @@ MAX_TIER_PRICE = Decimal("999.99")
 MAX_REVENUE = Decimal("9999999.99")
 MAX_DUE_DAYS = 120
 MAX_QUOTE_DAYS = 365
+# Mehr als jede Rechnung: acht Positionen zu MAX_LINE_NET, mit Steuer
+MAX_PAYMENT = Decimal("9999999.99")
+# So lange vor dem Rechnungsdatum darf Geld schon da gewesen sein (Vorkasse, Rechnung nach einem Storno)
+PAYMENT_LEAD_DAYS = 365
 _ZERO = Decimal(0)
 
 # Verstecktes Feld je Zeile für ``LineItem.is_surcharge``
@@ -205,6 +209,26 @@ def parse_quote(form: Mapping[str, str], today: date) -> tuple[date | None, dict
     if day is not None and not today <= day <= last:
         read.fail("valid_until", f"Bitte einen Tag von heute bis zum {german_day(last)} eintragen.")
     return (None if read.errors else day), read.errors
+
+
+# --- Zahlung ---
+
+
+def parse_payment(
+    form: Mapping[str, str], issued_on: date, today: date
+) -> tuple[tuple[Decimal, date] | None, dict[str, str]]:
+    """Mit Minus: Erstattung oder Gegenbuchung. Ob so viel eingegangen ist, prüft das Repository."""
+    read = FormReader(form)
+    amount = read.decimal("amount", places=2, low=-MAX_PAYMENT, high=MAX_PAYMENT)
+    if amount == 0:
+        read.fail("amount", "Bitte einen Betrag ungleich 0 eintragen.")
+    day = read.day("received_on")
+    first = issued_on - timedelta(days=PAYMENT_LEAD_DAYS)
+    if day is not None and day > today:
+        read.fail("received_on", "Das Datum darf nicht in der Zukunft liegen.")
+    elif day is not None and day < first:
+        read.fail("received_on", f"Bitte einen Tag ab dem {german_day(first)} eintragen.")
+    return (None if read.errors else (amount, day)), read.errors
 
 
 # --- Einstellungen ---

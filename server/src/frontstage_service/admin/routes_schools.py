@@ -422,11 +422,22 @@ def restore_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> R
     return _saved(school, "restore")
 
 
-def _school_delete(request: Request, school: School, errors: Mapping[str, str] | None = None) -> Response:
+def _school_delete(
+    request: Request,
+    school: School,
+    errors: Mapping[str, str] | None = None,
+    *,
+    has_invoice: bool = False,
+    refused: bool = False,
+) -> Response:
+    """Mit Rechnung bleibt nur das Archivieren: Belege sind acht Jahre aufzubewahren."""
     return _page(
         request,
         "school_delete.html",
         errors=errors,
+        status_code=409 if refused else 200,
+        has_invoice=has_invoice,
+        refused=refused,
         school=school,
         state=_state_text(school, _today(request)),
         state_key=license_state(school, _today(request)).value,
@@ -437,21 +448,39 @@ def _school_delete(request: Request, school: School, errors: Mapping[str, str] |
 
 @router.get("/schools/{school_id}/delete", response_class=HTMLResponse)
 def delete_confirmation(
-    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoiceRepositoryDep,
 ) -> Response:
     """Bestätigungsseite; löscht selbst nie."""
-    return _school_delete(request, _school_or_404(schools, school_id))
+    school = _school_or_404(schools, school_id)
+    return _school_delete(
+        request, school, has_invoice=invoices is not None and invoices.has_invoices(school.id)
+    )
 
 
 @router.post("/schools/{school_id}/delete", dependencies=[Depends(require_csrf)])
 def delete_school(
-    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, form: FormDep
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    invoices: InvoiceRepositoryDep,
+    form: FormDep,
 ) -> Response:
     school = _school_or_404(schools, school_id)
+    if invoices is not None and invoices.has_invoices(school.id):
+        return _school_delete(request, school, has_invoice=True, refused=True)
     if _running(request, school) and form.get("confirm") != "on":
         message = "Setz das Häkchen, wenn du die Schule trotz laufender Lizenz löschen willst."
         return _school_delete(request, school, {"confirm": message})
-    schools.delete_school(school.id)
+    try:
+        schools.delete_school(school.id)
+    except sqlite3.IntegrityError:
+        # Eben noch eine Rechnung ausgestellt
+        return _school_delete(request, school, has_invoice=True, refused=True)
     return RedirectResponse(f"{SCHOOLS_PATH}?deleted=1", status_code=303)
 
 

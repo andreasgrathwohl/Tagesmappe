@@ -5,25 +5,30 @@ Liest nur; die Routen entscheiden, was geschieht.
 
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
+from fastapi import Request
 from fastapi.responses import Response
 
+from ..backup import backup_is_fresh
 from ..invoices.models import (
+    Invoice,
     InvoiceDocument,
     InvoiceKind,
     Order,
     OrderContent,
     OrderStatus,
+    PaymentState,
     Seller,
     TaxMode,
     euro,
+    payment_state,
     totals,
 )
 from ..invoices.pdf import shown_character, unprintable_characters
 from ..invoices.repository import InvoiceRepository
-from ..repository import UNREADABLE
+from ..repository import BERLIN, UNREADABLE
 from ..schools.models import BillingContent, BillingParty, School, berlin_today, german_day
 from ..schools.repository import SchoolRepository
 from .routes_feedback import NO_STORE
@@ -38,6 +43,14 @@ ORDER_STATES = {
     OrderStatus.confirmed: "Angenommen",
     OrderStatus.invoiced: "Rechnung ausgestellt",
     OrderStatus.declined: "Abgelehnt",
+}
+INVOICE_STATES = {
+    PaymentState.open.value: "Offen",
+    PaymentState.partly.value: "Teilweise bezahlt",
+    PaymentState.overdue.value: "Überfällig",
+    PaymentState.paid.value: "Bezahlt",
+    PaymentState.cancelled.value: "Storniert",
+    InvoiceKind.cancellation.value: "Stornorechnung",
 }
 TAX_MODES = {
     TaxMode.small_business: "Kleinunternehmer (§ 19 UStG)",
@@ -157,11 +170,37 @@ def render_problem(what: str, document: InvoiceDocument) -> Problem:
     return Problem(f"{what} Prüfe Absender, Rechnungsempfänger und Positionen.")
 
 
-def pdf_download(content: bytes, filename: str) -> Response:
+def german_moment(when: datetime) -> str:
+    local = when.astimezone(BERLIN)
+    return f"{german_day(local)}, {local:%H:%M} Uhr"
+
+
+def invoice_state(invoice: Invoice, today: date) -> str:
+    """Schlüssel aus ``INVOICE_STATES``."""
+    if invoice.kind == InvoiceKind.cancellation or invoice.due_on is None:
+        return InvoiceKind.cancellation.value
+    cancelled = invoice.cancelled_by_id is not None
+    return payment_state(invoice.gross, invoice.paid, invoice.due_on, today, cancelled).value
+
+
+def backup_problem(request: Request) -> Problem | None:
+    """Ohne frische Sicherung wird nichts ausgestellt (ADR-0034, E7). Liest nur, was der Dienst sich merkt."""
+    state = request.app.state
+    latest = state.backup_runner.last_success
+    if backup_is_fresh(latest, state.clock()):
+        return None
+    if latest is None:
+        text = "Es gibt noch keine fertige Sicherung. Dafür braucht der Dienst einen Ordner in BACKUP_DIR."
+    else:
+        text = f"Die letzte Sicherung ist älter als zwei Tage ({german_moment(latest)})."
+    return Problem(text, f"{BILLING_SETTINGS_PATH}#h-backup", "Sicherung prüfen")
+
+
+def file_download(content: bytes, filename: str, media_type: str) -> Response:
     """``filename`` besteht nur aus Nummer oder Datum, nie aus einem Namen."""
     headers = {
         **NO_STORE,
         "Content-Disposition": f'attachment; filename="{filename}"',
         "X-Content-Type-Options": "nosniff",
     }
-    return Response(content, media_type="application/pdf", headers=headers)
+    return Response(content, media_type=media_type, headers=headers)

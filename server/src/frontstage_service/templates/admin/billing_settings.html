@@ -74,6 +74,29 @@
   <p>{{ due_days }} {{ "Tag" if due_days == 1 else "Tage" }} nach dem Rechnungsdatum</p>
 </section>
 
+<section class="panel" aria-labelledby="h-backup">
+  <div class="panel-head"><h2 id="h-backup">Sicherung</h2></div>
+  {% if last_backup %}<p>Letzte Sicherung: {{ last_backup }}</p>{% endif %}
+  {% if not backup_problem %}
+  <p class="muted">Der Dienst sichert täglich und nach jeder Rechnung und jedem Storno. Ist die letzte Sicherung älter als zwei Tage, lässt
+    sich nichts ausstellen.</p>
+  {% else %}
+  {% if last_backup %}
+  <p>Sie ist älter als zwei Tage. Bis zur nächsten lässt sich keine Rechnung ausstellen.</p>
+  {% else %}
+  <p>{{ "Noch keine fertige Sicherung." if backup_configured else "Noch keine Sicherung eingerichtet." }} Ohne sie lässt sich keine Rechnung ausstellen.</p>
+  {% endif %}
+  {% if backup_configured %}
+  <p>Läuft der Dienst erst seit eben, lade diese Seite in einer Minute neu. Sonst prüf, ob der Ordner aus <code>BACKUP_DIR</code>
+    erreichbar ist und Platz hat, und starte den Dienst neu. Die Ursache steht im Log des Dienstes.</p>
+  {% else %}
+  <p>So richtest du sie ein: Leg einen Ordner auf einem zweiten Gerät an, zum Beispiel auf einem NAS. Häng ihn in den Container
+    ein, trag den Pfad in <code>BACKUP_DIR</code> ein und starte den Dienst neu. Die Schritte stehen in der README des Dienstes
+    unter „Sicherung“.</p>
+  {% endif %}
+  {% endif %}
+</section>
+
 <section class="panel" aria-labelledby="h-revenue">
   <div class="panel-head"><h2 id="h-revenue">Umsatz außerhalb</h2></div>
   <p>Umsatz, der nicht aus diesen Rechnungen kommt, zum Beispiel aus dem App Store. Er zählt für die Grenzen der

@@ -202,7 +202,9 @@ regelmäßig neu bereitstellen. Das Tunnel-Image ist auf eine Version festgelegt
 
 Mit `BACKUP_DIR` und `DATA_KEY` schreibt der Dienst beim Start und danach täglich die ganze Datenbank samt Belegen
 als eine Datei `frontstage-JJJJMMTT-HHMMSS.fsb` (Zeit in UTC), verschlüsselt mit `DATA_KEY`. Jede Datei wird nach
-dem Schreiben entschlüsselt und geprüft. Auch jeder Neustart schreibt eine.
+dem Schreiben entschlüsselt und geprüft. Auch jeder Neustart, jede Rechnung und jedes Storno schreibt eine. Ist die
+letzte fertige Sicherung älter als zwei Tage, stellt der Dienst keine Rechnung aus; den Stand zeigt die Verwaltung unter
+Einstellungen → Rechnungen → Sicherung.
 
 **Aufbewahrt** wird nach Tagen (UTC): von den zwei neuesten Tagen alle Dateien (höchstens 30), davor je Tag die
 neueste, insgesamt die 30 neuesten Tage, an denen es eine Sicherung gibt. **Gelöschte Daten bleiben damit noch

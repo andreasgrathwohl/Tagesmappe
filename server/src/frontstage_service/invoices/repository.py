@@ -62,6 +62,16 @@ _INVOICES = """
         (SELECT COALESCE(SUM(cents), 0) FROM payments WHERE invoice_id = i.id) AS paid_cents
     FROM invoices i LEFT JOIN invoices c ON c.cancels_id = i.id
 """
+# Offen und nach der Fälligkeit, wie ``payment_state``; ohne Entschlüsseln, denn jede Seite zählt das
+_OVERDUE = """
+    SELECT COUNT(*) AS count, COALESCE(SUM(gross_cents - paid_cents), 0) AS cents FROM (
+        SELECT i.gross_cents,
+            (SELECT COALESCE(SUM(cents), 0) FROM payments WHERE invoice_id = i.id) AS paid_cents
+        FROM invoices i
+        WHERE i.kind = 'invoice' AND i.due_on < ?
+            AND NOT EXISTS (SELECT 1 FROM invoices WHERE cancels_id = i.id)
+    ) WHERE gross_cents > paid_cents
+"""
 _ORDERS = """
     SELECT id, school_id, status, content, quote_number, quoted_on, quote_valid_until, quote_tax_mode,
         confirmed_on, created_at, updated_at, revision
@@ -83,6 +93,10 @@ class UnknownOrder(OrderLocked, LookupError):
 
 class AlreadyCancelled(Exception):
     """Die Rechnung ist schon storniert."""
+
+
+class PaymentTooLow(Exception):
+    """Mit dieser Gegenbuchung wäre weniger als nichts eingegangen."""
 
 
 class TaxModeLocked(Exception):
@@ -400,6 +414,22 @@ class InvoiceRepository:
         )
         return [self._order(row) for row in rows]
 
+    def has_orders(self) -> bool:
+        """Auch ``False`` heißt: keine Rechnung, denn die gibt es nie ohne Auftrag."""
+        return self._db.execute("SELECT 1 FROM orders LIMIT 1").fetchone() is not None
+
+    def unissued_orders(self) -> list[Order]:
+        """Angenommen und ohne gültige Rechnung, neueste zuerst."""
+        rows = self._db.execute(
+            f"{_ORDERS} WHERE status = ? ORDER BY confirmed_on DESC, rowid DESC", (OrderStatus.confirmed,)
+        )
+        return [self._order(row) for row in rows]
+
+    def count_unissued_orders(self) -> int:
+        return self._db.execute(
+            "SELECT COUNT(*) FROM orders WHERE status = ?", (OrderStatus.confirmed,)
+        ).fetchone()[0]
+
     def create_order(self, school_id: UUID, content: OrderContent, order_id: UUID | None = None) -> Order:
         """``IntegrityError`` ohne diese Schule. Gibt es ``order_id`` schon, bleibt alles, wie es ist."""
         order_id = order_id or uuid4()
@@ -648,6 +678,15 @@ class InvoiceRepository:
             return self._invoices("1")
         return self._invoices("i.issued_on BETWEEN ? AND ?", f"{year}-01-01", f"{year}-12-31")
 
+    def has_invoices(self, school_id: UUID) -> bool:
+        found = self._db.execute("SELECT 1 FROM invoices WHERE school_id = ? LIMIT 1", (str(school_id),))
+        return found.fetchone() is not None
+
+    def overdue(self, today: date) -> tuple[int, Decimal]:
+        """Zahl der überfälligen Rechnungen und was darauf offen ist."""
+        row = self._db.execute(_OVERDUE, (today.isoformat(),)).fetchone()
+        return row["count"], _from_cents(row["cents"])
+
     def invoice_files(self, invoice_id: UUID) -> tuple[bytes, bytes]:
         """PDF und XML; ``DamagedInvoice``, wenn eine der Dateien nicht mehr die ausgestellte ist."""
         row = self._db.execute(
@@ -718,14 +757,20 @@ class InvoiceRepository:
         )
         return invoice_id
 
-    def issue(self, order_id: UUID, render: Callable[[str, date], RenderedInvoice]) -> Invoice:
+    def issue(
+        self,
+        order_id: UUID,
+        render: Callable[[str, date], RenderedInvoice],
+        *,
+        revision: int | None = None,
+    ) -> Invoice:
         """Rechnung zu einem angenommenen Auftrag ausstellen; danach ist sie unveränderbar.
 
         ``render`` bekommt Nummer und Rechnungsdatum und darf nur lesen. Passt das Ergebnis nicht zum Auftrag,
         wie er jetzt gespeichert ist, oder zur Steuerart des Tages, wirft ``issue`` ``ValueError``.
         """
         with write_transaction(self._db):
-            row = self._order_row(order_id, OrderStatus.confirmed)
+            row = self._order_row(order_id, OrderStatus.confirmed, revision=revision)
             content, _ = self._readable_order(row)
             today = self._today()
             number = self._next_number("RE", today.year)
@@ -765,33 +810,61 @@ class InvoiceRepository:
 
     # --- Zahlungen ---
 
-    def add_payment(self, invoice_id: UUID, amount: Decimal, received_on: date) -> None:
-        """``IntegrityError`` bei 0 €; negativ ist erlaubt (Gegenbuchung, Erstattung)."""
+    def add_payment(
+        self, invoice_id: UUID, amount: Decimal, received_on: date, entry_id: UUID | None = None
+    ) -> Payment:
+        """``IntegrityError`` bei 0 €; negativ ist erlaubt (Gegenbuchung, Erstattung), bis nichts übrig ist.
+
+        Gibt es ``entry_id`` zu dieser Rechnung schon, bleibt alles, wie es ist, und die damals eingetragene
+        Zahlung kommt zurück.
+        """
+        entry = str(entry_id or uuid4())
+        find = "SELECT id, cents, received_on FROM payments WHERE invoice_id = ? AND entry_id = ?"
         with write_transaction(self._db):
             invoice = self._existing_invoice(invoice_id)
-            self._db.execute(
-                "INSERT INTO payments (invoice_id, cents, received_on, created_at) VALUES (?, ?, ?, ?)",
-                (str(invoice_id), _to_cents(amount), received_on.isoformat(), self._now()),
-            )
-            self.log("payment_added", invoice.number)
+            if invoice.kind != InvoiceKind.invoice:
+                raise ValueError("Auf eine Stornorechnung gibt es keine Zahlung.")
+            row = self._db.execute(find, (str(invoice_id), entry)).fetchone()
+            if row is None:
+                if invoice.paid + amount < 0:
+                    raise PaymentTooLow(f"Auf {invoice.number} ist weniger eingegangen.")
+                self._db.execute(
+                    "INSERT INTO payments (invoice_id, entry_id, cents, received_on, created_at)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (str(invoice_id), entry, _to_cents(amount), received_on.isoformat(), self._now()),
+                )
+                self.log("payment_added", invoice.number)
+                row = self._db.execute(find, (str(invoice_id), entry)).fetchone()
+        return self._payment(row)
+
+    def _payment(self, row: sqlite3.Row) -> Payment:
+        return Payment(row["id"], _from_cents(row["cents"]), date.fromisoformat(row["received_on"]))
 
     def payments(self, invoice_id: UUID) -> list[Payment]:
         """In der Reihenfolge des Eintragens."""
         rows = self._db.execute(
             "SELECT id, cents, received_on FROM payments WHERE invoice_id = ? ORDER BY id", (str(invoice_id),)
         )
-        return [
-            Payment(row["id"], _from_cents(row["cents"]), date.fromisoformat(row["received_on"]))
-            for row in rows
-        ]
+        return [self._payment(row) for row in rows]
 
     def received_in(self, year: int) -> Decimal:
-        """Summe der Zahlungen mit Eingang in diesem Jahr."""
+        """Summe der Zahlungen nach dem Tag des Eingangs, Erstattungen nach dem Tag der Rückzahlung.
+
+        Auch auf stornierte Rechnungen: Das Geld ist da, bis es als Erstattung mit Minus eingetragen ist.
+        """
         row = self._db.execute(
             "SELECT COALESCE(SUM(cents), 0) AS cents FROM payments WHERE received_on BETWEEN ? AND ?",
             (f"{year}-01-01", f"{year}-12-31"),
         ).fetchone()
         return _from_cents(row["cents"])
+
+    def revenue_years(self) -> set[int]:
+        """Jahre mit Zahlungen oder Umsatz außerhalb; sie weichen von den Jahren der Rechnungen ab."""
+        rows = self._db.execute(
+            "SELECT CAST(substr(received_on, 1, 4) AS INTEGER) AS year FROM payments"
+            " UNION SELECT year FROM external_revenue"
+        )
+        return {row["year"] for row in rows}
 
     # --- Aufbewahrung ---
 

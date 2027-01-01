@@ -43,6 +43,7 @@ from frontstage_service.invoices.repository import (
     InvoiceRepository,
     OrderChanged,
     OrderLocked,
+    PaymentTooLow,
     TaxModeLocked,
 )
 from frontstage_service.main import create_app
@@ -971,17 +972,68 @@ def test_payments_only_add_up(repo, school):
     assert len(repo.payments(invoice.id)) == 4
 
 
+def test_payment_with_the_same_id_is_recorded_once(repo, connection, school):
+    invoice, other = issued(repo, school), issued(repo, school)
+    entry = uuid4()
+    first = repo.add_payment(invoice.id, D("10.00"), date(2027, 1, 20), entry)
+    assert repo.add_payment(invoice.id, D("99.00"), date(2027, 1, 21), entry) == first
+    assert (
+        repo.payments(invoice.id) == [first] and actions(repo).count(("payment_added", invoice.number)) == 1
+    )
+    assert repo.add_payment(other.id, D("10.00"), date(2027, 1, 20), entry) != first
+    with pytest.raises(sqlite3.IntegrityError, match="unveränderbar"):
+        connection.execute(
+            "INSERT OR REPLACE INTO payments (invoice_id, entry_id, cents, received_on, created_at)"
+            " SELECT invoice_id, entry_id, 1, received_on, created_at FROM payments"
+        )
+
+
+def test_payments_never_fall_below_zero(repo, school):
+    invoice = issued(repo, school)
+    repo.add_payment(invoice.id, D("10.00"), date(2027, 1, 20))
+    with pytest.raises(PaymentTooLow):
+        repo.add_payment(invoice.id, D("-10.01"), date(2027, 1, 20))
+    repo.add_payment(invoice.id, D("-10.00"), date(2027, 1, 20))
+    assert repo.get_invoice(invoice.id).paid == 0
+
+
+def test_cancellation_takes_no_payment(repo, school):
+    invoice = issued(repo, school)
+    storno = repo.cancel(invoice.id, cancel_renderer(invoice))
+    with pytest.raises(ValueError, match="Stornorechnung"):
+        repo.add_payment(storno.id, D(1), date(2027, 1, 20))
+
+
+def test_issue_checks_the_revision_seen(repo, school):
+    order = confirmed(repo, school)
+    with pytest.raises(OrderChanged):
+        repo.issue(order.id, renderer(), revision=order.revision - 1)
+    assert repo.issue(order.id, renderer(), revision=order.revision).number == "RE-2027-0001"
+
+
+def test_open_amounts(repo, school):
+    invoice = issued(repo, school)
+    repo.add_payment(invoice.id, D("6.52"), date(2027, 1, 20))
+    partly = repo.get_invoice(invoice.id)
+    assert (partly.open_amount, partly.overpaid, partly.to_refund) == (D("90.00"), 0, 0)
+    repo.add_payment(invoice.id, D("91.00"), date(2027, 1, 20))
+    over = repo.get_invoice(invoice.id)
+    assert (over.open_amount, over.overpaid, over.to_refund) == (0, D("1.00"), 0)
+    storno = repo.cancel(invoice.id, cancel_renderer(invoice))
+    gone = repo.get_invoice(invoice.id)
+    assert (gone.open_amount, gone.overpaid, gone.to_refund) == (0, 0, D("97.52"))
+    assert (storno.open_amount, storno.overpaid, storno.to_refund) == (0, 0, 0)
+
+
 # --- Aufbewahrung ---
 
 
 def test_delete_after_retention(repo, connection, school):
     kept = issued(repo, school)
     old = add_expired(connection, kept, "RE-2012-0001", issued_on="2012-05-01")
-    storno = add_expired(
-        connection, kept, "ST-2012-0001", kind="cancellation", cancels_id=old, issued_on="2012-06-01"
-    )
+    add_expired(connection, kept, "ST-2012-0001", kind="cancellation", cancels_id=old, issued_on="2012-06-01")
     repo.add_payment(old, D("10.00"), date(2012, 5, 2))
-    repo.add_payment(storno, D("-10.00"), date(2012, 6, 2))
+    repo.add_payment(old, D("-10.00"), date(2012, 6, 2))
     (expired,) = repo.expired(date(2027, 1, 15))  # das Storno geht mit seiner Rechnung
     assert str(expired.id) == old
     repo.delete_expired(expired.id)

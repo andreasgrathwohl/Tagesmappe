@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -28,11 +29,23 @@ class BackupRunner:
         self._thread: threading.Thread | None = None
         self._again = False
         self._closed = False
+        self._last_success: datetime | None = None
 
     @property
     def running(self) -> bool:
         with self._lock:
             return self._thread is not None
+
+    @property
+    def last_success(self) -> datetime | None:
+        """Zeitpunkt der letzten fertigen Sicherung, aus dem Speicher; ``None``, solange keine bekannt ist."""
+        with self._lock:
+            return self._last_success
+
+    def succeeded(self, when: datetime) -> None:
+        """Meldet ``job``, sobald eine Sicherung fertig ist oder er eine frühere gefunden hat."""
+        with self._lock:
+            self._last_success = when
 
     def run(self) -> None:
         """Planmäßiger Lauf; entfällt, wenn noch einer läuft (oder hängt)."""

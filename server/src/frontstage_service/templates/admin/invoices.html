@@ -1,0 +1,91 @@
+{% extends "admin/base.html" %}
+{% block title %}Rechnungen{% endblock %}
+{% block content %}
+<h1>Rechnungen</h1>
+{% if deleted %}
+<p class="notice" role="status" tabindex="-1" autofocus>Die Rechnung und ihre Zahlungen sind gelöscht.</p>
+{% endif %}
+{% if show_filters %}
+<form class="filters" method="get" action="/admin/invoices" role="search" aria-label="Rechnungen filtern">
+  <div class="field field-wide"><label for="state">Stand</label>
+    <select id="state" name="state">
+      <option value="">Alle</option>
+      {% for key, label in states.items() %}
+      <option value="{{ key }}"{% if wanted_state == key %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="field"><label for="year">Jahr</label>
+    <select id="year" name="year">
+      <option value="">Alle</option>
+      {% for year in years %}
+      <option value="{{ year }}"{% if wanted_year == year %} selected{% endif %}>{{ year }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="filter-actions"><button type="submit" class="secondary">Filtern</button></div>
+</form>
+<p class="count">{{ rows|length }} {{ "Eintrag" if rows|length == 1 else "Einträge" }}{% if filtered %} ·
+  <a href="/admin/invoices">Filter zurücksetzen</a>{% endif %}</p>
+{% endif %}
+{% if rows %}
+<div class="table-wrap">
+<table class="data links">
+  <caption class="visually-hidden">Rechnungen, überfällige zuerst, dann die neuesten</caption>
+  <thead>
+    <tr>
+      <th scope="col">Nummer</th>
+      <th scope="col" class="wide-only">Empfänger</th>
+      <th scope="col">Stand</th>
+      <th scope="col" class="wide-only">Fällig</th>
+      <th scope="col" class="num wide-only">Offen</th>
+      <th scope="col" class="num wide-only">Betrag</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="invoice-number"><a href="{{ row.href }}">{{ row.number }}</a>
+        <span class="sub narrow-only">{{ row.recipient }}</span>
+        <span class="sub narrow-only">{% if row.open %}{{ row.open|euro }} offen{% if row.due_on %}, fällig {{ row.due_on|german_day }}{% endif %}
+          {%- elif row.gross is not none %}{{ row.gross|euro }}{% endif %}</span></td>
+      <td class="wrap wide-only">{{ row.recipient }}</td>
+      <td class="state-cell"><span class="state state-{{ "confirmed" if row.state == "unissued" else row.state }}">{{ "Angenommen" if row.state == "unissued" else states[row.state] }}</span>
+        {% if row.to_refund %}<span class="sub">{{ row.to_refund|euro }} zu erstatten</span>{% endif %}</td>
+      <td class="nowrap wide-only">{{ row.due_on|german_day if row.due_on and row.state != "cancelled" else "–" }}</td>
+      <td class="num nowrap wide-only">{{ row.open|euro if row.open is not none and row.state != "cancelled" else "–" }}</td>
+      <td class="num nowrap wide-only">{{ row.gross|euro if row.gross is not none else "–" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">
+  {% if filtered %}
+  <p>Keine Rechnung für diese Filter.</p>
+  {% else %}
+  <p>Noch keine Rechnung.</p>
+  <p class="muted">Eine Rechnung beginnt mit einem Auftrag. Den legst du auf der Seite der Schule an.</p>
+  <p><a class="button primary" href="/admin/schools">Zu den Schulen</a></p>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="panel section" aria-labelledby="h-revenue">
+  <div class="panel-head"><h2 id="h-revenue">Umsatz {{ revenue.year }}</h2>
+    <a href="{{ billing_settings }}/revenue/{{ revenue.year }}">Umsatz außerhalb ändern</a></div>
+  {% if revenue.reached %}
+  <p class="notice warn">{{ "Die Grenze von " ~ revenue.reached|euro ~ " ist überschritten." if revenue.exceeded else "Mindestens 80 % der Grenze von " ~ revenue.reached|euro ~ " sind erreicht." }}
+    Sprich mit deinem Steuerberater.</p>
+  {% endif %}
+  <dl class="facts">
+    <div><dt>Eingegangen</dt><dd>{{ revenue.received|euro }}</dd></div>
+    <div><dt>Umsatz außerhalb</dt><dd>{{ revenue.external|euro }}</dd></div>
+    {% for year, limit, percent in revenue.limits %}
+    <div><dt>Grenze für {{ year }}</dt><dd>{{ revenue.total|euro }} von {{ limit|euro }} ({{ percent }} %)</dd></div>
+    {% endfor %}
+  </dl>
+  <p class="muted">Die Grenzen gelten für Kleinunternehmer (§ 19 UStG). Geld zählt am Tag des Eingangs, samt enthaltener Umsatzsteuer.
+    Zahlungen auf stornierte Rechnungen zählen, bis du sie mit Minus als erstattet einträgst; Erstattungen mindern den Umsatz am Tag der
+    Rückzahlung. Keine Steuerberatung.</p>
+</section>
+{% endblock %}

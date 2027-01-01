@@ -244,7 +244,7 @@ def test_a_busy_day_keeps_thirty_and_does_not_push_out_older_days(connection, ci
 def test_last_backup_reads_finished_names_only(folder, tmp_path):
     assert last_backup(tmp_path / "fehlt", NOW) is None
     assert last_backup(folder, NOW) is None
-    assert not backup_is_fresh(folder, NOW)
+    assert not backup_is_fresh(None, NOW)
     for name in (
         "frontstage-20271399-000000.fsb",
         "frontstage-20270115-085900.fsb.part",
@@ -256,8 +256,8 @@ def test_last_backup_reads_finished_names_only(folder, tmp_path):
     (folder / named(NOW - timedelta(days=3))).write_bytes(b"x")
     (folder / named(NOW - timedelta(days=2))).write_bytes(b"x")
     assert last_backup(folder, NOW) == NOW - timedelta(days=2)
-    assert backup_is_fresh(folder, NOW)
-    assert not backup_is_fresh(folder, NOW + timedelta(seconds=1))
+    assert backup_is_fresh(last_backup(folder, NOW), NOW)
+    assert not backup_is_fresh(last_backup(folder, NOW), NOW + timedelta(seconds=1))
     (folder / named(NOW + timedelta(minutes=5))).write_bytes(b"x")
     assert last_backup(folder, NOW) == NOW + timedelta(minutes=5)
 
@@ -363,6 +363,50 @@ def test_requests_during_a_run_are_followed_by_exactly_one(settings, clock, fold
         asyncio.run(request_backup(client.app))
         wait_until(lambda: not runner.running)
         assert calls == [1, 1, 1]
+
+
+def idle(client) -> datetime | None:
+    """Wann zuletzt gesichert wurde, sobald kein Lauf mehr aussteht."""
+    runner = client.app.state.backup_runner
+    wait_until(lambda: not runner.running)
+    return runner.last_success
+
+
+def test_runner_remembers_the_last_backup(settings, clock, folder, monkeypatch):
+    with start(with_backup(settings, folder), clock) as client:
+        assert idle(client) == clock.now
+        first = clock.now
+        clock.now += timedelta(days=1)
+        client.app.state.backup_runner.request()
+        assert idle(client) == clock.now != first
+
+
+def test_runner_learns_about_earlier_backups_when_the_first_run_fails(settings, clock, folder, monkeypatch):
+    def fail(*args: object) -> Path:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(main, "write_backup", fail)
+    earlier = clock.now.replace(microsecond=0) - timedelta(hours=5)
+    (folder / named(earlier)).write_bytes(b"x")
+    with start(with_backup(settings, folder), clock) as client:
+        assert idle(client) == earlier
+
+
+def test_a_failed_run_does_not_count(settings, clock, tmp_path):
+    with start(with_backup(settings, tmp_path / "fehlt"), clock) as client:
+        assert idle(client) is None
+    with start(with_backup(settings, None), clock) as client:
+        assert idle(client) is None
+
+
+def test_reading_a_stuck_folder_blocks_nothing(settings, clock, folder, monkeypatch):
+    release = threading.Event()
+    monkeypatch.setattr(main, "last_backup", lambda *_: release.wait(30) and None)
+    monkeypatch.setattr(main, "SHUTDOWN_BACKUP_SECONDS", 0.1)
+    with start(with_backup(settings, folder), clock) as client:
+        assert client.get("/healthz").status_code == 200
+        assert client.app.state.backup_runner.last_success is None
+        release.set()
 
 
 def test_request_without_backup_folder_does_nothing(settings, clock, monkeypatch):

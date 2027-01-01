@@ -26,7 +26,14 @@ from ..schools.forms import MIN_YEAR
 from ..schools.models import german_day
 from .auth import AdminSessionDep
 from .csrf import require_csrf
-from .order_view import BILLING_SETTINGS_PATH, ORDER_STATES, TAX_MODES, order_title
+from .order_view import (
+    BILLING_SETTINGS_PATH,
+    ORDER_STATES,
+    TAX_MODES,
+    backup_problem,
+    german_moment,
+    order_title,
+)
 from .routes_orders import InvoicesDep
 from .routes_schools import FormDep, _page, _today
 
@@ -90,6 +97,7 @@ def billing_settings(
 ) -> Response:
     today = _today(request)
     seller = invoices.get_seller()
+    last_backup = request.app.state.backup_runner.last_success
     return _settings_page(
         request,
         "billing_settings.html",
@@ -104,6 +112,9 @@ def billing_settings(
         tiers=_tiers(invoices),
         minimum=invoices.get_pricing()[1],
         due_days=invoices.get_due_days(),
+        last_backup=german_moment(last_backup) if last_backup else "",
+        backup_problem=backup_problem(request),
+        backup_configured=request.app.state.settings.backup_dir is not None,
         revenue=[(year, invoices.external_revenue(year)) for year in (today.year, today.year - 1)],
     )
 

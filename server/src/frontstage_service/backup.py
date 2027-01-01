@@ -171,7 +171,10 @@ def last_backup(folder: Path, now: datetime | None = None) -> datetime | None:
         return None
 
 
-def backup_is_fresh(folder: Path, now: datetime) -> bool:
-    """Ob die letzte Sicherung höchstens zwei Tage alt ist (Bedingung zum Ausstellen)."""
-    latest = last_backup(folder, now)
+def backup_is_fresh(latest: datetime | None, now: datetime) -> bool:
+    """Ob die letzte Sicherung höchstens zwei Tage alt ist (Bedingung zum Ausstellen).
+
+    ``latest`` kommt in einer Anfrage aus ``BackupRunner.last_success``, nie aus dem Ordner: Ein hängendes
+    Laufwerk hielte sie sonst fest.
+    """
     return latest is not None and now - latest <= MAX_AGE

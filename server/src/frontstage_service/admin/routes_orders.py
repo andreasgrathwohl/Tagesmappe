@@ -61,10 +61,10 @@ from .order_view import (
     TAX_MODES,
     Problem,
     codes,
+    file_download,
     order_document,
     order_title,
     paid_by_minimum,
-    pdf_download,
     readable_party,
     render_problem,
 )
@@ -96,7 +96,8 @@ SAVED = {
     "withdraw": "Der Auftrag ist zurückgenommen.",
 }
 STALE = (
-    "Der Auftrag oder die Lizenz hat sich inzwischen geändert. Hier siehst du den jetzigen Stand. "
+    "Der Auftrag oder etwas, das dazugehört, hat sich inzwischen geändert: Lizenz, Empfänger, Absender, "
+    "Steuerart oder Datum. Hier siehst du den jetzigen Stand. "
     "Wenn der Schritt noch fehlt, öffne ihn noch einmal."
 )
 _REVISION = re.compile(r"[0-9]{1,9}")
@@ -393,7 +394,7 @@ def order_preview(
     except ValueError:  # nie ins Log: Die Meldung kann Inhalte nennen
         problem = render_problem("Die Vorschau lässt sich nicht erzeugen.", document)
         return _order_page(request, invoices, schools, order, problem=problem)
-    return pdf_download(pdf, f"Entwurf-{today.isoformat()}.pdf")
+    return file_download(pdf, f"Entwurf-{today.isoformat()}.pdf", "application/pdf")
 
 
 # --- Ändern ---
@@ -647,7 +648,7 @@ def quote_download(
         return _order_page(request, invoices, schools, order, problem=problem)
     if pdf is None:
         raise HTTPException(status_code=404, detail="Zu diesem Auftrag gibt es kein Angebot.")
-    return pdf_download(pdf, f"{order.quote_number}.pdf")
+    return file_download(pdf, f"{order.quote_number}.pdf", "application/pdf")
 
 
 # --- Annehmen und Ablehnen ---

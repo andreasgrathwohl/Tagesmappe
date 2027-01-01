@@ -1,9 +1,28 @@
-{# Bausteine der Auftragsseiten. #}
+{# Bausteine der Seiten zu Aufträgen und Rechnungen. #}
 {% macro problem(problem) %}
 {% if problem %}
 <div class="error" role="alert" tabindex="-1" autofocus><p>{{ problem.text }}
   {% if problem.href %}<a href="{{ problem.href }}">{{ problem.label }}</a>{% endif %}</p></div>
 {% endif %}
+{% endmacro %}
+{# ``mark_surcharge``: nur am Auftrag, auf dem Beleg steht es nicht. #}
+{% macro line_items(content, units, amounts, mark_surcharge=false) %}
+<table class="lines-table">
+  <caption class="visually-hidden">Positionen</caption>
+  <thead><tr><th scope="col">Leistung</th><th scope="col" class="num">Menge</th><th scope="col" class="num">Einzelpreis</th><th scope="col" class="num">Summe</th></tr></thead>
+  <tbody>
+    {% for line in content.lines %}
+    <tr><td class="line-name">{{ line.name }}{% if line.description %}<span class="sub lines">{{ line.description }}</span>{% endif %}
+        {%- if mark_surcharge and line.is_surcharge %}<span class="sub">Zählt zum Mindestbetrag</span>{% endif %}</td>
+      <td class="num" data-label="Menge">{{ line.quantity|german_number }} {{ units[line.unit] }}</td>
+      <td class="num" data-label="Einzelpreis">{{ line.unit_price|euro }}</td>
+      <td class="num" data-label="Summe">{{ line.net|euro }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<dl class="sums">
+  {% for name, value in amounts %}<div><dt>{{ name }}</dt><dd>{{ value|euro }}</dd></div>{% endfor %}
+</dl>
 {% endmacro %}
 {% macro license_table(rows, when) %}
 <table class="compare">

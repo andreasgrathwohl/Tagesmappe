@@ -21,6 +21,13 @@ STANDARD_TAX_RATE = Decimal(19)
 RETENTION_YEARS = 8
 # Hinweis auf jedem Beleg eines Kleinunternehmers (§ 34a UStDV)
 SMALL_BUSINESS_NOTICE = "Steuerbefreiung für Kleinunternehmer (§ 19 UStG)"
+# Grenzen der Kleinunternehmerregelung (§ 19 UStG): für das Folgejahr und für das laufende Jahr
+REVENUE_LIMITS = (Decimal(25_000), Decimal(100_000))
+# Ab diesem Anteil einer Grenze kommt der Hinweis
+REVENUE_NOTICE_PERCENT = 80
+
+
+_NOTHING = Decimal("0.00")
 
 
 def cent(value: Decimal) -> Decimal:
@@ -274,6 +281,24 @@ class Invoice:
     def damaged(self) -> bool:
         return self.document is None
 
+    @property
+    def _is_due(self) -> bool:
+        return self.kind == InvoiceKind.invoice and self.cancelled_by_id is None
+
+    @property
+    def open_amount(self) -> Decimal:
+        """Was noch zu zahlen ist; bei Stornierten und Stornorechnungen nichts."""
+        return max(self.gross - self.paid, _NOTHING) if self._is_due else _NOTHING
+
+    @property
+    def overpaid(self) -> Decimal:
+        return max(self.paid - self.gross, _NOTHING) if self._is_due else _NOTHING
+
+    @property
+    def to_refund(self) -> Decimal:
+        """Was auf eine stornierte Rechnung eingegangen und noch nicht erstattet ist."""
+        return self.paid if self.cancelled_by_id else _NOTHING
+
 
 @dataclass(frozen=True)
 class Payment:
@@ -331,6 +356,11 @@ class LicensePreview:
 def license_fingerprint(current: SchoolLicense | None, preview: LicensePreview) -> str:
     """Kennzeichen für „Lizenz jetzt und danach“: Damit gilt nur, was die Bestätigungsseite gezeigt hat."""
     return hashlib.sha256(repr((current, preview)).encode()).hexdigest()
+
+
+def invoice_fingerprint(document: InvoiceDocument) -> str:
+    """Kennzeichen für alles auf dem Beleg außer der Nummer: Damit wird nur ausgestellt, was gezeigt wurde."""
+    return hashlib.sha256(repr(replace(document, number="")).encode()).hexdigest()
 
 
 def extended_license(
@@ -394,6 +424,12 @@ def payment_state(gross: Decimal, paid: Decimal, due_on: date, today: date, canc
     if today > due_on:
         return PaymentState.overdue
     return PaymentState.partly if paid > 0 else PaymentState.open
+
+
+def reached_revenue_limit(total: Decimal) -> Decimal | None:
+    """Die höchste Grenze, von der dieser Jahresumsatz mindestens 80 % erreicht."""
+    reached = [limit for limit in REVENUE_LIMITS if total * 100 >= limit * REVENUE_NOTICE_PERCENT]
+    return max(reached, default=None)
 
 
 def retention_until(issued_on: date) -> date:

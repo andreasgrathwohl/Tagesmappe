@@ -114,7 +114,8 @@ _MIGRATIONS: list[str] = [
     );
     CREATE TABLE payments (
         id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_id TEXT NOT NULL REFERENCES invoices (id),
-        cents INTEGER NOT NULL CHECK (cents <> 0), received_on TEXT NOT NULL, created_at TEXT NOT NULL
+        entry_id TEXT NOT NULL, cents INTEGER NOT NULL CHECK (cents <> 0), received_on TEXT NOT NULL,
+        created_at TEXT NOT NULL, UNIQUE (invoice_id, entry_id)
     );
     CREATE TABLE audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, action TEXT NOT NULL, subject TEXT NOT NULL
@@ -122,7 +123,6 @@ _MIGRATIONS: list[str] = [
     CREATE INDEX idx_orders_school ON orders (school_id);
     CREATE INDEX idx_invoices_order ON invoices (order_id);
     CREATE INDEX idx_invoices_school ON invoices (school_id);
-    CREATE INDEX idx_payments_invoice ON payments (invoice_id);
 
     CREATE TRIGGER invoices_no_update BEFORE UPDATE ON invoices
     BEGIN SELECT RAISE(ABORT, 'Rechnungen sind unveränderbar.'); END;
@@ -141,7 +141,10 @@ _MIGRATIONS: list[str] = [
     WHEN EXISTS (SELECT 1 FROM invoices WHERE id = OLD.invoice_id AND retention_until >= date('now'))
     BEGIN SELECT RAISE(ABORT, 'Die Aufbewahrungsfrist läuft noch.'); END;
     CREATE TRIGGER payments_no_replace BEFORE INSERT ON payments
-    WHEN EXISTS (SELECT 1 FROM payments WHERE id = NEW.id)
+    WHEN EXISTS (
+        SELECT 1 FROM payments
+        WHERE id = NEW.id OR (invoice_id = NEW.invoice_id AND entry_id = NEW.entry_id)
+    )
     BEGIN SELECT RAISE(ABORT, 'Zahlungen sind unveränderbar.'); END;
 
     CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log

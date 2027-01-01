@@ -63,6 +63,7 @@ GET_PATHS = [
     f"{ORDERS}/{{order_id}}/quote",
     f"{ORDERS}/{{order_id}}/confirm",
     f"{ORDERS}/{{order_id}}/decline",
+    f"{ORDERS}/{{order_id}}/issue",
     f"{ORDERS}/{{order_id}}/delete",
     f"{ORDERS}/{{order_id}}/draft.pdf",
     f"{ORDERS}/{{order_id}}/quote.pdf",
@@ -73,7 +74,7 @@ GET_PATHS = [
     f"{BILLING}/due-days",
     f"{BILLING}/revenue/{{year}}",
 ]
-STEPS = ("/edit", "/quote", "/confirm", "/decline", "/delete")
+STEPS = ("/edit", "/quote", "/confirm", "/decline", "/delete", "/issue")
 POST_PATHS = [path for path in GET_PATHS if path.endswith(STEPS)] + [
     path for path in GET_PATHS if path.startswith(f"{BILLING}/")
 ]
@@ -268,9 +269,12 @@ def test_get_needs_session_and_never_changes(client, clock, repo, school, order,
     enable_factor(client.app, clock)
     before = state_of(client)
     r = client.get(target)
-    # quote.pdf gibt es noch nicht
-    assert r.status_code == (404 if path.endswith("quote.pdf") else 200)
-    assert r.headers["cache-control"] == "no-store"
+    if path.endswith("/issue"):  # erst nach dem Annehmen (test_admin_invoices.py)
+        assert r.headers["location"] == f"{ORDERS}/{order.id}?stale=1"
+    else:
+        # quote.pdf gibt es noch nicht
+        assert r.status_code == (404 if path.endswith("quote.pdf") else 200)
+        assert r.headers["cache-control"] == "no-store"
     assert "style=" not in r.text or path.endswith(".pdf")
     assert state_of(client) == before
 

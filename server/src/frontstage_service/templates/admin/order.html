@@ -47,22 +47,7 @@
   <div class="panel-head"><h2 id="h-lines">Positionen</h2>
     <p class="links">{% if order.status != "invoiced" %}<a href="{{ base }}/draft.pdf">Vorschau</a>
       <a href="{{ base }}/edit">Auftrag ändern</a>{% endif %}</p></div>
-  <table class="lines-table">
-    <caption class="visually-hidden">Positionen des Auftrags</caption>
-    <thead><tr><th scope="col">Leistung</th><th scope="col" class="num">Menge</th><th scope="col" class="num">Einzelpreis</th><th scope="col" class="num">Summe</th></tr></thead>
-    <tbody>
-      {% for line in content.lines %}
-      <tr><td class="line-name">{{ line.name }}{% if line.description %}<span class="sub lines">{{ line.description }}</span>{% endif %}
-          {%- if line.is_surcharge %}<span class="sub">Zählt zum Mindestbetrag</span>{% endif %}</td>
-        <td class="num" data-label="Menge">{{ line.quantity|german_number }} {{ units[line.unit] }}</td>
-        <td class="num" data-label="Einzelpreis">{{ line.unit_price|euro }}</td>
-        <td class="num" data-label="Summe">{{ line.net|euro }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <dl class="sums">
-    {% for name, value in amounts %}<div><dt>{{ name }}</dt><dd>{{ value|euro }}</dd></div>{% endfor %}
-  </dl>
+  {{ blocks.line_items(content, units, amounts, mark_surcharge=true) }}
   <p class="muted">Steuerart: {{ tax_mode }}</p>
   {% if paid_by_minimum %}<p>Diese Codes sind durch den Mindestbetrag schon bezahlt.</p>{% endif %}
 </section>
