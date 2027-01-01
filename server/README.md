@@ -285,8 +285,8 @@ Lokal mit `docker-compose.yml`:
 `docker compose run --rm frontstage python -m frontstage_service.restore_backup /backup/<datei> /data`.
 
 Bei falschem Schlüssel, beschädigter Datei oder vorhandener Datenbank bricht das Kommando ab und schreibt nichts.
-**Alles seit der Sicherung fehlt danach, auch ausgestellte Rechnungen, und deren Nummern würden neu vergeben:**
-Auf Anfrage Gelöschtes erneut löschen.
+**Alles seit der Sicherung fehlt danach:** ausgestellte Rechnungen (ihre Nummern würden neu vergeben, siehe unten), Zahlungen,
+Versandvermerke und Protokolleinträge. Zahlungen nach dem Kontoauszug nachtragen, auf Anfrage Gelöschtes erneut löschen.
 
 **Wurden nach der Sicherung noch Belege ausgestellt,** beim Zurückspielen je Reihe die höchste vergebene Nummer
 angeben; sie steht auf den versendeten PDF (Rechnung `RE`, Storno `ST`, Angebot `AN`):
