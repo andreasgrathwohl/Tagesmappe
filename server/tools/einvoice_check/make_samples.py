@@ -112,6 +112,16 @@ def samples() -> dict[str, InvoiceDocument]:
     }
 
 
+def file_names() -> set[str]:
+    """Alle Dateien, die ``main`` erzeugt; ohne E-Mail des Empfängers gibt es keine XRechnung."""
+    names = {"falsch.pdf", "falsch.xml"}
+    for name, document in samples().items():
+        names.add(f"{name}.pdf")
+        if document.recipient.email:
+            names.add(f"{name}.xml")
+    return names
+
+
 def main() -> None:
     TARGET.mkdir(parents=True, exist_ok=True)
     for old in TARGET.iterdir():

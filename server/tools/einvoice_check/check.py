@@ -1,8 +1,8 @@
 """Prüft die Musterbelege mit Mustang, KoSIT-Validator und veraPDF; Exit 1 bei jeder Abweichung.
 
-Mustang prüft PDF samt Anhang, veraPDF das PDF/A, KoSIT die XRechnungen. Was mit ``falsch`` beginnt, muss
-durchfallen. Vorher laufen ``fetch_tools.py`` und ``make_samples.py``; nötig ist Java ab 11, in
-``JAVA_HOME`` oder im Suchpfad.
+Mustang prüft PDF samt Anhang, veraPDF das PDF/A, KoSIT die XRechnungen. ``falsch.pdf`` und
+``falsch.xml`` müssen durchfallen. Vorher laufen ``fetch_tools.py`` und ``make_samples.py``; nötig ist
+Java ab 11, in ``JAVA_HOME`` oder im Suchpfad.
 Aufruf im Ordner ``server/``: ``uv run python tools/einvoice_check/check.py``
 """
 
@@ -15,8 +15,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from fetch_tools import KOSIT, KOSIT_CONFIG, MUSTANG, VERAPDF
+from make_samples import TARGET as SAMPLES
+from make_samples import file_names
 
-SAMPLES = Path(__file__).resolve().parents[2] / ".einvoice-check" / "samples"
 REPORTS = SAMPLES.with_name("reports")
 _KOSIT_REPORT = "{http://www.xoev.de/de/validator/varl/1}"
 
@@ -73,6 +74,9 @@ def check_verapdf(pdf: Path) -> tuple[bool, str]:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
+    # Fehlt ein Muster, wäre das Ergebnis grün, ohne dass der Fall geprüft ist
+    if different := file_names() ^ {path.name for path in SAMPLES.glob("*")}:
+        raise SystemExit(f"Muster fehlen oder sind veraltet, make_samples.py ausführen: {sorted(different)}")
     shutil.rmtree(REPORTS, ignore_errors=True)
     REPORTS.mkdir()
     pdfs, xmls = sorted(SAMPLES.glob("*.pdf")), sorted(SAMPLES.glob("*.xml"))
@@ -87,9 +91,6 @@ def main() -> None:
         unexpected += not as_expected
         verdict = "gültig" if passed else "ungültig"
         print(f"{'ok    ' if as_expected else 'FEHLER'} {tool:8}{path.name:32}{verdict:9} {detail}")
-    # Ohne die falschen Dateien wäre nicht belegt, dass die Prüfer etwas finden
-    if {path.name for path in (*pdfs, *xmls) if path.stem == "falsch"} != {"falsch.pdf", "falsch.xml"}:
-        raise SystemExit("Die absichtlich falschen Dateien fehlen – make_samples.py ausführen")
     if unexpected:
         raise SystemExit(f"{unexpected} unerwartete Ergebnisse, Berichte in {REPORTS}")
     print("Alle Ergebnisse wie erwartet.")

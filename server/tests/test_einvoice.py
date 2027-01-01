@@ -2,6 +2,7 @@
 
 import importlib.util
 import io
+import logging
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import replace
@@ -14,7 +15,13 @@ from pypdf import PdfReader
 
 from frontstage_service.invoices.einvoice import invoice_xml
 from frontstage_service.invoices.models import InvoiceKind, LineItem, Seller
-from frontstage_service.invoices.pdf import draft_pdf, invoice_pdf, quote_pdf, reminder_pdf
+from frontstage_service.invoices.pdf import (
+    draft_pdf,
+    invoice_pdf,
+    quote_pdf,
+    reminder_pdf,
+    unprintable_characters,
+)
 from frontstage_service.schools.models import BillingContent
 
 _path = Path(__file__).resolve().parents[1] / "tools" / "einvoice_check" / "make_samples.py"
@@ -56,6 +63,8 @@ FIELDS = {
     "BT-32": _SELLER + "ram:SpecifiedTaxRegistration/ram:ID[@schemeID='FC']",
     "BT-49": _BUYER + "ram:URIUniversalCommunication/ram:URIID[@schemeID='EM']",
     "BT-51": _BUYER + "ram:PostalTradeAddress/ram:LineTwo",
+    "BT-72": "rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/"
+    "ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime" + _DATE,
     "BT-73": _SETTLEMENT + "ram:BillingSpecifiedPeriod/ram:StartDateTime" + _DATE,
     "BT-74": _SETTLEMENT + "ram:BillingSpecifiedPeriod/ram:EndDateTime" + _DATE,
     "BT-92": _SETTLEMENT + "ram:SpecifiedTradeAllowanceCharge/ram:ActualAmount",
@@ -110,6 +119,7 @@ def zugferd_pdf(document) -> bytes:
                 "BT-32": "12/345/67890",
                 "BT-49": "schule@example.com",
                 "BT-51": None,
+                "BT-72": None,
                 "BT-73": "20270104",
                 "BT-74": "20270731",
                 "BT-92": None,
@@ -127,11 +137,15 @@ def zugferd_pdf(document) -> bytes:
             "regelsteuer",
             {
                 "BT-1": "RE-2027-0002",
+                "BT-2": "20270104",
                 "BT-3": "380",
+                "BT-9": "20270203",
                 "BT-10": "K-1001",
                 "BT-22": "Danke für die Bestellung.",
                 "BT-31": "DE123456789",
                 "BT-32": "12/345/67890",
+                "BT-73": "20270104",
+                "BT-74": "20270731",
                 "BT-106": "257.00",
                 "BT-109": "257.00",
                 "BT-110": "48.83",
@@ -145,10 +159,16 @@ def zugferd_pdf(document) -> bytes:
             # 12,5 % von 257,00 = 32,125, kaufmännisch 32,13
             "rabatt-leitweg",
             {
+                "BT-1": "RE-2027-0003",
+                "BT-2": "20270104",
                 "BT-3": "380",
+                "BT-9": "20270203",
                 "BT-10": "04011000-12345-03",
                 "BT-13": "B-1234",
+                "BT-32": "12/345/67890",
                 "BT-51": "Amt für Schulen, Zimmer 12",
+                "BT-73": "20270104",
+                "BT-74": "20270731",
                 "BT-92": "32.13",
                 "BT-106": "257.00",
                 "BT-107": "32.13",
@@ -189,6 +209,11 @@ def test_business_fields(sample, expected):
         fields = read_fields(invoice_xml(SAMPLES[sample], xrechnung=xrechnung))
         assert {name: fields[name] for name in expected} == expected
         assert fields["BT-24"] == profile
+
+
+def test_a_single_service_day_replaces_the_period():
+    fields = read_fields(invoice_xml(SAMPLES["lang-ohne-mail"], xrechnung=False))
+    assert (fields["BT-72"], fields["BT-73"], fields["BT-74"]) == ("20270104", None, None)
 
 
 def test_buyer_reference_falls_back():
@@ -337,10 +362,76 @@ def test_long_seller_and_references_wrap():
     assert f"Seite 1 von {len(read_pdf(pdf).pages)}" in text
 
 
-def test_characters_missing_in_the_font_are_rejected():
-    document = replace(SMALL, recipient=replace(SMALL.recipient, name="Musterschule 🎒"))
-    with pytest.raises(ValueError, match="🎒"):
-        zugferd_pdf(document)
+def with_line(**changes):
+    line = replace(SMALL.content.lines[0], **changes)
+    return replace(SMALL, content=replace(SMALL.content, lines=(line,)))
+
+
+# Ein Text nur aus fehlenden Zeichen wird nie gezeichnet, fpdf2 meldet ihn also nicht
+UNPRINTABLE = {
+    "Name": with_line(name="课程"),
+    "Beschreibung": with_line(description="课程"),
+    "Zeile im Hinweis": replace(SMALL, content=replace(SMALL.content, note="Danke\n课")),
+    "Bestellnummer": replace(SMALL, recipient=replace(SMALL.recipient, order_reference="课程")),
+    "Kundennummer": replace(SMALL, customer_number="课"),
+    "Empfänger": replace(SMALL, recipient=replace(SMALL.recipient, name="Musterschule 课")),
+    "Absender": replace(SMALL, seller=replace(SMALL.seller, name="课程")),
+}
+SENT_OUT = {
+    "Rechnung": zugferd_pdf,
+    "Angebot": lambda document: quote_pdf(document, date(2027, 2, 15), CREATED_AT),
+    "Erinnerung": lambda document: reminder_pdf(document, Decimal(1), CREATED_AT),
+}
+
+
+def test_unprintable_characters():
+    assert unprintable_characters("Übung „A“\r\n\t– 5 €\u00a0") == []
+    assert unprintable_characters("✓ 课程 课 \x00") == ["\x00", "✓", "程", "课"]
+
+
+@pytest.mark.parametrize("field", UNPRINTABLE)
+def test_unprintable_text_never_reaches_an_invoice(field, caplog):
+    with caplog.at_level(logging.DEBUG), pytest.raises(ValueError, match="课"):
+        zugferd_pdf(UNPRINTABLE[field])
+    assert "课" not in caplog.text
+
+
+@pytest.mark.parametrize("kind", SENT_OUT)
+def test_unprintable_text_is_rejected_in_everything_sent_out(kind, caplog):
+    with caplog.at_level(logging.DEBUG), pytest.raises(ValueError, match="课"):
+        SENT_OUT[kind](UNPRINTABLE["Absender"])
+    assert "课" not in caplog.text
+
+
+@pytest.mark.parametrize("field", UNPRINTABLE)
+def test_draft_shows_where_characters_are_missing(field, caplog):
+    with caplog.at_level(logging.DEBUG):
+        text = text_of(draft_pdf(UNPRINTABLE[field], CREATED_AT))
+    assert "\N{REPLACEMENT CHARACTER}" in text
+    assert "课" not in caplog.text
+    assert "U+8BFE" not in caplog.text.upper()
+
+
+def test_large_numbers_stay_on_one_line():
+    lines = (LineItem("Beratung", Decimal("-1234.567"), Decimal("123456.78"), "LS"),)
+    page = read_pdf(zugferd_pdf(replace(SMALL, content=replace(SMALL.content, lines=lines)))).pages[0]
+    text = page.extract_text()
+    for number in ("−1.234,567", "pauschal", "123.456,78", "−152.415.666,51"):
+        assert number in text
+
+
+def test_sender_line_above_the_address():
+    def sender_lines(**changes) -> list[str]:
+        document = replace(SMALL, seller=replace(SMALL.seller, **changes))
+        lines = read_pdf(zugferd_pdf(document)).pages[0].extract_text().replace("\xa0", " ").splitlines()
+        # Zwischen dem Namen im Briefkopf und der Anschrift
+        return lines[1 : lines.index("Musterschule")]
+
+    assert sender_lines() == ["Max Mustermann Softwareentwicklung · Übungsweg 3 · 12345 Musterstadt"]
+    assert sender_lines(street="Straße der langen Übungswege 123") == [
+        "Max Mustermann Softwareentwicklung · Straße der langen Übungswege 123",
+        "12345 Musterstadt",
+    ]
 
 
 def test_draft_is_marked_on_every_page_and_has_no_xml():
@@ -349,7 +440,7 @@ def test_draft_is_marked_on_every_page_and_has_no_xml():
         assert all("ENTWURF" in page.extract_text() for page in reader.pages)
         assert not reader.attachments
     text = text_of(draft_pdf(SMALL, CREATED_AT))
-    assert "Entwurf" in text
+    assert "Rechnung – Entwurf" in text
     assert SMALL.number not in text
 
 

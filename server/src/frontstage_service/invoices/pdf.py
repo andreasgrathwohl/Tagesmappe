@@ -1,15 +1,18 @@
 """Belege als PDF: Rechnung, Entwurf, Angebot und Zahlungserinnerung.
 
 Die Rechnung ist ein PDF/A-3b mit dem XML als Anhang (ZUGFeRD). Gleiche Eingaben ergeben dieselben Bytes.
+Fehlt der Schrift ein Zeichen, zeigt der Entwurf dort „�“; alles andere geht hinaus und wirft ``ValueError``.
 """
 
 from collections.abc import Iterable
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from fontTools.ttLib import TTFont
 from fpdf import FPDF
 from fpdf.enums import AssociatedFileRelationship, DocumentCompliance
 from fpdf.fonts import FontFace
@@ -30,13 +33,29 @@ from .models import (
 REMINDER_DAYS = 7
 
 _FONTS = Path(__file__).resolve().parent / "fonts"
+_FONT_FILES = {"": _FONTS / "NotoSans-Regular.ttf", "B": _FONTS / "NotoSans-Bold.ttf"}
 _TITLES = {InvoiceKind.invoice: "Rechnung", InvoiceKind.cancellation: "Stornorechnung"}
 _NEXT_LINE = {"new_x": "LMARGIN", "new_y": "NEXT"}
 # Oberkante des Anschriftfelds für Fensterumschläge (DIN 5008, Form B)
 _ADDRESS_TOP = 45
-_COLUMNS = (8, 82, 16, 18, 22, 24)
+# Breit genug für −1.234,567 und −10.000.000,00: Zahlen brechen nicht um
+_COLUMNS = (8, 77, 20, 16, 22, 27)
+_ADDRESS_WIDTH = 85
 # Eine Tabellenzeile bricht nicht um; längere Beschreibungen verteilen sich auf mehrere Zeilen
 _MAX_ROW_LINES = 25
+
+
+@lru_cache
+def _printable() -> frozenset[int]:
+    """Zeichen, die beide Schnitte enthalten, und die Umbrüche, die der Satz selbst verarbeitet."""
+    fonts = [TTFont(path, lazy=True) for path in _FONT_FILES.values()]
+    shared = frozenset.intersection(*(frozenset(font.getBestCmap()) for font in fonts))
+    return (shared - {0}) | {ord(char) for char in "\t\n\r"}
+
+
+def unprintable_characters(text: str) -> list[str]:
+    """Die Zeichen aus ``text``, die auf einem Beleg fehlen würden, jedes einmal."""
+    return sorted({char for char in text if ord(char) not in _printable()})
 
 
 def _number(value: Decimal, places: int = 0) -> str:
@@ -112,9 +131,10 @@ class _Sheet(FPDF):
     ) -> None:
         super().__init__(enforce_compliance=DocumentCompliance.PDFA_3B if archive else None)
         self._draft = draft
+        self._unprintable: set[str] = set()
         self._footer_text = _footer_text(document.seller)
-        self.add_font("Noto", "", _FONTS / "NotoSans-Regular.ttf")
-        self.add_font("Noto", "B", _FONTS / "NotoSans-Bold.ttf")
+        for style, path in _FONT_FILES.items():
+            self.add_font("Noto", style, path)
         self.set_lang("de-DE")
         self.set_title(title)
         self.set_author(document.seller.name)
@@ -131,8 +151,24 @@ class _Sheet(FPDF):
         self.ln(1)
 
     def normalize_text(self, text: str) -> str:
+        """Ruft fpdf2 für jeden Text vor dem Satz auf; ersetzt, was der Schrift fehlt.
+
+        ``missing_glyphs`` von fpdf2 genügt nicht: Text nur aus fehlenden Zeichen wird nie gezeichnet und
+        dort nicht gemeldet. Außerdem schriebe fpdf2 die Zeichen ins Log.
+        """
+        for char in unprintable_characters(text):
+            self._unprintable.add(char)
+            text = text.replace(char, "\N{REPLACEMENT CHARACTER}")
         # Der Schrift fehlt das Tabulatorzeichen
         return super().normalize_text(text.replace("\t", "    "))
+
+    def finish(self) -> bytes:
+        """Das fertige PDF; nur ein Entwurf darf Ersatzzeichen enthalten."""
+        if self._unprintable and not self._draft:
+            raise ValueError(
+                f"Diese Zeichen lassen sich nicht drucken: {' '.join(sorted(self._unprintable))}"
+            )
+        return bytes(self.output())
 
     def header(self) -> None:
         if not self._draft:
@@ -157,12 +193,29 @@ class _Sheet(FPDF):
         self.set_font("Noto", "B", 11)
         self.multi_cell(0, 5.5, seller.name, align="R", **_NEXT_LINE)
         self.set_y(max(_ADDRESS_TOP, self.get_y() + 4))
-        self.set_font("Noto", size=7)
-        self.multi_cell(85, 3.5, _joined(_seller_address(seller)), align="L", **_NEXT_LINE)
+        self._sender_line(_seller_address(seller))
         self.ln(1)
         self.set_font("Noto", size=10)
-        self.multi_cell(85, 5, "\n".join([recipient.name, *recipient.address_lines]), align="L", **_NEXT_LINE)
+        address = "\n".join([recipient.name, *recipient.address_lines])
+        self.multi_cell(_ADDRESS_WIDTH, 5, address, align="L", **_NEXT_LINE)
         self.set_y(max(_ADDRESS_TOP + 45, self.get_y() + 8))
+
+    def _sender_line(self, parts: list[str]) -> None:
+        """Absender klein über der Anschrift: möglichst eine Zeile, sonst Umbruch ohne Trennpunkt am Ende."""
+        width = _ADDRESS_WIDTH - 2 * self.c_margin
+        for size in (7, 6.5, 6):
+            self.set_font("Noto", size=size)
+            if self.get_string_width(_joined(parts)) <= width:
+                break
+        lines = [""]
+        for part in parts:
+            longer = _joined([lines[-1], part])
+            if self.get_string_width(longer) <= width:
+                lines[-1] = longer
+            else:
+                lines.append(part)
+        text = "\n".join(filter(None, lines))
+        self.multi_cell(_ADDRESS_WIDTH, 3.5, text, align="L", **_NEXT_LINE)
 
     def paragraph(self, text: str) -> None:
         """Absatz über die ganze Breite; Leeres entfällt."""
@@ -284,7 +337,9 @@ def _add_lines_and_totals(sheet: _Sheet, document: InvoiceDocument, total_name: 
 
 
 def _invoice_sheet(document: InvoiceDocument, created_at: datetime, **options: bool) -> _Sheet:
-    sheet = _Sheet(f"{_TITLES[document.kind]} {document.number}", document, created_at, **options)
+    separator = " – " if options.get("draft") else " "
+    title = f"{_TITLES[document.kind]}{separator}{document.number}"
+    sheet = _Sheet(title, document, created_at, **options)
     sheet.facts(
         [
             ("Rechnungsdatum", _day(document.issued_on)),
@@ -302,14 +357,8 @@ def _invoice_sheet(document: InvoiceDocument, created_at: datetime, **options: b
 
 
 def invoice_pdf(document: InvoiceDocument, xml: bytes, created_at: datetime) -> bytes:
-    """Rechnung oder Stornorechnung als PDF/A-3b mit ``xml`` als Anhang.
-
-    ``ValueError``, wenn der Schrift ein Zeichen fehlt: Das PDF wäre unvollständig und kein PDF/A.
-    """
+    """Rechnung oder Stornorechnung als PDF/A-3b mit ``xml`` als Anhang."""
     sheet = _invoice_sheet(document, created_at, archive=True)
-    missing = {chr(code) for font in sheet.fonts.values() for code in font.missing_glyphs}
-    if missing:
-        raise ValueError(f"Diese Zeichen lassen sich nicht drucken: {' '.join(sorted(missing))}")
     sheet.set_xmp_metadata(_xmp(sheet.title, document.seller.name, created_at))
     sheet.embed_file(
         bytes=xml,
@@ -320,12 +369,12 @@ def invoice_pdf(document: InvoiceDocument, xml: bytes, created_at: datetime) -> 
         compress=True,
         associated_file_relationship=AssociatedFileRelationship.ALTERNATIVE,
     )
-    return bytes(sheet.output())
+    return sheet.finish()
 
 
 def draft_pdf(document: InvoiceDocument, created_at: datetime) -> bytes:
     """Vorschau der Rechnung, auf jeder Seite als Entwurf gekennzeichnet; ohne Nummer und ohne XML."""
-    return bytes(_invoice_sheet(replace(document, number="Entwurf"), created_at, draft=True).output())
+    return _invoice_sheet(replace(document, number="Entwurf"), created_at, draft=True).finish()
 
 
 def quote_pdf(document: InvoiceDocument, valid_until: date, created_at: datetime) -> bytes:
@@ -341,7 +390,7 @@ def quote_pdf(document: InvoiceDocument, valid_until: date, created_at: datetime
     _add_lines_and_totals(sheet, document, "Gesamtbetrag")
     sheet.paragraph(f"Dieses Angebot ist gültig bis {_day(valid_until)}.")
     sheet.paragraph(document.content.note)
-    return bytes(sheet.output())
+    return sheet.finish()
 
 
 def reminder_pdf(document: InvoiceDocument, open_amount: Decimal, created_at: datetime) -> bytes:
@@ -371,4 +420,4 @@ def reminder_pdf(document: InvoiceDocument, open_amount: Decimal, created_at: da
     )
     sheet.bank_details(document.seller, document.number)
     sheet.paragraph("Falls Sie inzwischen bezahlt haben, ist dieses Schreiben hinfällig.")
-    return bytes(sheet.output())
+    return sheet.finish()
