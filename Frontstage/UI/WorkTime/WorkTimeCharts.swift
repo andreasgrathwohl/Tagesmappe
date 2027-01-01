@@ -273,10 +273,24 @@ private struct WorkTimeHistoryChart: View {
         }
       }
       .chartForegroundStyleScale(domain: present.map(\.titleText), range: present.map { $0.color(style) })
-      .chartLegend(position: .bottom, alignment: .leading)
+      .chartLegend(.hidden)
       .chartYAxisLabel("workTime.chart.hoursAxis")
       .modifier(WorkTimeWeekAxis(week: weekDomain))
       .frame(height: chartHeight)
+      // Eigene Legende: Die von Swift Charts bricht neben dem zweiten Diagramm nicht um und lief in „Wofür“ hinein.
+      // VoiceOver braucht sie nicht, jede Säule nennt ihre Tätigkeit selbst.
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .topLeading)], alignment: .leading, spacing: 4) {
+        ForEach(present, id: \.self) { activity in
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Circle()
+              .fill(activity.color(style))
+              .frame(width: 8, height: 8)
+            Text(verbatim: activity.titleText)
+              .scaledFont(.listMeta)
+          }
+        }
+      }
+      .accessibilityHidden(true)
       // Die Hinterlegung erklärt sich sichtbar (HIG-Gutachten I-7): eigener Legendeneintrag in derselben Fläche.
       if !holidayWeeks.isEmpty {
         HStack(spacing: 6) {

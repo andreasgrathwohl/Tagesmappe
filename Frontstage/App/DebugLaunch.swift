@@ -42,6 +42,7 @@
   /// - `-FrontstageOpenBoard YES`: öffnet beim Start die Tafel der laufenden Stunde.
   /// - `-FrontstageMaterialList YES`: klappt in der Regieansicht die Materialliste auf (UI-52).
   /// - `-FrontstageLandscapeCanvas YES`: zeichnet die App verkleinert im Querformat (`DebugLandscapeCanvas`).
+  /// - `-FrontstageShowcase YES`: Beispielschule für Website und Werbung statt der einfachen Woche (`DebugShowcase`).
   /// - `-FrontstageUITestSeed` (ohne Wert): für die UI-Rauchtests (`FrontstageUITests`). Wirkt wie
   ///   `-FrontstageDemoData YES` (flüchtiger Speicher, erfundene Woche, fester Tag und feste Uhrzeit), aber statt
   ///   der zwölf Namen und des Sitzplans die Klassenliste 8b mit drei erfundenen Namen und ohne Sitzplan, dazu der
@@ -152,6 +153,7 @@
 
     /// Erster Werktag ab dem Kalendertag von jetzt (Sa/So → Montag).
     static var demoDay: CalendarDay {
+      if DebugShowcase.isOn { return DebugShowcase.day }
       var day = CalendarDay(Date(), calendar: .current)
       while day.weekday == .saturday || day.weekday == .sunday { day = day.adding(days: 1) }
       return day
@@ -161,7 +163,8 @@
     static var demoNow: Date {
       let day = demoDay
       let parts = DateComponents(
-        year: day.year, month: day.month, day: day.day, hour: showsPhone ? 15 : 10, minute: 10)
+        year: day.year, month: day.month, day: day.day,
+        hour: DebugShowcase.isOn ? DebugShowcase.hour : showsPhone ? 15 : 10, minute: 10)
       return Calendar.current.date(from: parts) ?? Date()
     }
 
@@ -170,10 +173,24 @@
       #if os(macOS)
         // `-FrontstageDark YES`: Die Umstellung des Systems erreicht die gestartete App am CI-Rechner nicht.
         if UserDefaults.standard.bool(forKey: "FrontstageDark") { NSApplication.shared.appearance = NSAppearance(named: .darkAqua) }
+        DebugShowcase.renderWindowIfRequested()
       #endif
       if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
+      DebugShowcase.startLesson()
       #if os(iOS)
-        if let videoRequest { QuickAccessRouter.shared.open(videoRequest) }
+        if let videoRequest {
+          Task {
+            // Beispielschule: erst freischalten und die Tagesansicht aufbauen lassen, sonst blieb das Foto im
+            // Übergang zur Regieansicht hängen (Lauf 53155014213).
+            if DebugShowcase.isOn {
+              for _ in 0..<100 where !ClassroomServices.shared.unlock.isUnlocked {
+                try? await Task.sleep(for: .milliseconds(50))
+              }
+              try? await Task.sleep(for: .seconds(4))
+            }
+            QuickAccessRouter.shared.open(videoRequest)
+          }
+        }
         if UserDefaults.standard.bool(forKey: "FrontstageOpenBoard") {
           Task {
             // Erst freigeschaltet öffnet die Tafel im Bild der Regieansicht; vorher käme das Vollbild mit dem Angebot.
@@ -195,6 +212,15 @@
 
     /// Legt die erfundene Woche an. Fehler werden nur protokolliert: Fotos mit halben Daten sind besser als keine.
     @MainActor static func seed(_ store: DataStore) {
+      if DebugShowcase.isOn {
+        do {
+          try DebugShowcase.seed(store)
+        } catch {
+          logger.error("Werbedaten unvollständig: \(LogSafeError.describe(error), privacy: .public)")
+        }
+        videoRequest = DebugShowcase.openRequest
+        return
+      }
       do {
         try seedTimetable(store)
         try seedMaterials(store)

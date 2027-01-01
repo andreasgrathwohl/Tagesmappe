@@ -19,8 +19,6 @@
   function init() {
     header();
     reveals();
-    stage();
-    timer();
     faq();
   }
 
@@ -106,93 +104,6 @@
     Array.prototype.forEach.call(targets, function (el) {
       observer.observe(el);
     });
-  }
-
-  /* 8:40 – Tipp auf eine Kachel: Die Kapsel wandert, das Smartboard wechselt */
-  function stage() {
-    var scene = doc.querySelector("[data-stage]");
-    if (!scene) {
-      return;
-    }
-    var capsule = scene.querySelector("[data-capsule]");
-    var status = scene.querySelector("[data-status]");
-    var buttons = scene.querySelectorAll(".tile-btn");
-    var touched = false;
-
-    function show(button, announce) {
-      var same = button.getAttribute("aria-pressed") === "true" && !capsule.classList.contains("is-off");
-      Array.prototype.forEach.call(buttons, function (other) {
-        other.setAttribute("aria-pressed", other === button ? "true" : "false");
-      });
-      scene.setAttribute("data-show", button.getAttribute("data-show"));
-      button.classList.remove("tapped");
-      void button.offsetWidth;
-      button.classList.add("tapped");
-      if (!same) {
-        button.parentNode.appendChild(capsule);
-        capsule.classList.remove("is-off", "pop");
-        void capsule.offsetWidth;
-        capsule.classList.add("pop");
-      }
-      if (announce && status) {
-        status.textContent = "Am Smartboard: " + button.getAttribute("data-label");
-      }
-    }
-
-    Array.prototype.forEach.call(buttons, function (button) {
-      button.addEventListener("click", function () {
-        touched = true;
-        show(button, true);
-      });
-    });
-
-    // Der Ablauf beim ersten Blick: erst der Klassenbildschirm, dann tippt die Seite selbst.
-    if (reduce || !hasIO) {
-      return;
-    }
-    scene.setAttribute("data-show", "class");
-    capsule.classList.add("is-off");
-    var once = new IntersectionObserver(
-      function (entries) {
-        if (!entries[0].isIntersecting) {
-          return;
-        }
-        once.disconnect();
-        window.setTimeout(function () {
-          if (!touched) {
-            show(buttons[0], false);
-          }
-        }, 1700);
-      },
-      { threshold: 0.45 }
-    );
-    once.observe(scene);
-  }
-
-  /* 9:16 – der Timer am Klassenbildschirm läuft, solange er im Bild ist */
-  function timer() {
-    var el = doc.querySelector("[data-timer]");
-    if (!el || reduce || !hasIO) {
-      return;
-    }
-    var start = 120;
-    var left = start;
-    var id = 0;
-
-    function paint() {
-      var seconds = left % 60;
-      el.textContent = Math.floor(left / 60) + ":" + (seconds < 10 ? "0" : "") + seconds;
-    }
-
-    new IntersectionObserver(function (entries) {
-      window.clearInterval(id);
-      if (entries[0].isIntersecting) {
-        id = window.setInterval(function () {
-          left = left > 0 ? left - 1 : start;
-          paint();
-        }, 1000);
-      }
-    }).observe(el);
   }
 
   /* Fragen: details/summary gehen weich auf und zu (ohne Skript: sofort) */

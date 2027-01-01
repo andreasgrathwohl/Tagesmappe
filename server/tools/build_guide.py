@@ -6,7 +6,7 @@ einer Seite; das Gerüst steht in `guide/layout.html`. Das Ergebnis wird eingech
 weiter nur statische Dateien aus, und `tests/test_guide.py` prüft, dass die eingecheckten Seiten zum Bau
 passen.
 
-Der Bauschritt setzt außerdem die **Versionsmarke** an Stil- und Skriptdateien, auf allen Seiten der
+Der Bauschritt setzt außerdem die **Versionsmarke** an Stil-, Skript- und Bilddateien, auf allen Seiten der
 Startseite: aus `/assets/site.css` wird `/assets/site.css?v=<Prüfsumme>`. Ohne sie halten der vorgeschaltete
 Zwischenspeicher (Cloudflare) und der Browser eine alte Stildatei noch Stunden nach einer Auslieferung fest,
 während die Seiten schon neu sind – Abbildungen erscheinen dann als ungestalteter Text (2026-12-17). Mit der
@@ -30,9 +30,9 @@ LANDING = SERVER / "landing"
 TARGET = LANDING / "anleitung"
 ASSETS = LANDING / "assets"
 # Von Hand gepflegte Seiten: Hier wird nur die Versionsmarke nachgeführt, sonst nichts.
-STAMPED = ["index.html", "impressum/index.html", "datenschutz/index.html"]
+STAMPED = ["index.html", "impressum/index.html", "datenschutz/index.html", "schule/index.html"]
 
-_ASSET_REF = re.compile(r'(?<=")/assets/([\w.-]+\.(?:css|js))(?:\?v=[0-9a-f]*)?(?=")')
+_ASSET_REF = re.compile(r'(?<=")/assets/([\w./-]+\.(?:css|js|webp))(?:\?v=[0-9a-f]*)?(?=")')
 
 
 def asset_version(name: str) -> str:

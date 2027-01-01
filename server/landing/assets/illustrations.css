@@ -90,15 +90,6 @@
   border-radius: 5px;
 }
 
-/* Ausschnitt: nur der Detailbereich, in Lesegröße */
-.app-frame--focus {
-  aspect-ratio: auto;
-}
-
-.app-frame--focus > .app-screen {
-  font-size: clamp(12px, 3.7cqw, 20px);
-}
-
 .app-list {
   margin: 0;
   padding: 0;
@@ -207,10 +198,6 @@
   font-weight: 700;
 }
 
-.row-sub {
-  font-size: 0.85em;
-}
-
 .row-free .row-main strong {
   font-weight: 500;
 }
@@ -249,12 +236,6 @@
   padding: 1.4em 1.5em 1.2em;
   border-radius: 1.3em;
   background: var(--app-selection);
-}
-
-/* Ausschnitt ohne Zeitstrahl: die Bühne füllt den Rahmen */
-.app-frame--focus .day__detail {
-  margin: 0;
-  border-radius: 0;
 }
 
 .detail-class {
@@ -296,145 +277,10 @@
   justify-content: space-between;
 }
 
-.stand {
-  margin-top: auto;
-  font-size: 0.85em;
-}
-
-/* ---------- Kacheln zum Antippen (Station 8:40) ---------- */
-
-.tiles--tap .app-tile {
-  padding: 0;
-  min-height: 7.6em;
-  transition: transform 0.3s var(--spring);
-}
-
-.tiles--tap .app-tile:hover {
-  transform: translateY(-3px);
-}
-
-.tiles--tap .app-tile:active {
-  transform: scale(0.96);
-  transition-duration: 0.08s;
-}
-
-.tiles--tap .app-tile--board {
-  min-height: 3.8em;
-}
-
-.tile-btn {
-  all: unset;
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.4em;
-  width: 100%;
-  padding: 1em;
-  border-radius: inherit;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.app-tile--board .tile-btn {
-  justify-content: center;
-}
-
-.tile-btn:focus-visible {
-  outline: 3px solid var(--app-now);
-  outline-offset: 3px;
-}
-
-/* Tipp-Markierung: gelber Punkt, der sich ausbreitet */
-.tile-btn::after,
-.tap {
-  content: "";
-  position: absolute;
-  right: 1em;
-  top: 0.9em;
-  width: 2.4em;
-  height: 2.4em;
-  border-radius: 50%;
-  background: var(--app-now);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.tap {
-  right: 22%;
-  top: 34%;
-}
-
-.tile-btn.tapped::after {
-  animation: tap-ring 0.75s ease-out;
-}
-
-@keyframes tap-ring {
-  0% {
-    opacity: 0.95;
-    transform: scale(0.3);
-  }
-
-  35% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
-
-.tiles--tap .app-capsule {
-  position: absolute;
-  left: 1.2em;
-  bottom: 1.1em;
-  pointer-events: none;
-  transform-origin: left center;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.tiles--tap .app-tile--board .app-capsule {
-  left: auto;
-  right: 1.2em;
-  bottom: calc(50% - 0.9em);
-  transform-origin: right center;
-}
-
-.tiles--tap .app-capsule.is-off {
-  opacity: 0;
-  transform: scale(0.3);
-}
-
-.tiles--tap .app-capsule.pop {
-  animation: capsule-pop 0.55s var(--spring) backwards;
-}
-
-@keyframes capsule-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
-
 /* ---------- Smartboard und Klassenbildschirm ---------- */
 
 .app-frame--board > .app-screen {
   font-size: 2.1cqw;
-}
-
-.pane {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1.2em;
-  padding: 0 7%;
-  background: var(--app-bg);
-  color: var(--app-text);
 }
 
 .board-small {
@@ -475,31 +321,6 @@
   max-width: 68%;
 }
 
-/* Folie und Arbeitsblatt: helle Seite, in beiden Modi */
-.pane--slide,
-.pane--sheet {
-  gap: 0.8em;
-  background: #fbf8f2;
-  color: #1f1a14;
-}
-
-.pane--slide .board-small,
-.pane--sheet .board-small {
-  color: #0e6b7a;
-}
-
-.pane ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 1.9em;
-  line-height: 1.5;
-}
-
-.pane--sheet ul {
-  font-weight: 700;
-}
-
 .pen {
   width: 30%;
   margin: -1.6em 0 0 12%;
@@ -507,18 +328,6 @@
   stroke: #0e6b7a;
   stroke-width: 4;
   stroke-linecap: round;
-}
-
-.pane--chalk {
-  padding: 0;
-}
-
-/* Bühne der Station 8:40: site.js setzt data-show; die passende Fläche schiebt sich herein */
-[data-stage] .pane {
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(6%);
-  transition: opacity 0.4s ease, transform 0.7s var(--ease), visibility 0s 0.4s;
 }
 
 [data-show="class"] [data-pane="class"],
@@ -531,14 +340,7 @@
   transition-delay: 0s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-stage] .pane {
-    transform: none;
-    transition: none;
-  }
-}
-
-/* ---------- Held: ein Tipp, die Kapsel, das Smartboard wechselt – in einer Schleife ---------- */
+/* ---------- Held: Smartboard hinten, iPad davor ---------- */
 
 .hero__scene {
   display: grid;
@@ -569,346 +371,7 @@
   }
 }
 
-/* Ruhezustand = Endzustand: Kapsel sichtbar, Folie am Smartboard */
-.hero .pane--class {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.hero .app-capsule--now {
-  transform-origin: left center;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero .pane--class {
-    animation: hero-class 10s 1.2s infinite backwards;
-  }
-
-  .hero .pane--slide {
-    animation: hero-slide 10s 1.2s infinite backwards;
-  }
-
-  .hero .pane--slide li {
-    animation: hero-line 10s 1.2s infinite backwards;
-  }
-
-  .hero .pane--slide li + li {
-    animation-name: hero-line-2;
-  }
-
-  .hero .app-capsule--now {
-    animation: hero-capsule 10s 1.2s infinite backwards;
-  }
-
-  .hero .tap {
-    animation: hero-tap 10s 1.2s infinite backwards;
-  }
-
-  .hero .app-tile--hot {
-    animation: hero-press 10s 1.2s infinite backwards;
-  }
-}
-
-@keyframes hero-class {
-  0%,
-  22% {
-    opacity: 1;
-    transform: none;
-    visibility: visible;
-  }
-
-  29%,
-  91% {
-    opacity: 0;
-    transform: translateX(-7%);
-    visibility: hidden;
-  }
-
-  97%,
-  100% {
-    opacity: 1;
-    transform: none;
-    visibility: visible;
-  }
-}
-
-@keyframes hero-slide {
-  0%,
-  22% {
-    opacity: 0;
-    transform: translateX(9%);
-  }
-
-  30%,
-  91% {
-    opacity: 1;
-    transform: none;
-  }
-
-  96%,
-  100% {
-    opacity: 0;
-    transform: translateX(9%);
-  }
-}
-
-@keyframes hero-line {
-  0%,
-  30% {
-    opacity: 0;
-    transform: translateX(1em);
-  }
-
-  36%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes hero-line-2 {
-  0%,
-  34% {
-    opacity: 0;
-    transform: translateX(1em);
-  }
-
-  40%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes hero-capsule {
-  0%,
-  17% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-
-  20% {
-    opacity: 1;
-    transform: scale(1.14);
-  }
-
-  23%,
-  91% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  95%,
-  100% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
-
-@keyframes hero-tap {
-  0%,
-  8% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-
-  12% {
-    opacity: 0.95;
-    transform: scale(1);
-  }
-
-  16% {
-    opacity: 0.95;
-    transform: scale(0.8);
-  }
-
-  24%,
-  100% {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
-
-@keyframes hero-press {
-  0%,
-  13% {
-    transform: none;
-  }
-
-  16% {
-    transform: scale(0.95);
-  }
-
-  20%,
-  100% {
-    transform: none;
-  }
-}
-
-/* ---------- Tafel (SVG) ---------- */
-
-.chalk-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.chalk-svg .bg {
-  fill: var(--app-bg);
-}
-
-.chalk-svg .grid {
-  stroke: var(--app-hairline);
-  stroke-width: 1;
-  fill: none;
-}
-
-.chalk-svg .ink {
-  fill: var(--app-text);
-  font-family: var(--font-app);
-  font-weight: 700;
-}
-
-.chalk-svg .stroke {
-  stroke: var(--app-accent);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
-}
-
-.chalk-svg .cover {
-  fill: var(--app-tint);
-}
-
-.chalk-svg .cover-edge {
-  fill: var(--app-accent);
-}
-
-.chalk-svg .cover-text {
-  fill: var(--app-text);
-  font-family: var(--font-app);
-  font-weight: 700;
-}
-
-/* Endzustand: Abdeckung bis zum unteren Rand aufgezogen */
-.cover-g {
-  transform: translateY(106px);
-}
-
-.draw {
-  stroke-dasharray: 1;
-}
-
-.toolbar {
-  position: absolute;
-  left: 3%;
-  top: 3%;
-  display: flex;
-  z-index: 1;
-  gap: 0.5em;
-  font-size: clamp(11px, 1.9cqw, 18px);
-}
-
-.toolbar span {
-  padding: 0.3em 0.9em;
-  border-radius: 999px;
-  background: var(--app-selection);
-  color: var(--app-text);
-  font-weight: 700;
-}
-
-.toolbar .on {
-  background: var(--app-accent);
-  color: var(--app-bg);
-}
-
-.board-chalk > .app-screen {
-  padding: 0;
-}
-
-/* ---------- Vorbereiten am Mac ---------- */
-
-.prep {
-  display: grid;
-  grid-template-columns: 2fr 3fr;
-  height: 100%;
-}
-
-.prep__week {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-content: start;
-  gap: 0.35em;
-  padding: 1.4em 0.8em;
-  font-size: 0.8em;
-}
-
-.prep__week b {
-  padding-bottom: 0.2em;
-  font-weight: 800;
-  text-align: center;
-  color: var(--app-accent);
-}
-
-.prep__lesson {
-  display: flex;
-  flex-direction: column;
-  gap: 1.1em;
-  padding: 1.6em;
-  background: var(--app-selection);
-}
-
-.drop-slot {
-  display: grid;
-}
-
-.drop-slot > * {
-  grid-area: 1 / 1;
-}
-
-/* Die gezogene Datei: schwebt, mit Zeiger */
-.drag-file {
-  opacity: 0;
-  box-shadow: 0 0.6em 1.4em rgba(31, 26, 20, 0.3);
-  pointer-events: none;
-}
-
-.cursor {
-  position: absolute;
-  right: 0.8em;
-  bottom: -0.7em;
-  width: 1.7em;
-  fill: var(--app-text);
-  stroke: var(--app-bg);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.prep__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6em;
-  margin-top: auto;
-}
-
-.prep__actions .app-capsule {
-  font-size: 0.95em;
-  padding: 0.5em 1.1em;
-  background: var(--app-bg);
-}
-
-.prep__actions .app-capsule--action {
-  background: var(--app-accent);
-  color: var(--app-bg);
-}
-
 /* ---------- Jahresplan ---------- */
-
-.app-frame--plan {
-  aspect-ratio: 16 / 8.6;
-}
 
 .plan {
   display: flex;
@@ -963,122 +426,6 @@
 /* ---------- Abläufe beim Eintritt in den Blick ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 7:30 – die Stunden des Tages erscheinen nacheinander, dann das Material */
-  .js [data-reveal] :is(.rows-in .app-row, .tiles-in .app-tile, .stand) {
-    transition: opacity 0.5s ease, transform 0.8s var(--ease);
-  }
-
-  .js [data-reveal]:not(.is-in) .rows-in .app-row {
-    opacity: 0;
-    transform: translateX(-1.4em);
-  }
-
-  .js [data-reveal]:not(.is-in) .tiles-in .app-tile {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-
-  .js [data-reveal]:not(.is-in) .stand {
-    opacity: 0;
-  }
-
-  .rows-in .app-row:nth-child(1) {
-    transition-delay: 0.5s;
-  }
-
-  .rows-in .app-row:nth-child(2) {
-    transition-delay: 0.62s;
-  }
-
-  .rows-in .app-row:nth-child(3) {
-    transition-delay: 0.74s;
-  }
-
-  .rows-in .app-row:nth-child(4) {
-    transition-delay: 0.86s;
-  }
-
-  .rows-in .app-row:nth-child(5) {
-    transition-delay: 0.98s;
-  }
-
-  .tiles-in .app-tile:nth-child(1) {
-    transition-delay: 1.15s;
-  }
-
-  .tiles-in .app-tile:nth-child(2) {
-    transition-delay: 1.27s;
-  }
-
-  .tiles-in .app-tile:nth-child(3) {
-    transition-delay: 1.39s;
-  }
-
-  .is-in .stand {
-    transition-delay: 1.7s;
-  }
-
-  /* 9:05 – Schrift und Striche zeichnen sich, dann geht die Abdeckung auf */
-  .js [data-reveal] .draw {
-    transition: stroke-dashoffset 0.8s ease-in-out;
-  }
-
-  .js [data-reveal]:not(.is-in) .draw {
-    stroke-dashoffset: 1;
-  }
-
-  .js [data-reveal] .write {
-    stroke: var(--app-text);
-    stroke-width: 0.8;
-    stroke-dasharray: 280;
-    transition: stroke-dashoffset 1.1s ease-in-out, fill-opacity 0.5s ease;
-  }
-
-  .js [data-reveal]:not(.is-in) .write {
-    stroke-dashoffset: 280;
-    fill-opacity: 0;
-  }
-
-  .js [data-reveal] .cover-g {
-    transition: transform 1.5s var(--ease);
-  }
-
-  .js [data-reveal]:not(.is-in) .cover-g {
-    transform: none;
-  }
-
-  .is-in .w1 {
-    transition-delay: 0.7s, 1.2s;
-  }
-
-  .is-in .s1 {
-    transition-delay: 1.5s;
-  }
-
-  .is-in .w2 {
-    transition-delay: 2s, 2.5s;
-  }
-
-  .is-in .s2 {
-    transition-delay: 2.9s;
-  }
-
-  .is-in .cover-g {
-    transition-delay: 3.7s;
-  }
-
-  .is-in .s3 {
-    transition-delay: 4.9s;
-  }
-
-  /* 14:30 – die Datei wird auf die Stunde gezogen, in einer Schleife */
-  .js .is-in .drag-file {
-    animation: drag 8s 1.3s infinite backwards;
-  }
-
-  .js .is-in .app-tile--drop {
-    animation: dropped 8s 1.3s infinite backwards;
-  }
 
   /* Ferien – die Wochen füllen sich */
   .js [data-reveal] .plan__table .fill {
@@ -1121,54 +468,6 @@
   }
 }
 
-@keyframes drag {
-  0%,
-  6% {
-    opacity: 1;
-    transform: translate(-58cqw, 15cqw) rotate(-7deg);
-  }
-
-  36% {
-    opacity: 1;
-    transform: translate(0.8em, 0.6em) rotate(-4deg);
-  }
-
-  44% {
-    opacity: 1;
-    transform: translate(0.8em, 0.6em) rotate(-4deg);
-  }
-
-  50%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-@keyframes dropped {
-  0%,
-  45% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.05);
-  }
-
-  55%,
-  93% {
-    opacity: 1;
-    transform: none;
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-
 /* ---------- Schmal: Stunden als Liste über der Bühne, Schrift fest statt geschrumpft ---------- */
 
 @media (max-width: 700px) {
@@ -1180,10 +479,6 @@
   .app-frame--tablet:not(.app-frame--chalk) > .app-screen,
   .app-frame--mac > .app-screen {
     font-size: 13px;
-  }
-
-  .prep {
-    grid-template-columns: 1fr;
   }
 
   .app-frame--tablet .day__list {
@@ -1208,13 +503,8 @@
     margin: 0 0.6em 0.6em;
   }
 
-  .app-frame--focus .day__detail {
-    margin: 0;
-  }
-
   /* An der Bühne zählt der Tipp: nur die Bühne mit den Kacheln */
-  .scene .day__list,
-  .prep__week {
+  .scene .day__list{
     display: none;
   }
 

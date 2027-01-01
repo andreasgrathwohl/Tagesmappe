@@ -708,7 +708,7 @@ figure {
     align-items: end;
   }
 
-  /* 8:40 – Uhrzeit und Text nebeneinander, darunter die Bühne über die ganze Breite */
+  /* 9:45 – Uhrzeit und Text nebeneinander, darunter die Bühne über die ganze Breite */
   .st-material .head .text {
     margin-top: 0;
   }
@@ -720,13 +720,13 @@ figure {
     align-items: end;
   }
 
-  /* 9:05 – schmale Textspalte, Tafel groß */
+  /* 10:10 – schmale Textspalte, Tafel groß */
   .st-board .wrap {
     grid-template-columns: 4fr 8fr;
-    align-items: start;
+    align-items: end;
   }
 
-  /* 9:16 – Smartboard groß links, Text rechts unten */
+  /* 10:24 – Smartboard groß links, Text rechts unten */
   .st-end .wrap {
     grid-template-columns: 7fr 5fr;
     align-items: end;
@@ -771,51 +771,91 @@ figure {
   }
 }
 
-/* Bühne der Station 8:40: Smartboard oben rechts, iPad unten links davor */
+/* Bühne der Station 9:45: iPad und Smartboard zeigen dieselbe Sache. Die Auswahl darüber schaltet beide um (reines CSS, :has) */
 .scene {
   display: grid;
-  gap: 0;
+  gap: clamp(28px, 4vw, 40px);
 }
 
 .scene > * {
   min-width: 0;
 }
 
-.scene__tablet {
-  z-index: 2;
-  width: 94%;
-  margin-top: -5%;
+.scene figcaption {
+  margin-top: 16px;
+  font-size: var(--step-small);
+  font-weight: 700;
 }
 
 @media (min-width: 1000px) {
   .scene {
-    grid-template-columns: repeat(12, 1fr);
-  }
-
-  .scene__board {
-    grid-column: 7 / -1;
-    grid-row: 1;
-  }
-
-  .scene__tablet {
-    grid-column: 1 / 7;
-    grid-row: 1;
-    width: 104%;
-    margin-top: 14%;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
   }
 }
 
-/* Station 9:05: iPad groß, Smartboard klein davor */
-.st-board .pair {
+.switcher--scene {
+  margin-top: 0;
+}
+
+.switcher--scene .chip span {
+  background: color-mix(in srgb, var(--dark-ink) 14%, var(--stage));
+}
+
+.switcher--scene .chip input:checked + span {
+  background: var(--now);
+  color: var(--now-ink);
+}
+
+/* ---------- Echte Bilder der App im Gerät ---------- */
+
+.device--shot img {
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--r) - var(--bz));
+}
+
+.device--board.device--shot img {
+  border-radius: 5px;
+}
+
+/* Das Bild bringt Titelleiste und Ecken des Fensters selbst mit */
+.device--mac.device--shot {
+  --bz: 0px;
+  border-radius: 2.2% / 3.5%;
+  background: none;
+}
+
+.device--mac.device--shot img {
+  border-radius: 0;
+}
+
+.device--stack {
   display: grid;
 }
 
-.st-board .board-small-wrap {
-  z-index: 2;
-  width: 62%;
-  justify-self: end;
-  margin-top: -9%;
-  margin-right: -2%;
+.device--stack img {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.03);
+  transition: opacity 0.45s ease, transform 0.7s var(--ease), visibility 0s 0.45s;
+}
+
+.st-material:has(#scene-class:checked) [data-scene="class"],
+.st-material:has(#scene-sheet:checked) [data-scene="sheet"],
+.st-material:has(#scene-ink:checked) [data-scene="ink"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device--stack img {
+    transform: none;
+    transition: none;
+  }
 }
 
 /* ---------- Erscheinungsbild: die Fläche der Station folgt der Auswahl (reines CSS, :has) ---------- */
@@ -1751,4 +1791,59 @@ figure {
 
 .draft-note strong {
   font-weight: 700;
+}
+
+/* ---------- Seite „Frontstage an deiner Schule“ ---------- */
+
+.downloads {
+  display: grid;
+  gap: 8px;
+}
+
+.download {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: clamp(22px, 4vw, 36px);
+  border-radius: clamp(24px, 3vw, 40px);
+  background: var(--stage);
+  color: var(--dark-ink);
+  text-decoration: none;
+  transition: transform 0.35s var(--ease);
+}
+
+.download:hover {
+  transform: translateY(-4px);
+}
+
+.download--now {
+  background: var(--now);
+  color: var(--now-ink);
+}
+
+.download strong {
+  font-size: var(--step-statement);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+
+.legal ol {
+  max-width: 62ch;
+  margin-block: 0;
+  padding-left: 1.4em;
+}
+
+@media (min-width: 640px) {
+  .downloads {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download {
+    transition: none;
+  }
 }

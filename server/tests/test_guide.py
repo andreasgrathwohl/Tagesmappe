@@ -43,7 +43,7 @@ def test_assets_carry_the_current_version_mark():
     pages = [path for path in build_guide.LANDING.rglob("*.html")]
     assert len(pages) >= len(build_guide.PAGES) + len(build_guide.STAMPED)
     for path in pages:
-        refs = re.findall(r'"/assets/([\w.-]+\.(?:css|js))([^"]*)"', _read(path))
+        refs = re.findall(r'"/assets/([\w./-]+\.(?:css|js|webp))([^"]*)"', _read(path))
         assert refs, f"{path.name}: bindet keine Stildatei ein"
         for name, suffix in refs:
             assert suffix == f"?v={build_guide.asset_version(name)}", f"{path}: {name} ohne aktuelle Marke"
