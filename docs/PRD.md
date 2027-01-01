@@ -37,8 +37,13 @@ iPad in der Präsentation schreibt und zeichnet.
 | Lehrkraft vor dem Laden | auf der Startseite sehen, wie die App einen Schultag erleichtert | FR-19 |
 | Lehrkraft, die ihre Arbeitszeit kennen will | mit einem Tipp erfassen, an iPad, Mac oder iPhone, und sehen, wie viel, wofür und wann sie arbeitet | FR-20 |
 | Betreiber (Entwickler) | Rückmeldungen lesen, bearbeiten und fristgerecht löschen | FR-18, FR-18.1, FR-18.2 |
+| Betreiber (Verkauf an Schulen) | Schulen, Lizenzen und Rechnungen an einem Ort führen | FR-18.5 bis FR-18.8 |
+| Schule, die für ihr Kollegium kauft | per Rechnung bestellen, Zugangscodes selbst verwalten, Funktionen freigeben | FR-13.2 bis FR-13.5 |
 
 Nicht Zielgruppe: Schülerinnen und Schüler, Eltern, Schulverwaltung.
+
+Geändert 2027-01-01: „Schulverwaltung“ gilt nur noch für den Unterrichtsteil der App. Eine Schule kann Kunde sein und ihre Zugangscodes
+verwalten (FR-13.2, FR-13.3); Unterrichtsfunktionen bekommt sie nicht.
 
 Das Tablet ist persönlich: Es gehört einer Lehrkraft, und sie ist auf ihm immer die handelnde
 Person (Q-13).
@@ -125,7 +130,14 @@ Person (Q-13).
 | Rückmeldung | eine Idee oder ein Hinweis der Lehrkraft an die Entwickler, nach Zustimmung zum Rückmeldedienst hochgeladen; ist er nicht erreichbar oder nicht eingerichtet, als E-Mail aus ihrem eigenen Mail-Konto oder über Teilen (ADR-0015) | Bewertung im App Store (öffentlich); Hinweis der Stunde (FR-11.1) | `Feedback` (`kind`: `idea`, `issue`) |
 | Bildschirmfoto | Bild in einer Rückmeldung: Aufnahme des App-Fensters oder Foto aus der Mediathek, wahlweise mit Zeichnung und geschwärzten Stellen | Standbild (Tafel), Stiftnotiz | `FeedbackAttachment` (Zeichnung `markup`, Schwärzung `redactions`) |
 | Rückmeldedienst | der Dienst der Entwickler, der Rückmeldungen aus der App entgegennimmt und aufbewahrt; läuft als Container beim Betreiber | Datenort (dort liegen die App-Daten der Lehrkraft) | `FeedbackService` (Paket `frontstage_service`, Ordner `server/`) |
-| Verwaltungsseite | die passwortgeschützte Webseite des Rückmeldedienstes, auf der die Entwickler Rückmeldungen lesen, bearbeiten, ausführen und löschen | Einrichten (in der App) | `admin` |
+| Verwaltungsseite | die passwortgeschützte Webseite des Rückmeldedienstes, auf der die Entwickler Rückmeldungen lesen, bearbeiten, ausführen und löschen; mit FR-18.5 auch Schulen und Lizenzen führen | Einrichten (in der App); Schulportal | `admin` |
+| Schule | Kunde, dessen Lehrkräfte die Schul-App nutzen | Klasse; Schulträger (kann Rechnungsempfänger sein) | `School` |
+| Rechnungsempfänger | wer die Rechnung bekommt: die Schule selbst oder ihr Schulträger | Schule | `BillingParty` |
+| Schullizenz | Recht einer Schule auf eine Zahl von Zugangscodes für einen Zeitraum | Einmalkauf (FR-13) | `SchoolLicense` |
+| Zugangscode | Code für genau eine Lehrkraft; öffnet die Schul-App | Wiederherstellungscode, Code beim Koppeln | `AccessCode` |
+| Schulverwaltung (Zugang) | Person der Schule, die im Schulportal die Zugangscodes verwaltet | Schulverwaltungssystem (Stundenplan-Quelle) | `SchoolAdmin` |
+| Schulportal | Administrationsseite der Schule | Verwaltungsseite (des Betreibers) | `portal` |
+| Funktionsfreigabe | Entscheidung der Schule, ob ihre Lehrkräfte eine Funktion wie die Klassenliste in der Schul-App nutzen können | Freischaltung durch Einmalkauf oder Schullizenz | `FeatureRelease` |
 | Bearbeitungsstand | wie weit eine Rückmeldung in der Verwaltung ist: neu, in Arbeit, erledigt oder verworfen | Art der Rückmeldung (Idee, Hinweis) | `FeedbackStatus` (`new`, `inProgress`, `done`, `rejected`) |
 | Nutzungsdaten | nach Zustimmung auf dem Gerät gezählte Benutzung von Funktionen, einmal je Woche in Stufen an den Rückmeldedienst gesendet; ohne Namen, Inhalte und Kennung (ADR-0029) | Rückmeldung (schickt die Lehrkraft selbst ab); Auswertung der Arbeitszeit | `Usage` (`UsageLog`, `UsagePayload`) |
 | Nutzungszähler | ein Eintrag der festen Liste, der zählt, wie oft eine Funktion benutzt wurde oder ein Fehler auftrat | Zahl der Einträge oder Inhalte einer Lehrkraft | `UsageMetric` |
@@ -736,6 +748,41 @@ Für Schulen, die für ihr Kollegium kaufen, eine eigene, bezahlte Fassung mit a
 In-App-Kauf, die über Apple School Manager verteilt werden kann (RISK-7). Erst, wenn Schulen danach
 fragen.
 
+**Geändert 2027-01-01 (Entwurf von Andreas abgenommen, ADR-0033 `proposed`, Q-114):** Der Absatz oben ist überholt und bleibt stehen. Die Schule
+bestellt beim Betreiber, zahlt per Rechnung (FR-18.8) und bekommt eine Schullizenz über eine Zahl von Zugangscodes. Ihre Lehrkräfte nutzen die
+eigene App „Frontstage Schule“ (FR-13.5); die Schule verwaltet die Codes im Schulportal (FR-13.3) und gibt Funktionen frei (FR-13.4). Der
+Einmalkauf (FR-13) bleibt unverändert. Gebaut wird erst nach der Antwort von Apple. Verworfen: Codefeld in der heutigen App (widerspricht
+Apples Richtlinie 3.1.1 und gefährdet sie); bezahlte Fassung über Apple School Manager (keine eigene Rechnung, kein Deaktivieren durch die Schule).
+
+### FR-13.3 — Schulportal [Later]
+
+Die Schule verwaltet ihre Zugangscodes auf einer eigenen Seite: erzeugen bis zur Zahl der Schullizenz, bezeichnen, sperren, entsperren, ersetzen
+und als Zettel mit Anleitung drucken. Gesperrte Codes geben ihren Platz frei; Entsperren braucht einen freien Platz. Unter die
+Zahl der vergebenen Codes lässt sich die Lizenz nicht verringern: erst sperren, dann verringern. Eine Bezeichnung ist
+freiwillig, ein Kürzel genügt. Die Schule sieht, ob ein Code benutzt ist und auf wie vielen Geräten, aber keine Zeitpunkte, Gerätenamen oder
+Nutzung. Zugang bekommt sie per Einladung des Betreibers, sobald das Datum des Vertrags zur Auftragsverarbeitung eingetragen ist (Q-117);
+mehrere Zugänge je Schule sind möglich. Rechnungen stehen dort nicht, weil oft der Schulträger zahlt. Nach Vertragsende werden Codes,
+Bezeichnungen, Geräteeinträge und Zugänge nach 90 Tagen gelöscht.
+
+### FR-13.4 — Funktionen freigeben [Later]
+
+Im Schulportal schaltet die Schule Funktionen für alle ihre Zugangscodes ein und aus: Klassenliste und Sitzplan (FR-22 samt Unterpunkten, anfangs
+aus), YouTube, Videolinks und Websites (FR-26, FR-27, anfangs an). Beim Einschalten der Klassenliste bestätigt sie, dass die Nutzung bei ihr
+genehmigt ist; Datum und Zugang werden festgehalten. Nicht Freigegebenes bleibt sichtbar, mit Schloss und „Von deiner Schule nicht
+freigegeben“. Abschalten löscht nichts: Vorhandene Listen sind nicht mehr zu sehen, lassen sich aber löschen. Eine Änderung wirkt beim nächsten
+Kontakt der App, nie während etwas gezeigt wird. Der Betreiber sieht die Freigaben, ändert sie aber nicht. Sie gelten nur in der Schul-App.
+Vom Nutzer: „schulen sollen funktionen wie klassenliste freischalten können in ihrer admin seite“.
+
+### FR-13.5 — Schul-App „Frontstage Schule“ [Later]
+
+Eine eigene App mit denselben Funktionen, ohne Kauf und ohne Hinweis auf andere Kaufwege. Beim ersten Start gibt die Lehrkraft ihren Zugangscode
+ein oder scannt ihn; er gilt für bis zu fünf Geräte. Danach arbeitet die App bis zu 30 Tage ohne Kontakt zum Dienst. Eine Sperre wirkt
+beim nächsten Kontakt, aber nie, während etwas am Zweitbildschirm gezeigt wird. Nach dem Lizenzende bleiben die bezahlten Funktionen 30 Tage mit
+Hinweis an; sperrt der Betreiber die Schule, entfällt dieser Nachlauf. Gesperrt oder abgelaufen läuft der kostenlose Kern (FR-13) weiter, und alle
+Daten bleiben. Statt des Kaufangebots steht dort: „Nicht freigeschaltet. Wende dich an deine Schule.“ An den Dienst gehen nur Code, zufällige
+Gerätekennung und Geräteart (NFR-2). Wer die Schule verlässt, findet seine Daten in der privaten App, sofern das Apple- oder Microsoft-Konto
+ihm gehört. Wie die Fassung für den Mac vertrieben wird, ist offen (Q-115).
+
 ### FR-14 — Datenort wählbar: iCloud oder OneDrive [MVP]
 
 **Geändert 2026-11-14 (ADR-0012 löst ADR-0010 ab):** Datenort ist iCloud oder OneDrive – direkt über
@@ -955,6 +1002,9 @@ Ergänzt 2026-12-16 (Review-Behebung, delegiert): Die Anmeldung gilt 8 Stunden, 
 Passwort und jeder Neustart des Dienstes beenden alle Sitzungen. „Von“ und „Bis“ im Filter sind Kalendertage in
 Berlin. Fehlen zu einer Rückmeldung Bilder, sagt ihre Ansicht „n von m Bildern fehlen“.
 
+Ergänzt 2027-01-01: Startseite der Verwaltung wird die Übersicht (FR-18.6), die Rückmeldungen bekommen eine eigene Seite. Zum Passwort kommt ein
+zweiter Faktor (FR-18.7).
+
 ### FR-18.2 — Aufbewahrung und Löschen [MVP]
 
 Rückmeldungen werden zwölf Monate nach Eingang automatisch gelöscht, samt Bildern; die Frist ist einstellbar (Q-45).
@@ -973,6 +1023,39 @@ Die Verwaltungsseite zeigt je Woche, welcher Anteil der sendenden Geräte eine F
 zwölf Wochen Verlauf, wahlweise für iPad und Mac, iPad, Mac oder iPhone, dazu eine Ausfuhr als CSV. Werte aus weniger als fünf Geräten
 erscheinen nirgends, auch nicht errechenbar aus Summe und übrigen Werten. Fehlen weniger als fünf Geräte zu allen, steht dort
 „höchstens 4 fehlen“.
+
+### FR-18.5 — Schulen und Lizenzen verwalten [MVP]
+
+Der Betreiber führt auf der Verwaltungsseite Schulen mit Name, Ort, Bundesland, Ansprechperson und interner Notiz. Der Rechnungsempfänger ist ein
+eigener Eintrag mit Anschrift, E-Mail, Bestellnummer, Leitweg-ID und der Zustimmung zum elektronischen Empfang; mehrere Schulen können denselben
+haben. Je Schule gibt es eine Schullizenz mit Zahl der Zugangscodes, Beginn und Ende; vorgeschlagen wird der nächste 31. Juli. Verlängern
+setzt das Ende neu. Nach dem Ende läuft sie 30 Tage nach. Der Betreiber trägt das Datum des Vertrags zur Auftragsverarbeitung ein (Q-117), sperrt und
+entsperrt eine Schule und archiviert sie; löschen lässt sie sich nur, solange es keine Rechnung zu ihr gibt. Sperren entscheidet immer der
+Betreiber, auch bei Zahlungsverzug. Die Inhalte liegen verschlüsselt (NFR-5). Bis es die Schul-App gibt (FR-13.5), öffnet eine Lizenz nichts.
+Auftrag von Andreas, Entwurf abgenommen am 2027-01-01.
+
+### FR-18.6 — Übersicht der Verwaltung [MVP]
+
+Nach der Anmeldung sieht der Betreiber zuerst, was zu tun ist: Lizenzen, die in höchstens 30 Tagen enden oder im Nachlauf sind, und neue
+Rückmeldungen, je mit Verweis. Archivierte und gesperrte Schulen erscheinen nicht. Ist nichts offen, steht dort „Nichts zu erledigen.“
+Überfällige Rechnungen, der Umsatz und der Stand der Sicherung kommen mit FR-18.8 dazu.
+
+### FR-18.7 — Zweiter Faktor für die Verwaltung [MVP]
+
+Zur Anmeldung gehört neben dem Passwort ein Einmalcode aus einer Authenticator-App. Jeder Code gilt einmal. Beim Einrichten erscheinen einmalig zehn
+Wiederherstellungscodes, die je einmal statt des Einmalcodes gelten; zusätzlich lässt sich der Faktor am Server zurücksetzen. Er muss eingerichtet sein,
+bevor die erste Schule angelegt wird. Grund: In der Verwaltung liegen künftig Kundendaten und Rechnungen. Verworfen: Passkeys (sicherer, aber mehr
+JavaScript und ein eigener Rückweg).
+
+### FR-18.8 — Rechnungen [Later]
+
+Der Betreiber führt Angebot, Auftrag, Rechnung, Zahlung, Erinnerung und Storno auf der Verwaltungsseite, ohne zweites Rechnungsprogramm (ADR-0034).
+Eine ausgestellte Rechnung hat eine fortlaufende Nummer und ist nicht mehr änderbar; korrigiert wird durch Storno. Steuerart ist Kleinunternehmer
+oder Regelbesteuerung, umgestellt nur vom Betreiber (Q-116). Jede Rechnung gibt es als PDF mit eingebetteten Daten, auf Wunsch als XRechnung. Versandt
+wird per E-Mail oder nach dem Herunterladen. Zahlungen trägt der Betreiber von Hand ein, auch in Teilen; Erinnerungen gehen nur auf Knopfdruck hinaus.
+Die Übersicht stellt den Umsatz den Grenzen von 25.000 € und 100.000 € gegenüber. Für den Steuerberater gibt es eine Liste als CSV und alle Belege
+als ZIP. Rechnungen bleiben acht Jahre ab Jahresende und sind vom Löschen nach FR-18.2 ausgenommen. Vor der ersten echten Rechnung muss eine
+tägliche Sicherung mit nachgewiesener Rücksicherung laufen.
 
 ### FR-19 — Startseite [MVP]
 
@@ -1595,6 +1678,11 @@ einen Zeitpunkt. Die Entwickler können es nicht lesen.
 Satz „Die App überträgt nie etwas von selbst dorthin“ gilt dann nur noch ohne Zustimmung. Bis zur Freischaltung (Q-107) gilt er für
 alle; kein ausgelieferter Bau sendet Nutzungsdaten.
 
+**Ergänzt 2027-01-01 (ADR-0033 `proposed`, ADR-0034):** Dritte Ausnahme sind Vertrags- und Lizenzdaten der Schulen: Schule, Ansprechperson,
+Rechnungsempfänger, Lizenz und Rechnungen, später Zugangscodes mit freiwilliger Bezeichnung und Zugänge zum Schulportal. Die Schul-App (FR-13.5)
+überträgt zusätzlich nur Code, zufällige Gerätekennung und Geräteart; gespeichert wird dazu das Datum der letzten Erneuerung, das weder Schule
+noch Betreiber in der Oberfläche sehen. Unterrichtsdaten, Klassenlisten und Arbeitszeiten gehen nie dorthin. Für Frontstage selbst ändert sich nichts.
+
 ### FR-29 — Daten verschlüsseln [MVP]
 
 Unter „Einrichten“ schaltet die Lehrkraft am iPad oder Mac die Verschlüsselung ein. Die App sagt zuerst, dass alle Geräte aktuell sein
@@ -1631,8 +1719,8 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1 (geprüfte Zahl: 120). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.7 (geprüfte Zahl: 124). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5, FR-18.8.
 
 ## Out of Scope
 
@@ -1643,6 +1731,9 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 - Die Tafel als Notiz-App: Textfelder, Formen und frei eingefügte Bilder gibt es nicht — die Tafel bleibt Stift auf Seite, ergänzt um Kamera, Vorlage und Abdecken (Q-24).
 - Eigene Cloud-Ablage für Material — Material bleibt in der Ablage der Lehrkraft (NFR-2).
 - Schüler-, Eltern- und Verwaltungsfunktionen. Ausnahme: Anzeigenamen für den Sitzplan (FR-22, ADR-0021).
+  Ergänzt 2027-01-01: Schulen verwalten ihre Zugangscodes (FR-13.3); Unterrichtsfunktionen für die Schulverwaltung wie Vertretungsplan oder
+  gemeinsame Pläne bleiben ausgeschlossen.
+- Buchhaltung: Ausgaben, EÜR, Steuererklärung und Bankanbindung; ebenso Online-Bezahlung und Selbstregistrierung von Schulen (FR-18.8).
 - Geteilte Tablets mit mehreren Lehrkräften (An- und Abmelden je Person) — das Tablet ist persönlich (Q-13); siehe ADR-0002.
 - Android-Tablets und Windows, vorerst — siehe ADR-0001.
 - Speichern von Noten oder Leistungen einzelner Schülerinnen und Schüler — datenschutzrechtlich ausgeschlossen (Andreas, 2026-12-08). Auch Notenspiegel werden nicht gespeichert (FR-21.4). Gilt unabhängig vom Sitzplan.
@@ -1673,6 +1764,9 @@ In-App-Käufe lassen sich laut Apple nicht über den Sammelkauf in Apple School 
 verteilen. Kauft eine Schule für ihr Kollegium, erreicht sie die Freischaltung aus FR-13 so nicht.
 Umgang: Zielgruppe sind zunächst Lehrkräfte mit eigenem Tablet (Q-13), die selbst kaufen; fragen
 Schulen, folgt die Schulversion (FR-13.2).
+
+Geändert 2027-01-01: Schulen kaufen eine Schullizenz direkt beim Betreiber, per Rechnung, und nutzen eine eigene App (FR-13.2, ADR-0033). Das Risiko
+bleibt, bis Apple geantwortet hat (Q-114, RISK-27).
 
 ### RISK-9 — Abgleich über einen Ordner in der Ablage ist langsamer und anbieterabhängig
 
@@ -1785,6 +1879,9 @@ des Volumes; App Attest als spätere Stufe (ADR-0015). Domain `frontstage.grathw
 
 Ergänzt 2026-12-30: Mit Nutzungsdaten (FR-24) kommt eine zweite, laufende Verarbeitung dazu. Umgang: nur mit Einwilligung, nur Summen,
 eigene Begrenzung, damit sie keine Rückmeldung verdrängt; Checkliste vor der Freischaltung in `docs/release/nutzungsdaten-texte.md`.
+
+Ergänzt 2027-01-01: Mit Schulen und Rechnungen (FR-18.5, FR-18.8) liegen Kundendaten im Dienst. Umgang: verschlüsselt abgelegt, zweiter Faktor
+vor der ersten Schule (FR-18.7). Mit der Schul-App (FR-13.5) hängt erstmals eine bezahlte Funktion am Dienst; eine Störung überbrückt sie bis zu 30 Tage.
 
 ### RISK-13 — Unterrichtszeit früherer Wochen folgt dem heutigen Stundenplan
 
@@ -1922,6 +2019,18 @@ erst auf Tipp.
 Ein Gerät mit einer Version vor 0.1.13 zeigt umgestellte Daten nicht mehr und kann Änderungen verlieren. Umgang: Hinweis vor dem
 Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktuelles Gerät (ADR-0032, F5).
 
+### RISK-27 — Apple lehnt die Schul-App ab
+
+Zugangscodes könnten als Lizenzschlüssel gelten (Richtlinie 3.1.1), eine zweite App als Doppelung (4.3(a)). Eine Antwort auf die Anfrage ist keine
+Zusage für die spätere Prüfung. Umgang: eigene App, damit eine Ablehnung den Einzelverkauf nicht trifft; Codes, Schulportal und Schul-App erst nach
+der Antwort bauen (Q-114). Verwaltung und Rechnungen bleiben auch bei einem Nein brauchbar. Nächste Möglichkeit: Custom App über Apple School Manager.
+
+### RISK-28 — Rechnungen liegen allein beim Betreiber
+
+Unveränderbarkeit, Archiv über acht Jahre, Sicherung und Verfahrensbeschreibung trägt kein fremdes Programm (ADR-0034). Fehler bei Steuerart oder
+Format treffen jede Rechnung. Umgang: keine echte Rechnung, bevor Steuerart und Gewerbe geklärt sind, der Steuerberater ein Muster gesehen hat und
+eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Validator prüfen.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -1993,6 +2102,10 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - Q-111: Sollen vorhandene Notiz-Dateien neben dem Material nach dem Einschalten im Hintergrund verschlüsselt werden? Bisher bleiben sie lesbar, bis jemand in ihnen schreibt (ADR-0032). — Empfehlung: ja, als eigener Durchgang über alle Zuordnungen in der Version nach 0.1.13.
 - Q-112: Soll es einen Datenort „nur auf diesem Gerät“ geben, ohne Abgleich über eine Cloud (FR-14)? Das Kultusministerium Baden-Württemberg hält Cloud-Speicherung von Schülerdaten bei den meisten Anbietern auch verschlüsselt für unzulässig; die Klassenliste ist dort so voraussichtlich nicht genehmigungsfähig (`docs/research/2027-01-01-freigabe-an-schulen.md`). — Empfehlung: ja, zuerst nur für die Klassenliste samt Sitzplan; eigene ADR, weil es den Datenort berührt. Bis dahin empfiehlt `/schule/` den Einsatz ohne Klassenliste.
 - Q-113: Soll die Verschlüsselung (FR-29) vor der ersten Klassenliste Pflicht sein? Bisher ist sie freiwillig und standardmäßig aus. — Empfehlung: ja, beim Anlegen der ersten Klassenliste verlangen, für alles andere freiwillig lassen; das verkürzt die Prüfung in der Schule.
+- Q-114: Nimmt Apple eine eigene App für Schulen mit Zugangscode an (Richtlinien 3.1.3(c), 3.1.1, 4.3(a)), und auf welchem Vertriebsweg (nicht gelistet, Custom App oder öffentlich)? Angefragt am 2027-01-01, noch keine Antwort (`docs/release/apple-anfrage-schulversion.md`). Bis dahin bleibt ADR-0033 `proposed`, und FR-13.3 bis FR-13.5 werden nicht gebaut. — Empfehlung: nicht gelistete App, falls Apple das genehmigt, sonst öffentlich gelistet; bei einem Nein Custom App über Apple School Manager prüfen.
+- Q-115: Wie kommt die Schul-App auf den Mac? Richtlinie 2.4.5(vi) verbietet im Mac App Store Lizenzabfragen beim Start. — Empfehlung: die Mac-Fassung für Schulen außerhalb des Mac App Store anbieten (Developer ID, notarisiert), iPad und iPhone über den App Store; Kosten: eigener Weg für Updates am Mac. Entschieden wird nach der Antwort zu Q-114.
+- Q-116: Welche Steuerart gilt für den Verkauf an Schulen (Kleinunternehmer nach § 19 UStG oder Regelbesteuerung), und welche Gewerbeanmeldung ist nötig? Die Umsatzgrenzen gelten über alle Tätigkeiten zusammen. — Empfehlung: vor der ersten echten Rechnung mit dem Steuerberater klären und ihm ein Muster zeigen; Vorgabe beim Einrichten ist Kleinunternehmer.
+- Q-117: Braucht es für Bezeichnungen der Zugangscodes und Zugänge zum Schulportal einen Vertrag zur Auftragsverarbeitung, und mit welchem Wortlaut? — Empfehlung: davon ausgehen und ihn prüfen lassen, bevor FR-13.3 gebaut wird; ohne eingetragenes Vertragsdatum keine Einladung ins Schulportal.
 
 ## Abnahmekriterien
 
@@ -2172,6 +2285,10 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - AK-192 (FR-11.8, UI-52): Aufbau: wie AK-190, Tafel offen. Handlung: über das Ende der Stunde hinaus schreiben, dann das Kabel ziehen, dann wieder anstecken. Ergebnis: Tafel und Striche bleiben stehen; oben steht „nicht verbunden“; nach dem Anstecken zeigt der Zweitbildschirm wieder die Tafel.
 - AK-193 (FR-11.8, UI-52): Aufbau: wie AK-190. Handlung: „Heute“ antippen, zu „Vorbereiten“ und zurück, dann „Regieansicht“. Ergebnis: Alle Bereiche sind erreichbar, der Zweitbildschirm zeigt den Klassenbildschirm, die Regieansicht steht wieder da. War die Tafel offen, ist sie gesichert und geschlossen.
 - AK-194 (FR-19.4): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: im Fuß oder bei „Daten“ die Seite für Schulen öffnen, Datenblatt und Vorlagen laden und öffnen. Ergebnis: Das Datenblatt ist ein PDF mit zwei Seiten, die Vorlagen sind eine Word-Datei mit Anschreiben, Verzeichnis-Entwurf und Checkliste mit hervorgehobenen Stellen zum Ausfüllen; die Seite sagt, dass die Schulleitung entscheidet und dass es kein Prüfsiegel gibt; nichts wird von fremden Servern geladen.
+- AK-195 (FR-18.5): Aufbau: Dienst mit eingerichtetem zweiten Faktor, Datum 2027-01-01. Handlung: „Musterschule“ anlegen, den Rechnungsempfänger „Schulträger Musterstadt“ anlegen und auch einer zweiten Schule zuordnen, eine Lizenz über 40 Codes eintragen, das vorgeschlagene Ende übernehmen; die Anschrift des Empfängers ändern; die Schule sperren und entsperren. Ergebnis: Das Ende ist der 31.07.2027; die neue Anschrift steht bei beiden Schulen; der Zustand wechselt auf „gesperrt“ und zurück. In der Datenbankdatei ist weder Name noch Anschrift lesbar.
+- AK-196 (FR-18.5): Aufbau: Musterschule mit Lizenz vom 01.08.2026 bis 31.07.2027. Handlung: den Zustand am 31.07., 01.08., 30.08. und 31.08.2027 ansehen (Uhrzeit in Berlin). Ergebnis: gültig, Nachlauf, Nachlauf, abgelaufen; gewechselt wird um Mitternacht in Berlin.
+- AK-197 (FR-18.6): Aufbau: am 2027-01-01 eine Lizenz, die am 31.01. endet, eine, die am 01.02. endet, eine gesperrte Schule und zwei neue Rückmeldungen. Handlung: anmelden, die Rückmeldungen aus der Übersicht öffnen. Ergebnis: Die Übersicht erscheint zuerst und nennt nur die erste Lizenz und „2 neue Rückmeldungen“; der Verweis zeigt genau diese zwei.
+- AK-198 (FR-18.7): Aufbau: Dienst ohne zweiten Faktor. Handlung: eine Schule anlegen wollen; den Faktor einrichten; abmelden; mit Passwort und Einmalcode anmelden; denselben Code erneut benutzen; einen Wiederherstellungscode zweimal benutzen. Ergebnis: Vor dem Einrichten führt das Anlegen zu den Einstellungen; nur mit dem Passwort bleibt die Verwaltung zu; der zweite Gebrauch wird jeweils abgelehnt.
 
 ## Changes
 
@@ -2338,6 +2455,13 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - 2026-12-31: FR-29, FR-29.1 new [MVP], NFR-5 changed, RISK-26 new, AK-167 bis AK-172 new, Glossar Verschlüsselung und Wiederherstellungscode — Verschlüsselung gebaut (Vorgabe von Andreas, Form delegiert, ADR-0032, UI-47); Lieferstufen (119)
 - 2026-12-31: Q-110, Q-111 new — offen nach der Prüfung der Verschlüsselung: Neubeginn ohne Schlüssel, ältere Notiz-Dateien (ADR-0032)
 - 2027-01-01: FR-19.4 new [MVP], AK-194, Q-112, Q-113 new, FR-19, AK-64 changed — Freigabepaket für Schulen und echte Bildschirmfotos (Auftrag von Andreas, Form delegiert); Lieferstufen (120). Verworfen: mit einer „Zulassung“ oder „DSGVO-konform“ werben (es gibt keine zuständige Stelle, entscheidend ist die Schule)
+- 2027-01-01: FR-13.2 changed — Schullizenz mit Zugangscodes und eigener App statt bezahlter Fassung über Apple School Manager (Entwurf von Andreas abgenommen, ADR-0033 `proposed` bis zur Antwort von Apple)
+- 2027-01-01: FR-13.3, FR-13.4, FR-13.5 new [Later] — Schulportal, Funktionsfreigabe (Ergänzung von Andreas), Schul-App; AK entstehen mit ihrem Bau
+- 2027-01-01: FR-18.5, FR-18.6, FR-18.7 new [MVP], FR-18.1 changed, AK-195 bis AK-198 new — Schulen und Lizenzen, Übersicht, zweiter Faktor (Auftrag von Andreas); Abdeckung angepasst; Lieferstufen (124), nachgezählt: bisher waren es 121 statt 120, und FR-3.7 fehlte in der Liste „Later“
+- 2027-01-01: FR-18.8 new [Later], RISK-28 new — Rechnungen in der eigenen Verwaltung (Entscheidung von Andreas, ADR-0034). Verworfen: Rechnungsprogramm mit Status in der Verwaltung (zweites Programm, doppelte Eingabe)
+- 2027-01-01: NFR-2 changed — dritte Ausnahme: Vertrags- und Lizenzdaten der Schulen; RISK-7, RISK-12 changed, RISK-27 new
+- 2027-01-01: Nutzerschaft und Out of Scope changed — Schulen als Kunden, weiter ohne Unterrichtsfunktionen, keine Buchhaltung; Glossar Schule, Rechnungsempfänger, Schullizenz, Zugangscode, Schulverwaltung (Zugang), Schulportal, Funktionsfreigabe new, Verwaltungsseite changed
+- 2027-01-01: Q-114 bis Q-117 new — Antwort von Apple, Vertrieb am Mac, Steuerart und Gewerbe, Vertrag zur Auftragsverarbeitung
 
 ## Anhang A — Abdeckung
 
@@ -2358,7 +2482,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 | 1 Einrichten (Klassenliste und Sitzplan) | FR-22, FR-22.1 bis FR-22.4, FR-22.7, FR-22.8, FR-22.9, FR-22.10 |
 | 4 Öffnen und präsentieren (Sitzplan) | FR-22.5, FR-22.6, FR-22.11 |
 
-FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
+FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.5 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
 Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.4 (Rückmeldedienst, Verwaltung, Startseite, Anleitung und Freigabepaket liegen außerhalb der App).
 
@@ -2414,6 +2538,10 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-12.7 | AK-39 |
 | FR-13 | AK-40, AK-189 |
 | FR-13.1 | AK-41 |
+| FR-13.2 | kein AK ([Later]) |
+| FR-13.3 | kein AK ([Later]) |
+| FR-13.4 | kein AK ([Later]) |
+| FR-13.5 | kein AK ([Later]) |
 | FR-14 | AK-43, AK-147 |
 | FR-14.1 | AK-44 |
 | FR-15 | AK-45 |
@@ -2437,6 +2565,10 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-18.2 | AK-63 |
 | FR-18.3 | AK-158 |
 | FR-18.4 | AK-159 |
+| FR-18.5 | AK-195, AK-196 |
+| FR-18.6 | AK-197 |
+| FR-18.7 | AK-198 |
+| FR-18.8 | kein AK ([Later]) |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65 |
 | FR-19.2 | AK-125 |

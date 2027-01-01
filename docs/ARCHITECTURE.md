@@ -188,6 +188,8 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   einzige Quelle.
 - Die Schulversion (FR-13.2, später) wäre ein zweites Ziel im selben Xcode-Projekt, das die
   Freischaltung fest auf „gekauft“ setzt und als bezahlte App ohne In-App-Kauf erscheint.
+  Geändert 2027-01-01 (ADR-0033, `proposed`): Das zweite Ziel bleibt, die Freischaltung käme aber aus der Schullizenz, nicht fest und
+  nicht aus einer bezahlten App. Geplant, noch nicht gebaut; siehe `dienst`, „Schulen und Rechnungen“.
 
 ### Hilfe und Rückmeldung
 
@@ -898,6 +900,20 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
   `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`; bei `COOKIE_SECURE` setzt der Dienst selbst
   `Strict-Transport-Security: max-age=31536000` (ohne `includeSubDomains`/`preload`).
 
+### Schulen und Rechnungen (geplant)
+
+Stand 2027-01-01: nichts davon ist gebaut. Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-design.md`.
+
+- **Schulen und Lizenzen (FR-18.5 bis FR-18.7), als Nächstes:** ein Paket `schools/` im selben Dienst und neue Seiten unter `/admin`. Inhalte
+  sollen als verschlüsseltes JSON in einer Spalte liegen (`DATA_KEY` wird dafür Pflicht); lesbar bleiben Kennungen, Daten und Zahlen.
+  `/admin/` wird die Übersicht, die Rückmeldungen ziehen nach `/admin/feedback`. Die Anmeldung bekommt einen zweiten Faktor (TOTP) mit
+  Wiederherstellungscodes und einem Kommando zum Zurücksetzen. Bauplan: `docs/superpowers/plans/2027-01-01-33-schulverwaltung.md`.
+- **Rechnungen (FR-18.8), danach,** gemäß ADR-0034: im selben Prozess und derselben Datenbank, ausgestellte Rechnungen unveränderbar. E-Mail-Versand
+  und Sicherung an einen zweiten Ort brauchen einen Weg nach außen, den der Stack heute nicht hat.
+- **Schulportal, Funktionsfreigabe und Schul-App (FR-13.3 bis FR-13.5), nach der Antwort von Apple** (Q-114 im PRD), gemäß ADR-0033
+  (`proposed`): `/portal` mit eigener, von `/admin` getrennter Sitzung und eine Schnittstelle, die der Schul-App signierte Bestätigungen
+  ausstellt.
+
 ### Startseite
 
 - Statische Dateien unter `/` (HTML, CSS, wenig JavaScript), Schriften mit freier Lizenz (OFL) als WOFF2 auf dem
@@ -1283,3 +1299,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-31: plattform changed — `release.yml` baut und lädt gleichzeitig mit den Tests, verteilt extern erst nach grünen Tests; Bilder in `ci.yml` nur auf Wunsch; CloudKit-Schema V6 in Production
 - 2026-12-31: daten, plattform changed — Verschlüsselung in der App (`DataVault`, `LocalSealer`), Schema V7, Datenordner Format 2, zweite Schlüsselbund-Gruppe (ADR-0032)
 - 2027-01-01: dienst changed — Startseite mit echten Bildern der Beispielschule (`build_pictures.py`, CI-Eingabe `werbebilder`), Freigabepaket unter `/schule/` (FR-19.4), Größenbudget neu geschnitten
+- 2027-01-01: dienst changed — Schulen, Lizenzen, zweiter Faktor, Rechnungen und Schulportal als geplant beschrieben (ADR-0033 `proposed`, ADR-0034); plattform changed — Freischaltung der Schulversion aus der Schullizenz, geplant
