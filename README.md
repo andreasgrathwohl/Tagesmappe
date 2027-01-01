@@ -7,7 +7,7 @@ bleibt in der eigenen Ablage (iCloud Drive, OneDrive, Google Drive, …) und ist
 Stand.
 
 > **Stand:** Umsetzung. Anforderungen und Architektur sind freigegeben (`docs/PRD.md`, `docs/ARCHITECTURE.md`);
-> vierunddreißig Architekturentscheidungen stehen in `docs/adr/`, eine davon noch als Vorschlag (ADR-0033). Die Teilpläne 01–29 sind umgesetzt (`docs/superpowers/plans/`),
+> fünfunddreißig Architekturentscheidungen stehen in `docs/adr/`, eine davon noch als Vorschlag (ADR-0033). Die Teilpläne 01–29 sind umgesetzt (`docs/superpowers/plans/`),
 > zuletzt Absichern und Datenformat (18, 19), der Notenschlüssel (20), der Sitzplan (21), OneDrive direkt (22), der Ferien-Import (23), Mac-Oberfläche, iPad-Bühne und Zweitbildschirm (24 bis 27) die Raumvorlagen (28) und die Arbeitszeit am iPhone (29): SwiftUI-App für iPad, Mac und iPhone unter `Frontstage/`, Kernlogik im
 > Paket `Packages/FrontstageCore`; Rückmeldedienst und Startseite unter `server/`, erreichbar unter `frontstage.grathwohl.dev`.
 > Die Verteilung zu TestFlight läuft (`docs/release/README.md`), der erste Build 0.1.0 (11) liegt seit 2026-12-12 in TestFlight. Offen sind Prüfungen auf
@@ -71,12 +71,12 @@ Stand.
   ersten Gebrauch.
 - **Datenschutz**: keine Nutzerdaten auf Servern des Produkts – Stundenplan, Zuordnungen und Material bleiben bei der
   Lehrkraft; nur eine ausdrücklich gesendete Rückmeldung erreicht den Rückmeldedienst, der sie nach zwölf Monaten löscht. Dazu kommen
-  künftig Vertrags- und Lizenzdaten von Schulen (NFR-2).
+  Vertrags-, Lizenz- und Rechnungsdaten von Schulen (NFR-2).
 - **Rückmeldedienst und Startseite**: ein Container beim Betreiber nimmt Rückmeldungen an, bietet eine Verwaltungsseite
   und liefert die Startseite mit Impressum und Datenschutz aus, dazu eine Anleitung zur Bedienung unter `/anleitung/`
   und ein Freigabepaket für Schulen unter `/schule/` (`server/`, ADR-0015).
-- **Für Schulen**: Der Betreiber verwaltet Schulen und Lizenzen auf der Verwaltungsseite (FR-18.5). Später folgen Rechnungen (ADR-0034)
-  und, wenn Apple zustimmt, eine eigene App mit Zugangscodes, die jede Schule selbst verwaltet (ADR-0033). Zu kaufen gibt es das noch nicht.
+- **Für Schulen**: Der Betreiber verwaltet Schulen und Lizenzen auf der Verwaltungsseite (FR-18.5) und stellt dort
+  Rechnungen aus, vom Angebot bis zum Storno (FR-18.8, ADR-0034). Später folgt, wenn Apple zustimmt, eine eigene App mit Zugangscodes, die jede Schule selbst verwaltet (ADR-0033). Zu kaufen gibt es das noch nicht.
 
 ## Dokumente
 
@@ -88,7 +88,7 @@ Stand.
 | [DESIGN.md](DESIGN.md) | Gestaltungsbeschlüsse UI-1 bis UI-32 (App-Icon, Tagesansicht, Farben, Schrift, Formen, Sprache, Mac- und iPad-Oberflächen); offen u. a.: Klassenbildschirm, Tafel, Kaufangebot |
 | [mockup/](mockup/LIESMICH.md) | HTML-Mockups von Tagesansicht, Vorbereiten und Einrichten – Veranschaulichung, kein Beschluss |
 | [CLAUDE.md](CLAUDE.md) | Projektregeln: Bauen, Skills, Dokument-Konvention |
-| [docs/release/](docs/release/README.md) | Verteilen: Apple-Konto, Kennungen, App Store Connect, GitHub-Werte, Tag → TestFlight; [Prüfliste vor jedem Release](docs/release/pruefliste.md) |
+| [docs/release/](docs/release/README.md) | Verteilen: Apple-Konto, Kennungen, App Store Connect, GitHub-Werte, Tag → TestFlight; [Prüfliste vor jedem Release](docs/release/pruefliste.md); [Verfahrensbeschreibung Rechnungen](docs/release/verfahrensbeschreibung-rechnungen.md) |
 | [wiki/](wiki/Home.md) | Einstieg, Überblick und Wegweiser in die Dokumente |
 
 Maßgeblich sind immer die Dokumente unter `docs/` und `DESIGN.md`; das Wiki verweist nur darauf.

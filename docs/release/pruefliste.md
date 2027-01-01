@@ -429,3 +429,41 @@ Im Browser auf `/admin`, nur mit erfundenen Daten, nach jeder Auslieferung mit �
 - [ ] Schule sperren und entsperren › Zustand wechselt (AK-195)
 - [ ] Lizenzende auf in 20 Tagen setzen › steht in der Übersicht (AK-197)
 - [ ] Schule und Rechnungsempfänger wieder löschen › beide Listen sind leer
+
+## 21. Rechnungen in der Verwaltung (AK-205 bis AK-211)
+
+Nur in einem eigenen Testbetrieb mit leerer Datenbank (`server/README.md`, „Einrichten“), nie im echten Dienst: Eine ausgestellte Rechnung bleibt acht
+Jahre und verbraucht eine Nummer. Nur erfundene Daten.
+
+- [ ] Ohne `BACKUP_DIR` eine Rechnung ausstellen wollen › „Noch nicht möglich“ mit Grund; „Vorschau“ geht (AK-209)
+- [ ] `BACKUP_DIR` setzen, neu starten › Einstellungen › Rechnungen › **Sicherung** zeigt die letzte Sicherung
+- [ ] Absender eintragen › „Musterschule“ › **Rechnung erstellen** mit 40 Codes › Angebot über 316,00 € herunterladen › annehmen › Lizenz zeigt 40
+      Codes (AK-205)
+- [ ] Rechnung ausstellen › PDF öffnen: Nummer, Anschriften, Positionen und Steuerhinweis lesbar; XML lässt sich herunterladen
+- [ ] An ein eigenes Postfach verschicken › E-Mail mit Anhängen kommt an › noch einmal verschicken verlangt ein Häkchen
+- [ ] Teilzahlung, dann Rest eintragen › „bezahlt“
+- [ ] Absender ändern › PDF der alten Rechnung zeigt weiter den alten (AK-206)
+- [ ] Stornieren › Stornorechnung nennt die Rechnung, Betrag „zu erstatten“, Lizenz unverändert (AK-207)
+- [ ] Zweite Schule: 5 Codes berechnen, 5 mit demselben Ende nachbestellen › 0,00 € (AK-208)
+- [ ] **Herunterladen …** › ZIP mit allen Belegen öffnet, `sha256sum -c SHA256SUMS` ohne Fehler
+- [ ] „Umsatz außerhalb“ auf 20.000 € setzen › Hinweis in der Übersicht (AK-211)
+- [ ] Am Telefon: Liste, Auftrag und Rechnung ohne seitliches Rollen
+
+## 22. Vor der ersten echten Rechnung (einmalig)
+
+Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbeschreibung](verfahrensbeschreibung-rechnungen.md).
+
+- [ ] Gewerbe und Steuerart mit dem Steuerberater geklärt (Q-116 im PRD) und die Antwort dort eingetragen
+- [ ] `DATA_KEY` im Stack gesetzt und getrennt vom Server und von den Sicherungen verwahrt
+- [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
+- [ ] Ordner auf einem **zweiten Gerät** angelegt, in `server/deploy/docker-compose.yml` eingehängt, `BACKUP_DIR=/backup` gesetzt, neu bereitgestellt
+      (`server/README.md`, „Sicherung“) › Einstellungen › Rechnungen › **Sicherung** zeigt eine frische. Ohne sie stellt der Dienst nichts aus.
+- [ ] Rücksicherung einmal ausgeführt: diese Sicherung in ein **leeres Probe-Volume** zurückspielen, nicht in das echte › „Sicherung zurückgespielt“ ›
+      den Dienst lokal darauf starten, ohne `BACKUP_DIR` und `SMTP_HOST`, und eine Schule ansehen › Probe-Volume löschen. Datum: ________
+- [ ] E-Mail entschieden: entweder `SMTP_HOST`, `SMTP_FROM` und Anmeldung gesetzt **und** dem Dienst das Netz `egress` gegeben (`server/README.md`,
+      „Rechnungen verschicken“), oder bewusst herunterladen und von Hand vermerken. Einen Versand an das eigene Postfach vorher im Testbetrieb mit
+      denselben SMTP-Angaben prüfen; der echte Dienst verschickt nur echte Rechnungen.
+- [ ] Absender, Steuerart, Preisstaffel und Zahlungsziel unter Einstellungen › Rechnungen eingetragen und gegengelesen
+- [ ] Muster aus „Vorschau“ (trägt „Entwurf“, keine Nummer) und die Verfahrensbeschreibung dem Steuerberater gezeigt; Antwort: ________
+- [ ] Datenschutztext um Schul- und Rechnungsdaten und die Sicherungen ergänzt (Q-82 im PRD)
+- [ ] Empfänger geprüft: Anschrift, Leitweg-ID oder Bestellnummer, Zustimmung zur elektronischen Rechnung. Nach dem Ausstellen ist nichts davon zu ändern.

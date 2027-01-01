@@ -65,8 +65,8 @@ heruntergeladene Ausfuhr ist Klartext.
 
 **Zu beachten:**
 
-- **Verlust des Schlüssels heißt: Rückmeldungen, Schulen, Rechnungsempfänger und das Geheimnis des zweiten
-  Faktors sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
+- **Verlust des Schlüssels heißt: Rückmeldungen, Schulen, Rechnungsempfänger, Aufträge, Rechnungen, alle Sicherungen und das
+  Geheimnis des zweiten Faktors sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
 - Ohne `DATA_KEY` läuft der Dienst unverschlüsselt und warnt beim Start. Sobald etwas verschlüsselt ist, startet er
   ohne den Schlüssel oder mit einem anderen nicht mehr und verändert nichts.
 - Einen Schlüsselwechsel gibt es nicht.
@@ -86,6 +86,21 @@ Unter `/admin/schools` verwaltet der Betreiber Schulen, Rechnungsempfänger und 
 2. Der zweite Faktor unter „Einstellungen“.
 
 Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kennungen, Zahl der Codes und Datumsangaben.
+
+## Aufträge und Rechnungen
+
+Ein Auftrag beginnt auf der Seite der Schule mit „Rechnung erstellen“; alles Weitere steht unter `/admin/invoices` (FR-18.8). Anlegen
+lässt er sich nur mit `DATA_KEY` und eingerichtetem zweiten Faktor. Ausgestellt wird erst, wenn
+
+1. unter „Einstellungen → Rechnungen“ der Absender vollständig ist,
+2. der Empfänger eine vollständige Anschrift hat,
+3. die letzte Sicherung nach `BACKUP_DIR` höchstens zwei Tage alt ist (siehe Sicherung).
+
+**Eine ausgestellte Rechnung lässt sich weder ändern noch vor Ablauf von acht Jahren löschen, auch keine Probe.** Zum Ausprobieren deshalb einen eigenen
+Testbetrieb mit leerer Datenbank nehmen; im echten Dienst zeigt „Vorschau“ ein Muster ohne Nummer.
+
+Vor der ersten echten Rechnung: [Prüfliste, Abschnitt 22](../docs/release/pruefliste.md). Ablauf, Nummern und Aufbewahrung:
+[Verfahrensbeschreibung](../docs/release/verfahrensbeschreibung-rechnungen.md).
 
 ## Rechnungen verschicken
 
@@ -239,9 +254,9 @@ dem Schreiben entschlüsselt und geprüft. Auch jeder Neustart, jede Rechnung un
 letzte fertige Sicherung älter als zwei Tage, stellt der Dienst keine Rechnung aus; den Stand zeigt die Verwaltung unter
 Einstellungen → Rechnungen → Sicherung.
 
-**Aufbewahrt** wird nach Tagen (UTC): von den zwei neuesten Tagen alle Dateien (höchstens 30), davor je Tag die
-neueste, insgesamt die 30 neuesten Tage, an denen es eine Sicherung gibt. **Gelöschte Daten bleiben damit noch
-bis zu 30 Sicherungstage lang in den Sicherungen.**
+**Aufbewahrt** wird nach Tagen (UTC): aus den 30 neuesten Tagen, an denen es eine Sicherung gibt, je Tag die neueste
+Datei, von den zwei neuesten Tagen außerdem alle weiteren, solange sie zu den 30 jüngsten Dateien gehören. **Gelöschte
+Daten bleiben damit noch bis zu 30 Sicherungstage lang in den Sicherungen.**
 
 - **Der Ordner gehört auf ein zweites Gerät** (z. B. ein eingehängtes NAS). Dafür sorgt der Betreiber; der Dienst
   kann das nicht prüfen. Den Mount zeigt `docker-compose.yml` als auskommentiertes Beispiel.
@@ -296,9 +311,10 @@ Das Dateisystem des Containers ist schreibgeschützt, `/data` und `/tmp` ausgeno
 (`/data/attachments`) mit `docker compose cp frontstage:/data/attachments ./attachments-backup` mitsichern.
 Sicherungen enthalten Rückmeldungen und gehören verschlüsselt und befristet aufbewahrt. Mit `DATA_KEY` sind Texte
 und Bilder darin verschlüsselt; den Schlüssel getrennt von ihnen aufbewahren.
-**Aufbewahrungsfrist der Sicherungen: noch festzulegen (Betreiber).** Die Datenschutzseite sagt Löschung nach zwölf
-Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte Rückmeldung bis zu deren Löschung. Nach
-dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen sowie gelöschte Schulen und Rechnungsempfänger erneut löschen.
+**Aufbewahrungsfrist dieser Abzüge: noch festzulegen (Betreiber, Q-82);** die tägliche Sicherung räumt selbst auf. Die
+Datenschutzseite sagt Löschung nach zwölf Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte
+Rückmeldung bis zu deren Löschung. Nach dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen
+sowie gelöschte Schulen und Rechnungsempfänger erneut löschen.
 
 ## Update
 
@@ -329,7 +345,7 @@ Gibt die Zahl der gelöschten Rückmeldungen aus.
 
 ## Offene Punkte
 
-Zu Risiken und offenen Fragen siehe RISK-12 (Betrieb und Sicherheitsupdates) und Q-43 bis Q-45 im PRD
+Zu Risiken und offenen Fragen siehe RISK-12 (Betrieb und Sicherheitsupdates), RISK-28 (Rechnungen), Q-43 bis Q-45, Q-82 und Q-116 im PRD
 (`docs/PRD.md`).
 
 ## Entwicklung

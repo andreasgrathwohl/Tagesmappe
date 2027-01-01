@@ -2223,7 +2223,23 @@ abgeschnitten. Mit Schulen, Rechnungen und Anfragen werden aus zwei Bereichen se
 - Eigenes Aussehen für die Verwaltung: freie Wahl. Aber ein zweites Gestaltungssystem zu pflegen, für einen einzigen Nutzer.
 
 **Konsequenzen mit Kosten:** Die Navigation steht zweimal im Quelltext. Jede Seite fragt einmal zusätzlich die Datenbank (Zähler). Die Schrift
-kostet einmalig rund 31 KB. Vertragsdatum und Sperre brauchen einen Klick mehr. Das Schulportal (FR-18.8) übernimmt dieselbe Gestaltung.
+kostet einmalig rund 31 KB. Vertragsdatum und Sperre brauchen einen Klick mehr. Das Schulportal (FR-13.3) übernimmt dieselbe Gestaltung.
+
+**Ergänzt 2027-01-01 (Rechnungen, FR-18.8, Ausführung delegiert):** Die Seiten zu Aufträgen und Rechnungen folgen UI-53.1 bis UI-53.6; was dabei
+festgelegt wurde:
+
+- **Navigation:** „Rechnungen“ kommt als Bereich dazu, mit Zähler für überfällige. Aufträge stehen bei ihrer Schule, Einstellungen zu Rechnungen unter
+  „Einstellungen“.
+- **Liste:** eine für alles, Überfälliges zuerst, dann das Neueste; Filter nach Stand und Jahr. Am Telefon stehen Empfänger und offener Betrag unter
+  der Nummer. Die Positionen eines Auftrags stehen dort untereinander statt als Tabelle.
+- **Hauptaktion:** Auftrag und Rechnung zeigen in Petrol den nächsten Schritt, den ihr Stand verlangt (annehmen, ausstellen, verschicken, Zahlung
+  eintragen); alles andere ist nachrangig.
+- **Zustand:** wie UI-53.3. Rot im Symbol heißt auch „überfällig“, Petrol auch „teilweise bezahlt“ und „bezahlt“; „offen“ und „storniert“ bleiben neutral.
+- **Unumkehrbares:** Annehmen, Ausstellen, Stornieren und Löschen haben eine eigene Seite, die die Folge nennt. Ausstellen und Stornieren sind petrol,
+  weil sie zum Ablauf gehören; rot gefüllt ist weiter nur das endgültige Löschen. Fehlt etwas, nennt die Seite jeden Punkt mit Verweis, statt den
+  Knopf ohne Erklärung zu sperren.
+- **Umsatz:** als Zahlen und Prozent unter der Liste, nicht als Balken. Der Entwurf zeigte einen Balken auf der Übersicht; dort steht jetzt nur ein
+  Hinweis, wenn etwas zu tun ist.
 
 **Geprüft:** vier Gutachten (`impeccable critique`, `web-design-guidelines`, `enterprise-ux-patterns`, `dataviz`), blind füreinander; kein
 Widerspruch zwischen ihnen.
@@ -2291,6 +2307,7 @@ Widerspruch zwischen ihnen.
 
 ## Changes
 
+- 2027-01-01: UI-53 changed — Seiten zu Aufträgen und Rechnungen ergänzt (FR-18.8, delegiert); Verweis des Schulportals berichtigt (FR-13.3 statt FR-18.8)
 - 2027-01-01: UI-53 new, Q-47 beantwortet — Verwaltungsseite übernimmt die Gestaltung der App (Auftrag von Andreas, delegiert)
 - 2026-12-31: UI-47 new — Verschlüsselung einschalten, Code, fehlender Schlüssel (FR-29, FR-29.1, delegiert)
 - 2026-11-13: DESIGN.md new — leer angelegt, alle Kategorien offen
