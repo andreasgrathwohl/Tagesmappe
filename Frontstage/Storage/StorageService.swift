@@ -248,7 +248,9 @@ enum OpenOutcome {
   @discardableResult
   private func updateAvailability(of reference: MaterialReference) -> MaterialAvailability {
     #if DEBUG
-      if DebugLaunch.isDemoVideo(reference) || DebugLaunch.isDemoDocument(reference) {
+      if DebugLaunch.isDemoVideo(reference) || DebugLaunch.isDemoDocument(reference)
+        || DebugShowcase.isMaterial(reference)
+      {
         availability[reference.locationKey] = .onDevice(isCurrent: true)
         return .onDevice(isCurrent: true)
       }
@@ -328,6 +330,7 @@ enum OpenOutcome {
   ) async throws -> T {
     #if DEBUG
       if DebugLaunch.isDemoDocument(reference) { return try body(DebugLaunch.demoDocumentFile()) }
+      if DebugShowcase.isMaterial(reference) { return try body(DebugShowcase.writeWorksheet()) }
     #endif
     if reference.isDirectOneDrive {
       return try await withDirectFileURL(for: reference, body)

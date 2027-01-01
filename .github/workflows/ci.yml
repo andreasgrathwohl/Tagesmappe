@@ -35,6 +35,12 @@ on:
         description: "Nur diese iPad-Bilder (Namen mit Leerzeichen, leer = alle)"
         type: string
         default: ""
+      werbebilder:
+        # Bilder der Beispielschule für Website, App Store und Werbung (`DebugShowcase`): baut Mac und iPad, ohne Tests und
+        # ohne die Bilder für die Abnahme. Nur nach einem vollen grünen Lauf, nie als Ersatz für ihn.
+        description: "Nur Werbebilder (ohne Tests)"
+        type: boolean
+        default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
@@ -65,6 +71,7 @@ jobs:
       - &project
         run: xcodegen generate
       - name: Core tests
+        if: ${{ !inputs.werbebilder }}
         run: swift test --package-path Packages/FrontstageCore
       - name: Build macOS
         id: mac
@@ -74,7 +81,7 @@ jobs:
       - name: Screenshots (macOS)
         # Nur Ansicht für die Abnahme. Nutzt den Bau aus "Build macOS" (DerivedDataMac), kein zweiter Bau.
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
-        if: success() && steps.mac.outcome == 'success'
+        if: success() && steps.mac.outcome == 'success' && !inputs.werbebilder
         continue-on-error: true
         timeout-minutes: 10
         run: |
@@ -197,7 +204,36 @@ jobs:
             if [ "$FAILED" = "1" ]; then break; fi
           done
           defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true
+      - name: Werbebilder (macOS)
+        # Beispielschule (`-FrontstageShowcase`), als Fensterfoto und in doppelter Auflösung (`…@2x.png`).
+        if: ${{ success() && inputs.werbebilder }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          APP=DerivedDataMac/Build/Products/Debug/Frontstage.app/Contents/MacOS/Frontstage
+          mkdir -p Screenshots
+          shoot() { # <Name> <Bereich> [weitere Startargumente]
+            local NAME="$1" SECTION="$2"
+            shift 2
+            "$APP" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageShowcase YES -FrontstageUnlocked YES -FrontstageInitialSection "$SECTION" -FrontstageRenderTo "$PWD/Screenshots/mac-$NAME@2x.png" "$@" > "$RUNNER_TEMP/show.log" 2>&1 &
+            local PID=$!
+            for TRY in $(seq 1 30); do sleep 1; if [ -f "Screenshots/mac-$NAME@2x.png" ]; then break; fi; done
+            # Das ganze Bild, falls ein Blatt über dem Fenster liegt; der Name des Fensters spielt keine Rolle.
+            screencapture -x "Screenshots/mac-$NAME.png" || echo "::warning::$NAME: screencapture scheitert"
+            if ! kill -0 "$PID" 2> /dev/null; then echo "::warning::$NAME: App beendet"; tail -40 "$RUNNER_TEMP/show.log"; fi
+            kill "$PID" 2> /dev/null || true
+            wait "$PID" 2> /dev/null || true
+          }
+          shoot overview dayView
+          shoot stage dayView -FrontstageOpenStage YES
+          shoot quickSearch dayView -FrontstageQuickAccess 9c
+          shoot preparation preparation
+          shoot coursePlan coursePlan
+          shoot workTime workTime
+          shoot seatingClass seatingPlans -FrontstageOpenClass YES
+          shoot worksheet dayView -FrontstageShowcaseOpen worksheet
       - name: Stunde öffnen (macOS)
+        if: ${{ success() && !inputs.werbebilder }}
         # Wächter gegen die Endlosschleife beim Öffnen einer Stunde (0.1.4, `ShowSectionAction`): Danach muss ein Fenster
         # stehen und die App zur Ruhe kommen. Mit dem Fehler bleibt das Fenster aus und die Last bei 100 %.
         timeout-minutes: 4
@@ -223,6 +259,7 @@ jobs:
           wait "$PID" 2> /dev/null || true
           [ "$CALM" = "1" ]
       - name: Material auf der Bühne öffnen (macOS)
+        if: ${{ success() && !inputs.werbebilder }}
         # Wächter: Die Anzeige hing an der Übersicht, die unter der Bühne nicht im Fenster ist, und erschien nie
         # (Lauf 52845934519). Gilt für jedes Material, das Beispielvideo steht stellvertretend.
         timeout-minutes: 3
@@ -315,7 +352,7 @@ jobs:
         # 32 statt 22 min seit dem UI-Testziel FrontstageUITests (Teilplan 28): Lauf 49554824909 brach nach 22 min
         # ab, ohne fehlgeschlagenen Test – Simulatorstart 3 min, Vorlauf 6 min, Bau 13 min, Tests liefen gerade an.
         # 60 min auf den Intel-Rechnern (2026-12-29), die langsamer sind als die mit Apple-Chip.
-        if: ${{ !inputs.nur_iphone }}
+        if: ${{ !inputs.nur_iphone && !inputs.werbebilder }}
         # 75 min (2026-12-30): üblich sind 27 bis 39, und ein zweiter Simulatorstart kostet bis zu 12 dazu. Im Lauf
         # 52721095032 hing der Start eine Stunde, der Bau begann nie; seitdem hat er eine Grenze (boot-simulator.sh).
         # Die meiste Zeit braucht der Bau (18 bis 28 min), deshalb kein Index für Xcode (INDEX_STORE).
@@ -324,7 +361,7 @@ jobs:
           UDID="${{ steps.sim.outputs.udid }}"
           bash scripts/test-ipad.sh "$UDID"
       - name: Foto-Skript
-        if: ${{ inputs.nur_iphone || inputs.fotos != 'keine' }}
+        if: ${{ inputs.nur_iphone || inputs.werbebilder || inputs.fotos != 'keine' }}
         # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
         run: |
           # Foto erst, wenn etwas zu sehen ist: Auf den Intel-Rechnern war die App nach festen 4 s noch leer (Lauf
@@ -356,7 +393,7 @@ jobs:
         # Wahrscheinlicher: Die App startet, stirbt aber sofort, weil der unsignierte Bau die CloudKit-Spiegelung
         # öffnet. Mit `-FrontstageDemoData YES` (nur Debug-Bau) läuft sie im flüchtigen Speicher mit erfundenen Daten.
         # Der Schritt belegt nach jedem Start, dass der Prozess lebt, und meldet sonst eine Warnung mit Log.
-        if: ${{ success() && !inputs.nur_iphone && inputs.fotos != 'keine' }}
+        if: ${{ success() && !inputs.nur_iphone && !inputs.werbebilder && inputs.fotos != 'keine' }}
         continue-on-error: true
         # 45 min: 34 Bilder zu rund 1 min; mit 25 min fehlten im Lauf 52855262166 fast alle dunklen.
         timeout-minutes: 45
@@ -473,9 +510,48 @@ jobs:
           xcrun simctl ui "$UDID" appearance light
       - name: Build (iPhone simulator)
         # Im vollen Lauf bauen die App-Tests mit.
-        if: ${{ inputs.nur_iphone }}
+        if: ${{ inputs.nur_iphone || inputs.werbebilder }}
         timeout-minutes: 45
         run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+      - name: Werbebilder (iPad simulator)
+        # Beispielschule im Querformat (`-FrontstageShowcase`, `-FrontstageLandscapeCanvas`); „board…“ ist allein das Bild
+        # des Smartboards. Die Bilder sind hochkant mit leerem unteren Teil und werden danach zugeschnitten.
+        if: ${{ success() && inputs.werbebilder }}
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP=DerivedData/Build/Products/Debug-iphonesimulator/Frontstage.app
+          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          mkdir -p Screenshots
+          bash scripts/boot-simulator.sh "$UDID"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl ui "$UDID" appearance light
+          SCREEN="-FrontstageFakeSecondScreen YES"
+          shoot() { # <Name> <Bereich> <Wartezeit> [weitere Startargumente]
+            local NAME="$1" SECTION="$2" PAUSE="$3"
+            shift 3
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
+            if ! xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageShowcase YES -FrontstageUnlocked YES -FrontstageLandscapeCanvas YES -FrontstageInitialSection "$SECTION" "$@"; then
+              echo "::warning::$NAME: simctl launch scheitert"
+              return 0
+            fi
+            sleep "$PAUSE"
+            "$RUNNER_TEMP/shot.sh" "$UDID" "Screenshots/ipad-$NAME.png"
+          }
+          # $SCREEN bewusst ohne Anführungszeichen: Es soll in zwei Argumente zerfallen.
+          shoot controlRoom dayView 5 $SCREEN
+          shoot boardScreen dayView 5 $SCREEN -FrontstageSmartboard YES
+          shoot drawing dayView 12 $SCREEN -FrontstageOpenBoard YES
+          shoot boardDrawing dayView 12 $SCREEN -FrontstageOpenBoard YES -FrontstageSmartboard YES
+          shoot worksheet dayView 12 $SCREEN -FrontstageShowcaseOpen worksheet
+          shoot boardWorksheet dayView 12 $SCREEN -FrontstageShowcaseOpen worksheet -FrontstageSmartboard YES
+          shoot dayView dayView 2
+          shoot preparation preparation 2
+          shoot coursePlan coursePlan 2
+          shoot workTime workTime 2
+          shoot seatingClass seatingPlans 4 -FrontstageOpenClass YES
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
       - name: Screenshots (iPhone simulator)
         # Derselbe Bau am iPhone (ADR-0025): Heute, Auswertung, Einrichten, dazu Heute dunkel und mit sehr großer Schrift.
         # Nur Ansicht für die Abnahme, nie ein Grund für ein rotes CI.
