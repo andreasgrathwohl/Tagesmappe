@@ -219,6 +219,11 @@
       if DebugShowcase.isOn {
         do {
           try DebugShowcase.seed(store)
+          // Store-Bilder vom iPhone: Korrekturstapel und laufende Erfassung wie in den übrigen iPhone-Fotos.
+          if showsPhone { try seedGradingStack(store) }
+          if let clock = UserDefaults.standard.string(forKey: "FrontstageClock") {
+            try seedClock(store, isPaused: clock == "paused")
+          }
         } catch {
           logger.error("Werbedaten unvollständig: \(LogSafeError.describe(error), privacy: .public)")
         }
