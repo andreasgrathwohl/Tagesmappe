@@ -20,7 +20,8 @@ from html import escape
 from .settings import Settings
 
 # ``requests``: Das Formular ist eingeschaltet. ``request_data``: Es kann Angaben aus Anfragen geben, auch
-# noch nach dem Ausschalten. ``schools``: Schulen und Rechnungen sind möglich. ``backup``: tägliche Sicherung.
+# noch nach dem Ausschalten. ``schools``: Es ist etwas zu Schulen oder Bestellungen gespeichert, nicht
+# schon mit ``DATA_KEY``. ``backup``: tägliche Sicherung.
 ALL_SECTIONS = frozenset({"requests", "request_data", "schools", "backup"})
 
 _SPAN = re.compile(r'<span data-legal="(name|address|email|phone)">.*?</span>', re.S)
@@ -50,11 +51,15 @@ def legal_details_complete(settings: Settings) -> bool:
     return all(values[key] for key in ("name", "address", "email"))
 
 
-def active_sections(settings: Settings, *, requests_open: bool, has_request_data: bool) -> frozenset[str]:
+def active_sections(
+    settings: Settings, *, requests_open: bool, has_request_data: bool, has_order_data: bool
+) -> frozenset[str]:
     """Die Abschnitte, die jetzt gelten."""
     if settings.data_key is None:  # ohne Schlüssel weder Schulen noch Anfragen noch Sicherung
         return frozenset()
-    sections = {"schools"}
+    sections = set()
+    if has_order_data:
+        sections.add("schools")
     if requests_open:
         sections.add("requests")
     if requests_open or has_request_data:

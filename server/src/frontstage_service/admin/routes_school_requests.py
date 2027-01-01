@@ -225,6 +225,7 @@ def accept_confirmation(
             other for other in schools.list_billing_parties() if _name_key(other.content.name) == party_name
         ],
         same_requests=_links(_same_name(requests.list(), found)),
+        first_data=not schools.has_data(),
     )
 
 

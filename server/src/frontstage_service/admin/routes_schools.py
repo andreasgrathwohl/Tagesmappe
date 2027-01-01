@@ -39,7 +39,7 @@ from .auth import AdminSessionDep
 from .csrf import csrf_token, require_csrf
 from .order_view import order_rows
 from .routes_feedback import NO_STORE, _uuid_or_404
-from .routes_settings import SETTINGS_PATH
+from .routes_settings import PRIVACY_PREVIEW_PATH, SETTINGS_PATH
 from .templating import templates
 
 SCHOOLS_PATH = "/admin/schools"
@@ -202,6 +202,7 @@ def _page(
             "logged_in": True,
             "nav": "schools",
             "settings_path": SETTINGS_PATH,
+            "privacy_preview_path": PRIVACY_PREVIEW_PATH,
             "errors": errors or {},
             **context,
         },
@@ -287,12 +288,29 @@ def school_list(
     )
 
 
+def _new_school_page(
+    request: Request,
+    schools: SchoolRepository,
+    values: Mapping[str, str],
+    errors: Mapping[str, str] | None = None,
+) -> Response:
+    return _page(
+        request,
+        "school_form.html",
+        errors=errors,
+        school=None,
+        values=values,
+        states=STATES,
+        first_data=not schools.has_data(),
+    )
+
+
 @router.get("/schools/new", response_class=HTMLResponse)
 def new_school(
     request: Request, _: AdminSessionDep, schools: SchoolsDep, factor: SecondFactorDep
 ) -> Response:
     _require_factor(factor)
-    return _page(request, "school_form.html", school=None, values={}, states=STATES)
+    return _new_school_page(request, schools, {})
 
 
 @router.post("/schools/new", dependencies=[Depends(require_csrf)])
@@ -302,7 +320,7 @@ def create_school(
     _require_factor(factor)
     content, errors = parse_school(form)
     if content is None:
-        return _page(request, "school_form.html", errors=errors, school=None, values=form, states=STATES)
+        return _new_school_page(request, schools, form, errors)
     return _saved(schools.create_school(content), "created")
 
 

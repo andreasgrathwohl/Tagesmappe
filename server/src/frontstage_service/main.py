@@ -39,17 +39,24 @@ from .backup import BackupError, last_backup, write_backup
 from .backup_runner import BackupRunner
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
-from .deps import SchoolRequestRepositoryDep
+from .deps import SchoolRepositoryDep, SchoolRequestRepositoryDep
 from .invoices.repository import DamagedOrder
 from .landing_page import render_landing_index, valid_testflight_url
 from .legal import active_sections, legal_page, select_sections
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
-from .retention import purge_expired
+from .retention import purge_expired, run_all
 from .school_requests.repository import SchoolRequestRepository
-from .school_requests.routes import MAX_STORING, TrapLog, requests_open
+from .school_requests.routes import (
+    BUSY_MESSAGE,
+    MAX_STORING,
+    TRAP_MESSAGE,
+    ThrottledLog,
+    requests_open,
+)
 from .school_requests.routes import router as school_request_router
 from .schools.models import berlin_today
+from .schools.repository import SchoolRepository
 from .sealing import prepare_storage
 from .security_headers import SecurityHeadersMiddleware
 from .settings import Settings
@@ -122,6 +129,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             state.login_limiter,
             state.usage_limiter,
             state.school_request_limiter,
+            state.school_request_attempt_limiter,
         ):
             limiter.sweep()
 
@@ -131,33 +139,35 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             if not closing.is_set():
                 purge()
 
-    def purge() -> None:
-        try:
-            count = purge_expired(
-                app.state.repository,
-                app.state.attachment_store,
-                now=clock(),
-                retention_days=settings.retention_days,
-            )
-            if count:
-                logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
-            UsageRepository(connection, clock).purge(clock())
-            if cipher is not None:  # ohne Schlüssel gibt es keine Anfragen
-                requests = SchoolRequestRepository(connection, clock, cipher)
-                if expired := requests.delete_expired(berlin_today(clock())):
-                    logger.info("%d abgelaufene Schulanfragen gelöscht", expired)
-            truncate_wal(connection)  # Gelöschtes auch aus dem WAL entfernen
-        finally:
-            # Die Adressen der Absender verfallen auch dann, wenn das Aufräumen scheitert
-            sweep_limiters()
+    def purge_feedback() -> None:
+        count = purge_expired(
+            app.state.repository,
+            app.state.attachment_store,
+            now=clock(),
+            retention_days=settings.retention_days,
+        )
+        if count:
+            logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
 
-    def run_purge_safely() -> None:
-        # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft)
-        # darf weder den Start verhindern noch die tägliche Schleife beenden.
-        try:
-            run_purge()
-        except Exception:  # noqa: BLE001
-            logger.exception("Aufräumen fehlgeschlagen")
+    def purge_requests() -> None:
+        if cipher is None:  # ohne Schlüssel gibt es keine Anfragen
+            return
+        requests = SchoolRequestRepository(connection, clock, cipher)
+        if expired := requests.delete_expired(berlin_today(clock())):
+            logger.info("%d abgelaufene Schulanfragen gelöscht", expired)
+
+    def purge() -> None:
+        # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft) hält weder
+        # die übrigen Schritte noch den Start oder die tägliche Schleife auf.
+        run_all(
+            [
+                ("Rückmeldungen", purge_feedback),
+                ("Nutzungsdaten", lambda: UsageRepository(connection, clock).purge(clock())),
+                ("Schulanfragen", purge_requests),
+                ("WAL", lambda: truncate_wal(connection)),  # Gelöschtes auch aus dem WAL entfernen
+                ("Adressen der Absender", sweep_limiters),
+            ]
+        )
 
     def run_backup() -> None:
         """Blockierend (``BackupRunner``); ohne ``BACKUP_DIR`` oder ``DATA_KEY`` passiert nichts."""
@@ -194,7 +204,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     async def purge_daily() -> None:
         while True:
             await asyncio.sleep(PURGE_INTERVAL_SECONDS)
-            await run_in_daemon(run_purge_safely, "purge")
+            await run_in_daemon(run_purge, "purge")
             backups.run()  # nach dem Aufräumen: Gelöschtes kommt nicht mehr mit
 
     async def sweep_often() -> None:
@@ -220,7 +230,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         tasks: list[asyncio.Task[None]] = []
         try:
             # Einmal beim Start, bevor Anfragen kommen
-            await run_in_daemon(run_purge_safely, "purge")
+            await run_in_daemon(run_purge, "purge")
             if settings.backup_dir is not None and cipher is None:
                 logger.warning("BACKUP_DIR ist gesetzt, aber DATA_KEY fehlt: Es wird nicht gesichert.")
             backups.run()  # im eigenen Thread: Ein hängendes Laufwerk hält den Start nicht auf
@@ -260,7 +270,9 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         [(20, timedelta(minutes=1)), (60, timedelta(hours=1))], clock
     )
     app.state.usage_global_limiter = SlidingWindowLimiter([(2000, timedelta(hours=1))], clock)
-    # Schulanfragen: gezählt wird nur, was gespeichert wird (school_requests/routes.py)
+    # Schulanfragen: jeder Sendeversuch, großzügig und nur je Absender
+    app.state.school_request_attempt_limiter = SlidingWindowLimiter([(20, timedelta(minutes=1))], clock)
+    # Dazu, enger, was gespeichert wird (school_requests/routes.py)
     app.state.school_request_limiter = SlidingWindowLimiter(
         [(3, timedelta(hours=1)), (10, timedelta(days=1))], clock
     )
@@ -268,7 +280,8 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     # Prüfen, zählen und speichern gehört zusammen, sonst zählt ein Doppelklick zweimal
     app.state.school_request_lock = threading.Lock()
     app.state.school_request_slots = threading.BoundedSemaphore(MAX_STORING)
-    app.state.school_request_trap = TrapLog(clock)
+    app.state.school_request_trap = ThrottledLog(TRAP_MESSAGE, clock)
+    app.state.school_request_busy = ThrottledLog(BUSY_MESSAGE, clock)
     # Höchstens zwei Anfragen kodieren gleichzeitig Bilder (Speicher, siehe images.py).
     app.state.image_slots = asyncio.Semaphore(2)
     # Sitzungen der Verwaltung gelten nur zu dieser Kennung; Abmelden und Neustart erneuern sie (auth.py).
@@ -344,19 +357,26 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     def serve_imprint() -> HTMLResponse:
         return HTMLResponse(legal_page(settings, "impressum"))
 
-    def sections_now(requests: SchoolRequestRepository | None) -> frozenset[str]:
+    def sections_now(
+        requests: SchoolRequestRepository | None, schools: SchoolRepository | None
+    ) -> frozenset[str]:
         return active_sections(
             settings,
             requests_open=requests_open(requests),
             has_request_data=requests is not None and requests.has_data(),
+            has_order_data=schools is not None and schools.has_data(),
         )
 
-    def serve_privacy(requests: SchoolRequestRepositoryDep) -> HTMLResponse:
-        return HTMLResponse(legal_page(settings, "datenschutz", sections_now(requests)))
+    # Beide ändern sich mit dem Bestand: Kein Zwischenspeicher zeigt ungefragt eine ältere Fassung
+    no_cache = {"Cache-Control": "no-cache"}
 
-    def serve_school(requests: SchoolRequestRepositoryDep) -> HTMLResponse:
+    def serve_privacy(requests: SchoolRequestRepositoryDep, schools: SchoolRepositoryDep) -> HTMLResponse:
+        sections = sections_now(requests, schools)
+        return HTMLResponse(legal_page(settings, "datenschutz", sections), headers=no_cache)
+
+    def serve_school(requests: SchoolRequestRepositoryDep, schools: SchoolRepositoryDep) -> HTMLResponse:
         source = (settings.landing_dir / "schule" / "index.html").read_text(encoding="utf-8")
-        return HTMLResponse(select_sections(source, sections_now(requests)))
+        return HTMLResponse(select_sections(source, sections_now(requests, schools)), headers=no_cache)
 
     for path, serve in (
         ("/impressum/", serve_imprint),

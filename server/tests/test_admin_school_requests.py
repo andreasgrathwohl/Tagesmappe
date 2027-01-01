@@ -29,6 +29,8 @@ SCHOOLS = "/admin/schools"
 SETTINGS = "/admin/settings"
 SWITCH = "/admin/settings/requests"
 SECTION = "/admin/settings#h-requests"
+PREVIEW = f"{SWITCH}/privacy"
+FIRST_SCHOOL = "Mit der ersten Schule erscheint"
 TODAY = date(2027, 1, 1)
 NAME = CONTENT.school_name
 GET_PATHS = [
@@ -407,7 +409,10 @@ def test_without_data_key(settings, clock):
         leads_to(client.get(REQUESTS), SCHOOLS)
         leads_to(client.get(f"{REQUESTS}/{uuid4()}"), SCHOOLS)
         section = page(client, SETTINGS).split('id="h-requests"')[1]
-        assert "DATA_KEY" in section and SWITCH not in section
+        assert "DATA_KEY" in section and f"{SWITCH}/open" not in section
+        # Lesen lässt sich der Text schon, bevor etwas eingerichtet ist
+        assert f'href="{PREVIEW}"' in section
+        assert "Bestellt deine Schule bei uns" in page(client, PREVIEW)
         for path in SWITCH_POSTS:
             leads_to(post(client, path, confirm="on"), SECTION)
 
@@ -672,6 +677,7 @@ def test_switching_on_needs_the_tick(admin, requests):
 def test_switching_on_needs_the_second_factor(admin_without_factor, requests):
     section = page(admin_without_factor, SETTINGS).split('id="h-requests"')[1]
     assert "zweite Faktor" in section and f"{SWITCH}/open" not in section
+    assert f'href="{PREVIEW}"' in section
     leads_to(post(admin_without_factor, f"{SWITCH}/open", confirm="on"), SECTION)
     assert requests.is_open() is False
 
@@ -746,6 +752,28 @@ def test_preview_shows_every_section_inside_the_admin_policy(admin, requests):
     assert "style-src 'self'" in r.headers["content-security-policy"]
     # Die Seite selbst ändert sich erst mit dem Schalter
     assert "Stellst du eine Anfrage" not in admin.get("/datenschutz/").text
+
+
+def test_preview_says_when_a_section_is_public(admin):
+    text = page(admin, PREVIEW)
+    assert "zu Bestellungen, sobald eine Schule, ein Rechnungsempfänger, ein Auftrag oder ein Beleg" in text
+    assert "Zurück zu den Einstellungen" in text
+
+
+def test_first_school_points_to_the_privacy_text(admin, requests, schools):
+    """Mit ihr wird der Abschnitt zu Bestellungen öffentlich."""
+    request_id = add(requests)
+    paths = (f"{SCHOOLS}/new", f"{REQUESTS}/{request_id}/accept")
+    assert "Bestellt deine Schule bei uns" not in admin.get("/datenschutz/").text
+    for path in paths:
+        text = page(admin, path)
+        assert FIRST_SCHOOL in text and f'href="{PREVIEW}"' in text
+    failed = post(admin, f"{SCHOOLS}/new", name="")
+    assert failed.status_code == 422 and FIRST_SCHOOL in failed.text
+    school = schools.create_school(SchoolContent("Musterschule"))
+    assert "Bestellt deine Schule bei uns" in admin.get("/datenschutz/").text
+    for path in (*paths, f"{SCHOOLS}/{school.id}/edit"):
+        assert FIRST_SCHOOL not in page(admin, path)
 
 
 def test_logs_name_no_content(admin, requests, caplog):

@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from frontstage_service import db as database
-from frontstage_service import purge
+from frontstage_service import main, purge
 from frontstage_service.crypto import ContentCipher, billing_context, school_context, school_request_context
 from frontstage_service.db import DATABASE_NAME
 from frontstage_service.deps import get_school_request_repository
@@ -250,6 +250,43 @@ def test_changed_resubmit_loses_nothing_and_is_stored_once(repo):
     assert repo.get(request_id).content == CONTENT
 
 
+def test_repeated_submit_opens_at_most_one_record(repo, monkeypatch):
+    """Sonst legt ein Absender mit Wiederholungen das Formular für alle lahm."""
+    request_id, changed = add(repo), replace(CONTENT, seats=50)
+    repo.add(request_id, changed)
+    for _ in range(20):
+        add(repo)
+    opened = []
+    original = ContentCipher.decrypt_text
+    monkeypatch.setattr(
+        ContentCipher, "decrypt_text", lambda *args: opened.append(args[2]) or original(*args)
+    )
+    for content, known in ((CONTENT, True), (changed, True), (replace(CONTENT, seats=60), False)):
+        opened.clear()
+        assert repo.is_stored(request_id, content) is known
+        assert opened == [school_request_context(request_id)]
+    opened.clear()
+    assert repo.is_stored(uuid4(), CONTENT) is False
+    assert opened == []
+
+
+def test_resubmit_after_accepting_arrives_once(repo):
+    request_id = add(repo)
+    repo.accept(request_id)
+    for _ in range(2):
+        assert repo.add(request_id, CONTENT)
+    assert repo.count() == 1
+    # Auch diese zweite ist angenommen: Derselbe Inhalt ist damit erledigt
+    assert repo.accept(repo.list()[0].id)
+    assert repo.add(request_id, CONTENT) and repo.count() == 0
+
+
+def test_id_of_a_changed_resubmit_says_nothing_about_the_content(repo, connection, clock):
+    request_id, changed = add(repo), replace(CONTENT, seats=50)
+    other = SchoolRequestRepository(connection, clock, ContentCipher(OTHER_KEY))
+    assert repo._changed_id(request_id, changed) != other._changed_id(request_id, changed)  # noqa: SLF001
+
+
 def test_limit(repo, connection):
     first = add(repo)
     for _ in range(MAX_OPEN_REQUESTS - 1):
@@ -464,6 +501,67 @@ def test_purge_command_deletes_expired_requests(settings, monkeypatch, repo, cap
     )
     purge.main()
     assert [request.id for request in repo.list()] == [kept]
+
+
+def test_rejecting_removes_content_from_the_wal(repo, connection, data_dir):
+    request_id = add(repo)
+    sealed = connection.execute("SELECT content FROM school_requests").fetchone()[0].encode()
+    wal = data_dir / f"{DATABASE_NAME}-wal"
+    assert sealed[:200] in wal.read_bytes()
+    assert repo.delete(request_id) is True
+    assert sealed[:200] not in wal.read_bytes()
+    assert sealed[:200] not in (data_dir / DATABASE_NAME).read_bytes()
+
+
+def _broken(*_args, **_kwargs):
+    raise OSError(13, "Permission denied")
+
+
+@pytest.mark.parametrize("step", ["purge_expired", "UsageRepository"])
+def test_daily_run_deletes_requests_although_another_step_fails(settings, clock, monkeypatch, caplog, step):
+    app = create_app(replace(settings, data_key=KEY), clock=clock)
+    try:
+        repo = SchoolRequestRepository(app.state.connection, clock, app.state.cipher)
+        add(repo)
+        app.state.school_request_limiter.record("192.0.2.1")
+        clock.now = datetime(2027, 6, 1, 9, tzinfo=UTC)
+        monkeypatch.setattr(main, step, _broken)
+        app.state.run_purge()
+        assert repo.count() == 0
+        assert (settings.data_dir / f"{DATABASE_NAME}-wal").stat().st_size == 0
+        assert app.state.school_request_limiter.tracked_keys() == 0
+        assert caplog.text.count("Aufräumen fehlgeschlagen") == 1 and "Permission denied" in caplog.text
+    finally:
+        app.state.connection.close()
+
+
+def test_wal_is_emptied_although_deleting_requests_fails(settings, clock, monkeypatch, caplog):
+    app = create_app(replace(settings, data_key=KEY), clock=clock)
+    try:
+        add(SchoolRequestRepository(app.state.connection, clock, app.state.cipher))
+        monkeypatch.setattr(SchoolRequestRepository, "delete_expired", _broken)
+        app.state.run_purge()
+        assert (settings.data_dir / f"{DATABASE_NAME}-wal").stat().st_size == 0
+        assert "Aufräumen fehlgeschlagen" in caplog.text
+    finally:
+        app.state.connection.close()
+
+
+def test_purge_command_goes_on_after_an_error_and_reports_it(
+    settings, monkeypatch, repo, connection, data_dir, capsys, caplog
+):
+    repo.touch(add(repo), date(2020, 1, 1))
+    monkeypatch.setattr(
+        purge.Settings, "from_env", classmethod(lambda cls, env: replace(settings, data_key=KEY))
+    )
+    monkeypatch.setattr(purge, "purge_expired", _broken)
+    with pytest.raises(SystemExit) as stopped:
+        purge.main()
+    assert stopped.value.code == 1
+    assert repo.count() == 0
+    assert (data_dir / f"{DATABASE_NAME}-wal").stat().st_size == 0
+    assert "Rückmeldungen gelöscht" not in capsys.readouterr().out
+    assert "Permission denied" in caplog.text
 
 
 def test_purge_command_removes_content_from_the_wal(settings, monkeypatch, repo, connection, data_dir):

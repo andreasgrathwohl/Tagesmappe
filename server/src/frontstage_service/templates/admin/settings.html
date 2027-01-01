@@ -85,6 +85,8 @@
   {% if not has_key %}
   <p>Anfragen lassen sich noch nicht annehmen: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen Schlüssel könnte
     der Dienst sie nur unverschlüsselt speichern.</p>
+  <p>Den Text für die Datenschutz-Seite kannst du schon lesen:
+    <a href="/admin/settings/requests/privacy">Datenschutz-Text ansehen</a></p>
   {% elif requests_open %}
   <p><span class="state state-active">Eingeschaltet</span></p>
   {% if not enabled %}

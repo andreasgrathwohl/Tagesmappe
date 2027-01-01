@@ -50,6 +50,11 @@ REQUESTS_TEXT = (
     "Monate nach dem letzten Kontakt. Kommt eine Bestellung zustande, gelten die gesetzlichen "
     "Aufbewahrungsfristen."
 )
+CONTACT_TEXT = (
+    "<p>Die Anfrage läuft wie jeder Aufruf dieser Seite über Cloudflare; mehr dazu steht oben bei „Wer daran "
+    "beteiligt ist“. Mails, die wir danach mit dir wechseln, liegen in unserem Postfach. Kommt keine "
+    "Bestellung zustande, löschen wir sie mit.</p>"
+)
 SCHOOLS_TEXT = (
     "Bestellt deine Schule bei uns, speichern wir die Angaben zur Schule, zur Ansprechperson und zum "
     "Rechnungsempfänger, dazu Aufträge, Rechnungen und Zahlungen. Wir brauchen sie für den Vertrag und für "
@@ -421,12 +426,41 @@ def test_hundred_requests_from_one_sender(opened, requests):
     assert [answer.status_code for answer in answers[:4]] == [303, 303, 303, 429]
     assert {answer.status_code for answer in answers[3:]} == {429}
     assert requests.count() == 3
-    last = answers[-1]
-    assert int(last.headers["retry-after"]) == 3600
+    fourth, last = answers[3], answers[-1]
+    assert int(fourth.headers["retry-after"]) == 3600
+    assert "60 Minuten" in fourth.text
+    # Ab dem 21. Versuch greift schon die Grenze je Minute
+    assert int(last.headers["retry-after"]) == 60
+    assert "in einer Minute" in last.text
     assert last.headers["cache-control"] == "no-store"
-    assert "60 Minuten" in last.text
     assert 'value="Musterschule 99"' in field(last.text, "school_name")
     assert "Bitte ein Angebot." in last.text
+
+
+def test_twenty_attempts_a_minute_per_sender(opened, requests, clock, monkeypatch):
+    """Auch Wiederholungen, Tippfehler und das versteckte Feld zählen; danach wird nichts mehr geprüft."""
+    request_id = str(uuid4())
+    for _ in range(18):
+        assert send(opened, request_id=request_id).status_code == 303
+    assert send(opened, city="").status_code == 422
+    assert send(opened, website="x").status_code == 303
+    with monkeypatch.context() as patch:
+        for name in ("is_stored", "add"):
+            patch.setattr(SchoolRequestRepository, name, lambda *_: pytest.fail("nicht abgewiesen"))
+        answer = send(opened, request_id=request_id, message="Bitte aufheben")
+    assert answer.status_code == 429
+    assert answer.headers["retry-after"] == "60"
+    assert "Von deinem Anschluss" in answer.text
+    assert "Bitte aufheben</textarea>" in answer.text and form_id(answer.text) == request_id
+    clock.now += timedelta(minutes=1)
+    assert send(opened, request_id=request_id).status_code == 303
+    assert requests.count() == 1
+
+
+def test_foreign_pages_do_not_use_up_the_attempts(opened):
+    for _ in range(25):
+        assert send(opened, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert send(opened).status_code == 303
 
 
 def test_ten_a_day_per_sender(opened, requests, clock):
@@ -511,6 +545,26 @@ def test_only_a_few_wait_for_the_lock(opened, requests, monkeypatch):
     assert send(opened).status_code == 303
 
 
+def test_busy_places_are_logged_once_a_minute(opened, clock, monkeypatch, caplog):
+    def lines() -> list[str]:
+        return [record.getMessage() for record in caplog.records if "belegt" in record.getMessage()]
+
+    slots = opened.app.state.school_request_slots
+    for _ in range(routes.MAX_STORING):
+        assert slots.acquire(blocking=False)
+    for _ in range(3):
+        assert send(opened).status_code == 503
+    assert len(lines()) == 1 and "1-mal" in lines()[0]
+    clock.now += timedelta(minutes=1)
+    for _ in range(routes.MAX_STORING):
+        slots.release()
+    monkeypatch.setattr(routes, "LOCK_SECONDS", 0.05)
+    with opened.app.state.school_request_lock:
+        assert send(opened).status_code == 503
+    assert len(lines()) == 2 and "3-mal" in lines()[1]
+    assert "Zitronenfalter" not in caplog.text and "testclient" not in caplog.text
+
+
 def test_lock_is_free_after_an_error(opened, monkeypatch):
     def broken(*_):
         raise RuntimeError("kaputt")
@@ -585,11 +639,15 @@ def test_longest_valid_request_fits(opened, requests):
     assert requests.count() == 1
 
 
-def test_addresses_of_senders_leave_memory_within_a_day(settings, clock, monkeypatch):
+SENDER_LIMITERS = ["school_request_limiter", "school_request_attempt_limiter"]
+
+
+@pytest.mark.parametrize("name", SENDER_LIMITERS)
+def test_addresses_of_senders_leave_memory_within_a_day(settings, clock, monkeypatch, name):
     # Datenschutz-Seite: „höchstens einen Tag im Arbeitsspeicher“
     monkeypatch.setattr(main_module, "SWEEP_INTERVAL_SECONDS", 0.01)
     app = create_app(settings, clock=clock)
-    limiter = app.state.school_request_limiter
+    limiter = getattr(app.state, name)
     limiter.record("192.0.2.1")
     with TestClient(app, base_url="https://testserver") as c:
         assert limiter.tracked_keys() == 1
@@ -601,11 +659,13 @@ def test_addresses_of_senders_leave_memory_within_a_day(settings, clock, monkeyp
     assert limiter.tracked_keys() == 0
 
 
-def test_purge_sweeps_the_limiter(client, clock):
-    client.app.state.school_request_limiter.record("192.0.2.1")
+@pytest.mark.parametrize("name", SENDER_LIMITERS)
+def test_purge_sweeps_the_limiter(client, clock, name):
+    limiter = getattr(client.app.state, name)
+    limiter.record("192.0.2.1")
     clock.now += timedelta(days=1)
     client.app.state.run_purge()
-    assert client.app.state.school_request_limiter.tracked_keys() == 0
+    assert limiter.tracked_keys() == 0
 
 
 def test_no_public_answer_sets_a_cookie_or_runs_inline_code(opened):
@@ -642,7 +702,7 @@ def test_school_page_links_the_form(opened):
 def test_privacy_page_covers_requests(opened):
     page = opened.get("/datenschutz/").text
     assert 'id="schulanfrage"' in page
-    for text in (REQUESTS_TEXT, NEW_SUMMARY + ORDER_SUMMARY.removeprefix("abschickst"), NEW_FORM_SENTENCE):
+    for text in (REQUESTS_TEXT, CONTACT_TEXT, NEW_SUMMARY + ". ", NEW_FORM_SENTENCE):
         assert text in page
     assert OLD_SUMMARY not in page and OLD_FORM_SENTENCE not in page
 
@@ -661,6 +721,7 @@ def test_every_combination_is_true(settings, sections):
     page = legal_page(settings, "datenschutz", sections)
     for name, text in {"request_data": REQUESTS_TEXT, "schools": SCHOOLS_TEXT, "backup": BACKUP_TEXT}.items():
         assert (text in page) == (name in sections)
+    assert (CONTACT_TEXT in page) == ("request_data" in sections)
     assert (REQUESTS_OPEN + REQUESTS_TEXT in page) == (sections >= {"requests", "request_data"})
     # Ausgeschaltet kann niemand mehr eine Anfrage stellen
     assert (REQUESTS_CLOSED + REQUESTS_TEXT in page) == (
@@ -681,14 +742,66 @@ def test_every_combination_is_true(settings, sections):
 
 
 def test_sections_follow_what_runs(settings, tmp_path):
-    def active(settings, requests_open=False, has_request_data=False):
-        return active_sections(settings, requests_open=requests_open, has_request_data=has_request_data)
+    def active(settings, requests_open=False, has_request_data=False, has_order_data=False):
+        return active_sections(
+            settings,
+            requests_open=requests_open,
+            has_request_data=has_request_data,
+            has_order_data=has_order_data,
+        )
 
-    assert active(replace(settings, data_key=None, backup_dir=tmp_path), True, True) == set()
-    assert active(settings) == {"schools"}
-    assert active(settings, requests_open=True) == {"schools", "requests", "request_data"}
-    assert active(settings, has_request_data=True) == {"schools", "request_data"}
-    assert active(replace(settings, backup_dir=tmp_path)) == {"schools", "backup"}
+    assert active(replace(settings, data_key=None, backup_dir=tmp_path), True, True, True) == set()
+    assert active(settings) == set()
+    assert active(settings, has_order_data=True) == {"schools"}
+    assert active(settings, requests_open=True) == {"requests", "request_data"}
+    assert active(settings, has_request_data=True) == {"request_data"}
+    assert active(replace(settings, backup_dir=tmp_path)) == {"backup"}
+
+
+def test_data_key_alone_changes_nothing_in_public(client, settings, clock):
+    """Das Ausrollen veröffentlicht keinen ungelesenen Text."""
+    with TestClient(
+        create_app(replace(settings, data_key=None, data_dir=settings.data_dir / "ohne"))
+    ) as bare:
+        for path in ("/datenschutz/", "/schule/"):
+            assert client.get(path).text == bare.get(path).text
+    privacy = client.get("/datenschutz/").text
+    assert OLD_SUMMARY in privacy and "Nur dabei kommen Daten bei uns an." in privacy
+    assert "Stand: Dezember 2026" in privacy
+
+
+@pytest.mark.parametrize("kind", ["school", "billing_party", "order", "invoice"])
+def test_order_section_appears_with_the_first_record(client, settings, clock, kind):
+    with closing(open_connection(settings.data_dir)) as connection:
+        schools = SchoolRepository(connection, clock, ContentCipher(KEY))
+        if kind == "school":
+            schools.create_school(SchoolContent("Musterschule"))
+        elif kind == "billing_party":
+            schools.create_billing_party(BillingContent("Schulträger Musterstadt"))
+        else:
+            # Ohne Schule verhindert das die Datenbank; der Abschnitt soll sich nicht darauf verlassen
+            connection.execute("PRAGMA foreign_keys = OFF")
+            if kind == "order":
+                connection.execute(
+                    "INSERT INTO orders (id, school_id, status, content, created_at, updated_at)"
+                    " VALUES ('a', 'weg', 'draft', '', '', '')"
+                )
+            else:
+                connection.execute(
+                    "INSERT INTO invoices (id, number, kind, order_id, school_id, issued_on, tax_mode,"
+                    " net_cents, tax_cents, gross_cents, content, pdf, xml, pdf_sha256, xml_sha256,"
+                    " retention_until, created_at) VALUES ('a', 'RE-2026-0001', 'invoice', 'weg', 'weg',"
+                    " '2026-11-16', 'standard', 0, 0, 0, '', '', '', '', '', '2034-12-31', '')"
+                )
+    page = client.get("/datenschutz/").text
+    assert SCHOOLS_TEXT in page and ORDER_SUMMARY in page and "Stand: Januar 2027" in page
+
+
+@pytest.mark.parametrize("path", ["/datenschutz/", "/schule/"])
+def test_changing_pages_are_not_kept_by_caches(client, path):
+    # Sonst zeigte ein Zwischenspeicher nach dem Umschalten noch den alten Text
+    assert client.get(path).headers["cache-control"] == "no-cache"
+    assert client.head(path).headers["cache-control"] == "no-cache"
 
 
 def test_section_stays_while_requests_are_stored(opened, requests):

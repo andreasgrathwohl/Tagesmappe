@@ -27,6 +27,7 @@ from frontstage_service.crypto import BACKUP_CONTEXT, ContentCipher
 from frontstage_service.db import DATABASE_NAME, connect, open_connection
 from frontstage_service.invoices.repository import InvoiceRepository
 from frontstage_service.main import create_app
+from frontstage_service.school_requests.repository import SchoolRequestRepository
 from frontstage_service.schools.models import SchoolContent
 from frontstage_service.schools.repository import SchoolRepository
 from frontstage_service.settings import Settings
@@ -546,6 +547,35 @@ def sequences(target: Path) -> dict[tuple[str, int], int]:
 def test_restore_reports_the_numbers(saved, tmp_path, monkeypatch, capsys):
     assert restore(monkeypatch, saved, tmp_path / "ziel") == 0
     assert "RE-2027-0001" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("was_open", [True, False, None])
+def test_restore_switches_the_request_form_off(
+    connection, cipher, clock, folder, tmp_path, monkeypatch, capsys, was_open
+):
+    requests = SchoolRequestRepository(connection, clock, cipher)
+    if was_open is not None:
+        requests.set_open(was_open)
+    source = write_backup(connection, cipher, folder, NOW)
+    assert restore(monkeypatch, source, tmp_path / "ziel") == 0
+    with closing(open_connection(tmp_path / "ziel")) as restored:
+        assert SchoolRequestRepository(restored, clock, cipher).is_open() is False
+        # Der Eintrag selbst bleibt: Er sagt, ob das Formular je eingeschaltet war
+        rows = restored.execute("SELECT COUNT(*) FROM school_request_settings").fetchone()[0]
+    assert rows == (0 if was_open is None else 1)
+    out = capsys.readouterr().out
+    assert "Das Anfrageformular für Schulen ist ausgeschaltet" in out
+    assert "abgelehnte Anfragen" in out and "gelöschte Schulen" in out
+    assert requests.is_open() is bool(was_open)  # nur die zurückgespielte Kopie
+
+
+def test_restore_of_a_backup_without_requests(connection, cipher, folder, tmp_path, monkeypatch, capsys):
+    """Stand vor Migration 6."""
+    for table in ("school_requests", "school_request_settings"):
+        connection.execute(f"DROP TABLE {table}")
+    source = write_backup(connection, cipher, folder, NOW)
+    assert restore(monkeypatch, source, tmp_path / "ziel") == 0
+    assert "Anfrageformular" not in capsys.readouterr().out
 
 
 def test_last_number_raises_but_never_lowers(connection, saved, tmp_path, monkeypatch, capsys):

@@ -6,7 +6,7 @@ import sqlite3
 from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import date, datetime
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from ..crypto import ContentCipher, DecryptionError, school_request_context
 from ..db import truncate_wal, write_transaction
@@ -33,6 +33,10 @@ _LEFTOVER_PARTIES = """
     FROM billing_parties WHERE EXISTS (SELECT 1 FROM school_request_settings)
     AND NOT EXISTS (SELECT 1 FROM schools WHERE billing_party_id = billing_parties.id)
 """
+
+
+def _serialize(content: RequestContent) -> str:
+    return json.dumps(asdict(content), ensure_ascii=False)
 
 
 def _parse(plain: str) -> RequestContent:
@@ -160,9 +164,24 @@ class SchoolRequestRepository:
             == 1
         )
 
+    def _changed_id(self, request_id: UUID, content: RequestContent) -> UUID:
+        """Kennung, wenn die des Formulars schon mit anderem Inhalt vergeben ist.
+
+        Aus Formular und Inhalt abgeleitet, damit eine Wiederholung sie ohne Suche wiederfindet; mit dem
+        Schlüssel, weil sie lesbar in der Datenbank steht.
+        """
+        digest = self._cipher.digest(_serialize(content).encode(), f"school_request:{request_id}:changed")
+        return UUID(bytes=digest[:16], version=5)
+
     def is_stored(self, request_id: UUID, content: RequestContent) -> bool:
-        """Ob dieses Formular mit diesem Inhalt schon angekommen ist (Neuladen, zweiter Klick)."""
-        return self._is_used(request_id) and any(request.content == content for request in self.list())
+        """Ob dieses Formular mit diesem Inhalt schon angekommen ist (Neuladen, zweiter Klick).
+
+        Öffnet höchstens einen Datensatz: Wiederholungen dürfen auch bei vielen Anfragen nichts aufhalten.
+        """
+        first = self.get(request_id)
+        if first is not None and first.content == content:
+            return True
+        return self._is_used(self._changed_id(request_id, content))
 
     def add(self, request_id: UUID, content: RequestContent) -> bool:
         """``False``, wenn schon ``MAX_OPEN_REQUESTS`` offen sind.
@@ -175,13 +194,11 @@ class SchoolRequestRepository:
             if self.is_stored(request_id, content):
                 return True
             if self._is_used(request_id):
-                request_id = uuid4()
+                request_id = self._changed_id(request_id, content)
             if self.count() >= MAX_OPEN_REQUESTS:
                 return False
             now = self._clock()
-            sealed = self._cipher.encrypt_text(
-                json.dumps(asdict(content), ensure_ascii=False), school_request_context(request_id)
-            )
+            sealed = self._cipher.encrypt_text(_serialize(content), school_request_context(request_id))
             self._db.execute(
                 "INSERT INTO school_requests (id, content, created_at, last_contact_on) VALUES (?, ?, ?, ?)",
                 (str(request_id), sealed, _to_iso(now), berlin_today(now).isoformat()),

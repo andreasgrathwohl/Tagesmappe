@@ -43,7 +43,9 @@ NO_STORE = {"Cache-Control": "no-store"}
 READ = ["GET", "HEAD"]
 # Verstecktes Feld: Nur Programme füllen es aus
 TRAP_FIELD = "website"
-TRAP_LOG_INTERVAL = timedelta(minutes=1)
+TRAP_MESSAGE = "Schulanfrage verworfen: verstecktes Feld %d-mal ausgefüllt seit der letzten Zeile"
+BUSY_MESSAGE = "Schulanfrage nicht gespeichert: alle Plätze belegt, %d-mal seit der letzten Zeile"
+LOG_INTERVAL = timedelta(minutes=1)
 # In der Reihenfolge des Formulars; danach richtet sich die Liste der Fehler
 LABELS = {
     "school_name": "Name der Schule",
@@ -71,10 +73,14 @@ FULL = "Gerade können wir keine weitere Anfrage annehmen."
 BUSY = "Das Speichern hat nicht geklappt. Schick die Anfrage bitte gleich noch einmal ab."
 
 
-class TrapLog:
-    """Zählt Treffer des versteckten Felds; höchstens eine Zeile je Minute, damit niemand das Log füllt."""
+class ThrottledLog:
+    """Zählt Treffer und schreibt höchstens eine Zeile je Minute, damit niemand das Log füllt.
 
-    def __init__(self, clock: Callable[[], datetime]) -> None:
+    ``message`` bekommt die Zahl der Treffer seit der letzten Zeile.
+    """
+
+    def __init__(self, message: str, clock: Callable[[], datetime]) -> None:
+        self._message = message
         self._clock = clock
         self._lock = threading.Lock()
         self._count = 0
@@ -84,13 +90,11 @@ class TrapLog:
         with self._lock:
             self._count += 1
             now = self._clock()
-            if self._logged_at is not None and now - self._logged_at < TRAP_LOG_INTERVAL:
+            if self._logged_at is not None and now - self._logged_at < LOG_INTERVAL:
                 return
             count, self._count, self._logged_at = self._count, 0, now
         # WARNING, weil der Dienst kein Logging einrichtet: Darunter erscheint nichts
-        logger.warning(
-            "Schulanfrage verworfen: verstecktes Feld %d-mal ausgefüllt seit der letzten Zeile", count
-        )
+        logger.warning(self._message, count)
 
 
 def _max_length(field: str) -> int:
@@ -247,10 +251,14 @@ def _waiting(seconds: int) -> str:
     return f"Versuch es in {duration} noch einmal."
 
 
+def _sender(request: Request) -> str:
+    return client_key(request.client.host if request.client else "unknown")
+
+
 def _count(request: Request) -> tuple[int, str] | None:
     """Zählt die Anfrage; ``None``, wenn sie gespeichert werden darf, sonst Wartezeit und Meldung."""
     state = request.app.state
-    sender = client_key(request.client.host if request.client else "unknown")
+    sender = _sender(request)
     if (wait := state.school_request_limiter.check(sender)) is not None:
         return wait, f"{TOO_MANY_SENDER} {_waiting(wait)}"
     if (wait := state.school_request_global_limiter.check("*")) is not None:
@@ -262,8 +270,7 @@ def _count(request: Request) -> tuple[int, str] | None:
 def _uncount(request: Request) -> None:
     """Nicht gespeichert: zählt nicht."""
     state = request.app.state
-    sender = client_key(request.client.host if request.client else "unknown")
-    state.school_request_limiter.forget_latest(sender)
+    state.school_request_limiter.forget_latest(_sender(request))
     state.school_request_global_limiter.forget_latest("*")
 
 
@@ -298,11 +305,14 @@ def _accept_in_turn(
     request: Request, requests: SchoolRequestRepository, request_id: UUID, content: RequestContent
 ) -> tuple[int, str, int | None] | None:
     """Wie ``_accept``; wer zu lange warten müsste, bekommt ``BUSY``."""
-    slots, lock = request.app.state.school_request_slots, request.app.state.school_request_lock
+    state = request.app.state
+    slots, lock = state.school_request_slots, state.school_request_lock
     if not slots.acquire(blocking=False):
+        state.school_request_busy.hit()
         return 503, BUSY, None
     try:
         if not lock.acquire(timeout=LOCK_SECONDS):
+            state.school_request_busy.hit()
             return 503, BUSY, None
         try:
             return _accept(request, requests, request_id, content)
@@ -347,11 +357,18 @@ def send_form(
             text="Die Anfrage kam nicht von unserer Seite. Füll das Formular bitte hier aus.",
             retry=True,
         )
+    request_id = _form_id(form)
+    # Jeder Versuch zählt, auch Wiederholungen: Sonst belegte ein Absender allein alle Plätze. Erst nach der
+    # Herkunft, damit fremde Seiten niemandes Versuche verbrauchen.
+    if (wait := request.app.state.school_request_attempt_limiter.check(_sender(request))) is not None:
+        problem = f"{TOO_MANY_SENDER} {_waiting(wait)}"
+        return _form_page(
+            request, invoices, request_id, form, problem=problem, status_code=429, retry_after=wait
+        )
     done = RedirectResponse(DONE_PATH, status_code=303, headers=NO_STORE)
     if form.get(TRAP_FIELD):
         request.app.state.school_request_trap.hit()
         return done
-    request_id = _form_id(form)
     content, errors = parse_request(form)
     if content is None:
         return _form_page(request, invoices, request_id, form, errors=errors, status_code=422)

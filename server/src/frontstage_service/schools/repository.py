@@ -108,6 +108,14 @@ class SchoolRepository:
         """Auch archivierte zählen."""
         return self._db.execute("SELECT 1 FROM schools LIMIT 1").fetchone() is not None
 
+    def has_data(self) -> bool:
+        """Ob etwas zu Schulen oder Bestellungen gespeichert ist (Abschnitt der Datenschutz-Seite)."""
+        (found,) = self._db.execute(
+            "SELECT EXISTS (SELECT 1 FROM schools) OR EXISTS (SELECT 1 FROM billing_parties)"
+            " OR EXISTS (SELECT 1 FROM orders) OR EXISTS (SELECT 1 FROM invoices)"
+        ).fetchone()
+        return bool(found)
+
     def get_school(self, school_id: UUID) -> School | None:
         row = self._db.execute("SELECT * FROM schools WHERE id = ?", (str(school_id),)).fetchone()
         return self._school(row) if row else None

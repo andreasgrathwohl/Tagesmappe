@@ -99,6 +99,10 @@ def test_the_whole_way(admin, repo, schools, school, clock, folder, tmp_path, mo
         assert target.startswith(f"{LIST}/")
         return repo.get_invoice(UUID(target.rsplit("/", 1)[1]))
 
+    # Die Sicherung vom Start trägt noch den alten Tag der Uhr; endete sie erst jetzt, gälte sie als veraltet
+    idle(admin)
+    admin.app.state.backup_runner.succeeded(clock())
+
     # Auftrag und Annehmen: Die Codes gelten, die Rechnung fehlt
     first = new_order("40")
     assert license() is None and "ohne gültige Rechnung" not in overview()

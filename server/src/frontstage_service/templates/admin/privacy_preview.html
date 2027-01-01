@@ -3,9 +3,9 @@
 {% block content %}
 <p class="breadcrumb"><a class="back" href="{{ back }}">Einstellungen</a></p>
 <p>Vorschau mit allen Abschnitten. Auf der Website steht jeder Abschnitt nur, wenn er zutrifft: zu Anfragen, solange das Formular
-  eingeschaltet ist oder noch Angaben daraus gespeichert sind, zu Bestellungen, sobald du
-  Schulen verwaltest, zu Sicherungen, sobald Sicherungen laufen.</p>
+  eingeschaltet ist oder noch Angaben daraus gespeichert sind, zu Bestellungen, sobald eine Schule, ein
+  Rechnungsempfänger, ein Auftrag oder ein Beleg gespeichert ist, zu Sicherungen, sobald Sicherungen laufen.</p>
 {# Eigener Text aus landing/datenschutz/; Angaben aus der Umgebung hat legal.py maskiert #}
 <article class="panel legal-text">{{ text|safe }}</article>
-<p><a class="button" href="{{ back }}">Zurück zum Schalter</a></p>
+<p><a class="button" href="{{ back }}">Zurück zu den Einstellungen</a></p>
 {% endblock %}

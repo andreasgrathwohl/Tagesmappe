@@ -27,6 +27,7 @@ SETTINGS_PATH = "/admin/settings"
 router = APIRouter(prefix=SETTINGS_PATH, tags=["admin"])
 
 REQUESTS_SECTION = f"{SETTINGS_PATH}#h-requests"
+PRIVACY_PREVIEW_PATH = f"{SETTINGS_PATH}/requests/privacy"
 CONFIRM_READ = "Lies zuerst den Datenschutz-Text und setz dann das Häkchen."
 REQUESTS_SAVED = {
     "requests_on": "Anfragen sind eingeschaltet. Das Formular steht jetzt auf der Website.",
