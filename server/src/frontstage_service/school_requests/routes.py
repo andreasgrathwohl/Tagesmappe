@@ -6,7 +6,9 @@ aus einer Anfrage gelangt in Logs oder Weiterleitungen.
 
 import logging
 import sqlite3
-from collections.abc import Mapping, Sequence
+import threading
+from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime, timedelta
 from decimal import Decimal
 from functools import cache
 from hashlib import sha256
@@ -41,6 +43,7 @@ NO_STORE = {"Cache-Control": "no-store"}
 READ = ["GET", "HEAD"]
 # Verstecktes Feld: Nur Programme füllen es aus
 TRAP_FIELD = "website"
+TRAP_LOG_INTERVAL = timedelta(minutes=1)
 # In der Reihenfolge des Formulars; danach richtet sich die Liste der Fehler
 LABELS = {
     "school_name": "Name der Schule",
@@ -66,6 +69,28 @@ TOO_MANY_SENDER = "Von deinem Anschluss kamen gerade mehrere Anfragen."
 TOO_MANY_TOTAL = "Gerade kommen sehr viele Anfragen an."
 FULL = "Gerade können wir keine weitere Anfrage annehmen."
 BUSY = "Das Speichern hat nicht geklappt. Schick die Anfrage bitte gleich noch einmal ab."
+
+
+class TrapLog:
+    """Zählt Treffer des versteckten Felds; höchstens eine Zeile je Minute, damit niemand das Log füllt."""
+
+    def __init__(self, clock: Callable[[], datetime]) -> None:
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._count = 0
+        self._logged_at: datetime | None = None
+
+    def hit(self) -> None:
+        with self._lock:
+            self._count += 1
+            now = self._clock()
+            if self._logged_at is not None and now - self._logged_at < TRAP_LOG_INTERVAL:
+                return
+            count, self._count, self._logged_at = self._count, 0, now
+        # WARNING, weil der Dienst kein Logging einrichtet: Darunter erscheint nichts
+        logger.warning(
+            "Schulanfrage verworfen: verstecktes Feld %d-mal ausgefüllt seit der letzten Zeile", count
+        )
 
 
 def _max_length(field: str) -> int:
@@ -324,8 +349,7 @@ def send_form(
         )
     done = RedirectResponse(DONE_PATH, status_code=303, headers=NO_STORE)
     if form.get(TRAP_FIELD):
-        # WARNING, weil der Dienst kein Logging einrichtet: Darunter erscheint nichts
-        logger.warning("Schulanfrage verworfen: verstecktes Feld ausgefüllt")
+        request.app.state.school_request_trap.hit()
         return done
     request_id = _form_id(form)
     content, errors = parse_request(form)

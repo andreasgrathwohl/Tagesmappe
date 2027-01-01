@@ -100,6 +100,7 @@ def _page(
         "billing": billing,
         "requests_open": requests is not None and requests.is_open(),
         "request_count": requests.count() if requests else 0,
+        "requests_data": requests is not None and requests.has_data(),
         "requests_saved": REQUESTS_SAVED.get(saved, ""),
     }
     if cipher is not None and not enabled:

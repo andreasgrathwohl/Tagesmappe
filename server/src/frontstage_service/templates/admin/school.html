@@ -41,7 +41,7 @@
 <div class="notice warn"><div>
   <p>Aus der Anfrage ist noch keine Bestellung geworden. Die Frist {{ "endete" if today > delete_until else "endet" }} am {{ delete_until|german_day }}:
     Lösch die Daten oder trag ein, dass ihr heute Kontakt hattet.</p>
-  {% if party %}<p>Zu den Daten gehört auch der Rechnungsempfänger {{ party.content.name }}.</p>{% endif %}
+  {% if party and not party_is_older %}<p>Zu den Daten gehört auch der Rechnungsempfänger {{ party.content.name }}.</p>{% endif %}
   <div class="button-row">{{ action_form("contact", "Heute Kontakt gehabt") }}
     <a class="button danger-button" href="{{ base }}/delete">Schule löschen …</a></div>
 </div></div>

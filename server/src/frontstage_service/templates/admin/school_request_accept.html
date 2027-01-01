@@ -34,7 +34,7 @@
     <div><dt>Anschrift</dt><dd class="lines">{{ party.address_lines|join("\n") }}</dd></div>
     <div><dt>E-Mail für Rechnungen</dt><dd>{{ party.email or "–" }}</dd></div>
     <div><dt>Leitweg-ID</dt><dd>{{ party.route_id or "–" }}</dd></div>
-    <div><dt>Rechnung elektronisch</dt><dd>{{ "Zugestimmt" if party.accepts_electronic else "Keine Zustimmung" }}</dd></div>
+    <div><dt>Rechnung per E-Mail</dt><dd>{{ "In Ordnung" if party.accepts_electronic else "Keine Zustimmung" }}</dd></div>
   </dl>
   {% else %}
   <p>Wird nicht angelegt, denn die Anschrift fehlt noch. Du legst ihn danach bei der Schule fest.</p>

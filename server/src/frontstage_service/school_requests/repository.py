@@ -26,6 +26,13 @@ _UNORDERED = """
     )
     AND NOT EXISTS (SELECT 1 FROM invoices WHERE school_id = schools.id)
 """
+# Rechnungsempfänger ohne Schule: Sie bleiben übrig, wenn die Schule ohne sie gelöscht oder ihr ein anderer
+# zugeordnet wurde. Ob so einer aus einer Anfrage stammt, steht nirgends; war das Formular je eingeschaltet,
+# gilt er als einer. Aufträge und Belege hängen an der Schule, darum braucht ihn keiner mehr.
+_LEFTOVER_PARTIES = """
+    FROM billing_parties WHERE EXISTS (SELECT 1 FROM school_request_settings)
+    AND NOT EXISTS (SELECT 1 FROM schools WHERE billing_party_id = billing_parties.id)
+"""
 
 
 def _parse(plain: str) -> RequestContent:
@@ -123,17 +130,18 @@ class SchoolRequestRepository:
     def has_data(self) -> bool:
         """Ob es noch Angaben aus Anfragen geben kann, die nicht zu einer Bestellung gehören.
 
-        Dazu zählen auch Rechnungsempfänger ohne Schule: Sie bleiben übrig, wenn die Schule ohne sie gelöscht
-        oder ihr ein anderer zugeordnet wurde. Ob so einer aus einer Anfrage stammt, steht nirgends; war das
-        Formular je eingeschaltet, gilt er als einer. Lieber sagt die Datenschutz-Seite zu viel als zu wenig.
+        Dazu zählen auch übrig gebliebene Rechnungsempfänger (``count_leftover_parties``). Lieber sagt die
+        Datenschutz-Seite zu viel als zu wenig.
         """
         (found,) = self._db.execute(
             f"SELECT EXISTS (SELECT 1 FROM school_requests) OR EXISTS (SELECT 1 {_UNORDERED})"  # noqa: S608
-            " OR (EXISTS (SELECT 1 FROM school_request_settings) AND EXISTS ("
-            "  SELECT 1 FROM billing_parties WHERE NOT EXISTS ("
-            "   SELECT 1 FROM schools WHERE billing_party_id = billing_parties.id)))"
+            f" OR EXISTS (SELECT 1 {_LEFTOVER_PARTIES})"
         ).fetchone()
         return bool(found)
+
+    def count_leftover_parties(self) -> int:
+        """Rechnungsempfänger ohne Schule; 0, solange das Formular nie eingeschaltet war."""
+        return self._db.execute(f"SELECT COUNT(*) {_LEFTOVER_PARTIES}").fetchone()[0]  # noqa: S608
 
     def unordered_schools(self) -> dict[UUID, date]:
         """Angenommene Schulen ohne Bestellung mit dem letzten Kontakt, auch archivierte; eilige zuerst."""

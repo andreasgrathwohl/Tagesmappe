@@ -65,6 +65,7 @@ UNDO = {"block": "unblock", "archive": "restore"}
 SAVED = {
     "created": "Die Schule ist angelegt.",
     "accepted": "Angelegt.",  # den nächsten Schritt nennt die Seite
+    "already_accepted": "Diese Anfrage ist schon angenommen. Das ist die Schule daraus.",
     "contact": "Gespeichert: heute Kontakt gehabt.",
     "school": "Gespeichert: Angaben zur Schule.",
     "license": "Gespeichert: Lizenz.",
@@ -79,8 +80,8 @@ SAVED = {
 DELETED = {
     "1": "Die Schule wurde gelöscht.",
     "with_party": "Die Schule und ihr Rechnungsempfänger wurden gelöscht.",
-    "party_kept": "Die Schule wurde gelöscht. Ihr Rechnungsempfänger bleibt gespeichert: "
-    "Er wird inzwischen noch gebraucht.",
+    "party_kept": "Die Schule wurde gelöscht. Ihr Rechnungsempfänger bleibt gespeichert; "
+    "du findest ihn unter Rechnungsempfänger.",
     "billing": "Der Rechnungsempfänger wurde gelöscht.",
 }
 # Erste Zeile der Notiz, die das Annehmen einer Anfrage schreibt (school_requests/repository.py)
@@ -341,6 +342,7 @@ def school_detail(
         blocked_since=german_day(berlin_today(school.blocked_at)) if school.blocked_at else "",
         archived_since=german_day(berlin_today(school.archived_at)) if school.archived_at else "",
         party=party,
+        party_is_older=schools.is_party_older(school.id),
         agreement_day=german_day(school.agreement_on) if school.agreement_on else "",
         saved=SAVED.get(saved or ""),
         undo=UNDO.get(saved or ""),
@@ -481,7 +483,7 @@ def record_contact(
 def _leftover_party(
     schools: SchoolRepository, requests: SchoolRequestRepository | None, school: School
 ) -> BillingParty | None:
-    """Der Empfänger aus einer Anfrage ohne Bestellung: Ohne seine Schule bliebe er nur übrig."""
+    """Der Empfänger einer Schule aus einer Anfrage ohne Bestellung: Ohne sie bliebe er nur übrig."""
     if school.billing_party_id is None or _unordered_since(requests, school) is None:
         return None
     return schools.get_billing_party(school.billing_party_id)
@@ -508,6 +510,7 @@ def _school_delete(
         refused=refused,
         school=school,
         party=party,
+        party_is_older=schools.is_party_older(school.id),
         party_users=[user for user in _users(schools, party) if user.id != school.id] if party else [],
         state=_state_text(school, _today(request)),
         state_key=license_state(school, _today(request)).value,
@@ -556,7 +559,9 @@ def delete_school(
     except sqlite3.IntegrityError:
         # Eben noch eine Rechnung ausgestellt
         return _school_delete(request, schools, requests, school, has_invoice=True, refused=True)
-    result = "with_party" if party_deleted else "party_kept" if wanted else "1"
+    # Eben kann ihn auch jemand von Hand gelöscht haben
+    party_kept = not party_deleted and wanted in {str(party.id) for party in schools.list_billing_parties()}
+    result = "with_party" if party_deleted else "party_kept" if party_kept else "1"
     return RedirectResponse(f"{SCHOOLS_PATH}?deleted={result}", status_code=303)
 
 

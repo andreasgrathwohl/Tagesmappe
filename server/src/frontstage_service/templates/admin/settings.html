@@ -46,7 +46,8 @@
 
 <section class="panel" aria-labelledby="h-disable">
     <div class="panel-head"><h2 id="h-disable">Zweiten Faktor ausschalten</h2></div>
-    <p>Danach reicht zum Anmelden das Passwort. Alle anderen Sitzungen werden abgemeldet.</p>
+    <p>Danach reicht zum Anmelden das Passwort. Alle anderen Sitzungen werden abgemeldet.
+      {% if requests_open %}Anfragen von Schulen kommen dann weiter an, du kannst sie aber nicht mehr annehmen.{% endif %}</p>
     <form class="stack" method="post" action="/admin/settings/second-factor/disable">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="disable-password">Passwort</label>
@@ -86,12 +87,17 @@
     der Dienst sie nur unverschlüsselt speichern.</p>
   {% elif requests_open %}
   <p><span class="state state-active">Eingeschaltet</span></p>
+  {% if not enabled %}
+  <p class="notice warn">Der zweite Faktor ist aus: Anfragen kommen weiter an, du kannst sie aber nicht annehmen.</p>
+  {% endif %}
   <p>Schulen können auf der Website unter <a href="/schule/anfrage/">/schule/anfrage/</a> eine Anfrage stellen.
     <a href="/admin/settings/requests/privacy">Datenschutz-Text ansehen</a></p>
   <p>Schaltest du aus, verschwindet das Formular sofort.
     {% if request_count %}{{ "Die gespeicherte Anfrage bleibt" if request_count == 1 else "Die " ~ request_count ~ " gespeicherten Anfragen bleiben" }} hier,
     bis du sie annimmst oder ablehnst, höchstens sechs Monate nach dem letzten Kontakt. So lange nennt auch die Datenschutz-Seite sie noch.
-    {% else %}Gespeicherte Anfragen gibt es gerade nicht.{% endif %}</p>
+    {% else %}Gespeicherte Anfragen gibt es gerade nicht.
+    {% if requests_data %}Der Abschnitt zu Anfragen bleibt auf der Datenschutz-Seite, bis die übrigen Daten gelöscht sind oder zu einer Bestellung
+    gehören: Schulen aus Anfragen und Rechnungsempfänger ohne Schule.{% endif %}{% endif %}</p>
   <form method="post" action="/admin/settings/requests/close">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <p><button type="submit" class="secondary">Anfragen ausschalten</button></p>

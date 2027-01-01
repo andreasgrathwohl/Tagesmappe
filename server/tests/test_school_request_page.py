@@ -397,6 +397,24 @@ def test_filled_trap_field_looks_sent_but_stores_nothing(opened, requests, caplo
     assert requests.count() == 0
 
 
+def test_trap_logs_at_most_one_line_per_minute(opened, clock, caplog):
+    def lines() -> list[str]:
+        return [record.getMessage() for record in caplog.records if "verstecktes Feld" in record.getMessage()]
+
+    for _ in range(3):
+        send(opened, website="x")
+    assert len(lines()) == 1 and "1-mal" in lines()[0]
+    clock.now += timedelta(seconds=59)
+    send(opened, website="x")
+    assert len(lines()) == 1
+    clock.now += timedelta(seconds=1)
+    send(opened, website="x")
+    assert len(lines()) == 2 and "4-mal" in lines()[1]
+    clock.now += timedelta(minutes=5)
+    send(opened, website="x")
+    assert len(lines()) == 3 and "1-mal" in lines()[2]
+
+
 def test_hundred_requests_from_one_sender(opened, requests):
     # Review Focus 2
     answers = [send(opened, school_name=f"Musterschule {n}") for n in range(100)]

@@ -204,6 +204,15 @@ class SchoolRepository:
         row = self._db.execute("SELECT * FROM billing_parties WHERE id = ?", (str(party_id),)).fetchone()
         return self._billing_party(row) if row else None
 
+    def is_party_older(self, school_id: UUID) -> bool:
+        """Ob es den Empfänger der Schule schon vor ihr gab; dann kam er nicht mit ihrer Anfrage."""
+        row = self._db.execute(
+            "SELECT billing_parties.created_at < schools.created_at FROM schools"
+            " JOIN billing_parties ON billing_parties.id = billing_party_id WHERE schools.id = ?",
+            (str(school_id),),
+        ).fetchone()
+        return row is not None and row[0] == 1
+
     def create_billing_party(self, content: BillingContent) -> BillingParty:
         party_id = uuid4()
         now = _to_iso(self._clock())

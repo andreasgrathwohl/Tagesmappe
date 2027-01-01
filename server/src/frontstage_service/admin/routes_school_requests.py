@@ -48,11 +48,16 @@ def require_requests(
     schools: SchoolRepositoryDep,
     requests: SchoolRequestRepositoryDep,
     factor: SecondFactorDep,
+    rejected: str | None = None,
 ) -> SchoolRequestRepository:
-    """Wie bei den Schulen; vorhandene Anfragen müssen sich auch ohne zweiten Faktor ablehnen lassen."""
+    """Wie bei den Schulen; ohne zweiten Faktor auch, solange Anfragen da sind oder ankommen können.
+
+    ``rejected``: Nach dem Ablehnen der letzten steht dort die Bestätigung.
+    """
     if requests is None:
         raise _leave_to(SCHOOLS_PATH)  # die Liste erklärt den fehlenden DATA_KEY
-    if not schools_reachable(schools, factor) and not requests.count():
+    needed = requests.count() or requests.is_open() or rejected == "1"
+    if not needed and not schools_reachable(schools, factor):
         raise _leave_to(SETTINGS_PATH)
     return requests
 
@@ -60,19 +65,22 @@ def require_requests(
 RequestsDep = Annotated[SchoolRequestRepository, Depends(require_requests)]
 
 
-def _accepted_path(request_id: UUID) -> str:
-    return f"{SCHOOLS_PATH}/{accepted_school_id(request_id)}?saved=accepted"
+def _accepted_path(request_id: UUID, saved: str = "accepted") -> str:
+    return f"{SCHOOLS_PATH}/{accepted_school_id(request_id)}?saved={saved}"
 
 
 def _request_or_leave(
-    requests: SchoolRequestRepository, schools: SchoolRepository, request_id: str
+    requests: SchoolRequestRepository,
+    schools: SchoolRepository,
+    request_id: str,
+    saved: str = "already_accepted",
 ) -> SchoolRequest:
-    """Schon angenommen: weiter zur Schule, die daraus wurde. Sonst 404 mit Erklärung."""
+    """Schon angenommen: weiter zur Schule, die daraus wurde, mit der Meldung ``saved``. Sonst 404."""
     key = _uuid_or_404(request_id)
     if (found := requests.get(key)) is not None:
         return found
     if schools.get_school(accepted_school_id(key)) is not None:
-        raise _leave_to(_accepted_path(key))
+        raise _leave_to(_accepted_path(key, saved))
     raise HTTPException(status_code=404, detail=GONE)
 
 
@@ -230,10 +238,10 @@ def accept_request(
 ) -> Response:
     """Ein zweiter Klick führt zur Schule, die der erste angelegt hat."""
     _require_factor(factor)
-    found = _readable(_request_or_leave(requests, schools, request_id))
+    found = _readable(_request_or_leave(requests, schools, request_id, saved="accepted"))
     if requests.accept(found.id) is None:
         # Eben hat ein anderer Klick sie angenommen oder abgelehnt
-        _readable(_request_or_leave(requests, schools, request_id))
+        _readable(_request_or_leave(requests, schools, request_id, saved="accepted"))
     return RedirectResponse(_accepted_path(found.id), status_code=303)
 
 

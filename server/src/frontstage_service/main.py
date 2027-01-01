@@ -47,7 +47,7 @@ from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
 from .retention import purge_expired
 from .school_requests.repository import SchoolRequestRepository
-from .school_requests.routes import MAX_STORING, requests_open
+from .school_requests.routes import MAX_STORING, TrapLog, requests_open
 from .school_requests.routes import router as school_request_router
 from .schools.models import berlin_today
 from .sealing import prepare_storage
@@ -268,6 +268,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     # Prüfen, zählen und speichern gehört zusammen, sonst zählt ein Doppelklick zweimal
     app.state.school_request_lock = threading.Lock()
     app.state.school_request_slots = threading.BoundedSemaphore(MAX_STORING)
+    app.state.school_request_trap = TrapLog(clock)
     # Höchstens zwei Anfragen kodieren gleichzeitig Bilder (Speicher, siehe images.py).
     app.state.image_slots = asyncio.Semaphore(2)
     # Sitzungen der Verwaltung gelten nur zu dieser Kennung; Abmelden und Neustart erneuern sie (auth.py).

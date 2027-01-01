@@ -25,6 +25,7 @@ from .order_view import BILLING_SETTINGS_PATH, INVOICES_PATH, backup_problem, sm
 from .routes_feedback import LIST_PATH, NO_STORE
 from .routes_invoices import _revenue
 from .routes_school_requests import REQUESTS_PATH
+from .routes_schools import BILLING_PATH
 from .routes_settings import SETTINGS_PATH
 from .templating import templates
 
@@ -162,7 +163,20 @@ def _request_task(requests: SchoolRequestRepository) -> dict[str, str] | None:
             "abgewiesen. Nimm Anfragen an oder lehne sie ab."
         )
         return task | {"what": what, "state": "ended", "label": "voll"}
-    return task | {"what": "Noch nicht angenommen oder abgelehnt.", "state": "new", "label": "offen"}
+    return task | {"what": "Noch nicht bearbeitet.", "state": "new", "label": "offen"}
+
+
+def _leftover_task(requests: SchoolRequestRepository) -> dict[str, str] | None:
+    count = requests.count_leftover_parties()
+    if not count:
+        return None
+    return {
+        "href": BILLING_PATH,
+        "title": f"{count} Rechnungsempfänger ohne Schule",
+        "what": "Löschen oder einer Schule zuordnen.",
+        "state": "none",
+        "label": "übrig",
+    }
 
 
 def _schools_to_delete(
@@ -226,6 +240,7 @@ def overview(
         "nav": "overview",
         "tasks": _open_invoices(request, invoices, today) if invoices else [],
         "request_task": _request_task(requests) if requests else None,
+        "leftover_task": _leftover_task(requests) if requests else None,
         # Jede Schule nur einmal: Dass ihr die Lizenz fehlt, folgt schon aus dem ersten Hinweis
         "schools": to_delete + _open_work([s for s in listed if str(s.id) not in named], today),
         "revenue": _revenue(invoices, today.year) if invoices and invoices.has_invoices() else None,

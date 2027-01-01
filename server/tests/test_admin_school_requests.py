@@ -4,7 +4,7 @@ import html
 import re
 from contextlib import closing
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -138,11 +138,15 @@ def test_from_the_form_to_an_order_with_40_codes(admin, requests, schools):
     leads_to(r, "/schule/anfrage/gesendet/")
 
     overview = page(admin, "/admin/")
-    assert f'<a href="{REQUESTS}">1 Anfrage von Schulen</a>' in overview
+    assert f'<a href="{REQUESTS}">1 Anfrage von Schulen</a> <span>Noch nicht bearbeitet.</span>' in overview
     assert f'href="{REQUESTS}/{request_id}"' in page(admin, REQUESTS)
     detail = page(admin, f"{REQUESTS}/{request_id}")
     assert NAME in detail and f'href="{REQUESTS}/{request_id}/accept">Schule anlegen' in detail
     confirm = page(admin, f"{REQUESTS}/{request_id}/accept")
+    assert "<dt>Lehrkräfte</dt>" in detail
+    assert ">Lehrkräfte</th>" in page(admin, REQUESTS)
+    consent = "<dt>Rechnung per E-Mail</dt><dd>In Ordnung</dd>"
+    assert consent in detail and consent in confirm
     for text in (
         NAME,
         "Max Mustermann",
@@ -210,12 +214,16 @@ def test_second_click_leads_to_the_created_school(admin, requests, schools):
     first, second = (post(admin, f"{REQUESTS}/{request_id}/accept") for _ in range(2))
     assert first.status_code == 303
     leads_to(second, first.headers["location"])
+    already = first.headers["location"].replace("saved=accepted", "saved=already_accepted")
     assert len(schools.list_schools()) == len(schools.list_billing_parties()) == 1
     # Auch eine noch offene Seite der Anfrage führt dorthin, statt sie als abgelehnt zu melden
     for path in GET_PATHS[1:]:
-        leads_to(admin.get(path.format(request_id=request_id)), first.headers["location"])
-    leads_to(post(admin, f"{REQUESTS}/{request_id}/reject"), first.headers["location"])
-    leads_to(post(admin, f"{REQUESTS}/{request_id}/contact"), first.headers["location"])
+        leads_to(admin.get(path.format(request_id=request_id)), already)
+    leads_to(post(admin, f"{REQUESTS}/{request_id}/reject"), already)
+    leads_to(post(admin, f"{REQUESTS}/{request_id}/contact"), already)
+    text = page(admin, already)
+    assert "Diese Anfrage ist schon angenommen. Das ist die Schule daraus." in text
+    assert "Angelegt." not in text and "Nächster Schritt" not in text
     schools.delete_school(schools.list_schools()[0].id)
     assert "Diese Anfrage gibt es nicht mehr" in html.unescape(
         post(admin, f"{REQUESTS}/{request_id}/accept").text
@@ -235,7 +243,8 @@ def test_click_in_between(admin, requests, schools, monkeypatch, step):
 
     monkeypatch.setattr(SchoolRequestRepository, name, late)
     r = post(admin, f"{REQUESTS}/{request_id}/{step}")
-    leads_to(r, f"{SCHOOLS}/{accepted_school_id(request_id)}?saved=accepted")
+    saved = {"accept": "accepted", "reject": "already_accepted"}[step]
+    leads_to(r, f"{SCHOOLS}/{accepted_school_id(request_id)}?saved={saved}")
     assert len(schools.list_schools()) == 1
 
 
@@ -384,6 +393,11 @@ def test_without_second_factor(admin_without_factor, requests, schools):
     leads_to(post(client, f"{here}/accept"), SETTINGS)
     assert schools.list_schools() == []
     leads_to(post(client, f"{here}/reject"), f"{REQUESTS}?rejected=1")
+    assert "Die Anfrage ist abgelehnt und gelöscht." in page(client, f"{REQUESTS}?rejected=1")
+    leads_to(client.get(REQUESTS), SETTINGS)
+    requests.set_open(True)
+    assert f'href="{REQUESTS}"' in page(client, SCHOOLS)
+    assert "Keine Anfrage." in page(client, REQUESTS)
 
 
 def test_without_data_key(settings, clock):
@@ -562,7 +576,64 @@ def test_shared_party_is_not_offered_and_survives(admin, requests, schools):
     r = post(admin, f"{SCHOOLS}/{school.id}/delete", delete_party=str(school.billing_party_id))
     leads_to(r, f"{SCHOOLS}?deleted=party_kept")
     assert schools.get_school(other.id).billing_party_id == school.billing_party_id
-    assert "noch gebraucht" in page(admin, f"{SCHOOLS}?deleted=party_kept")
+    kept = page(admin, f"{SCHOOLS}?deleted=party_kept")
+    assert "Ihr Rechnungsempfänger bleibt gespeichert; du findest ihn unter Rechnungsempfänger." in kept
+
+
+def test_party_deleted_in_between_is_not_called_kept(admin, requests, schools):
+    school = accepted(requests, schools)
+    party_id = school.billing_party_id
+    schools.set_billing_party(school.id, None)
+    schools.delete_billing_party(party_id)
+    r = post(admin, f"{SCHOOLS}/{school.id}/delete", delete_party=str(party_id))
+    leads_to(r, f"{SCHOOLS}?deleted=1")
+
+
+def test_older_party_is_offered_without_tick_and_without_origin(admin, requests, schools, clock):
+    by_hand = schools.create_billing_party(replace(BILLING, name="Förderverein Musterstadt"))
+    clock.now += timedelta(seconds=1)
+    school = accepted(requests, schools, date(2026, 6, 1))
+    schools.set_billing_party(school.id, by_hand.id)
+    text = page(admin, f"{SCHOOLS}/{school.id}/delete")
+    assert f'name="delete_party" type="checkbox" value="{by_hand.id}" aria-describedby' in text
+    assert "Er gehört zu keiner anderen Schule." in text and "mit der Anfrage" not in text
+    notice = page(admin, f"{SCHOOLS}/{school.id}").split('id="h-license"')[0]
+    assert "Heute Kontakt gehabt" in notice and "Förderverein" not in notice
+
+
+# --- Übrig gebliebene Empfänger ---
+
+LEFTOVER = "Löschen oder einer Schule zuordnen."
+
+
+@pytest.mark.parametrize("way", ["reassigned", "school_deleted"])
+def test_leftover_party_is_a_task_until_it_is_gone(admin, requests, schools, way):
+    requests.set_open(True)
+    school = accepted(requests, schools)
+    party_id = school.billing_party_id
+    assert LEFTOVER not in page(admin, "/admin/")
+    if way == "reassigned":
+        schools.create_assigned_billing_party(school.id, BILLING)
+    else:
+        post(admin, f"{SCHOOLS}/{school.id}/delete")
+    requests.set_open(False)  # zählt weiter: Das Formular war eingeschaltet
+    text = page(admin, "/admin/")
+    assert '<a href="/admin/billing">1 Rechnungsempfänger ohne Schule</a>' in text and LEFTOVER in text
+    assert requests.has_data() is True
+    assert post(admin, f"/admin/billing/{party_id}/delete").status_code == 303
+    assert LEFTOVER not in page(admin, "/admin/")
+
+
+def test_leftovers_need_the_form_and_never_include_used_parties(admin, requests, schools, invoices):
+    schools.create_billing_party(BILLING)
+    assert LEFTOVER not in page(admin, "/admin/")  # Formular nie eingeschaltet
+    requests.set_open(True)
+    ordered = accepted(requests, schools)
+    invoices.confirm(invoices.create_order(ordered.id, order_content()).id)
+    schools.set_archived(ordered.id, True)
+    assert "1 Rechnungsempfänger ohne Schule" in page(admin, "/admin/")
+    schools.create_billing_party(BILLING)
+    assert "2 Rechnungsempfänger ohne Schule" in page(admin, "/admin/")
 
 
 def test_party_of_other_schools_is_never_offered(admin, requests, schools, invoices):
@@ -624,6 +695,31 @@ def test_switching_off_says_what_happens_to_stored_requests(admin, requests, cou
     assert requests.is_open() is False and requests.count() == count
 
 
+def test_missing_second_factor_is_named_while_the_form_is_open(admin_without_factor, requests, clock):
+    client = admin_without_factor
+    warning = "Der zweite Faktor ist aus: Anfragen kommen weiter an, du kannst sie aber nicht annehmen."
+    before = "Anfragen von Schulen kommen dann weiter an, du kannst sie aber nicht mehr annehmen."
+    assert warning not in page(client, SETTINGS)
+    requests.set_open(True)
+    assert warning in page(client, SETTINGS)
+    enable_factor(client.app, clock)
+    text = page(client, SETTINGS)
+    assert warning not in text and before in text.split('id="h-disable"')[1]
+    requests.set_open(False)
+    assert before not in page(client, SETTINGS)
+
+
+def test_remaining_data_keeps_the_privacy_section(admin, requests, schools):
+    stays = "Der Abschnitt zu Anfragen bleibt auf der Datenschutz-Seite"
+    requests.set_open(True)
+    assert stays not in page(admin, SETTINGS)
+    school = accepted(requests, schools)
+    text = page(admin, SETTINGS)
+    assert stays in text and "Gespeicherte Anfragen gibt es gerade nicht." in text
+    schools.delete_school(school.id, party_id=school.billing_party_id)
+    assert stays not in page(admin, SETTINGS)
+
+
 def test_switching_off_works_without_second_factor(admin_without_factor, requests):
     requests.set_open(True)
     post(admin_without_factor, f"{SWITCH}/close")
@@ -644,6 +740,7 @@ def test_preview_shows_every_section_inside_the_admin_policy(admin, requests):
         "Wir sichern unsere",
     ):
         assert part in text
+    assert "DATA_KEY" not in text and "BACKUP_DIR" not in text
     assert "<template" not in text and "style=" not in text and "<style" not in text
     assert text.count("<main") == text.count("<h1") == text.count("</html>") == 1
     assert "style-src 'self'" in r.headers["content-security-policy"]

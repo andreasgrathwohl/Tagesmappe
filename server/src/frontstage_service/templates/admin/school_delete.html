@@ -47,9 +47,9 @@
       <label for="confirm">Die Lizenz läuft noch. Trotzdem löschen.</label></p>
     {% endif %}
     {% if party and not party_users %}
-    <p class="check"><input id="delete_party" name="delete_party" type="checkbox" value="{{ party.id }}" checked aria-describedby="delete_party-hint">
+    <p class="check"><input id="delete_party" name="delete_party" type="checkbox" value="{{ party.id }}"{{ " checked" if not party_is_older }} aria-describedby="delete_party-hint">
       <label for="delete_party">Auch den Rechnungsempfänger {{ party.content.name }} löschen</label></p>
-    <p class="muted" id="delete_party-hint">Er kam mit der Anfrage und gehört zu keiner anderen Schule. Ohne Häkchen bleibt er gespeichert, bis du ihn unter
+    <p class="muted" id="delete_party-hint">Er gehört zu keiner anderen Schule. Ohne Häkchen bleibt er gespeichert, bis du ihn unter
       „Rechnungsempfänger“ löschst.</p>
     {% endif %}
     <p class="button-row"><button type="submit" class="danger-solid">Endgültig löschen</button>
