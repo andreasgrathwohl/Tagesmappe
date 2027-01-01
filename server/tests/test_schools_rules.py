@@ -30,10 +30,17 @@ def school(**changes) -> School:
     return replace(base, **changes)
 
 
-@pytest.mark.parametrize(("today", "state"), [
-    (date(2026, 7, 31), "upcoming"), (date(2026, 8, 1), "active"), (date(2027, 7, 31), "active"),
-    (date(2027, 8, 1), "grace"), (date(2027, 8, 30), "grace"), (date(2027, 8, 31), "ended"),
-])
+@pytest.mark.parametrize(
+    ("today", "state"),
+    [
+        (date(2026, 7, 31), "upcoming"),
+        (date(2026, 8, 1), "active"),
+        (date(2027, 7, 31), "active"),
+        (date(2027, 8, 1), "grace"),
+        (date(2027, 8, 30), "grace"),
+        (date(2027, 8, 31), "ended"),
+    ],
+)
 def test_license_state_by_day(today, state):
     assert license_state(school(), today) == state
 
