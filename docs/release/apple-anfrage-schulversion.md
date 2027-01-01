@@ -60,4 +60,4 @@ Eine Antwort von Apple ist keine Zusage für die spätere Prüfung.
 
 ## Antwort
 
-Noch keine.
+Abgeschickt am 2027-01-01 an den Apple Developer Support (auf Auftrag von Andreas), Fallnummer 103060250483. Noch keine Antwort.
