@@ -133,11 +133,11 @@ Person (Q-13).
 | Verwaltungsseite | die passwortgeschützte Webseite des Rückmeldedienstes, auf der die Entwickler Rückmeldungen lesen, bearbeiten, ausführen und löschen; mit FR-18.5 auch Schulen und Lizenzen führen | Einrichten (in der App); Schulportal | `admin` |
 | Schule | Kunde, dessen Lehrkräfte die Schul-App nutzen | Klasse; Schulträger (kann Rechnungsempfänger sein) | `School` |
 | Rechnungsempfänger | wer die Rechnung bekommt: die Schule selbst oder ihr Schulträger | Schule | `BillingParty` |
-| Schullizenz | Recht einer Schule auf eine Zahl von Zugangscodes für einen Zeitraum | Einmalkauf (FR-13) | `SchoolLicense` |
+| Schullizenz | Recht einer Schule auf eine Zahl von Zugangscodes für einen Zeitraum | Kauf (FR-13) | `SchoolLicense` |
 | Zugangscode | Code für genau eine Lehrkraft; öffnet die Schul-App | Wiederherstellungscode, Code beim Koppeln | `AccessCode` |
 | Schulverwaltung (Zugang) | Person der Schule, die im Schulportal die Zugangscodes verwaltet | Schulverwaltungssystem (Stundenplan-Quelle) | `SchoolAdmin` |
 | Schulportal | Administrationsseite der Schule | Verwaltungsseite (des Betreibers) | `portal` |
-| Funktionsfreigabe | Entscheidung der Schule, ob ihre Lehrkräfte eine Funktion wie die Klassenliste in der Schul-App nutzen können | Freischaltung durch Einmalkauf oder Schullizenz | `FeatureRelease` |
+| Funktionsfreigabe | Entscheidung der Schule, ob ihre Lehrkräfte eine Funktion wie die Klassenliste in der Schul-App nutzen können | Freischaltung durch Kauf (FR-13) oder Schullizenz | `FeatureRelease` |
 | Bearbeitungsstand | wie weit eine Rückmeldung in der Verwaltung ist: neu, in Arbeit, erledigt oder verworfen | Art der Rückmeldung (Idee, Hinweis) | `FeedbackStatus` (`new`, `inProgress`, `done`, `rejected`) |
 | Nutzungsdaten | nach Zustimmung auf dem Gerät gezählte Benutzung von Funktionen, einmal je Woche in Stufen an den Rückmeldedienst gesendet; ohne Namen, Inhalte und Kennung (ADR-0029) | Rückmeldung (schickt die Lehrkraft selbst ab); Auswertung der Arbeitszeit | `Usage` (`UsageLog`, `UsagePayload`) |
 | Nutzungszähler | ein Eintrag der festen Liste, der zählt, wie oft eine Funktion benutzt wurde oder ein Fehler auftrat | Zahl der Einträge oder Inhalte einer Lehrkraft | `UsageMetric` |
@@ -751,7 +751,8 @@ fragen.
 **Geändert 2027-01-01 (Entwurf von Andreas abgenommen, ADR-0033 `proposed`, Q-114):** Der Absatz oben ist überholt und bleibt stehen. Die Schule
 bestellt beim Betreiber, zahlt per Rechnung (FR-18.8) und bekommt eine Schullizenz über eine Zahl von Zugangscodes. Ihre Lehrkräfte nutzen die
 eigene App „Frontstage Schule“ (FR-13.5); die Schule verwaltet die Codes im Schulportal (FR-13.3) und gibt Funktionen frei (FR-13.4). Der
-Einmalkauf (FR-13) bleibt unverändert. Gebaut wird erst nach der Antwort von Apple. Verworfen: Codefeld in der heutigen App (widerspricht
+Kauf für einzelne Lehrkräfte (FR-13) bleibt davon unberührt. Gebaut wird erst nach der Antwort von Apple.
+Verworfen: Codefeld in der heutigen App (widerspricht
 Apples Richtlinie 3.1.1 und gefährdet sie); bezahlte Fassung über Apple School Manager (keine eigene Rechnung, kein Deaktivieren durch die Schule).
 
 ### FR-13.3 — Schulportal [Later]
@@ -760,7 +761,8 @@ Die Schule verwaltet ihre Zugangscodes auf einer eigenen Seite: erzeugen bis zur
 ersetzen. Gesperrte Codes geben ihren Platz frei; Entsperren braucht einen freien Platz. Ersetzen sperrt den alten Code, erzeugt einen neuen
 und setzt damit alle Geräte zurück. Unter die Zahl der vergebenen Codes lässt sich die Lizenz nicht verringern: erst sperren, dann verringern.
 Je Code gibt es einen druckbaren Zettel mit Anleitung und QR-Code zur Schul-App. Eine Bezeichnung ist freiwillig; am Feld steht, dass ein Kürzel
-genügt und kein Name nötig ist. Die Schule sieht, ob ein Code benutzt ist und auf wie vielen Geräten, aber keine Zeitpunkte, Gerätenamen oder
+genügt und kein Name nötig ist. Auf dem Zettel steht auch, dass ein privates Abo nicht von selbst endet und bei Apple zu kündigen ist; in der
+Schul-App steht das nicht (ADR-0033). Die Schule sieht, ob ein Code benutzt ist und auf wie vielen Geräten, aber keine Zeitpunkte, Gerätenamen oder
 Nutzung. Rechnungen stehen dort nicht, weil oft der Schulträger zahlt.
 
 Zugang bekommt eine Person per Einladung des Betreibers an ihre E-Mail-Adresse, sobald das Datum des Vertrags zur Auftragsverarbeitung eingetragen
@@ -1067,9 +1069,12 @@ JavaScript und ein eigener Rückweg).
 Der Betreiber führt Angebot (freiwillig), Auftrag, Rechnung, Zahlung, Erinnerung und Storno auf der Verwaltungsseite, ohne zweites
 Rechnungsprogramm (ADR-0034).
 
-- **Preis:** je Code und Schuljahr aus den Einstellungen, in jedem Angebot und jeder Rechnung überschreibbar, dazu freie Positionen und
-  Rabattzeilen. Vorgeschlagen wird immer der volle Preis; für ein angebrochenes Jahr trägt der Betreiber einen Rabatt ein. Preise sind Nettopreise:
-  als Kleinunternehmer der Endbetrag, bei Regelbesteuerung kommen 19 % dazu. Ein Preis ist noch nicht festgelegt.
+- **Preis:** Jahreslizenz, gestaffelt nach der Zahl der Codes (Andreas, 2027-01-01), netto je Code und Schuljahr: Codes 1 bis 10 je 9,90 €,
+  11 bis 30 je 7,90 €, 31 bis 60 je 5,90 €, ab dem 61. je 4,90 €; mindestens 99 € je Rechnung. Jeder Stufenpreis gilt nur für die Codes in der
+  Stufe: 10 Codes kosten 99 €, 30 Codes 257 €, 60 Codes 434 €, 100 Codes 630 €. Die Staffel steht in den Einstellungen und ist in jedem Angebot und
+  jeder Rechnung überschreibbar, dazu kommen freie Positionen und Rabattzeilen. Vorgeschlagen wird
+  immer der volle Preis; für ein angebrochenes Jahr trägt der Betreiber einen Rabatt ein. Preise sind Nettopreise:
+  als Kleinunternehmer der Endbetrag, bei Regelbesteuerung kommen 19 % dazu.
 - **Ausstellen und Korrigieren:** Eine ausgestellte Rechnung hat eine fortlaufende Nummer und ist nicht mehr änderbar; korrigiert wird durch
   Storno. Ein Storno ändert keine Lizenz; die Verwaltung fragt danach, ob die Schule gesperrt werden soll.
 - **Steuerart:** Kleinunternehmer oder Regelbesteuerung, umgestellt nur vom Betreiber (Q-116). Beim Umstellen listet die Verwaltung offene Angebote
@@ -1082,6 +1087,7 @@ Rechnungsprogramm (ADR-0034).
   eingetragen ist; überfällig ist, was nach der Fälligkeit offen ist.
 - **Erinnerung:** als PDF und E-Mail, ohne Gebühren, nur auf Knopfdruck.
 - **Ausfuhr:** für den Steuerberater je Zeitraum eine Liste als CSV und alle Belege als ZIP.
+- **Verfahrensbeschreibung:** kurz, unter `docs/release/`; sie gehört zur ersten echten Rechnung (RISK-28).
 - **Aufbewahrung:** acht Jahre ab Jahresende, ausgenommen vom Löschen nach FR-18.2. Danach meldet die Übersicht, was gelöscht werden darf.
 - **Sicherung:** Vor der ersten echten Rechnung muss eine tägliche Sicherung mit nachgewiesener Rücksicherung laufen. Die Übersicht warnt, wenn die
   letzte älter als zwei Tage ist.
@@ -2490,6 +2496,8 @@ eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Vali
 - 2027-01-01: FR-18.8 new [Later], RISK-28 new — Rechnungen in der eigenen Verwaltung (Entscheidung von Andreas, ADR-0034). Verworfen: Rechnungsprogramm mit Status in der Verwaltung (zweites Programm, doppelte Eingabe)
 - 2027-01-01: NFR-2 changed — dritte Ausnahme: Vertrags- und Lizenzdaten der Schulen; RISK-7, RISK-12 changed, RISK-27 new
 - 2027-01-01: Nutzerschaft und Out of Scope changed — Schulen als Kunden, weiter ohne Unterrichtsfunktionen, keine Buchhaltung; Glossar Schule, Rechnungsempfänger, Schullizenz, Zugangscode, Schulverwaltung (Zugang), Schulportal, Funktionsfreigabe new, Verwaltungsseite changed
+- 2027-01-01: FR-18.8 changed — gestaffelte Jahreslizenz mit Preisen (Entscheidung von Andreas), Verfahrensbeschreibung ergänzt. Verworfen: ein Stufenpreis für alle Codes (31 Codes wären billiger als 30)
+- 2027-01-01: FR-13.2, FR-13.3, Glossar Schullizenz und Funktionsfreigabe changed — „Kauf“ statt „Einmalkauf“, weil Lehrkräfte auch ein Abo bekommen (Andreas); Hinweis auf ein privates Abo am Zettel
 - 2027-01-01: Q-114 bis Q-117 new — Antwort von Apple, Vertrieb am Mac, Steuerart und Gewerbe, Vertrag zur Auftragsverarbeitung
 
 ## Anhang A — Abdeckung

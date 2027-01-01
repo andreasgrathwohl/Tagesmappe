@@ -16,7 +16,7 @@ deaktivieren. Der Betreiber erledigt Schulen, Rechnungsstellung „und alles“ 
 1. Der Betreiber führt Angebot, Auftrag, Rechnung, Zahlung, Erinnerung und Storno in `/admin`, ohne zweites Rechnungsprogramm.
 2. Eine Schule verwaltet ihre Codes selbst, ohne Rückfrage beim Betreiber.
 3. Eine Lehrkraft gibt einmal einen Code ein und hat alle Funktionen.
-4. Der Einmalkauf für einzelne Lehrkräfte (FR-13) bleibt unverändert und wird durch den Schulmodus nicht gefährdet.
+4. Der Kauf für einzelne Lehrkräfte (FR-13) bleibt unverändert und wird durch den Schulmodus nicht gefährdet.
 
 ### Nicht-Ziele
 
@@ -113,8 +113,11 @@ Musterschule                                  aktiv
 
 **Ablauf:** Angebot (freiwillig) → Auftrag → Rechnung → Zahlung → bei Bedarf Erinnerung oder Storno.
 
-- **Preis [Vorschlag]:** Preis je Code und Schuljahr aus den Einstellungen, in jedem Angebot und jeder Rechnung überschreibbar. Freie Positionen
-  und Rabattzeilen sind möglich. Der Entwurf legt keinen Preis fest. Vorgeschlagen wird immer der volle Preis; für ein angebrochenes Jahr trägt
+- **Preis [Andreas, 2027-01-01]:** Jahreslizenz, gestaffelt, netto je Code und Schuljahr: Codes 1 bis 10 je 9,90 €, 11 bis 30 je 7,90 €, 31 bis 60
+  je 5,90 €, ab dem 61. je 4,90 €; mindestens 99 € je Rechnung. Jeder Stufenpreis gilt nur für die Codes in der Stufe, sonst wären 31 Codes billiger
+  als 30. Die Staffel steht in den Einstellungen und ist in jedem Angebot und jeder Rechnung überschreibbar. Freie Positionen und Rabattzeilen sind
+  möglich. Offen für den Plan zu Abschnitt B: wie Staffel und Mindestbetrag bei einer Nachbestellung im laufenden Jahr gelten.
+  Vorgeschlagen wird immer der volle Preis; für ein angebrochenes Jahr trägt
   der Betreiber einen Rabatt ein. Preise sind Nettopreise: Als Kleinunternehmer ist das der Endbetrag, bei Regelbesteuerung kommen 19 % dazu.
   Offene Angebote behalten ihre Steuerart nicht still: Beim Umstellen listet die Verwaltung sie auf, damit sie neu erstellt werden.
 - **Entwurf und Ausstellen:** Ein Entwurf ist frei änderbar und hat keine Nummer. „Ausstellen“ vergibt in einer Transaktion die nächste Nummer

@@ -15,7 +15,7 @@ area: dienst
 ## Context and Problem Statement
 
 Schulen sollen Frontstage für ihr Kollegium kaufen: Die Schule bestellt beim Betreiber, zahlt per Rechnung und verteilt Zugangscodes, die
-sie selbst sperren kann (FR-13.2). Der Einmalkauf (FR-13) lässt sich nicht sammelweise kaufen (RISK-7). Zu entscheiden ist, in welcher App
+sie selbst sperren kann (FR-13.2). Der Kauf (FR-13) lässt sich nicht sammelweise kaufen (RISK-7). Zu entscheiden ist, in welcher App
 eine Lehrkraft den Code einlöst und wie die App ohne Netz weiß, was freigeschaltet ist.
 
 `one-way`, weil ausgelieferte Apps, verkaufte Lizenzen und verteilte Codes sich nicht zurückholen lassen.
