@@ -29,6 +29,7 @@ from .admin.routes_usage import router as admin_usage_router
 from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
+from .backup import BackupError, write_backup
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
 from .landing_page import render_landing_index, valid_testflight_url
@@ -98,14 +99,43 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         except Exception:  # noqa: BLE001
             logger.exception("Aufräumen fehlgeschlagen")
 
+    def run_backup() -> None:
+        """Blockierend wie ``run_purge``; ohne ``BACKUP_DIR`` oder ``DATA_KEY`` passiert nichts."""
+        if settings.backup_dir is None or cipher is None:
+            return
+        # Eigene Verbindung: Beim Beenden darf die des Aufräumens nicht mitten im Kopieren zugehen
+        source = open_connection(settings.data_dir)
+        try:
+            path = write_backup(source, cipher, settings.backup_dir, clock())
+        finally:
+            source.close()
+        logger.info("Sicherung geschrieben: %s", path.name)
+
+    async def run_backup_safely() -> None:
+        # Kein Traceback und keine fremde Meldung: Darin könnten Pfade oder Inhalte stehen
+        try:
+            await asyncio.to_thread(run_backup)
+        except BackupError as error:
+            logger.error("Sicherung fehlgeschlagen: %s", error)
+        except OSError as error:
+            logger.error(
+                "Sicherung fehlgeschlagen, BACKUP_DIR und freien Speicher prüfen: %s", error.strerror
+            )
+        except Exception as error:  # noqa: BLE001
+            logger.error("Sicherung fehlgeschlagen (%s)", type(error).__name__)
+
     async def purge_daily() -> None:
         while True:
             await asyncio.sleep(PURGE_INTERVAL_SECONDS)
             await run_purge_safely()
+            await run_backup_safely()  # nach dem Aufräumen: Gelöschtes kommt nicht mehr mit
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await run_purge_safely()  # einmal beim Start, bevor Anfragen kommen
+        if settings.backup_dir is not None and cipher is None:
+            logger.warning("BACKUP_DIR ist gesetzt, aber DATA_KEY fehlt: Es wird nicht gesichert.")
+        await run_backup_safely()
         task = asyncio.create_task(purge_daily())
         try:
             yield

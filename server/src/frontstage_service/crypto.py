@@ -18,6 +18,8 @@ MAGIC = b"FSV1"
 TEXT_PREFIX = "fsv1:"
 _NONCE_LENGTH = 12
 SECOND_FACTOR_CONTEXT = "second_factor:secret"
+# Die Sicherung ist als Ganzes verschlüsselt (backup.py)
+BACKUP_CONTEXT = "backup"
 
 
 class DecryptionError(Exception):

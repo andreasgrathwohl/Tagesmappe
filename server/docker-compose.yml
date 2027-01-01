@@ -12,6 +12,9 @@ services:
       - frontstage
     volumes:
       - frontstage-data:/data
+      # Ordner für die Sicherung (README, Sicherung), am besten auf einem zweiten Gerät; UID 10001 muss
+      # hineinschreiben dürfen. Dazu in .env BACKUP_DIR=/backup setzen und diese Zeile aktivieren.
+      # - /mnt/nas/frontstage-backup:/backup
     # Nur lokal erreichbar: der Reverse-Proxy (TLS) steht davor.
     ports:
       - "127.0.0.1:8000:8000"

@@ -32,6 +32,7 @@ Platzhalter (`example.com`).
 | `SESSION_SECRET` | ja | – | Geheimnis des Sitzungs-Cookies, mindestens 32 Zeichen |
 | `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des Verwaltungspassworts |
 | `DATA_KEY` | empfohlen, für Schulen Pflicht | leer | 32 Byte als base64; verschlüsselt Texte, Bilder und Schuldaten (siehe Verschlüsselung) |
+| `BACKUP_DIR` | für Rechnungen Pflicht | leer | Ordner für die tägliche verschlüsselte Sicherung; leer = aus (siehe Sicherung) |
 | `RETENTION_DAYS` | nein | `365` | Aufbewahrung der Rückmeldungen in Tagen |
 | `COOKIE_SECURE` | nein | `true` | Sitzungs-Cookie nur über HTTPS und HSTS senden; im Stack fest `true` |
 | `NOINDEX` | nein | `false` | Suchmaschinen aussperren; im Stack fest `true` |
@@ -196,6 +197,38 @@ baut Dockhand das Image neu; das Volume bleibt erhalten. Für Sicherheitsupdates
 regelmäßig neu bereitstellen. Das Tunnel-Image ist auf eine Version festgelegt und wird bewusst von Hand angehoben.
 
 ## Sicherung
+
+### Tägliche verschlüsselte Sicherung
+
+Mit `BACKUP_DIR` und `DATA_KEY` schreibt der Dienst beim Start und danach täglich die ganze Datenbank samt Belegen
+als eine Datei `frontstage-JJJJMMTT-HHMMSS.fsb` (Zeit in UTC), verschlüsselt mit `DATA_KEY`. Jede Datei wird nach
+dem Schreiben entschlüsselt und geprüft; die 30 jüngsten bleiben. Auch jeder Neustart schreibt eine: Häufiges
+Neubereitstellen verkürzt also den Zeitraum, den die 30 Dateien abdecken.
+
+- **Der Ordner gehört auf ein zweites Gerät** (z. B. ein eingehängtes NAS). Dafür sorgt der Betreiber; der Dienst
+  kann das nicht prüfen. Den Mount zeigt `docker-compose.yml` als auskommentiertes Beispiel.
+- Den Ordner vorher anlegen und für den Nutzer im Container freigeben: `sudo chown 10001:10001 <ordner>`. Der
+  Dienst legt ihn nicht an.
+- Scheitert die Sicherung, läuft der Dienst weiter und meldet „Sicherung fehlgeschlagen“ im Log.
+- Ohne `DATA_KEY` ist die Datei nicht zu öffnen. Den Schlüssel getrennt von den Sicherungen aufbewahren.
+- **Nicht enthalten sind die Bilder der Rückmeldungen** (kein Beleg, nach zwölf Monaten ohnehin gelöscht).
+
+**Zurückspielen:** Dienst anhalten. Im Datenvolumen darf keine Datenbank mehr liegen: `frontstage.sqlite3` samt
+`-wal` und `-shm` vorher wegsichern und entfernen. Dann (Dockhand-Stack; `DATA_KEY` in der Shell gesetzt):
+
+```
+docker run --rm -e DATA_KEY -v frontstage_frontstage-data:/data -v /mnt/nas/frontstage-backup:/backup:ro \
+  frontstage-service:lokal python -m frontstage_service.restore_backup /backup/frontstage-JJJJMMTT-HHMMSS.fsb /data
+```
+
+Lokal mit `docker-compose.yml`:
+`docker compose run --rm frontstage python -m frontstage_service.restore_backup /backup/<datei> /data`.
+
+Bei falschem Schlüssel, beschädigter Datei oder vorhandener Datenbank bricht das Kommando ab und schreibt nichts.
+**Alles seit der Sicherung fehlt danach, auch ausgestellte Rechnungen, und deren Nummern würden neu vergeben:**
+Vor dem nächsten Ausstellen die seither versendeten Rechnungen abgleichen. Auf Anfrage Gelöschtes erneut löschen.
+
+### Abzug von Hand
 
 Die Daten liegen im Volume `frontstage-data` (`/data`: Datenbank `frontstage.sqlite3`, Anhänge unter
 `attachments/`). Täglich (z. B. per Cron auf dem Host) einen konsistenten Datenbankabzug ziehen:

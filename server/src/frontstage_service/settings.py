@@ -30,7 +30,7 @@ def _secret(environ: Mapping[str, str], name: str) -> str:
     return value
 
 
-def _data_key(environ: Mapping[str, str]) -> bytes | None:
+def read_data_key(environ: Mapping[str, str]) -> bytes | None:
     """``DATA_KEY`` ist freiwillig; die Meldung nennt nie den Wert."""
     value = environ.get("DATA_KEY", "").strip()
     if not value:
@@ -83,6 +83,8 @@ class Settings:
     testflight_url: str = ""
     # DATA_KEY: verschlüsselt Texte und Bilder im Datenvolumen (ADR-0031). Nie in repr oder Log.
     data_key: bytes | None = field(default=None, repr=False)
+    # BACKUP_DIR: Ordner für die tägliche verschlüsselte Sicherung (backup.py); leer = aus.
+    backup_dir: Path | None = None
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> Settings:
@@ -102,6 +104,7 @@ class Settings:
             if retention_days < 1:
                 raise SettingsError("RETENTION_DAYS muss mindestens 1 sein.")
 
+        backup_dir = environ.get("BACKUP_DIR", "").strip()
         defaults = cls.__dataclass_fields__
         return cls(
             app_key=app_key,
@@ -117,5 +120,6 @@ class Settings:
             legal_email=environ.get("LEGAL_EMAIL", ""),
             legal_phone=environ.get("LEGAL_PHONE", ""),
             testflight_url=environ.get("TESTFLIGHT_URL", ""),
-            data_key=_data_key(environ),
+            data_key=read_data_key(environ),
+            backup_dir=Path(backup_dir) if backup_dir else None,
         )
