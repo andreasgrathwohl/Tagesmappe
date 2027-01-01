@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% block title %}Einstellungen{% endblock %}
+{% block title %}{{ "Fehler: " if error }}Einstellungen{% endblock %}
 {# Codefeld samt Meldung; ``digits_only`` nur beim Einrichten, sonst gelten auch Wiederherstellungscodes. #}
 {% macro code_field(action, digits_only=false) %}
     {% set id = action ~ "-code" %}

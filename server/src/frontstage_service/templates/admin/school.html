@@ -17,7 +17,8 @@
   </div>
   {% if school.archived_at %}{{ action_form("restore", "Wiederherstellen", "primary") }}
   {% elif school.blocked_at %}{{ action_form("unblock", "Schule entsperren", "primary") }}
-  {% elif not school.license %}<a class="button primary" href="{{ base }}/license">Lizenz eintragen</a>{% endif %}
+  {% elif not school.license %}<a class="button primary" href="{{ base }}/license">Lizenz eintragen</a>
+  {% elif not party %}<a class="button primary" href="{{ base }}/billing">Empfänger festlegen</a>{% endif %}
 </div>
 {% if school.archived_at %}
 <p class="notice warn">Diese Schule ist archiviert. Sie steht seit {{ archived_since }} nicht mehr in der Liste und der Übersicht.</p>
@@ -80,7 +81,7 @@
     <div><dt>Ansprechperson</dt><dd>{{ school.content.contact_name or "–" }}</dd></div>
     <div><dt>E-Mail</dt><dd>{{ school.content.contact_email or "–" }}</dd></div>
     {% if school.content.note %}
-    <div><dt>Notiz (nur intern)</dt><dd class="message">{{ school.content.note }}</dd></div>
+    <div><dt>Interne Notiz</dt><dd class="message">{{ school.content.note }}</dd></div>
     {% endif %}
   </dl>
   {% endif %}

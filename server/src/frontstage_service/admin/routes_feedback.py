@@ -3,7 +3,7 @@
 from datetime import datetime
 from math import ceil
 from typing import Annotated
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -109,6 +109,33 @@ def _page_number(value: str | None) -> int:
         return 1
 
 
+def _list_params(feedback_filter: FeedbackFilter) -> dict[str, str]:
+    """Die gesetzten Filter als Parameter der Liste."""
+    values = {
+        "kind": feedback_filter.kind.value if feedback_filter.kind else "",
+        "status": feedback_filter.status.value if feedback_filter.status else "",
+        "since": feedback_filter.since.isoformat() if feedback_filter.since else "",
+        "until": feedback_filter.until.isoformat() if feedback_filter.until else "",
+    }
+    return {key: value for key, value in values.items() if value}
+
+
+def _list_query(feedback_filter: FeedbackFilter, page: int) -> str:
+    return urlencode(_list_params(feedback_filter) | ({"page": str(page)} if page > 1 else {}))
+
+
+def _back_query(value: str | None) -> str:
+    """Auswahl der Liste, aus der man kam; neu gebaut, damit nur bekannte Werte in die Adresse gelangen."""
+    given = dict(parse_qsl(value or ""))
+    wanted = parse_filter(*(given.get(key) for key in ("kind", "status", "since", "until")))
+    return _list_query(wanted, _page_number(given.get("page")))
+
+
+def _with_query(path: str, **params: str) -> str:
+    query = urlencode({key: value for key, value in params.items() if value})
+    return f"{path}?{query}" if query else path
+
+
 def _is_htmx(request: Request) -> bool:
     # Bei Verlaufswiederherstellung (Zurück-Taste ohne Snapshot) sendet htmx 2
     # zusätzlich HX-Request, erwartet aber eine vollständige Seite.
@@ -137,18 +164,11 @@ def feedback_list(
         wanted = pages
         records, total = repository.list(feedback_filter, limit=PAGE_SIZE, offset=(wanted - 1) * PAGE_SIZE)
 
-    active = {
-        "kind": feedback_filter.kind.value if feedback_filter.kind else "",
-        "status": feedback_filter.status.value if feedback_filter.status else "",
-        "since": feedback_filter.since.isoformat() if feedback_filter.since else "",
-        "until": feedback_filter.until.isoformat() if feedback_filter.until else "",
-    }
+    active = _list_params(feedback_filter)
 
     def page_url(number: int) -> str:
-        params = {k: v for k, v in active.items() if v}
-        if number > 1:
-            params["page"] = str(number)
-        return LIST_PATH + (f"?{urlencode(params)}" if params else "")
+        query = _list_query(feedback_filter, number)
+        return LIST_PATH + (f"?{query}" if query else "")
 
     context = {
         "csrf_token": csrf_token(request),
@@ -156,13 +176,14 @@ def feedback_list(
         "nav": "feedback",
         "rows": [_row(r) for r in records],
         "total": total,
-        "filtered": any(active.values()),
+        "filtered": bool(active),
         "active": active,
         "page": wanted,
         "pages": pages,
         "prev_url": page_url(wanted - 1) if wanted > 1 else None,
         "next_url": page_url(wanted + 1) if wanted < pages else None,
-        "export_query": urlencode({k: v for k, v in active.items() if v}),
+        "export_query": urlencode(active),
+        "back": _list_query(feedback_filter, wanted),
         "kind_labels": {k.value: v for k, v in KIND_LABELS.items()},
         "status_labels": {k.value: v for k, v in STATUS_LABELS.items()},
         "deleted": deleted if deleted and len(deleted) <= 16 and deleted.isalnum() else None,
@@ -230,6 +251,7 @@ def feedback_detail(
     repository: RepositoryDep,
     store: AttachmentStoreDep,
     saved: str | None = None,
+    back: str | None = None,
 ) -> Response:
     record = _record_or_404(repository, feedback_id)
     positions = [int(p.stem) for p in store.paths(record.id)]
@@ -246,72 +268,73 @@ def feedback_detail(
         "positions": positions,
         "device_info": _device_rows(record.device_info),
         "max_note": MAX_NOTE_LENGTH,
-        "saved": saved if saved in ("status", "note") else None,
+        "saved": saved == "1",
+        "back": _back_query(back),
     }
     return templates.TemplateResponse(request, "admin/detail.html", context, headers=NO_STORE)
 
 
-def _saved_response(request: Request, record: FeedbackRecord, what: str) -> Response:
-    if _is_htmx(request):
-        return templates.TemplateResponse(request, "admin/_saved.html", {"saved": what}, headers=NO_STORE)
-    return RedirectResponse(f"/admin/feedback/{record.id}?saved={what}", status_code=303)
-
-
-@router.post("/feedback/{feedback_id}/status", dependencies=[Depends(require_csrf)])
-def set_status(
-    request: Request,
+@router.post("/feedback/{feedback_id}/edit", dependencies=[Depends(require_csrf)])
+def update_feedback(
     feedback_id: str,
     _: AdminSessionDep,
     repository: RepositoryDep,
     status: Annotated[str, Form()] = "",
+    note: Annotated[str | None, Form()] = None,
+    back: Annotated[str, Form()] = "",
 ) -> Response:
+    """Stand und Notiz zusammen: So geht beim Speichern des einen nie das andere verloren."""
     record = _record_or_404(repository, feedback_id)
     try:
         new_status = FeedbackStatus(status)
     except ValueError:
         raise HTTPException(status_code=400, detail="Unbekannter Bearbeitungsstand.") from None
-    repository.set_status(record.id, new_status)
-    return _saved_response(request, record, "status")
-
-
-@router.post("/feedback/{feedback_id}/note", dependencies=[Depends(require_csrf)])
-def set_note(
-    request: Request,
-    feedback_id: str,
-    _: AdminSessionDep,
-    repository: RepositoryDep,
-    note: Annotated[str, Form()] = "",
-) -> Response:
-    record = _record_or_404(repository, feedback_id)
-    note = note.replace("\r\n", "\n")
-    if len(note) > MAX_NOTE_LENGTH:
+    text = record.note if note is None else note.replace("\r\n", "\n")
+    if len(text) > MAX_NOTE_LENGTH:
         raise HTTPException(
             status_code=400, detail=f"Die Notiz darf höchstens {MAX_NOTE_LENGTH} Zeichen lang sein."
         )
-    repository.set_note(record.id, note)
-    return _saved_response(request, record, "note")
+    repository.set_status(record.id, new_status)
+    repository.set_note(record.id, text)
+    target = _with_query(f"{LIST_PATH}/{record.id}", saved="1", back=_back_query(back))
+    return RedirectResponse(target, status_code=303)
 
 
 @router.get("/feedback/{feedback_id}/delete", response_class=HTMLResponse)
 def delete_confirmation(
-    request: Request, feedback_id: str, _: AdminSessionDep, repository: RepositoryDep
+    request: Request,
+    feedback_id: str,
+    _: AdminSessionDep,
+    repository: RepositoryDep,
+    back: str | None = None,
 ) -> Response:
     """Bestätigungsseite; funktioniert ohne JavaScript und löscht selbst nie."""
     record = _record_or_404(repository, feedback_id)
-    context = {"csrf_token": csrf_token(request), "logged_in": True, "nav": "feedback", "record": record}
+    context = {
+        "csrf_token": csrf_token(request),
+        "logged_in": True,
+        "nav": "feedback",
+        "record": record,
+        "back": _back_query(back),
+    }
     return templates.TemplateResponse(request, "admin/delete.html", context, headers=NO_STORE)
 
 
 @router.post("/feedback/{feedback_id}/delete", dependencies=[Depends(require_csrf)])
 def delete_feedback(
-    feedback_id: str, _: AdminSessionDep, repository: RepositoryDep, store: AttachmentStoreDep
+    feedback_id: str,
+    _: AdminSessionDep,
+    repository: RepositoryDep,
+    store: AttachmentStoreDep,
+    back: Annotated[str, Form()] = "",
 ) -> Response:
     record = _record_or_404(repository, feedback_id)
     with repository.transaction():
         repository.delete(record.id)
     repository.scrub_deleted()
     store.delete_all(record.id)  # nach dem COMMIT, wie im Aufräumlauf
-    return RedirectResponse(f"{LIST_PATH}?deleted={record.reference}", status_code=303)
+    target = _with_query(LIST_PATH, **dict(parse_qsl(_back_query(back))), deleted=record.reference)
+    return RedirectResponse(target, status_code=303)
 
 
 @router.get("/attachments/{feedback_id}/{position}")

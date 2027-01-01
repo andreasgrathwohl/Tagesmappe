@@ -1,14 +1,33 @@
 {% extends "admin/base.html" %}
-{% block title %}Schule löschen{% endblock %}
+{% set base = "/admin/schools/" ~ school.id %}
+{% block title %}{{ "Fehler: " if errors }}Schule löschen{% endblock %}
 {% block content %}
 <section class="panel confirm">
   <h1>Löschen bestätigen</h1>
   <p>{{ school.content.name }} samt Lizenz und Notiz endgültig löschen?</p>
-  <p class="muted">Das lässt sich nicht rückgängig machen. Der Rechnungsempfänger bleibt gespeichert.</p>
-  <form method="post" action="/admin/schools/{{ school.id }}/delete" class="button-row">
+  <dl class="facts">
+    <div><dt>Lizenz</dt><dd><span class="state state-{{ state_key }}">{{ state }}</span>
+      {%- if school.license %}, {{ school.license.seats }} {{ "Code" if school.license.seats == 1 else "Codes" }}{% endif %}</dd></div>
+    <div><dt>Vertrag zur Auftragsverarbeitung</dt><dd>{{ "vom " ~ agreement_day if agreement_day else "keiner eingetragen" }}</dd></div>
+  </dl>
+  <p>Das lässt sich nicht rückgängig machen. Der Rechnungsempfänger bleibt gespeichert.
+    {% if not school.archived_at %}Willst du die Schule nur nicht mehr sehen, archivier sie.{% endif %}</p>
+  <form method="post" action="{{ base }}/delete">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="danger-solid">Endgültig löschen</button>
-    <a href="/admin/schools/{{ school.id }}" autofocus>Abbrechen</a>
+    {% if running %}
+    {% if errors %}<p class="error field-error" id="confirm-error" role="alert">{{ errors["confirm"] }}</p>{% endif %}
+    <p class="check"><input id="confirm" name="confirm" type="checkbox" value="on"
+        {%- if errors %} aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
+      <label for="confirm">Die Lizenz läuft noch. Trotzdem löschen.</label></p>
+    {% endif %}
+    <p class="button-row"><button type="submit" class="danger-solid">Endgültig löschen</button>
+      <a href="{{ base }}" autofocus>Abbrechen</a></p>
   </form>
+  {% if not school.archived_at %}
+  <form method="post" action="{{ base }}/archive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="secondary">Stattdessen archivieren</button>
+  </form>
+  {% endif %}
 </section>
 {% endblock %}

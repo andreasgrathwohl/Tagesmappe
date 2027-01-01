@@ -2202,12 +2202,15 @@ Die Verwaltungsseite (`/admin`) bekommt kein eigenes Aussehen, sondern übernimm
   aktuelle Seite nennt. Ein Zähler steht nur, wo etwas zu tun ist; null zeigt nichts. Ungebautes erscheint nicht.
 - **UI-53.2 Seiten.** Überschrift, darunter Zustand und Umfang, rechts höchstens eine Hauptaktion (Petrol, Kapsel). Angaben stehen als
   Bezeichnung und Wert in Abschnitten; geändert wird auf einer eigenen Seite.
-- **UI-53.3 Zustand.** Symbol mit Wort wie UI-11, nie Farbe allein. Gelb heißt „bald handeln“, Rot „abgelaufen“ oder „gesperrt“.
+- **UI-53.3 Zustand.** Symbol mit Wort wie UI-11: Farbe nur im Symbol, das Wort in Textfarbe, auch bei Feldfehlern. Gelb heißt „bald handeln“, Rot „abgelaufen“ oder „gesperrt“.
 - **UI-53.4 Listen.** Ein Link je Zeile, die ganze Zeile ist Trefferfläche. Am Telefon bleiben Name und Zustand, Weiteres steht klein
-  unter dem Namen; nichts rollt quer, ausgenommen die Zwölf-Wochen-Tabelle.
+  unter dem Namen; nichts rollt quer, ausgenommen die Zwölf-Wochen-Tabelle (neueste Woche zuerst). Ab zehn Schulen stehen Suche und
+  Filter nach Zustand über der Liste.
 - **UI-53.5 Folgen.** Sperren und Löschen gehen über eine Bestätigungsseite, die die Folge nennt. Nach Sperren und Archivieren steht
-  „Rückgängig“ in der Meldung. Meldungen verschwinden nicht von selbst.
-- **UI-53.6 Schrift.** Nunito, vom eigenen Server; die runde Systemschrift der App gibt es nur auf Apple-Geräten.
+  „Rückgängig“ in der Meldung. Meldungen verschwinden nicht von selbst. Rot gefüllt ist nur der Knopf, der endgültig löscht; läuft die
+  Lizenz noch, braucht das Löschen ein Häkchen. Fehler zeigen eine Seite mit Klartext und Rückweg.
+- **UI-53.6 Schrift.** Nunito, vom eigenen Server; die runde Systemschrift der App gibt es nur auf Apple-Geräten. Ausnahme von UI-6: In
+  Formularen und Tabellen tragen auch Fett (Bezeichnung des Feldes, Name der Zeile, neue Rückmeldung) und Grau (Nebenangabe) den Rang.
 
 **Kontext:** Bis dahin schlicht nach Browserstandard (Q-47), mit gleichrangigen Knöpfen, ohne Zähler, und die Schulliste war am Telefon
 abgeschnitten. Mit Schulen, Rechnungen und Anfragen werden aus zwei Bereichen sechs. Alles muss ohne JavaScript und ohne Inline-Stile gehen.
@@ -2221,7 +2224,10 @@ abgeschnitten. Mit Schulen, Rechnungen und Anfragen werden aus zwei Bereichen se
 **Konsequenzen mit Kosten:** Die Navigation steht zweimal im Quelltext. Jede Seite fragt einmal zusätzlich die Datenbank (Zähler). Die Schrift
 kostet einmalig rund 31 KB. Vertragsdatum und Sperre brauchen einen Klick mehr. Das Schulportal (FR-18.8) übernimmt dieselbe Gestaltung.
 
-**Revisit if:** Mehr als eine Person arbeitet in der Verwaltung, oder die Schulliste braucht Suche und Filter (ab etwa 25 Schulen).
+**Geprüft:** vier Gutachten (`impeccable critique`, `web-design-guidelines`, `enterprise-ux-patterns`, `dataviz`), blind füreinander; kein
+Widerspruch zwischen ihnen.
+
+**Revisit if:** Mehr als eine Person arbeitet in der Verwaltung.
 
 ---
 

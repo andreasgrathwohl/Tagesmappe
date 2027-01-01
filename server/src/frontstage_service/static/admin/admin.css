@@ -150,7 +150,6 @@ abbr { text-decoration: none; }
 .nav-usage a { --icon: var(--i-chart); }
 .nav-settings a { --icon: var(--i-gear); }
 .logout button { --icon: var(--i-exit); }
-/* Zähler liegt auf der Zeile des Links; der Klick geht durch */
 .badge {
   position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%); pointer-events: none;
   min-width: 1.5rem; padding: 0 0.4375rem; text-align: center; font-size: 0.875rem; line-height: 1.5rem; font-weight: 700;
@@ -213,13 +212,12 @@ button.danger-solid:hover { filter: brightness(0.9); }
 .notice form { margin-left: auto; }
 /* Den Fokus setzt die Seite, damit Vorlesehilfen die Meldung nennen; ein Ring sähe nach Bedienelement aus */
 .notice:focus, .error:focus { outline: none; }
-.error { color: var(--error); --icon: var(--i-alert); }
+.error { --icon: var(--i-alert); }
 .error:not(.field-error) { background: var(--error-tint); }
-.error::before { margin-top: 0.125rem; }
+.error::before { color: var(--error); margin-top: 0.125rem; }
 .error ul { padding-left: 1.125rem; }
 .error a { color: inherit; }
 .field-error { display: flex; align-items: flex-start; gap: 0.375rem; font-weight: 600; }
-.saved { min-height: 1.5em; color: var(--accent); font-weight: 700; }
 
 /* ---- Abschnitte ---- */
 .panel { margin-bottom: 1.25rem; padding: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); }
@@ -254,15 +252,19 @@ button.danger-solid:hover { filter: brightness(0.9); }
 .names { padding-left: 1.125rem; }
 
 /* ---- Zustand: Symbol und Wort, nie Farbe allein ---- */
-.state { display: inline-flex; align-items: flex-start; gap: 0.375rem; font-weight: 600; color: var(--muted); --icon: var(--i-empty); }
-.state::before { width: 1.125rem; height: 1.125rem; margin-top: 0.1875rem; }
-.state-active { color: var(--accent); --icon: var(--i-check); }
-.state-upcoming { color: var(--text); --icon: var(--i-clock); }
-.state-grace { color: var(--warning); --icon: var(--i-alert); }
-.state-ended { color: var(--error); --icon: var(--i-cross); }
-.state-blocked { color: var(--error); --icon: var(--i-lock); }
-.state-new { color: var(--accent); --icon: var(--i-new); }
-.state-inProgress { color: var(--text); --icon: var(--i-half); }
+.state { display: inline-flex; align-items: flex-start; gap: 0.375rem; font-weight: 600; --icon: var(--i-empty); }
+.state::before { color: var(--muted); width: 1.125rem; height: 1.125rem; margin-top: 0.1875rem; }
+/* Farbe nur im Symbol, das Wort bleibt in Textfarbe (UI-11) */
+.state-active { --icon: var(--i-check); }
+.state-active::before, .state-new::before { color: var(--accent); }
+.state-grace::before { color: var(--warning); }
+.state-ended::before, .state-blocked::before { color: var(--error); }
+.state-upcoming { --icon: var(--i-clock); }
+.state-grace { --icon: var(--i-alert); }
+.state-ended { --icon: var(--i-cross); }
+.state-blocked { --icon: var(--i-lock); }
+.state-new { --icon: var(--i-new); }
+.state-inProgress { --icon: var(--i-half); }
 .state-done { --icon: var(--i-check); }
 .state-rejected { --icon: var(--i-cross); }
 
@@ -280,6 +282,8 @@ table.data tbody:last-child tr:last-child > * { border-bottom: 0; }
 table.links tbody tr { position: relative; }
 table.links tbody tr:hover { background: var(--selection); }
 table.links tbody a { font-weight: 700; color: var(--text); text-decoration: none; }
+/* Rückmeldungen: Nur Neues steht fett, ganze Sätze in Fett lesen sich schlecht */
+table.messages tbody tr:not(.unread) a { font-weight: 400; }
 table.links tbody tr:hover a { text-decoration: underline; }
 table.links tbody a::after { content: ""; position: absolute; inset: 0; }
 table.links tbody a:focus-visible { outline: none; }
@@ -293,9 +297,9 @@ table.links tbody tr:has(a:focus-visible) { outline: 3px solid var(--accent); ou
 
 /* Umschalter zwischen zwei Listen */
 .switch { display: inline-flex; gap: 2px; margin-bottom: 1rem; padding: 3px; background: var(--selection); border-radius: 999px; }
-.switch a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 1rem; color: var(--text); text-decoration: none; font-weight: 600; border-radius: 999px; }
+.switch a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 1rem; color: var(--text); text-decoration: none; font-weight: 600; border: 1px solid transparent; border-radius: 999px; }
 .switch a:hover { text-decoration: underline; }
-.switch a[aria-current] { background: var(--surface); font-weight: 700; }
+.switch a[aria-current] { background: var(--surface); border-color: var(--field-border); font-weight: 700; }
 
 /* ---- Formulare ---- */
 form.stack { max-width: 34rem; }
@@ -305,7 +309,7 @@ fieldset { min-width: 0; margin: 0 0 1.75rem; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: 0.875rem; font-size: 1.25rem; font-weight: 700; }
 label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
 .optional { font-weight: 400; color: var(--muted); }
-input[type="password"], input[type="text"], input[type="date"], select, textarea {
+input[type="password"], input[type="text"], input[type="email"], input[type="date"], select, textarea {
   width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: inherit; color: inherit;
   background: var(--surface); border: 1px solid var(--field-border); border-radius: var(--radius-s);
 }
@@ -337,6 +341,9 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .confirm { max-width: 34rem; }
 .confirm h1 { margin-bottom: 0.75rem; font-size: 1.5rem; }
 .confirm .button-row { margin-top: 1.5rem; }
+.confirm > p + p, .confirm .facts, .confirm form + form { margin-top: 0.75rem; }
+.confirm .facts + p { margin-top: 0.75rem; }
+.confirm .check { margin: 1.25rem 0 0; }
 
 /* ---- Einstellungen ---- */
 .steps { display: grid; gap: 1.25rem; padding-left: 1.25rem; margin: 1rem 0 1.25rem; }
@@ -355,7 +362,9 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 table.meters { width: 100%; }
 table.meters th[scope="row"] { width: 11.5rem; padding: 0.375rem 0.75rem 0.375rem 0; font-weight: 400; text-align: left; }
 table.meters td { padding: 0.375rem 0; }
-table.meters .num { width: 3.5rem; white-space: nowrap; font-weight: 700; }
+table.meters thead th { padding: 0; color: var(--muted); font-size: 0.9375rem; font-weight: 600; }
+table.meters .num { width: 4.5rem; white-space: nowrap; font-weight: 700; }
+table.meters .num.change, table.meters thead .num:last-child { width: 5rem; }
 table.meters .change { color: var(--muted); font-weight: 400; }
 .bar { display: block; width: 100%; height: 10px; }
 .bar-track { fill: var(--selection); }
@@ -389,5 +398,13 @@ table.weeks tr.group th { padding-top: 1rem; font-weight: 700; }
   .sub { color: var(--muted); font-size: 0.9375rem; }
   .filters .field { flex: 1 1 8rem; }
   .facts > div { grid-template-columns: 1fr; gap: 0; }
-  table.meters th[scope="row"] { width: 9rem; }
+  .panel-head a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  /* Bezeichnung über dem Balken, sonst bleibt für ihn kaum Breite */
+  table.meters, table.meters tbody { display: block; }
+  table.meters thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.meters tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 4.5rem; align-items: center; padding: 0.375rem 0; }
+  table.meters tbody th[scope="row"] { grid-column: 1 / -1; width: auto; padding: 0; }
+  table.meters tbody td { padding: 0; }
+  table.meters tbody td[colspan] { grid-column: 1 / -1; }
+  table.meters .num, table.meters .num.change { width: auto; }
 }

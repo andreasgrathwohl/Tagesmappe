@@ -13,7 +13,7 @@ from test_second_factor import PASSWORD, totp
 
 from frontstage_service.main import create_app
 from frontstage_service.models import FeedbackStatus
-from frontstage_service.schools.models import SchoolContent, SchoolLicense
+from frontstage_service.schools.models import BillingContent, SchoolContent, SchoolLicense
 from frontstage_service.schools.repository import SchoolRepository
 from frontstage_service.second_factor import SecondFactor, new_secret
 from frontstage_service.settings import Settings
@@ -61,6 +61,13 @@ def school(repo, name: str, ends_in: int | None = None):
     return created
 
 
+def complete(repo, created):
+    """Empfänger und Vertrag eintragen: Danach zählt nur noch die Lizenz."""
+    repo.create_assigned_billing_party(created.id, BillingContent("Schulträger", "Musterweg 1"))
+    repo.set_agreement(created.id, date(2026, 8, 1))
+    return created
+
+
 def enable_factor(app, clock) -> None:
     secret = new_secret()
     factor = SecondFactor(app.state.connection, clock, app.state.cipher, app.state.settings.session_secret)
@@ -93,8 +100,14 @@ def test_overview_lists_open_work(admin, repo, clock):
     assert "Schule Dreissig</a> <span>Lizenz endet am 30.01.2027" in text
     assert "Schule Heute</a> <span>Lizenz endet am 31.12.2026" in text
     assert "Schule Nachlauf</a> <span>Lizenz abgelaufen am 01.12.2026" in text
-    for name in ("Schule Einunddreissig", "Schule Vorbei", "Schule Ohne"):
-        assert name not in text
+    assert "Nachlauf bis 31.12.2026" in text
+    # Abgelaufen bleibt stehen, bis verlängert oder archiviert ist; danach folgt, wo Angaben fehlen
+    assert "Schule Vorbei</a> <span>Lizenz abgelaufen am 30.11.2026" in text
+    assert "Schule Ohne</a> <span>Noch keine Lizenz" in text
+    missing = "Es fehlt: Rechnungsempfänger und Vertrag zur Auftragsverarbeitung"
+    assert f"Schule Einunddreissig</a> <span>{missing}" in text
+    assert text.index("Schule Vorbei") < text.index("Schule Nachlauf")
+    assert text.index("Schule Dreissig") < text.index("Schule Einunddreissig") < text.index("Schule Ohne")
     # Dringendste zuerst
     assert text.index("Schule Nachlauf") < text.index("Schule Heute") < text.index("Schule Dreissig")
     assert '<a href="/admin/feedback?status=new">2 neue Rückmeldungen</a>' in text
@@ -122,6 +135,7 @@ def test_ak_197(client, clock, repo):
     for name, ends_on in (("Schule Januar", date(2027, 1, 31)), ("Schule Februar", date(2027, 2, 1))):
         created = repo.create_school(SchoolContent(name=name))
         repo.set_license(created.id, SchoolLicense(10, date(2026, 8, 1), ends_on))
+        complete(repo, created)
     blocked = repo.create_school(SchoolContent(name="Schule Gesperrt"))
     repo.set_license(blocked.id, SchoolLicense(10, date(2026, 8, 1), date(2027, 1, 15)))
     repo.set_blocked(blocked.id, True)
@@ -224,8 +238,8 @@ def test_overview_works_without_data_key(admin_without_key, clock):
 def test_quiet_overview_names_the_next_end_or_the_first_step(admin, clock, repo):
     enable_factor(admin.app, clock)
     assert "Erste Schule anlegen" in overview(admin)
-    school(repo, "Schule Spaet", 90)
-    early = school(repo, "Schule Frueh", 60)
+    complete(repo, school(repo, "Schule Spaet", 90))
+    early = complete(repo, school(repo, "Schule Frueh", 60))
     text = overview(admin)
     assert NOTHING in text and "Erste Schule anlegen" not in text
     assert f'<a href="/admin/schools/{early.id}">Schule Frueh</a>' in text and "Schule Spaet" not in text

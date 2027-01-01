@@ -30,8 +30,8 @@
 {% macro input(name, values, errors, hint="", required=false, type="text", inputmode="", min="", max="", optional=none) %}
 <div class="form-field">
   {{ _head(name, errors, hint, not required if optional is none else optional) }}
-  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="off"{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
-         {%- if type == "text" %} maxlength="{{ max_length(name) }}"{% endif %}{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %}{{ _aria(name, errors, hint, required) }} value="{{ values[name] }}">
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="off"{% if name in ("contact_email", "email", "order_reference", "route_id") %} spellcheck="false"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
+         {%- if type in ("text", "email") %} maxlength="{{ max_length(name) }}"{% endif %}{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %}{{ _aria(name, errors, hint, required) }} value="{{ values[name] }}">
 </div>
 {% endmacro %}
 {% macro textarea(name, values, errors, rows, hint="", required=false) %}

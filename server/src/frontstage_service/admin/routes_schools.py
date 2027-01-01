@@ -37,6 +37,16 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 # Auswahl „kein Empfänger“; ein fehlendes Feld soll die Zuordnung nicht lösen
 NO_PARTY = "none"
+STATE_LABELS = {
+    LicenseState.active: "Gültig",
+    LicenseState.upcoming: "Beginnt noch",
+    LicenseState.grace: "Im Nachlauf",
+    LicenseState.ended: "Abgelaufen",
+    LicenseState.none: "Keine Lizenz",
+    LicenseState.blocked: "Gesperrt",
+}
+# Ab so vielen Schulen lohnen sich Suche und Filter über der Liste
+FILTER_FROM = 10
 # Was eine gerade ausgeführte Aktion wieder aufhebt
 UNDO = {"block": "unblock", "archive": "restore"}
 SAVED = {
@@ -179,6 +189,11 @@ def _page(
     )
 
 
+def _running(request: Request, school: School) -> bool:
+    """Gilt die Lizenz gerade noch, auch im Nachlauf?"""
+    return license_state(school, _today(request)) in (LicenseState.active, LicenseState.grace)
+
+
 def _saved(school: School, what: str) -> Response:
     return RedirectResponse(f"{SCHOOLS_PATH}/{school.id}?saved={what}", status_code=303)
 
@@ -194,9 +209,13 @@ def school_list(
     factor: SecondFactorDep,
     archived: str | None = None,
     deleted: str | None = None,
+    q: str = "",
+    state: str = "",
 ) -> Response:
     show_archived = archived == "1"
     today = _today(request)
+    wanted = state if state in {key.value for key in STATE_LABELS} else ""
+    search = " ".join(q.split())[:100]
     rows = [
         {
             "id": school.id,
@@ -208,10 +227,22 @@ def school_list(
         }
         for school in (schools.list_schools(archived=show_archived) if schools else [])
     ]
+    everything = len(rows)
+    needle = search.casefold()
+    rows = [
+        row
+        for row in rows
+        if (not wanted or row["state_key"] == wanted) and needle in f"{row['name']} {row['city']}".casefold()
+    ]
     return _page(
         request,
         "schools.html",
         rows=rows,
+        search=search,
+        wanted=wanted,
+        filtered=bool(search or wanted),
+        show_filters=everything >= FILTER_FROM or bool(search or wanted),
+        state_labels={key.value: label for key, label in STATE_LABELS.items()},
         archived=show_archived,
         any_school=schools is not None and schools.has_schools(),
         deleted=DELETED.get(deleted or ""),
@@ -294,7 +325,9 @@ def edit_license(request: Request, school_id: str, _: AdminSessionDep, schools: 
     else:
         today = _today(request)
         values = {"starts_on": today, "ends_on": default_license_end(today)}
-    return _page(request, "license_form.html", school=school, values=values)
+    return _page(
+        request, "license_form.html", school=school, values=values, running=_running(request, school)
+    )
 
 
 @router.post("/schools/{school_id}/license", dependencies=[Depends(require_csrf)])
@@ -304,7 +337,14 @@ def update_license(
     school = _school_or_404(schools, school_id)
     term, errors = parse_license(form)
     if term is None:
-        return _page(request, "license_form.html", errors=errors, school=school, values=form)
+        return _page(
+            request,
+            "license_form.html",
+            errors=errors,
+            school=school,
+            values=form,
+            running=_running(request, school),
+        )
     schools.set_license(school.id, term)
     return _saved(school, "license")
 
@@ -368,17 +408,36 @@ def restore_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> R
     return _saved(school, "restore")
 
 
+def _school_delete(request: Request, school: School, errors: Mapping[str, str] | None = None) -> Response:
+    return _page(
+        request,
+        "school_delete.html",
+        errors=errors,
+        school=school,
+        state=_state_text(school, _today(request)),
+        state_key=license_state(school, _today(request)).value,
+        running=_running(request, school),
+        agreement_day=_german(school.agreement_on) if school.agreement_on else "",
+    )
+
+
 @router.get("/schools/{school_id}/delete", response_class=HTMLResponse)
 def delete_confirmation(
     request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep
 ) -> Response:
     """Bestätigungsseite; löscht selbst nie."""
-    return _page(request, "school_delete.html", school=_school_or_404(schools, school_id))
+    return _school_delete(request, _school_or_404(schools, school_id))
 
 
 @router.post("/schools/{school_id}/delete", dependencies=[Depends(require_csrf)])
-def delete_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
-    schools.delete_school(_school_or_404(schools, school_id).id)
+def delete_school(
+    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, form: FormDep
+) -> Response:
+    school = _school_or_404(schools, school_id)
+    if _running(request, school) and form.get("confirm") != "on":
+        message = "Setz das Häkchen, wenn du die Schule trotz laufender Lizenz löschen willst."
+        return _school_delete(request, school, {"confirm": message})
+    schools.delete_school(school.id)
     return RedirectResponse(f"{SCHOOLS_PATH}?deleted=1", status_code=303)
 
 
@@ -457,8 +516,8 @@ def _users(schools: SchoolRepository, party: BillingParty) -> list[School]:
 
 
 def _origin(users: list[School], school_id: str | None) -> School | None:
-    """Wohin es zurückgeht: die genannte Schule, sonst die erste, die den Empfänger benutzt."""
-    return next((school for school in users if str(school.id) == school_id), users[0] if users else None)
+    """Wohin es zurückgeht: die genannte Schule, wenn sie den Empfänger benutzt, sonst die Empfängerliste."""
+    return next((school for school in users if str(school.id) == school_id), None)
 
 
 def _billing_edit(

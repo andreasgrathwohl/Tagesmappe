@@ -1,13 +1,13 @@
 """Startseite der Verwaltung: was zu tun ist (FR-18.6)."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ..deps import RepositoryDep, SchoolRepositoryDep, SecondFactorDep
 from ..models import FeedbackFilter, FeedbackStatus
-from ..schools.models import LicenseState, School, berlin_today, license_state
+from ..schools.models import GRACE_DAYS, LicenseState, School, berlin_today, license_state
 from .auth import AdminSessionDep
 from .csrf import csrf_token
 from .routes_feedback import LIST_PATH, NO_STORE
@@ -22,26 +22,47 @@ EXPIRY_NOTICE_DAYS = 30
 LIST_PARAMS = frozenset({"kind", "status", "since", "until", "page", "deleted"})
 
 
-def _expiring(schools: list[School], today: date) -> list[dict[str, str]]:
-    """Nicht archivierte, nicht gesperrte Schulen, deren Lizenz bald endet oder im Nachlauf ist."""
-    due = []
+def _open_work(schools: list[School], today: date) -> list[dict[str, str]]:
+    """Schulen, bei denen etwas zu tun ist: zuerst Lizenzen nach Ende, dann fehlende Angaben nach Name.
+
+    Abgelaufene bleiben stehen, bis die Lizenz verlängert oder die Schule archiviert ist; gesperrte fehlen.
+    """
+    due, incomplete = [], []
     for school in schools:
         state = license_state(school, today)
-        soon = state is LicenseState.active and (school.license.ends_on - today).days <= EXPIRY_NOTICE_DAYS
-        if soon or state is LicenseState.grace:
-            due.append((school, soon))
-    # Das früheste Ende ist das dringendste; bei Gleichstand bleibt die Reihenfolge nach Name
-    due.sort(key=lambda entry: entry[0].license.ends_on)
-    return [
-        {
-            "id": str(school.id),
-            "name": school.content.name,
-            "state": "upcoming" if soon else "grace",
-            "label": "endet bald" if soon else "im Nachlauf",
-            "what": f"Lizenz {'endet' if soon else 'abgelaufen'} am {school.license.ends_on:%d.%m.%Y}",
-        }
-        for school, soon in due
-    ]
+        if state is LicenseState.blocked:
+            continue
+        entry = {"id": str(school.id), "name": school.content.name}
+        if state is LicenseState.none:
+            incomplete.append(
+                {**entry, "what": "Noch keine Lizenz", "state": "none", "label": "unvollständig"}
+            )
+            continue
+        end = school.license.ends_on
+        what = ""
+        if state is LicenseState.ended:
+            what, label = f"Lizenz abgelaufen am {end:%d.%m.%Y}", "abgelaufen"
+        elif state is LicenseState.grace:
+            what = f"Lizenz abgelaufen am {end:%d.%m.%Y}"
+            label = f"Nachlauf bis {end + timedelta(days=GRACE_DAYS):%d.%m.%Y}"
+        elif state is LicenseState.active and (end - today).days <= EXPIRY_NOTICE_DAYS:
+            what, label, state = f"Lizenz endet am {end:%d.%m.%Y}", "endet bald", LicenseState.upcoming
+        if what:
+            due.append((end, {**entry, "what": what, "state": state.value, "label": label}))
+            continue
+        missing = [
+            name
+            for name, value in (
+                ("Rechnungsempfänger", school.billing_party_id),
+                ("Vertrag zur Auftragsverarbeitung", school.agreement_on),
+            )
+            if value is None
+        ]
+        if missing:
+            what = f"Es fehlt: {' und '.join(missing)}"
+            incomplete.append({**entry, "what": what, "state": "none", "label": "unvollständig"})
+    due.sort(key=lambda item: item[0])
+    return [entry for _end, entry in due] + incomplete
 
 
 def _next_end(schools: list[School], today: date) -> dict[str, str] | None:
@@ -73,7 +94,7 @@ def overview(
         "csrf_token": csrf_token(request),
         "logged_in": True,
         "nav": "overview",
-        "schools": _expiring(listed, today),
+        "schools": _open_work(listed, today),
         "new_feedback": new_feedback,
         "new_feedback_url": f"{LIST_PATH}?status={FeedbackStatus.new.value}",
         "has_key": request.app.state.cipher is not None,

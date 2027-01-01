@@ -7,8 +7,9 @@
   <p class="muted">Das lässt sich nicht rückgängig machen.</p>
   <form method="post" action="/admin/feedback/{{ record.id }}/delete" class="button-row">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="back" value="{{ back }}">
     <button type="submit" class="danger-solid">Endgültig löschen</button>
-    <a href="/admin/feedback/{{ record.id }}" autofocus>Abbrechen</a>
+    <a href="/admin/feedback/{{ record.id }}{{ "?back=" ~ back|urlencode if back }}" autofocus>Abbrechen</a>
   </form>
 </section>
 {% endblock %}

@@ -1,11 +1,14 @@
 {% extends "admin/base.html" %}
 {% block title %}Rückmeldung {{ record.reference }}{% endblock %}
 {% block content %}
-<p class="breadcrumb"><a class="back" href="/admin/feedback">Alle Rückmeldungen</a></p>
+<p class="breadcrumb"><a class="back" href="/admin/feedback{{ "?" ~ back if back }}">{{ "Zurück zur Auswahl" if back else "Alle Rückmeldungen" }}</a></p>
 <div class="page-head"><div>
   <h1>Rückmeldung {{ record.reference }}</h1>
   <p class="lead"><span class="state state-{{ record.status.value }}">{{ status_labels[record.status.value] }}</span> <span>{{ kind }}</span></p>
 </div></div>
+{% if saved %}
+<p class="notice" role="status" tabindex="-1" autofocus>Gespeichert: Stand und Notiz.</p>
+{% endif %}
 <section aria-labelledby="h-text" class="panel">
   <div class="panel-head"><h2 id="h-text">Text</h2></div>
   <p class="message">{{ record.text }}</p>
@@ -32,27 +35,23 @@
 
 <section aria-labelledby="h-edit" class="panel">
   <div class="panel-head"><h2 id="h-edit">Bearbeitung</h2></div>
-  <form method="post" action="/admin/feedback/{{ record.id }}/status" class="inline-form"
-        hx-post="/admin/feedback/{{ record.id }}/status" hx-target="#saved" hx-swap="innerHTML">
+  <form method="post" action="/admin/feedback/{{ record.id }}/edit" class="stack" data-guard>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="status">Bearbeitungsstand</label>
-    <select id="status" name="status">
-      {% for key, label in status_labels.items() %}
-      <option value="{{ key }}"{% if record.status.value == key %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <button type="submit" class="secondary">Stand speichern</button>
+    <input type="hidden" name="back" value="{{ back }}">
+    <div class="form-field">
+      <label for="status">Bearbeitungsstand</label>
+      <select id="status" name="status">
+        {% for key, label in status_labels.items() %}
+        <option value="{{ key }}"{% if record.status.value == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="note">Interne Notiz</label>
+      <textarea id="note" name="note" rows="5" maxlength="{{ max_note }}">{{ record.note }}</textarea>
+    </div>
+    <p class="button-row"><button type="submit" class="primary">Stand und Notiz speichern</button></p>
   </form>
-
-  <form method="post" action="/admin/feedback/{{ record.id }}/note" class="stack"
-        hx-post="/admin/feedback/{{ record.id }}/note" hx-target="#saved" hx-swap="innerHTML">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="note">Notiz (nur intern)</label>
-    <textarea id="note" name="note" rows="5" maxlength="{{ max_note }}">{{ record.note }}</textarea>
-    <p><button type="submit" class="secondary">Notiz speichern</button></p>
-  </form>
-
-  <p id="saved" class="saved" role="status" aria-live="polite">{% if saved %}{% include "admin/_saved.html" %}{% endif %}</p>
 </section>
 
 <section aria-labelledby="h-origin" class="panel">
@@ -80,6 +79,6 @@
 <section class="panel" aria-labelledby="h-danger">
   <div class="panel-head"><h2 id="h-danger">Rückmeldung löschen</h2></div>
   <ul class="rows-list"><li><p class="what"><span>Entfernt die Rückmeldung samt Bildern endgültig.</span></p>
-    <a class="button danger-button" href="/admin/feedback/{{ record.id }}/delete">Rückmeldung löschen …</a></li></ul>
+    <a class="button danger-button" href="/admin/feedback/{{ record.id }}/delete{{ "?back=" ~ back|urlencode if back }}">Rückmeldung löschen …</a></li></ul>
 </section>
 {% endblock %}

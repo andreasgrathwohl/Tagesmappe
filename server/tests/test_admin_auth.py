@@ -225,10 +225,13 @@ def test_parallel_logins_are_capped(client, monkeypatch):
     assert calls == []
 
 
-def test_expired_form_leads_home_after_login(client):
+def test_expired_form_leads_back_to_its_record(client):
     token = login_token(client)
     path = "/admin/schools/00000000-0000-4000-8000-000000000000/block"
     r = client.post(path, data={"csrf_token": token})
-    assert r.status_code == 303 and r.headers["location"] == "/admin/login?next=%2Fadmin%2F"
+    school = "%2Fadmin%2Fschools%2F00000000-0000-4000-8000-000000000000"
+    assert r.status_code == 303 and r.headers["location"] == f"/admin/login?next={school}&lost=1"
+    r = client.post("/admin/schools/new", data={"csrf_token": token})
+    assert r.headers["location"] == "/admin/login?next=%2Fadmin%2F&lost=1"
     r = client.get("/admin/schools?archived=1")
     assert r.headers["location"] == "/admin/login?next=%2Fadmin%2Fschools%3Farchived%3D1"

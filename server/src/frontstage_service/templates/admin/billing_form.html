@@ -1,13 +1,13 @@
 {% extends "admin/base.html" %}
 {% import "admin/_fields.html" as fields %}
 {# Zwei Seiten: mit ``party`` den Empfänger ändern, sonst für ``school`` einen wählen oder anlegen. #}
-{% set back = "/admin/schools/" ~ school.id if school else "/admin/schools" %}
+{% set back = "/admin/schools/" ~ school.id if school else "/admin/billing" %}
 {% set heading = "Rechnungsempfänger ändern" if party else "Rechnungsempfänger festlegen" %}
 {% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
-{% macro billing_fields(button) %}
+{% macro billing_fields(button, style="primary") %}
     {{ fields.input("name", values, errors, required=true) }}
     {{ fields.textarea("address", values, errors, 4, required=true) }}
-    {{ fields.input("email", values, errors, inputmode="email") }}
+    {{ fields.input("email", values, errors, type="email") }}
     {{ fields.input("order_reference", values, errors) }}
     {{ fields.input("route_id", values, errors, hint="Nur bei Behörden, zum Beispiel 04011000-12345-03.") }}
     <p class="check">
@@ -15,12 +15,12 @@
       <label for="accepts_electronic">Hat zugestimmt, Rechnungen elektronisch zu bekommen</label>
     </p>
     <p class="button-row">
-      <button type="submit" class="primary">{{ button }}</button>
+      <button type="submit" class="{{ style }}">{{ button }}</button>
       <a href="{{ back }}">Abbrechen</a>
     </p>
 {% endmacro %}
 {% block content %}
-<p class="breadcrumb"><a class="back" href="{{ back }}">{{ school.content.name if school else "Alle Schulen" }}</a></p>
+<p class="breadcrumb"><a class="back" href="{{ back }}">{{ school.content.name if school else "Alle Rechnungsempfänger" }}</a></p>
 <h1>{{ heading }}</h1>
 {{ fields.summary(errors) }}
 {% if party %}
@@ -61,7 +61,7 @@
       </select>
     </div>
     <p class="button-row">
-      <button type="submit" class="secondary">Auswahl speichern</button>
+      <button type="submit" class="primary">Auswahl speichern</button>
       <a href="{{ back }}">Abbrechen</a>
     </p>
   </form>
@@ -73,7 +73,7 @@
   <form class="stack" method="post" action="{{ back }}/billing" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="action" value="create">
-    {{ billing_fields("Anlegen und zuordnen") }}
+    {{ billing_fields("Anlegen und zuordnen", "secondary" if parties else "primary") }}
   </form>
   {% else %}
   <p>Das geht erst, wenn der zweite Faktor eingerichtet ist.

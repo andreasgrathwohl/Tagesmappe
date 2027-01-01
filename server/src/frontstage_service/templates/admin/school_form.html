@@ -21,7 +21,7 @@
   <fieldset>
     <legend>Kontakt</legend>
     {{ fields.input("contact_name", values, errors) }}
-    {{ fields.input("contact_email", values, errors, inputmode="email") }}
+    {{ fields.input("contact_email", values, errors, type="email") }}
     {{ fields.textarea("note", values, errors, 5) }}
   </fieldset>
     <p class="button-row">

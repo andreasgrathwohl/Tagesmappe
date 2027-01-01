@@ -1,17 +1,17 @@
 {% if partial %}<p hx-swap-oob="innerHTML:#result-status">{{ total }} {{ "Rückmeldung" if total == 1 else "Rückmeldungen" }} gefunden</p>{% endif %}
-<p class="count" id="count">{{ total }} {{ "Rückmeldung" if total == 1 else "Rückmeldungen" }}</p>
+<p class="count" id="count">{{ total }} {{ "Rückmeldung" if total == 1 else "Rückmeldungen" }}{% if filtered %} ·
+  <a href="/admin/feedback">Filter zurücksetzen</a>{% endif %}</p>
 {% if not rows %}
 <div class="empty">
   {% if filtered %}
   <p>Keine Rückmeldungen für diese Filter.</p>
-  <p><a href="/admin/feedback">Filter zurücksetzen</a></p>
   {% else %}
   <p>Noch keine Rückmeldungen.</p>
   {% endif %}
 </div>
 {% else %}
 <div class="table-wrap">
-<table class="data links">
+<table class="data links messages">
   <caption class="visually-hidden">Eingegangene Rückmeldungen, neueste zuerst</caption>
   <thead>
     <tr>
@@ -25,8 +25,8 @@
   </thead>
   <tbody>
     {% for row in rows %}
-    <tr>
-      <td class="wrap"><a href="/admin/feedback/{{ row.id }}">{{ row.preview }}</a>
+    <tr{% if row.status_key == "new" %} class="unread"{% endif %}>
+      <td class="wrap"><a href="/admin/feedback/{{ row.id }}{{ "?back=" ~ back|urlencode if back }}">{{ row.preview }}</a>
         <span class="sub narrow-only">{{ row.kind }} · {{ row.date }}</span></td>
       <td class="nowrap"><span class="state state-{{ row.status_key }}">{{ row.status }}</span></td>
       <td class="wide-only">{{ row.kind }}</td>

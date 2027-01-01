@@ -27,6 +27,23 @@
   <a href="/admin/schools?archived=1"{% if archived %} aria-current="true"{% endif %}>Archivierte</a>
 </nav>
 {% endif %}
+{% if show_filters %}
+<form class="filters" method="get" action="/admin/schools" role="search" aria-label="Schulen filtern">
+  {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
+  <div class="field field-wide"><label for="q">Name oder Ort</label>
+    <input id="q" name="q" type="text" maxlength="100" value="{{ search }}" autocomplete="off" spellcheck="false"></div>
+  <div class="field"><label for="state">Zustand</label>
+    <select id="state" name="state">
+      <option value="">Alle</option>
+      {% for key, label in state_labels.items() %}
+      <option value="{{ key }}"{% if wanted == key %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="filter-actions"><button type="submit" class="secondary">Filtern</button></div>
+</form>
+<p class="count">{{ rows|length }} {{ "Schule" if rows|length == 1 else "Schulen" }}{% if filtered %} ·
+  <a href="/admin/schools{{ "?archived=1" if archived }}">Filter zurücksetzen</a>{% endif %}</p>
+{% endif %}
 {% if rows %}
 <div class="table-wrap">
 <table class="data links">
@@ -54,8 +71,8 @@
 </div>
 {% else %}
 <div class="empty">
-  <p>{% if archived %}Keine archivierte Schule.{% elif any_school %}Keine aktive Schule.{% else %}Noch keine Schule.{% endif %}</p>
-  {% if factor_enabled and not archived %}
+  <p>{% if filtered %}Keine Schule für diese Filter.{% elif archived %}Keine archivierte Schule.{% elif any_school %}Keine aktive Schule.{% else %}Noch keine Schule.{% endif %}</p>
+  {% if factor_enabled and not archived and not filtered %}
   <p><a class="button primary" href="/admin/schools/new">Schule anlegen</a></p>
   {% endif %}
 </div>

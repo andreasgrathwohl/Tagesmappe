@@ -5,7 +5,7 @@ import logging
 import re
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -533,7 +533,7 @@ def test_billing_edit_names_archived_schools_and_ignores_foreign_return(admin, r
     assert "Musterschule</a> (archiviert)" in text and "Andere Musterschule" not in text
     for wanted in (str(other.id), "//evil.example.com", ""):
         r = post(admin, edit, school=wanted, name="Schulträger Musterstadt", address="Musterweg 1")
-        assert saved_at(r) == f"{LIST}/{school.id}"
+        assert saved_at(r) == BILLING
 
 
 def test_billing_party_without_school_returns_to_the_list(admin, repo, school, party):
@@ -793,7 +793,7 @@ def test_damaged_school_never_saves_the_placeholder(admin, repo, school):
     saved_at(post(admin, f"{detail}/edit", name="Musterschule"))
     assert repo.get_school(school.id).content == SchoolContent("Musterschule")
     damage(admin, "schools", school.id)
-    assert saved_at(post(admin, f"{detail}/delete")) == LIST
+    assert saved_at(post(admin, f"{detail}/delete", confirm="on")) == LIST
 
 
 def test_damaged_billing_party_never_saves_the_placeholder(admin, repo, school, party):
@@ -886,3 +886,58 @@ def test_deleted_data_leaves_no_trace_on_disk(admin, repo, settings):
     saved_at(post(admin, f"{LIST}/{created.id}/delete"))
     saved_at(post(admin, f"{BILLING}/{party.id}/delete"))
     assert not any(value.encode() in on_disk() for value in sealed)
+
+
+def test_list_filters_by_state_and_text(admin, repo, clock):
+    for number in range(9):
+        repo.create_school(SchoolContent(name=f"Schule {number}", city="Musterstadt"))
+    assert 'name="state"' not in page(admin, LIST)  # kurze Liste ohne Filter
+    blocked = repo.create_school(SchoolContent(name="Schule Gesperrt", city="Beispielheim"))
+    repo.set_blocked(blocked.id, True)
+    text = page(admin, LIST)
+    assert 'name="state"' in text and "10 Schulen" in text
+    for query in ("state=blocked", "q=beispielHEIM", "q=gesperrt&state=blocked"):
+        text = page(admin, f"{LIST}?{query}")
+        assert "1 Schule ·" in text and "Schule Gesperrt" in text and "Schule 3" not in text
+    text = page(admin, f"{LIST}?state=active")
+    assert "Keine Schule für diese Filter." in text and "Filter zurücksetzen" in text
+    assert "Schule 3" in page(admin, f"{LIST}?state=bogus")
+
+
+def test_deleting_a_licensed_school_needs_the_tick(admin, repo, school):
+    today = date.today()
+    repo.set_license(school.id, SchoolLicense(40, today - timedelta(days=400), today + timedelta(days=400)))
+    path = f"{LIST}/{school.id}/delete"
+    text = page(admin, path)
+    assert "40 Codes" in text and "Stattdessen archivieren" in text and 'name="confirm"' in text
+    assert post(admin, path).status_code == 422
+    assert repo.get_school(school.id) is not None
+    assert post(admin, path, confirm="on").status_code == 303
+    assert repo.get_school(school.id) is None
+
+
+def test_errors_are_pages_with_a_way_back(admin, client, school):
+    for path, target in (
+        (f"{LIST}/00000000-0000-4000-8000-000000000000", LIST),
+        (f"{BILLING}/kaputt/edit", BILLING),
+        ("/admin/gibt-es-nicht", "/admin/"),
+    ):
+        r = admin.get(path)
+        assert r.status_code == 404 and r.headers["content-type"].startswith("text/html"), path
+        assert "Nicht gefunden" in r.text and f'class="button primary" href="{target}"' in r.text
+        assert "Not Found" not in r.text
+    r = admin.post(f"{LIST}/{school.id}/edit", data={"name": "Neu"})
+    assert r.status_code == 403 and "wurde nicht gespeichert" in r.text
+    assert admin.get("/admin/static/fehlt.css").headers["content-type"].startswith("application/json")
+    assert admin.get("/api/fehlt").status_code == 404
+
+
+def test_expired_session_says_that_the_input_is_lost(admin, school, clock):
+    token = re.search(r'name="csrf_token" value="([^"]+)"', admin.get(f"{LIST}/{school.id}/edit").text).group(
+        1
+    )
+    clock.now += timedelta(hours=9)
+    r = admin.post(f"{LIST}/{school.id}/edit", data={"name": "Neu", "csrf_token": token})
+    assert r.status_code == 303
+    assert r.headers["location"] == f"/admin/login?next=%2Fadmin%2Fschools%2F{school.id}&lost=1"
+    assert "Deine letzte Eingabe wurde nicht gespeichert" in admin.get(r.headers["location"]).text
