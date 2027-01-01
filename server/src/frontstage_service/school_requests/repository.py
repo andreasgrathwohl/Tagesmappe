@@ -13,9 +13,19 @@ from ..db import truncate_wal, write_transaction
 from ..repository import _from_iso, _to_iso
 from ..schools.models import BillingContent, SchoolContent, berlin_today
 from ..schools.repository import SchoolRepository, build_content
-from .models import MAX_OPEN_REQUESTS, RequestContent, SchoolRequest, retention_ends_on
+from .models import MAX_OPEN_REQUESTS, RequestContent, SchoolRequest, accepted_school_id, retention_ends_on
 
 logger = logging.getLogger(__name__)
+
+# Schulen aus Anfragen ohne Bestellung. Als Bestellung zählt nur ein angenommener Auftrag, ein Beleg oder eine
+# Lizenz; Entwürfe, Angebote und Abgelehntes halten die Löschfrist nicht an.
+_UNORDERED = """
+    FROM schools WHERE request_contact_on IS NOT NULL AND seats IS NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM orders WHERE school_id = schools.id AND status IN ('confirmed', 'invoiced')
+    )
+    AND NOT EXISTS (SELECT 1 FROM invoices WHERE school_id = schools.id)
+"""
 
 
 def _parse(plain: str) -> RequestContent:
@@ -25,8 +35,11 @@ def _parse(plain: str) -> RequestContent:
     return build_content(RequestContent, data)
 
 
-def _billing_party(content: RequestContent) -> BillingContent | None:
-    """``None`` ohne Anschrift. Mit „Rechnung per E-Mail“ gilt ohne eigene Adresse die der Ansprechperson."""
+def new_billing_party(content: RequestContent) -> BillingContent | None:
+    """Der Empfänger, den das Annehmen anlegt; ``None`` ohne Anschrift.
+
+    Mit „Rechnung per E-Mail“ gilt ohne eigene Adresse die der Ansprechperson.
+    """
     billing = content.billing
     if billing is None or not billing.address_lines:
         return None
@@ -41,6 +54,17 @@ def _school_note(content: RequestContent) -> str:
     if content.billing and content.billing.accepts_electronic and not content.billing.address_lines:
         seats += "\nRechnung per E-Mail ist in Ordnung; eine Rechnungsanschrift fehlt noch."
     return f"{seats}\n\n{content.message}" if content.message else seats
+
+
+def new_school(content: RequestContent) -> SchoolContent:
+    """Die Schule, die das Annehmen anlegt."""
+    return SchoolContent(
+        name=content.school_name,
+        city=content.city,
+        contact_name=content.contact_name,
+        contact_email=content.contact_email,
+        note=_school_note(content),
+    )
 
 
 class SchoolRequestRepository:
@@ -97,20 +121,40 @@ class SchoolRequestRepository:
         return self._db.execute("SELECT COUNT(*) FROM school_requests").fetchone()[0]
 
     def has_data(self) -> bool:
-        """Ob es noch Angaben aus Anfragen gibt, deren Löschfrist ohne Bestellung läuft.
+        """Ob es noch Angaben aus Anfragen geben kann, die nicht zu einer Bestellung gehören.
 
-        Auch angenommene zählen, solange die Schule weder Auftrag noch Lizenz hat.
+        Dazu zählen auch Rechnungsempfänger ohne Schule: Sie bleiben übrig, wenn die Schule ohne sie gelöscht
+        oder ihr ein anderer zugeordnet wurde. Ob so einer aus einer Anfrage stammt, steht nirgends; war das
+        Formular je eingeschaltet, gilt er als einer. Lieber sagt die Datenschutz-Seite zu viel als zu wenig.
         """
         (found,) = self._db.execute(
-            "SELECT EXISTS (SELECT 1 FROM school_requests) OR EXISTS ("
-            " SELECT 1 FROM schools WHERE request_contact_on IS NOT NULL AND seats IS NULL"
-            " AND NOT EXISTS (SELECT 1 FROM orders WHERE school_id = schools.id))"
+            f"SELECT EXISTS (SELECT 1 FROM school_requests) OR EXISTS (SELECT 1 {_UNORDERED})"  # noqa: S608
+            " OR (EXISTS (SELECT 1 FROM school_request_settings) AND EXISTS ("
+            "  SELECT 1 FROM billing_parties WHERE NOT EXISTS ("
+            "   SELECT 1 FROM schools WHERE billing_party_id = billing_parties.id)))"
         ).fetchone()
         return bool(found)
 
+    def unordered_schools(self) -> dict[UUID, date]:
+        """Angenommene Schulen ohne Bestellung mit dem letzten Kontakt, auch archivierte; eilige zuerst."""
+        rows = self._db.execute(f"SELECT id, request_contact_on {_UNORDERED} ORDER BY request_contact_on")  # noqa: S608
+        return {UUID(row["id"]): date.fromisoformat(row["request_contact_on"]) for row in rows}
+
+    def _is_used(self, request_id: UUID) -> bool:
+        """Ob es zu diesem Formular schon eine Anfrage gibt oder die Schule, die daraus wurde."""
+        school_id = str(accepted_school_id(request_id))
+        return (
+            self._db.execute(
+                "SELECT EXISTS (SELECT 1 FROM school_requests WHERE id = ?)"
+                " OR EXISTS (SELECT 1 FROM schools WHERE id = ?)",
+                (str(request_id), school_id),
+            ).fetchone()[0]
+            == 1
+        )
+
     def is_stored(self, request_id: UUID, content: RequestContent) -> bool:
         """Ob dieses Formular mit diesem Inhalt schon angekommen ist (Neuladen, zweiter Klick)."""
-        return self.get(request_id) is not None and any(request.content == content for request in self.list())
+        return self._is_used(request_id) and any(request.content == content for request in self.list())
 
     def add(self, request_id: UUID, content: RequestContent) -> bool:
         """``False``, wenn schon ``MAX_OPEN_REQUESTS`` offen sind.
@@ -122,7 +166,7 @@ class SchoolRequestRepository:
         with write_transaction(self._db):
             if self.is_stored(request_id, content):
                 return True
-            if self.get(request_id) is not None:
+            if self._is_used(request_id):
                 request_id = uuid4()
             if self.count() >= MAX_OPEN_REQUESTS:
                 return False
@@ -156,7 +200,8 @@ class SchoolRequestRepository:
     def accept(self, request_id: UUID) -> UUID | None:
         """Macht daraus Schule und Rechnungsempfänger und löscht die Anfrage, alles oder nichts.
 
-        Gibt die Kennung der Schule zurück; ``None``, wenn die Anfrage schon weg oder beschädigt ist.
+        Gibt die Kennung der Schule zurück (``accepted_school_id``); ``None``, wenn die Anfrage schon
+        weg oder beschädigt ist.
         """
         schools = SchoolRepository(self._db, self._clock, self._cipher)
         with write_transaction(self._db):
@@ -164,17 +209,9 @@ class SchoolRequestRepository:
             if request is None or request.content is None:
                 return None
             content = request.content
-            school = schools.create_school(
-                SchoolContent(
-                    name=content.school_name,
-                    city=content.city,
-                    contact_name=content.contact_name,
-                    contact_email=content.contact_email,
-                    note=_school_note(content),
-                )
-            )
+            school = schools.create_school(new_school(content), accepted_school_id(request_id))
             schools.set_request_contact(school.id, request.last_contact_on)
-            if (billing := _billing_party(content)) is not None:
+            if (billing := new_billing_party(content)) is not None:
                 party = schools.create_billing_party(billing)
                 schools.set_billing_party(school.id, party.id)
             self._delete(request_id)

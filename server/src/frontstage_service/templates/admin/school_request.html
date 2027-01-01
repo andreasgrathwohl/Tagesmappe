@@ -1,0 +1,70 @@
+{% extends "admin/base.html" %}
+{% set base = "/admin/requests/" ~ entry.id %}
+{% block title %}Anfrage{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/requests">Alle Anfragen</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ content.school_name if content else "Anfrage nicht lesbar" }}</h1>
+    <p class="lead"><span class="state state-{{ state_key }}">{{ state }}</span> <span>Eingegangen am {{ received }}</span></p>
+  </div>
+  <div class="button-row">
+    <a class="button danger-button" href="{{ base }}/reject">Ablehnen …</a>
+    {% if content and can_accept %}<a class="button primary" href="{{ base }}/accept">Schule anlegen</a>{% endif %}
+  </div>
+</div>
+{% if saved %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ saved }}</p>
+{% endif %}
+{% if not content %}
+<p>Der Inhalt ist beschädigt. Daraus lässt sich keine Schule anlegen; du kannst die Anfrage nur ablehnen und damit löschen.</p>
+{% else %}
+{% if not can_accept %}
+<p>Eine Schule kannst du erst anlegen, wenn der zweite Faktor eingerichtet ist. <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></p>
+{% endif %}
+{% if same_name %}
+<div class="notice warn"><p>Für eine Schule mit diesem Namen gibt es noch {{ "eine Anfrage" if same_name|length == 1 else same_name|length ~ " Anfragen" }}:
+  {% for other in same_name %}<a href="/admin/requests/{{ other.id }}">vom {{ other.received }}</a>{{ ", " if not loop.last else "." }}
+  {% endfor %}</p></div>
+{% endif %}
+
+<section aria-labelledby="h-school" class="panel">
+  <div class="panel-head"><h2 id="h-school">Schule und Kontakt</h2></div>
+  <dl class="facts">
+    <div><dt>Ort</dt><dd>{{ content.city }}</dd></div>
+    <div><dt>Ansprechperson</dt><dd>{{ content.contact_name }}</dd></div>
+    {% set mail = content.contact_email|mail_link %}
+    <div><dt>E-Mail</dt><dd>{% if mail %}<a href="{{ mail }}">{{ content.contact_email }}</a>{% else %}{{ content.contact_email }}{% endif %}</dd></div>
+    <div><dt>Lehrkräfte</dt><dd>{{ content.seats }}</dd></div>
+    {% if content.message %}<div><dt>Nachricht</dt><dd class="message">{{ content.message }}</dd></div>{% endif %}
+  </dl>
+</section>
+
+<section aria-labelledby="h-billing" class="panel">
+  <div class="panel-head"><h2 id="h-billing">Rechnungsempfänger</h2></div>
+  {% set billing = content.billing %}
+  {% if billing and billing.address_lines %}
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ billing.name }}</dd></div>
+    <div><dt>Anschrift</dt><dd class="lines">{{ billing.address_lines|join("\n") }}</dd></div>
+    <div><dt>Leitweg-ID</dt><dd>{{ billing.route_id or "–" }}</dd></div>
+    <div><dt>Rechnung per E-Mail</dt><dd>{{ "In Ordnung" if billing.accepts_electronic else "Keine Zustimmung" }}</dd></div>
+  </dl>
+  {% else %}
+  <p class="muted">Die Schule hat noch keinen Empfänger genannt.{% if billing and billing.accepts_electronic %} Rechnung per E-Mail ist in Ordnung.{% endif %}</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="h-retention" class="panel">
+  <div class="panel-head"><h2 id="h-retention">Löschfrist</h2></div>
+  <dl class="facts">
+    <div><dt>Letzter Kontakt</dt><dd>{{ entry.last_contact_on|german_day }}</dd></div>
+    <div><dt>Gespeichert bis</dt><dd>{{ keep_until|german_day }}, danach löscht der Dienst die Anfrage von selbst.</dd></div>
+  </dl>
+  <form method="post" action="{{ base }}/contact">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p><button type="submit" class="secondary">Heute Kontakt gehabt</button></p>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

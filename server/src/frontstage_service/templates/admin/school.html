@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% set base = "/admin/schools/" ~ school.id %}
+{% set new_order = base ~ "/orders/new" ~ ("?seats=" ~ requested_seats if requested_seats) %}
 {% block title %}{{ school.content.name }}{% endblock %}
 {% macro action_form(action, label, class="secondary") %}
 <form method="post" action="{{ base }}/{{ action }}">
@@ -17,7 +18,7 @@
   </div>
   {% if school.archived_at %}{{ action_form("restore", "Wiederherstellen", "primary") }}
   {% elif school.blocked_at %}{{ action_form("unblock", "Schule entsperren", "primary") }}
-  {% elif can_order %}<a class="button primary" href="{{ base }}/orders/new">Rechnung erstellen</a>
+  {% elif can_order %}<a class="button primary" href="{{ new_order }}">Rechnung erstellen</a>
   {% elif not school.license %}<a class="button primary" href="{{ base }}/license">Lizenz eintragen</a>
   {% elif not party %}<a class="button primary" href="{{ base }}/billing">Empfänger festlegen</a>{% endif %}
 </div>
@@ -25,7 +26,9 @@
 <p class="notice warn">Diese Schule ist archiviert. Sie steht seit {{ archived_since }} nicht mehr in der Liste und der Übersicht.</p>
 {% endif %}
 {% if saved %}
-<div class="notice" role="status" tabindex="-1" autofocus><p>{{ saved }}</p>
+<div class="notice" role="status" tabindex="-1" autofocus><p>{{ saved }}
+    {%- if just_accepted and can_order and not orders %} Nächster Schritt: <a href="{{ new_order }}">Rechnung erstellen</a>
+    {%- elif just_accepted and not party %} Nächster Schritt: <a href="{{ base }}/billing">Rechnungsempfänger festlegen</a>{% endif %}</p>
   {% if undo %}
   <form method="post" action="{{ base }}/{{ undo }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -33,6 +36,15 @@
   </form>
   {% endif %}
 </div>
+{% endif %}
+{% if delete_until %}
+<div class="notice warn"><div>
+  <p>Aus der Anfrage ist noch keine Bestellung geworden. Die Frist {{ "endete" if today > delete_until else "endet" }} am {{ delete_until|german_day }}:
+    Lösch die Daten oder trag ein, dass ihr heute Kontakt hattet.</p>
+  {% if party %}<p>Zu den Daten gehört auch der Rechnungsempfänger {{ party.content.name }}.</p>{% endif %}
+  <div class="button-row">{{ action_form("contact", "Heute Kontakt gehabt") }}
+    <a class="button danger-button" href="{{ base }}/delete">Schule löschen …</a></div>
+</div></div>
 {% endif %}
 
 <section aria-labelledby="h-license" class="panel">
@@ -50,7 +62,7 @@
 
 <section aria-labelledby="h-orders" class="panel">
   <div class="panel-head"><h2 id="h-orders">Aufträge und Rechnungen</h2>
-    {% if can_order %}<a href="{{ base }}/orders/new">Rechnung erstellen</a>{% endif %}</div>
+    {% if can_order %}<a href="{{ new_order }}">Rechnung erstellen</a>{% endif %}</div>
   {% if orders %}
   <ul class="rows-list">
     {% for order in orders %}

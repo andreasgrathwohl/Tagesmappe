@@ -26,7 +26,7 @@ from frontstage_service.main import create_app
 from frontstage_service.school_requests import routes
 from frontstage_service.school_requests.models import MAX_MESSAGE, MAX_OPEN_REQUESTS
 from frontstage_service.school_requests.repository import SchoolRequestRepository
-from frontstage_service.schools.models import SchoolContent, SchoolLicense
+from frontstage_service.schools.models import BillingContent, SchoolContent, SchoolLicense
 from frontstage_service.schools.repository import SchoolRepository
 
 PATH = "/schule/anfrage/"
@@ -685,8 +685,19 @@ def test_section_stays_while_requests_are_stored(opened, requests):
     assert REQUESTS_TEXT not in opened.get("/datenschutz/").text
 
 
-@pytest.mark.parametrize("step", ["license", "order", "delete"])
-def test_section_stays_for_accepted_schools_without_order(opened, requests, settings, clock, step):
+@pytest.mark.parametrize(
+    ("step", "stays"),
+    [
+        ("license", False),
+        ("draft", True),
+        ("declined", True),
+        ("confirmed", False),
+        ("delete", True),
+        ("delete_all", False),
+        ("other_party", True),
+    ],
+)
+def test_section_stays_for_accepted_schools_without_order(opened, requests, settings, clock, step, stays):
     send(opened)
     school_id = requests.accept(requests.list()[0].id)
     requests.set_open(False)
@@ -695,16 +706,31 @@ def test_section_stays_for_accepted_schools_without_order(opened, requests, sett
         schools = SchoolRepository(connection, clock, ContentCipher(KEY))
         if step == "license":
             schools.set_license(school_id, SchoolLicense(40, date(2026, 11, 16), date(2027, 7, 31)))
-        elif step == "order":
-            InvoiceRepository(connection, clock, ContentCipher(KEY)).create_order(school_id, ORDER)
+        elif step in ("draft", "declined", "confirmed"):
+            invoices = InvoiceRepository(connection, clock, ContentCipher(KEY))
+            order = invoices.create_order(school_id, ORDER)
+            if step != "draft":
+                invoices.confirm(order.id)
+            if step == "declined":
+                invoices.decline(order.id)
+        elif step == "delete":
+            assert schools.delete_school(school_id) is False  # der Empfänger bleibt übrig
+        elif step == "delete_all":
+            party_id = schools.get_school(school_id).billing_party_id
+            assert schools.delete_school(school_id, party_id=party_id) is True
         else:
-            schools.delete_school(school_id)
-    assert REQUESTS_TEXT not in opened.get("/datenschutz/").text
+            # Auch ein Austausch lässt den Empfänger aus der Anfrage übrig
+            schools.set_license(school_id, SchoolLicense(40, date(2026, 11, 16), date(2027, 7, 31)))
+            schools.create_assigned_billing_party(school_id, BillingContent("Schulträger Neu"))
+    assert (REQUESTS_TEXT in opened.get("/datenschutz/").text) == stays
 
 
 def test_schools_entered_by_hand_do_not_show_the_section(client, settings, clock):
     with closing(open_connection(settings.data_dir)) as connection:
-        SchoolRepository(connection, clock, ContentCipher(KEY)).create_school(SchoolContent("Musterschule"))
+        schools = SchoolRepository(connection, clock, ContentCipher(KEY))
+        schools.create_school(SchoolContent("Musterschule"))
+        # War das Formular nie eingeschaltet, kommt auch ein Empfänger ohne Schule nicht von dort
+        schools.create_billing_party(BillingContent("Schulträger Musterstadt"))
     assert REQUESTS_TEXT not in client.get("/datenschutz/").text
 
 

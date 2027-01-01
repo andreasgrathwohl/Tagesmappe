@@ -3,6 +3,7 @@
 Weiterleitungen nennen nur Kennungen, nie Namen: Adressen landen in Logs und im Verlauf.
 """
 
+import re
 import sqlite3
 from collections.abc import Mapping
 from dataclasses import asdict
@@ -12,8 +13,16 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..deps import InvoiceRepositoryDep, SchoolRepositoryDep, SecondFactorDep, schools_reachable
+from ..deps import (
+    InvoiceRepositoryDep,
+    SchoolRepositoryDep,
+    SchoolRequestRepositoryDep,
+    SecondFactorDep,
+    schools_reachable,
+)
 from ..repository import UNREADABLE
+from ..school_requests.models import retention_ends_on, retention_ends_soon
+from ..school_requests.repository import SchoolRequestRepository
 from ..schools.forms import STATES, parse_agreement, parse_billing, parse_license, parse_school
 from ..schools.models import (
     GRACE_DAYS,
@@ -55,6 +64,8 @@ FILTER_FROM = 10
 UNDO = {"block": "unblock", "archive": "restore"}
 SAVED = {
     "created": "Die Schule ist angelegt.",
+    "accepted": "Angelegt.",  # den nächsten Schritt nennt die Seite
+    "contact": "Gespeichert: heute Kontakt gehabt.",
     "school": "Gespeichert: Angaben zur Schule.",
     "license": "Gespeichert: Lizenz.",
     "billing": "Gespeichert: Rechnungsempfänger.",
@@ -65,7 +76,15 @@ SAVED = {
     "restore": "Die Schule ist wiederhergestellt.",
     "order_deleted": "Der Entwurf ist gelöscht.",
 }
-DELETED = {"1": "Die Schule wurde gelöscht.", "billing": "Der Rechnungsempfänger wurde gelöscht."}
+DELETED = {
+    "1": "Die Schule wurde gelöscht.",
+    "with_party": "Die Schule und ihr Rechnungsempfänger wurden gelöscht.",
+    "party_kept": "Die Schule wurde gelöscht. Ihr Rechnungsempfänger bleibt gespeichert: "
+    "Er wird inzwischen noch gebraucht.",
+    "billing": "Der Rechnungsempfänger wurde gelöscht.",
+}
+# Erste Zeile der Notiz, die das Annehmen einer Anfrage schreibt (school_requests/repository.py)
+_REQUESTED_SEATS = re.compile(r"Angefragt: ([0-9]{1,4}) Codes?\b")
 
 
 # --- Zugang ---
@@ -195,6 +214,17 @@ def _running(request: Request, school: School) -> bool:
     return license_state(school, _today(request)) in (LicenseState.active, LicenseState.grace)
 
 
+def _requested_seats(school: School) -> str:
+    """Zahl der Codes aus der Anfrage, sonst leer; sie steht nur in der Notiz."""
+    found = _REQUESTED_SEATS.match(school.content.note) if school.request_contact_on else None
+    return found[1] if found else ""
+
+
+def _unordered_since(requests: SchoolRequestRepository | None, school: School) -> date | None:
+    """Letzter Kontakt, wenn die Schule aus einer Anfrage stammt und nichts bestellt hat."""
+    return requests.unordered_schools().get(school.id) if requests else None
+
+
 def _saved(school: School, what: str) -> Response:
     return RedirectResponse(f"{SCHOOLS_PATH}/{school.id}?saved={what}", status_code=303)
 
@@ -208,6 +238,7 @@ def school_list(
     _: AdminSessionDep,
     schools: SchoolRepositoryDep,
     factor: SecondFactorDep,
+    requests: SchoolRequestRepositoryDep,
     archived: str | None = None,
     deleted: str | None = None,
     q: str = "",
@@ -250,6 +281,8 @@ def school_list(
         has_key=schools is not None,
         billing_reachable=schools is not None and _billing_reachable(schools, factor),
         factor_enabled=factor.is_enabled(),
+        request_count=requests.count() if requests else 0,
+        requests_open=requests is not None and requests.is_open(),
     )
 
 
@@ -280,6 +313,7 @@ def school_detail(
     schools: SchoolsDep,
     invoices: InvoiceRepositoryDep,
     factor: SecondFactorDep,
+    requests: SchoolRequestRepositoryDep,
     saved: str | None = None,
     orders: str | None = None,
 ) -> Response:
@@ -288,9 +322,15 @@ def school_detail(
     all_orders = invoices.list_orders(school.id) if invoices else []
     shown_orders = all_orders if orders == "all" else all_orders[:RECENT_ORDERS]
     party = schools.get_billing_party(school.billing_party_id) if school.billing_party_id else None
+    contact = _unordered_since(requests, school)
     return _page(
         request,
         "school.html",
+        # Nur solange der Hinweis gilt
+        delete_until=retention_ends_on(contact) if contact and retention_ends_soon(contact, today) else None,
+        today=today,
+        just_accepted=saved == "accepted",
+        requested_seats=_requested_seats(school),
         school=school,
         state=_state_text(school, today),
         state_key=license_state(school, today).value,
@@ -422,8 +462,35 @@ def restore_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> R
     return _saved(school, "restore")
 
 
+@router.post("/schools/{school_id}/contact", dependencies=[Depends(require_csrf)])
+def record_contact(
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    requests: SchoolRequestRepositoryDep,
+) -> Response:
+    """„Heute Kontakt gehabt“: verschiebt die Löschfrist einer angenommenen Anfrage ohne Bestellung."""
+    school = _school_or_404(schools, school_id)
+    if _unordered_since(requests, school) is None:
+        return RedirectResponse(f"{SCHOOLS_PATH}/{school.id}", status_code=303)  # inzwischen bestellt
+    schools.set_request_contact(school.id, _today(request))
+    return _saved(school, "contact")
+
+
+def _leftover_party(
+    schools: SchoolRepository, requests: SchoolRequestRepository | None, school: School
+) -> BillingParty | None:
+    """Der Empfänger aus einer Anfrage ohne Bestellung: Ohne seine Schule bliebe er nur übrig."""
+    if school.billing_party_id is None or _unordered_since(requests, school) is None:
+        return None
+    return schools.get_billing_party(school.billing_party_id)
+
+
 def _school_delete(
     request: Request,
+    schools: SchoolRepository,
+    requests: SchoolRequestRepository | None,
     school: School,
     errors: Mapping[str, str] | None = None,
     *,
@@ -431,6 +498,7 @@ def _school_delete(
     refused: bool = False,
 ) -> Response:
     """Mit Rechnung bleibt nur das Archivieren: Belege sind acht Jahre aufzubewahren."""
+    party = _leftover_party(schools, requests, school)
     return _page(
         request,
         "school_delete.html",
@@ -439,6 +507,8 @@ def _school_delete(
         has_invoice=has_invoice,
         refused=refused,
         school=school,
+        party=party,
+        party_users=[user for user in _users(schools, party) if user.id != school.id] if party else [],
         state=_state_text(school, _today(request)),
         state_key=license_state(school, _today(request)).value,
         running=_running(request, school),
@@ -453,12 +523,12 @@ def delete_confirmation(
     _: AdminSessionDep,
     schools: SchoolsDep,
     invoices: InvoiceRepositoryDep,
+    requests: SchoolRequestRepositoryDep,
 ) -> Response:
     """Bestätigungsseite; löscht selbst nie."""
     school = _school_or_404(schools, school_id)
-    return _school_delete(
-        request, school, has_invoice=invoices is not None and invoices.has_invoices(school.id)
-    )
+    has_invoice = invoices is not None and invoices.has_invoices(school.id)
+    return _school_delete(request, schools, requests, school, has_invoice=has_invoice)
 
 
 @router.post("/schools/{school_id}/delete", dependencies=[Depends(require_csrf)])
@@ -468,20 +538,26 @@ def delete_school(
     _: AdminSessionDep,
     schools: SchoolsDep,
     invoices: InvoiceRepositoryDep,
+    requests: SchoolRequestRepositoryDep,
     form: FormDep,
 ) -> Response:
+    """``delete_party`` ist die Kennung des Empfängers, den die Seite zum Mitlöschen angeboten hat."""
     school = _school_or_404(schools, school_id)
     if invoices is not None and invoices.has_invoices(school.id):
-        return _school_delete(request, school, has_invoice=True, refused=True)
+        return _school_delete(request, schools, requests, school, has_invoice=True, refused=True)
     if _running(request, school) and form.get("confirm") != "on":
         message = "Setz das Häkchen, wenn du die Schule trotz laufender Lizenz löschen willst."
-        return _school_delete(request, school, {"confirm": message})
+        return _school_delete(request, schools, requests, school, {"confirm": message})
+    wanted = form.get("delete_party")
+    party = _leftover_party(schools, requests, school) if wanted else None
+    party_id = party.id if party and str(party.id) == wanted else None
     try:
-        schools.delete_school(school.id)
+        party_deleted = schools.delete_school(school.id, party_id=party_id)
     except sqlite3.IntegrityError:
         # Eben noch eine Rechnung ausgestellt
-        return _school_delete(request, school, has_invoice=True, refused=True)
-    return RedirectResponse(f"{SCHOOLS_PATH}?deleted=1", status_code=303)
+        return _school_delete(request, schools, requests, school, has_invoice=True, refused=True)
+    result = "with_party" if party_deleted else "party_kept" if wanted else "1"
+    return RedirectResponse(f"{SCHOOLS_PATH}?deleted={result}", status_code=303)
 
 
 # --- Rechnungsempfänger ---

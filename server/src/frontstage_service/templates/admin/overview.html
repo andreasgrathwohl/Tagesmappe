@@ -18,9 +18,9 @@
 {% endif %}
 <section aria-labelledby="h-todo" class="panel">
   <div class="panel-head"><h2 id="h-todo">Zu erledigen</h2></div>
-  {% if tasks or schools or new_feedback %}
+  {% if request_task or tasks or schools or new_feedback %}
   <ul class="rows-list">
-    {% for task in tasks %}
+    {% for task in ([request_task] if request_task else []) + tasks %}
     <li><p class="what"><a href="{{ task.href }}">{{ task.title }}</a> <span>{{ task.what }}</span></p>
       <span class="state state-{{ task.state }}">{{ task.label }}</span></li>
     {% endfor %}

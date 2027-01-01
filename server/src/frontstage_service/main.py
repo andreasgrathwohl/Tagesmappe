@@ -28,6 +28,7 @@ from .admin.routes_invoices import router as admin_invoices_router
 from .admin.routes_orders import damaged_order_page
 from .admin.routes_orders import router as admin_orders_router
 from .admin.routes_overview import router as admin_overview_router
+from .admin.routes_school_requests import router as admin_school_requests_router
 from .admin.routes_schools import router as admin_schools_router
 from .admin.routes_settings import router as admin_settings_router
 from .admin.routes_usage import router as admin_usage_router
@@ -298,6 +299,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_auth_router)
     app.include_router(admin_overview_router)
     app.include_router(admin_schools_router)
+    app.include_router(admin_school_requests_router)
     app.include_router(admin_orders_router)
     app.include_router(admin_invoices_router)
     app.include_router(admin_deliveries_router)

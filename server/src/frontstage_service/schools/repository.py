@@ -112,8 +112,9 @@ class SchoolRepository:
         row = self._db.execute("SELECT * FROM schools WHERE id = ?", (str(school_id),)).fetchone()
         return self._school(row) if row else None
 
-    def create_school(self, content: SchoolContent) -> School:
-        school_id = uuid4()
+    def create_school(self, content: SchoolContent, school_id: UUID | None = None) -> School:
+        """``school_id`` nur, wenn die Kennung schon feststeht (Annehmen einer Anfrage)."""
+        school_id = school_id or uuid4()
         now = _to_iso(self._clock())
         self._db.execute(
             "INSERT INTO schools (id, content, created_at, updated_at) VALUES (?, ?, ?, ?)",
@@ -161,12 +162,26 @@ class SchoolRepository:
     def set_archived(self, school_id: UUID, archived: bool) -> None:
         self._set_mark(school_id, "archived_at", archived)
 
-    def delete_school(self, school_id: UUID) -> None:
-        """Samt ihren Aufträgen; ``sqlite3.IntegrityError`` mit Rechnung, dann bleibt alles."""
+    def delete_school(self, school_id: UUID, *, party_id: UUID | None = None) -> bool:
+        """Samt ihren Aufträgen; ``sqlite3.IntegrityError`` mit Rechnung, dann bleibt alles.
+
+        ``party_id``: Diesen Empfänger mitlöschen. Er bleibt (``False``), wenn er nicht oder nicht allein zu
+        dieser Schule gehört.
+        """
         with write_transaction(self._db):
+            # Aufträge und Rechnungen nennen nur die Schule; ohne andere Schule braucht ihn also nichts mehr
+            shared = self._db.execute(
+                "SELECT COUNT(*) FILTER (WHERE id = ?1) <> 1 OR COUNT(*) <> 1 FROM schools"
+                " WHERE billing_party_id = ?2",
+                (str(school_id), str(party_id)),
+            ).fetchone()[0]
             self._db.execute("DELETE FROM orders WHERE school_id = ?", (str(school_id),))
             self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
+            deletes_party = party_id is not None and not shared
+            if deletes_party:
+                self._db.execute("DELETE FROM billing_parties WHERE id = ?", (str(party_id),))
         truncate_wal(self._db)  # ist gerade belegt, holt es der tägliche Aufräumlauf nach
+        return deletes_party
 
     def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> bool:
         """``False`` ohne diese Schule; ``sqlite3.IntegrityError`` ohne diesen Empfänger."""

@@ -32,7 +32,11 @@
       {%- if school.license %}, {{ school.license.seats }} {{ "Code" if school.license.seats == 1 else "Codes" }}{% endif %}</dd></div>
     <div><dt>Vertrag zur Auftragsverarbeitung</dt><dd>{{ "vom " ~ agreement_day if agreement_day else "keiner eingetragen" }}</dd></div>
   </dl>
-  <p>Das lässt sich nicht rückgängig machen. Der Rechnungsempfänger bleibt gespeichert.
+  <p>Das lässt sich nicht rückgängig machen.
+    {% if not party %}Der Rechnungsempfänger bleibt gespeichert.
+    {% elif party_users %}Der Rechnungsempfänger {{ party.content.name }} bleibt gespeichert, denn er gehört auch zu
+    {% for user in party_users %}<a href="/admin/schools/{{ user.id }}">{{ user.content.name }}</a>{{ ", " if not loop.last else "." }}
+    {% endfor %}{% endif %}
     {% if not school.archived_at %}Willst du die Schule nur nicht mehr sehen, archivier sie.{% endif %}</p>
   <form method="post" action="{{ base }}/delete">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -41,6 +45,12 @@
     <p class="check"><input id="confirm" name="confirm" type="checkbox" value="on"
         {%- if errors %} aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
       <label for="confirm">Die Lizenz läuft noch. Trotzdem löschen.</label></p>
+    {% endif %}
+    {% if party and not party_users %}
+    <p class="check"><input id="delete_party" name="delete_party" type="checkbox" value="{{ party.id }}" checked aria-describedby="delete_party-hint">
+      <label for="delete_party">Auch den Rechnungsempfänger {{ party.content.name }} löschen</label></p>
+    <p class="muted" id="delete_party-hint">Er kam mit der Anfrage und gehört zu keiner anderen Schule. Ohne Häkchen bleibt er gespeichert, bis du ihn unter
+      „Rechnungsempfänger“ löschst.</p>
     {% endif %}
     <p class="button-row"><button type="submit" class="danger-solid">Endgültig löschen</button>
       <a href="{{ base }}" autofocus>Abbrechen</a></p>

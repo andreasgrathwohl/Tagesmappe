@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% set base = "/admin/requests/" ~ entry.id %}
+{% block title %}Anfrage ablehnen{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>Anfrage ablehnen?</h1>
+  <p>{{ content.school_name ~ ", " ~ content.city if content else "Nicht lesbare Anfrage" }}, eingegangen am {{ received }}.</p>
+  <p>Die Anfrage wird sofort endgültig gelöscht. Die Schule bekommt keine Nachricht; willst du absagen, schreib ihr vorher.</p>
+  <form method="post" action="{{ base }}/reject" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="danger-solid">Ablehnen und löschen</button>
+    <a href="{{ base }}" autofocus>Abbrechen</a>
+  </form>
+</section>
+{% endblock %}

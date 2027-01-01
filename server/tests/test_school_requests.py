@@ -27,6 +27,7 @@ from frontstage_service.school_requests.models import (
     MAX_OPEN_REQUESTS,
     RETENTION_MONTHS,
     RequestContent,
+    accepted_school_id,
     retention_ends_on,
 )
 from frontstage_service.school_requests.repository import SchoolRequestRepository
@@ -560,3 +561,44 @@ def test_request_contact_can_be_set_and_removed(schools):
     assert schools.get_school(school.id).request_contact_on == TODAY
     schools.set_request_contact(school.id, None)
     assert schools.get_school(school.id).request_contact_on is None
+
+
+def test_resubmit_after_accepting_never_reuses_the_school(repo, schools):
+    request_id = add(repo)
+    school_id = repo.accept(request_id)
+    assert school_id == accepted_school_id(request_id) != request_id
+    # Das Formular war noch offen und wird noch zweimal abgeschickt
+    assert repo.add(request_id, CONTENT) and repo.add(request_id, CONTENT)
+    (again,) = repo.list()
+    assert again.id != request_id
+    assert repo.accept(again.id) not in (None, school_id)
+    assert len(schools.list_schools()) == 2
+
+
+@pytest.mark.parametrize("archived", [False, True])
+def test_party_is_deleted_along_only_if_nobody_else_uses_it(repo, schools, archived):
+    school = schools.get_school(repo.accept(add(repo)))
+    other = schools.create_school(SchoolContent(name="Musterschule Nord"))
+    schools.set_billing_party(other.id, school.billing_party_id)
+    schools.set_archived(other.id, archived)
+    assert schools.delete_school(school.id, party_id=school.billing_party_id) is False
+    assert schools.get_school(school.id) is None
+    assert schools.delete_school(other.id, party_id=school.billing_party_id) is True
+    assert schools.list_billing_parties() == []
+
+
+def test_foreign_party_is_never_deleted_along(repo, schools):
+    school_id = repo.accept(add(repo))
+    unused = schools.create_billing_party(BILLING)
+    assert schools.delete_school(school_id, party_id=unused.id) is False
+    assert len(schools.list_billing_parties()) == 2
+
+
+def test_failed_deletion_keeps_school_and_party(repo, schools, connection):
+    school = schools.get_school(repo.accept(add(repo)))
+    connection.execute(
+        "CREATE TEMP TRIGGER stop BEFORE DELETE ON billing_parties BEGIN SELECT RAISE(ABORT, 'x'); END"
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        schools.delete_school(school.id, party_id=school.billing_party_id)
+    assert schools.get_school(school.id) == school

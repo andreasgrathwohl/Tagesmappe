@@ -81,6 +81,11 @@ def legal_page(settings: Settings, page: str, sections: frozenset[str] = frozens
     return render_legal_page(select_sections(source, sections), settings)
 
 
+def legal_text(settings: Settings, page: str, sections: frozenset[str]) -> str:
+    """Nur der Inhalt von ``legal_page`` ohne Kopf und Fuß, zum Einbetten; fertiges HTML."""
+    return re.search(r"<main[^>]*>(.*)</main>", legal_page(settings, page, sections), re.S)[1]
+
+
 def render_legal_page(source: str, settings: Settings) -> str:
     values = _values(settings)
 

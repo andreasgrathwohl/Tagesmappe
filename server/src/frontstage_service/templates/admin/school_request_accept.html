@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% set base = "/admin/requests/" ~ entry.id %}
+{% block title %}Schule anlegen{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>Schule anlegen?</h1>
+  {% if same_schools %}
+  <div class="notice warn"><p>Eine Schule mit diesem Namen gibt es schon:
+    {% for other in same_schools %}<a href="/admin/schools/{{ other.id }}">{{ other.content.name }}{{ ", " ~ other.content.city if other.content.city }}</a>{{ " (archiviert)" if other.archived_at }}{{ ", " if not loop.last else "." }}
+    {% endfor %} Leg sie nur an, wenn es eine andere ist.</p></div>
+  {% endif %}
+  {% if same_parties %}
+  <div class="notice warn"><p>Einen Rechnungsempfänger mit diesem Namen gibt es schon:
+    {% for other in same_parties %}<a href="/admin/billing/{{ other.id }}/edit">{{ other.content.name }}</a>{{ ", " if not loop.last else "." }}
+    {% endfor %} Es entsteht ein zweiter; du kannst der Schule danach den vorhandenen zuordnen und den neuen löschen.</p></div>
+  {% endif %}
+  {% if same_requests %}
+  <div class="notice warn"><p>Für diesen Namen gibt es noch {{ "eine Anfrage" if same_requests|length == 1 else same_requests|length ~ " Anfragen" }}:
+    {% for other in same_requests %}<a href="/admin/requests/{{ other.id }}">vom {{ other.received }}</a>{{ ", " if not loop.last else "." }}
+    {% endfor %}</p></div>
+  {% endif %}
+  <h2>Schule</h2>
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ school.name }}</dd></div>
+    <div><dt>Ort</dt><dd>{{ school.city }}</dd></div>
+    <div><dt>Ansprechperson</dt><dd>{{ school.contact_name }}</dd></div>
+    <div><dt>E-Mail</dt><dd>{{ school.contact_email }}</dd></div>
+    <div><dt>Interne Notiz</dt><dd class="message">{{ school.note }}</dd></div>
+  </dl>
+  <h2>Rechnungsempfänger</h2>
+  {% if party %}
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ party.name }}</dd></div>
+    <div><dt>Anschrift</dt><dd class="lines">{{ party.address_lines|join("\n") }}</dd></div>
+    <div><dt>E-Mail für Rechnungen</dt><dd>{{ party.email or "–" }}</dd></div>
+    <div><dt>Leitweg-ID</dt><dd>{{ party.route_id or "–" }}</dd></div>
+    <div><dt>Rechnung elektronisch</dt><dd>{{ "Zugestimmt" if party.accepts_electronic else "Keine Zustimmung" }}</dd></div>
+  </dl>
+  {% else %}
+  <p>Wird nicht angelegt, denn die Anschrift fehlt noch. Du legst ihn danach bei der Schule fest.</p>
+  {% endif %}
+  <p class="muted">Die Anfrage wird dabei gelöscht. Eine Lizenz entsteht noch nicht, und die Schule bekommt keine Nachricht.</p>
+  <form method="post" action="{{ base }}/accept" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="primary">Schule anlegen</button>
+    {# ohne autofocus: Die Seite spränge an den Warnungen vorbei ans Ende #}
+    <a href="{{ base }}">Abbrechen</a>
+  </form>
+</section>
+{% endblock %}
