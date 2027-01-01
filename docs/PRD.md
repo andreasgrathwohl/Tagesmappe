@@ -2337,7 +2337,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - 2026-12-31: FR-11.8, FR-12, FR-13 changed, Glossar Regieansicht changed — Tafel und Material im Bild der Klasse, feste Aufteilung, Stifte (Variante C, gewählt von Andreas, UI-52); AK-116, AK-118, AK-182, AK-186, AK-188, AK-189 changed, AK-190 bis AK-193 new
 - 2026-12-31: FR-29, FR-29.1 new [MVP], NFR-5 changed, RISK-26 new, AK-167 bis AK-172 new, Glossar Verschlüsselung und Wiederherstellungscode — Verschlüsselung gebaut (Vorgabe von Andreas, Form delegiert, ADR-0032, UI-47); Lieferstufen (119)
 - 2026-12-31: Q-110, Q-111 new — offen nach der Prüfung der Verschlüsselung: Neubeginn ohne Schlüssel, ältere Notiz-Dateien (ADR-0032)
-- 2027-01-01: FR-19.4 new [MVP], AK-194, Q-112, Q-113 new, FR-19, AK-64 changed — Freigabepaket für Schulen und echte Bildschirmfotos (Auftrag von Andreas, Form delegiert); Lieferstufen (120). Verworfen: mit einer „Zulassung“ oder „DSGVO-konform“ werben (es gibt keine zuständige Stelle, entscheidend ist die Schule), Schulfassung FR-13.2 vorziehen (keine Schule hat bisher gefragt)
+- 2027-01-01: FR-19.4 new [MVP], AK-194, Q-112, Q-113 new, FR-19, AK-64 changed — Freigabepaket für Schulen und echte Bildschirmfotos (Auftrag von Andreas, Form delegiert); Lieferstufen (120). Verworfen: mit einer „Zulassung“ oder „DSGVO-konform“ werben (es gibt keine zuständige Stelle, entscheidend ist die Schule)
 
 ## Anhang A — Abdeckung
 

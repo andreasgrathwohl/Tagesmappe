@@ -94,7 +94,8 @@ Frontstage – damit vorne alles läuft.
 
 - **App-Symbol:** kommt aus dem Build (`Frontstage/Resources/Assets.xcassets/AppIcon.appiconset`, UI-1). App Store
   Connect zeigt es, sobald der erste Build verarbeitet ist; hochladen lässt es sich dort nicht.
-- **Bildschirmfotos:** nötig erst für die Einreichung im Store, nicht für TestFlight. Pflichtgrößen: iPad 13" (2064 ×
-  2752 oder quer) und Mac (z. B. 2880 × 1800). Sie entstehen am besten mit dem ersten TestFlight-Build am echten Gerät,
-  mit erfundenen Beispieldaten (Klassen `8b`, `9c`, erfundene Materialnamen – Datenhygiene, CLAUDE.md). Die
-  CI-Bildschirmfotos (`ci.yml`) zeigen nur eine leere Arbeitszeit im Simulator und taugen dafür nicht.
+
+## Bildschirmfotos
+
+Fertig unter `werbung/app-store/` (iPad 13" quer, 2752 × 2064; Mac 2880 × 1800), in der Reihenfolge der Dateinamen hochladen. Sie zeigen
+die erfundene Beispielschule. Bilder bezahlter Funktionen tragen „Im Einmalkauf enthalten“. Neu bauen: `werbung.md`.

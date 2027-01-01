@@ -312,14 +312,17 @@ def _figure_sources(page: Path) -> list[str]:
     return re.findall(r"<figure\b.*?</figure>", page.read_text(encoding="utf-8"), flags=re.S)
 
 
-def test_smartboard_capsule_sits_on_shown_material():
-    # UI-12: die Kapsel „Am Smartboard" steht auf der Kachel des gezeigten Materials, nicht auf der Tafel
+def test_switcher_pairs_teacher_and_class_view():
+    # Station „Smartboard“: Jede Auswahl hat ein Bild je Gerät, eine ist vorgewählt.
     source = (LANDING / "index.html").read_text(encoding="utf-8")
     station = re.search(r'id="smartboard".*?</section>', source, flags=re.S).group(0)
-    tiles = re.findall(r'<div class="app-tile[^"]*">(.*?)</div>', station, flags=re.S)
-    with_capsule = [t for t in tiles if "Am Smartboard" in t]
-    assert len(with_capsule) == 1
-    assert "Unit 3 Präsentation" in with_capsule[0]
+    choices = re.findall(r'id="scene-([a-z]+)"', station)
+    assert choices == ["class", "sheet", "ink"]
+    assert station.count(" checked") == 1
+    css = (LANDING / "assets" / "site.css").read_text(encoding="utf-8")
+    for choice in choices:
+        assert station.count(f'data-scene="{choice}"') == 2
+        assert f'#scene-{choice}:checked) [data-scene="{choice}"]' in css
 
 
 def test_substitution_signal_is_not_orange():
@@ -348,18 +351,11 @@ def test_consistent_terms_on_index():
     assert "laufende Stunde" not in text, "um 7:30 läuft noch keine Stunde"
 
 
-def test_example_data_follows_plan_list():
+def test_example_data_matches_the_pictures():
+    # Die Bilder zeigen die Beispielschule mit Mathematik und Physik; andere Fächer passen nicht dazu
     text = _visible_text(LANDING / "index.html")
-    outside_list = (
-        "Arbeitsblatt Past tense",
-        "Brüche",
-        "Balladen",
-        "Wrap-up",
-        "Unit 3 Practice",
-        "Unit 4 Travel",
-    )
-    for outside in outside_list:
-        assert outside not in text, f"Beispieldaten außerhalb der Planliste: {outside}"
+    for outside in ("Englisch", "Deutsch", "Unit 3", "Vokabeln", "Workbook"):
+        assert outside not in text, f"passt nicht zu den Bildern: {outside}"
 
 
 def test_privacy_page_screenshot_and_reader_facts():

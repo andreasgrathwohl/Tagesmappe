@@ -56,7 +56,8 @@ bezahlte Funktionen; ein Abo ist ausgeschlossen (Q-9).
 | `werbung/social/*.png` | Instagram und Mastodon (4:5), Vorschau beim Teilen eines Links (1200 × 630) |
 | `werbung/app-store/*.png` | Store-Bilder für iPad 13" und Mac |
 
-Neu bauen nach neuen Bildern oder Texten: `uv run python tools/build_marketing.py` in `server/`.
+Neu bauen nach neuen Bildern oder Texten, in `server/`: `uv run --with segno python tools/build_marketing.py <Ordner mit den CI-Fotos>`.
+Die Linkvorschau liegt zusätzlich unter `server/landing/assets/bilder/`; die Startseite nennt sie als `og:image`.
 
 ## Nachricht an das eigene Kollegium
 
@@ -105,7 +106,7 @@ Zu `social/01-smartboard.png`:
 Stunde beginnt, Material antippen, Klasse sieht es. Mehr muss vorne nicht passieren.
 
 Frontstage legt dir zu jeder Stunde dein Material bereit. Für iPad und Mac, der Alltag ist kostenlos, kein Abo.
-#TwitterLehrerzimmer #FediLZ #iPadimUnterricht
+#FediLZ #iPadimUnterricht
 ```
 
 Zu `social/02-tafel.png`:
