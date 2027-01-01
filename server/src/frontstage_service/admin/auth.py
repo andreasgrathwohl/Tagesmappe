@@ -11,9 +11,12 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, HTTPException, Request
 
 LOGIN_PATH = "/admin/login"
+CODE_PATH = "/admin/login/code"
 ADMIN_HOME = "/admin/"
 # Dauer einer Sitzung; gilt für das Cookie (max_age) und wird zusätzlich serverseitig geprüft.
 SESSION_LIFETIME = timedelta(hours=8)
+# So lange gilt das richtige Passwort, bis der Code des zweiten Faktors folgen muss
+PENDING_LIFETIME = timedelta(minutes=5)
 
 _hasher = PasswordHasher()
 
@@ -50,13 +53,53 @@ def _matches(value: object, expected: str) -> bool:
     return isinstance(value, str) and hmac.compare_digest(value.encode(), expected.encode())
 
 
-def start_session(request: Request) -> None:
-    """Neue Sitzung: alte Werte (auch das Vor-Anmelde-Token) verwerfen."""
+def _bind(request: Request, generation: str) -> None:
+    request.session["password"] = _password_fingerprint(request)
+    request.session["generation"] = generation
+
+
+def _is_bound(request: Request) -> bool:
+    """Gehört das Cookie zum jetzigen Passwort und zur jetzigen Kennung?"""
+    session = request.session
+    return _matches(session.get("password"), _password_fingerprint(request)) and _matches(
+        session.get("generation"), request.app.state.session_generation
+    )
+
+
+def _is_recent(request: Request, key: str, lifetime: timedelta) -> bool:
+    try:
+        age = request.app.state.clock() - datetime.fromisoformat(request.session.get(key, ""))
+    except (TypeError, ValueError):
+        return False
+    return age <= lifetime
+
+
+def start_session(request: Request, generation: str | None = None) -> None:
+    """Neue Sitzung: alte Werte (auch das Vor-Anmelde-Token) verwerfen.
+
+    ``generation``: die Kennung von vor der Prüfung. Wurde sie inzwischen erneuert, gilt die Sitzung nicht.
+    """
     request.session.clear()
     request.session["admin"] = True
     request.session["login_at"] = request.app.state.clock().isoformat()
-    request.session["password"] = _password_fingerprint(request)
-    request.session["generation"] = request.app.state.session_generation
+    _bind(request, generation or request.app.state.session_generation)
+
+
+def start_pending(request: Request) -> None:
+    """Zwischenstand: Passwort stimmt, der Code fehlt noch. ``is_logged_in`` bleibt falsch."""
+    request.session.clear()
+    request.session["pending_at"] = request.app.state.clock().isoformat()
+    _bind(request, request.app.state.session_generation)
+
+
+def is_pending(request: Request) -> bool:
+    return _is_recent(request, "pending_at", PENDING_LIFETIME) and _is_bound(request)
+
+
+def renew_sessions(request: Request) -> None:
+    """Beendet alle Sitzungen und beginnt für diesen Browser eine neue."""
+    request.app.state.session_generation = secrets.token_hex(16)
+    start_session(request)
 
 
 def end_session(request: Request) -> None:
@@ -68,17 +111,10 @@ def end_session(request: Request) -> None:
 
 
 def is_logged_in(request: Request) -> bool:
-    session = request.session
-    if session.get("admin") is not True:
-        return False
-    try:
-        age = request.app.state.clock() - datetime.fromisoformat(session.get("login_at", ""))
-    except (TypeError, ValueError):
-        return False
     return (
-        age <= SESSION_LIFETIME
-        and _matches(session.get("password"), _password_fingerprint(request))
-        and _matches(session.get("generation"), request.app.state.session_generation)
+        request.session.get("admin") is True
+        and _is_recent(request, "login_at", SESSION_LIFETIME)
+        and _is_bound(request)
     )
 
 
