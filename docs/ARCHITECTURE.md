@@ -905,7 +905,8 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
 Stand 2027-01-01: nichts davon ist gebaut. Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-design.md`.
 
 - **Schulen und Lizenzen (FR-18.5 bis FR-18.7), als Nächstes:** ein Paket `schools/` im selben Dienst und neue Seiten unter `/admin`. Inhalte
-  sollen als verschlüsseltes JSON in einer Spalte liegen (`DATA_KEY` wird dafür Pflicht); lesbar bleiben Kennungen, Daten und Zahlen.
+  sollen als verschlüsseltes JSON in einer Spalte liegen, wie die Rückmeldungen gemäß ADR-0031 (E7) (`DATA_KEY` wird
+  dafür Pflicht); lesbar bleiben Kennungen, Daten und Zahlen.
   `/admin/` wird die Übersicht, die Rückmeldungen ziehen nach `/admin/feedback`. Die Anmeldung bekommt einen zweiten Faktor (TOTP) mit
   Wiederherstellungscodes und einem Kommando zum Zurücksetzen. Bauplan: `docs/superpowers/plans/2027-01-01-33-schulverwaltung.md`.
 - **Rechnungen (FR-18.8), danach,** gemäß ADR-0034: im selben Prozess und derselben Datenbank, ausgestellte Rechnungen unveränderbar. E-Mail-Versand

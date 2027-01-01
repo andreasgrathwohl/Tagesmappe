@@ -39,7 +39,8 @@ auch wenn später ein anderes Programm übernimmt.
   (`RE-JJJJ-NNNN`), friert Inhalt, Absender, Empfänger und Steuerart ein und erzeugt die Dateien mit Prüfsumme. Danach verhindert auch die
   Datenbank Ändern und Löschen; einzige Ausnahme ist das Löschen nach Ablauf der Aufbewahrung, mit Protokoll.
 - **E2 – Korrigieren heißt stornieren,** mit eigener Stornorechnung (`ST-JJJJ-NNNN`) und Bezug. Ein Storno ändert keine Lizenz.
-- **E3 – Steuerart** „Kleinunternehmer § 19“ oder „Regelbesteuerung 19 %“ mit Gültig-ab-Datum. Umstellen kann sie nur der Betreiber, nie der Dienst.
+- **E3 – Steuerart** „Kleinunternehmer § 19“ oder „Regelbesteuerung 19 %“ mit Gültig-ab-Datum. Umstellen kann sie nur der Betreiber, nie der Dienst;
+  offene Angebote listet die Verwaltung dabei auf.
 - **E4 – Formate:** PDF mit eingebetteten Daten (ZUGFeRD, Profil EN 16931), auf Wunsch XRechnung. Tests prüfen beide gegen den offiziellen
   Validator.
 - **E5 – Aufbewahrung** acht Jahre ab Jahresende, ausgenommen vom Löschlauf der Rückmeldungen (FR-18.2).

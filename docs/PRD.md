@@ -756,13 +756,18 @@ Apples Richtlinie 3.1.1 und gefährdet sie); bezahlte Fassung über Apple School
 
 ### FR-13.3 — Schulportal [Later]
 
-Die Schule verwaltet ihre Zugangscodes auf einer eigenen Seite: erzeugen bis zur Zahl der Schullizenz, bezeichnen, sperren, entsperren, ersetzen
-und als Zettel mit Anleitung drucken. Gesperrte Codes geben ihren Platz frei; Entsperren braucht einen freien Platz. Unter die
-Zahl der vergebenen Codes lässt sich die Lizenz nicht verringern: erst sperren, dann verringern. Eine Bezeichnung ist
-freiwillig, ein Kürzel genügt. Die Schule sieht, ob ein Code benutzt ist und auf wie vielen Geräten, aber keine Zeitpunkte, Gerätenamen oder
-Nutzung. Zugang bekommt sie per Einladung des Betreibers, sobald das Datum des Vertrags zur Auftragsverarbeitung eingetragen ist (Q-117);
-mehrere Zugänge je Schule sind möglich. Rechnungen stehen dort nicht, weil oft der Schulträger zahlt. Nach Vertragsende werden Codes,
-Bezeichnungen, Geräteeinträge und Zugänge nach 90 Tagen gelöscht.
+Die Schule verwaltet ihre Zugangscodes auf einer eigenen Seite: erzeugen bis zur Zahl der Schullizenz, bezeichnen, sperren, entsperren und
+ersetzen. Gesperrte Codes geben ihren Platz frei; Entsperren braucht einen freien Platz. Ersetzen sperrt den alten Code, erzeugt einen neuen
+und setzt damit alle Geräte zurück. Unter die Zahl der vergebenen Codes lässt sich die Lizenz nicht verringern: erst sperren, dann verringern.
+Je Code gibt es einen druckbaren Zettel mit Anleitung und QR-Code zur Schul-App. Eine Bezeichnung ist freiwillig; am Feld steht, dass ein Kürzel
+genügt und kein Name nötig ist. Die Schule sieht, ob ein Code benutzt ist und auf wie vielen Geräten, aber keine Zeitpunkte, Gerätenamen oder
+Nutzung. Rechnungen stehen dort nicht, weil oft der Schulträger zahlt.
+
+Zugang bekommt eine Person per Einladung des Betreibers an ihre E-Mail-Adresse, sobald das Datum des Vertrags zur Auftragsverarbeitung eingetragen
+ist (Q-117); mehrere Zugänge je Schule sind möglich. Der Link gilt sieben Tage und einmal, darüber setzt die Person ihr Passwort. Ist es
+vergessen, bekommt sie einen neuen Link per E-Mail; ohne eingerichteten Versand erzeugt ihn der Betreiber zum Kopieren. Hat der Betreiber die Schule
+gesperrt (FR-18.5), ist das Portal nur noch lesbar. Nach Vertragsende werden Codes, Bezeichnungen, Geräteeinträge und Zugänge nach 90 Tagen
+gelöscht.
 
 ### FR-13.4 — Funktionen freigeben [Later]
 
@@ -770,18 +775,25 @@ Im Schulportal schaltet die Schule Funktionen für alle ihre Zugangscodes ein un
 aus), YouTube, Videolinks und Websites (FR-26, FR-27, anfangs an). Beim Einschalten der Klassenliste bestätigt sie, dass die Nutzung bei ihr
 genehmigt ist; Datum und Zugang werden festgehalten. Nicht Freigegebenes bleibt sichtbar, mit Schloss und „Von deiner Schule nicht
 freigegeben“. Abschalten löscht nichts: Vorhandene Listen sind nicht mehr zu sehen, lassen sich aber löschen. Eine Änderung wirkt beim nächsten
-Kontakt der App, nie während etwas gezeigt wird. Der Betreiber sieht die Freigaben, ändert sie aber nicht. Sie gelten nur in der Schul-App.
+Kontakt der App, nie während etwas gezeigt wird. Nach Sperre oder Lizenzende gilt die zuletzt bekannte Freigabe weiter. Der
+Betreiber sieht die Freigaben, ändert sie aber nicht. Sie gelten nur in der Schul-App.
 Vom Nutzer: „schulen sollen funktionen wie klassenliste freischalten können in ihrer admin seite“.
 
 ### FR-13.5 — Schul-App „Frontstage Schule“ [Later]
 
 Eine eigene App mit denselben Funktionen, ohne Kauf und ohne Hinweis auf andere Kaufwege. Beim ersten Start gibt die Lehrkraft ihren Zugangscode
-ein oder scannt ihn; er gilt für bis zu fünf Geräte. Danach arbeitet die App bis zu 30 Tage ohne Kontakt zum Dienst. Eine Sperre wirkt
-beim nächsten Kontakt, aber nie, während etwas am Zweitbildschirm gezeigt wird. Nach dem Lizenzende bleiben die bezahlten Funktionen 30 Tage mit
-Hinweis an; sperrt der Betreiber die Schule, entfällt dieser Nachlauf. Gesperrt oder abgelaufen läuft der kostenlose Kern (FR-13) weiter, und alle
-Daten bleiben. Statt des Kaufangebots steht dort: „Nicht freigeschaltet. Wende dich an deine Schule.“ An den Dienst gehen nur Code, zufällige
-Gerätekennung und Geräteart (NFR-2). Wer die Schule verlässt, findet seine Daten in der privaten App, sofern das Apple- oder Microsoft-Konto
-ihm gehört. Wie die Fassung für den Mac vertrieben wird, ist offen (Q-115).
+ein oder scannt ihn, auch am iPhone; sonst geht es nicht weiter. Auch ein gesperrter oder abgelaufener Code öffnet die App, dann nur mit dem
+kostenlosen Kern (FR-13) und ohne Geräteplatz; so kommt nach einer Neuinstallation niemand um seine Daten. Ein Code gilt für bis zu fünf Geräte.
+Die Lehrkraft kann ein Gerät in der App abmelden; „Ersetzen“ im Schulportal setzt alle zurück.
+
+Eine Bestätigung des Dienstes gilt 30 Tage ohne Netz; die App erneuert sie höchstens einmal am Tag. Eine Sperre wirkt beim nächsten Kontakt,
+spätestens nach 30 Tagen. Läuft die Bestätigung ab oder kommt eine Sperre an, während etwas am Zweitbildschirm gezeigt wird, wirkt das erst nach dem
+Beenden. Nach dem Lizenzende bleiben die bezahlten Funktionen 30 Tage mit Hinweis an, und keine Bestätigung gilt länger als bis zum Ende dieses
+Nachlaufs; sperrt der Betreiber die Schule, entfällt er. Danach läuft der kostenlose Kern weiter, und alle Daten bleiben. Statt des
+Kaufangebots steht dort: „Nicht freigeschaltet. Wende dich an deine Schule.“
+
+An den Dienst gehen nur Code, zufällige Gerätekennung und Geräteart (NFR-2). Wer die Schule verlässt, findet seine Daten in der privaten App, sofern
+das Apple- oder Microsoft-Konto ihm gehört. Wie die Fassung für den Mac vertrieben wird, ist offen (Q-115).
 
 ### FR-14 — Datenort wählbar: iCloud oder OneDrive [MVP]
 
@@ -1029,16 +1041,19 @@ erscheinen nirgends, auch nicht errechenbar aus Summe und übrigen Werten. Fehle
 Der Betreiber führt auf der Verwaltungsseite Schulen mit Name, Ort, Bundesland, Ansprechperson und interner Notiz. Der Rechnungsempfänger ist ein
 eigener Eintrag mit Anschrift, E-Mail, Bestellnummer, Leitweg-ID und der Zustimmung zum elektronischen Empfang; mehrere Schulen können denselben
 haben. Je Schule gibt es eine Schullizenz mit Zahl der Zugangscodes, Beginn und Ende; vorgeschlagen wird der nächste 31. Juli. Verlängern
-setzt das Ende neu. Nach dem Ende läuft sie 30 Tage nach. Der Betreiber trägt das Datum des Vertrags zur Auftragsverarbeitung ein (Q-117), sperrt und
-entsperrt eine Schule und archiviert sie; löschen lässt sie sich nur, solange es keine Rechnung zu ihr gibt. Sperren entscheidet immer der
-Betreiber, auch bei Zahlungsverzug. Die Inhalte liegen verschlüsselt (NFR-5). Bis es die Schul-App gibt (FR-13.5), öffnet eine Lizenz nichts.
+setzt das Ende neu, die Codes bleiben gültig. Mehr Codes während der Laufzeit: Zahl erhöhen und eine weitere Rechnung stellen (FR-18.8). Codes
+gelten ab Auftrag, nicht ab Zahlungseingang. Nach dem Ende läuft die Lizenz 30 Tage nach. Der Betreiber trägt das Datum
+des Vertrags zur Auftragsverarbeitung ein (Q-117), sperrt und entsperrt eine Schule und archiviert sie; löschen lässt sie sich nur, solange es keine Rechnung zu ihr gibt. Sperren entscheidet immer der
+Betreiber, auch bei Zahlungsverzug; eine Sperre nimmt allen Codes die bezahlten Funktionen ohne Nachlauf,
+in der App beim nächsten Kontakt (FR-13.5). Die Inhalte liegen verschlüsselt (NFR-5). Bis es die Schul-App gibt (FR-13.5), öffnet eine Lizenz nichts.
 Auftrag von Andreas, Entwurf abgenommen am 2027-01-01.
 
 ### FR-18.6 — Übersicht der Verwaltung [MVP]
 
 Nach der Anmeldung sieht der Betreiber zuerst, was zu tun ist: Lizenzen, die in höchstens 30 Tagen enden oder im Nachlauf sind, und neue
 Rückmeldungen, je mit Verweis. Archivierte und gesperrte Schulen erscheinen nicht. Ist nichts offen, steht dort „Nichts zu erledigen.“
-Überfällige Rechnungen, der Umsatz und der Stand der Sicherung kommen mit FR-18.8 dazu.
+Überfällige Rechnungen, der Umsatz, der Stand der Sicherung und die Meldung, welche Rechnungen nach Ablauf der Aufbewahrung gelöscht werden
+dürfen, kommen mit FR-18.8 dazu.
 
 ### FR-18.7 — Zweiter Faktor für die Verwaltung [MVP]
 
@@ -1049,13 +1064,27 @@ JavaScript und ein eigener Rückweg).
 
 ### FR-18.8 — Rechnungen [Later]
 
-Der Betreiber führt Angebot, Auftrag, Rechnung, Zahlung, Erinnerung und Storno auf der Verwaltungsseite, ohne zweites Rechnungsprogramm (ADR-0034).
-Eine ausgestellte Rechnung hat eine fortlaufende Nummer und ist nicht mehr änderbar; korrigiert wird durch Storno. Steuerart ist Kleinunternehmer
-oder Regelbesteuerung, umgestellt nur vom Betreiber (Q-116). Jede Rechnung gibt es als PDF mit eingebetteten Daten, auf Wunsch als XRechnung. Versandt
-wird per E-Mail oder nach dem Herunterladen. Zahlungen trägt der Betreiber von Hand ein, auch in Teilen; Erinnerungen gehen nur auf Knopfdruck hinaus.
-Die Übersicht stellt den Umsatz den Grenzen von 25.000 € und 100.000 € gegenüber. Für den Steuerberater gibt es eine Liste als CSV und alle Belege
-als ZIP. Rechnungen bleiben acht Jahre ab Jahresende und sind vom Löschen nach FR-18.2 ausgenommen. Vor der ersten echten Rechnung muss eine
-tägliche Sicherung mit nachgewiesener Rücksicherung laufen.
+Der Betreiber führt Angebot (freiwillig), Auftrag, Rechnung, Zahlung, Erinnerung und Storno auf der Verwaltungsseite, ohne zweites
+Rechnungsprogramm (ADR-0034).
+
+- **Preis:** je Code und Schuljahr aus den Einstellungen, in jedem Angebot und jeder Rechnung überschreibbar, dazu freie Positionen und
+  Rabattzeilen. Vorgeschlagen wird immer der volle Preis; für ein angebrochenes Jahr trägt der Betreiber einen Rabatt ein. Preise sind Nettopreise:
+  als Kleinunternehmer der Endbetrag, bei Regelbesteuerung kommen 19 % dazu. Ein Preis ist noch nicht festgelegt.
+- **Ausstellen und Korrigieren:** Eine ausgestellte Rechnung hat eine fortlaufende Nummer und ist nicht mehr änderbar; korrigiert wird durch
+  Storno. Ein Storno ändert keine Lizenz; die Verwaltung fragt danach, ob die Schule gesperrt werden soll.
+- **Steuerart:** Kleinunternehmer oder Regelbesteuerung, umgestellt nur vom Betreiber (Q-116). Beim Umstellen listet die Verwaltung offene Angebote
+  auf, damit sie neu erstellt werden.
+- **Umsatz:** Die Übersicht stellt den vereinnahmten Umsatz den Grenzen von 25.000 € und 100.000 € gegenüber. Umsätze außerhalb (App Store,
+  andere Tätigkeiten) trägt der Betreiber als Jahressumme ein. Ab 80 % erscheint der Hinweis, mit dem Steuerberater zu sprechen.
+- **Dateien und Versand:** PDF mit eingebetteten Daten, auf Wunsch XRechnung; mit Leitweg-ID ist sie vorausgewählt. Versandt wird per E-Mail oder
+  nach dem Herunterladen.
+- **Zahlung:** Betrag und Datum trägt der Betreiber von Hand ein, auch in Teilen. Fällig ist eine Rechnung nach 30 Tagen, wenn nichts anderes
+  eingetragen ist; überfällig ist, was nach der Fälligkeit offen ist.
+- **Erinnerung:** als PDF und E-Mail, ohne Gebühren, nur auf Knopfdruck.
+- **Ausfuhr:** für den Steuerberater je Zeitraum eine Liste als CSV und alle Belege als ZIP.
+- **Aufbewahrung:** acht Jahre ab Jahresende, ausgenommen vom Löschen nach FR-18.2. Danach meldet die Übersicht, was gelöscht werden darf.
+- **Sicherung:** Vor der ersten echten Rechnung muss eine tägliche Sicherung mit nachgewiesener Rücksicherung laufen. Die Übersicht warnt, wenn die
+  letzte älter als zwei Tage ist.
 
 ### FR-19 — Startseite [MVP]
 

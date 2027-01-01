@@ -42,12 +42,16 @@ eine Lehrkraft den Code einlöst und wie die App ohne Netz weiß, was freigescha
 - **E1 – Eigene App, gleicher Quellcode.** Eigene Kennung, eigener Name, unterscheidbares Symbol. Kein Kauf, kein Kaufangebot und kein Hinweis
   auf andere Kaufwege. Was bezahlt ist, bleibt gleich geregelt (FR-13); nur die Quelle der Freischaltung ist eine andere.
 - **E2 – Ein Zugangscode je Lehrkraft,** für bis zu fünf Geräte. Die Schule erzeugt, sperrt und ersetzt ihn im Schulportal (FR-13.3).
+  Ersetzen setzt alle Geräte zurück; ein einzelnes meldet die Lehrkraft in der App ab. Auch ein gesperrter oder abgelaufener Code öffnet die App,
+  nur mit dem kostenlosen Kern und ohne Geräteplatz, damit nach einer Neuinstallation niemand um seine Daten kommt.
 - **E3 – Signierte Bestätigung.** Der Dienst stellt sie aus, sie gilt 30 Tage. Die App erneuert sie höchstens einmal am Tag und prüft sie ohne
-  Netz. Eine Sperre wirkt beim nächsten Kontakt, spätestens nach 30 Tagen, und nie, während etwas am Zweitbildschirm gezeigt wird.
+  Netz. Eine Sperre wirkt beim nächsten Kontakt, spätestens nach 30 Tagen. Sperre und Ablauf der Bestätigung wirken nie, während etwas am
+  Zweitbildschirm gezeigt wird, sondern erst nach dem Beenden.
 - **E4 – Lizenzende.** Die bezahlten Funktionen bleiben 30 Tage mit Hinweis an. Keine Bestätigung gilt länger als bis zum Ende dieses
-  Nachlaufs. Danach läuft der kostenlose Kern weiter, alle Daten bleiben. Sperrt der Betreiber die Schule, gibt es keinen Nachlauf.
+  Nachlaufs. Danach läuft der kostenlose Kern weiter, alle Daten bleiben. Sperrt der Betreiber die Schule, gibt es
+  keinen Nachlauf, und das Schulportal ist nur noch lesbar.
 - **E5 – Funktionsfreigabe.** Die Schule schaltet im Schulportal Funktionen wie die Klassenliste für alle ihre Codes frei (FR-13.4). Die Freigabe
-  steht in der signierten Bestätigung. Unbekannte Funktionen übergeht die App.
+  steht in der signierten Bestätigung; nach Sperre oder Lizenzende gilt die zuletzt bekannte weiter. Unbekannte Funktionen übergeht die App.
 - **E6 – Übertragen wird nur** der Code, eine zufällige Gerätekennung und die Geräteart. Dazu speichert der Dienst das Datum der letzten
   Erneuerung, um alte Geräteplätze freizugeben; in keiner Oberfläche ist es zu sehen.
 - **E7 – Signierschlüssel** ist ein eigenes Geheimnis mit Kennung. Die App trägt nur öffentliche Schlüssel, darunter einen Ersatz.
