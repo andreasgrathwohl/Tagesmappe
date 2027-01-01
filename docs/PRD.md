@@ -37,8 +37,9 @@ iPad in der Präsentation schreibt und zeichnet.
 | Lehrkraft vor dem Laden | auf der Startseite sehen, wie die App einen Schultag erleichtert | FR-19 |
 | Lehrkraft, die ihre Arbeitszeit kennen will | mit einem Tipp erfassen, an iPad, Mac oder iPhone, und sehen, wie viel, wofür und wann sie arbeitet | FR-20 |
 | Betreiber (Entwickler) | Rückmeldungen lesen, bearbeiten und fristgerecht löschen | FR-18, FR-18.1, FR-18.2 |
-| Betreiber (Verkauf an Schulen) | Schulen, Lizenzen und Rechnungen an einem Ort führen | FR-18.5 bis FR-18.8 |
+| Betreiber (Verkauf an Schulen) | Schulen, Lizenzen, Rechnungen und Anfragen an einem Ort führen | FR-18.5 bis FR-18.9 |
 | Schule, die für ihr Kollegium kauft | per Rechnung bestellen, Zugangscodes selbst verwalten, Funktionen freigeben | FR-13.2 bis FR-13.5 |
+| Schule, die sich interessiert | ohne Konto unverbindlich anfragen und die Preise sehen | FR-18.9 |
 
 Nicht Zielgruppe: Schülerinnen und Schüler, Eltern, Schulverwaltung.
 
@@ -135,6 +136,7 @@ Person (Q-13).
 | Verwaltungsseite | die passwortgeschützte Webseite des Rückmeldedienstes, auf der die Entwickler Rückmeldungen lesen, bearbeiten, ausführen und löschen; mit FR-18.5 auch Schulen und Lizenzen führen | Einrichten (in der App); Schulportal | `admin` |
 | Schule | Kunde, dessen Lehrkräfte die Schul-App nutzen | Klasse; Schulträger (kann Rechnungsempfänger sein) | `School` |
 | Rechnungsempfänger | wer die Rechnung bekommt: die Schule selbst oder ihr Schulträger | Schule | `BillingParty` |
+| Schulanfrage | unverbindliche Anfrage einer Schule über das Formular der Website, ohne Konto (FR-18.9) | Auftrag (legt der Betreiber an); Rückmeldung (aus der App) | `SchoolRequest` |
 | Schullizenz | Recht einer Schule auf eine Zahl von Zugangscodes für einen Zeitraum | Kauf (FR-13) | `SchoolLicense` |
 | Zugangscode | Code für genau eine Lehrkraft; öffnet die Schul-App | Wiederherstellungscode, Code beim Koppeln | `AccessCode` |
 | Schulverwaltung (Zugang) | Person der Schule, die im Schulportal die Zugangscodes verwaltet | Schulverwaltungssystem (Stundenplan-Quelle) | `SchoolAdmin` |
@@ -1047,6 +1049,9 @@ Ergänzt 2027-01-01 (FR-18.8): Ist die tägliche Sicherung des Dienstes eingesch
 verschlüsselten Sicherungen. Gezählt werden Tage, an denen es eine Sicherung gibt; fällt sie aus, dauert es entsprechend länger. Bilder der
 Rückmeldungen sind nicht in dieser Sicherung. Nach einer Rücksicherung löscht der Betreiber erneut, was auf Anfrage gelöscht war.
 
+Ergänzt 2027-01-01 (FR-18.9): Für Schulanfragen gilt eine eigene Frist, sechs Monate nach dem letzten Kontakt. Steht dort. Scheitert das Löschen der
+Rückmeldungen, löscht derselbe Lauf die abgelaufenen Anfragen trotzdem, und umgekehrt.
+
 ### FR-18.3 — Nutzungsdaten annehmen [Later]
 
 Der Dienst nimmt Nutzungsdaten an, die eine App nach Zustimmung sendet (FR-24), addiert sie beim Empfang zu Summen je Woche und
@@ -1078,6 +1083,9 @@ bisherigen, sofort und auch nach unten; der Beginn einer laufenden Lizenz bleibt
 beendet der Betreiber danach einen früheren Auftrag, bleibt die von Hand geänderte Lizenz stehen, mit Hinweis. Eine Schule ohne Rechnung wird samt
 ihren Aufträgen gelöscht.
 
+Ergänzt 2027-01-01 (FR-18.9): Schulen entstehen auch aus einer Schulanfrage. Beim Löschen einer solchen Schule ohne Bestellung bietet die
+Verwaltung an, ihren Rechnungsempfänger mitzulöschen, wenn er zu keiner anderen Schule gehört.
+
 ### FR-18.6 — Übersicht der Verwaltung [MVP]
 
 Nach der Anmeldung sieht der Betreiber zuerst, was zu tun ist: Lizenzen, die in höchstens 30 Tagen enden, im Nachlauf oder abgelaufen sind, Schulen
@@ -1096,6 +1104,10 @@ gelten und der keine gültige Rechnung hat, also auch einen, der nach Storno und
 Storno noch zu erstatten sind. Der Umsatz des laufenden Jahres steht dort immer, sobald es eine Rechnung gibt, in einem eigenen ruhigen Abschnitt
 mit den Grenzen; „Zu erledigen“ nennt ihn weiter erst ab 80 %.
 
+Ergänzt 2027-01-01 (FR-18.9): Die Übersicht nennt auch offene Schulanfragen (bei 200 mit dem Hinweis, dass weitere abgewiesen werden),
+angenommene Schulen ohne Bestellung, deren Löschfrist in höchstens 30 Tagen endet oder vorbei ist, auch archivierte und gesperrte, und
+Rechnungsempfänger ohne Schule, sobald das Anfrageformular je eingeschaltet war.
+
 ### FR-18.7 — Zweiter Faktor für die Verwaltung [MVP]
 
 Zur Anmeldung gehört neben dem Passwort ein Einmalcode aus einer Authenticator-App. Jeder Code gilt einmal. Beim Einrichten erscheinen einmalig zehn
@@ -1105,6 +1117,9 @@ JavaScript und ein eigener Rückweg).
 
 Ergänzt 2027-01-01 (FR-18.8): Der Faktor lässt sich wieder ausschalten. Gesperrt ist dann nur das Anlegen von Schulen, Empfängern und Aufträgen; vorhandene
 Rechnungen lassen sich mit dem Passwort allein ansehen, ausstellen, stornieren und nach Ablauf der Frist löschen. Er soll deshalb eingeschaltet bleiben.
+
+Ergänzt 2027-01-01 (FR-18.9): Ohne zweiten Faktor lässt sich das Anfrageformular nicht einschalten und keine Anfrage annehmen. Wird der
+Faktor später ausgeschaltet, bleibt das Formular offen, und die Einstellungen sagen das.
 
 ### FR-18.8 — Rechnungen [MVP]
 
@@ -1187,6 +1202,54 @@ Geändert 2027-01-01 (Endprüfung, delegiert). Wo der Text oben abweicht, gilt d
 Ablauf, Zugriff und Aufbewahrung im Zusammenhang: `docs/release/verfahrensbeschreibung-rechnungen.md`. Schritte vor der ersten echten Rechnung:
 `docs/release/pruefliste.md`, Abschnitt 22.
 
+### FR-18.9 — Anfragen von Schulen [MVP]
+
+Eine Schule fragt über die Website unverbindlich an; sie bekommt dabei weder ein Konto noch einen Zugang. Der Betreiber legt aus der Anfrage
+in der Verwaltung Schule und Rechnungsempfänger an. Auftrag von Andreas am 2027-01-01 („Und Schul Registrierung“), Einzelregeln delegiert. Löst das
+Nicht-Ziel „keine Selbstregistrierung von Schulen“ ab, soweit es die Anfrage betrifft.
+
+- **Schalter:** „Anfragen annehmen“ in den Einstellungen der Verwaltung, Vorgabe aus. Einschalten lässt er sich nur mit `DATA_KEY`, eingerichtetem
+  zweitem Faktor und dem Häkchen „Ich habe den Datenschutz-Text gelesen“; die Vorschau zeigt den Datenschutztext mit allen bedingten Abschnitten,
+  auch ohne `DATA_KEY` und ohne zweiten Faktor.
+  Ausgeschaltet antwortet `/schule/anfrage/` mit einer lesbaren Seite und dem Status 404, auch auf ein noch offenes Formular, und speichert nichts;
+  `/schule/` zeigt dann den bisherigen Satz ohne Verweis auf das Formular. Nach dem Zurückspielen einer Sicherung ist das Formular immer aus, und
+  seit der Sicherung abgelehnte Anfragen sind erneut abzulehnen; das Kommando sagt beides.
+- **Formular:** ohne JavaScript. Pflicht sind Name und Ort der Schule, Ansprechperson, E-Mail-Adresse und Zahl der Lehrkräfte (1 bis 1000). Freiwillig
+  sind der Rechnungsempfänger (Name, Adresszusatz, Straße, PLZ, Ort, Leitweg-ID; wer etwas davon einträgt, braucht Name, Straße, PLZ und Ort), die
+  Zustimmung zur Rechnung per E-Mail und eine Nachricht bis 1000 Zeichen. Über dem Formular stehen die Preise aus der Staffel der Einstellungen mit
+  einem Rechenbeispiel für 40 Lehrkräfte, wenn sie lesbar sind. Nach dem Senden bestätigt eine Seite den Eingang.
+- **Keine automatische Mail** an die angegebene Adresse, sonst ließe sich das Formular als Mailschleuder benutzen.
+- **Schutz:** ein verstecktes Feld gegen Programme (Ausgefülltes wird nicht gespeichert, die Seite sieht aus wie gesendet); je Absender höchstens
+  20 Sendeversuche je Minute, auch Wiederholungen und Tippfehler, damit niemand allein das Formular für alle blockiert; davon gespeichert höchstens
+  drei je Stunde und zehn je Tag, über alle Absender 50 je Stunde; höchstens 200 offene Anfragen;
+  höchstens 32 KB je Sendung; Sendungen von fremden Websites werden abgewiesen. Erneutes Senden desselben Formulars legt nichts Zweites an, mit
+  geändertem Inhalt entsteht eine eigene Anfrage. Die öffentliche Seite setzt kein Cookie; die IP-Adresse steht nicht in der Datenbank; Logs nennen
+  nichts aus einer Anfrage.
+- **Bearbeiten:** Die Anfragen stehen bei den Schulen und in der Übersicht, älteste zuerst. „Schule anlegen“ zeigt zuerst, was entsteht, und nennt
+  gleichnamige Schulen, Rechnungsempfänger und Anfragen. Es legt die Schule an (Zahl der Lehrkräfte und Nachricht stehen in der internen Notiz),
+  dazu den Rechnungsempfänger, wenn eine Anschrift genannt ist; mit Zustimmung zur Rechnung per E-Mail bekommt er die Adresse der Ansprechperson.
+  Die Anfrage wird dabei gelöscht, eine Lizenz entsteht nicht, die Schule bekommt keine Nachricht. „Ablehnen“ löscht sofort, nach einer
+  Bestätigungsseite. Eine beschädigte Anfrage lässt sich nur ablehnen. Der nächste Auftrag der Schule ist mit der angefragten Zahl vorbelegt.
+- **Löschen ohne Bestellung:** Eine Anfrage löscht der Dienst selbst, sobald seit dem letzten Kontakt mehr als sechs Monate vergangen sind (täglicher
+  Aufräumlauf, auch beim Start). Der letzte Kontakt ist anfangs der Eingang; „Heute Kontakt gehabt“ setzt ihn neu. Eine angenommene Schule ohne
+  Bestellung wird **nicht** von selbst gelöscht: Die Übersicht meldet sie ab 30 Tage vor Ablauf und danach als überfällig, der Betreiber löscht sie
+  oder trägt einen Kontakt ein.
+- **Was als Bestellung zählt:** ein angenommener Auftrag, ein ausgestellter Beleg oder eine Lizenz. Entwürfe, Angebote und abgelehnte Aufträge halten
+  die Frist nicht an. Danach gelten die Aufbewahrungsfristen; Belege löscht der Betreiber nach Ablauf von Hand (FR-18.8).
+- **Verwaiste Rechnungsempfänger:** Bleibt ein Empfänger ohne Schule zurück, meldet ihn die Übersicht zum Löschen oder Zuordnen. Ob er aus einer
+  Anfrage stammt, ist nicht gespeichert; deshalb zählt jeder, sobald das Formular je eingeschaltet war.
+- **Datenschutzseite** zeigt nur, was läuft: der Hinweis auf das Formular, solange es eingeschaltet ist; der Abschnitt zu Anfragen, solange es
+  eingeschaltet ist oder noch Angaben ohne Bestellung da sein können; der Abschnitt zu Bestellungen, sobald eine Schule, ein Rechnungsempfänger, ein
+  Auftrag oder ein Beleg gespeichert ist; der Abschnitt zu Sicherungen, sobald `DATA_KEY` und `BACKUP_DIR` gesetzt sind. Die beiden letzten hängen
+  nicht am Schalter. `DATA_KEY` allein ändert an der Seite nichts. Vor der ersten Schule, beim Anlegen wie beim Annehmen, sagt ein Hinweis, dass damit
+  der Abschnitt öffentlich wird, und verweist auf die Vorschau. Der Abschnitt zu Anfragen nennt auch den Weg über Cloudflare und den Mailwechsel
+  danach; Mails zu Anfragen ohne Bestellung löscht der Betreiber selbst im Postfach.
+
+Verworfen: Konto für die Schule (Zugang gibt es erst mit dem Schulportal, FR-13.3); Online-Bezahlung; Abschnitt zu Bestellungen schon mit `DATA_KEY` (stünde
+öffentlich, bevor ihn jemand gelesen hat); CSRF-Token aus einer Sitzung (bräuchte ein Cookie); Schalter als Umgebungsvariable (braucht einen neuen
+Stack-Lauf, und der Betreiber soll den Rechtstext vorher lesen); angenommene Schulen ohne Bestellung automatisch löschen (von Hand Ergänztes
+ginge verloren).
+
 ### FR-19 — Startseite [MVP]
 
 Eine öffentliche Webseite zeigt an einem realistischen Schultag, wie die App im Unterricht hilft: der Blick am
@@ -1227,6 +1290,11 @@ Repository stehen. Solange eine Pflichtangabe fehlt, zeigen beide Seiten den Hin
 Seit 2026-12-12: Die Datenschutzerklärung zählt die Klassenlisten mit den Namen für den Sitzplan zu den Daten, die nur
 auf den Geräten und am Datenort der Lehrkraft liegen (FR-22, ADR-0021).
 
+Seit 2027-01-01 (FR-18.9): Die Datenschutzerklärung beschreibt auch Schulanfragen, Bestellungen und Sicherungen, jeweils nur, wenn die Funktion
+läuft; Kurzfassung und Stand richten sich mit. Gezeigt wird sie dann mit den Abschnitten nach FR-18.9. Auch diese Texte sind vorher zu
+lesen (Q-44): vor der ersten Schule, vor `BACKUP_DIR` und vor dem Einschalten der Anfragen. Zwischenspeicher fragen bei jedem Aufruf nach, ob die Seite
+noch gilt.
+
 ### FR-19.2 — Anleitung [MVP]
 
 Neben der Startseite gibt es eine Anleitung unter `/anleitung/`: eine Übersicht und je eine Seite zu den ersten
@@ -1256,6 +1324,9 @@ ohne Klassenliste, ein Datenblatt als PDF und Vorlagen als Word-Datei (Anschreib
 Verarbeitungstätigkeiten, Checkliste). Die Seite empfiehlt, ohne Klassenliste zu beginnen. Sie behauptet weder eine Zulassung noch
 ein Prüfsiegel und nennt die Quelle zu jeder Aussage über ein Bundesland. Befunde: `docs/research/2027-01-01-freigabe-an-schulen.md`.
 Vom Nutzer: „wie wir eine Zulassung bekommen … dass Lehrer diese auch einsetzen dürfen“; Form delegiert.
+
+Ergänzt 2027-01-01 (FR-18.9): Ist das Anfrageformular eingeschaltet, sagt die Seite statt „gibt es noch nicht“, dass eine Fassung für Schulen in
+Vorbereitung ist, und verweist auf die Anfrage.
 
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
@@ -1815,6 +1886,9 @@ noch Betreiber in der Oberfläche sehen. Unterrichtsdaten, Klassenlisten und Arb
 Ergänzt 2027-01-01 (FR-18.8): Rechnungen und Zahlungserinnerungen verlassen den Dienst nur auf Knopfdruck des Betreibers, per E-Mail an den
 Rechnungsempfänger oder als Download; die verschlüsselte Sicherung geht in einen Ordner, den der Betreiber bestimmt.
 
+Ergänzt 2027-01-01 (FR-18.9): Zu den Vertragsdaten gehören auch Schulanfragen, die eine Schule selbst über die Website schickt. Sie liegen
+verschlüsselt im Dienst. Daten aus der App sind nicht darunter.
+
 ### FR-29 — Daten verschlüsseln [MVP]
 
 Unter „Einrichten“ schaltet die Lehrkraft am iPad oder Mac die Verschlüsselung ein. Die App sagt zuerst, dass alle Geräte aktuell sein
@@ -1851,7 +1925,7 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.8 (geprüfte Zahl: 125). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.9 (geprüfte Zahl: 126). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -1866,6 +1940,8 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
   Ergänzt 2027-01-01: Schulen verwalten ihre Zugangscodes (FR-13.3); Unterrichtsfunktionen für die Schulverwaltung wie Vertretungsplan oder
   gemeinsame Pläne bleiben ausgeschlossen.
 - Buchhaltung: Ausgaben, EÜR, Steuererklärung und Bankanbindung; ebenso Online-Bezahlung und Selbstregistrierung von Schulen (FR-18.8).
+  Geändert 2027-01-01 (FR-18.9): Eine Schule kann über die Website unverbindlich anfragen. Ausgeschlossen bleiben Online-Bezahlung und ein Konto oder
+  Zugang, den sich eine Schule selbst anlegt.
 - Geteilte Tablets mit mehreren Lehrkräften (An- und Abmelden je Person) — das Tablet ist persönlich (Q-13); siehe ADR-0002.
 - Android-Tablets und Windows, vorerst — siehe ADR-0001.
 - Speichern von Noten oder Leistungen einzelner Schülerinnen und Schüler — datenschutzrechtlich ausgeschlossen (Andreas, 2026-12-08). Auch Notenspiegel werden nicht gespeichert (FR-21.4). Gilt unabhängig vom Sitzplan.
@@ -2181,6 +2257,20 @@ die nach der Sicherung entstanden; der Betreiber bewahrt deshalb alle PDF auf, t
 damit keine doppelt vergeben wird. Offen vor der ersten echten Rechnung: Q-116, das Muster beim Steuerberater und eine Rücksicherung im echten Betrieb
 (`docs/release/pruefliste.md`, Abschnitt 22).
 
+### RISK-29 — Massenanfragen füllen den Platz für Schulanfragen
+
+Das Formular ist öffentlich und ohne Konto. Mit vielen Absenderadressen lassen sich die 200 offenen Anfragen in wenigen Stunden füllen; danach
+weist der Dienst echte Schulen ab. Umgang: Grenzen je Absender und über alle, verstecktes Feld, die Übersicht meldet „voll“, der Betreiber lehnt ab
+oder schaltet das Formular aus. Ein Werkzeug zum Löschen vieler Anfragen auf einmal gibt es nicht; es kommt erst bei Bedarf. Ein einzelner Absender
+blockiert das Formular nicht mehr (20 Versuche je Minute). Senden sehr viele zugleich, weist der Dienst einzelne Schulen mit der Bitte ab, es gleich
+noch einmal zu versuchen, und meldet „alle Plätze belegt“ im Log.
+
+### RISK-30 — Die Löschfrist angenommener Schulen hängt am Betreiber
+
+Die Datenschutzseite sagt Löschung spätestens sechs Monate nach dem letzten Kontakt zu. Für Anfragen erledigt das der Dienst, für angenommene Schulen
+ohne Bestellung und für verwaiste Rechnungsempfänger nur der Betreiber, ebenso für die Mails im Postfach (Prüfliste, Abschnitt 23). Umgang: Die Übersicht meldet Schulen und Empfänger; wer sie lange nicht ansieht, bricht die
+Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -2213,7 +2303,7 @@ damit keine doppelt vergeben wird. Offen vor der ersten echten Rechnung: Q-116, 
 - Q-40: Was passiert, wenn eine Lehrkraft eine Akzentfarbe wählt, die einer Signalfarbe gleicht (Rot wie „Entfällt“, Orange wie „nicht verfügbar“, Gelb wie „jetzt, gezeigt“)? Bis zur Antwort: zulässig, Signale bleiben über Symbol und Wort unterscheidbar (DESIGN.md, „Zustände nicht allein am Farbton“); ein Hinweis in der Vorschau wäre möglich.
 - Q-42: An welche E-Mail-Adresse gehen Rückmeldungen (FR-17.3), wer liest sie, und wie lange werden sie aufbewahrt (Datenschutzerklärung, RISK-11)? Bis zur Antwort: Die Adresse kommt aus der Build-Einstellung `FEEDBACK_EMAIL` (in CI aus einem Secret); im Repo steht nur der Platzhalter `feedback@example.com`, und ohne echte Adresse bietet die App nur Teilen und „Text kopieren“ (ADR-0014).
 - ~~Q-43~~: Unter welcher Domain und bei welchem Hoster laufen Rückmeldedienst und Startseite (FR-18, FR-19), und wer betreibt den Reverse-Proxy mit TLS? Bis zur Antwort: Platzhalter `frontstage.example.com`; die App bekommt die Adresse über `FEEDBACK_URL` aus einem CI-Secret. → answered 2026-11-16: `teach.grathwohl.dev` auf dem eigenen Server des Betreibers, als git-verwalteter Dockhand-Stack (Compose `server/deploy/docker-compose.yml`, Branch main), öffentlich nur über einen Cloudflare Tunnel (TLS bei Cloudflare, keine offenen Ports); `NOINDEX` bis Q-44. → changed 2026-12-02: Hauptadresse `frontstage.grathwohl.dev` (Wunsch von Andreas), `teach.grathwohl.dev` zeigt übergangsweise auf denselben Tunnel. → changed 2026-12-02: DNS-Eintrag `teach.grathwohl.dev` entfernt (Wunsch von Andreas); einzige Adresse ist `frontstage.grathwohl.dev`.
-- Q-44: Wie lauten Impressum und Datenschutzerklärung (FR-19.1) – Anbieter, Anschrift, Verantwortlicher, Hoster als Auftragsverarbeiter? Bis zur Antwort: als Platzhalter erkennbare Texte, vor dem ersten öffentlichen Aufruf von einem Menschen zu ersetzen. Stand 2026-12-02: Texte ausformuliert; offen bleiben (a) die Anbieterangaben, die Andreas als Variablen des Stacks setzt (`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`), und (b) seine Durchsicht der Texte – besonders der Aussagen zu Cloudflare (Data Privacy Framework), zum selbst betriebenen Server und zur Streitbeilegung.
+- Q-44: Wie lauten Impressum und Datenschutzerklärung (FR-19.1) – Anbieter, Anschrift, Verantwortlicher, Hoster als Auftragsverarbeiter? Bis zur Antwort: als Platzhalter erkennbare Texte, vor dem ersten öffentlichen Aufruf von einem Menschen zu ersetzen. Stand 2026-12-02: Texte ausformuliert; offen bleiben (a) die Anbieterangaben, die Andreas als Variablen des Stacks setzt (`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`), und (b) seine Durchsicht der Texte – besonders der Aussagen zu Cloudflare (Data Privacy Framework), zum selbst betriebenen Server und zur Streitbeilegung. Ergänzt 2027-01-01 (FR-18.9): Dazu kommen die Abschnitte zu Schulanfragen, Bestellungen und Sicherungen. Er liest sie in der Vorschau der Einstellungen (auch ohne `DATA_KEY` erreichbar), und zwar vor der ersten Schule, vor `BACKUP_DIR` und vor dem Einschalten des Formulars: Der Abschnitt zu Bestellungen steht öffentlich, sobald eine Schule gespeichert ist, der zu Sicherungen, sobald `DATA_KEY` und `BACKUP_DIR` gesetzt sind.
 - Q-45: Reichen zwölf Monate Aufbewahrung für Rückmeldungen (FR-18.2), oder kürzer (z. B. sechs Monate nach „erledigt“)? Bis zur Antwort: zwölf Monate ab Eingang, einstellbar über `RETENTION_DAYS` (Vorgabe 365).
 - Q-50: Läuft der A/B-Rhythmus (FR-1.1) in den Ferien weiter, oder zählen nur Unterrichtswochen bzw. beginnt er nach den Ferien neu? Bis zur Antwort: kalendarisch durchgehend, korrigierbar über die Bezugswoche; ein Schalter „Ferienwochen zählen nicht“ wäre die naheliegende Erweiterung. Aus dem Review vom 2026-12-03.
 - Q-51: Ist die Arbeitszeit (FR-20) zahlungswürdiger als Klassenbildschirm, Timer und Arbeitsform – gehört sie in den Einmalkauf (FR-13)? Bis zur Antwort: kostenlos wie bisher; entschieden wird mit den Rückmeldungen aus dem Pilot. Aus dem Review vom 2026-12-03.
@@ -2237,7 +2327,7 @@ damit keine doppelt vergeben wird. Offen vor der ersten echten Rechnung: Q-116, 
 - Q-79: Der Wechsel auf iCloud holt zurück, was ein anderes Gerät dort inzwischen gelöscht hat; angesagt wird nur, dass Änderungen OneDrive nicht erreicht haben. — Empfehlung: beim Wechsel auch das Zurückkehren ansagen; Löschmarken für iCloud erst später (Modelländerung, one-way).
 - Q-80: Legen zwei Geräte ohne Verbindung Klassenliste, Sitzregel oder Sitzplan an, entstehen Doppelte ohne Regel zum Zusammenführen. — Empfehlung: je Modell einen fachlichen Schlüssel festlegen (Klassenliste: Klasse und Schuljahr; Sitzplan: dazu der Raum) und zusammenführen wie beim Erscheinungsbild.
 - Q-81: Darf eine Wiederholung mit derselben Entwurfskennung fehlende Bilder nachtragen? — Empfehlung: ja, nur wenn Dateien fehlen, die Wiederholung alle Bilder bringt und die Rückmeldung höchstens 24 Stunden alt ist; geänderter Text wird nicht übernommen.
-- Q-82: Wie lange werden Sicherungen des Rückmeldedienstes aufbewahrt, und was sagt der Datenschutztext dazu? Dazu: Er sagt „IP-Adresse höchstens einen Tag“, real sind es bis etwa 25 Stunden. — Empfehlung: höchstens 30 Tage, im Datenschutztext genannt, sobald die Sicherung so eingerichtet ist; „höchstens etwa einen Tag“. Ergänzt 2027-01-01 (FR-18.8): Die tägliche Sicherung des Dienstes behält 30 Tage mit Sicherung. Offen bleiben die Frist für Abzüge von Hand und der Datenschutztext, der die Sicherungen noch nicht nennt.
+- Q-82: Wie lange werden Sicherungen des Rückmeldedienstes aufbewahrt, und was sagt der Datenschutztext dazu? Dazu: Er sagt „IP-Adresse höchstens einen Tag“, real sind es bis etwa 25 Stunden. — Empfehlung: höchstens 30 Tage, im Datenschutztext genannt, sobald die Sicherung so eingerichtet ist; „höchstens etwa einen Tag“. Ergänzt 2027-01-01 (FR-18.8): Die tägliche Sicherung des Dienstes behält 30 Tage mit Sicherung. Offen bleiben die Frist für Abzüge von Hand und der Datenschutztext, der die Sicherungen noch nicht nennt. Ergänzt 2027-01-01 (FR-18.9): Der Datenschutztext nennt die Sicherungen jetzt, sobald `DATA_KEY` und `BACKUP_DIR` gesetzt sind (30 Tage, an denen gesichert wurde). Offen bleibt die Frist für Abzüge von Hand.
 - Q-83: Der Sitzplan am Zweitbildschirm kennt seine Klasse nicht; zeigt die Lehrkraft in der Pause den Plan einer anderen als der folgenden Klasse, greift das Schließen beim Stundenbeginn (FR-22.6) nur über die laufende Stunde. — Empfehlung: die Anfrage gibt die Klasse mit, und der Plan schließt, sobald eine andere Klasse beginnt.
 - Q-84: Soll sich ein ganzer Jahresplan löschen lassen? Dafür fehlt die Funktion im Datenspeicher. — Empfehlung: ja, mit Rückfrage, die Wochen und Leistungsnachweise nennt.
 - Q-85: Das Widget „Heute“ zählt beendete Unterrichtsstunden erst, wenn die App läuft. — Empfehlung: der Schnappschuss trägt die Endzeiten der heutigen Stunden, das Widget legt je Ende einen Zeitleisten-Eintrag an.
@@ -2451,6 +2541,13 @@ damit keine doppelt vergeben wird. Offen vor der ersten echten Rechnung: Q-116, 
 - AK-211 (FR-18.8, FR-18.6): Aufbau: Steuerart Kleinunternehmer. Handlung: Zahlungen und „Umsatz außerhalb“ so eintragen, dass zusammen erst 20.000 €, dann mehr als 25.000 € und zuletzt mehr als 100.000 € erreicht sind; ins nächste Jahr wechseln; auf Regelbesteuerung umstellen. Ergebnis: Ab genau 80 % steht der Hinweis auf den Steuerberater in der Übersicht, je erreichter Grenze einzeln; im neuen Jahr erinnert sie an die überschrittene Vorjahresgrenze; mit Regelbesteuerung entfällt er. Unter 80 % steht der Umsatz des Jahres ohne Hinweis in der Übersicht, sobald es eine Rechnung gibt (ergänzt 2027-01-01). Tests: `test_revenue_hint_at_exactly_eighty_percent`, `test_every_revenue_limit_is_named`, `test_last_years_revenue_ends_the_small_business_rule`, `test_revenue_hint_ends_with_standard_taxation`, `test_revenue_counts_money_by_its_day`, `test_overview_always_shows_this_years_revenue`.
 - AK-212 (FR-18.8, FR-18.6): Aufbau: ein Auftrag mit ausgestellter, teilweise bezahlter Rechnung. Handlung: stornieren, den Auftrag ändern und speichern, wieder annehmen, neu ausstellen, die Erstattung mit Minus eintragen. Ergebnis: Die Codes bleiben durchgehend in der Lizenz; von Storno bis zur neuen Rechnung steht der Auftrag in „Zu erledigen“ und unter „Noch nicht ausgestellt“, als Entwurf mit Hinweis auf seiner Seite; der Betrag „zu erstatten“ steht in „Zu erledigen“, bis er eingetragen ist. Tests: `test_changed_order_with_valid_codes_stays_to_do`, `test_orders_with_codes_but_no_invoice_are_found_in_every_state`, `test_overview_names_refunds_after_a_cancellation`, `test_the_whole_way`.
 - AK-213 (FR-18.8): Aufbau: eine Rechnung aus 2027, bezahlt teils 2027, teils 2028, eine Zahlung 2028 wieder erstattet. Handlung: für jedes Jahr die Liste der Zahlungen und das ZIP herunterladen. Ergebnis: Jede Bewegung steht in dem Jahr, in dem sie einging, Erstattungen mit Minus; die Summe ist „Eingegangen“ dieses Jahres; 2028 geht auch ohne eigene Rechnung. Tests: `test_payments_by_the_day_they_came_in`, `test_refunded_payments_stay_visible_and_sums_match`, `test_payment_on_a_damaged_invoice_is_not_left_out`, `test_the_whole_way`.
+- AK-214 (FR-18.9): Aufbau: Dienst ohne und mit `DATA_KEY`, Formular nie eingeschaltet. Handlung: `/schule/anfrage/` aufrufen; ohne zweiten Faktor und ohne Häkchen einschalten wollen; die Vorschau lesen; mit beidem einschalten; ein Formular öffnen, dann ausschalten und senden; eine Sicherung mit eingeschaltetem Formular zurückspielen. Ergebnis: Die Vorschau ist auch ohne `DATA_KEY` verlinkt; anfangs 404 mit lesbarer Seite und `/schule/` ohne Verweis; ohne Faktor oder Häkchen bleibt es aus; eingeschaltet verweist `/schule/` auf das Formular; nach dem Ausschalten wird nichts gespeichert; nach dem Zurückspielen ist es aus. Tests: `test_closed_by_default`, `test_without_data_key_there_are_no_requests`, `test_without_data_key`, `test_restore_switches_the_request_form_off`, `test_switching_on_needs_the_second_factor`, `test_switching_on_needs_the_tick`, `test_preview_shows_every_section_inside_the_admin_policy`, `test_school_page_links_the_form`, `test_switched_off_while_the_form_is_open`.
+- AK-215 (FR-18.9): Aufbau: Formular eingeschaltet. Handlung: „Musterschule“ mit 40 Lehrkräften senden, doppelt klicken, neu laden; einmal mit fehlenden und unbrauchbaren Angaben senden. Ergebnis: Genau eine Anfrage, verschlüsselt; die Wiederholung zählt nicht gegen die Grenze für Gespeichertes und öffnet höchstens einen Datensatz; Fehler stehen am Feld, die Eingaben bleiben stehen; der Rechnungsempfänger darf fehlen. Tests: `test_sending_stores_exactly_one`, `test_sending_again_stores_nothing_new_and_does_not_count`, `test_double_click_uses_one_slot`, `test_repeated_submit_opens_at_most_one_record`, `test_errors_stand_at_the_field_and_inputs_stay`, `test_billing_party_may_stay_open`, `test_round_trip_and_nothing_readable_on_disk`.
+- AK-216 (FR-18.9): Aufbau: Formular eingeschaltet. Handlung: Das versteckte Feld ausfüllen; 100 Anfragen von einem Absender und mehr als 50 in einer Stunde von vielen senden; dieselbe Anfrage mehr als 20-mal in einer Minute wiederholen; bei 200 offenen senden; von einer fremden Website und mit zu großem Inhalt senden. Ergebnis: Nichts davon wird über die Grenzen hinaus gespeichert, die Seite erklärt es höflich; keine Antwort setzt ein Cookie; Logs nennen nichts aus einer Anfrage. Tests: `test_filled_trap_field_looks_sent_but_stores_nothing`, `test_trap_logs_at_most_one_line_per_minute`, `test_hundred_requests_from_one_sender`, `test_twenty_attempts_a_minute_per_sender`, `test_busy_places_are_logged_once_a_minute`, `test_ten_a_day_per_sender`, `test_fifty_an_hour_from_all_senders`, `test_full_storage_is_explained_and_does_not_count`, `test_foreign_pages_cannot_send`, `test_body_limits`, `test_no_public_answer_sets_a_cookie_or_runs_inline_code`, `test_logs_name_no_content`.
+- AK-217 (FR-18.9): Aufbau: Offene Anfragen, darunter zwei mit gleichem Namen und eine beschädigte. Handlung: Eine annehmen, dabei doppelt klicken, und einen Auftrag beginnen; eine ablehnen; die beschädigte öffnen. Ergebnis: Genau eine Schule und ein Rechnungsempfänger, die Anfrage ist weg, der Auftrag ist mit der angefragten Zahl vorbelegt; ohne Anschrift entsteht kein Empfänger; Ablehnen löscht erst nach Bestätigung; gleiche Namen sind genannt; die beschädigte lässt sich nur ablehnen. Tests: `test_from_the_form_to_an_order_with_40_codes`, `test_accept_creates_school_and_billing_party`, `test_second_click_leads_to_the_created_school`, `test_two_concurrent_accepts_create_one_school`, `test_without_address_the_next_step_is_the_billing_party`, `test_reject_needs_confirmation_and_deletes`, `test_rejecting_removes_content_from_the_wal`, `test_same_names_are_named_with_links`, `test_damaged_request_can_only_be_rejected`.
+- AK-218 (FR-18.9, FR-18.6): Aufbau: Eine Anfrage und eine angenommene Schule ohne Bestellung. Handlung: Die Uhr bis 30 Tage vor Ablauf, auf den letzten Tag und darüber hinaus stellen; „Heute Kontakt gehabt“ drücken; Aufträge in den verschiedenen Ständen anlegen; das Löschen der Rückmeldungen scheitern lassen. Ergebnis: Die Anfrage ist am Tag nach Ablauf der sechs Monate gelöscht, auch aus dem WAL und auch dann, wenn ein anderer Schritt des Aufräumens scheitert; die Schule bleibt und steht in „Zu erledigen“; ein Kontakt verschiebt die Frist; nur angenommener Auftrag, Beleg oder Lizenz beendet den Hinweis. Tests: `test_expires_the_day_after_six_months`, `test_contact_postpones_deletion_of_this_request_only`, `test_daily_run_deletes_expired_requests_also_from_the_wal`, `test_purge_command_deletes_expired_requests`, `test_daily_run_deletes_requests_although_another_step_fails`, `test_purge_command_goes_on_after_an_error_and_reports_it`, `test_notice_on_the_border_days`, `test_contact_with_an_accepted_school_moves_the_notice`, `test_only_a_real_order_ends_the_notice`, `test_an_issued_document_counts_as_order`.
+- AK-219 (FR-18.9, FR-18.5): Aufbau: Angenommene Schulen ohne Bestellung mit Rechnungsempfänger. Handlung: Eine Schule löschen, mit und ohne Häkchen; dasselbe mit einem geteilten und mit einem älteren Empfänger. Ergebnis: Das Mitlöschen wird nur angeboten, wenn der Empfänger zu keiner anderen Schule gehört, bei einem älteren ohne Häkchen; ein zurückgebliebener steht in „Zu erledigen“, bis er gelöscht oder zugeordnet ist. Tests: `test_deleting_offers_the_billing_party`, `test_party_stays_without_tick`, `test_shared_party_is_not_offered_and_survives`, `test_older_party_is_offered_without_tick_and_without_origin`, `test_leftover_party_is_a_task_until_it_is_gone`, `test_leftovers_need_the_form_and_never_include_used_parties`.
+- AK-220 (FR-18.9, FR-19.1): Aufbau: Dienst in allen Kombinationen aus Formular an oder aus, gespeicherten Angaben, `DATA_KEY` und `BACKUP_DIR`. Handlung: Die Datenschutzseite aufrufen; die erste Schule anlegen. Ergebnis: Sie zeigt genau die Abschnitte der laufenden Funktionen; `DATA_KEY` ohne gespeicherte Daten ändert nichts, mit der ersten Schule erscheint der Abschnitt zu Bestellungen, und die Seiten davor weisen darauf hin; Angaben aus Anfragen ohne Bestellung halten den Abschnitt auch nach dem Ausschalten; von Hand angelegte Schulen nicht. Tests: `test_sections_follow_what_runs`, `test_data_key_alone_changes_nothing_in_public`, `test_order_section_appears_with_the_first_record`, `test_first_school_points_to_the_privacy_text`, `test_changing_pages_are_not_kept_by_caches`, `test_every_combination_is_true`, `test_privacy_page_covers_requests`, `test_section_stays_while_requests_are_stored`, `test_section_stays_for_accepted_schools_without_order`, `test_schools_entered_by_hand_do_not_show_the_section`.
 
 ## Changes
 
@@ -2632,6 +2729,8 @@ damit keine doppelt vergeben wird. Offen vor der ersten echten Rechnung: Q-116, 
 - 2027-01-01: FR-18.8 changed [Later] → [MVP], FR-18.2, FR-18.5, FR-18.6 changed, NFR-2, RISK-11, RISK-12, RISK-28, Q-82 changed, AK-205 bis AK-211 new — Rechnungen gebaut (ADR-0034), Einzelregeln delegiert; Abdeckung angepasst; Lieferstufen (125). Neu gegenüber dem Entwurf: Nachbestellung zur Differenz, keine Rechnung ohne frische Sicherung, XRechnung immer statt auf Wunsch, Umsatz auf der Seite „Rechnungen“. Verworfen: jede Nachbestellung für sich staffeln (zwei kleine Bestellungen kosten mehr als eine große); Lizenz beim Ablehnen stehen lassen; Steuerart rückwirkend umstellen. Q-116 bleibt offen
 - 2027-01-01: FR-18.6, FR-18.8, AK-211 changed, AK-212, AK-213, Q-118 new — Endprüfung der Rechnungen (delegiert): Aufträge mit gültigen Codes ohne Rechnung und offene Erstattungen in „Zu erledigen“, Umsatz immer in der Übersicht, Liste der Zahlungen, Warnung ohne Zustimmung zur E-Rechnung und vor vorzeitig gekürzten Codes, Belege über 0,00 € ohne Zahlungsaufforderung. Verworfen: Versand ohne Zustimmung sperren (eine Zustimmung kann auch anders vorliegen); Regel der Anschlusslizenz jetzt ändern (Q-118)
 - 2027-01-01: FR-18.5, FR-18.7, FR-18.8, RISK-28, AK-205, AK-206, AK-209 changed — Beschreibung an den Code angeglichen: ein später endender Auftrag ersetzt die Zahl der Codes (Q-118), Löschen ohne Protokoll, ausgeschalteter zweiter Faktor, Verluste bei einer Rücksicherung; AK-206 ohne „Preisstaffel“, weil kein Test es belegt
+- 2027-01-01: FR-18.9 new [MVP], AK-214 bis AK-220, RISK-29, RISK-30 new, FR-18.2, FR-18.5 bis FR-18.7, FR-19.1, FR-19.4, NFR-2, Q-44, Q-82, Glossar Schulanfrage, Nutzerschaft changed — Anfragen von Schulen (Auftrag von Andreas, Einzelregeln delegiert); Nicht-Ziel „keine Selbstregistrierung“ für die Anfrage abgelöst; Lieferstufen (126). Verworfen: Konto für die Schule, automatische Bestätigung per E-Mail, angenommene Schulen ohne Bestellung automatisch löschen
+- 2027-01-01: FR-18.9, FR-18.2, FR-19.1, RISK-29, RISK-30, Q-44, AK-214 bis AK-218, AK-220 changed — Endprüfung: 20 Sendeversuche je Minute und Absender (einer allein konnte das Formular blockieren); Abschnitt zu Bestellungen erst mit gespeicherten Daten statt schon mit `DATA_KEY`; Rücksicherung schaltet das Formular aus; Vorschau ohne `DATA_KEY`; Mails im Postfach; Aufräumen in einzelnen Schritten
 
 ## Anhang A — Abdeckung
 
@@ -2735,12 +2834,13 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-18.2 | AK-63 |
 | FR-18.3 | AK-158 |
 | FR-18.4 | AK-159 |
-| FR-18.5 | AK-195, AK-196 |
-| FR-18.6 | AK-197, AK-209, AK-211, AK-212 |
+| FR-18.5 | AK-195, AK-196, AK-219 |
+| FR-18.6 | AK-197, AK-209, AK-211, AK-212, AK-218 |
 | FR-18.7 | AK-198 |
 | FR-18.8 | AK-205 bis AK-213 |
+| FR-18.9 | AK-214 bis AK-220 |
 | FR-19 | AK-64 |
-| FR-19.1 | AK-65 |
+| FR-19.1 | AK-65, AK-220 |
 | FR-19.2 | AK-125 |
 | FR-19.3 | AK-126 |
 | FR-19.4 | AK-194 |

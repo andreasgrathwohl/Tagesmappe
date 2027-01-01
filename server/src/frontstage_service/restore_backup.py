@@ -1,7 +1,7 @@
 """Sicherung zurückspielen: ``python -m frontstage_service.restore_backup <datei> <zielordner>``.
 
 Braucht nur ``DATA_KEY``. Im Zielordner darf noch keine Datenbank liegen; bei jedem Fehler bleibt dort nichts
-zurück.
+zurück. Das Anfrageformular für Schulen ist danach immer ausgeschaltet.
 
 ``--last-number RE-2027-0012`` (mehrfach möglich; RE, ST, AN) hebt den Nummernkreis des Jahres auf mindestens
 diese Nummer, wenn nach der Sicherung noch Belege ausgestellt wurden; gesenkt wird er nie.
@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     source, folder, numbers = parsed
     try:
-        sequences = _restore(source, folder, numbers)
+        sequences, has_requests = _restore(source, folder, numbers)
     except (BackupError, SettingsError) as error:
         print(error, file=sys.stderr)
         return 1
@@ -51,8 +51,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         "Sicherung zurückgespielt. Bilder der Rückmeldungen sind nicht Teil der Sicherung."
-        " Danach auf Anfrage Gelöschtes erneut löschen."
+        " Danach erneut löschen, was seit der Sicherung gelöscht wurde: Rückmeldungen auf Anfrage,"
+        " abgelehnte Anfragen, gelöschte Schulen und Rechnungsempfänger."
     )
+    if has_requests:
+        print(
+            "Das Anfrageformular für Schulen ist ausgeschaltet. Erst das Gelöschte nachholen, dann bei Bedarf"
+            " unter Einstellungen neu einschalten."
+        )
     if not sequences:
         print("In der Datenbank ist noch keine Nummer vergeben.")
     for series, year, last in sequences:
@@ -80,8 +86,8 @@ def _parse(arguments: list[str]) -> tuple[Path, Path, list[Number]] | None:
     return Path(paths[0]), Path(paths[1]), numbers
 
 
-def _restore(source: Path, folder: Path, numbers: list[Number]) -> list[Number]:
-    """Gibt die Nummernkreise der zurückgespielten Datenbank zurück."""
+def _restore(source: Path, folder: Path, numbers: list[Number]) -> tuple[list[Number], bool]:
+    """Gibt die Nummernkreise zurück und ob die Datenbank schon das Anfrageformular kennt."""
     key = read_data_key(os.environ)
     if key is None:
         raise SettingsError("DATA_KEY fehlt: ohne den Schlüssel lässt sich die Sicherung nicht öffnen.")
@@ -94,8 +100,9 @@ def _restore(source: Path, folder: Path, numbers: list[Number]) -> list[Number]:
         copy.write_bytes(plain)
         check_database(copy)
         sequences = _raise_numbers(copy, numbers)
+        has_requests = _close_requests(copy)
         _place(copy.read_bytes(), target)
-    return sequences
+    return sequences, has_requests
 
 
 def _raise_numbers(database: Path, numbers: list[Number]) -> list[Number]:
@@ -112,6 +119,23 @@ def _raise_numbers(database: Path, numbers: list[Number]) -> list[Number]:
             ).fetchall()
     except sqlite3.Error as error:
         raise BackupError("Die Nummernkreise der Sicherung lassen sich nicht lesen.") from error
+
+
+def _close_requests(database: Path) -> bool:
+    """Schaltet das Anfrageformular aus; ``False``, wenn die Sicherung älter ist als das Formular.
+
+    Wer es nach der Sicherung ausgeschaltet hat, soll es nicht unbemerkt wieder offen haben.
+    """
+    try:
+        with closing(sqlite3.connect(database)) as connection, connection:
+            found = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'school_request_settings'"
+            ).fetchone()
+            if found:
+                connection.execute("UPDATE school_request_settings SET is_open = 0")
+            return found is not None
+    except sqlite3.Error as error:
+        raise BackupError("Das Anfrageformular in der Sicherung lässt sich nicht ausschalten.") from error
 
 
 def _require_empty(target: Path) -> None:

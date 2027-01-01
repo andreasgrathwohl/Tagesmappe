@@ -5,16 +5,27 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..deps import InvoiceRepositoryDep, RepositoryDep, SchoolRepositoryDep, SecondFactorDep
+from ..deps import (
+    InvoiceRepositoryDep,
+    RepositoryDep,
+    SchoolRepositoryDep,
+    SchoolRequestRepositoryDep,
+    SecondFactorDep,
+)
 from ..invoices.models import REVENUE_LIMITS, TaxMode, euro, reached_revenue_limits
 from ..invoices.repository import InvoiceRepository
 from ..models import FeedbackFilter, FeedbackStatus
+from ..school_requests.models import MAX_OPEN_REQUESTS, retention_ends_on, retention_ends_soon
+from ..school_requests.repository import SchoolRequestRepository
 from ..schools.models import GRACE_DAYS, LicenseState, School, berlin_today, german_day, license_state
+from ..schools.repository import SchoolRepository
 from .auth import AdminSessionDep
 from .csrf import csrf_token
 from .order_view import BILLING_SETTINGS_PATH, INVOICES_PATH, backup_problem, small_business_ended
 from .routes_feedback import LIST_PATH, NO_STORE
 from .routes_invoices import _revenue
+from .routes_school_requests import REQUESTS_PATH
+from .routes_schools import BILLING_PATH
 from .routes_settings import SETTINGS_PATH
 from .templating import templates
 
@@ -141,6 +152,59 @@ def _open_invoices(request: Request, invoices: InvoiceRepository, today: date) -
     return found
 
 
+def _request_task(requests: SchoolRequestRepository) -> dict[str, str] | None:
+    count = requests.count()
+    if not count:
+        return None
+    task = {"href": REQUESTS_PATH, "title": _plural(count, "Anfrage von Schulen", "Anfragen von Schulen")}
+    if count >= MAX_OPEN_REQUESTS:
+        what = (
+            f"Mehr als {MAX_OPEN_REQUESTS} nimmt der Dienst nicht an: Weitere Schulen werden gerade "
+            "abgewiesen. Nimm Anfragen an oder lehne sie ab."
+        )
+        return task | {"what": what, "state": "ended", "label": "voll"}
+    return task | {"what": "Noch nicht bearbeitet.", "state": "new", "label": "offen"}
+
+
+def _leftover_task(requests: SchoolRequestRepository) -> dict[str, str] | None:
+    count = requests.count_leftover_parties()
+    if not count:
+        return None
+    return {
+        "href": BILLING_PATH,
+        "title": f"{count} Rechnungsempfänger ohne Schule",
+        "what": "Löschen oder einer Schule zuordnen.",
+        "state": "none",
+        "label": "übrig",
+    }
+
+
+def _schools_to_delete(
+    requests: SchoolRequestRepository, schools: SchoolRepository, today: date
+) -> list[dict[str, str]]:
+    """Angenommene Schulen ohne Bestellung, deren Löschfrist bald endet oder vorbei ist.
+
+    Auch archivierte und gesperrte: Ihre Daten sind noch da.
+    """
+    found = []
+    for school_id, contact in requests.unordered_schools().items():
+        if not retention_ends_soon(contact, today) or (school := schools.get_school(school_id)) is None:
+            continue
+        end = retention_ends_on(contact)
+        over = today > end
+        day = f"Die Frist {'endete' if over else 'endet'} am {german_day(end)}."
+        found.append(
+            {
+                "id": str(school_id),
+                "name": school.content.name,
+                "what": f"Anfrage ohne Bestellung: Daten löschen oder Kontakt eintragen. {day}",
+                "state": "overdue" if over else "grace",
+                "label": "überfällig" if over else "bald löschen",
+            }
+        )
+    return found
+
+
 def _next_end(schools: list[School], today: date) -> dict[str, str] | None:
     """Die laufende Lizenz, die als Erste endet."""
     active = [school for school in schools if license_state(school, today) is LicenseState.active]
@@ -157,6 +221,7 @@ def overview(
     repository: RepositoryDep,
     schools: SchoolRepositoryDep,
     invoices: InvoiceRepositoryDep,
+    requests: SchoolRequestRepositoryDep,
     factor: SecondFactorDep,
 ) -> Response:
     # Alte Filterlinks zeigen noch hierher; nur die Parameter wandern mit, das Ziel steht fest
@@ -167,12 +232,17 @@ def overview(
     today = berlin_today(request.app.state.clock())
     listed = schools.list_schools() if schools else []
     factor_enabled = factor.is_enabled()
+    to_delete = _schools_to_delete(requests, schools, today) if requests and schools else []
+    named = {entry["id"] for entry in to_delete}
     context = {
         "csrf_token": csrf_token(request),
         "logged_in": True,
         "nav": "overview",
         "tasks": _open_invoices(request, invoices, today) if invoices else [],
-        "schools": _open_work(listed, today),
+        "request_task": _request_task(requests) if requests else None,
+        "leftover_task": _leftover_task(requests) if requests else None,
+        # Jede Schule nur einmal: Dass ihr die Lizenz fehlt, folgt schon aus dem ersten Hinweis
+        "schools": to_delete + _open_work([s for s in listed if str(s.id) not in named], today),
         "revenue": _revenue(invoices, today.year) if invoices and invoices.has_invoices() else None,
         "shows_limits": invoices is not None and invoices.tax_mode_on(today) == TaxMode.small_business,
         "invoices_path": INVOICES_PATH,

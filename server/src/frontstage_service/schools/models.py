@@ -78,6 +78,8 @@ class School:
     blocked_at: datetime | None
     archived_at: datetime | None
     damaged: bool = False
+    # Letzter Kontakt der angenommenen Anfrage; ohne Bestellung zählt ab da die Löschfrist
+    request_contact_on: date | None = None
 
 
 class LicenseState(StrEnum):

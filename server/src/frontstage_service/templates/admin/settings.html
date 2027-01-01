@@ -46,7 +46,8 @@
 
 <section class="panel" aria-labelledby="h-disable">
     <div class="panel-head"><h2 id="h-disable">Zweiten Faktor ausschalten</h2></div>
-    <p>Danach reicht zum Anmelden das Passwort. Alle anderen Sitzungen werden abgemeldet.</p>
+    <p>Danach reicht zum Anmelden das Passwort. Alle anderen Sitzungen werden abgemeldet.
+      {% if requests_open %}Anfragen von Schulen kommen dann weiter an, du kannst sie aber nicht mehr annehmen.{% endif %}</p>
     <form class="stack" method="post" action="/admin/settings/second-factor/disable">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="disable-password">Passwort</label>
@@ -76,6 +77,54 @@
   <p class="muted">Beim Einschalten werden alle anderen Sitzungen abgemeldet.</p>
   {% endif %}
 </section>
+{% if not recovery_codes %}
+<section class="panel" aria-labelledby="h-requests">
+  <div class="panel-head"><h2 id="h-requests">Anfragen von Schulen</h2>
+    {% if request_count %}<a href="/admin/requests">Anfragen ansehen ({{ request_count }})</a>{% endif %}</div>
+  {% if requests_saved %}<p class="notice" role="status" tabindex="-1" autofocus>{{ requests_saved }}</p>{% endif %}
+  {% if not has_key %}
+  <p>Anfragen lassen sich noch nicht annehmen: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen Schlüssel könnte
+    der Dienst sie nur unverschlüsselt speichern.</p>
+  <p>Den Text für die Datenschutz-Seite kannst du schon lesen:
+    <a href="/admin/settings/requests/privacy">Datenschutz-Text ansehen</a></p>
+  {% elif requests_open %}
+  <p><span class="state state-active">Eingeschaltet</span></p>
+  {% if not enabled %}
+  <p class="notice warn">Der zweite Faktor ist aus: Anfragen kommen weiter an, du kannst sie aber nicht annehmen.</p>
+  {% endif %}
+  <p>Schulen können auf der Website unter <a href="/schule/anfrage/">/schule/anfrage/</a> eine Anfrage stellen.
+    <a href="/admin/settings/requests/privacy">Datenschutz-Text ansehen</a></p>
+  <p>Schaltest du aus, verschwindet das Formular sofort.
+    {% if request_count %}{{ "Die gespeicherte Anfrage bleibt" if request_count == 1 else "Die " ~ request_count ~ " gespeicherten Anfragen bleiben" }} hier,
+    bis du sie annimmst oder ablehnst, höchstens sechs Monate nach dem letzten Kontakt. So lange nennt auch die Datenschutz-Seite sie noch.
+    {% else %}Gespeicherte Anfragen gibt es gerade nicht.
+    {% if requests_data %}Der Abschnitt zu Anfragen bleibt auf der Datenschutz-Seite, bis die übrigen Daten gelöscht sind oder zu einer Bestellung
+    gehören: Schulen aus Anfragen und Rechnungsempfänger ohne Schule.{% endif %}{% endif %}</p>
+  <form method="post" action="/admin/settings/requests/close">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p><button type="submit" class="secondary">Anfragen ausschalten</button></p>
+  </form>
+  {% else %}
+  <p><span class="state">Ausgeschaltet</span></p>
+  <p>Eingeschaltet steht auf der Website ein Formular, mit dem eine Schule unverbindlich anfragt. Was ankommt, findest du bei den Schulen.</p>
+  {% if enabled %}
+  <p>Mit dem Formular ändert sich der Datenschutz-Text. Lies ihn vorher:
+    <a href="/admin/settings/requests/privacy">Datenschutz-Text ansehen</a></p>
+  <form class="stack" method="post" action="/admin/settings/requests/open">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if error_at == "requests-confirm" %}<p class="error field-error" id="requests-confirm-error" role="alert">{{ error }}</p>{% endif %}
+    <p class="check"><input id="requests-confirm" name="confirm" type="checkbox" value="on"
+        {%- if error_at == "requests-confirm" %} autofocus aria-invalid="true" aria-describedby="requests-confirm-error"{% endif %}>
+      <label for="requests-confirm">Ich habe den Datenschutz-Text gelesen</label></p>
+    <p><button type="submit" class="primary">Anfragen einschalten</button></p>
+  </form>
+  {% else %}
+  <p>Einschalten kannst du erst, wenn der zweite Faktor eingerichtet ist.
+    <a href="/admin/settings/requests/privacy">Datenschutz-Text ansehen</a></p>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
 {% if billing %}
 <section class="panel" aria-labelledby="h-invoicing">
   <div class="panel-head"><h2 id="h-invoicing">Rechnungen</h2>

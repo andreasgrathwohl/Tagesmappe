@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% block title %}Anfragen von Schulen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/schools">Alle Schulen</a></p>
+<div class="page-head">
+  <div><h1>Anfragen von Schulen</h1>
+    <p class="lead">{{ "Das Formular auf der Website ist eingeschaltet." if is_open else "Das Formular auf der Website ist ausgeschaltet." }}</p></div>
+  <div class="button-row"><a href="{{ requests_settings }}">Einstellungen zu Anfragen</a></div>
+</div>
+{% if rejected %}
+<p class="notice" role="status" tabindex="-1" autofocus>Die Anfrage ist abgelehnt und gelöscht.</p>
+{% endif %}
+{% if full %}
+<p class="notice warn">Mehr als {{ limit }} Anfragen nimmt der Dienst nicht an: Weitere Schulen werden gerade abgewiesen. Nimm Anfragen an oder lehne sie ab.</p>
+{% endif %}
+{% if rows %}
+<div class="table-wrap">
+<table class="data links">
+  <caption class="visually-hidden">Anfragen von Schulen, älteste zuerst</caption>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col" class="wide-only">Ort</th>
+      <th scope="col" class="num wide-only">Lehrkräfte</th>
+      <th scope="col" class="wide-only">Eingang</th>
+      <th scope="col">Zustand</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="wrap"><a href="/admin/requests/{{ row.id }}">{{ row.name }}</a>
+        <span class="sub narrow-only">{{ row.city ~ " · " if row.city }}{{ row.received }}</span></td>
+      <td class="wrap wide-only">{{ row.city or "–" }}</td>
+      <td class="num wide-only">{{ row.seats or "–" }}</td>
+      <td class="nowrap wide-only">{{ row.received }}</td>
+      <td class="state-cell"><span class="state state-{{ row.state_key }}">{{ row.state }}</span>
+        {% if row.same_name %}<span class="sub">Name mehrfach</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty"><p>Keine Anfrage.</p></div>
+{% endif %}
+{% endblock %}

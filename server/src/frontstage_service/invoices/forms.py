@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-from ..mail_address import is_mail_address
+from ..mail_address import MAIL_ADDRESS_HINT, is_mail_address
 from ..schools.forms import MAX_SEATS, MISSING, FormReader
 from ..schools.models import german_day
 from .mail import Mail
@@ -253,10 +253,7 @@ def parse_mail(form: Mapping[str, str]) -> tuple[Mail | None, dict[str, str]]:
         text=read.text("message", required=True),
     )
     if mail.recipient and not is_mail_address(mail.recipient):
-        read.fail(
-            "recipient",
-            "Bitte genau eine Adresse ohne Umlaute eintragen. Eine Domain mit Umlaut beginnt mit xn--.",
-        )
+        read.fail("recipient", MAIL_ADDRESS_HINT)
     if _has_control_characters(mail.text, allowed="\n\t"):
         read.fail("message", "Der Text enthält unsichtbare Steuerzeichen. Bitte neu eintippen.")
     return (None if read.errors else mail), read.errors

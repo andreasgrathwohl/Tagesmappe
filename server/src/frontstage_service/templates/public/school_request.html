@@ -1,0 +1,95 @@
+{% extends "public/base.html" %}
+{# Die id ist der Feldname, darauf zeigen die Sprunglinks der Fehlerliste. #}
+{% macro input(name, autocomplete, hint="", required=false, type="text", inputmode="") %}
+<div class="form-field">
+  <label for="{{ name }}">{{ labels[name] }}{% if required %} <span aria-hidden="true">*</span>{% endif %}</label>
+  {% if hint %}<p class="form-hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  {% if name in errors %}<p class="form-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="{{ autocomplete }}" maxlength="{{ max_length(name) }}"
+    {%- if inputmode %} inputmode="{{ inputmode }}"{% endif %}{{ aria(name, hint, required) }} value="{{ values[name] }}">
+</div>
+{% endmacro %}
+{% macro aria(name, hint, required=false) %}
+{%- if required %} aria-required="true"{% endif %}
+{%- if name in errors %} aria-invalid="true"{% endif %}
+{%- if hint or name in errors %} aria-describedby="{{ name ~ "-error" if name in errors }}{{ " " if hint and name in errors }}{{ name ~ "-hint" if hint }}"{% endif %}
+{%- endmacro %}
+{# Ohne das hieße der eigene Absender bei älteren Browsern „Origin: null“ (Referrer-Policy no-referrer) #}
+{% block meta %}<meta name="referrer" content="same-origin">
+<meta name="description" content="Unverbindliche Anfrage für Schulen: Frontstage für ein ganzes Kollegium.">{% endblock %}
+{% block title %}{{ "Fehler: " if errors or problem }}Anfrage für Schulen{% endblock %}
+{% block content %}
+<h1>Anfrage für Schulen</h1>
+{% if errors %}
+<div class="form-alert" role="alert" tabindex="-1" autofocus>
+  <p>{{ "Eine Angabe fehlt oder passt nicht:" if errors|length == 1 else "Mehrere Angaben fehlen oder passen nicht:" }}</p>
+  <ul>
+    {% for name, message in errors.items() %}
+    <li><a href="#{{ name }}">{{ labels[name] }}: {{ message }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% elif problem %}
+<div class="form-alert" role="alert" tabindex="-1" autofocus>
+  <p>{{ problem }}</p>
+  <p>Deine Anfrage ist noch nicht angekommen; deine Eingaben stehen unten. Eilt es, schreib uns; die Adresse steht im <a href="/impressum/">Impressum</a>.</p>
+</div>
+{% endif %}
+<p class="legal-lead">Die Anfrage ist unverbindlich. Die Fassung für Schulen ist in Vorbereitung; wir melden uns per E-Mail.</p>
+{% if prices %}
+<h2 id="preise">Preise</h2>
+<table class="price-table">
+  <caption>Preis je Lehrkraft und Schuljahr, netto, zuzüglich Umsatzsteuer, falls sie anfällt</caption>
+  <thead><tr><th scope="col">Lehrkräfte</th><th scope="col">Preis je Lehrkraft</th></tr></thead>
+  <tbody>
+    {% for range, price in prices %}
+    <tr><th scope="row">{{ range }}</th><td>{{ price|euro }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p>{{ example }}{% if minimum %} Der Mindestbetrag je Rechnung ist {{ minimum|euro }} netto.{% endif %}</p>
+{% endif %}
+<form class="request-form" method="post" action="/schule/anfrage/" novalidate>
+  <input type="hidden" name="request_id" value="{{ request_id }}">
+  <div class="form-trap">
+    <label for="website">Bitte leer lassen</label>
+    <input id="website" name="website" type="text" autocomplete="off" tabindex="-1">
+  </div>
+  <fieldset>
+    <legend>Deine Schule</legend>
+    <p>Felder mit * brauchen wir.</p>
+    {{ input("school_name", "organization", required=true) }}
+    {{ input("city", "address-level2", required=true) }}
+    {{ input("contact_name", "name", hint="Wer beantwortet unsere Fragen?", required=true) }}
+    {{ input("contact_email", "email", hint="An diese Adresse antworten wir.", required=true, type="email") }}
+    {{ input("seats", "off", hint="Wie viele sollen Frontstage nutzen? 1 bis 1000, geschätzt reicht.", required=true, inputmode="numeric") }}
+  </fieldset>
+  <fieldset>
+    <legend>Rechnungsempfänger</legend>
+    <p>Steht er noch nicht fest, lass die Felder leer. Sonst brauchen wir Name, Straße, PLZ und Ort.</p>
+    {{ input("billing_name", "billing organization", hint="Zum Beispiel der Schulträger.") }}
+    {{ input("billing_address_extra", "billing address-line2", hint="Zum Beispiel das Amt oder die Abteilung.") }}
+    {{ input("billing_street", "billing address-line1") }}
+    {{ input("billing_postcode", "billing postal-code", inputmode="numeric") }}
+    {{ input("billing_city", "billing address-level2") }}
+    {{ input("billing_route_id", "off", hint="Nur, wenn eine Behörde die Rechnung bekommt. Zum Beispiel 04011000-12345-03.") }}
+    <div class="form-check">
+      <input id="billing_accepts_electronic" name="billing_accepts_electronic" type="checkbox" value="on"{% if values.billing_accepts_electronic == "on" %} checked{% endif %}>
+      <label for="billing_accepts_electronic">Rechnung per E-Mail ist in Ordnung</label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Nachricht</legend>
+    {% set hint = "Höchstens " ~ max_length("message") ~ " Zeichen. Bitte keine Namen von Schülerinnen und Schülern." %}
+    <div class="form-field">
+      <label for="message">Was sollen wir noch wissen?</label>
+      <p class="form-hint" id="message-hint">{{ hint }}</p>
+      {% if errors.message %}<p class="form-error" id="message-error">{{ errors.message }}</p>{% endif %}
+      <textarea id="message" name="message" rows="6" maxlength="{{ max_length("message") }}" autocomplete="off"{{ aria("message", hint) }}>
+{{ values.message }}</textarea>
+    </div>
+  </fieldset>
+  <p>Was wir mit deinen Angaben machen, steht unter <a href="/datenschutz/#schulanfrage">Datenschutz</a>.</p>
+  <button class="button" type="submit">Anfrage senden</button>
+</form>
+{% endblock %}

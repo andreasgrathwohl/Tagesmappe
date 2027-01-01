@@ -5,6 +5,7 @@
 <div class="page-head">
   <div><h1>{{ heading }}</h1></div>
   <div class="button-row">
+    {% if request_count or requests_open %}<a href="/admin/requests">Anfragen{{ " (" ~ request_count ~ ")" if request_count }}</a>{% endif %}
     {% if billing_reachable %}<a href="/admin/billing">Rechnungsempfänger</a>{% endif %}
     {% if has_key and factor_enabled and rows %}<a class="button primary" href="/admin/schools/new">Schule anlegen</a>{% endif %}
   </div>

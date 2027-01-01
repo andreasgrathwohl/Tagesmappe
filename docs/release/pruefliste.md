@@ -455,11 +455,12 @@ Jahre und verbraucht eine Nummer. Nur erfundene Daten.
 Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbeschreibung](verfahrensbeschreibung-rechnungen.md).
 
 - [ ] Gewerbe und Steuerart mit dem Steuerberater geklärt (Q-116 im PRD) und die Antwort dort eingetragen
+- [ ] **Vor der ersten Schule und vor** `BACKUP_DIR`: unter Einstellungen › Anfragen von Schulen › **Datenschutz-Text ansehen** den Text gelesen,
+      besonders „Bestellung deiner Schule“ und „Sicherungen“ (Q-44). Das geht schon ohne `DATA_KEY` und ohne zweiten Faktor. Beide Abschnitte
+      erscheinen ohne eigenen Schalter und **sofort öffentlich**: „Bestellung deiner Schule“, sobald die erste Schule gespeichert ist,
+      „Sicherungen“, sobald `DATA_KEY` und `BACKUP_DIR` gesetzt sind. `DATA_KEY` allein ändert an der Seite nichts.
 - [ ] `DATA_KEY` im Stack gesetzt und getrennt vom Server und von den Sicherungen verwahrt
 - [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
-- [ ] **Vor** `BACKUP_DIR`: Datenschutzseite um Schul- und Rechnungsdaten und die Sicherungen ergänzt und veröffentlicht. Grund: Sie verspricht heute, dass
-      Rückmeldungen auf Wunsch sofort gelöscht werden; ab der ersten Sicherung bleiben gelöschte Daten aber bis zu 30 Tage darin (Q-82 im PRD). Der
-      Text kommt mit den Schulanfragen (FR-18.9, geplant). Bis dahin bleibt `BACKUP_DIR` leer, und es lässt sich keine Rechnung ausstellen.
 - [ ] Ordner auf einem **zweiten Gerät** angelegt, in `server/deploy/docker-compose.yml` eingehängt, `BACKUP_DIR=/backup` gesetzt, neu bereitgestellt
       (`server/README.md`, „Sicherung“) › Einstellungen › Rechnungen › **Sicherung** zeigt eine frische. Ohne sie stellt der Dienst nichts aus.
 - [ ] Rücksicherung einmal ausgeführt, in ein **leeres Probe-Volume**, nie in das echte. Datum: ________
@@ -485,7 +486,7 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
         -v frontstage-probe:/data frontstage-service:lokal
       ```
 
-      › Der erste Lauf meldet „Sicherung zurückgespielt“ und die Nummernkreise › vom eigenen Rechner `ssh -L 8001:127.0.0.1:8001 <server>`, dann
+      › Der erste Lauf meldet „Sicherung zurückgespielt“, das ausgeschaltete Anfrageformular und die Nummernkreise › vom eigenen Rechner `ssh -L 8001:127.0.0.1:8001 <server>`, dann
       `http://localhost:8001/admin` öffnen, mit Passwort und Code aus der App anmelden, eine Schule ansehen › mit Strg+C beenden, dann aufräumen:
 
       ```
@@ -498,3 +499,28 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
 - [ ] Absender, Steuerart, Preisstaffel und Zahlungsziel unter Einstellungen › Rechnungen eingetragen und gegengelesen
 - [ ] Muster aus „Vorschau“ (trägt „Entwurf“, keine Nummer) und die Verfahrensbeschreibung dem Steuerberater gezeigt; Antwort: ________
 - [ ] Empfänger geprüft: Anschrift, Leitweg-ID oder Bestellnummer, Zustimmung zur elektronischen Rechnung. Nach dem Ausstellen ist nichts davon zu ändern.
+
+## 23. Anfragen von Schulen einschalten (AK-214 bis AK-220)
+
+Im echten Dienst, nach dem Ausrollen. Für die Probe nur erfundene Daten (Musterschule, `example.com`).
+
+**Achtung, zuerst lesen:** Abschnitte der Datenschutzseite werden von selbst öffentlich, auch bei ausgeschalteten Anfragen: „Bestellung deiner
+Schule“ mit der ersten gespeicherten Schule, „Sicherungen“ mit `BACKUP_DIR`. Das Ausrollen und `DATA_KEY` allein ändern an der Seite nichts.
+
+- [ ] Einstellungen › Anfragen von Schulen › **Datenschutz-Text ansehen** vollständig gelesen (Q-44), **bevor** die erste Schule angelegt, `BACKUP_DIR`
+      gesetzt oder die Anfragen eingeschaltet werden. Der Verweis steht dort auch ohne `DATA_KEY` und ohne zweiten Faktor.
+- [ ] `DATA_KEY` im Stack gesetzt und getrennt verwahrt (`server/README.md`, „Verschlüsselung der Rückmeldungen“)
+- [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
+- [ ] Häkchen setzen, **Anfragen einschalten** › `/schule/` verweist auf das Formular, `/datenschutz/` nennt die Anfrage
+- [ ] Über die öffentliche Adresse (durch den Tunnel), vom Telefon im Mobilfunk: eine Probeanfrage senden, auch mit Name und
+      Anschrift des Rechnungsempfängers (sonst entsteht beim Annehmen keiner) › „Danke“-Seite › sie steht in der Übersicht und unter den Anfragen
+- [ ] Begrenzung je Absender: vom selben Telefon noch drei neue Anfragen senden › die vierte insgesamt wird abgewiesen („Von deinem Anschluss …“);
+      von einem anderen Anschluss (WLAN zu Hause) geht weiterhin eine. Wird der zweite Anschluss mit abgewiesen, stimmt `TRUSTED_PROXIES` nicht.
+- [ ] Die Probeanfrage mit Rechnungsempfänger annehmen (**Schule anlegen**) › Schule und Rechnungsempfänger stimmen, die Anfrage ist weg
+- [ ] Alle Proben wieder löschen: übrige Anfragen ablehnen; die Probeschule löschen, mit dem Häkchen für den Rechnungsempfänger; **ohne** Auftrag oder
+      Rechnung anzulegen (eine Rechnung bliebe acht Jahre) › die Proben stehen weder in der Übersicht noch in den Listen
+- [ ] **Anfragen ausschalten** und wieder einschalten › `/schule/anfrage/` antwortet dazwischen „Anfragen nehmen wir gerade nicht an“
+
+Laufend: „Zu erledigen“ ansehen. Anfragen löscht der Dienst selbst; angenommene Schulen ohne Bestellung, übrige Rechnungsempfänger und Belege nach
+Ablauf der Aufbewahrung löscht der Betreiber von Hand. Ebenso im **Postfach**: Mails zu Anfragen, aus denen keine Bestellung wurde, sechs Monate nach
+dem letzten Kontakt löschen, auch aus „Gesendet“ und dem Papierkorb. Die Datenschutzseite sagt das zu, der Dienst kennt das Postfach nicht.

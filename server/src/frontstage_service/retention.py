@@ -1,12 +1,31 @@
 """Aufbewahrung: abgelaufene Rückmeldungen samt Bildern löschen (FR-18.2)."""
 
+import logging
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 from uuid import UUID
 
 from .attachments import AttachmentStore
 from .repository import FeedbackRepository
 
+logger = logging.getLogger(__name__)
+
 STAGING_MAX_AGE = timedelta(hours=1)
+
+
+def run_all(steps: Iterable[tuple[str, Callable[[], object]]]) -> bool:
+    """Führt jeden Schritt aus, auch wenn ein früherer scheitert; ``False``, wenn einer gescheitert ist.
+
+    Ein Fehler (etwa ein gesperrter Bilderordner) hielte sonst das Löschen von allem Übrigen auf.
+    """
+    succeeded = True
+    for name, step in steps:
+        try:
+            step()
+        except Exception:  # noqa: BLE001
+            logger.exception("Aufräumen fehlgeschlagen: %s", name)
+            succeeded = False
+    return succeeded
 
 
 def purge_expired(

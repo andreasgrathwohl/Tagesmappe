@@ -45,6 +45,7 @@
   --dark-muted: #b9d3d2;
   --accent: #0e6b7a;
   --tile: #e6ece9;
+  --error: #a8261f;
   --now: #ffc94a;
   --now-hover: #ffd877;
   --now-ink: #1f1a14;
@@ -89,6 +90,7 @@
     --night: #050e10;
     --accent: #5fc2cf;
     --tile: #162225;
+    --error: #ffb0a6;
     --bezel: #2c3639;
 
     --app-bg: #17130e;
@@ -1844,6 +1846,173 @@ figure {
 
 @media (prefers-reduced-motion: reduce) {
   .download {
+    transition: none;
+  }
+}
+
+/* ---------- Anfrageformular für Schulen ---------- */
+
+.price-table {
+  width: 100%;
+  max-width: 30rem;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-table caption {
+  margin-bottom: 8px;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.price-table th,
+.price-table td {
+  padding: 10px 16px;
+  text-align: left;
+  font-weight: 400;
+}
+
+.price-table thead th {
+  padding-block: 4px;
+  color: var(--paper-muted);
+  font-size: var(--step-small);
+}
+
+.price-table tbody :is(th, td) {
+  background: var(--tile);
+}
+
+.price-table tbody th {
+  border-radius: var(--radius-select) 0 0 var(--radius-select);
+}
+
+.price-table tbody td {
+  border-radius: 0 var(--radius-select) var(--radius-select) 0;
+}
+
+.price-table :is(th, td):last-child {
+  text-align: right;
+}
+
+.price-table + p {
+  margin-top: 12px;
+}
+
+.request-form {
+  display: grid;
+  gap: clamp(40px, 6vw, 64px);
+  justify-items: start;
+  margin-top: clamp(40px, 6vw, 64px);
+}
+
+.request-form fieldset {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 36rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.request-form legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: var(--step-lead);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.form-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.form-field label {
+  font-weight: 700;
+}
+
+.legal .form-field p {
+  margin: 0;
+  font-size: var(--step-small);
+}
+
+.form-hint {
+  color: var(--paper-muted);
+}
+
+.form-error {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.form-field :is(input, textarea) {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 2px solid var(--paper-muted);
+  border-radius: var(--radius-select);
+  background: var(--tile);
+  color: inherit;
+  font: inherit;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field [aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.form-check input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.form-check label {
+  padding-block: 10px;
+}
+
+/* Nur Programme füllen dieses Feld aus; auch Vorleser und Tastatur überspringen es */
+.form-trap {
+  display: none;
+}
+
+.form-alert {
+  margin-bottom: 40px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 2px solid var(--error);
+  border-radius: var(--radius-tile);
+}
+
+.form-alert li a {
+  display: block;
+  width: fit-content;
+  padding-block: 10px;
+}
+
+.request-form .button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .request-form .button {
     transition: none;
   }
 }

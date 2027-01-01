@@ -103,6 +103,7 @@ STALE = (
     "Wenn der Schritt noch fehlt, öffne ihn noch einmal."
 )
 _REVISION = re.compile(r"[0-9]{1,9}")
+_SEATS = re.compile(r"[0-9]{1,4}")
 
 
 class RenderFailed(Exception):
@@ -289,11 +290,17 @@ def new_order(
     schools: SchoolsDep,
     invoices: InvoicesDep,
     factor: SecondFactorDep,
+    seats: str = "",
 ) -> Response:
+    """``seats`` belegt die Zahl der Codes vor; geprüft wird sie erst beim Absenden."""
     _require_factor(factor)
     school = _school_or_404(schools, school_id)
     term = _default_term(school, _today(request))
-    values = {"starts_on": term.starts_on.isoformat(), "ends_on": term.ends_on.isoformat()}
+    values = {
+        "seats": seats if _SEATS.fullmatch(seats) else "",
+        "starts_on": term.starts_on.isoformat(),
+        "ends_on": term.ends_on.isoformat(),
+    }
     return _new_order_page(request, invoices, school, values, term.ends_on)
 
 

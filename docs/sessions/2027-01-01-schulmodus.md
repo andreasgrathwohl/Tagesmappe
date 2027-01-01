@@ -11,7 +11,7 @@ Zweite Notiz des Tages; die andere Sitzung (Website, Abo) führt `2027-01-01.md`
 - **Schulen geben Funktionen wie die Klassenliste selbst frei (Andreas, FR-13.4).**
 - **Preis (Andreas):** gestaffelte Jahreslizenz, netto je Code: 1–10 9,90 €, 11–30 7,90 €, 31–60 5,90 €, ab 61 4,90 €; mindestens 99 € je Rechnung. Jeder
   Stufenpreis gilt nur für die Codes der Stufe. Verworfen: ein Preis für alle Codes (31 wären billiger als 30).
-- **Registrierung der Schulen (Andreas):** kommt dazu; der Entwurf schloss sie bisher aus. Entwurf folgt.
+- **Registrierung der Schulen (Andreas):** kommt dazu; der Entwurf schloss sie bisher aus. Umgesetzt als Schulanfrage, siehe unten.
 - **Zweiter Faktor (delegiert):** TOTP. Verworfen: Passkeys (mehr JavaScript, eigener Rückweg).
 
 ## Gebaut
@@ -85,7 +85,83 @@ nicht umgeschrieben wird.
 - Die Rücksicherung ist im echten Stack noch nicht gelaufen, der Versand nicht an einem echten Mailserver.
 - Q-118 vor Teil C.
 
+### Nachtrag nach der Prüfung
+
+- **Hinweise zu Aufträgen ohne Rechnung (15e624d):** Verlorener Lizenzeintrag, noch nicht begonnene, abgelaufene und entfernte Lizenz haben eigene
+  Texte, damit der Hinweis nur sagt, was stimmt. Über 100.000 € im laufenden Jahr gilt der dringliche Wortlaut.
+- **Beenden des Dienstes (a3abaf9):** Das Abbrechen einer Aufgabe beendete nur das Warten, nicht den Thread. Beenden wartet jetzt höchstens fünf
+  Sekunden auf Aufräumen und Sicherung zugleich und lässt die Verbindung sonst offen, auch bei Abbruch während des ersten Laufs. Kosten: In diesem Fall
+  schließt der Dienst die Datenbank nicht selbst.
+
+## Schulanfragen (Plan 35, FR-18.9)
+
+Gebaut auf `feature/schulanfragen`, Migration 6. Umgesetzt ohne erneute Planabnahme („Und Schul Registrierung“, „mach weiter bis alles fertig ist“);
+der Schalter steht auf aus. Kosten: Umbau, falls Andreas den Ablauf anders will.
+
+### Entschieden, mit Grund und Kosten
+
+- **Anfrage statt Konto:** Zugang gibt es erst mit dem Schulportal.
+- **Standard aus, Schalter in der Verwaltung:** Andreas liest den Rechtstext zuerst. Ausgeschaltet antworten Seite und Sendung mit 404 und einer
+  lesbaren Seite.
+- **Keine automatische Mail an die angegebene Adresse:** sonst Mailschleuder.
+- **Kein Cookie, daher Prüfung der Herkunft:** Die Datenschutzseite verspricht, dass die Website kein Cookie setzt. Der Dienst prüft deshalb
+  `Sec-Fetch-Site`, ersatzweise `Origin`. Kosten: Fehlen beide, nimmt er an; es gibt dort keine Anmeldung, die eine fremde Seite ausnutzen könnte.
+- **Datensparsamkeit:** kein Telefon, kein Bundesland, keine IP-Adresse in der Datenbank (nur höchstens einen Tag im Arbeitsspeicher). Kosten: Das
+  Bundesland trägt der Betreiber bei der Schule nach, wenn er es braucht.
+- **Grenzen:** gespeichert werden je Absender höchstens 3 Anfragen je Stunde und 10 je Tag, über alle 50 je Stunde, offen höchstens 200, je Sendung
+  32 KB. So kommt eine Schule mit einem gemeinsamen Anschluss durch, und ein Einzelner füllt den Platz nicht. Kosten: Eine vierte ehrliche Anfrage vom
+  selben Anschluss wartet bis zu einer Stunde; viele Absender zusammen können den Platz trotzdem füllen (RISK-29).
+- **Angenommene Schule ohne Bestellung wird gemeldet, nicht gelöscht:** Von Hand Ergänztes ginge verloren. Kosten: Die Frist hängt am Betreiber.
+- **Als Bestellung zählt nur angenommener Auftrag, Beleg oder Lizenz:** sonst bleiben Kontaktdaten ohne Bestellung liegen. Kosten: Hinweis auch bei
+  laufendem Angebot; „Heute Kontakt gehabt“ verschiebt ihn.
+- **Datenschutzseite je nach laufender Funktion:** Sie soll nie weniger sagen, als läuft. Kosten: Bedingungen im Text; Bestellungen und Sicherungen
+  erscheinen ohne eigenen Schalter, Andreas liest sie vielleicht erst nach dem Ausrollen. Der Abschnitt zu Anfragen bleibt nach dem Ausschalten,
+  solange Angaben da sein können, also bis zu sechs Monate länger. Beim Abschnitt zu Bestellungen steht genau, was verschlüsselt ist, weil Beträge und
+  Daten lesbar bleiben. Auch die Kurzfassung und der Stand der Seite richten sich danach. Für Bestellungen durch die Endprüfung geändert, siehe unten.
+- **Gezählt wird nur Gespeichertes:** Tippfehler und Wiederholungen verbrauchen das Kontingent nicht. Durch die Endprüfung ergänzt, siehe unten.
+- **Unsichtbare Zeichen werden still entfernt** wie in den übrigen Formularen, nicht gemeldet.
+- **„Rechnung per E-Mail“:** Der Empfänger bekommt beim Annehmen die Adresse der Ansprechperson; ohne Anschrift steht der Wunsch in der Notiz. Kosten:
+  Andreas ändert die Adresse, falls Rechnungen woanders hingehen.
+- **Zurück-Taste kann eine zweite Anfrage erzeugen:** bleibt so, die Verwaltung markiert gleichnamige. Kosten: ein Handgriff.
+- **Zweiter Faktor später ausgeschaltet:** Das Formular bleibt offen, die Einstellungen sagen es deutlich; stilles Schließen überraschte. Kosten:
+  Anfragen warten.
+- **Lieber zu viel melden:** Auch ein von Hand angelegter Empfänger ohne Schule gilt nach dem ersten Einschalten als übrig und hält den Abschnitt der
+  Datenschutzseite. Kosten: Abschnitt und Hinweis eventuell länger sichtbar.
+- **Häkchen zum Mitlöschen ist vorausgewählt,** außer der Empfänger ist älter als die Schule, auch wenn er nach dem Annehmen von Hand angelegt wurde: Er
+  gehört zu keiner anderen Schule und steht namentlich da. Kosten: Empfänger neu anlegen.
+- **Sperre mit Frist beim Speichern,** damit eine hängende Datenbank nicht alle Threads belegt.
+
+### Nach der Endprüfung geändert
+
+- **Grenze für alle Sendeversuche:** 20 je Minute und Absender, auch Wiederholungen. Anlass: Ein Absender, der auf 8 Verbindungen dieselbe Anfrage
+  wiederholte, sperrte bei 150 gespeicherten Anfragen 23 von 30 anderen Schulen aus; danach keine mehr. Eine Wiederholung öffnet jetzt höchstens einen
+  Datensatz statt aller. Dafür ist die Kennung einer geänderten Anfrage mit `DATA_KEY` aus Formular und Inhalt abgeleitet. Kosten: Kommt derselbe
+  Angriff von sehr vielen Absendern, werden weiter einzelne abgewiesen (gemessen 4 von 30, vorher 25); das Log meldet es.
+- **Abschnitt zu Bestellungen erst mit gespeicherten Daten,** nicht schon mit `DATA_KEY`: So ändert das Ausrollen öffentlich nichts, und Andreas liest
+  den Text vor der ersten Schule. Ein Hinweis beim Anlegen und Annehmen der ersten Schule verweist auf die Vorschau, die auch ohne `DATA_KEY`
+  erreichbar ist. Kosten: eine Datenbankabfrage je Aufruf der Seite.
+- **Zurückspielen schaltet das Formular immer aus:** lieber einmal neu einschalten als unbemerkt offen. Kosten: ein Klick nach jeder Rücksicherung.
+  Abgelehnte Anfragen kommen aus der Sicherung zurück und sind erneut abzulehnen; das Kommando sagt es.
+- **Abschnitt zur Anfrage nennt Cloudflare und den Mailwechsel:** vollständiger. Kosten: Die Mails löscht der Betreiber von Hand im Postfach.
+- **Aufräumen in einzelnen Schritten:** Ein Fehler bei den Rückmeldungen hält das Löschen abgelaufener Anfragen nicht mehr auf.
+- **Später, erst bei Bedarf:** Sammelablehnung für Spam. Kosten: im Spamfall viele Klicks. Die Vorbelegung des Auftrags aus der Notiz bleibt.
+
+### Verworfen
+
+- CSRF-Token aus einer Sitzung: bräuchte ein Cookie.
+- Abschnitt zu Bestellungen schon mit `DATA_KEY`: veröffentlichte den Text vor dem Lesen.
+- Konto oder Online-Bezahlung für Schulen.
+- Schalter als Umgebungsvariable: braucht einen neuen Stack-Lauf.
+- Angenommene Schulen ohne Bestellung automatisch löschen.
+- Überschreiben bei geändertem erneutem Senden (könnte Daten verlieren) und Ignorieren (verlöre die Korrektur).
+
+### Bewusst liegen gelassen
+
+Die Fehlerfarbe der Website hat keinen Beschluss (Q-119 in `DESIGN.md`). Die Tests zur Verwaltung entstanden nach dem Code; ersatzweise wurden acht
+Fehler eingebaut, jeder machte mindestens einen Test rot. Treffer des versteckten Felds nach der letzten Protokollzeile erscheinen erst mit dem
+nächsten.
+
 ## Weiter
 
-Schulanfragen (Plan 35, FR-18.9), zusammen mit der Datenschutzseite. Danach die Schritte vor der ersten echten Rechnung. Teil C erst nach der Antwort
-von Apple.
+Andreas liest den Datenschutztext und schaltet die Anfragen ein (`docs/release/pruefliste.md`, Abschnitt 23), dann die Schritte vor der ersten echten
+Rechnung (Abschnitt 22). Teil C (Codes, Schulportal, Schul-App) erst nach der Antwort von Apple; vorher Q-118.

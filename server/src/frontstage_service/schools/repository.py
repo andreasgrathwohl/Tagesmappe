@@ -36,9 +36,8 @@ def _split_address(address: object) -> dict[str, str]:
     return {"street": street, "postcode": postcode, "city": city, "address_extra": ", ".join(lines)}
 
 
-def _parse[T: (SchoolContent, BillingContent)](kind: type[T], plain: str) -> T:
-    """Unbekannte Schlüssel werden übergangen; Fehlendes und falsche Typen werfen ``TypeError``."""
-    data = json.loads(plain)
+def build_content[T](kind: type[T], data: object) -> T:
+    """Aus gelesenem JSON. Unbekannte Schlüssel entfallen; Fehlendes und falsche Typen: ``TypeError``."""
     if not isinstance(data, dict):
         raise TypeError("Kein Objekt.")
     if kind is BillingContent and "address" in data:
@@ -70,7 +69,7 @@ class SchoolRepository:
     def _open[T: (SchoolContent, BillingContent)](self, kind: type[T], value: str, context: str) -> T | None:
         """``None``, wenn der Datensatz beschädigt ist; die Meldung nennt nur die Stelle."""
         try:
-            return _parse(kind, self._cipher.decrypt_text(value, context))
+            return build_content(kind, json.loads(self._cipher.decrypt_text(value, context)))
         except (DecryptionError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
             logger.error("Datensatz beschädigt (%s).", context)
             return None
@@ -95,6 +94,9 @@ class SchoolRepository:
             blocked_at=_from_iso(row["blocked_at"]) if row["blocked_at"] else None,
             archived_at=_from_iso(row["archived_at"]) if row["archived_at"] else None,
             damaged=content is None,
+            request_contact_on=(
+                date.fromisoformat(row["request_contact_on"]) if row["request_contact_on"] else None
+            ),
         )
 
     def list_schools(self, *, archived: bool = False) -> list[School]:
@@ -106,12 +108,21 @@ class SchoolRepository:
         """Auch archivierte zählen."""
         return self._db.execute("SELECT 1 FROM schools LIMIT 1").fetchone() is not None
 
+    def has_data(self) -> bool:
+        """Ob etwas zu Schulen oder Bestellungen gespeichert ist (Abschnitt der Datenschutz-Seite)."""
+        (found,) = self._db.execute(
+            "SELECT EXISTS (SELECT 1 FROM schools) OR EXISTS (SELECT 1 FROM billing_parties)"
+            " OR EXISTS (SELECT 1 FROM orders) OR EXISTS (SELECT 1 FROM invoices)"
+        ).fetchone()
+        return bool(found)
+
     def get_school(self, school_id: UUID) -> School | None:
         row = self._db.execute("SELECT * FROM schools WHERE id = ?", (str(school_id),)).fetchone()
         return self._school(row) if row else None
 
-    def create_school(self, content: SchoolContent) -> School:
-        school_id = uuid4()
+    def create_school(self, content: SchoolContent, school_id: UUID | None = None) -> School:
+        """``school_id`` nur, wenn die Kennung schon feststeht (Annehmen einer Anfrage)."""
+        school_id = school_id or uuid4()
         now = _to_iso(self._clock())
         self._db.execute(
             "INSERT INTO schools (id, content, created_at, updated_at) VALUES (?, ?, ?, ?)",
@@ -143,6 +154,9 @@ class SchoolRepository:
     def set_agreement(self, school_id: UUID, day: date | None) -> None:
         self._update_school(school_id, "agreement_on = ?", day.isoformat() if day else None)
 
+    def set_request_contact(self, school_id: UUID, day: date | None) -> None:
+        self._update_school(school_id, "request_contact_on = ?", day.isoformat() if day else None)
+
     def _set_mark(self, school_id: UUID, column: str, marked: bool) -> None:
         """Zeitstempel setzen oder löschen; erneutes Setzen behält den ersten Zeitpunkt."""
         if marked:
@@ -156,12 +170,26 @@ class SchoolRepository:
     def set_archived(self, school_id: UUID, archived: bool) -> None:
         self._set_mark(school_id, "archived_at", archived)
 
-    def delete_school(self, school_id: UUID) -> None:
-        """Samt ihren Aufträgen; ``sqlite3.IntegrityError`` mit Rechnung, dann bleibt alles."""
+    def delete_school(self, school_id: UUID, *, party_id: UUID | None = None) -> bool:
+        """Samt ihren Aufträgen; ``sqlite3.IntegrityError`` mit Rechnung, dann bleibt alles.
+
+        ``party_id``: Diesen Empfänger mitlöschen. Er bleibt (``False``), wenn er nicht oder nicht allein zu
+        dieser Schule gehört.
+        """
         with write_transaction(self._db):
+            # Aufträge und Rechnungen nennen nur die Schule; ohne andere Schule braucht ihn also nichts mehr
+            shared = self._db.execute(
+                "SELECT COUNT(*) FILTER (WHERE id = ?1) <> 1 OR COUNT(*) <> 1 FROM schools"
+                " WHERE billing_party_id = ?2",
+                (str(school_id), str(party_id)),
+            ).fetchone()[0]
             self._db.execute("DELETE FROM orders WHERE school_id = ?", (str(school_id),))
             self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
+            deletes_party = party_id is not None and not shared
+            if deletes_party:
+                self._db.execute("DELETE FROM billing_parties WHERE id = ?", (str(party_id),))
         truncate_wal(self._db)  # ist gerade belegt, holt es der tägliche Aufräumlauf nach
+        return deletes_party
 
     def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> bool:
         """``False`` ohne diese Schule; ``sqlite3.IntegrityError`` ohne diesen Empfänger."""
@@ -183,6 +211,15 @@ class SchoolRepository:
     def get_billing_party(self, party_id: UUID) -> BillingParty | None:
         row = self._db.execute("SELECT * FROM billing_parties WHERE id = ?", (str(party_id),)).fetchone()
         return self._billing_party(row) if row else None
+
+    def is_party_older(self, school_id: UUID) -> bool:
+        """Ob es den Empfänger der Schule schon vor ihr gab; dann kam er nicht mit ihrer Anfrage."""
+        row = self._db.execute(
+            "SELECT billing_parties.created_at < schools.created_at FROM schools"
+            " JOIN billing_parties ON billing_parties.id = billing_party_id WHERE schools.id = ?",
+            (str(school_id),),
+        ).fetchone()
+        return row is not None and row[0] == 1
 
     def create_billing_party(self, content: BillingContent) -> BillingParty:
         party_id = uuid4()

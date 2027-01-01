@@ -184,6 +184,17 @@ _MIGRATIONS: list[str] = [
     )
     BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
     """,
+    # Schulanfragen: ``content`` ist immer verschlüsselt; die Tage braucht das Löschen nach Frist.
+    # ``request_contact_on``: letzter Kontakt vor dem Annehmen, für die Löschfrist ohne Bestellung.
+    """
+    CREATE TABLE school_request_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1), is_open INTEGER NOT NULL DEFAULT 0 CHECK (is_open IN (0, 1))
+    );
+    CREATE TABLE school_requests (
+        id TEXT PRIMARY KEY, content TEXT NOT NULL, created_at TEXT NOT NULL, last_contact_on TEXT NOT NULL
+    );
+    ALTER TABLE schools ADD COLUMN request_contact_on TEXT;
+    """,
 ]
 
 

@@ -71,10 +71,11 @@ def max_length(field: str) -> int:
 
 
 def _is_invisible(char: str) -> bool:
+    """Auch einzelne Surrogate (``Cs``): Sie lassen sich weder anzeigen noch speichern."""
     if char in "\t\n":
         return False
     variation = "\ufe00" <= char <= "\ufe0f" or "\U000e0100" <= char <= "\U000e01ef"
-    return variation or unicodedata.category(char) in ("Cc", "Cf")
+    return variation or unicodedata.category(char) in ("Cc", "Cf", "Cs")
 
 
 def printable_text(text: str) -> str:
@@ -101,31 +102,38 @@ class FormReader:
     def fail(self, field: str, message: str) -> None:
         self.errors.setdefault(field, message)
 
-    def _checked(self, field: str, value: str, required: bool) -> str:
-        limit = max_length(field)
+    def _checked(
+        self, field: str, value: str, required: bool, limit: int | None = None, printed: bool = True
+    ) -> str:
+        limit = limit or max_length(field)
         if required and not value:
             self.fail(field, MISSING)
         elif len(value) > limit:
             self.fail(field, f"Bitte höchstens {limit} Zeichen eintragen.")
-        elif self._printable and (unknown := unprintable_characters(value)):
+        elif self._printable and printed and (unknown := unprintable_characters(value)):
             shown = ", ".join(map(shown_character, unknown[:5]))
             what = "Dieses Zeichen lässt" if len(unknown) == 1 else "Diese Zeichen lassen"
             self.fail(field, f"{what} sich nicht drucken: {shown}. Bitte ersetzen oder löschen.")
         return value
 
-    def text(self, field: str, *, required: bool = False) -> str:
-        """Mehrzeilig; Zeilenumbrüche werden zu ``\\n``."""
-        return self._checked(field, self._raw(field).strip(), required)
+    def text(
+        self, field: str, *, required: bool = False, limit: int | None = None, printed: bool = True
+    ) -> str:
+        """Mehrzeilig; Zeilenumbrüche werden zu ``\\n``.
+
+        ``limit`` statt der üblichen Länge; ``printed=False``: steht trotz ``printable`` auf keinem Beleg.
+        """
+        return self._checked(field, self._raw(field).strip(), required, limit, printed)
 
     def line(self, field: str, *, required: bool = False) -> str:
         value = " ".join(self._raw(field).splitlines()).strip()
         return self._checked(field, value, required)
 
-    def name(self) -> str:
-        value = self.line("name", required=True)
+    def name(self, field: str = "name") -> str:
+        value = self.line(field, required=True)
         # Der Platzhalter für Beschädigtes darf nie zum Inhalt werden
         if value == UNREADABLE:
-            self.fail("name", "Bitte den richtigen Namen eintragen.")
+            self.fail(field, "Bitte den richtigen Namen eintragen.")
         return value
 
     def email(self, field: str, *, required: bool = False) -> str:

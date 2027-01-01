@@ -10,6 +10,7 @@ from .db import open_connection
 from .invoices.repository import InvoiceRepository
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
+from .school_requests.repository import SchoolRequestRepository
 from .schools.repository import SchoolRepository
 from .second_factor import SecondFactor
 from .settings import Settings
@@ -54,6 +55,19 @@ def get_school_repository(request: Request) -> Iterator[SchoolRepository | None]
         connection.close()
 
 
+def get_school_request_repository(request: Request) -> Iterator[SchoolRequestRepository | None]:
+    """``None`` ohne ``DATA_KEY``: Anfragen werden nie unverschlüsselt gespeichert."""
+    cipher = request.app.state.cipher
+    if cipher is None:
+        yield None
+        return
+    connection = open_connection(request.app.state.settings.data_dir)
+    try:
+        yield SchoolRequestRepository(connection, request.app.state.clock, cipher)
+    finally:
+        connection.close()
+
+
 def get_invoice_repository(request: Request) -> Iterator[InvoiceRepository | None]:
     """``None`` ohne ``DATA_KEY``: Rechnungen werden nie unverschlüsselt gespeichert."""
     cipher = request.app.state.cipher
@@ -89,6 +103,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 RepositoryDep = Annotated[FeedbackRepository, Depends(get_repository)]
 UsageRepositoryDep = Annotated[UsageRepository, Depends(get_usage_repository)]
 SchoolRepositoryDep = Annotated[SchoolRepository | None, Depends(get_school_repository)]
+SchoolRequestRepositoryDep = Annotated[SchoolRequestRepository | None, Depends(get_school_request_repository)]
 InvoiceRepositoryDep = Annotated[InvoiceRepository | None, Depends(get_invoice_repository)]
 SecondFactorDep = Annotated[SecondFactor, Depends(get_second_factor)]
 AttachmentStoreDep = Annotated[AttachmentStore, Depends(get_attachment_store)]

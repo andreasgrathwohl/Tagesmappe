@@ -1,5 +1,9 @@
 {% extends "admin/base.html" %}
 {% block title %}Übersicht{% endblock %}
+{% macro task_row(task) %}
+    <li><p class="what"><a href="{{ task.href }}">{{ task.title }}</a> <span>{{ task.what }}</span></p>
+      <span class="state state-{{ task.state }}">{{ task.label }}</span></li>
+{% endmacro %}
 {% block content %}
 <h1>Übersicht</h1>
 {% if not has_key or factor_missing %}
@@ -18,19 +22,17 @@
 {% endif %}
 <section aria-labelledby="h-todo" class="panel">
   <div class="panel-head"><h2 id="h-todo">Zu erledigen</h2></div>
-  {% if tasks or schools or new_feedback %}
+  {% if request_task or tasks or schools or leftover_task or new_feedback %}
   <ul class="rows-list">
-    {% for task in tasks %}
-    <li><p class="what"><a href="{{ task.href }}">{{ task.title }}</a> <span>{{ task.what }}</span></p>
-      <span class="state state-{{ task.state }}">{{ task.label }}</span></li>
-    {% endfor %}
+    {% for task in ([request_task] if request_task else []) + tasks %}{{ task_row(task) }}{% endfor %}
     {% for school in schools %}
     <li><p class="what"><a href="/admin/schools/{{ school.id }}">{{ school.name }}</a> <span>{{ school.what }}</span></p>
       <span class="state state-{{ school.state }}">{{ school.label }}</span></li>
     {% endfor %}
+    {% if leftover_task %}{{ task_row(leftover_task) }}{% endif %}
     {% if new_feedback %}
     <li><p class="what"><a href="{{ new_feedback_url }}">{{ new_feedback }} {{ "neue Rückmeldung" if new_feedback == 1 else "neue Rückmeldungen" }}</a>
-      <span>Noch nicht bearbeitet</span></p></li>
+      <span>Noch nicht bearbeitet.</span></p></li>
     {% endif %}
   </ul>
   {% else %}

@@ -6,6 +6,7 @@ nicht öffnen. Fehlermeldungen nennen nie Schlüssel oder Inhalte.
 """
 
 import base64
+import hmac
 import os
 from uuid import UUID
 
@@ -42,6 +43,10 @@ def billing_context(party_id: UUID | str) -> str:
     return f"billing:{party_id}:content"
 
 
+def school_request_context(request_id: UUID | str) -> str:
+    return f"school_request:{request_id}:content"
+
+
 def billing_settings_context(column: str) -> str:
     return f"billing_settings:{column}"
 
@@ -64,6 +69,8 @@ class ContentCipher:
         if len(key) != KEY_LENGTH:
             raise ValueError(f"Der Schlüssel muss genau {KEY_LENGTH} Byte lang sein.")
         self._aead = AESGCM(key)
+        # Eigener Schlüssel: Der für AES-GCM dient nie zugleich einem anderen Verfahren
+        self._digest_key = hmac.digest(key, b"frontstage:digest", "sha256")
 
     def encrypt(self, plain: bytes, context: str) -> bytes:
         nonce = os.urandom(_NONCE_LENGTH)
@@ -77,6 +84,10 @@ class ContentCipher:
             except InvalidTag:
                 pass
         raise DecryptionError(f"Inhalt lässt sich nicht entschlüsseln ({context}).")
+
+    def digest(self, plain: bytes, context: str) -> bytes:
+        """Gleicher Inhalt, gleicher Abdruck (32 Byte); ohne den Schlüssel lässt sich kein Inhalt prüfen."""
+        return hmac.digest(self._digest_key, context.encode() + b"\0" + plain, "sha256")
 
     def encrypt_text(self, value: str, context: str) -> str:
         return TEXT_PREFIX + base64.b64encode(self.encrypt(value.encode(), context)).decode("ascii")

@@ -1,0 +1,5 @@
+{# Hinweis vor der ersten Schule; ``first_data``: Noch ist nichts zu Schulen oder Bestellungen gespeichert #}
+{% if first_data %}
+<div class="notice warn"><p>Mit der ersten Schule erscheint auf der öffentlichen Datenschutz-Seite der Abschnitt zu Bestellungen.
+  Lies ihn vorher: <a href="{{ privacy_preview_path }}">Datenschutz-Text ansehen</a></p></div>
+{% endif %}

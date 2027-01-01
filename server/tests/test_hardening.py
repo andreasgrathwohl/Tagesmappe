@@ -389,8 +389,7 @@ def test_limiters_are_swept_even_if_purging_fails(client, clock, monkeypatch):
         raise OSError("gesperrt")
 
     monkeypatch.setattr(main_module, "purge_expired", boom)
-    with pytest.raises(OSError):
-        client.app.state.run_purge()
+    client.app.state.run_purge()
     assert client.app.state.limiter.tracked_keys() == 0
     assert client.app.state.login_limiter.tracked_keys() == 0
 

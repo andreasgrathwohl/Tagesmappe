@@ -7,6 +7,7 @@
 <p class="breadcrumb"><a class="back" href="{{ target }}">{{ school.content.name if school else "Alle Schulen" }}</a></p>
 <h1>{{ heading }}</h1>
 {{ fields.summary(errors) }}
+{% include "admin/_first_school.html" %}
 {% if school and school.damaged %}
 <p class="notice warn">Die gespeicherten Angaben sind nicht lesbar. Speichern ersetzt sie durch das, was du hier einträgst.</p>
 {% endif %}

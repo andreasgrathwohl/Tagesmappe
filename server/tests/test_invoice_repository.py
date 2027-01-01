@@ -18,7 +18,7 @@ from uuid import uuid4
 import pytest
 
 from frontstage_service import db as database
-from frontstage_service.crypto import ContentCipher, invoice_context, order_context
+from frontstage_service.crypto import ContentCipher, invoice_context, order_context, school_context
 from frontstage_service.db import DATABASE_NAME, open_connection
 from frontstage_service.deps import get_invoice_repository
 from frontstage_service.invoices.models import (
@@ -1194,15 +1194,20 @@ def test_migration_from_version_4_equals_a_fresh_database(tmp_path, clock):
     with closing(sqlite3.connect(old / DATABASE_NAME, isolation_level=None)) as connection:
         for version, script in enumerate(database._MIGRATIONS[:4], start=1):
             connection.executescript(f"BEGIN;\n{script}\nPRAGMA user_version = {version};\nCOMMIT;")
-        connection.row_factory = sqlite3.Row
-        schools = SchoolRepository(connection, clock, ContentCipher(KEY))
-        stored = schools.create_school(SchoolContent(name="Musterschule"))
+        # Von Hand: Das heutige Repository setzt das heutige Schema voraus
+        school_id = uuid4()
+        sealed = ContentCipher(KEY).encrypt_text('{"name": "Musterschule"}', school_context(school_id))
+        connection.execute(
+            "INSERT INTO schools (id, content, created_at, updated_at) VALUES (?, ?, 'x', 'x')",
+            (str(school_id), sealed),
+        )
     query = "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
     with closing(database.connect(old)) as migrated, closing(database.connect(new)) as fresh:
-        assert migrated.execute("PRAGMA user_version").fetchone()[0] == 5
+        assert migrated.execute("PRAGMA user_version").fetchone()[0] == 6
         assert [tuple(r) for r in migrated.execute(query)] == [tuple(r) for r in fresh.execute(query)]
         cipher = ContentCipher(KEY)
-        assert SchoolRepository(migrated, clock, cipher).list_schools() == [stored]
+        (stored,) = SchoolRepository(migrated, clock, cipher).list_schools()
+        assert (stored.id, stored.content) == (school_id, SchoolContent(name="Musterschule"))
         assert issued(InvoiceRepository(migrated, clock, cipher), stored).number == "RE-2027-0001"
 
 

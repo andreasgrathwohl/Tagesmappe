@@ -14,6 +14,7 @@ from .templating import templates
 # Bereich nach dem Anfang der Adresse: Navigationseintrag und Liste
 AREAS = {
     "/admin/schools": ("schools", "/admin/schools", "Zu den Schulen"),
+    "/admin/requests": ("schools", "/admin/requests", "Zu den Anfragen"),
     "/admin/billing": ("schools", "/admin/billing", "Zu den Rechnungsempfängern"),
     "/admin/orders": ("schools", "/admin/schools", "Zu den Schulen"),
     "/admin/invoices": ("invoices", "/admin/invoices", "Zu den Rechnungen"),

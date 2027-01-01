@@ -44,6 +44,7 @@ SCHOOL_POST_PATHS = [
     "/admin/schools/{school_id}/unblock",
     "/admin/schools/{school_id}/archive",
     "/admin/schools/{school_id}/restore",
+    "/admin/schools/{school_id}/contact",
     "/admin/schools/{school_id}/delete",
     "/admin/schools/{school_id}/orders/new",
     "/admin/billing/{party_id}/edit",
