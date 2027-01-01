@@ -124,7 +124,7 @@ def test_backup_and_restore_keep_the_invoice(
     with closing(open_connection(target)) as restored:
         repo = InvoiceRepository(restored, clock, cipher)
         assert repo.get_invoice(invoice.id) == invoice
-        pdf, xml = repo.invoice_files(invoice.id)
+        pdf, xml = (repo.invoice_file(invoice.id, kind) for kind in ("pdf", "xml"))
         row = restored.execute("SELECT pdf_sha256, xml_sha256 FROM invoices").fetchone()
         assert (hashlib.sha256(pdf).hexdigest(), hashlib.sha256(xml).hexdigest()) == tuple(row)
         assert restored.execute("SELECT COUNT(*) FROM external_revenue").fetchone()[0] == 0

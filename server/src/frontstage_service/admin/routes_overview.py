@@ -6,13 +6,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ..deps import InvoiceRepositoryDep, RepositoryDep, SchoolRepositoryDep, SecondFactorDep
-from ..invoices.models import TaxMode, euro, reached_revenue_limit
+from ..invoices.models import REVENUE_LIMITS, TaxMode, euro, reached_revenue_limits
 from ..invoices.repository import InvoiceRepository
 from ..models import FeedbackFilter, FeedbackStatus
 from ..schools.models import GRACE_DAYS, LicenseState, School, berlin_today, german_day, license_state
 from .auth import AdminSessionDep
 from .csrf import csrf_token
-from .order_view import INVOICES_PATH, backup_problem
+from .order_view import BILLING_SETTINGS_PATH, INVOICES_PATH, backup_problem
 from .routes_feedback import LIST_PATH, NO_STORE
 from .routes_settings import SETTINGS_PATH
 from .templating import templates
@@ -91,19 +91,34 @@ def _open_invoices(request: Request, invoices: InvoiceRepository, today: date) -
     if unissued := invoices.count_unissued_orders():
         title = f"{_plural(unissued, 'angenommener Auftrag', 'angenommene Aufträge')} ohne Rechnung"
         add(f"{INVOICES_PATH}?state=unissued", title, "Noch nicht ausgestellt", "confirmed", "angenommen")
-    total = invoices.received_in(today.year) + invoices.external_revenue(today.year)
-    limit = reached_revenue_limit(total)
     # Bei Regelbesteuerung sagen die Grenzen nichts mehr; die Seite der Rechnungen nennt sie weiter
-    if limit and invoices.tax_mode_on(today) == TaxMode.small_business:
-        exceeded = total > limit
-        reached = "Über der Grenze" if exceeded else "Mindestens 80 % der Grenze"
-        add(
-            f"{INVOICES_PATH}#h-revenue",
-            f"Umsatz {today.year}: {euro(total)}",
-            f"{reached} von {euro(limit)}. Sprich mit deinem Steuerberater.",
-            "ended" if exceeded else "grace",
-            "überschritten" if exceeded else "bald erreicht",
-        )
+    if invoices.tax_mode_on(today) == TaxMode.small_business:
+        last_year, small_limit = today.year - 1, REVENUE_LIMITS[0]
+        last_total = invoices.received_in(last_year) + invoices.external_revenue(last_year)
+        if last_total > small_limit:
+            add(
+                f"{BILLING_SETTINGS_PATH}/tax-mode",
+                f"Steuerart für {today.year} prüfen",
+                f"Umsatz {last_year}: {euro(last_total)}, über der Grenze von {euro(small_limit)}. Die "
+                f"Kleinunternehmerregelung gilt {today.year} damit nicht mehr. "
+                "Sprich mit deinem Steuerberater.",
+                "ended",
+                "überschritten",
+            )
+        total = invoices.received_in(today.year) + invoices.external_revenue(today.year)
+        if reached := reached_revenue_limits(total):
+            exceeded = any(over for _, over in reached)
+            limits = " ".join(
+                f"{'Über der Grenze' if over else 'Mindestens 80 % der Grenze'} von {euro(limit)}."
+                for limit, over in reached
+            )
+            add(
+                f"{INVOICES_PATH}#h-revenue",
+                f"Umsatz {today.year}: {euro(total)}",
+                f"{limits} Sprich mit deinem Steuerberater.",
+                "ended" if exceeded else "grace",
+                "überschritten" if exceeded else "bald erreicht",
+            )
     if expired := len(invoices.expired(today)):
         title = f"{_plural(expired, 'Rechnung', 'Rechnungen')} zum Löschen frei"
         add(f"{INVOICES_PATH}?state=expired", title, "Die Aufbewahrung ist abgelaufen.", "none", "abgelaufen")

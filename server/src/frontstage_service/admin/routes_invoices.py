@@ -9,6 +9,7 @@ import logging
 import sqlite3
 from collections.abc import Callable, Mapping
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -29,7 +30,7 @@ from ..invoices.models import (
     amount_rows,
     euro,
     invoice_fingerprint,
-    reached_revenue_limit,
+    reached_revenue_limits,
     totals,
 )
 from ..invoices.pdf import invoice_pdf
@@ -223,7 +224,6 @@ def _unissued_rows(
 def _revenue(invoices: InvoiceRepository, year: int) -> dict[str, object]:
     received, external = invoices.received_in(year), invoices.external_revenue(year)
     total = received + external
-    limit = reached_revenue_limit(total)
     # Die kleine Grenze entscheidet über das Folgejahr, die große über das laufende
     years = (year + 1, year)
     return {
@@ -235,8 +235,7 @@ def _revenue(invoices: InvoiceRepository, year: int) -> dict[str, object]:
         "limits": [
             (y, lim, max(0, int(total * 100 // lim))) for y, lim in zip(years, REVENUE_LIMITS, strict=True)
         ],
-        "reached": limit,
-        "exceeded": limit is not None and total > limit,
+        "reached": reached_revenue_limits(total),
     }
 
 
@@ -271,7 +270,6 @@ def invoice_list(
         request,
         "invoices.html",
         rows=rows,
-        filters=FILTERS,
         states=FILTERS,
         years=years,
         wanted_state=wanted_state,
@@ -479,6 +477,7 @@ def _invoice_page(
         amounts=amount_rows(document.content, document.tax_mode) if document else [],
         tax_mode=TAX_MODES[invoice.tax_mode],
         payments=invoices.payments(invoice.id),
+        uncovered=invoices.uncovered_credits(invoice.order_id) if cancelled else [],
         cancels=invoices.get_invoice(invoice.cancels_id) if invoice.cancels_id else None,
         cancelled_by=invoices.get_invoice(invoice.cancelled_by_id) if cancelled else None,
         replaced_by=invoices.find_invoice_for_order(invoice.order_id) if cancelled else None,
@@ -515,23 +514,25 @@ def invoice_detail(
 
 
 def _download(
-    request: Request, invoices: InvoiceRepository, schools: SchoolRepository, invoice_id: str, kind: str
+    request: Request,
+    invoices: InvoiceRepository,
+    schools: SchoolRepository,
+    invoice_id: str,
+    kind: Literal["pdf", "xml"],
 ) -> Response:
     """Die Datei, wie sie beim Ausstellen entstanden ist; nie neu erzeugt."""
     invoice = _invoice_or_404(invoices, invoice_id)
     try:
-        pdf, xml = invoices.invoice_files(invoice.id)
+        content = invoices.invoice_file(invoice.id, kind)
     except DamagedInvoice:
         problem = Problem(
-            "Die Dateien dieses Belegs sind beschädigt und nicht mehr die ausgestellten. "
+            f"Die {kind.upper()}-Datei dieses Belegs ist beschädigt und nicht mehr die ausgestellte. "
             "Hol sie aus einer früheren Sicherung zurück."
         )
         return _invoice_page(request, invoices, schools, invoice, problem=problem)
     except LookupError:
         raise _no_invoice() from None  # eben gelöscht
-    if kind == "pdf":
-        return file_download(pdf, f"{invoice.number}.pdf", "application/pdf")
-    return file_download(xml, f"{invoice.number}.xml", "application/xml")
+    return file_download(content, f"{invoice.number}.{kind}", f"application/{kind}")
 
 
 @router.get("/invoices/{invoice_id}/invoice.pdf")
@@ -705,7 +706,13 @@ def cancel_invoice(request: Request, invoice_id: str, _: AdminSessionDep, invoic
     except AlreadyCancelled:
         return _saved(invoice, "cancelled")
     if isinstance(result, Problem):
-        return _cancel_page(request, invoices, invoice, problem=result)
+        # Alle Angaben sind eingefroren: Zu prüfen oder zu ändern gibt es für den Betreiber nichts
+        problem = Problem(
+            "Die Stornorechnung lässt sich nicht erstellen. Die Rechnung ist nicht storniert, und es ist "
+            "keine Nummer verbraucht. Versuch es noch einmal. Hilft das nicht, steht im Log des Dienstes, "
+            "woran es liegt."
+        )
+        return _cancel_page(request, invoices, invoice, problem=problem)
     request.app.state.backup_runner.request()
     return _saved(invoice, "cancelled")
 

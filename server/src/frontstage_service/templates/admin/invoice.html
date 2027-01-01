@@ -32,6 +32,7 @@
 {% elif invoice.overpaid %}
 <p class="notice warn">{{ invoice.overpaid|euro }} zu viel bezahlt. Zahl den Betrag zurück und trag ihn mit Minus ein.</p>
 {% endif %}
+{{ blocks.uncovered_credits(uncovered) }}
 
 {% if order_reopened %}
 <section class="panel" aria-labelledby="h-next">
@@ -81,16 +82,20 @@
     <a class="button" href="{{ base }}/invoice.pdf">PDF herunterladen</a></li>
   {% endmacro %}
   <ul class="rows-list">
-    {% if recipient and not recipient.email %}
+    {% if not recipient %}
+    {{ pdf() }}
+    <li><p class="what"><strong>Rechnungsdaten</strong> <span>Die XML-Datei, wie sie ausgestellt wurde</span></p>
+      <a class="button" href="{{ base }}/invoice.xml">XML herunterladen</a></li>
+    {% elif not recipient.email %}
     {{ pdf() }}
     <li><p class="what"><strong>Rechnungsdaten</strong> <span>Dieselben Daten wie im PDF als einzelne XML-Datei. Eine XRechnung gibt es
       nicht, weil beim Ausstellen keine E-Mail-Adresse des Empfängers eingetragen war. Die ist darin Pflicht.</span></p>
       <a class="button" href="{{ base }}/invoice.xml">XML herunterladen</a></li>
     {% else %}
-    {% if not (recipient and recipient.route_id) %}{{ pdf() }}{% endif %}
-    <li><p class="what"><strong>XRechnung</strong> <span>{{ "Der Empfänger hat eine Leitweg-ID und erwartet diese Datei." if recipient and recipient.route_id else "Für öffentliche Auftraggeber, die sie verlangen" }}</span></p>
+    {% if not recipient.route_id %}{{ pdf() }}{% endif %}
+    <li><p class="what"><strong>XRechnung</strong> <span>{{ "Der Empfänger hat eine Leitweg-ID und erwartet diese Datei." if recipient.route_id else "Für öffentliche Auftraggeber, die sie verlangen" }}</span></p>
       <a class="button" href="{{ base }}/invoice.xml">XRechnung herunterladen</a></li>
-    {% if recipient and recipient.route_id %}{{ pdf() }}{% endif %}
+    {% if recipient.route_id %}{{ pdf() }}{% endif %}
     {% endif %}
   </ul>
 </section>

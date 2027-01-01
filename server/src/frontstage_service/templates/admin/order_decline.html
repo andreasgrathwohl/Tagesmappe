@@ -21,6 +21,7 @@
   <p>Die Lizenz bleibt, wie sie ist.</p>
   {% endif %}
   {{ blocks.license_hints(hints, school) }}
+  {{ blocks.uncovered_credits(uncovered) }}
   {% if blocked %}
   <p class="button-row"><a class="button" href="/admin/schools/{{ school.id }}/license">Lizenz prüfen</a>
     <a href="{{ target }}">Zurück</a></p>

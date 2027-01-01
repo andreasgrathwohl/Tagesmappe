@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, fields, replace
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID, uuid4
 
 from ..crypto import (
@@ -687,24 +688,22 @@ class InvoiceRepository:
         row = self._db.execute(_OVERDUE, (today.isoformat(),)).fetchone()
         return row["count"], _from_cents(row["cents"])
 
-    def invoice_files(self, invoice_id: UUID) -> tuple[bytes, bytes]:
-        """PDF und XML; ``DamagedInvoice``, wenn eine der Dateien nicht mehr die ausgestellte ist."""
+    def invoice_file(self, invoice_id: UUID, kind: Literal["pdf", "xml"]) -> bytes:
+        """Eine der beiden Dateien; ``DamagedInvoice``, wenn sie nicht mehr die ausgestellte ist."""
         row = self._db.execute(
-            "SELECT pdf, xml, pdf_sha256, xml_sha256 FROM invoices WHERE id = ?", (str(invoice_id),)
+            f"SELECT {kind} AS file, {kind}_sha256 AS sha256 FROM invoices WHERE id = ?",  # noqa: S608
+            (str(invoice_id),),
         ).fetchone()
         if row is None:
             raise LookupError(f"Beleg {invoice_id} gibt es nicht.")
-        files = []
-        for column in ("pdf", "xml"):
-            context = invoice_context(invoice_id, column)
-            try:
-                plain = self._cipher.decrypt(row[column], context)
-            except DecryptionError as error:
-                raise DamagedInvoice(f"Datei beschädigt ({context}).") from error
-            if hashlib.sha256(plain).hexdigest() != row[f"{column}_sha256"]:
-                raise DamagedInvoice(f"Die Prüfsumme stimmt nicht ({context}).")
-            files.append(plain)
-        return files[0], files[1]
+        context = invoice_context(invoice_id, kind)
+        try:
+            plain = self._cipher.decrypt(row["file"], context)
+        except DecryptionError as error:
+            raise DamagedInvoice(f"Datei beschädigt ({context}).") from error
+        if hashlib.sha256(plain).hexdigest() != row["sha256"]:
+            raise DamagedInvoice(f"Die Prüfsumme stimmt nicht ({context}).")
+        return plain
 
     def billed(self, school_id: UUID, ends_on: date) -> tuple[int, Decimal]:
         """Codes und bezahlte Zuschläge aller gültigen Rechnungen, deren Zeitraum an diesem Tag endet."""
@@ -720,6 +719,36 @@ class InvoiceRepository:
                 seats += content.seats
                 surcharge += content.paid_surcharge
         return seats, cent(surcharge)
+
+    def uncovered_credits(self, order_id: UUID) -> list[Invoice]:
+        """Gültige Rechnungen, die einen Zuschlag anrechnen, der mit einem Storno dieses Auftrags entfiel.
+
+        Ihre Codes wären unbezahlt. Leer, sobald die Zuschläge des Zeitraums die Anrechnungen wieder decken,
+        etwa nach dem neuen Ausstellen. Nur ein Hinweis: Beschädigte Rechnungen zählen nicht mit.
+        """
+        cancelled = self._invoices(
+            "i.order_id = ? AND i.kind = 'invoice' AND c.id IS NOT NULL", str(order_id)
+        )
+        periods = {
+            invoice.document.content.ends_on
+            for invoice in cancelled
+            if invoice.document and invoice.document.content.surcharge > 0
+        }
+        if not periods:
+            return []
+        valid = self._invoices(
+            "i.school_id = ? AND i.kind = 'invoice' AND c.id IS NULL", str(cancelled[0].school_id)
+        )
+        found = []
+        for ends_on in sorted(periods):
+            billed = [
+                (invoice, invoice.document.content)
+                for invoice in valid
+                if invoice.document and invoice.document.content.ends_on == ends_on
+            ]
+            if sum(content.paid_surcharge for _, content in billed) < 0:
+                found += [invoice for invoice, content in billed if content.surcharge < 0]
+        return found
 
     def _insert_invoice(
         self, rendered: RenderedInvoice, order_id: UUID, school_id: UUID, cancels_id: UUID | None

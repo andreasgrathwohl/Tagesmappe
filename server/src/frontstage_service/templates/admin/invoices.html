@@ -74,7 +74,8 @@
   <div class="panel-head"><h2 id="h-revenue">Umsatz {{ revenue.year }}</h2>
     <a href="{{ billing_settings }}/revenue/{{ revenue.year }}">Umsatz außerhalb ändern</a></div>
   {% if revenue.reached %}
-  <p class="notice warn">{{ "Die Grenze von " ~ revenue.reached|euro ~ " ist überschritten." if revenue.exceeded else "Mindestens 80 % der Grenze von " ~ revenue.reached|euro ~ " sind erreicht." }}
+  <p class="notice warn">{% for limit, exceeded in revenue.reached %}{{ "Die Grenze von " ~ limit|euro ~ " ist überschritten." if exceeded else "Mindestens 80 % der Grenze von " ~ limit|euro ~ " sind erreicht." }}
+    {% endfor %}
     Sprich mit deinem Steuerberater.</p>
   {% endif %}
   <dl class="facts">

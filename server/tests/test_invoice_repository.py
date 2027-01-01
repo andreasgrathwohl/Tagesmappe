@@ -365,9 +365,11 @@ def test_damaged_quote_is_reported(repo, connection, school):
 
 
 def test_unknown_ids(repo):
-    for step in (repo.confirm, repo.decline, repo.delete_order, repo.delete_expired, repo.invoice_files):
+    for step in (repo.confirm, repo.decline, repo.delete_order, repo.delete_expired):
         with pytest.raises(LookupError):
             step(uuid4())
+    with pytest.raises(LookupError):
+        repo.invoice_file(uuid4(), "pdf")
     for step in (repo.issue, repo.cancel):
         with pytest.raises(LookupError):
             step(uuid4(), renderer())
@@ -687,7 +689,8 @@ def test_issue_freezes_everything(repo, school):
     assert invoice.retention_until == date(2035, 12, 31)
     assert invoice.document == renderer()("RE-2027-0001", date(2027, 1, 15)).document
     assert repo.get_invoice(invoice.id) == invoice == repo.find_invoice_for_order(order.id)
-    assert repo.invoice_files(invoice.id) == (b"%PDF Haselmaus RE-2027-0001", b"<xml>Haselmaus</xml>")
+    assert repo.invoice_file(invoice.id, "pdf") == b"%PDF Haselmaus RE-2027-0001"
+    assert repo.invoice_file(invoice.id, "xml") == b"<xml>Haselmaus</xml>"
     assert repo.get_order(order.id).status == OrderStatus.invoiced
     assert issued(repo, school).number == "RE-2027-0002"
     assert actions(repo) == [
@@ -930,8 +933,9 @@ def test_changed_file_is_reported(repo, connection, school):
     for value in (b"kaputt", foreign, swapped, cipher.encrypt(b"<xml>Anderes</xml>", context)):
         connection.execute("UPDATE invoices SET xml = ? WHERE id = ?", (value, str(invoice.id)))
         with pytest.raises(DamagedInvoice):
-            repo.invoice_files(invoice.id)
-    assert repo.invoice_files(other.id)
+            repo.invoice_file(invoice.id, "xml")
+        assert repo.invoice_file(invoice.id, "pdf")
+    assert repo.invoice_file(other.id, "xml")
 
 
 def test_damaged_content_is_listed_but_not_counted_silently(repo, connection, school):

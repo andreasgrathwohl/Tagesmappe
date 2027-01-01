@@ -5,6 +5,13 @@
   {% if problem.href %}<a href="{{ problem.href }}">{{ problem.label }}</a>{% endif %}</p></div>
 {% endif %}
 {% endmacro %}
+{% macro uncovered_credits(invoices) %}
+{% for invoice in invoices %}
+<p class="notice warn"><span>Die Rechnung <a href="/admin/invoices/{{ invoice.id }}">{{ invoice.number }}</a> rechnet den Zuschlag an, den das
+  Storno aufgehoben hat. Stellst du für diesen Auftrag keine neue Rechnung mit Zuschlag aus, bleiben Codes unbezahlt. Dann stornier auch
+  {{ invoice.number }}, lass die Positionen ihres Auftrags neu vorschlagen und stell sie neu aus.</span></p>
+{% endfor %}
+{% endmacro %}
 {# ``mark_surcharge``: nur am Auftrag, auf dem Beleg steht es nicht. #}
 {% macro line_items(content, units, amounts, mark_surcharge=false) %}
 <table class="lines-table">

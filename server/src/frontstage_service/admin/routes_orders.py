@@ -806,7 +806,16 @@ def _decline_page(
             "Die Lizenz wurde von Hand geändert. Darum nimmt das Ablehnen die Codes dieses Auftrags nicht "
             "zurück: Zieh die Lizenz selbst nach."
         )
-    return _license_page(request, "order_decline.html", school, order, preview, hints, refused=refused)
+    return _license_page(
+        request,
+        "order_decline.html",
+        school,
+        order,
+        preview,
+        hints,
+        refused=refused,
+        uncovered=invoices.uncovered_credits(order.id),
+    )
 
 
 @router.get("/orders/{order_id}/decline", response_class=HTMLResponse)

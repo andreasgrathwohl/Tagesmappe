@@ -426,10 +426,11 @@ def payment_state(gross: Decimal, paid: Decimal, due_on: date, today: date, canc
     return PaymentState.partly if paid > 0 else PaymentState.open
 
 
-def reached_revenue_limit(total: Decimal) -> Decimal | None:
-    """Die höchste Grenze, von der dieser Jahresumsatz mindestens 80 % erreicht."""
-    reached = [limit for limit in REVENUE_LIMITS if total * 100 >= limit * REVENUE_NOTICE_PERCENT]
-    return max(reached, default=None)
+def reached_revenue_limits(total: Decimal) -> list[tuple[Decimal, bool]]:
+    """Jede Grenze, von der dieser Jahresumsatz mindestens 80 % erreicht, und ob sie überschritten ist."""
+    return [
+        (limit, total > limit) for limit in REVENUE_LIMITS if total * 100 >= limit * REVENUE_NOTICE_PERCENT
+    ]
 
 
 def retention_until(issued_on: date) -> date:

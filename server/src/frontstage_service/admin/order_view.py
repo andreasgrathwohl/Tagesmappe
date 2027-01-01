@@ -189,8 +189,12 @@ def backup_problem(request: Request) -> Problem | None:
     latest = state.backup_runner.last_success
     if backup_is_fresh(latest, state.clock()):
         return None
-    if latest is None:
-        text = "Es gibt noch keine fertige Sicherung. Dafür braucht der Dienst einen Ordner in BACKUP_DIR."
+    if latest is None and state.settings.backup_dir is None:
+        text = (
+            "Es ist noch keine Sicherung eingerichtet. Dafür braucht der Dienst einen Ordner in BACKUP_DIR."
+        )
+    elif latest is None:
+        text = "Es gibt noch keine fertige Sicherung. Nach einem Start dauert sie einen Moment."
     else:
         text = f"Die letzte Sicherung ist älter als zwei Tage ({german_moment(latest)})."
     return Problem(text, f"{BILLING_SETTINGS_PATH}#h-backup", "Sicherung prüfen")

@@ -18,7 +18,7 @@ from test_invoice_repository import CONTENT, SELLER, add_expired
 
 from frontstage_service.admin import auth, routes_invoices
 from frontstage_service.crypto import ContentCipher
-from frontstage_service.invoices.models import OrderStatus, TaxMode, reached_revenue_limit
+from frontstage_service.invoices.models import LineItem, OrderStatus, TaxMode
 from frontstage_service.invoices.repository import InvoiceRepository
 from frontstage_service.schools.models import BillingContent, SchoolContent
 from frontstage_service.schools.repository import SchoolRepository
@@ -369,7 +369,7 @@ def refused(client, repo, order) -> str:
     return text
 
 
-def test_nothing_is_issued_without_a_backup(admin, repo, order, clock):
+def test_nothing_is_issued_without_a_backup(admin, repo, order, clock, settings, tmp_path):
     runner = admin.app.state.backup_runner
     clock.now = NOW + timedelta(days=2)
     assert primary(page(admin, f"{ORDERS}/{order.id}/issue")) == ["Rechnung ausstellen"]
@@ -378,7 +378,10 @@ def test_nothing_is_issued_without_a_backup(admin, repo, order, clock):
     assert "Die letzte Sicherung ist älter als zwei Tage" in plain(text)
     assert f'href="{BILLING}#h-backup"' in text
     runner._last_success = None
-    assert "BACKUP_DIR" in refused(admin, repo, order)
+    assert "Es ist noch keine Sicherung eingerichtet" in plain(refused(admin, repo, order))
+    admin.app.state.settings = replace(settings, backup_dir=tmp_path)
+    text = plain(refused(admin, repo, order))
+    assert "Es gibt noch keine fertige Sicherung" in text and "eingerichtet" not in text
 
 
 def test_backup_section_explains_the_setup(admin, settings, tmp_path, repo, school):
@@ -509,6 +512,18 @@ def test_failed_document_uses_no_number(
     assert numbers == {"RE-2027-0001", "RE-2027-0002" if step == "issue" else "ST-2027-0001"}
 
 
+@pytest.mark.parametrize("error", [ValueError("x"), RuntimeError("x")])
+def test_failed_cancellation_says_what_is_left(admin, invoice, monkeypatch, error):
+    def fail(*_: object) -> bytes:
+        raise error
+
+    monkeypatch.setattr(routes_invoices, "invoice_pdf", fail)
+    text = plain(send(admin, f"{LIST}/{invoice.id}/cancel").text)
+    assert "Die Rechnung ist nicht storniert" in text
+    # Ihre Angaben sind eingefroren: Dort gibt es nichts zu prüfen
+    assert "Prüfe Absender" not in text
+
+
 # --- Dateien ---
 
 
@@ -557,13 +572,16 @@ def test_missing_xrechnung_is_explained(admin, repo, schools, school, order):
     assert "xrechnung" not in profile(admin.get(f"{path}/invoice.xml").content)
 
 
-@pytest.mark.parametrize("name", ["invoice.pdf", "invoice.xml"])
-def test_damaged_file_is_explained(admin, invoice, name):
+@pytest.mark.parametrize(("damaged", "intact"), [("pdf", "xml"), ("xml", "pdf")])
+def test_damaged_file_is_explained_and_the_other_stays(admin, invoice, damaged, intact):
     db = admin.app.state.connection
+    before = admin.get(f"{LIST}/{invoice.id}/invoice.{intact}").content
     db.execute("DROP TRIGGER invoices_no_update")
-    db.execute("UPDATE invoices SET pdf = x'00'")
-    text = page(admin, f"{LIST}/{invoice.id}/{name}", 409)
-    assert "beschädigt" in text and "Sicherung" in text
+    db.execute(f"UPDATE invoices SET {damaged} = x'00'")  # noqa: S608
+    text = plain(page(admin, f"{LIST}/{invoice.id}/invoice.{damaged}", 409))
+    assert f"Die {damaged.upper()}-Datei dieses Belegs ist beschädigt" in text and "Sicherung" in text
+    r = admin.get(f"{LIST}/{invoice.id}/invoice.{intact}")
+    assert r.status_code == 200 and r.content == before
 
 
 def test_damaged_content_keeps_number_and_amounts(admin, invoice):
@@ -572,6 +590,8 @@ def test_damaged_content_keeps_number_and_amounts(admin, invoice):
     db.execute("UPDATE invoices SET content = 'fsv1:AAAA'")
     text = page(admin, f"{LIST}/{invoice.id}")
     assert "RE-2027-0001" in text and "96,52 €" in text and "beschädigt" in text
+    # Ob die Datei eine XRechnung ist, steht im beschädigten Teil
+    assert "XML herunterladen" in text and "XRechnung" not in text
     assert "RE-2027-0001" in page(admin, LIST)
     text = page(admin, f"{LIST}/{invoice.id}/cancel")
     assert "beschädigt" in text and "Rechnung stornieren</button>" not in text
@@ -882,18 +902,54 @@ def test_overview_asks_for_the_backup_only_with_orders(admin, repo, school, cloc
     assert "Sicherung" not in page(admin, "/admin/")
 
 
+SMALL, LARGE = "25.000,00 €", "100.000,00 €"
+
+
 @pytest.mark.parametrize(
-    ("total", "limit"),
+    ("total", "near", "exceeded"),
     [
-        ("19999.99", None),
-        ("20000", 25_000),
-        ("79999.99", 25_000),
-        ("80000", 100_000),
-        ("250000", 100_000),
+        ("19999.99", [], []),
+        ("20000", [SMALL], []),
+        ("25000", [SMALL], []),
+        ("25000.01", [], [SMALL]),
+        ("79999.99", [], [SMALL]),
+        ("80000", [LARGE], [SMALL]),
+        ("100000", [LARGE], [SMALL]),
+        ("100000.01", [], [SMALL, LARGE]),
     ],
 )
-def test_reached_revenue_limit(total, limit):
-    assert reached_revenue_limit(D(total)) == limit
+def test_every_revenue_limit_is_named(admin, repo, total, near, exceeded):
+    """Die nahe große Grenze verdeckt nicht, dass die kleine schon überschritten ist."""
+    repo.set_external_revenue(2027, D(total))
+    overview, text = page(admin, "/admin/"), plain(page(admin, LIST))
+    row = re.search(r'<li><p class="what"><a href="/admin/invoices#h-revenue">.*?</li>', overview, re.S)
+    assert bool(row) == bool(near or exceeded)
+    hint = plain(row.group()) if row else ""
+    for limit in (SMALL, LARGE):
+        assert (f"Über der Grenze von {limit}" in hint) == (limit in exceeded)
+        assert (f"Mindestens 80 % der Grenze von {limit}" in hint) == (limit in near)
+        assert (f"Die Grenze von {limit} ist überschritten." in text) == (limit in exceeded)
+        assert (f"Mindestens 80 % der Grenze von {limit} sind erreicht." in text) == (limit in near)
+    assert ("überschritten" in hint) == bool(exceeded)
+    assert ("bald erreicht" in hint) == bool(near and not exceeded)
+    assert ("Sprich mit deinem Steuerberater" in text) == bool(near or exceeded)
+
+
+def test_last_years_revenue_ends_the_small_business_rule(admin, repo, clock):
+    """Geprüft wird ab Neujahr in Berlin, und nur solange heute die Kleinunternehmerregelung gilt."""
+    hint = f'<a href="{BILLING}/tax-mode">Steuerart für 2027 prüfen</a>'
+    repo.set_external_revenue(2026, D("25000"))
+    assert hint not in page(admin, "/admin/")
+    repo.set_external_revenue(2026, D("25000.01"))
+    clock.now = datetime(2026, 12, 31, 22, 59, tzinfo=UTC)
+    assert "Steuerart für" not in page(admin, "/admin/")
+    clock.now = datetime(2026, 12, 31, 23, 0, tzinfo=UTC)
+    text = page(admin, "/admin/")
+    assert hint in text
+    for part in ("Umsatz 2026: 25.000,01 €", "gilt 2027 damit nicht mehr", "Steuerberater"):
+        assert part in plain(text)
+    repo.add_tax_mode(date(2027, 1, 1), TaxMode.standard)
+    assert "Steuerart für" not in page(admin, "/admin/")
 
 
 def test_revenue_hint_at_exactly_eighty_percent(admin, repo, invoice):
@@ -954,6 +1010,53 @@ def test_invoice_issued_after_the_page_still_protects_the_school(
 def test_school_with_orders_only_can_be_deleted(admin, schools, school, order):
     led_to(post(admin, f"{SCHOOLS}/{school.id}/delete", confirm="on"))
     assert schools.get_school(school.id) is None
+
+
+# --- Anrechnung nach einem Storno ---
+
+
+def with_surcharge(amount: str):
+    """3 Codes mit Zuschlag oder Anrechnung im selben Zeitraum."""
+    net = D(amount)
+    line = LineItem("Mindestbetrag", D(1) if net > 0 else D(-1), abs(net), is_surcharge=True)
+    codes = LineItem("Jahreslizenz", D(3), D("20"))
+    return replace(CONTENT, seats=3, lines=(codes, line), discount_percent=D(0))
+
+
+def test_cancelled_surcharge_names_invoices_that_credit_it(admin, repo, school):
+    def issued(amount: str):
+        order = repo.confirm(repo.create_order(school.id, with_surcharge(amount)).id)
+        return repo.get_invoice(issue(admin, order))
+
+    paid, credit = issued("39"), issued("-19.80")
+    pages = (f"{LIST}/{paid.id}", f"{ORDERS}/{paid.order_id}/decline")
+    notice, link = "rechnet den Zuschlag", f'href="{LIST}/{credit.id}"'
+    assert notice not in page(admin, pages[0])
+    led_to(cancel(admin, paid))
+    for path in pages:
+        text = page(admin, path)
+        assert notice in plain(text) and link in text, path
+    assert notice not in page(admin, f"{LIST}/{credit.id}")
+
+    # Neu ausgestellt ist der Zuschlag wieder berechnet
+    again = repo.get_invoice(issue(admin, repo.get_order(paid.order_id)))
+    assert notice not in page(admin, pages[0])
+    led_to(cancel(admin, again))
+    assert notice in plain(page(admin, pages[1]))
+    # Auch nach dem Zurücknehmen bleibt es offen, bis die andere storniert ist
+    led_to(submit(admin, pages[1]))
+    assert notice in plain(page(admin, f"{LIST}/{again.id}"))
+    led_to(cancel(admin, credit))
+    assert notice not in page(admin, f"{LIST}/{again.id}")
+
+
+def test_surcharge_of_another_period_is_not_credited(admin, repo, school):
+    paid = repo.confirm(repo.create_order(school.id, with_surcharge("39")).id)
+    invoice = repo.get_invoice(issue(admin, paid))
+    other = replace(with_surcharge("-19.80"), ends_on=CONTENT.ends_on + timedelta(days=1))
+    issue(admin, repo.confirm(repo.create_order(school.id, other).id))
+    led_to(cancel(admin, invoice))
+    assert "rechnet den Zuschlag" not in page(admin, f"{LIST}/{invoice.id}")
 
 
 # --- Aufbewahrung ---
