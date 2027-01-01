@@ -30,7 +30,7 @@ LANDING = SERVER / "landing"
 TARGET = LANDING / "anleitung"
 ASSETS = LANDING / "assets"
 # Von Hand gepflegte Seiten: Hier wird nur die Versionsmarke nachgeführt, sonst nichts.
-STAMPED = ["index.html", "impressum/index.html", "datenschutz/index.html"]
+STAMPED = ["index.html", "impressum/index.html", "datenschutz/index.html", "schule/index.html"]
 
 _ASSET_REF = re.compile(r'(?<=")/assets/([\w.-]+\.(?:css|js))(?:\?v=[0-9a-f]*)?(?=")')
 

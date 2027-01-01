@@ -47,3 +47,17 @@ def test_fonts_are_served_as_woff2(client):
     response = client.get("/assets/fonts/Nunito.woff2")
     assert response.status_code == 200
     assert response.headers["content-type"] == "font/woff2"
+
+
+def test_school_page_and_downloads_are_served(client):
+    # /schule/: Freigabepaket für Schulleitung und Datenschutz (FR-19.4)
+    page = client.get("/schule/")
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    pdf = client.get("/schule/frontstage-datenblatt.pdf")
+    assert pdf.status_code == 200
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.content.startswith(b"%PDF-")
+    word = client.get("/schule/frontstage-vorlagen.docx")
+    assert word.status_code == 200
+    assert word.headers["content-type"].endswith("wordprocessingml.document")

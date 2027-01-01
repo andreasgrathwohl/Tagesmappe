@@ -12,6 +12,7 @@ PAGES = [
     LANDING / "index.html",
     LANDING / "impressum" / "index.html",
     LANDING / "datenschutz" / "index.html",
+    LANDING / "schule" / "index.html",
     *GUIDE_PAGES,
 ]
 ALLOWED_CLASSES = {"7a", "8a", "8b", "9c", "6c"}
@@ -162,14 +163,47 @@ def test_lang_and_landmarks():
 
 def test_size_budget():
     files = all_files()
-    assert all(p.stat().st_size <= 120 * 1024 for p in files), "Datei über 120 KB"
-    guide = sum(p.stat().st_size for p in files if "anleitung" in p.parts)
-    fonts = sum(p.stat().st_size for p in files if "fonts" in p.parts)
-    total = sum(p.stat().st_size for p in files)
-    # Startseite, Rechtstexte und gemeinsame Dateien wie bisher; die Anleitung hat ein eigenes Budget
-    assert total - fonts - guide <= 200 * 1024, f"ohne Schriften und Anleitung {total - fonts - guide} Byte"
-    assert guide <= 160 * 1024, f"Anleitung {guide} Byte"
-    assert total <= 500 * 1024, f"gesamt {total} Byte"
+    kb = 1024
+
+    def size(*parts: str) -> int:
+        return sum(p.stat().st_size for p in files if any(part in p.parts for part in parts))
+
+    downloads = {"frontstage-datenblatt.pdf", "frontstage-vorlagen.docx"}
+    for p in files:
+        # Bilder lädt der Browser erst, wenn sie ins Bild kommen; die Unterlagen nur auf einen Klick.
+        limit = 200 if p.name in downloads else 180 if p.suffix in {".webp", ".png"} else 120
+        assert p.stat().st_size <= limit * kb, f"{p.relative_to(LANDING)} über {limit} KB"
+    page = (
+        sum(p.stat().st_size for p in files)
+        - size("fonts", "anleitung", "bilder")
+        - sum(p.stat().st_size for p in files if p.name in downloads)
+    )
+    assert page <= 200 * kb, f"ohne Schriften, Bilder, Unterlagen und Anleitung {page} Byte"
+    assert size("anleitung") <= 160 * kb, f"Anleitung {size('anleitung')} Byte"
+    assert size("bilder") <= 1600 * kb, f"Bilder {size('bilder')} Byte"
+
+
+def test_pictures_reserve_their_space_and_load_late():
+    # Echte Bilder der App: Maße gegen Springen, Beschreibung, und nur das erste lädt sofort.
+    for page in PAGES:
+        pictures = [a for t, a in parse(page).tags if t == "img" and "/bilder/" in (a.get("src") or "")]
+        for picture in pictures:
+            assert picture.get("width") and picture.get("height"), f"{picture['src']}: Maße fehlen"
+            assert "alt" in picture, f"{picture['src']}: alt fehlt"
+            file = LANDING / picture["src"].split("?")[0].lstrip("/")
+            assert file.is_file(), f"{picture['src']} fehlt"
+        eager = [a for a in pictures if a.get("loading") != "lazy"]
+        assert len(eager) <= 2, f"{page.relative_to(LANDING)}: {len(eager)} Bilder laden sofort"
+
+
+def test_school_page_promises_no_approval():
+    # FR-19.4: keine Zulassung und kein Gütesiegel behaupten; die Unterlagen sind verlinkt
+    page = LANDING / "schule" / "index.html"
+    text = _visible_text(page)
+    assert "DSGVO-konform" not in text
+    assert "kein Prüfsiegel" in text
+    hrefs = {a.get("href") for t, a in parse(page).tags if t == "a"}
+    assert {"/schule/frontstage-datenblatt.pdf", "/schule/frontstage-vorlagen.docx"} <= hrefs
 
 
 def test_fonts_have_license():

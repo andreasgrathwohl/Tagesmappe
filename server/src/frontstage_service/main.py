@@ -44,6 +44,10 @@ PURGE_INTERVAL_SECONDS = 24 * 60 * 60
 # Python 3.12 kennt .woff2 ohne /etc/mime.types nicht (schlankes Container-Image) und liefert die Schriften
 # der Startseite sonst als application/octet-stream aus (Befund Teilplan 13, Task 5).
 mimetypes.add_type("font/woff2", ".woff2")
+# Dasselbe gilt für die Bilder der Startseite und die Word-Vorlagen unter /schule/. Mit nosniff zeigt der Browser
+# ein Bild mit falschem Typ gar nicht an.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx")
 
 
 def utc_now() -> datetime:
