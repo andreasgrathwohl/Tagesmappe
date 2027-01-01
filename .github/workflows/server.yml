@@ -1,4 +1,4 @@
-# Rückmeldedienst (server/): Lint, Tests, Image-Bau und Rauchtest auf Linux.
+# Rückmeldedienst (server/): Lint, Tests, Image-Bau, Rauchtest und Prüfung der E-Rechnungen auf Linux.
 # Linux-Minuten sind für öffentliche Repos frei; die macOS-Sparregeln (ci.yml) betreffen diesen Lauf nicht.
 name: server
 
@@ -59,3 +59,34 @@ jobs:
           test "$(docker exec fs-test id -u)" = "10001"
           docker rm -f fs-test
           test "${ok:-0}" = "1"
+
+  # Musterbelege mit Mustang, KoSIT-Validator und veraPDF prüfen (ADR-0034, E4)
+  einvoice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Abhängigkeiten
+        run: uv sync --frozen
+
+      - uses: actions/cache@v4
+        with:
+          path: server/.einvoice-check/tools
+          key: einvoice-tools-${{ hashFiles('server/tools/einvoice_check/fetch_tools.py') }}
+
+      - name: Prüfwerkzeuge laden
+        run: uv run python tools/einvoice_check/fetch_tools.py
+
+      - name: Musterbelege erzeugen
+        run: uv run python tools/einvoice_check/make_samples.py
+
+      - name: Musterbelege prüfen
+        run: JAVA_HOME="$JAVA_HOME_21_X64" uv run python tools/einvoice_check/check.py

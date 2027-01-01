@@ -254,6 +254,15 @@ uv run pytest
 uv run ruff check .
 ```
 
+**E-Rechnungen:** Nach Änderungen unter `invoices/` die Musterbelege mit den Prüfwerkzeugen prüfen (Java ab 11, lädt einmalig
+rund 80 MB nach `.einvoice-check/`); in GitHub Actions läuft das als Job `einvoice`:
+
+```
+uv run python tools/einvoice_check/fetch_tools.py
+uv run python tools/einvoice_check/make_samples.py
+uv run python tools/einvoice_check/check.py
+```
+
 **Anleitung** (`/anleitung/`): Die Inhalte liegen unter `guide/` (eine Datei je Thema, Gerüst `layout.html`, Liste
 der Seiten in `tools/build_guide.py`). Nach jeder Änderung dort die Seiten neu bauen und mit einchecken:
 

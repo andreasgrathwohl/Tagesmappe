@@ -844,7 +844,7 @@ Zustimmung (ADR-0029, noch nicht freigeschaltet). Die App funktioniert ohne ihn 
 
 - Ordner `server/`: Paket `frontstage_service` (FastAPI-Anwendung), `templates/` (Jinja2 für die Verwaltungsseite),
   `landing/` (statische Startseite samt Impressum, Datenschutz und der gebauten Anleitung), `guide/` (Quellen der
-  Anleitung), `tools/` (Generator der Anleitung), `tests/` (pytest, HTTPX), `Dockerfile`,
+  Anleitung), `tools/` (Generator der Anleitung, Prüfung der E-Rechnungen), `tests/` (pytest, HTTPX), `Dockerfile`,
   `docker-compose.yml`, `pyproject.toml` (Abhängigkeiten mit uv gesperrt), `README.md` (Betrieb).
 - Ein Prozess (Uvicorn), ein Image (Python 3.12 slim, Nutzer ohne Root-Rechte), ein Volume `/data` mit
   `frontstage.sqlite3` (WAL) und `attachments/<rückmeldung>/<n>.<png|jpg>`.
@@ -921,6 +921,10 @@ Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-d
 
 - **Rechnungen (FR-18.8), als Nächstes,** gemäß ADR-0034: im selben Prozess und derselben Datenbank, ausgestellte Rechnungen unveränderbar. E-Mail-Versand
   und Sicherung an einen zweiten Ort brauchen einen Weg nach außen, den der Stack heute nicht hat.
+  Gebaut ist das Erzeugen der Belege im Paket `invoices/`: `einvoice.py` schreibt das XML nach EN 16931 (ZUGFeRD und XRechnung) mit der
+  Standardbibliothek, `pdf.py` das PDF/A-3b mit diesem XML als Anhang. Einzige neue Abhängigkeit im Betrieb ist `fpdf2` (LGPL-3.0, dazu
+  `fonttools`); die Schrift Noto Sans (OFL) liegt im Paket. Der Job `einvoice` in `server.yml` prüft Musterbelege mit Mustang, KoSIT-Validator und
+  veraPDF; Versionen und Prüfsummen stehen in `tools/einvoice_check/fetch_tools.py`.
 - **Schulportal, Funktionsfreigabe und Schul-App (FR-13.3 bis FR-13.5), nach der Antwort von Apple** (Q-114 im PRD), gemäß ADR-0033
   (`proposed`): `/portal` mit eigener, von `/admin` getrennter Sitzung und eine Schnittstelle, die der Schul-App signierte Bestätigungen
   ausstellt.
@@ -1311,3 +1315,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-31: daten, plattform changed — Verschlüsselung in der App (`DataVault`, `LocalSealer`), Schema V7, Datenordner Format 2, zweite Schlüsselbund-Gruppe (ADR-0032)
 - 2027-01-01: dienst changed — Startseite mit echten Bildern der Beispielschule (`build_pictures.py`, CI-Eingabe `werbebilder`), Freigabepaket unter `/schule/` (FR-19.4), Größenbudget neu geschnitten
 - 2027-01-01: dienst changed — Schulen, Lizenzen, zweiter Faktor, Rechnungen und Schulportal als geplant beschrieben (ADR-0033 `proposed`, ADR-0034); plattform changed — Freischaltung der Schulversion aus der Schullizenz, geplant
+- 2027-01-01: dienst changed — Belege erzeugen (`invoices/einvoice.py`, `pdf.py`), neue Abhängigkeit `fpdf2`, Prüfung der E-Rechnungen als Job `einvoice` (ADR-0034)

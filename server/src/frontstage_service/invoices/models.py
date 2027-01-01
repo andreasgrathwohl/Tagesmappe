@@ -3,10 +3,12 @@
 Reine Regeln ohne I/O. Geld ist ``Decimal`` und wird nur mit :func:`cent` gerundet.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+
+from ..schools.models import BillingContent
 
 # Erlaubte Einheiten einer Position (Codes nach UN/ECE Rec. 20) mit ihrem Namen auf dem Beleg
 UNITS = {"C62": "Stück", "HUR": "Stunde", "LS": "pauschal"}
@@ -14,6 +16,8 @@ UNITS = {"C62": "Stück", "HUR": "Stunde", "LS": "pauschal"}
 STANDARD_TAX_RATE = Decimal(19)
 # Aufbewahrung in vollen Jahren, gerechnet ab dem Ende des Ausstellungsjahrs
 RETENTION_YEARS = 8
+# Hinweis auf jedem Beleg eines Kleinunternehmers (§ 34a UStDV)
+SMALL_BUSINESS_NOTICE = "Steuerbefreiung für Kleinunternehmer (§ 19 UStG)"
 
 
 def cent(value: Decimal) -> Decimal:
@@ -94,6 +98,69 @@ def totals(content: OrderContent, mode: TaxMode) -> Totals:
     tax_rate = STANDARD_TAX_RATE if mode == TaxMode.standard else Decimal(0)
     tax = cent(net * tax_rate / 100)
     return Totals(lines=lines, discount=discount, net=net, tax_rate=tax_rate, tax=tax, gross=net + tax)
+
+
+@dataclass(frozen=True)
+class Seller:
+    """Absender der Belege. Von Steuernummer und USt-IdNr. darf eine leer sein."""
+
+    name: str
+    street: str
+    postcode: str
+    city: str
+    contact: str
+    phone: str
+    email: str
+    tax_number: str
+    vat_id: str
+    iban: str
+    bank: str
+
+
+@dataclass(frozen=True)
+class InvoiceDocument:
+    """Alles, was auf einem Beleg steht. ``cancels`` nennt Nummer und Datum der stornierten Rechnung."""
+
+    kind: InvoiceKind
+    number: str
+    issued_on: date
+    due_on: date | None
+    seller: Seller
+    recipient: BillingContent
+    customer_number: str
+    content: OrderContent
+    tax_mode: TaxMode
+    cancels: tuple[str, date] | None = None
+
+    def cancelled_by(self, number: str, issued_on: date) -> "InvoiceDocument":
+        """Stornorechnung über den ganzen Betrag, ohne den Hinweis der Rechnung."""
+        # Das Minus steht in der Menge: einen negativen Preis verbietet die E-Rechnung (BR-27)
+        lines = tuple(replace(line, quantity=-line.quantity) for line in self.content.lines)
+        return replace(
+            self,
+            kind=InvoiceKind.cancellation,
+            number=number,
+            issued_on=issued_on,
+            due_on=None,
+            content=replace(self.content, lines=lines, note=""),
+            cancels=(self.number, self.issued_on),
+        )
+
+    @property
+    def cancellation_note(self) -> str:
+        if self.cancels is None:
+            return ""
+        number, day = self.cancels
+        return (
+            f"Stornorechnung zur Rechnung {number} vom {day:%d.%m.%Y}. "
+            "Die Rechnung wird vollständig aufgehoben."
+        )
+
+    @property
+    def payment_terms(self) -> str:
+        if self.kind == InvoiceKind.cancellation:
+            return "Der stornierte Betrag wird verrechnet oder erstattet."
+        return f"Zahlbar ohne Abzug bis {self.due_on:%d.%m.%Y}." if self.due_on else ""
 
 
 def payment_state(gross: Decimal, paid: Decimal, due_on: date, today: date, cancelled: bool) -> PaymentState:
