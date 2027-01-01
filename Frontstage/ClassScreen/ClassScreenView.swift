@@ -55,7 +55,12 @@ private struct ClassScreenLiveView: View {
     }
   }
 
-  private func content(at date: Date) -> some View {
+  private func content(at screenDate: Date) -> some View {
+    #if DEBUG
+      let date = DebugShowcase.clock(screenDate)
+    #else
+      let date = screenDate
+    #endif
     let calendar = Calendar.current
     let time = TimeOfDay(date, calendar: calendar)
     let lessons = cache.lessons(

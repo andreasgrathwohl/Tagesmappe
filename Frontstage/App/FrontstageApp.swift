@@ -42,7 +42,7 @@ struct FrontstageApp: App {
     #if DEBUG
       // UI-Rauchtests (`-FrontstageUITestSeed`): ohne `Tips.configure` erscheinen keine Kurz-Tipps, deren Blasen
       // sonst über den Knöpfen lägen, die der Test antippt.
-      if !DebugLaunch.uiTestSeed { HelpTipsConfiguration.configureAtLaunch() }
+      if !DebugLaunch.uiTestSeed, !DebugShowcase.isOn { HelpTipsConfiguration.configureAtLaunch() }
     #else
       HelpTipsConfiguration.configureAtLaunch()
     #endif
@@ -229,6 +229,9 @@ struct FrontstageApp: App {
       dataLocation: dataLocation, account: account, network: network,
       sourceCoordinators: sourceCoordinators
     )
+    #if DEBUG && os(iOS)
+      .debugSmartboard()
+    #endif
     // Außen, nicht in `ScopedAppContent`: Zubehör und Umgebung überstehen einen Wechsel des Datenorts.
     .secondScreenEnvironment()
     #if os(macOS)
@@ -266,7 +269,13 @@ struct FrontstageApp: App {
     static let minWindowSize = CGSize(width: 900, height: 560)
     /// Anfangsgröße (UI-26): 1180 × 760 pt – gut ein Drittel breiter als das Minimum, damit die Detailspalte drei
     /// Kacheln nebeneinander zeigt, und niedrig genug für den sichtbaren Bereich eines 13-Zoll-Bildschirms.
-    static let defaultWindowSize = CGSize(width: 1180, height: 760)
+    static var defaultWindowSize: CGSize {
+      #if DEBUG
+        // 16:10 wie die Bildschirmfotos im Mac App Store.
+        if DebugShowcase.isOn { return CGSize(width: 1280, height: 800) }
+      #endif
+      return CGSize(width: 1180, height: 760)
+    }
   #endif
   /// Kennung des Hilfefensters am Mac (`openWindow(id:)`).
   static let helpWindowID = "help"

@@ -902,8 +902,8 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
 
 - Statische Dateien unter `/` (HTML, CSS, wenig JavaScript), Schriften mit freier Lizenz (OFL) als WOFF2 auf dem
   eigenen Server statt über Google Fonts (keine Übertragung von Besucher-Adressen an Dritte), keine Cookies, keine
-  Messung, keine Fremd-Skripte. Darstellungen der App sind nachgebaute Illustrationen nach DESIGN.md (Grundton warm, Akzent Petrol) bzw. aus
-  `mockup/`, keine Bildschirmfotos echter Daten. Impressum und Datenschutz sind eigene Seiten (`/impressum`,
+  Messung, keine Fremd-Skripte. Darstellungen der App sind Bildschirmfotos der Beispielschule (WebP unter
+  `landing/assets/bilder/`, Herkunft unten); nachgebaut ist nur die Farbvorschau. Impressum und Datenschutz sind eigene Seiten (`/impressum`,
   `/datenschutz`); die App verlinkt `/datenschutz`.
 - Aufbau der Startseite (FR-19): erst die Erklärung (erster Bildschirm, „Was ist Frontstage?“, drei Schritte), dann
   der Schultag in Stationen, dann „Das brauchst du“, Preise, Daten, Fragen. Ein Motiv trägt die Seite: die gelbe
@@ -930,8 +930,13 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
   Ausliefern von `/` genau eine stehen und setzt den Link aus `TESTFLIGHT_URL` HTML-maskiert ein. Als Link gilt nur
   `https://testflight.apple.com/join/<Code>`; alles andere zählt als nicht gesetzt (Warnung im Log beim Start). Die
   Rohdatei unter `/index.html` zeigt die Fassung ohne Link, weil ein `<template>` nicht dargestellt wird.
-- Größe (Test `test_size_budget`): jede Datei höchstens 120 KB, Startseite ohne Schriften und Anleitung höchstens
-  200 KB, die Anleitung höchstens 150 KB, alles zusammen höchstens 500 KB.
+- Bilder der App: `ci.yml` mit der Eingabe `werbebilder` baut Mac und iPad ohne Tests und fotografiert die Beispielschule
+  (`DebugShowcase.swift`, Startargument `-FrontstageShowcase YES`, nur Debug). `server/tools/build_pictures.py` schneidet die
+  heruntergeladenen Fotos zu und schreibt WebP nach `landing/assets/bilder/`.
+- Freigabepaket (FR-19.4): `landing/schule/` mit Seite, `frontstage-datenblatt.pdf` und `frontstage-vorlagen.docx`. Quellen sind
+  `server/school/datenblatt.html` (Druck über Chrome ohne Kopf- und Fußzeile) und `server/school/vorlagen.py` (python-docx).
+- Größe (Test `test_size_budget`): jede Datei höchstens 120 KB, Bilder höchstens 180 KB, Unterlagen höchstens 200 KB; Startseite ohne
+  Schriften, Bilder, Unterlagen und Anleitung höchstens 200 KB, die Anleitung höchstens 160 KB, alle Bilder zusammen höchstens 1600 KB.
 
 ### Aufbewahrung und Betrieb
 
@@ -1277,3 +1282,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2026-12-30: daten changed — Mitteilung bei einem Start auf einem anderen Gerät (`RemoteStartNotice`, FR-20.14)
 - 2026-12-31: plattform changed — `release.yml` baut und lädt gleichzeitig mit den Tests, verteilt extern erst nach grünen Tests; Bilder in `ci.yml` nur auf Wunsch; CloudKit-Schema V6 in Production
 - 2026-12-31: daten, plattform changed — Verschlüsselung in der App (`DataVault`, `LocalSealer`), Schema V7, Datenordner Format 2, zweite Schlüsselbund-Gruppe (ADR-0032)
+- 2027-01-01: dienst changed — Startseite mit echten Bildern der Beispielschule (`build_pictures.py`, CI-Eingabe `werbebilder`), Freigabepaket unter `/schule/` (FR-19.4), Größenbudget neu geschnitten

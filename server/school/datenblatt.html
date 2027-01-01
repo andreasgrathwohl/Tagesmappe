@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Frontstage – Datenblatt für Schulleitung und Datenschutz</title>
+<style>
+@font-face { font-family: "Bricolage Grotesque"; src: url("../landing/assets/fonts/BricolageGrotesque.woff2") format("woff2"); font-weight: 400 800; }
+@page { size: A4; margin: 17mm 18mm 15mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #0d2327; font: 400 10.4pt/1.42 "Bricolage Grotesque", sans-serif; }
+header { display: flex; gap: 5mm; align-items: center; margin: 0 0 6mm; padding: 6mm 7mm; border-radius: 6mm; background: #0b3f49; color: #fbf8f2; -webkit-print-color-adjust: exact; }
+header img { width: 17mm; border-radius: 22.5%; }
+h1 { margin: 0; font-size: 20pt; line-height: 1.08; letter-spacing: -.02em; }
+header p { margin: 1.5mm 0 0; color: #b9d3d2; }
+h2 { margin: 6mm 0 1.8mm; font-size: 14pt; line-height: 1.15; letter-spacing: -.015em; break-after: avoid; }
+p { margin: 0 0 2mm; } ul { margin: 0 0 2mm; padding-left: 5mm; } li { margin-bottom: 1mm; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 2mm; break-inside: avoid; }
+th, td { padding: 1.7mm 2.4mm; text-align: left; vertical-align: top; }
+th { font-weight: 700; } thead th { background: #dbe7e4; } tbody tr:nth-child(even) { background: #f1f5f3; }
+* { -webkit-print-color-adjust: exact; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2mm 0 3mm; break-inside: avoid; }
+.ways div { padding: 4mm; border-radius: 4mm; background: #dbe7e4; }
+.ways div + div { background: #ffe5ab; }
+.ways h3 { margin: 0 0 1.2mm; font-size: 12pt; } .ways p { margin: 0; }
+.fine { font-size: 9pt; color: #415856; }
+section { break-inside: avoid; }
+</style>
+</head>
+<body>
+<header><img src="../landing/assets/icon.svg" alt=""><div><h1>Frontstage: Datenblatt für<br>Schulleitung und Datenschutz</h1><p>App für Lehrkräfte auf iPad und Mac · Stand Januar 2027, Version 0.1.14</p></div></header>
+
+<p>Eine Lehrkraft plant mit Frontstage ihren Unterricht, ordnet ihr Material den Stunden zu und zeigt es am Smartboard. Schülerinnen und Schüler haben kein Konto und benutzen die App nicht. Der Anbieter betreibt keinen Server für Unterrichtsdaten und kann sie nicht einsehen.</p>
+
+<div class="ways">
+<div><h3>Ohne Klassenliste</h3><p>Die App fragt nach keinem Namen. Alle Funktionen außer dem Sitzplan gehen so. Es gilt nur: keine Namen in Themen, Tafelbilder oder Notizen schreiben.</p></div>
+<div><h3>Mit Klassenliste</h3><p>Die App speichert Anzeigenamen für den Sitzplan, also personenbezogene Daten. Dafür braucht es die Entscheidung der Schulleitung.</p></div>
+</div>
+
+<h2>Welche Daten die App speichert</h2>
+<table>
+<thead><tr><th>Daten</th><th>Inhalt</th><th>Betroffene</th></tr></thead>
+<tbody>
+<tr><td>Unterricht</td><td>Stundenplan, Themen, Hausaufgaben, Jahrespläne, Termine von Klassenarbeiten, Tafelbilder (auch mit Kamerabild, etwa von einem Heft), Stiftnotizen</td><td>Lehrkraft</td></tr>
+<tr><td>Klassenliste (freiwillig)</td><td>Anzeigename, vorgeschlagen als „Vorname und Anfangsbuchstabe“; wahlweise Geschlecht, nur für die Mischung im Sitzplan; Sitzplatz; Sitzregeln wie „vorne“ oder „nicht nebeneinander“</td><td>Schülerinnen und Schüler</td></tr>
+<tr><td>Arbeitszeit (freiwillig)</td><td>Beginn, Ende, Tätigkeit, Klasse, Fach, eigene Notiz</td><td>Lehrkraft</td></tr>
+</tbody></table>
+<p><strong>Dafür gibt es kein Feld:</strong> Noten, Leistungen, Verhalten, Fehlzeiten, Gesundheit, Geburtsdatum, Kontaktdaten, Fotos, Notizen zu einer Person. Der Notenschlüssel rechnet Punkte in Noten um und speichert keine Ergebnisse von Personen.</p>
+
+<h2>Wo die Daten liegen</h2>
+<ul>
+<li>Auf den Geräten der Lehrkraft und an <strong>einem</strong> Datenort, den sie wählt: ihrem iCloud oder ihrem OneDrive, auch einem OneDrive der Schule. Eine Einstellung „nur auf diesem Gerät“ gibt es noch nicht.</li>
+<li>Der Vertrag über diesen Speicher besteht zwischen Lehrkraft oder Schule und Apple oder Microsoft. Frontstage ist daran nicht beteiligt.</li>
+<li>Unterrichtsmaterial bleibt in der Ablage der Lehrkraft. Die App merkt sich, zu welcher Stunde eine Datei gehört.</li>
+</ul>
+
+<h2>Verschlüsselung</h2>
+<p>Die Lehrkraft schaltet sie unter „Einrichten“ mit „Daten verschlüsseln …“ ein; <strong>ab Werk ist sie aus</strong>. Dann verschlüsselt die App die Daten vor dem Speichern mit AES-256-GCM, auf dem Gerät und am Datenort. Den Schlüssel haben nur die Geräte der Lehrkraft und der Wiederherstellungscode, den sie ausdruckt. Wir haben ihn nicht. Ist der iCloud-Schlüsselbund eingeschaltet, wandert der Schlüssel darüber auf die anderen Geräte der Lehrkraft; laut Apple ist er dabei Ende-zu-Ende verschlüsselt.</p>
+<p>Lesbar bleiben Unterrichtsmaterial, Striche in Präsentationen, geteilte und gedruckte Dateien, technische Angaben für den Abgleich (Kennung, Art, Zeitpunkt), ältere Notizen neben dem Material bis zur nächsten Änderung und frühere Dateifassungen, die OneDrive aufbewahrt. Gehen alle Geräte und der Code verloren, sind die Daten verloren.</p>
+
+<section><h2>Was das Gerät verlässt</h2>
+<table>
+<thead><tr><th>Ziel</th><th>Wann</th><th>Was</th></tr></thead>
+<tbody>
+<tr><td>Apple iCloud oder Microsoft OneDrive</td><td>laufend, je nach Datenort</td><td>die Daten der App, mit Verschlüsselung nur unlesbar</td></tr>
+<tr><td>OpenHolidays API</td><td>nur bei „Ferien übernehmen“</td><td>Land, Bundesland, Sprache, Schuljahr; IP-Adresse beim Abruf</td></tr>
+<tr><td>Rückmeldedienst des Anbieters</td><td>nur nach „Senden“ und Zustimmung</td><td>Text, App-Version, auf Wunsch Bilder und Geräteangaben; Löschung nach zwölf Monaten</td></tr>
+</tbody></table>
+<p>Keine Werbung, keine Auswertung des Verhaltens, kein Konto beim Anbieter.</p></section>
+
+<section><h2>Löschen</h2>
+<p>„Klassenliste löschen“ entfernt Namen, Regeln und Sitzpläne einer Klasse. Nach dem Ende des Schuljahrs bietet die App das Löschen an, sie löscht aber nicht von selbst. Für die Frist sorgt die Lehrkraft.</p></section>
+
+<section><h2>Was die Klasse sieht</h2>
+<p>Mit einem Smartboard, das als zweiter Bildschirm verbunden ist, sieht die Klasse nur das gezeigte Material, die Tafel oder den Klassenbildschirm. Ein Sitzplan erscheint erst nach einer Rückfrage, ohne Regeln und ohne Geschlecht. Spiegelt die Lehrkraft dagegen ihren ganzen Bildschirm, sieht die Klasse alles, was darauf steht.</p></section>
+
+<section><h2>Was die Schule entscheidet</h2>
+<ul>
+<li>ob die App und das Gerät für den Dienst genutzt werden dürfen,</li>
+<li>ob Klassenlisten erlaubt sind und welcher Datenort dafür zulässig ist. Baden-Württemberg hält viele Cloud-Anbieter für Schülerdaten <strong>auch bei Verschlüsselung</strong> für unzulässig (FAQ des Kultusministeriums, Stand 05/2024, Nr. 39),</li>
+<li>wie die Nutzung im Verzeichnis der Verarbeitungstätigkeiten steht. Eine Vorlage liegt unter frontstage.grathwohl.dev/schule/.</li>
+</ul></section>
+
+<p class="fine">Frontstage trägt kein Prüfsiegel und ist von keinem Ministerium zugelassen. Dieses Blatt beschreibt die App nach bestem Wissen und ersetzt keine rechtliche Prüfung. Anbieter und Kontakt: frontstage.grathwohl.dev/impressum/ · Datenschutz: frontstage.grathwohl.dev/datenschutz/</p>
+</body>
+</html>

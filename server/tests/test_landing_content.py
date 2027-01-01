@@ -12,6 +12,7 @@ PAGES = [
     LANDING / "index.html",
     LANDING / "impressum" / "index.html",
     LANDING / "datenschutz" / "index.html",
+    LANDING / "schule" / "index.html",
     *GUIDE_PAGES,
 ]
 ALLOWED_CLASSES = {"7a", "8a", "8b", "9c", "6c"}
@@ -162,14 +163,47 @@ def test_lang_and_landmarks():
 
 def test_size_budget():
     files = all_files()
-    assert all(p.stat().st_size <= 120 * 1024 for p in files), "Datei über 120 KB"
-    guide = sum(p.stat().st_size for p in files if "anleitung" in p.parts)
-    fonts = sum(p.stat().st_size for p in files if "fonts" in p.parts)
-    total = sum(p.stat().st_size for p in files)
-    # Startseite, Rechtstexte und gemeinsame Dateien wie bisher; die Anleitung hat ein eigenes Budget
-    assert total - fonts - guide <= 200 * 1024, f"ohne Schriften und Anleitung {total - fonts - guide} Byte"
-    assert guide <= 160 * 1024, f"Anleitung {guide} Byte"
-    assert total <= 500 * 1024, f"gesamt {total} Byte"
+    kb = 1024
+
+    def size(*parts: str) -> int:
+        return sum(p.stat().st_size for p in files if any(part in p.parts for part in parts))
+
+    downloads = {"frontstage-datenblatt.pdf", "frontstage-vorlagen.docx"}
+    for p in files:
+        # Bilder lädt der Browser erst, wenn sie ins Bild kommen; die Unterlagen nur auf einen Klick.
+        limit = 200 if p.name in downloads else 180 if p.suffix in {".webp", ".png"} else 120
+        assert p.stat().st_size <= limit * kb, f"{p.relative_to(LANDING)} über {limit} KB"
+    page = (
+        sum(p.stat().st_size for p in files)
+        - size("fonts", "anleitung", "bilder")
+        - sum(p.stat().st_size for p in files if p.name in downloads)
+    )
+    assert page <= 200 * kb, f"ohne Schriften, Bilder, Unterlagen und Anleitung {page} Byte"
+    assert size("anleitung") <= 160 * kb, f"Anleitung {size('anleitung')} Byte"
+    assert size("bilder") <= 1600 * kb, f"Bilder {size('bilder')} Byte"
+
+
+def test_pictures_reserve_their_space_and_load_late():
+    # Echte Bilder der App: Maße gegen Springen, Beschreibung, und nur das erste lädt sofort.
+    for page in PAGES:
+        pictures = [a for t, a in parse(page).tags if t == "img" and "/bilder/" in (a.get("src") or "")]
+        for picture in pictures:
+            assert picture.get("width") and picture.get("height"), f"{picture['src']}: Maße fehlen"
+            assert "alt" in picture, f"{picture['src']}: alt fehlt"
+            file = LANDING / picture["src"].split("?")[0].lstrip("/")
+            assert file.is_file(), f"{picture['src']} fehlt"
+        eager = [a for a in pictures if a.get("loading") != "lazy"]
+        assert len(eager) <= 2, f"{page.relative_to(LANDING)}: {len(eager)} Bilder laden sofort"
+
+
+def test_school_page_promises_no_approval():
+    # FR-19.4: keine Zulassung und kein Gütesiegel behaupten; die Unterlagen sind verlinkt
+    page = LANDING / "schule" / "index.html"
+    text = _visible_text(page)
+    assert "DSGVO-konform" not in text
+    assert "kein Prüfsiegel" in text
+    hrefs = {a.get("href") for t, a in parse(page).tags if t == "a"}
+    assert {"/schule/frontstage-datenblatt.pdf", "/schule/frontstage-vorlagen.docx"} <= hrefs
 
 
 def test_fonts_have_license():
@@ -278,14 +312,17 @@ def _figure_sources(page: Path) -> list[str]:
     return re.findall(r"<figure\b.*?</figure>", page.read_text(encoding="utf-8"), flags=re.S)
 
 
-def test_smartboard_capsule_sits_on_shown_material():
-    # UI-12: die Kapsel „Am Smartboard" steht auf der Kachel des gezeigten Materials, nicht auf der Tafel
+def test_switcher_pairs_teacher_and_class_view():
+    # Station „Smartboard“: Jede Auswahl hat ein Bild je Gerät, eine ist vorgewählt.
     source = (LANDING / "index.html").read_text(encoding="utf-8")
     station = re.search(r'id="smartboard".*?</section>', source, flags=re.S).group(0)
-    tiles = re.findall(r'<div class="app-tile[^"]*">(.*?)</div>', station, flags=re.S)
-    with_capsule = [t for t in tiles if "Am Smartboard" in t]
-    assert len(with_capsule) == 1
-    assert "Unit 3 Präsentation" in with_capsule[0]
+    choices = re.findall(r'id="scene-([a-z]+)"', station)
+    assert choices == ["class", "sheet", "ink"]
+    assert station.count(" checked") == 1
+    css = (LANDING / "assets" / "site.css").read_text(encoding="utf-8")
+    for choice in choices:
+        assert station.count(f'data-scene="{choice}"') == 2
+        assert f'#scene-{choice}:checked) [data-scene="{choice}"]' in css
 
 
 def test_substitution_signal_is_not_orange():
@@ -314,18 +351,11 @@ def test_consistent_terms_on_index():
     assert "laufende Stunde" not in text, "um 7:30 läuft noch keine Stunde"
 
 
-def test_example_data_follows_plan_list():
+def test_example_data_matches_the_pictures():
+    # Die Bilder zeigen die Beispielschule mit Mathematik und Physik; andere Fächer passen nicht dazu
     text = _visible_text(LANDING / "index.html")
-    outside_list = (
-        "Arbeitsblatt Past tense",
-        "Brüche",
-        "Balladen",
-        "Wrap-up",
-        "Unit 3 Practice",
-        "Unit 4 Travel",
-    )
-    for outside in outside_list:
-        assert outside not in text, f"Beispieldaten außerhalb der Planliste: {outside}"
+    for outside in ("Englisch", "Deutsch", "Unit 3", "Vokabeln", "Workbook"):
+        assert outside not in text, f"passt nicht zu den Bildern: {outside}"
 
 
 def test_privacy_page_screenshot_and_reader_facts():
