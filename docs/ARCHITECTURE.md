@@ -900,16 +900,25 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
   `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`; bei `COOKIE_SECURE` setzt der Dienst selbst
   `Strict-Transport-Security: max-age=31536000` (ohne `includeSubDomains`/`preload`).
 
-### Schulen und Rechnungen (geplant)
+### Schulen und Lizenzen
 
-Stand 2027-01-01: nichts davon ist gebaut. Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-design.md`.
+- Gebaut nach FR-18.5 bis FR-18.7. Das Paket `schools/` hält Datentypen und Lizenzregeln (`models.py`, ohne Ein-/Ausgabe), Prüfung der Formulare
+  (`forms.py`) und das Repository. Schule und Rechnungsempfänger liegen als verschlüsseltes JSON in einer Spalte, wie die Rückmeldungen gemäß
+  ADR-0031 (E7); lesbar bleiben Kennungen, Daten und Zahlen. Gespeichert wird nur mit `DATA_KEY`; sonst erklärt die Seite, was fehlt.
+- Ein nicht lesbarer Datensatz bleibt in der Liste und lässt sich sperren, archivieren und löschen.
+- `/admin/` ist die Übersicht (endende Lizenzen, neue Rückmeldungen, fehlender zweiter Faktor). Die Rückmeldungen stehen unter `/admin/feedback`;
+  alte Adressen mit Filter leitet der Dienst um.
+- Der Zustand einer Lizenz wird aus Kalendertagen in Berlin berechnet und nicht gespeichert; der Nachlauf dauert 30 Tage.
+- Zweiter Faktor (`second_factor.py`): TOTP aus `cryptography`, je Zeitschritt einmal gültig; zehn Wiederherstellungscodes als HMAC mit
+  `SESSION_SECRET`. Nach dem Passwort gibt es nur einen Zwischenstand, der nach fünf Minuten verfällt und nichts öffnet. Fünf Fehlversuche in
+  zehn Minuten sperren die Codeeingabe für alle Absender. Ein- und Ausschalten beendet alle anderen Sitzungen. Zurücksetzen geht nur im Container
+  (`python -m frontstage_service.reset_second_factor`).
 
-- **Schulen und Lizenzen (FR-18.5 bis FR-18.7), als Nächstes:** ein Paket `schools/` im selben Dienst und neue Seiten unter `/admin`. Inhalte
-  sollen als verschlüsseltes JSON in einer Spalte liegen, wie die Rückmeldungen gemäß ADR-0031 (E7) (`DATA_KEY` wird
-  dafür Pflicht); lesbar bleiben Kennungen, Daten und Zahlen.
-  `/admin/` wird die Übersicht, die Rückmeldungen ziehen nach `/admin/feedback`. Die Anmeldung bekommt einen zweiten Faktor (TOTP) mit
-  Wiederherstellungscodes und einem Kommando zum Zurücksetzen. Bauplan: `docs/superpowers/plans/2027-01-01-33-schulverwaltung.md`.
-- **Rechnungen (FR-18.8), danach,** gemäß ADR-0034: im selben Prozess und derselben Datenbank, ausgestellte Rechnungen unveränderbar. E-Mail-Versand
+### Rechnungen, Schulportal und Schul-App (geplant)
+
+Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-design.md`.
+
+- **Rechnungen (FR-18.8), als Nächstes,** gemäß ADR-0034: im selben Prozess und derselben Datenbank, ausgestellte Rechnungen unveränderbar. E-Mail-Versand
   und Sicherung an einen zweiten Ort brauchen einen Weg nach außen, den der Stack heute nicht hat.
 - **Schulportal, Funktionsfreigabe und Schul-App (FR-13.3 bis FR-13.5), nach der Antwort von Apple** (Q-114 im PRD), gemäß ADR-0033
   (`proposed`): `/portal` mit eigener, von `/admin` getrennter Sitzung und eine Schnittstelle, die der Schul-App signierte Bestätigungen
