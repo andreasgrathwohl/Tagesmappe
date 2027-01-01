@@ -31,6 +31,7 @@ from .models import (
     InvoiceDocument,
     InvoiceKind,
     LicenseGrant,
+    LicensePreview,
     LineItem,
     Order,
     OrderContent,
@@ -40,10 +41,9 @@ from .models import (
     Seller,
     TaxMode,
     cent,
-    confirmed_license,
+    replayed_license,
     retention_until,
     totals,
-    withdrawn_license,
 )
 from .pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
 
@@ -159,7 +159,15 @@ def _license(data: dict | None) -> SchoolLicense | None:
 def _grant(data: dict | None) -> LicenseGrant | None:
     if data is None:
         return None
-    return _build(LicenseGrant, data, ends_on=date.fromisoformat, previous=_license, produced=_license)
+    return _build(
+        LicenseGrant,
+        data,
+        confirmed_on=date.fromisoformat,
+        starts_on=date.fromisoformat,
+        ends_on=date.fromisoformat,
+        before=_license,
+        after=_license,
+    )
 
 
 class InvoiceRepository:
@@ -426,30 +434,78 @@ class InvoiceRepository:
         except DecryptionError as error:
             raise DamagedOrder(f"Das Angebot zu Auftrag {order_id} ist beschädigt.") from error
 
-    def _current_license(self, row: sqlite3.Row) -> SchoolLicense | None:
-        school = self._schools.get_school(UUID(row["school_id"]))
+    def _grants(self, school_id: UUID) -> dict[UUID, tuple[OrderContent, LicenseGrant]]:
+        """Die Einträge aller angenommenen Aufträge einer Schule in der Reihenfolge der Annahme.
+
+        ``DamagedOrder``, sobald einer ihrer Aufträge unlesbar ist: Dann ist die Reihenfolge ungewiss.
+        """
+        rows = self._db.execute(f"{_ORDERS} WHERE school_id = ?", (str(school_id),)).fetchall()
+        orders = {UUID(row["id"]): self._readable_order(row) for row in rows}
+        granted = [(order_id, order) for order_id, order in orders.items() if order[1]]
+        return dict(sorted(granted, key=lambda item: item[1][1].position))
+
+    def _current_license(self, school_id: UUID) -> SchoolLicense | None:
+        school = self._schools.get_school(school_id)
         assert school is not None  # noqa: S101 – Fremdschlüssel
         return school.license
 
-    def license_after_confirm(self, order_id: UUID) -> SchoolLicense | None:
-        """Die Lizenz, die ``confirm`` jetzt eintragen würde; ändert nichts."""
+    def _replay(
+        self, order_id: UUID, school_id: UUID, changed: OrderContent | None
+    ) -> tuple[dict[UUID, LicenseGrant], LicensePreview]:
+        """Einträge aller Aufträge der Schule und ihre Lizenz, wenn dieser Auftrag so angenommen ist.
+
+        ``changed=None`` nimmt ihn heraus. Ändert nichts.
+        """
+        current = self._current_license(school_id)
+        stored = {key: grant for key, (_, grant) in self._grants(school_id).items()}
+        own = stored.get(order_id)
+        if own is None:
+            if changed is None:
+                return stored, LicensePreview(current)
+            position = max((grant.position for grant in stored.values()), default=0) + 1
+            grant = LicenseGrant(
+                position, self._today(), changed.seats, changed.starts_on, changed.ends_on
+            ).applied_to(current)
+            return stored | {order_id: grant}, LicensePreview(grant.after)
+        if changed and (changed.seats, changed.starts_on, changed.ends_on) == (
+            own.seats,
+            own.starts_on,
+            own.ends_on,
+        ):
+            return stored, LicensePreview(current)
+        keys = {grant.position: key for key, grant in stored.items()}
+        chain, preview = replayed_license(list(stored.values()), own.position, changed, current)
+        return {keys[grant.position]: grant for grant in chain}, preview
+
+    def _apply_replay(self, order_id: UUID, school_id: UUID, changed: OrderContent | None) -> LicensePreview:
+        """Nur in einer Transaktion: schreibt das Ergebnis von ``_replay`` in Aufträge und Lizenz."""
+        stored = self._grants(school_id)
+        grants, preview = self._replay(order_id, school_id, changed)
+        for key in stored.keys() | grants.keys():
+            content, old = stored.get(key, (changed, None))
+            if grants.get(key) != old:
+                # Ohne updated_at: Am Auftrag selbst hat niemand etwas geändert
+                self._db.execute(
+                    "UPDATE orders SET content = ? WHERE id = ?",
+                    (self._seal_order(key, content, grants.get(key)), str(key)),
+                )
+        if preview.license != self._current_license(school_id):
+            self._schools.set_license(school_id, preview.license)
+        return preview
+
+    def license_after_confirm(self, order_id: UUID) -> LicensePreview:
+        """Die Lizenz, die nach ``confirm`` gälte; ändert nichts."""
         row = self._order_row(order_id)
-        content, grant = self._readable_order(row)
-        return confirmed_license(self._current_license(row), content, grant, self._today())[0]
+        content, _ = self._readable_order(row)
+        return self._replay(order_id, UUID(row["school_id"]), content)[1]
 
     def confirm(self, order_id: UUID) -> Order:
         """Auftrag annehmen und die Lizenz eintragen; ``IntegrityError``, wenn die Lizenz unmöglich wäre."""
         with write_transaction(self._db):
             row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
-            content, grant = self._readable_order(row)
-            license, grant = confirmed_license(self._current_license(row), content, grant, self._today())
-            self._schools.set_license(UUID(row["school_id"]), license)
-            self._update_order(
-                order_id,
-                OrderStatus.confirmed,
-                content=self._seal_order(order_id, content, grant),
-                confirmed_on=self._today().isoformat(),
-            )
+            content, _ = self._readable_order(row)
+            self._apply_replay(order_id, UUID(row["school_id"]), content)
+            self._update_order(order_id, OrderStatus.confirmed, confirmed_on=self._today().isoformat())
             self.log("order_confirmed", str(order_id))
         return self._stored_order(order_id)
 
@@ -457,18 +513,15 @@ class InvoiceRepository:
         """Ablehnen; war der Auftrag vor einer Änderung schon angenommen, gibt er seine Codes zurück."""
         with write_transaction(self._db):
             row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
-            content, grant = self._readable_order(row)
-            sealed = self._seal_order(order_id, content, None)
-            self._update_order(order_id, OrderStatus.declined, content=sealed)
+            _, grant = self._readable_order(row)
+            self._update_order(order_id, OrderStatus.declined)
             self.log("order_declined", str(order_id))
-            if grant:
-                license = withdrawn_license(self._current_license(row), grant)
-                self._schools.set_license(UUID(row["school_id"]), license)
+            if grant and not self._apply_replay(order_id, UUID(row["school_id"]), None).edited_by_hand:
                 self.log("license_withdrawn", str(order_id))
         return self._stored_order(order_id)
 
     def delete_order(self, order_id: UUID) -> None:
-        """Nur ein Entwurf ohne Angebot und Beleg, der keine Codes in der Lizenz stehen hat."""
+        """Nur ein Entwurf ohne Angebot und Beleg, der nicht (mehr) als angenommen gilt."""
         with write_transaction(self._db):
             row = self._order_row(order_id, OrderStatus.draft)
             invoiced = self._db.execute(

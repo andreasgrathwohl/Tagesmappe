@@ -2,13 +2,14 @@
 
 import json
 import logging
+import random
 import sqlite3
 import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import closing
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,12 +24,15 @@ from frontstage_service.deps import get_invoice_repository
 from frontstage_service.invoices.models import (
     InvoiceDocument,
     InvoiceKind,
+    LicenseGrant,
+    LicensePreview,
     LineItem,
     OrderContent,
     OrderStatus,
     RenderedInvoice,
     Seller,
     TaxMode,
+    extended_license,
 )
 from frontstage_service.invoices.pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
 from frontstage_service.invoices.repository import (
@@ -319,7 +323,7 @@ def test_unknown_ids(repo):
 def test_confirm_enters_a_new_license(repo, schools, school):
     order = repo.create_order(school.id, CONTENT)
     expected = SchoolLicense(5, date(2027, 1, 15), END)
-    assert repo.license_after_confirm(order.id) == expected
+    assert repo.license_after_confirm(order.id) == LicensePreview(expected, edited_by_hand=False)
     assert schools.get_school(school.id).license is None
     order = repo.confirm(order.id)
     assert (order.status, order.confirmed_on) == (OrderStatus.confirmed, date(2027, 1, 15))
@@ -367,21 +371,67 @@ RENEWAL = replace(CONTENT, seats=40, starts_on=date(2027, 8, 1), ends_on=NEXT_EN
 RUNNING = SchoolLicense(40, date(2026, 9, 1), END)
 
 
-def reconfirm(repo, order_id, content) -> None:
+def reconfirm(repo, order_id, content, *, by_hand=False) -> None:
     """Ändern und erneut annehmen; die Vorschau muss dasselbe sagen."""
     order = repo.update_order(order_id, content)
-    expected = repo.license_after_confirm(order_id)
+    preview = repo.license_after_confirm(order_id)
+    assert preview.edited_by_hand is by_hand
     repo.confirm(order_id)
-    assert repo._schools.get_school(order.school_id).license == expected
+    assert repo._schools.get_school(order.school_id).license == preview.license
+
+
+def decline(repo, order_id) -> None:
+    """Ein angenommener Auftrag lässt sich nur über den Entwurf ablehnen."""
+    repo.update_order(order_id, repo.get_order(order_id).content)
+    repo.decline(order_id)
+
+
+def term(seats: int, ends_on: date, starts_on: date = CONTENT.starts_on) -> SchoolLicense:
+    return SchoolLicense(seats, starts_on, ends_on)
+
+
+def stored_grants(repo, school) -> list[LicenseGrant]:
+    return [grant for _, grant in repo._grants(school.id).values()]
+
+
+@pytest.mark.parametrize(
+    ("first", "between"), [("renewal", term(10, NEXT_END)), ("addition", term(40, NEXT_END))]
+)
+def test_declined_renewal_returns_to_the_paid_license(repo, schools, school, first, between):
+    issued(repo, school, replace(CONTENT, seats=30))
+    orders = {
+        "renewal": confirmed(repo, school, RENEWAL),
+        "addition": confirmed(repo, school, replace(RENEWAL, seats=10)),
+    }
+    assert schools.get_school(school.id).license == term(50, NEXT_END)
+    decline(repo, orders.pop(first).id)
+    assert schools.get_school(school.id).license == between
+    decline(repo, orders.popitem()[1].id)
+    assert schools.get_school(school.id).license == term(30, END)
+
+
+@pytest.mark.parametrize(
+    ("renewal_first", "between"), [(False, term(40, NEXT_END, RENEWAL.starts_on)), (True, term(5, END))]
+)
+def test_nothing_is_left_when_every_order_is_declined(repo, schools, school, renewal_first, between):
+    orders = [confirmed(repo, school), confirmed(repo, school, RENEWAL)]
+    if renewal_first:
+        orders.reverse()
+    decline(repo, orders[0].id)
+    assert schools.get_school(school.id).license == between
+    decline(repo, orders[1].id)
+    assert schools.get_school(school.id).license is None
 
 
 def test_corrected_note_leaves_a_newer_license_alone(repo, schools, school):
     invoice = issued(repo, school)
     confirmed(repo, school, RENEWAL)
     repo.cancel(invoice.id, cancel_renderer(invoice))
+    before = stored_grants(repo, school)
     for note in ("Berichtigt", "Noch einmal"):
         reconfirm(repo, invoice.order_id, replace(CONTENT, note=note))
-        assert schools.get_school(school.id).license == SchoolLicense(40, date(2027, 1, 15), NEXT_END)
+        assert schools.get_school(school.id).license == term(40, NEXT_END)
+    assert stored_grants(repo, school) == before
 
 
 def test_corrected_end_restores_the_running_license(repo, schools, school):
@@ -396,78 +446,148 @@ def test_corrected_end_restores_the_running_license(repo, schools, school):
     assert schools.get_school(school.id).license == replace(RUNNING, seats=45)
 
 
-@pytest.mark.parametrize(
-    ("changes", "expected"),
-    [
-        ({"seats": 7}, SchoolLicense(17, date(2027, 1, 15), END)),
-        ({"seats": 2}, SchoolLicense(12, date(2027, 1, 15), END)),
-        ({"seats": 7, "ends_on": NEXT_END}, SchoolLicense(15, date(2027, 1, 15), END)),
-    ],
-)
-def test_changed_order_after_a_later_one(repo, schools, school, changes, expected):
-    order = confirmed(repo, school)
-    confirmed(repo, school, replace(CONTENT, seats=10))
-    reconfirm(repo, order.id, replace(CONTENT, **changes))
-    assert schools.get_school(school.id).license == expected
-    repo.update_order(order.id, CONTENT)
-    repo.decline(order.id)  # die zehn Codes des anderen Auftrags bleiben
-    assert schools.get_school(school.id).license == SchoolLicense(10, date(2027, 1, 15), END)
+def test_changed_order_in_the_middle_is_replayed(repo, schools, school):
+    confirmed(repo, school)
+    middle = confirmed(repo, school, replace(CONTENT, seats=10))
+    confirmed(repo, school, replace(CONTENT, seats=20))
+    reconfirm(repo, middle.id, replace(CONTENT, seats=3))
+    assert schools.get_school(school.id).license == term(28, END)
+    assert [(g.position, g.before, g.after) for g in stored_grants(repo, school)] == [
+        (1, None, term(5, END)),
+        (2, term(5, END), term(8, END)),
+        (3, term(8, END), term(28, END)),
+    ]
+    reconfirm(repo, middle.id, replace(RENEWAL, seats=3))  # verlängert; der dritte Auftrag endet früher
+    assert schools.get_school(school.id).license == term(23, NEXT_END)
 
 
-def test_changed_order_leaves_a_renewal_alone(repo, schools, school):
+def test_changed_start_of_the_only_order(repo, schools, school):
     order = confirmed(repo, school)
-    confirmed(repo, school, RENEWAL)
-    renewed = schools.get_school(school.id).license
-    for content in (replace(CONTENT, seats=7), replace(CONTENT, ends_on=NEXT_END)):
-        reconfirm(repo, order.id, content)
-        assert schools.get_school(school.id).license == renewed
+    start = date(2027, 2, 1)
+    reconfirm(repo, order.id, replace(CONTENT, starts_on=start))
+    assert schools.get_school(school.id).license == term(5, END, start)
 
 
 def test_earlier_end_never_shortens_the_license(repo, schools, school):
     running = replace(RUNNING, ends_on=NEXT_END)
     schools.set_license(school.id, running)
-    order = repo.create_order(school.id, CONTENT)
-    assert repo.license_after_confirm(order.id) == replace(running, seats=45)
-    repo.confirm(order.id)
+    order = confirmed(repo, school)
     assert schools.get_school(school.id).license == replace(running, seats=45)
     confirmed(repo, school, replace(CONTENT, seats=10))
     reconfirm(repo, order.id, replace(CONTENT, seats=7))
     assert schools.get_school(school.id).license == replace(running, seats=57)
 
 
+def test_replay_uses_the_day_of_confirmation(repo, schools, school, clock):
+    first = confirmed(repo, school)
+    confirmed(repo, school, RENEWAL)
+    clock.now = datetime(2027, 9, 1, tzinfo=UTC)  # die erste Lizenz wäre heute schon vorbei
+    reconfirm(repo, first.id, replace(CONTENT, seats=6))
+    assert schools.get_school(school.id).license == term(40, NEXT_END)
+
+
+# Auch eine Lizenz, die zufällig so aussieht wie das Ergebnis der Aufträge, bleibt von Hand gesetzt
+@pytest.mark.parametrize("by_hand", [term(3, END), term(7, END), term(60, NEXT_END)])
+@pytest.mark.parametrize("count", [1, 2])
+def test_license_edited_by_hand_is_never_touched(repo, schools, school, by_hand, count):
+    orders = [confirmed(repo, school) for _ in range(count)]
+    schools.set_license(school.id, by_hand)
+    reconfirm(repo, orders[0].id, replace(CONTENT, seats=7), by_hand=True)
+    assert schools.get_school(school.id).license == by_hand
+    for order in reversed(orders):
+        decline(repo, order.id)
+        assert schools.get_school(school.id).license == by_hand
+        assert actions(repo)[-1] == ("order_declined", str(order.id))
+
+
+def test_hand_edit_equal_to_an_earlier_state_survives(repo, schools, school):
+    first, second = confirmed(repo, school), confirmed(repo, school)
+    schools.set_license(school.id, term(5, END))
+    for order in (second, first):
+        decline(repo, order.id)
+        assert schools.get_school(school.id).license == term(5, END)
+
+
+def test_hand_edit_between_two_orders_is_the_base_of_the_later_one(repo, schools, school):
+    first = confirmed(repo, school)
+    schools.set_license(school.id, term(100, END))
+    later = confirmed(repo, school)
+    reconfirm(repo, first.id, replace(CONTENT, seats=7), by_hand=True)
+    assert schools.get_school(school.id).license == term(105, END)
+    reconfirm(repo, later.id, replace(CONTENT, seats=6))
+    assert schools.get_school(school.id).license == term(106, END)
+    decline(repo, later.id)
+    assert schools.get_school(school.id).license == term(100, END)
+    decline(repo, first.id)
+    assert schools.get_school(school.id).license == term(100, END)
+
+
 @pytest.mark.parametrize("cancelled", [False, True])
-@pytest.mark.parametrize(
-    ("before", "later", "expected"),
-    [
-        (None, None, None),
-        (RUNNING, None, RUNNING),
-        (RUNNING, replace(CONTENT, seats=10), replace(RUNNING, seats=50)),
-        (None, RENEWAL, SchoolLicense(40, date(2027, 1, 15), NEXT_END)),
-        # von Hand auf weniger gesetzt, als der Auftrag eingetragen hat
-        (None, SchoolLicense(3, date(2027, 1, 15), END), None),
-    ],
-)
-def test_decline_takes_the_codes_back(repo, schools, school, cancelled, before, later, expected):
-    if before:
-        schools.set_license(school.id, before)
+def test_decline_takes_the_codes_back_once(repo, schools, school, cancelled):
+    schools.set_license(school.id, RUNNING)
     order = confirmed(repo, school)
     if cancelled:
         invoice = repo.issue(order.id, renderer())
-    if isinstance(later, SchoolLicense):
-        schools.set_license(school.id, later)
-    elif later:
-        confirmed(repo, school, later)
-    if cancelled:
         repo.cancel(invoice.id, cancel_renderer(invoice))
-    repo.update_order(order.id, CONTENT)
-    repo.decline(order.id)
-    assert schools.get_school(school.id).license == expected
+    decline(repo, order.id)
+    assert schools.get_school(school.id).license == RUNNING
     assert actions(repo)[-2:] == [("order_declined", str(order.id)), ("license_withdrawn", str(order.id))]
-    # Die Codes sind zurück: Erneutes Ablehnen nimmt nichts mehr weg, erneutes Annehmen zählt neu
-    repo.update_order(order.id, CONTENT)
-    repo.decline(order.id)
-    assert schools.get_school(school.id).license == expected
+    decline(repo, order.id)
+    assert schools.get_school(school.id).license == RUNNING
     assert actions(repo)[-1] == ("order_declined", str(order.id))
+
+
+def test_damaged_order_in_the_chain_stops_everything(repo, connection, school):
+    first, second = confirmed(repo, school), confirmed(repo, school)
+    repo.update_order(first.id, replace(CONTENT, seats=7))
+    connection.execute("UPDATE orders SET content = 'fsv1:AAAA' WHERE id = ?", (str(second.id),))
+    before = dump(connection)
+    for step in (repo.confirm, repo.decline, repo.license_after_confirm):
+        with pytest.raises(DamagedOrder):
+            step(first.id)
+    assert dump(connection) == before
+
+
+def test_orders_of_other_schools_are_not_replayed(repo, schools, school):
+    other = schools.create_school(SchoolContent(name="Andere Musterschule"))
+    order = confirmed(repo, school)
+    confirmed(repo, other, replace(CONTENT, seats=10))
+    decline(repo, order.id)
+    assert schools.get_school(school.id).license is None
+    assert schools.get_school(other.id).license == term(10, END)
+
+
+@pytest.mark.parametrize("seed", range(25))
+def test_any_sequence_equals_a_fresh_replay(repo, schools, school, clock, seed):
+    rng = random.Random(seed)  # noqa: S311
+    ends = [END, NEXT_END, date(2029, 7, 31)]
+    orders = []
+    granted = {}  # Kennung -> (Inhalt, Tag der ersten Annahme), in der Reihenfolge der Annahme
+
+    def content() -> OrderContent:
+        start = date(2027, 1, 1) + timedelta(days=rng.randrange(200))
+        return replace(CONTENT, seats=rng.randrange(6), starts_on=start, ends_on=rng.choice(ends))
+
+    for _ in range(25):
+        clock.now += timedelta(days=rng.randrange(40))
+        day = clock.now.date()
+        action = rng.choice(["new", "change", "change", "edit", "decline"]) if orders else "new"
+        if action == "new":
+            orders.append(repo.create_order(school.id, content()).id)
+        order_id = orders[-1] if action == "new" else rng.choice(orders)
+        if action == "decline":
+            decline(repo, order_id)
+            granted.pop(order_id, None)
+        elif action == "edit":
+            repo.update_order(order_id, content())  # noch nicht angenommen: zählt nicht
+        else:
+            changed = content()
+            reconfirm(repo, order_id, changed)
+            granted[order_id] = (changed, granted.get(order_id, (None, day))[1])
+        expected = None
+        for terms, confirmed_on in granted.values():
+            expected = extended_license(expected, terms, confirmed_on)
+        assert schools.get_school(school.id).license == expected
 
 
 def test_decline_without_confirmation_keeps_the_license(repo, schools, school):
@@ -843,6 +963,28 @@ def test_order_goes_with_its_last_invoice(repo, clock, schools, school, cancelle
     assert repo.list_invoices() == [] and repo.get_order(order.id) is None
     assert actions(repo)[-2:] == [("invoice_deleted", "RE-2012-0001"), ("order_deleted", str(order.id))]
     schools.delete_school(school.id)
+
+
+def test_expired_order_leaves_later_ones_and_the_license(repo, clock, schools, school):
+    today = clock.now
+    clock.now = datetime(2012, 5, 1, tzinfo=UTC)
+    oldest = issued(repo, school)
+    clock.now = today
+    middle = confirmed(repo, school, replace(CONTENT, seats=10))
+    clock.now = datetime(2012, 6, 1, tzinfo=UTC)
+    old = repo.issue(middle.id, renderer(replace(CONTENT, seats=10)))
+    clock.now = today
+    last = confirmed(repo, school, replace(CONTENT, seats=20))
+    for invoice in (old, oldest):
+        grants = stored_grants(repo, school)
+        repo.delete_expired(invoice.id)
+        assert [grant for grant in grants if grant in stored_grants(repo, school)] == stored_grants(
+            repo, school
+        )
+        assert len(stored_grants(repo, school)) == len(grants) - 1
+        assert schools.get_school(school.id).license == term(35, END)
+    reconfirm(repo, last.id, replace(CONTENT, seats=21))
+    assert schools.get_school(school.id).license == term(36, END)
 
 
 # --- Schule löschen ---

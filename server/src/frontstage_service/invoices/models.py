@@ -3,6 +3,7 @@
 Reine Regeln ohne I/O. Geld ist ``Decimal`` und wird nur mit :func:`cent` gerundet.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -248,69 +249,85 @@ class AuditEntry:
 class LicenseGrant:
     """Was ein angenommener Auftrag in die Lizenz eingetragen hat.
 
-    ``previous`` ist die Lizenz ohne diesen Auftrag, ``produced`` die Lizenz direkt nach seiner Annahme.
+    ``position`` zählt je Schule in der Reihenfolge der ersten Annahme, ``confirmed_on`` ist deren Tag.
+    ``before`` und ``after`` sind die Lizenz direkt vor und nach diesem Auftrag. ``edited_after`` merkt sich
+    dauerhaft, dass die Lizenz danach von Hand geändert wurde.
     """
 
+    position: int
+    confirmed_on: date
     seats: int
+    starts_on: date
     ends_on: date
-    previous: SchoolLicense | None
-    produced: SchoolLicense
+    before: SchoolLicense | None = None
+    after: SchoolLicense | None = None
+    edited_after: bool = False
+
+    def applied_to(self, license: SchoolLicense | None) -> "LicenseGrant":
+        return replace(self, before=license, after=extended_license(license, self, self.confirmed_on))
 
 
-def extended_license(current: SchoolLicense | None, content: OrderContent, today: date) -> SchoolLicense:
-    """Die Lizenz nach einem weiteren Auftrag.
+@dataclass(frozen=True)
+class LicensePreview:
+    """Die Lizenz nach dem Annehmen.
+
+    ``edited_by_hand``: Sie wurde von Hand geändert; der Auftrag ändert sie darum nicht.
+    """
+
+    license: SchoolLicense | None
+    edited_by_hand: bool = False
+
+
+def extended_license(
+    current: SchoolLicense | None, order: OrderContent | LicenseGrant, day: date
+) -> SchoolLicense | None:
+    """Die Lizenz, nachdem ein Auftrag am Tag ``day`` angenommen ist; ohne Codes bleibt sie, wie sie ist.
 
     Endet er nicht später als die Lizenz, kommen seine Codes dazu und das Ende bleibt. Endet er später, gelten
     sein Ende und seine Zahl; der Beginn einer laufenden Lizenz bleibt stehen.
     """
-    added = current is not None and content.ends_on <= current.ends_on
-    if current is None or (current.ends_on < today and not added):
-        return SchoolLicense(content.seats, content.starts_on, content.ends_on)
-    starts_on = current.starts_on
-    if starts_on > today:
-        # Noch nicht begonnen: Der Auftrag darf die Codes früher gelten lassen
-        starts_on = min(starts_on, content.starts_on)
-    if added:
-        return SchoolLicense(current.seats + content.seats, starts_on, current.ends_on)
-    return SchoolLicense(content.seats, starts_on, content.ends_on)
-
-
-def withdrawn_license(current: SchoolLicense | None, grant: LicenseGrant) -> SchoolLicense | None:
-    """Die Lizenz, nachdem ein Auftrag seine Codes zurückgibt.
-
-    Hat seit der Annahme etwas anderes die Lizenz geändert, gehen bei gleichem Ende nur seine Codes ab; bei
-    anderem Ende stecken sie nicht mehr darin.
-    """
-    if current == grant.produced:
-        return grant.previous
-    if current is None or current.ends_on != grant.produced.ends_on:
+    if order.seats == 0:
         return current
-    seats = current.seats - grant.seats
-    return replace(current, seats=seats) if seats > 0 else None
+    added = current is not None and order.ends_on <= current.ends_on
+    if current is None or (current.ends_on < day and not added):
+        return SchoolLicense(order.seats, order.starts_on, order.ends_on)
+    starts_on = current.starts_on
+    if starts_on > day:
+        # Noch nicht begonnen: Der Auftrag darf die Codes früher gelten lassen
+        starts_on = min(starts_on, order.starts_on)
+    if added:
+        return SchoolLicense(current.seats + order.seats, starts_on, current.ends_on)
+    return SchoolLicense(order.seats, starts_on, order.ends_on)
 
 
-def confirmed_license(
-    current: SchoolLicense | None, content: OrderContent, grant: LicenseGrant | None, today: date
-) -> tuple[SchoolLicense | None, LicenseGrant | None]:
-    """Lizenz und Eintrag des Auftrags nach dem (erneuten) Annehmen; ohne Codes gibt es keinen Eintrag."""
-    if grant and (content.seats, content.ends_on) == (grant.seats, grant.ends_on):
-        return current, grant
-    previous = withdrawn_license(current, grant) if grant else current
-    if content.seats == 0:
-        return previous, None
-    if grant is None or current == grant.produced:
-        produced = extended_license(previous, content, today)
-    elif (
-        current is not None
-        and current.ends_on == grant.produced.ends_on
-        and content.ends_on <= current.ends_on
-    ):
-        # Etwas anderes hat die Lizenz geändert: nur der Unterschied in der Zahl
-        others = previous.seats if previous else 0
-        produced = replace(current, seats=others + content.seats)
-    else:
-        return current, grant
-    return produced, LicenseGrant(content.seats, content.ends_on, previous, produced)
+def replayed_license(
+    chain: Sequence[LicenseGrant],
+    position: int,
+    changed: OrderContent | None,
+    current: SchoolLicense | None,
+) -> tuple[list[LicenseGrant], LicensePreview]:
+    """Ändert den Eintrag ``position`` (``None``: nimmt ihn heraus) und rechnet alle späteren neu.
+
+    ``chain`` sind die Einträge einer Schule in ihrer Reihenfolge, ``current`` ist ihre jetzige Lizenz. Eine
+    Änderung von Hand ist ein Fixpunkt: Was nach ihr kommt, bleibt samt der Lizenz stehen.
+    """
+    start = next(index for index, grant in enumerate(chain) if grant.position == position)
+    result = list(chain[:start])
+    license = chain[start].before
+    for index, old in enumerate(chain[start:], start):
+        grant = old
+        if index == start and changed:
+            grant = replace(old, seats=changed.seats, starts_on=changed.starts_on, ends_on=changed.ends_on)
+        if index > start or changed:
+            result.append(grant.applied_to(license))
+            license = result[-1].after
+        later = chain[index + 1 :]
+        if old.edited_after or old.after != (later[0].before if later else current):
+            # Vermerken, denn nach dem Neurechnen können die Werte zufällig wieder zusammenpassen
+            if result:
+                result[-1] = replace(result[-1], edited_after=True)
+            return [*result, *later], LicensePreview(current, edited_by_hand=True)
+    return result, LicensePreview(license)
 
 
 def payment_state(gross: Decimal, paid: Decimal, due_on: date, today: date, cancelled: bool) -> PaymentState:
