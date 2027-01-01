@@ -26,7 +26,7 @@ Die Schritte 1 bis 5 kann nur der Betreiber selbst erledigen.
 5. **App Store Small Business Program beantragen.** Es senkt Apples Anteil in der EU von 26 auf 15 Prozent und
    gilt erst nach dem Antrag (Apple, gelesen 2027-01-01: <https://developer.apple.com/app-store/small-business-program/>,
    <https://developer.apple.com/support/dma-and-apps-in-the-eu/>).
-6. **Abos und Einmalkauf anlegen**, Preise siehe unten (`README.md`, Abschnitt 3c).
+6. **Abos und Einmalkauf**: am 2027-01-01 angelegt. Offen: Abrechnungsnachfrist und Prüfungsbilder (`README.md`, Abschnitt 3c).
 7. **Bilder aus `werbung/app-store/` und Texte aus `store-texte.md` eintragen,** dann App, Abos und Einmalkauf zusammen zur Prüfung einreichen.
 8. **Pilotschule:** mit dem Paket unter `/schule/` eine schriftliche Genehmigung holen, erst ohne Klassenliste.
 9. **Startwoche:** Texte unten verschicken, Flyer im eigenen Lehrerzimmer aufhängen.
