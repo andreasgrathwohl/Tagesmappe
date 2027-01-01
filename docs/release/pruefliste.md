@@ -99,6 +99,9 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [beide] Mit Kauf: Grundton „Kühl“ › App wird kühl, nach Abgleich auch am anderen Gerät
 - [ ] [beide] Hell/Dunkel › „Dunkel“ › nur die App dunkel; „Wie das System“ folgt wieder
 - [ ] [beide] Helle Akzentfarbe wählen › Vorschau zeigt abgedunkelte Fassung, Text lesbar
+- [ ] [beide] Einrichten › Kauf › **Angebote ansehen** › Jahresabo, Monatsabo und Einmalkauf mit Preis
+- [ ] [beide] Monatsabo kaufen (Sandbox) › **Abo verwalten** erscheint; nach Ablauf gesperrt, Tafelbild nach erneutem Kauf wieder da
+- [ ] [beide] Abo läuft ab, während der Zweitbildschirm verbunden ist › bleibt frei bis zum Trennen
 - [ ] [beide] **Käufe wiederherstellen** › Kauf ist wieder da
 
 ## 3. Vorbereiten und Material

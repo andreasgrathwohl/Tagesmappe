@@ -1,17 +1,15 @@
 {
   "identifier" : "A1B2C3D4",
-  "nonRenewingSubscriptions" : [
-
-  ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "14.99",
+      "displayPrice" : "29.99",
       "familyShareable" : false,
       "internalID" : "6740000001",
       "localizations" : [
         {
-          "description" : "Einmalkauf, kein Abo",
-          "displayName" : "Klassenbildschirm und Tafel",
+          "description" : "Einmal kaufen, ohne Ablauf",
+          "displayName" : "Einmalkauf",
           "locale" : "de"
         }
       ],
@@ -20,11 +18,57 @@
       "type" : "NonConsumable"
     }
   ],
-  "settings" : {
-
-  },
+  "settings" : {},
   "subscriptionGroups" : [
-
+    {
+      "id" : "21600001",
+      "localizations" : [],
+      "name" : "Frontstage Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "11.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740000002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Klassenbildschirm und Tafel, jährlich",
+              "displayName" : "Jahresabo",
+              "locale" : "de"
+            }
+          ],
+          "productID" : "frontstage.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Jahresabo",
+          "subscriptionGroupID" : "21600001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "1.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740000003",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Klassenbildschirm und Tafel, monatlich",
+              "displayName" : "Monatsabo",
+              "locale" : "de"
+            }
+          ],
+          "productID" : "frontstage.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Monatsabo",
+          "subscriptionGroupID" : "21600001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
   ],
   "version" : {
     "major" : 4,

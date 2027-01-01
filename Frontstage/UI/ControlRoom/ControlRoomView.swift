@@ -66,7 +66,7 @@
       .ignoresSafeArea(.keyboard)
       .background { lessonClock }
       .seatingPlanSheet(isPresented: $showsSeatingPlan, schoolClass: row.lesson.key.schoolClass, day: day)
-      .background { Color.clear.sheet(isPresented: $showsOffer) { PurchaseOfferView() } }
+      .background { Color.clear.sheet(isPresented: $showsOffer) { PurchaseOfferSheet() } }
     }
 
     /// Meldet jede Minute die laufende Stunde, weil der Klassenbildschirm das nur tut, solange er gezeigt wird: Arbeitsform

@@ -64,7 +64,7 @@ Stand.
   Kontrollzentrum und Aktionstaste, auf Wunsch eine Erinnerung am Abend. Mit OneDrive lädt das iPhone nur Stundenplan,
   Jahrespläne und Arbeitszeit (ADR-0025).
 - **Erscheinungsbild**: warmer Standard; Grundton, Akzentfarbe (frei, mit Kontrastschutz) und Hell/Dunkel
-  einstellbar, außerhalb des Standards per Einmalkauf.
+  einstellbar, außerhalb des Standards mit Abo oder Einmalkauf.
 - **Hilfe und Rückmeldung**: ein Fragezeichen an jedem Bildschirm öffnet die passende Erklärung, auch ohne Netz;
   das Hilfecenter durchsucht alle Artikel. Ideen und Hinweise gehen an den Rückmeldedienst der Entwickler (ersatzweise per E-Mail),
   mit Bildschirmfotos, auf die man zeichnen und Stellen schwärzen kann. Kurz-Tipps erklären das Wichtigste beim

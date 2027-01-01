@@ -62,7 +62,7 @@ Sitzplans ohne Namen; auf ihrer Seite steht der Sitzplan zuerst (UI-38). Eine Vo
 auch die Plätze darüber und darunter „neben“ einander. Sitzregeln (vorne, Einzelplatz, nicht nebeneinander,
 fester Platz) hält jeder erzeugte Sitzplan ein; Wünsche wie „Junge/Mädchen gemischt“ so gut wie möglich. Passen die
 Regeln nicht zum Raum, sagt die App, woran es liegt, statt still einen Plan zu liefern. In der Stunde öffnet ein Tipp
-den aktuellen Sitzplan zum Nachsehen (ohne Stunde „Sitzplan ansehen“ im Bereich „Sitzpläne“), auch aus Sicht der Klasse, und „Drucken …“ gibt ihn auf einer Seite A4 aus; mit Einmalkauf erscheint er am Smartboard – nach
+den aktuellen Sitzplan zum Nachsehen (ohne Stunde „Sitzplan ansehen“ im Bereich „Sitzpläne“), auch aus Sicht der Klasse, und „Drucken …“ gibt ihn auf einer Seite A4 aus; mit Abo oder Einmalkauf erscheint er am Smartboard – nach
 Bestätigung im Dialog, nur mit Namen, nie mit Regeln, und bis die Stunde endet. Die Namen liegen nur am Datenort der Lehrkraft; es gibt kein Notizfeld und keine Noten zu
 Personen (ADR-0021).
 
@@ -113,4 +113,4 @@ App (FR-13.2, ADR-0033). Ob Apple das annimmt, ist angefragt. Zuerst entsteht di
 - **Ein Stand je Datei** – Zuordnen verweist, kopiert nie.
 - **Folien bearbeiten bleibt in PowerPoint** – die App zeigt Präsentationen aus OneDrive selbst, mit Stift, und schreibt
   neue Striche nach einmaliger Zustimmung beim Schließen als Freihand in die Datei; Inhalt und Animationen bleiben PowerPoints Sache.
-- **Kein Abo** – der Kern ist kostenlos, Klassenbildschirm und Tafel kosten einmal.
+- **Kein Abozwang** – der Kern ist kostenlos, Klassenbildschirm und Tafel gibt es im Abo oder als Einmalkauf.

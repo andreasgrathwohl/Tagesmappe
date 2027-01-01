@@ -1,3 +1,4 @@
+import FrontstageCore
 import StoreKit
 import StoreKitTest
 import Testing
@@ -31,13 +32,15 @@ import Testing
   @Test("AK-40: nach dem Kauf frei, ohne Ablaufdatum")
   func unlockedAfterPurchase() async throws {
     try await withPurchaseEntitlement {
-      let transaction = try await session.buyProduct(identifier: Unlock.productID, options: [])
+      let transaction = try await session.buyProduct(identifier: UnlockPlan.lifetime.rawValue, options: [])
       #expect(transaction.expirationDate == nil)
       let unlock = Unlock(listenForUpdates: false)
       await unlock.refresh()
-      switch await Self.entitlementState() {
+      switch await Self.entitlementState(of: .lifetime) {
       case .verified:
         #expect(unlock.isUnlocked)
+        #expect(unlock.plans == [.lifetime])
+        #expect(!unlock.hasSubscription)
       case .onlyUnverified, .missing:
         // Ab Xcode 27 darf der unsignierte Test-Host im CI-Simulator kaufen, StoreKit liefert dort aber keinen
         // verifizierbaren Beleg: je nach Lauf einen unverifizierten oder gar keinen (Release v0.1.1, Lauf
@@ -51,14 +54,14 @@ import Testing
 
   private enum EntitlementState { case verified, onlyUnverified, missing }
 
-  /// Welche Belege meldet StoreKit gerade für das Freischalt-Produkt?
-  private static func entitlementState() async -> EntitlementState {
+  /// Welche Belege meldet StoreKit gerade für dieses Produkt?
+  private static func entitlementState(of plan: UnlockPlan) async -> EntitlementState {
     var sawUnverified = false
     for await result in Transaction.currentEntitlements {
       switch result {
-      case .verified(let transaction) where transaction.productID == Unlock.productID:
+      case .verified(let transaction) where transaction.productID == plan.rawValue:
         return .verified
-      case .unverified(let transaction, _) where transaction.productID == Unlock.productID:
+      case .unverified(let transaction, _) where transaction.productID == plan.rawValue:
         sawUnverified = true
       default:
         continue
@@ -67,10 +70,54 @@ import Testing
     return sawUnverified ? .onlyUnverified : .missing
   }
 
+  @Test("FR-13: ein Abo schaltet frei und sperrt nach dem Ablauf", arguments: [UnlockPlan.yearly, .monthly])
+  func subscriptionUnlocksUntilItExpires(plan: UnlockPlan) async throws {
+    try await withPurchaseEntitlement {
+      let transaction = try await session.buyProduct(identifier: plan.rawValue, options: [])
+      #expect(transaction.expirationDate != nil)
+      let unlock = Unlock(listenForUpdates: false)
+      await unlock.refresh()
+      // Ohne verifizierbaren Beleg (siehe `unlockedAfterPurchase`) bleibt es gesperrt, und es gibt nichts ablaufen zu lassen.
+      guard await Self.entitlementState(of: plan) == .verified else {
+        #expect(unlock.isUnlocked == false)
+        return
+      }
+      #expect(unlock.isUnlocked)
+      #expect(unlock.plans == [plan])
+      #expect(unlock.hasSubscription)
+      try session.expireSubscription(productIdentifier: plan.rawValue)
+      await unlock.refresh()
+      #expect(unlock.isUnlocked == false)
+      #expect(unlock.plans.isEmpty)
+    }
+  }
+
+  /// Umschaltbare Quelle der Freischaltung. Swift-Hinweis: Eine `@MainActor`-Klasse gilt als `Sendable` und darf deshalb
+  /// in die `@Sendable`-Closure.
+  @MainActor private final class Switchboard {
+    var isGranted = true
+    var isShowing = true
+  }
+
+  @Test("FR-13: ein Ablauf sperrt erst, wenn nichts mehr gezeigt wird")
+  func expiryWaitsWhileShowing() async {
+    let board = Switchboard()
+    let unlock = Unlock(
+      listenForUpdates: false, isTestFlightBuild: { await board.isGranted }, isInUse: { board.isShowing })
+    await unlock.refresh()
+    #expect(unlock.isUnlocked)
+    board.isGranted = false
+    await unlock.refresh()
+    #expect(unlock.isUnlocked)
+    board.isShowing = false
+    await unlock.refresh()
+    #expect(unlock.isUnlocked == false)
+  }
+
   @Test("Review Focus 4: Erstattung sperrt wieder")
   func refundRelocks() async throws {
     try await withPurchaseEntitlement {
-      let transaction = try await session.buyProduct(identifier: Unlock.productID, options: [])
+      let transaction = try await session.buyProduct(identifier: UnlockPlan.lifetime.rawValue, options: [])
       try session.refundTransaction(identifier: UInt(transaction.id))
       let unlock = Unlock(listenForUpdates: false)
       await unlock.refresh()

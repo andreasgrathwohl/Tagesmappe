@@ -16,8 +16,16 @@ import Observation
       SecondScreenState.shared.runningLessonChanged(from: previous, to: current)
     }
     return ClassroomServices(
-      unlock: Unlock(listenForUpdates: true, isTestFlightBuild: ClassroomServices.isFreeBuild), session: session)
+      unlock: Unlock(
+        listenForUpdates: true, isTestFlightBuild: ClassroomServices.isFreeBuild,
+        isInUse: { ClassroomServices.shared.isShowing }),
+      session: session)
   }()
+
+  /// Die Klasse sieht gerade etwas oder die Tafel ist offen: So lange sperrt ein abgelaufener Kauf nichts (FR-13).
+  private var isShowing: Bool {
+    SecondScreenState.shared.isConnected || (board.map { $0.mode != .closed } ?? false)
+  }
 
   /// Alles ohne Kauf frei: in TestFlight (FR-13), im Debug-Bau auch mit `-FrontstageUnlocked YES` (Bildschirmfotos).
   @Sendable nonisolated private static func isFreeBuild() async -> Bool {

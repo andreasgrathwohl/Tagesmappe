@@ -83,7 +83,8 @@ jobs:
         # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
         if: success() && steps.mac.outcome == 'success' && !inputs.werbebilder
         continue-on-error: true
-        timeout-minutes: 10
+        # 14 min: Im Lauf 53165046073 fehlten mit 10 min die letzten dunklen Bilder.
+        timeout-minutes: 14
         run: |
           APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
           mkdir -p Screenshots
@@ -111,7 +112,7 @@ jobs:
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
             # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
-            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips viewer encryptionNotice encryptionIntro encryptionCode encryptionConfirm encryptionOn encryptionMissing; do
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips viewer encryptionNotice encryptionIntro encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -164,6 +165,7 @@ jobs:
               case "$SECTION" in
                 encryptionNotice) START_SECTION="dayView"; EXTRA_ARGS="-FrontstageEncryption notice" ;;
                 encryptionMissing) START_SECTION="dayView"; EXTRA_ARGS="-FrontstageEncryption missing" ;;
+                purchaseOffer) START_SECTION="setup"; EXTRA_ARGS="-FrontstagePurchaseOffer YES" ;;
                 encryptionIntro) START_SECTION="setup"; EXTRA_ARGS="-FrontstageEncryption intro" ;;
                 encryptionCode) START_SECTION="setup"; EXTRA_ARGS="-FrontstageEncryption code" ;;
                 encryptionConfirm) START_SECTION="setup"; EXTRA_ARGS="-FrontstageEncryption confirm" ;;
@@ -191,7 +193,7 @@ jobs:
               fi
               sleep 2
               # Das Blatt der Nutzungsfrage und das Beispielvideo brauchen länger als das Fenster.
-              case "$SECTION" in usageAsk) sleep 4 ;; video*|viewer) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
+              case "$SECTION" in usageAsk|purchaseOffer) sleep 5 ;; video*|viewer) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
               if [ -n "$WID" ] && [ "$WID" != "0" ]; then
                 screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
               else
@@ -412,7 +414,7 @@ jobs:
           FAILED=0
           MODES="light dark"
           if [ "$FOTOS" = "iPad hell" ]; then MODES="light"; fi
-          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom controlRoomWide controlRoomMaterial controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing"
+          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom controlRoomWide controlRoomMaterial controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer"
           for WANTED in $AUSWAHL; do
             case " $SECTIONS " in *" $WANTED "*) ;; *) echo "::warning::Kein iPad-Bild mit dem Namen $WANTED" ;; esac
           done
@@ -476,6 +478,7 @@ jobs:
               case "$SECTION" in
                 encryptionNotice) START_SECTION="dayView"; FAKE_ARGS="-FrontstageEncryption notice" ;;
                 encryptionMissing) START_SECTION="dayView"; FAKE_ARGS="-FrontstageEncryption missing" ;;
+                purchaseOffer) START_SECTION="setup"; FAKE_ARGS="-FrontstagePurchaseOffer YES" ;;
                 encryptionCode) START_SECTION="setup"; FAKE_ARGS="-FrontstageEncryption code" ;;
                 encryptionConfirm) START_SECTION="setup"; FAKE_ARGS="-FrontstageEncryption confirm" ;;
                 encryptionOn) START_SECTION="setup"; FAKE_ARGS="-FrontstageEncryption on" ;;

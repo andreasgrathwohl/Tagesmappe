@@ -1,6 +1,6 @@
 # Verkaufsstart und Werbung
 
-Startplan und fertige Texte. Abgeleitete Darstellung: Was kostenlos ist und was der Einmalkauf freischaltet, entscheidet das PRD (FR-13).
+Startplan und fertige Texte. Abgeleitete Darstellung: Was kostenlos ist und was Abo und Einmalkauf freischalten, entscheidet das PRD (FR-13).
 Ändert sich dort etwas, werden diese Texte und die Dateien unter `werbung/` mitgezogen. Texte für den Store: `store-texte.md`.
 
 **Nie behaupten:** „zugelassen“, „DSGVO-konform“, „von Schulen empfohlen“, Nutzerzahlen oder Stimmen, die es nicht gibt. Erlaubt ist, was im
@@ -20,14 +20,14 @@ Die Schritte 1 bis 5 kann nur der Betreiber selbst erledigen.
    42, auch „Front Stage“. Bisheriger Befund: Risiko mittel bis hoch. Ein Namenswechsel nach dem Start kostet Bewertungen und Auffindbarkeit.
 2. **Rechtstexte durchsehen (Q-44),** dann im Stack `NOINDEX` abschalten. Bis dahin findet keine Suchmaschine die Website.
 3. **App Store Connect, „Geschäftliches“:** Vertrag für kostenpflichtige Apps annehmen, Bank- und Steuerangaben eintragen. Ohne ihn liefert
-   Apple den Einmalkauf nicht aus.
+   Apple weder Abo noch Einmalkauf aus.
 4. **Händlerstatus nach dem Digital Services Act angeben.** Wer in der EU verkauft, gilt in der Regel als Händler; Apple zeigt dann Anschrift,
    Telefon und E-Mail auf der Store-Seite. Vorher entscheiden, welche Anschrift dort stehen soll.
 5. **App Store Small Business Program beantragen.** Es senkt Apples Anteil in der EU von 26 auf 15 Prozent und
    gilt erst nach dem Antrag (Apple, gelesen 2027-01-01: <https://developer.apple.com/app-store/small-business-program/>,
    <https://developer.apple.com/support/dma-and-apps-in-the-eu/>).
-6. **Preis festlegen (Q-30)** und den In-App-Kauf anlegen (`README.md`, Abschnitt 3c).
-7. **Bilder aus `werbung/app-store/` und Texte aus `store-texte.md` eintragen,** dann App und Kauf zusammen zur Prüfung einreichen.
+6. **Abos und Einmalkauf**: am 2027-01-01 angelegt. Offen: Abrechnungsnachfrist und Prüfungsbilder (`README.md`, Abschnitt 3c).
+7. **Bilder aus `werbung/app-store/` und Texte aus `store-texte.md` eintragen,** dann App, Abos und Einmalkauf zusammen zur Prüfung einreichen.
 8. **Pilotschule:** mit dem Paket unter `/schule/` eine schriftliche Genehmigung holen, erst ohne Klassenliste.
 9. **Startwoche:** Texte unten verschicken, Flyer im eigenen Lehrerzimmer aufhängen.
 
@@ -35,17 +35,17 @@ Die Schritte 1 bis 5 kann nur der Betreiber selbst erledigen.
 
 Rechnung für Deutschland, 19 % Umsatzsteuer, 15 % Anteil für Apple, ohne Ertragsteuer:
 
-| Preis im Store | bleibt je Kauf | Käufe für 1.000 € |
-|---|---|---|
-| 9,99 € | 7,14 € | 141 |
-| 14,99 € | 10,71 € | 94 |
-| 19,99 € | 14,28 € | 71 |
+| Angebot | Preis im Store | bleibt je Zahlung | Zahlungen für 1.000 € |
+|---|---|---|---|
+| Monatsabo | 1,99 € | 1,42 € | 704 |
+| Jahresabo (hervorgehoben) | 11,99 € | 8,56 € | 117 |
+| Einmalkauf | 29,99 € | 21,42 € | 47 |
 
-Empfehlung: mit 14,99 € starten, wie in `Frontstage.storekit` hinterlegt. Der Betrag bleibt unter der Schwelle, bei der man lange überlegt,
-und lässt Platz nach oben. Ein Einstiegspreis mit festem Ende ist ehrlich, ein dauerhafter „Rabatt“ nicht.
+Beschlossen am 2027-01-01. Alle drei schalten dasselbe frei. Das Jahresabo kostet halb so viel wie zwölf einzelne Monate; der Einmalkauf
+entspricht zweieinhalb Jahren Abo und ist für alle da, die kein Abo möchten. Ein Einstiegspreis mit festem Ende ist ehrlich, ein
+dauerhafter „Rabatt“ nicht.
 
-Ein Einmalkauf bringt nur neue Einnahmen durch neue Käufer. Für laufende Einnahmen bleiben später die Fassung für Schulen (FR-13.2) oder neue
-bezahlte Funktionen; ein Abo ist ausgeschlossen (Q-9).
+Schulen kaufen nicht im App Store, sondern per Jahreslizenz mit Staffelpreis; Preise und Ablauf stehen im PRD.
 
 ## Werbematerial
 
@@ -69,7 +69,7 @@ Liebe Kolleginnen und Kollegen,
 ich benutze im Unterricht die App Frontstage. Sie kennt meinen Stundenplan und legt mir zu jeder Stunde das Material bereit. Ich tippe es am
 iPad an, und die Klasse sieht es am Smartboard. Mein Tagesplan bleibt dabei auf dem iPad.
 
-Der Alltag ist kostenlos. Klassenbildschirm, Timer und Tafel kosten einmalig etwas, ein Abo gibt es nicht.
+Der Alltag ist kostenlos. Klassenbildschirm, Timer und Tafel gibt es im Abo oder als Einmalkauf.
 
 Ansehen: https://frontstage.grathwohl.dev/
 Für die Genehmigung durch die Schulleitung: https://frontstage.grathwohl.dev/schule/
@@ -105,7 +105,7 @@ Zu `social/01-smartboard.png`:
 ```
 Stunde beginnt, Material antippen, Klasse sieht es. Mehr muss vorne nicht passieren.
 
-Frontstage legt dir zu jeder Stunde dein Material bereit. Für iPad und Mac, der Alltag ist kostenlos, kein Abo.
+Frontstage legt dir zu jeder Stunde dein Material bereit. Für iPad und Mac, der Alltag ist kostenlos.
 #FediLZ #iPadimUnterricht
 ```
 
@@ -135,7 +135,7 @@ Neuer Sitzplan in einer Minute: Raum nachbauen, Regeln festlegen, erzeugen, druc
 ```
 Frontstage ist eine App für Lehrkräfte auf iPad und Mac. Sie verbindet den Stundenplan mit dem eigenen Unterrichtsmaterial: Zu Beginn der Stunde liegen Präsentation und Arbeitsblatt bereit und erscheinen mit einem Tipp am Smartboard, während der Tagesplan auf dem iPad bleibt. Dazu kommen Tafel, Klassenbildschirm mit Timer, Jahresplan, Sitzplan und eine Erfassung der eigenen Arbeitszeit.
 
-Die Dateien bleiben in der Ablage der Lehrkraft. Stundenplan und Zuordnungen liegen in deren iCloud oder OneDrive, auf Wunsch verschlüsselt; ein Konto beim Anbieter gibt es nicht. Der Alltag ist kostenlos, Klassenbildschirm, Timer und Tafel schaltet ein einmaliger Kauf frei.
+Die Dateien bleiben in der Ablage der Lehrkraft. Stundenplan und Zuordnungen liegen in deren iCloud oder OneDrive, auf Wunsch verschlüsselt; ein Konto beim Anbieter gibt es nicht. Der Alltag ist kostenlos, Klassenbildschirm, Timer und Tafel schaltet ein Abo oder ein einmaliger Kauf frei.
 
 Website: https://frontstage.grathwohl.dev/
 Unterlagen für die Genehmigung an Schulen: https://frontstage.grathwohl.dev/schule/
@@ -143,6 +143,6 @@ Unterlagen für die Genehmigung an Schulen: https://frontstage.grathwohl.dev/sch
 
 ## Woran man den Erfolg misst
 
-App Store Connect zeigt Aufrufe der Store-Seite, Downloads und Käufe, ohne dass die App etwas sendet. Entscheidend ist der Anteil der
+App Store Connect zeigt Aufrufe der Store-Seite, Downloads, Käufe und laufende Abos, ohne dass die App etwas sendet. Entscheidend ist der Anteil der
 Käufe an den Downloads. Liegt er nach 200 Downloads unter 2 %, zuerst die Stelle ändern, an der die App den Kauf anbietet, nicht den Preis.
 Die Schwelle ist eine Annahme, kein Erfahrungswert aus dieser App.

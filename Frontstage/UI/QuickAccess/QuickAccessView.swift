@@ -328,7 +328,7 @@
         sectionButton(.seatingPlans)
         sectionButton(.setup)
       }
-      .sheet(isPresented: $showsOffer) { PurchaseOfferView() }
+      .sheet(isPresented: $showsOffer) { PurchaseOfferSheet() }
     }
 
     /// Läuft eine Erfassung, stoppt ein Tipp sie, eine Pause setzt er fort; sonst öffnet er die Wahl der Tätigkeit.
