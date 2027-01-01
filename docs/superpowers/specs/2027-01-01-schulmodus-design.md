@@ -1,6 +1,6 @@
 # Schulmodus – Entwurf
 
-Status: Entwurf, wartet auf Abnahme durch Andreas. Gebaut wird erst danach.
+Status: abgenommen von Andreas am 2027-01-01, mit der Ergänzung „Funktionen freigeben“ (Teil 3). Ausnahme: der Vertrieb am Mac (Teil 4) ist offen.
 
 Kennzeichnung: **[Andreas]** = von ihm gesagt oder gewählt. **[Vorschlag]** = Festlegung des Entwurfs, die er ändern kann.
 Was ohne Kennzeichen steht, folgt aus dem Bestand.
@@ -35,8 +35,10 @@ deaktivieren. Der Betreiber erledigt Schulen, Rechnungsstellung „und alles“ 
 ## Randbedingungen
 
 - **Apple:** Richtlinie 3.1.1 verbietet eigene Lizenzschlüssel zum Freischalten. 3.1.3(c) erlaubt den Zugang zu vorab Gekauftem, wenn die App
-  „only sold directly by you to organizations or groups for their employees or students“ ist. Gelesen 2027-01-01 als maschineller Auszug;
-  der Wortlaut ist vor dem Einreichen selbst zu prüfen. Ob Apple die Schul-App so annimmt, ist offen.
+  „only sold directly by you to organizations or groups for their employees or students“ ist. Wortlaut am 2027-01-01 auf der Seite
+  von Apple geprüft. Ob Apple die Schul-App so annimmt, ist offen. Dagegen
+  spricht auch 4.3(a) („Don't create multiple Bundle IDs of the same app“). Anfrage: `docs/release/apple-anfrage-schulversion.md`. Bei einem Nein
+  ist die nächste Möglichkeit eine Custom App über Apple School Manager; sie setzt voraus, dass die Schule diesen benutzt.
 - **Steuer:** Gelesen in den Gesetzestexten am 2027-01-01, keine Steuerberatung:
   - § 19 UStG: Kleinunternehmer bis 25.000 € Gesamtumsatz im Vorjahr und 100.000 € im laufenden Jahr, über alle Tätigkeiten zusammen.
   - § 34a UStDV: Pflichtangaben der Kleinunternehmerrechnung mit Hinweis auf die Befreiung; eine E-Rechnung ist für sie nie Pflicht.
@@ -105,7 +107,7 @@ Musterschule                                  aktiv
 - **Ein Storno ändert keine Lizenz.** Die Verwaltung fragt danach, ob die Schule gesperrt werden soll.
 - **Kein Automatismus bei Zahlungsverzug [Vorschlag]:** Codes gelten ab Auftrag, nicht ab Zahlungseingang. Sperren entscheidet der Betreiber.
 - **Anmeldung [Vorschlag]:** Zum bestehenden Passwort kommt ein zweiter Faktor (TOTP, Wiederherstellungscodes), weil hier künftig
-  Rechnungen und Kundendaten liegen.
+  Rechnungen und Kundendaten liegen. Er muss eingerichtet sein, bevor die erste Schule angelegt wird.
 
 ## Teil 2 – Rechnungen
 
@@ -157,6 +159,21 @@ Musterschule                                   Abmelden
 - **Bezeichnung** ist freiwillig. Hinweis am Feld: Kürzel genügt, kein Name nötig.
 - **Ausgabe:** druckbare Zettel je Code mit Anleitung und QR-Code zur Schul-App.
 - **Was die Schule sieht:** ob ein Code benutzt ist und auf wie vielen Geräten. **Nicht:** Zeitpunkte, Gerätenamen, Nutzung.
+- **Funktionen freigeben [Andreas]:** „schulen sollen funktionen wie klassenliste freischalten können in ihrer admin seite“. Seite „Funktionen“
+  mit einem Schalter je Funktion, gültig für alle Codes der Schule:
+
+  | Funktion | Anfangs **[Vorschlag]** | Umfasst |
+  |---|---|---|
+  | Klassenliste und Sitzplan | aus | FR-22 samt Unterpunkten |
+  | YouTube, Videolinks und Websites | an | FR-26, FR-27 |
+
+  - Beim Einschalten der Klassenliste bestätigt die Schule, dass die Nutzung bei ihr genehmigt ist. Datum und Zugang werden festgehalten.
+  - Die Freigabe steht in der signierten Bestätigung und wirkt beim nächsten Kontakt der App, nie während etwas gezeigt wird.
+  - Nicht freigegeben heißt: sichtbar mit Schloss und „Von deiner Schule nicht freigegeben“.
+  - Wird die Klassenliste wieder abgeschaltet, löscht die App nichts. Vorhandene Listen sind nicht mehr zu sehen, lassen sich aber löschen.
+  - Nach Sperre oder Lizenzende gilt die zuletzt bekannte Freigabe weiter.
+  - Der Betreiber sieht die Freigaben, ändert sie aber nicht. Weitere Funktionen kommen als neue Zeile dazu; die App übergeht unbekannte.
+  - Grenze: Die Freigabe gilt nur in der Schul-App, nicht in der privaten App derselben Person.
 - **Rechnungen** sieht die Schule im Portal nicht, weil oft der Schulträger zahlt **[Vorschlag]**.
 
 ## Teil 4 – Schul-App „Frontstage Schule“
@@ -183,6 +200,10 @@ Musterschule                                   Abmelden
   mit diesem Konto; die Anleitung sagt das. Ein Umzug zwischen Konten ist nicht Teil dieses Entwurfs. Bei eingeschalteter Verschlüsselung (FR-29) wird gekoppelt oder der Wiederherstellungscode eingegeben.
 - **Übertragen wird nur:** Code, zufällige Gerätekennung, Geräteart. Gespeichert wird zusätzlich das Datum der letzten Erneuerung, nur um alte
   Geräteplätze freizugeben; weder Schule noch Betreiber sehen es in der Oberfläche.
+- **Mac – offen:** Für den Mac App Store sagt Richtlinie 2.4.5(vi): „They may not present a license screen at launch, require license keys, or
+  implement their own copy protection.“ Ein Code beim Start widerspricht dem. Empfehlung: Die Mac-Fassung für Schulen außerhalb des Mac App
+  Store anbieten (Developer ID, von Apple notarisiert), iPad und iPhone über den App Store. Kosten: eigener Weg für Updates am Mac.
+  Entschieden wird nach der Antwort von Apple.
 - **Vertrieb:** nicht gelistete App (nur über Link), falls Apple das genehmigt; sonst öffentlich gelistet **[Vorschlag]**. Die Prüfer bekommen eine
   Testschule mit Code.
 
