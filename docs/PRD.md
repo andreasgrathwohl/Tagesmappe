@@ -995,6 +995,10 @@ Link hinterlegt ist (FR-19.3). Im Sitzplan stehen offensichtlich erfundene Anzei
 bleibt es bei Beispielen ohne Personennamen. Ursprünglicher Wortlaut (bleibt stehen): „ohne Personennamen“ und
 „bis zum App-Store-Eintrag ein Platzhalter für TestFlight“. Vom Nutzer: „die landingpage ist nun veraltet“.
 
+Seit 2027-01-01: Die Darstellungen sind echte Bildschirmfotos der App mit einer erfundenen Beispielschule (Modus
+`-FrontstageShowcase`, nur in Debug-Bauten). Nachgebaut bleibt allein die Vorschau der Farben, weil man dort selbst umschaltet.
+Die Seite verweist auf das Freigabepaket für Schulen (FR-19.4). Vom Nutzer: „aktualisiere mit realen Bildern. Überarbeite alles.“
+
 ### FR-19.1 — Impressum und Datenschutz [MVP]
 
 Die Startseite hat ein Impressum und eine Datenschutzerklärung, die den Rückmeldedienst (FR-18) beschreibt: was
@@ -1031,6 +1035,14 @@ installieren) mit einem Knopf, der zu Apple führt. Die Anmeldung läuft allein 
 Formular und erhebt keine Adresse (NFR-2). Ohne Link bleibt es bei „Bald im App Store“. Den Link setzt der Betreiber
 in der Umgebung des Dienstes (`TESTFLIGHT_URL`); gilt er nicht als öffentlicher TestFlight-Link, zählt er als nicht
 gesetzt. Vom Nutzer: „wäre cool wenn man sich hier für testflight registrieren könnte“.
+
+### FR-19.4 — Freigabepaket für Schulen [MVP]
+
+Unter `/schule/` bekommt eine Lehrkraft, was sie für die Genehmigung durch ihre Schulleitung braucht: eine Erklärung des Wegs mit und
+ohne Klassenliste, ein Datenblatt als PDF und Vorlagen als Word-Datei (Anschreiben, Entwurf für das Verzeichnis der
+Verarbeitungstätigkeiten, Checkliste). Die Seite empfiehlt, ohne Klassenliste zu beginnen. Sie behauptet weder eine Zulassung noch
+ein Prüfsiegel und nennt die Quelle zu jeder Aussage über ein Bundesland. Befunde: `docs/research/2027-01-01-freigabe-an-schulen.md`.
+Vom Nutzer: „wie wir eine Zulassung bekommen … dass Lehrer diese auch einsetzen dürfen“; Form delegiert.
 
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
@@ -1619,7 +1631,7 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1 (geprüfte Zahl: 119). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1 (geprüfte Zahl: 120). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28.
 
 ## Out of Scope
@@ -1979,6 +1991,8 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - ~~Q-109~~: Gilt der Weg aus ADR-0031 (alle Inhalte verschlüsseln, Wiederherstellungscode, Material und lesbares Notizen-PDF ausgenommen)? → answered 2026-12-31: ja, beides (Andreas).
 - Q-110: Wie fängt eine Lehrkraft neu an, wenn Schlüssel und Code verloren sind? Bisher bleibt die App bei der Codeeingabe stehen, auch ein Wechsel des Datenorts ist gesperrt. — Empfehlung: „Daten löschen und neu beginnen“ mit doppelter Bestätigung, erst wenn die Testerinnen es brauchen.
 - Q-111: Sollen vorhandene Notiz-Dateien neben dem Material nach dem Einschalten im Hintergrund verschlüsselt werden? Bisher bleiben sie lesbar, bis jemand in ihnen schreibt (ADR-0032). — Empfehlung: ja, als eigener Durchgang über alle Zuordnungen in der Version nach 0.1.13.
+- Q-112: Soll es einen Datenort „nur auf diesem Gerät“ geben, ohne Abgleich über eine Cloud (FR-14)? Das Kultusministerium Baden-Württemberg hält Cloud-Speicherung von Schülerdaten bei den meisten Anbietern auch verschlüsselt für unzulässig; die Klassenliste ist dort so voraussichtlich nicht genehmigungsfähig (`docs/research/2027-01-01-freigabe-an-schulen.md`). — Empfehlung: ja, zuerst nur für die Klassenliste samt Sitzplan; eigene ADR, weil es den Datenort berührt. Bis dahin empfiehlt `/schule/` den Einsatz ohne Klassenliste.
+- Q-113: Soll die Verschlüsselung (FR-29) vor der ersten Klassenliste Pflicht sein? Bisher ist sie freiwillig und standardmäßig aus. — Empfehlung: ja, beim Anlegen der ersten Klassenliste verlangen, für alles andere freiwillig lassen; das verkürzt die Prüfung in der Schule.
 
 ## Abnahmekriterien
 
@@ -2048,7 +2062,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - AK-61 (FR-18): Aufbau: laufender Container mit leerem Volume. Handlung: per Skript eine gültige Rückmeldung mit zwei Bildern senden; eine ohne App-Schlüssel; eine mit sechs Bildern; eine mit einem 9-MB-Bild; elf Rückmeldungen in einer Minute von derselben Adresse; den Container neu starten. Ergebnis: Die gültige wird mit Kennung bestätigt und ist nach dem Neustart samt Bildern noch da; ohne Schlüssel 401, sechs Bilder und 9 MB 413; die elfte Einsendung 429 mit Angabe, wann es wieder geht; in der Datenbank steht keine IP-Adresse. Ergänzt 2026-12-16: „dieselbe Adresse“ ist eine IPv4-Adresse oder ein IPv6-/64-Präfix; nach 200 gespeicherten Rückmeldungen in einer Stunde wird auch von neuen Absendern keine angenommen.
 - AK-62 (FR-18.1): Aufbau: Dienst mit fünf Rückmeldungen (drei Hinweise, zwei Ideen, eine mit Bild). Handlung: Verwaltungsseite ohne Anmeldung öffnen; mit falschem, dann richtigem Passwort anmelden; nach „Hinweis“ filtern; die mit Bild öffnen, Stand „in Arbeit“ und eine Notiz setzen; als CSV ausführen; eine Rückmeldung löschen; abmelden. Ergebnis: Ohne Anmeldung nur die Anmeldeseite; falsches Passwort abgelehnt; der Filter zeigt drei; das Bild erscheint mit Zeichnung und Schwärzung; Stand und Notiz bleiben nach Neuladen; die CSV hat eine Kopfzeile und fünf Zeilen; nach dem Löschen fehlt die Rückmeldung samt Bilddatei im Volume; nach dem Abmelden führt die Liste zur Anmeldung. Ergänzt 2026-12-16: Nach 8 Stunden oder einem Neustart des Dienstes führt jede Seite zur Anmeldung.
 - AK-63 (FR-18.2): Aufbau: Dienst mit `RETENTION_DAYS=365`, eine Rückmeldung vom 2025-11-15 und eine vom 2026-11-15. Handlung: Aufräumlauf am 2026-11-16 auslösen. Ergebnis: Die ältere ist samt Bildern gelöscht, die jüngere bleibt.
-- AK-64 (FR-19): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: von oben nach unten scrollen. Ergebnis: Der erste Bildschirm sagt, was Frontstage ist und für wen (App, Lehrkräfte, iPad, Smartboard); es gibt „Was ist Frontstage?“, drei Schritte und „Das brauchst du“. Ein Schultag ist in mindestens fünf Stationen erkennbar (Morgen, Smartboard, Tafel, Vorplanen, Erscheinungsbild), jeweils mit einer Darstellung der App; Kostenlos und Einmalkauf sind benannt; der Ladeknopf ist da; nirgends steht ein Personenname; die Seite lädt nichts von fremden Servern (auch keine Schriften) und setzt kein Cookie; keine waagerechte Scrollleiste. Ergänzt 2026-12-17: Dazu kommen die Abschnitte Sitzplan und Arbeitszeit und ein Verweis auf die Anleitung; im Sitzplan stehen nur erfundene Anzeigenamen (ersetzt dort „nirgends steht ein Personenname“).
+- AK-64 (FR-19): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: von oben nach unten scrollen. Ergebnis: Der erste Bildschirm sagt, was Frontstage ist und für wen (App, Lehrkräfte, iPad, Smartboard); es gibt „Was ist Frontstage?“, drei Schritte und „Das brauchst du“. Ein Schultag ist in mindestens fünf Stationen erkennbar (Morgen, Smartboard, Tafel, Vorplanen, Erscheinungsbild), jeweils mit einer Darstellung der App; Kostenlos und Einmalkauf sind benannt; der Ladeknopf ist da; nirgends steht ein Personenname; die Seite lädt nichts von fremden Servern (auch keine Schriften) und setzt kein Cookie; keine waagerechte Scrollleiste. Ergänzt 2026-12-17: Dazu kommen die Abschnitte Sitzplan und Arbeitszeit und ein Verweis auf die Anleitung; im Sitzplan stehen nur erfundene Anzeigenamen (ersetzt dort „nirgends steht ein Personenname“). Ergänzt 2027-01-01: Die Darstellungen sind echte Bildschirmfotos mit Beschreibung; Bilder unterhalb des ersten Bildschirms laden erst beim Scrollen.
 - AK-65 (FR-19.1): Aufbau: Startseite und App mit hinterlegtem Rückmeldedienst. Handlung: Impressum und Datenschutz öffnen; in der App vor dem ersten Senden den Link „Datenschutz“ antippen. Ergebnis: Beide Seiten sind erreichbar; die Datenschutzseite nennt Zweck, Inhalt, die Frist von zwölf Monaten und den Weg zur Löschung; der Link aus der App führt dorthin. Sind `LEGAL_NAME`, `LEGAL_ADDRESS` und `LEGAL_EMAIL` gesetzt, stehen sie auf beiden Seiten und der Hinweis „Entwurf“ fehlt; sonst steht er da.
 - AK-60 (FR-17.5): Aufbau: frische Installation. Handlung: Tagesansicht öffnen, den Kurz-Tipp schließen, App neu starten; im Hilfecenter „Kurz-Tipps erneut zeigen“, App neu starten; danach „Kurz-Tipps zeigen“ ausschalten und die Tagesansicht erneut öffnen. Ergebnis: Der Tipp erscheint beim ersten Öffnen, nach dem Schließen nicht wieder; nach dem Zurücksetzen und Neustart erscheint er erneut; ausgeschaltet erscheint kein Tipp.
 
@@ -2157,6 +2171,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - AK-191 (FR-11.8, FR-12, UI-52): Aufbau: wie AK-190, Tafel offen. Handlung: mit Blau und Rot schreiben, Marker, Radierer, „Zurück“, blättern, Timer starten. Ergebnis: Jedes Werkzeug wirkt sofort und ist als gewählt zu erkennen; „Zurück“ nimmt nur Striche der gezeigten Seite zurück; der Timer läuft, ohne dass die Tafel schließt.
 - AK-192 (FR-11.8, UI-52): Aufbau: wie AK-190, Tafel offen. Handlung: über das Ende der Stunde hinaus schreiben, dann das Kabel ziehen, dann wieder anstecken. Ergebnis: Tafel und Striche bleiben stehen; oben steht „nicht verbunden“; nach dem Anstecken zeigt der Zweitbildschirm wieder die Tafel.
 - AK-193 (FR-11.8, UI-52): Aufbau: wie AK-190. Handlung: „Heute“ antippen, zu „Vorbereiten“ und zurück, dann „Regieansicht“. Ergebnis: Alle Bereiche sind erreichbar, der Zweitbildschirm zeigt den Klassenbildschirm, die Regieansicht steht wieder da. War die Tafel offen, ist sie gesichert und geschlossen.
+- AK-194 (FR-19.4): Aufbau: Startseite im Browser bei 390 px und 1440 px Breite. Handlung: im Fuß oder bei „Daten“ die Seite für Schulen öffnen, Datenblatt und Vorlagen laden und öffnen. Ergebnis: Das Datenblatt ist ein PDF mit zwei Seiten, die Vorlagen sind eine Word-Datei mit Anschreiben, Verzeichnis-Entwurf und Checkliste mit hervorgehobenen Stellen zum Ausfüllen; die Seite sagt, dass die Schulleitung entscheidet und dass es kein Prüfsiegel gibt; nichts wird von fremden Servern geladen.
 
 ## Changes
 
@@ -2322,6 +2337,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 - 2026-12-31: FR-11.8, FR-12, FR-13 changed, Glossar Regieansicht changed — Tafel und Material im Bild der Klasse, feste Aufteilung, Stifte (Variante C, gewählt von Andreas, UI-52); AK-116, AK-118, AK-182, AK-186, AK-188, AK-189 changed, AK-190 bis AK-193 new
 - 2026-12-31: FR-29, FR-29.1 new [MVP], NFR-5 changed, RISK-26 new, AK-167 bis AK-172 new, Glossar Verschlüsselung und Wiederherstellungscode — Verschlüsselung gebaut (Vorgabe von Andreas, Form delegiert, ADR-0032, UI-47); Lieferstufen (119)
 - 2026-12-31: Q-110, Q-111 new — offen nach der Prüfung der Verschlüsselung: Neubeginn ohne Schlüssel, ältere Notiz-Dateien (ADR-0032)
+- 2027-01-01: FR-19.4 new [MVP], AK-194, Q-112, Q-113 new, FR-19, AK-64 changed — Freigabepaket für Schulen und echte Bildschirmfotos (Auftrag von Andreas, Form delegiert); Lieferstufen (120). Verworfen: mit einer „Zulassung“ oder „DSGVO-konform“ werben (es gibt keine zuständige Stelle, entscheidend ist die Schule), Schulfassung FR-13.2 vorziehen (keine Schule hat bisher gefragt)
 
 ## Anhang A — Abdeckung
 
@@ -2344,7 +2360,7 @@ Einschalten; was es noch lesbar schreibt, übernimmt und verschlüsselt ein aktu
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.2 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
-Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.3 (Rückmeldedienst, Verwaltung, Startseite und Anleitung liegen außerhalb der App).
+Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.4 (Rückmeldedienst, Verwaltung, Startseite, Anleitung und Freigabepaket liegen außerhalb der App).
 
 | Anforderung | Abnahmekriterium |
 |---|---|
@@ -2425,6 +2441,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-19.1 | AK-65 |
 | FR-19.2 | AK-125 |
 | FR-19.3 | AK-126 |
+| FR-19.4 | AK-194 |
 | FR-20 | AK-70 |
 | FR-20.1 | AK-70, AK-71, AK-145, AK-146 |
 | FR-20.2 | AK-72 |

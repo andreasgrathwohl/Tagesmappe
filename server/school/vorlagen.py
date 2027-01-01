@@ -3,8 +3,11 @@
 Aufruf im Ordner server/: uv run --no-project --with python-docx python school/vorlagen.py
 """
 
-import pathlib
+# Fließtext der Vorlagen: lange Zeilen bleiben lesbarer als zerstückelte Sätze
+# ruff: noqa: E501
+
 import datetime
+import pathlib
 
 from docx import Document
 from docx.enum.text import WD_BREAK
@@ -70,7 +73,7 @@ def table(rows, widths):
     t.style, t.autofit = "Table Grid", False
     for row in rows:
         cells = t.add_row().cells
-        for i, (cell, text) in enumerate(zip(cells, row)):
+        for i, (cell, text) in enumerate(zip(cells, row, strict=True)):
             cell.width = Cm(widths[i])
             p = cell.paragraphs[0]
             p.paragraph_format.space_after = Pt(3)

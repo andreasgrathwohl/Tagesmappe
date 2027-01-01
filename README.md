@@ -73,7 +73,7 @@ Stand.
   Lehrkraft; nur eine ausdrücklich gesendete Rückmeldung erreicht den Rückmeldedienst, der sie nach zwölf Monaten löscht.
 - **Rückmeldedienst und Startseite**: ein Container beim Betreiber nimmt Rückmeldungen an, bietet eine Verwaltungsseite
   und liefert die Startseite mit Impressum und Datenschutz aus, dazu eine Anleitung zur Bedienung unter `/anleitung/`
-  (`server/`, ADR-0015).
+  und ein Freigabepaket für Schulen unter `/schule/` (`server/`, ADR-0015).
 
 ## Dokumente
 
