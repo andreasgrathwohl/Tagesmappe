@@ -123,6 +123,7 @@ kostenpflichtige Apps, Kulanzzeitraum, Prüfungs-Bildschirmfotos.
 
 - **Eine** Abogruppe für beide Abos, beide auf derselben Stufe: So läuft nie ein Monats- neben einem Jahresabo.
 - Anzeigename und Beschreibung auf Deutsch, für die Gruppe ebenso. Familienfreigabe aus.
+- **Kauf von Mehrplatzlizenzen** bei beiden Abos nicht zulassen (Andreas, 2027-01-01): Schulen kaufen die Schullizenz mit Staffel (ADR-0034).
 - **Kulanzzeitraum** (in App Store Connect *Abrechnungsnachfrist*, *Billing Grace Period*) für die Abos einschalten, 16 Tage, alle
   Verlängerungen, *Produktions- und Sandbox-Umgebung*; Apple verlangt dabei eine Zustimmung mit Bezug auf den Vertrag: Scheitert eine Abbuchung, bleibt alles frei,
   während Apple es erneut versucht. Die App erkennt das ohne weiteres Zutun.

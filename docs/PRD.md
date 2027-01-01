@@ -1812,6 +1812,9 @@ Schulen, folgt die Schulversion (FR-13.2).
 Geändert 2027-01-01: Schulen kaufen eine Schullizenz direkt beim Betreiber, per Rechnung, und nutzen eine eigene App (FR-13.2, ADR-0033). Das Risiko
 bleibt, bis Apple geantwortet hat (Q-114, RISK-27).
 
+Ergänzt 2027-01-01: Für Abos bietet Apple inzwischen Mehrplatzlizenzen an, auch über Apple School Manager (gesehen in App Store Connect).
+Sie sind bei Jahres- und Monatsabo abgeschaltet (Andreas), damit Schulen die Schullizenz mit Staffel nehmen. Der Einmalkauf bleibt Einzelkauf.
+
 ### RISK-9 — Abgleich über einen Ordner in der Ablage ist langsamer und anbieterabhängig
 
 **Geändert 2026-11-14 (ADR-0012):** Statt vom Verhalten einzelner Ablage-Anbieter hängt der zweite
@@ -2512,6 +2515,7 @@ eine Rücksicherung nachgewiesen ist (Q-116); Formate gegen den offiziellen Vali
 - 2027-01-01: FR-13.2, FR-13.3, Glossar Schullizenz und Funktionsfreigabe changed — „Kauf“ statt „Einmalkauf“, weil Lehrkräfte auch ein Abo bekommen (Andreas); Hinweis auf ein privates Abo am Zettel
 - 2027-01-01: Q-114 bis Q-117 new — Antwort von Apple, Vertrieb am Mac, Steuerart und Gewerbe, Vertrag zur Auftragsverarbeitung
 - 2027-01-01: FR-13 changed, Q-9 und Q-30 changed, Glossar Kaufangebot changed, Abo und Einmalkauf new, AK-199 und AK-200 new, AK-40 und AK-64 changed — Jahresabo und Monatsabo neben dem Einmalkauf (Entscheidung von Andreas, ADR-0035)
+- 2027-01-01: RISK-7 changed — Apple erlaubt Mehrplatzlizenzen für Abos; für Frontstage abgeschaltet, Schulen nehmen die Schullizenz (Andreas).
 
 ## Anhang A — Abdeckung
 
