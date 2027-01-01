@@ -178,7 +178,19 @@
       if fakeSecondScreen { SecondScreenState.shared.displayConnected(aspectRatio: 16.0 / 9.0) }
       DebugShowcase.startLesson()
       #if os(iOS)
-        if let videoRequest { QuickAccessRouter.shared.open(videoRequest) }
+        if let videoRequest {
+          Task {
+            // Beispielschule: erst freischalten und die Tagesansicht aufbauen lassen, sonst blieb das Foto im
+            // Übergang zur Regieansicht hängen (Lauf 53155014213).
+            if DebugShowcase.isOn {
+              for _ in 0..<100 where !ClassroomServices.shared.unlock.isUnlocked {
+                try? await Task.sleep(for: .milliseconds(50))
+              }
+              try? await Task.sleep(for: .seconds(4))
+            }
+            QuickAccessRouter.shared.open(videoRequest)
+          }
+        }
         if UserDefaults.standard.bool(forKey: "FrontstageOpenBoard") {
           Task {
             // Erst freigeschaltet öffnet die Tafel im Bild der Regieansicht; vorher käme das Vollbild mit dem Angebot.

@@ -388,7 +388,11 @@
       let session = ClassroomServices.shared.session
       session.selectWorkMode(.pairs, for: currentKey)
       guard !UserDefaults.standard.bool(forKey: "FrontstageOpenBoard") else { return }
-      session.startTimer(minutes: 12, now: .now)
+      // Angehalten bei 11:42: Die Bilder von iPad und Smartboard entstehen nacheinander und stehen auf der Website
+      // nebeneinander, ein laufender Timer zeigte zwei verschiedene Zeiten.
+      let start = Date.now
+      session.startTimer(minutes: 12, now: start)
+      session.pauseTimer(now: start.addingTimeInterval(18))
     }
 
     #if os(macOS)
