@@ -1,6 +1,6 @@
-"""Schulen, Abrechnungsparteien und Lizenzregeln.
+"""Schulen, Rechnungsempfänger und Lizenzregeln.
 
-Reine Regeln ohne I/O: Der Zustand einer Lizenz hängt nur vom Kalendertag in Berlin ab.
+Reine Regeln ohne I/O; gerechnet wird mit Kalendertagen in Berlin.
 """
 
 from dataclasses import dataclass
@@ -10,7 +10,7 @@ from uuid import UUID
 
 from ..repository import BERLIN
 
-# Nachlauf nach dem letzten Lizenztag, in dem die Schule noch lesen und exportieren darf
+# Nachlauf: So viele Tage nach dem letzten Lizenztag bleiben die bezahlten Funktionen noch an (mit Hinweis).
 GRACE_DAYS = 30
 
 
