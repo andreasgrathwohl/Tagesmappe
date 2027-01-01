@@ -1096,6 +1096,35 @@ def test_accepted_credit_without_its_surcharge_is_named(admin, repo, school):
         assert (notice in plain(page(admin, f"{ORDERS}/{other.id}"))) == expected
 
 
+@pytest.mark.parametrize("late", [False, True])
+def test_surcharge_cancelled_after_the_page_was_shown(admin, repo, school, monkeypatch, late):
+    """``late``: Das Storno kommt erst, nachdem die Route den Auftrag gelesen hat."""
+    paid, credit = (
+        repo.confirm(repo.create_order(school.id, with_surcharge(amount)).id) for amount in ("39", "-19.80")
+    )
+    invoice = repo.get_invoice(issue(admin, paid))
+    path = f"{ORDERS}/{credit.id}/issue"
+    form = hidden_of(page(admin, path))
+    original = InvoiceRepository.issue
+
+    def cancelled_first(self, *args, **kwargs):
+        monkeypatch.setattr(InvoiceRepository, "issue", original)
+        led_to(cancel(admin, invoice))
+        return original(self, *args, **kwargs)
+
+    if late:
+        monkeypatch.setattr(InvoiceRepository, "issue", cancelled_first)
+    else:
+        led_to(cancel(admin, invoice))
+    r = post(admin, path, **form)
+    assert r.headers["location"] == f"{ORDERS}/{credit.id}?stale=1"
+    assert repo.find_invoice_for_order(credit.id) is None
+    notice = "Dieser Auftrag rechnet einen Zuschlag an"
+    assert notice in plain(page(admin, r.headers["location"])) and notice in plain(page(admin, path))
+    # Mit der frischen Seite geht es: Die Warnung sperrt nicht
+    assert repo.get_invoice(issue(admin, credit)).order_id == credit.id
+
+
 def test_surcharge_of_another_period_is_not_credited(admin, repo, school):
     paid = repo.confirm(repo.create_order(school.id, with_surcharge("39")).id)
     invoice = repo.get_invoice(issue(admin, paid))

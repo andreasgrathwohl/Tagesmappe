@@ -47,6 +47,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 NOT_SENT = "Die E-Mail ist noch nicht verschickt. Prüf die Angaben und schick sie noch einmal ab."
+NOT_MARKED = "Es ist noch nichts vermerkt. Versuch es noch einmal."
 
 
 @dataclass(frozen=True)
@@ -167,10 +168,18 @@ def _result(invoice: Invoice, delivery: Delivery) -> Response:
     return RedirectResponse(_invoice_path(invoice, saved), status_code=303)
 
 
-def _used_up(known: Delivery) -> Problem:
-    """Die Kennung ist verbraucht, und was jetzt ankam, ging nicht hinaus."""
+def _used_up(known: Delivery, *, manual: bool) -> Problem:
+    """Die Kennung ist verbraucht, und was jetzt ankam, ist weder verschickt noch vermerkt."""
     if known.state == DeliveryState.failed:
-        return Problem(NOT_SENT)
+        return Problem(NOT_MARKED if manual else NOT_SENT)
+    if manual:
+        mail = {
+            DeliveryState.sending: "Die E-Mail von dieser Seite wird gerade verschickt.",
+            DeliveryState.unclear: "Die E-Mail von dieser Seite ist vielleicht angekommen.",
+        }.get(known.state, "Mit dieser Seite ging schon eine E-Mail hinaus.")
+        return Problem(f"Es ist nichts vermerkt. {mail}")
+    if not known.by_mail:
+        return Problem("Die E-Mail ist nicht verschickt: Der Versand ist schon von Hand vermerkt.")
     earlier = {
         DeliveryState.sending: "Die frühere Fassung wird gerade verschickt.",
         DeliveryState.unclear: "Die frühere Fassung ist vielleicht angekommen.",
@@ -221,7 +230,7 @@ def _deliver(
     if not _is_sendable(request, invoice, kind) or form.get("seen", "") != seen:
         raise _stale(invoice)
     if known:
-        return show(problem=_used_up(known), errors=errors)
+        return show(problem=_used_up(known, manual=manual), errors=errors)
     if not manual and smtp is None:
         return show(
             problem=Problem("Die E-Mail ist nicht verschickt: Im Dienst ist kein Mailserver eingerichtet.")
@@ -229,9 +238,7 @@ def _deliver(
     if errors:
         return show(delivery_id=delivery_id, errors=errors)
     if delivery_id is None:
-        return show(
-            problem=Problem("Es ist noch nichts vermerkt. Versuch es noch einmal." if manual else NOT_SENT)
-        )
+        return show(problem=Problem(NOT_MARKED if manual else NOT_SENT))
 
     message = None
     if mail:
@@ -273,7 +280,7 @@ def _deliver(
         raise _no_invoice() from None
     if known and not is_repeat(known):
         # Ein paralleles Absenden war schneller
-        return show(problem=_used_up(known))
+        return show(problem=_used_up(known, manual=manual))
     if known is None and message is not None:
         state = DeliveryState.sent
         problem = None

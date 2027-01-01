@@ -742,6 +742,39 @@ def test_marking_by_hand_settles_an_unclear_sending(admin, repo, invoice, smtp):
     assert "vielleicht angekommen" not in text and primary(text) == ["Zahlung eintragen"]
 
 
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        (DeliveryState.sent, "Mit dieser Seite ging schon eine E-Mail hinaus"),
+        (DeliveryState.unclear, "Die E-Mail von dieser Seite ist vielleicht angekommen"),
+        (DeliveryState.sending, "Die E-Mail von dieser Seite wird gerade verschickt"),
+        (DeliveryState.failed, "Es ist noch nichts vermerkt"),
+    ],
+)
+def test_marking_with_the_id_of_a_mail(admin, repo, invoice, state, expected):
+    """Geändert hat hier niemand etwas; es ist nur nichts vermerkt."""
+    form = hidden_of(page(admin, path_of(invoice, "/send?manual=1")))
+    delivery_id = UUID(form["delivery_id"])
+    repo.start_delivery(
+        delivery_id, invoice.id, DeliveryKind.invoice, by_mail=True, fingerprint=MAIL.fingerprint
+    )
+    if state != DeliveryState.sending:
+        repo.finish_delivery(delivery_id, state)
+    r = post(admin, path_of(invoice), **form)
+    text = plain(r.text)
+    assert r.status_code == 409 and expected in text and "Änderungen" not in text
+    assert "nichts vermerkt" in text and "invoice_marked_sent" not in actions(repo, invoice.number)
+
+
+def test_mail_with_the_id_of_a_mark(admin, repo, invoice, smtp):
+    form = fields_of(page(admin, path_of(invoice)))
+    repo.start_delivery(UUID(form["delivery_id"]), invoice.id, DeliveryKind.invoice, by_mail=False)
+    r = post(admin, path_of(invoice), **form)
+    text = plain(r.text)
+    assert r.status_code == 409 and "Die E-Mail ist nicht verschickt" in text and smtp.steps == []
+    assert "schon von Hand vermerkt" in text and "Änderungen" not in text
+
+
 # --- Erinnerung ---
 
 

@@ -394,9 +394,12 @@ def license_fingerprint(current: SchoolLicense | None, preview: LicensePreview) 
     return hashlib.sha256(repr((current, preview)).encode()).hexdigest()
 
 
-def invoice_fingerprint(document: InvoiceDocument) -> str:
-    """Kennzeichen für alles auf dem Beleg außer der Nummer: Damit wird nur ausgestellt, was gezeigt wurde."""
-    return hashlib.sha256(repr(replace(document, number="")).encode()).hexdigest()
+def invoice_fingerprint(document: InvoiceDocument, *, lacks_surcharge: bool) -> str:
+    """Kennzeichen für alles auf dem Beleg außer der Nummer: Damit wird nur ausgestellt, was gezeigt wurde.
+
+    Dazu gehört auch, ob die Seite vor einer ungedeckten Anrechnung gewarnt hat.
+    """
+    return hashlib.sha256(repr((replace(document, number=""), lacks_surcharge)).encode()).hexdigest()
 
 
 def extended_license(

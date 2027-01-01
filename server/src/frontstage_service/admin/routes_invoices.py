@@ -445,6 +445,7 @@ def _issue_page(
     school = _school_of(schools, order)
     party = readable_party(schools, school)
     document = order_document(invoices, order, party, "", _today(request))
+    lacks_surcharge = invoices.lacks_surcharge(order)
     return _page(
         request,
         "invoice_issue.html",
@@ -457,9 +458,9 @@ def _issue_page(
         amounts=amount_rows(document.content, document.tax_mode),
         tax_mode=TAX_MODES[document.tax_mode],
         missing=_missing(request, invoices, order, school, party),
-        lacks_surcharge=invoices.lacks_surcharge(order),
+        lacks_surcharge=lacks_surcharge,
         uncovered=invoices.uncovered_credits(order.id),
-        invoice_seen=invoice_fingerprint(document),
+        invoice_seen=invoice_fingerprint(document, lacks_surcharge=lacks_surcharge),
         problem=problem,
     )
 
@@ -496,7 +497,8 @@ def issue_invoice(
         document = order_document(
             invoices, current, readable_party(schools, _school_of(schools, order)), number, day
         )
-        if invoice_fingerprint(document) != form.get("invoice_seen"):
+        seen = invoice_fingerprint(document, lacks_surcharge=invoices.lacks_surcharge(current))
+        if seen != form.get("invoice_seen"):
             raise OrderChanged(f"Die Angaben zu Auftrag {order.id} haben sich inzwischen geändert.")
         return _render_or_fail("Rechnung", order.id, document, request.app.state.clock())
 
