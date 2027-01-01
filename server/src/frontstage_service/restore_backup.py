@@ -1,13 +1,20 @@
 """Sicherung zurückspielen: ``python -m frontstage_service.restore_backup <datei> <zielordner>``.
 
 Braucht nur ``DATA_KEY``. Im Zielordner darf noch keine Datenbank liegen; bei jedem Fehler bleibt dort nichts
-zurück. Die Datei wird im Ganzen in den Arbeitsspeicher gelesen und entschlüsselt (siehe ``backup``).
+zurück.
+
+``--last-number RE-2027-0012`` (mehrfach möglich; RE, ST, AN) hebt den Nummernkreis des Jahres auf mindestens
+diese Nummer, wenn nach der Sicherung noch Belege ausgestellt wurden; gesenkt wird er nie.
+
+Die Datei wird im Ganzen in den Arbeitsspeicher gelesen und entschlüsselt (siehe ``backup``).
 """
 
 import os
+import re
+import sqlite3
 import sys
 import tempfile
-from contextlib import suppress
+from contextlib import closing, suppress
 from pathlib import Path
 
 from .backup import BackupError, check_database
@@ -15,18 +22,27 @@ from .crypto import BACKUP_CONTEXT, MAGIC, ContentCipher, DecryptionError
 from .db import DATABASE_NAME
 from .settings import SettingsError, read_data_key
 
-_USAGE = "Aufruf: python -m frontstage_service.restore_backup <datei> <zielordner>"
+_USAGE = (
+    "Aufruf: python -m frontstage_service.restore_backup <datei> <zielordner>"
+    " [--last-number RE-2027-0012] (Reihen RE, ST, AN; mehrfach möglich)"
+)
+# Höchstens neun Stellen: passt sicher in eine Zahl der Datenbank
+_NUMBER = re.compile(r"(RE|ST|AN)-([0-9]{4})-([0-9]{4,9})")
+
+Number = tuple[str, int, int]  # Reihe, Jahr, laufende Nummer
 # Auch Reste ohne Datenbank zählen: SQLite spielte ein fremdes WAL in die zurückgespielte Datei ein
 _SUFFIXES = ("", "-wal", "-shm", "-journal")
 
 
 def main(argv: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if argv is None else argv
-    if len(arguments) != 2:
+    parsed = _parse(arguments)
+    if parsed is None:
         print(_USAGE, file=sys.stderr)
         return 1
+    source, folder, numbers = parsed
     try:
-        _restore(Path(arguments[0]), Path(arguments[1]))
+        sequences = _restore(source, folder, numbers)
     except (BackupError, SettingsError) as error:
         print(error, file=sys.stderr)
         return 1
@@ -37,22 +53,65 @@ def main(argv: list[str] | None = None) -> int:
         "Sicherung zurückgespielt. Bilder der Rückmeldungen sind nicht Teil der Sicherung."
         " Danach auf Anfrage Gelöschtes erneut löschen."
     )
+    if not sequences:
+        print("In der Datenbank ist noch keine Nummer vergeben.")
+    for series, year, last in sequences:
+        print(f"Nummernkreis {series} {year}: zuletzt vergeben {series}-{year}-{last:04d}")
     return 0
 
 
-def _restore(source: Path, folder: Path) -> None:
+def _parse(arguments: list[str]) -> tuple[Path, Path, list[Number]] | None:
+    """``None`` bei falschem Aufruf; geprüft wird alles, bevor irgendetwas geschrieben wird."""
+    paths: list[str] = []
+    numbers: list[Number] = []
+    rest = iter(arguments)
+    for argument in rest:
+        if argument == "--last-number":
+            match = _NUMBER.fullmatch(next(rest, ""))
+            if match is None:
+                return None
+            numbers.append((match[1], int(match[2]), int(match[3])))
+        elif argument.startswith("--"):
+            return None
+        else:
+            paths.append(argument)
+    if len(paths) != 2:
+        return None
+    return Path(paths[0]), Path(paths[1]), numbers
+
+
+def _restore(source: Path, folder: Path, numbers: list[Number]) -> list[Number]:
+    """Gibt die Nummernkreise der zurückgespielten Datenbank zurück."""
     key = read_data_key(os.environ)
     if key is None:
         raise SettingsError("DATA_KEY fehlt: ohne den Schlüssel lässt sich die Sicherung nicht öffnen.")
     target = folder / DATABASE_NAME
     _require_empty(target)
     plain = _decrypt(source, ContentCipher(key))
-    # Erst außerhalb des Ziels prüfen
+    # Erst außerhalb des Ziels prüfen und anpassen: Im Ziel liegt nur die fertige Datenbank
     with tempfile.TemporaryDirectory(prefix="frontstage-restore-") as work:
         copy = Path(work) / DATABASE_NAME
         copy.write_bytes(plain)
         check_database(copy)
-    _place(plain, target)
+        sequences = _raise_numbers(copy, numbers)
+        _place(copy.read_bytes(), target)
+    return sequences
+
+
+def _raise_numbers(database: Path, numbers: list[Number]) -> list[Number]:
+    try:
+        with closing(sqlite3.connect(database)) as connection:
+            with connection:  # eine Transaktion
+                connection.executemany(
+                    "INSERT INTO number_sequences (series, year, last) VALUES (?, ?, ?)"
+                    " ON CONFLICT (series, year) DO UPDATE SET last = max(last, excluded.last)",
+                    numbers,
+                )
+            return connection.execute(
+                "SELECT series, year, last FROM number_sequences ORDER BY year, series"
+            ).fetchall()
+    except sqlite3.Error as error:
+        raise BackupError("Die Nummernkreise der Sicherung lassen sich nicht lesen.") from error
 
 
 def _require_empty(target: Path) -> None:
@@ -85,6 +144,8 @@ def _place(plain: bytes, target: Path) -> None:
     part = target.with_name(target.name + ".restore")
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
+        # Rest eines abgebrochenen Laufs; ohne Datenbank daneben gehört er zu nichts
+        part.unlink(missing_ok=True)
         # O_EXCL legt nur neu an; 0o600: nur der Dienst liest die Datenbank
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
         descriptor = os.open(part, flags, 0o600)

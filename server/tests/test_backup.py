@@ -9,8 +9,9 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
@@ -22,6 +23,7 @@ from test_invoice_repository import KEY, OTHER_KEY, issued
 
 from frontstage_service import backup, main, restore_backup
 from frontstage_service.backup import BackupError, backup_is_fresh, last_backup, write_backup
+from frontstage_service.backup_runner import request_backup
 from frontstage_service.crypto import BACKUP_CONTEXT, ContentCipher
 from frontstage_service.db import DATABASE_NAME, connect, open_connection
 from frontstage_service.invoices.repository import InvoiceRepository
@@ -82,12 +84,19 @@ def named(when: datetime) -> str:
     return f"frontstage-{when:%Y%m%d-%H%M%S}.fsb"
 
 
-def restore(monkeypatch, source: Path, target: Path, key: bytes | None = KEY) -> int:
+def wait_until(condition: Callable[[], object]) -> None:
+    deadline = time.monotonic() + 10
+    while not condition():
+        assert time.monotonic() < deadline, "Zeit abgelaufen"
+        time.sleep(0.01)
+
+
+def restore(monkeypatch, source: Path, target: Path, key: bytes | None = KEY, *options: str) -> int:
     if key is None:
         monkeypatch.delenv("DATA_KEY", raising=False)
     else:
         monkeypatch.setenv("DATA_KEY", base64.b64encode(key).decode())
-    return restore_backup.main([str(source), str(target)])
+    return restore_backup.main([str(source), str(target), *options])
 
 
 # --- Sichern ---
@@ -199,6 +208,36 @@ def test_files_from_the_future_neither_count_nor_push_out(connection, cipher, fo
     assert last_backup(folder, NOW) == NOW
 
 
+def fill(folder: Path, whens: list[datetime]) -> list[str]:
+    files = [named(when) for when in whens]
+    for name in files:
+        (folder / name).write_bytes(b"alt")
+    return files
+
+
+def test_newest_two_days_keep_every_file_older_days_one(connection, cipher, folder):
+    today = fill(folder, [NOW - timedelta(minutes=i) for i in range(1, 4)])
+    yesterday = fill(folder, [NOW - timedelta(days=1, minutes=i) for i in range(3)])
+    older: list[str] = []
+    newest_per_day: list[str] = []
+    # Lücken zählen nicht: 40 Tage mit Sicherung, jeder zweite Kalendertag
+    for i in range(40):
+        day = NOW - timedelta(days=3 + 2 * i)
+        files = fill(folder, [day, day - timedelta(hours=1)])
+        newest_per_day.append(files[0])
+        older.append(files[1])
+    write_backup(connection, cipher, folder, NOW)
+    assert names(folder) == sorted([NAME, *today, *yesterday, *newest_per_day[:28]])
+
+
+def test_a_busy_day_keeps_thirty_and_does_not_push_out_older_days(connection, cipher, folder):
+    today = fill(folder, [NOW - timedelta(minutes=i) for i in range(1, 50)])
+    yesterday = fill(folder, [NOW - timedelta(days=1, minutes=i) for i in range(3)])
+    before = fill(folder, [NOW - timedelta(days=2), NOW - timedelta(days=2, minutes=1)])
+    write_backup(connection, cipher, folder, NOW)
+    assert names(folder) == sorted([NAME, *today[:29], yesterday[0], before[0]])
+
+
 # --- Alter der Sicherung ---
 
 
@@ -250,12 +289,9 @@ def test_backup_dir_comes_from_the_environment(tmp_path):
 def test_service_backs_up_at_start_and_daily(settings, clock, folder, monkeypatch):
     monkeypatch.setattr(main, "PURGE_INTERVAL_SECONDS", 0.01)
     with start(with_backup(settings, folder), clock):
-        assert names(folder) == [NAME]
+        wait_until(lambda: names(folder) == [NAME])
         clock.now = NOW + timedelta(days=1)
-        deadline = time.monotonic() + 10
-        while len(names(folder)) < 2 and time.monotonic() < deadline:
-            time.sleep(0.01)
-    assert named(NOW + timedelta(days=1)) in names(folder)
+        wait_until(lambda: named(NOW + timedelta(days=1)) in names(folder))
 
 
 def test_backup_runs_off_the_event_loop(settings, clock, folder, monkeypatch):
@@ -272,6 +308,84 @@ def test_backup_runs_off_the_event_loop(settings, clock, folder, monkeypatch):
     with start(with_backup(settings, folder), clock):
         pass
     assert loops == [None]
+
+
+@pytest.fixture
+def stuck(monkeypatch, folder) -> Iterator[tuple[threading.Event, list[int]]]:
+    """``write_backup`` hängt beim ersten Aufruf wie an einem nicht erreichbaren Laufwerk."""
+    release = threading.Event()
+    calls: list[int] = []
+
+    def hang(*args: object) -> Path:
+        calls.append(1)
+        if len(calls) == 1:
+            release.wait(30)
+        return folder / NAME
+
+    monkeypatch.setattr(main, "write_backup", hang)
+    yield release, calls
+    release.set()
+
+
+def count_purges(monkeypatch) -> list[int]:
+    purges: list[int] = []
+    monkeypatch.setattr(main, "purge_expired", lambda *a, **k: purges.append(1) or 0)
+    return purges
+
+
+def test_a_stuck_backup_blocks_nothing(settings, clock, folder, monkeypatch, caplog, stuck):
+    release, calls = stuck
+    monkeypatch.setattr(main, "PURGE_INTERVAL_SECONDS", 0.01)
+    monkeypatch.setattr(main, "SHUTDOWN_BACKUP_SECONDS", 0.1)
+    purges = count_purges(monkeypatch)
+    started = time.monotonic()
+    with start(with_backup(settings, folder), clock) as client:
+        assert client.get("/healthz").status_code == 200
+        wait_until(lambda: len(purges) >= 4)
+        assert calls == [1]
+        assert "Sicherung übersprungen" in caplog.text
+    # Auch das Beenden wartet nicht auf die hängende Sicherung
+    assert time.monotonic() - started < 10
+    assert not release.is_set()
+
+
+def test_requests_during_a_run_are_followed_by_exactly_one(settings, clock, folder, stuck):
+    release, calls = stuck
+    with start(with_backup(settings, folder), clock) as client:
+        runner = client.app.state.backup_runner
+        wait_until(lambda: calls)
+        for _ in range(3):
+            asyncio.run(request_backup(client.app))
+        assert calls == [1]
+        release.set()
+        wait_until(lambda: not runner.running)
+        assert calls == [1, 1]
+        asyncio.run(request_backup(client.app))
+        wait_until(lambda: not runner.running)
+        assert calls == [1, 1, 1]
+
+
+def test_request_without_backup_folder_does_nothing(settings, clock, monkeypatch):
+    monkeypatch.setattr(main, "write_backup", lambda *_: pytest.fail("nicht sichern"))
+    with start(with_backup(settings, None), clock) as client:
+        asyncio.run(request_backup(client.app))
+        wait_until(lambda: not client.app.state.backup_runner.running)
+
+
+def test_a_failing_daily_backup_ends_neither_loop_nor_purge(settings, clock, folder, monkeypatch, caplog):
+    monkeypatch.setattr(main, "PURGE_INTERVAL_SECONDS", 0.01)
+    purges = count_purges(monkeypatch)
+    calls: list[int] = []
+
+    def fail(*args: object) -> Path:
+        calls.append(1)
+        raise OSError(5, "I/O error")
+
+    monkeypatch.setattr(main, "write_backup", fail)
+    with start(with_backup(settings, folder), clock) as client:
+        wait_until(lambda: len(calls) >= 3 and len(purges) >= 3)
+        assert client.get("/healthz").status_code == 200
+    assert "Sicherung fehlgeschlagen" in caplog.text
 
 
 @pytest.mark.parametrize(("with_folder", "key"), [(False, KEY), (True, None)])
@@ -378,6 +492,59 @@ def test_failed_write_leaves_the_target_empty(saved, tmp_path, monkeypatch, caps
 
     monkeypatch.setattr(os, "replace", fail)
     refused(monkeypatch, capsys, saved, target, "Zielordner")
+
+
+def sequences(target: Path) -> dict[tuple[str, int], int]:
+    with closing(open_connection(target)) as restored:
+        rows = restored.execute("SELECT series, year, last FROM number_sequences").fetchall()
+    return {(row["series"], row["year"]): row["last"] for row in rows}
+
+
+def test_restore_reports_the_numbers(saved, tmp_path, monkeypatch, capsys):
+    assert restore(monkeypatch, saved, tmp_path / "ziel") == 0
+    assert "RE-2027-0001" in capsys.readouterr().out
+
+
+def test_last_number_raises_but_never_lowers(connection, saved, tmp_path, monkeypatch, capsys):
+    connection.execute("INSERT INTO number_sequences (series, year, last) VALUES ('AN', 2027, 7)")
+    source = write_backup(connection, ContentCipher(KEY), saved.parent, NOW)
+    target = tmp_path / "ziel"
+    options = ["--last-number", "RE-2027-0012", "--last-number", "ST-2027-0002"]
+    options += ["--last-number", "AN-2027-0003"]
+    assert restore(monkeypatch, source, target, KEY, *options) == 0
+    assert sequences(target) == {("RE", 2027): 12, ("ST", 2027): 2, ("AN", 2027): 7}
+    out = capsys.readouterr().out
+    for number in ("RE-2027-0012", "ST-2027-0002", "AN-2027-0007"):
+        assert number in out
+    assert names(target) == [DATABASE_NAME]
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--last-number"],
+        ["--last-number", "XX-2027-0001"],
+        ["--last-number", "RE-27-0001"],
+        ["--last-number", "RE-2027-12"],
+        ["--last-number", "re-2027-0012"],
+        ["--last-number", "RE-2027-0012 "],
+        ["--last-number", "RE-2027-9999999999999999999999"],
+        ["--last-number", "RE-2027-0012", "--last-number", "kaputt"],
+        ["--unbekannt"],
+    ],
+)
+def test_wrong_last_number_writes_nothing(saved, tmp_path, monkeypatch, capsys, options):
+    assert restore(monkeypatch, saved, tmp_path / "ziel", KEY, *options) == 1
+    assert "Aufruf" in capsys.readouterr().err
+    assert not (tmp_path / "ziel").exists()
+
+
+def test_leftover_of_an_interrupted_restore_is_replaced(saved, tmp_path, monkeypatch):
+    target = tmp_path / "ziel"
+    target.mkdir()
+    (target / f"{DATABASE_NAME}.restore").write_bytes(b"halb")
+    assert restore(monkeypatch, saved, target) == 0
+    assert names(target) == [DATABASE_NAME]
 
 
 def test_full_temporary_directory_is_reported(saved, tmp_path, monkeypatch, capsys):

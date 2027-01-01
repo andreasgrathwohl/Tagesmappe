@@ -202,14 +202,21 @@ regelmäßig neu bereitstellen. Das Tunnel-Image ist auf eine Version festgelegt
 
 Mit `BACKUP_DIR` und `DATA_KEY` schreibt der Dienst beim Start und danach täglich die ganze Datenbank samt Belegen
 als eine Datei `frontstage-JJJJMMTT-HHMMSS.fsb` (Zeit in UTC), verschlüsselt mit `DATA_KEY`. Jede Datei wird nach
-dem Schreiben entschlüsselt und geprüft; die 30 jüngsten bleiben. Auch jeder Neustart schreibt eine: Häufiges
-Neubereitstellen verkürzt also den Zeitraum, den die 30 Dateien abdecken.
+dem Schreiben entschlüsselt und geprüft. Auch jeder Neustart schreibt eine.
+
+**Aufbewahrt** wird nach Tagen (UTC): von den zwei neuesten Tagen alle Dateien (höchstens 30), davor je Tag die
+neueste, insgesamt die 30 neuesten Tage, an denen es eine Sicherung gibt. **Gelöschte Daten bleiben damit noch
+bis zu 30 Sicherungstage lang in den Sicherungen.**
 
 - **Der Ordner gehört auf ein zweites Gerät** (z. B. ein eingehängtes NAS). Dafür sorgt der Betreiber; der Dienst
   kann das nicht prüfen. Den Mount zeigt `docker-compose.yml` als auskommentiertes Beispiel.
 - Den Ordner vorher anlegen und für den Nutzer im Container freigeben: `sudo chown 10001:10001 <ordner>`. Der
   Dienst legt ihn nicht an.
-- Scheitert die Sicherung, läuft der Dienst weiter und meldet „Sicherung fehlgeschlagen“ im Log.
+- Scheitert die Sicherung, läuft der Dienst weiter und meldet „Sicherung fehlgeschlagen“ im Log. Sie läuft
+  neben dem Dienst her: Ein nicht erreichbares Laufwerk hält weder Start noch Aufräumen auf; solange eine hängt,
+  meldet jeder weitere Lauf „Sicherung übersprungen“. Dann den Mount prüfen und neu starten.
+- **Speicher:** Sichern und Zurückspielen brauchen ungefähr das Dreifache der Datenbankgröße. Bei `mem_limit: 512m`
+  wird es ab einer Datenbank von grob 100 MB eng; dann das Limit in der Compose-Datei anheben.
 - Ohne `DATA_KEY` ist die Datei nicht zu öffnen. Den Schlüssel getrennt von den Sicherungen aufbewahren.
 - **Nicht enthalten sind die Bilder der Rückmeldungen** (kein Beleg, nach zwölf Monaten ohnehin gelöscht).
 
@@ -226,7 +233,18 @@ Lokal mit `docker-compose.yml`:
 
 Bei falschem Schlüssel, beschädigter Datei oder vorhandener Datenbank bricht das Kommando ab und schreibt nichts.
 **Alles seit der Sicherung fehlt danach, auch ausgestellte Rechnungen, und deren Nummern würden neu vergeben:**
-Vor dem nächsten Ausstellen die seither versendeten Rechnungen abgleichen. Auf Anfrage Gelöschtes erneut löschen.
+Auf Anfrage Gelöschtes erneut löschen.
+
+**Wurden nach der Sicherung noch Belege ausgestellt,** beim Zurückspielen je Reihe die höchste vergebene Nummer
+angeben; sie steht auf den versendeten PDF (Rechnung `RE`, Storno `ST`, Angebot `AN`):
+
+```
+… restore_backup /backup/<datei> /data --last-number RE-2027-0012 --last-number ST-2027-0002
+```
+
+Der Nummernkreis wird dann mindestens auf diesen Stand gehoben, nie gesenkt; das Kommando nennt am Ende den Stand
+jeder Reihe. Die Belege selbst fehlen weiterhin in der Datenbank, die versendeten PDF also aufbewahren. Ohne die
+Angabe vergibt der Dienst die Nummern ein zweites Mal.
 
 ### Abzug von Hand
 

@@ -30,6 +30,7 @@ from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
 from .backup import BackupError, write_backup
+from .backup_runner import BackupRunner
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
 from .landing_page import render_landing_index, valid_testflight_url
@@ -46,6 +47,8 @@ from .usage_repository import UsageRepository
 logger = logging.getLogger(__name__)
 
 PURGE_INTERVAL_SECONDS = 24 * 60 * 60
+# So lange wartet das Beenden auf eine laufende Sicherung (Docker bricht nach zehn Sekunden hart ab)
+SHUTDOWN_BACKUP_SECONDS = 5
 
 # Python 3.12 kennt .woff2 ohne /etc/mime.types nicht (schlankes Container-Image) und liefert die Schriften
 # der Startseite sonst als application/octet-stream aus (Befund Teilplan 13, Task 5).
@@ -100,7 +103,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             logger.exception("Aufräumen fehlgeschlagen")
 
     def run_backup() -> None:
-        """Blockierend wie ``run_purge``; ohne ``BACKUP_DIR`` oder ``DATA_KEY`` passiert nichts."""
+        """Blockierend (``BackupRunner``); ohne ``BACKUP_DIR`` oder ``DATA_KEY`` passiert nichts."""
         if settings.backup_dir is None or cipher is None:
             return
         # Eigene Verbindung: Beim Beenden darf die des Aufräumens nicht mitten im Kopieren zugehen
@@ -111,10 +114,10 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             source.close()
         logger.info("Sicherung geschrieben: %s", path.name)
 
-    async def run_backup_safely() -> None:
+    def run_backup_safely() -> None:
         # Kein Traceback und keine fremde Meldung: Darin könnten Pfade oder Inhalte stehen
         try:
-            await asyncio.to_thread(run_backup)
+            run_backup()
         except BackupError as error:
             logger.error("Sicherung fehlgeschlagen: %s", error)
         except OSError as error:
@@ -124,18 +127,20 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         except Exception as error:  # noqa: BLE001
             logger.error("Sicherung fehlgeschlagen (%s)", type(error).__name__)
 
+    backups = BackupRunner(run_backup_safely)
+
     async def purge_daily() -> None:
         while True:
             await asyncio.sleep(PURGE_INTERVAL_SECONDS)
             await run_purge_safely()
-            await run_backup_safely()  # nach dem Aufräumen: Gelöschtes kommt nicht mehr mit
+            backups.run()  # nach dem Aufräumen: Gelöschtes kommt nicht mehr mit
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await run_purge_safely()  # einmal beim Start, bevor Anfragen kommen
         if settings.backup_dir is not None and cipher is None:
             logger.warning("BACKUP_DIR ist gesetzt, aber DATA_KEY fehlt: Es wird nicht gesichert.")
-        await run_backup_safely()
+        backups.run()  # im eigenen Thread: Ein hängendes Laufwerk hält den Start nicht auf
         task = asyncio.create_task(purge_daily())
         try:
             yield
@@ -143,6 +148,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+            await asyncio.to_thread(backups.close, SHUTDOWN_BACKUP_SECONDS)
             connection.close()
 
     # Kein öffentlicher Schnittstellenkatalog: Docs und OpenAPI aus.
@@ -155,6 +161,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.cipher = cipher
     app.state.repository = FeedbackRepository(connection, clock, cipher)
     app.state.run_purge = run_purge
+    app.state.backup_runner = backups
     app.state.attachment_store = attachment_store
     # 10 je Minute, 30 je Stunde (AK-61); nur im Speicher, je App
     app.state.limiter = SlidingWindowLimiter([(10, timedelta(minutes=1)), (30, timedelta(hours=1))], clock)

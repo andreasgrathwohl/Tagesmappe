@@ -22,7 +22,10 @@ from .crypto import BACKUP_CONTEXT, ContentCipher
 
 logger = logging.getLogger(__name__)
 
-KEEP = 30
+# Alle Dateien der neuesten FULL_DAYS Tage (höchstens FULL_FILES), davor je Tag die neueste, DAYS Tage weit
+FULL_DAYS = 2
+FULL_FILES = 30
+DAYS = 30
 MAX_AGE = timedelta(days=2)
 # So weit darf ein Dateiname in der Zukunft liegen (abweichende Uhren), bevor er nicht mehr zählt
 FUTURE_TOLERANCE = timedelta(minutes=5)
@@ -135,15 +138,24 @@ def _finished(folder: Path) -> list[tuple[datetime, Path]]:
 
 
 def _prune(folder: Path, current: Path, now: datetime) -> None:
-    """``KEEP`` jüngste bleiben, ``current`` immer.
+    """Behält nach Kalendertagen (UTC), nicht nach Zahl: Viele Läufe an einem Tag verdrängen keine älteren.
+
+    Gezählt werden nur Tage mit Sicherung. Von den ``DAYS`` neuesten bleibt je Tag die neueste Datei, von den
+    ``FULL_DAYS`` neuesten darunter alle, zusammen höchstens ``FULL_FILES``. ``current`` bleibt immer.
 
     Dateien aus der Zukunft (falsch gestellte Uhr) zählen nicht mit und bleiben liegen: Sie dürfen keine
     richtige Sicherung verdrängen.
     """
     limit = now + FUTURE_TOLERANCE
-    others = [path for when, path in _finished(folder) if when <= limit and path != current]
-    for path in others[: -(KEEP - 1)]:
-        _remove(path)
+    found = [(when, path) for when, path in _finished(folder) if when <= limit]
+    newest_per_day = {when.date(): path for when, path in found}  # aufsteigend: die letzte gewinnt
+    days = sorted(newest_per_day, reverse=True)
+    full = set(days[:FULL_DAYS])
+    keep = {current, *(newest_per_day[day] for day in days[:DAYS])}
+    keep.update([path for when, path in found if when.date() in full][-FULL_FILES:])
+    for _, path in found:
+        if path not in keep:
+            _remove(path)
 
 
 def last_backup(folder: Path, now: datetime | None = None) -> datetime | None:
