@@ -527,14 +527,26 @@ jobs:
           bash scripts/boot-simulator.sh "$UDID"
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl ui "$UDID" appearance light
+          # Statusleiste deutsch und zur Uhrzeit in der App (10:10 am Beispieltag): Die Sprache gilt erst nach einem
+          # Neustart der Oberfläche.
+          xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array de || true
+          xcrun simctl spawn "$UDID" defaults write -g AppleLocale de_DE || true
+          xcrun simctl spawn "$UDID" launchctl stop com.apple.SpringBoard || true
+          sleep 25
+          export TZ=UTC
+          xcrun simctl status_bar "$UDID" override --time "2026-11-17T10:10:00.000+00:00" --batteryState discharging --batteryLevel 100 || xcrun simctl status_bar "$UDID" override --time 10:10 || true
           SCREEN="-FrontstageFakeSecondScreen YES"
           shoot() { # <Name> <Bereich> <Wartezeit> [weitere Startargumente]
             local NAME="$1" SECTION="$2" PAUSE="$3"
             shift 3
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
-            if ! xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageShowcase YES -FrontstageUnlocked YES -FrontstageLandscapeCanvas YES -FrontstageInitialSection "$SECTION" "$@"; then
-              echo "::warning::$NAME: simctl launch scheitert"
-              return 0
+            local ARGS=(-AppleLanguages "(de)" -AppleLocale de_DE -FrontstageDemoData YES -FrontstageShowcase YES -FrontstageUnlocked YES -FrontstageLandscapeCanvas YES -FrontstageInitialSection "$SECTION" "$@")
+            if ! xcrun simctl launch "$UDID" "$BID" "${ARGS[@]}"; then
+              sleep 15
+              if ! xcrun simctl launch "$UDID" "$BID" "${ARGS[@]}"; then
+                echo "::warning::$NAME: simctl launch scheitert"
+                return 0
+              fi
             fi
             sleep "$PAUSE"
             "$RUNNER_TEMP/shot.sh" "$UDID" "Screenshots/ipad-$NAME.png"
@@ -544,12 +556,12 @@ jobs:
           shoot boardScreen dayView 5 $SCREEN -FrontstageSmartboard YES
           shoot drawing dayView 12 $SCREEN -FrontstageOpenBoard YES
           shoot boardDrawing dayView 12 $SCREEN -FrontstageOpenBoard YES -FrontstageSmartboard YES
-          shoot worksheet dayView 12 $SCREEN -FrontstageShowcaseOpen worksheet
-          shoot boardWorksheet dayView 12 $SCREEN -FrontstageShowcaseOpen worksheet -FrontstageSmartboard YES
+          shoot worksheet dayView 30 $SCREEN -FrontstageShowcaseOpen worksheet
+          shoot boardWorksheet dayView 20 $SCREEN -FrontstageShowcaseOpen worksheet -FrontstageSmartboard YES
           shoot dayView dayView 2
           shoot preparation preparation 2
           shoot coursePlan coursePlan 2
-          shoot workTime workTime 2
+          shoot workTime workTime 5
           shoot seatingClass seatingPlans 4 -FrontstageOpenClass YES
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1 || true
       - name: Screenshots (iPhone simulator)

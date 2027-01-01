@@ -76,7 +76,7 @@ par = [(-1.72 + i * 5.44 / 44) for i in range(45)]
 board += curve([(ox + x * u, oy - ((x - 1) ** 2 - 4) * u) for x in par], "b", 8)
 board += circle(ox - u, oy, 20, "g") + circle(ox + 3 * u, oy, 20, "g") + circle(ox + u, oy + 4 * u, 20, "r")
 board += text("S", ox + u + 34, oy + 4 * u + 34, 48, "r", 7)
-board += text("f(x) = (x - 1)^2 - 4", 960, 190, 70, "b", 7)
+board += text("f(x) = (x - 1)^2 - 4", 960, 190, 56, "b", 7)
 board += text("Scheitelpunkt", 960, 330, 52) + text("S (1 | -4)", 960, 420, 66, "r", 7)
 board += text("Nullstellen", 960, 560, 52) + text("x = -1 und x = 3", 960, 650, 60, "g", 7)
 board += line((955, 676), (1420, 672), "g", 6)
@@ -84,10 +84,10 @@ board += line((955, 676), (1420, 672), "g", 6)
 # Arbeitsblatt, A4 in Punkten (595 x 842): Antworten auf den Linien, siehe DebugShowcase.writeWorksheet.
 sheet = []
 for value, x in (("S (2 | 1)", 62), ("S (-1 | -2)", 232), ("S (0 | 3)", 410)):
-    sheet += text(value, x, 356, 21, "b", 2.2)
-sheet += text("f(x) = (x - 2)^2 + 1", 84, 458, 21, "b", 2.2)
-sheet += text("g(x) = (x + 1)^2 - 2", 84, 502, 21, "b", 2.2)
-sheet += curve([(300, 448), (306, 456), (322, 432)], "r", 2.6, 0.3) + curve([(300, 492), (306, 500), (322, 476)], "r", 2.6, 0.3)
+    sheet += text(value, x, 356, 21, "b", 3.4)
+sheet += text("f(x) = (x - 2)^2 + 1", 84, 458, 21, "b", 3.4)
+sheet += text("g(x) = (x + 1)^2 - 2", 84, 502, 21, "b", 3.4)
+sheet += curve([(300, 448), (306, 456), (322, 432)], "r", 3.6, 0.3) + curve([(300, 492), (306, 500), (322, 476)], "r", 3.6, 0.3)
 
 
 def encode(strokes):
@@ -98,6 +98,9 @@ def swift(name, strokes):
     body = "\n".join("      " + row for row in encode(strokes))
     return f'    static let {name} = """\n{body}\n      """\n'
 
+
+right_edge = max(x for _, _, pts in board for x, _ in pts)
+assert right_edge < 1520, f"Tafelschrift reicht bis {right_edge:.0f} von 1600"
 
 out = pathlib.Path(__file__).parent.parent / "Frontstage" / "App" / "DebugShowcaseInk.swift"
 out.write_text(

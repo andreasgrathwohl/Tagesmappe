@@ -382,10 +382,12 @@
     }
 
     /// Partnerarbeit und ein laufender Timer: So steht der Klassenbildschirm mitten in der Stunde da.
+    /// Ohne Timer bei offener Tafel, er läge über der Tafelschrift.
     static func startLesson() {
       guard isOn, DebugLaunch.fakeSecondScreen else { return }
       let session = ClassroomServices.shared.session
       session.selectWorkMode(.pairs, for: currentKey)
+      guard !UserDefaults.standard.bool(forKey: "FrontstageOpenBoard") else { return }
       session.startTimer(minutes: 12, now: .now)
     }
 
