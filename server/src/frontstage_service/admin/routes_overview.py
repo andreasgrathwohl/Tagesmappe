@@ -30,15 +30,16 @@ def _expiring(repository: SchoolRepository, today: date) -> list[dict[str, str]]
         state = license_state(school, today)
         soon = state is LicenseState.active and (school.license.ends_on - today).days <= EXPIRY_NOTICE_DAYS
         if soon or state is LicenseState.grace:
-            due.append((school.license.ends_on, school.content.name, soon))
+            due.append((school, soon))
     # Das früheste Ende ist das dringendste; bei Gleichstand bleibt die Reihenfolge nach Name
-    due.sort(key=lambda entry: entry[0])
+    due.sort(key=lambda entry: entry[0].license.ends_on)
     return [
         {
-            "name": name,
-            "what": f"Lizenz {'endet' if soon else 'abgelaufen'} am {ends_on:%d.%m.%Y}",
+            "id": str(school.id),
+            "name": school.content.name,
+            "what": f"Lizenz {'endet' if soon else 'abgelaufen'} am {school.license.ends_on:%d.%m.%Y}",
         }
-        for ends_on, name, soon in due
+        for school, soon in due
     ]
 
 

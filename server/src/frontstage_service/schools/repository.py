@@ -83,6 +83,10 @@ class SchoolRepository:
         rows = self._db.execute(f"SELECT * FROM schools WHERE archived_at {condition}")  # noqa: S608
         return sorted((self._school(row) for row in rows), key=lambda school: _order(school.content))
 
+    def has_schools(self) -> bool:
+        """Auch archivierte zählen."""
+        return self._db.execute("SELECT 1 FROM schools LIMIT 1").fetchone() is not None
+
     def get_school(self, school_id: UUID) -> School | None:
         row = self._db.execute("SELECT * FROM schools WHERE id = ?", (str(school_id),)).fetchone()
         return self._school(row) if row else None

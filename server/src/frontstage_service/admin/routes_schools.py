@@ -1,0 +1,452 @@
+"""Seiten „Schulen“ der Verwaltung: Schulen, Rechnungsempfänger und Lizenzen (FR-18.5).
+
+Weiterleitungen nennen nur Kennungen, nie Namen: Adressen landen in Logs und im Verlauf.
+"""
+
+from collections.abc import Mapping
+from dataclasses import asdict
+from datetime import date, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+
+from ..deps import SchoolRepositoryDep, SecondFactorDep
+from ..repository import UNREADABLE
+from ..schools.forms import STATES, parse_agreement, parse_billing, parse_license, parse_school
+from ..schools.models import (
+    GRACE_DAYS,
+    BillingParty,
+    LicenseState,
+    School,
+    berlin_today,
+    default_license_end,
+    license_state,
+)
+from ..schools.repository import SchoolRepository
+from .auth import AdminSessionDep
+from .csrf import csrf_token, require_csrf
+from .routes_feedback import NO_STORE, _uuid_or_404
+from .routes_settings import SETTINGS_PATH
+from .templating import templates
+
+SCHOOLS_PATH = "/admin/schools"
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+# Auswahl „kein Empfänger“; ein fehlendes Feld soll die Zuordnung nicht lösen
+NO_PARTY = "none"
+SAVED = {
+    "created": "Die Schule ist angelegt.",
+    "school": "Gespeichert: Angaben zur Schule.",
+    "license": "Gespeichert: Lizenz.",
+    "billing": "Gespeichert: Rechnungsempfänger.",
+    "agreement": "Gespeichert: Vertrag zur Auftragsverarbeitung.",
+    "block": "Die Schule ist gesperrt.",
+    "unblock": "Die Sperre ist aufgehoben.",
+    "archive": "Die Schule ist archiviert.",
+    "restore": "Die Schule ist wiederhergestellt.",
+}
+
+
+# --- Zugang ---
+
+
+def _leave_to(path: str) -> HTTPException:
+    return HTTPException(status_code=303, headers={"Location": path})
+
+
+def require_schools(
+    _: AdminSessionDep, schools: SchoolRepositoryDep, factor: SecondFactorDep
+) -> SchoolRepository:
+    """Lesen und Ändern: ohne zweiten Faktor nur, wenn es schon eine Schule gibt."""
+    if schools is None:
+        raise _leave_to(SCHOOLS_PATH)  # die Liste erklärt den fehlenden DATA_KEY
+    if not factor.is_enabled() and not schools.has_schools():
+        raise _leave_to(SETTINGS_PATH)
+    return schools
+
+
+SchoolsDep = Annotated[SchoolRepository, Depends(require_schools)]
+
+
+def _require_factor(factor: SecondFactorDep) -> None:
+    """Anlegen: nie ohne zweiten Faktor."""
+    if not factor.is_enabled():
+        raise _leave_to(SETTINGS_PATH)
+
+
+async def form_values(request: Request) -> dict[str, str]:
+    """Alle Textfelder; Starlette hält das Formular, das schon ``require_csrf`` gelesen hat."""
+    form = await request.form()
+    return {key: value for key, value in form.items() if isinstance(value, str)}
+
+
+FormDep = Annotated[dict[str, str], Depends(form_values)]
+
+
+def _school_or_404(schools: SchoolRepository, school_id: str) -> School:
+    school = schools.get_school(_uuid_or_404(school_id))
+    if school is None:
+        raise HTTPException(status_code=404, detail="Schule nicht gefunden.")
+    return school
+
+
+def _party_or_404(schools: SchoolRepository, party_id: str) -> BillingParty:
+    party = schools.get_billing_party(_uuid_or_404(party_id))
+    if party is None:
+        raise HTTPException(status_code=404, detail="Rechnungsempfänger nicht gefunden.")
+    return party
+
+
+# --- Anzeige ---
+
+
+def _today(request: Request) -> date:
+    return berlin_today(request.app.state.clock())
+
+
+def _german(day: date) -> str:
+    return f"{day:%d.%m.%Y}"
+
+
+def _state_text(school: School, today: date) -> str:
+    state = license_state(school, today)
+    if state is LicenseState.blocked:
+        return "gesperrt"
+    if state is LicenseState.none:
+        return "keine Lizenz"
+    term = school.license
+    return {
+        LicenseState.upcoming: f"beginnt am {_german(term.starts_on)}",
+        LicenseState.active: f"gültig bis {_german(term.ends_on)}",
+        LicenseState.grace: f"Nachlauf bis {_german(term.ends_on + timedelta(days=GRACE_DAYS))}",
+        LicenseState.ended: f"abgelaufen am {_german(term.ends_on)}",
+    }[state]
+
+
+def _page(
+    request: Request, template: str, *, errors: Mapping[str, str] | None = None, **context: object
+) -> Response:
+    return templates.TemplateResponse(
+        request,
+        f"admin/{template}",
+        {
+            "csrf_token": csrf_token(request),
+            "logged_in": True,
+            "nav": "schools",
+            "settings_path": SETTINGS_PATH,
+            "errors": errors or {},
+            **context,
+        },
+        status_code=422 if errors else 200,
+        headers=NO_STORE,
+    )
+
+
+def _saved(school: School, what: str) -> Response:
+    return RedirectResponse(f"{SCHOOLS_PATH}/{school.id}?saved={what}", status_code=303)
+
+
+# --- Schulen ---
+
+
+@router.get("/schools", response_class=HTMLResponse)
+def school_list(
+    request: Request,
+    _: AdminSessionDep,
+    schools: SchoolRepositoryDep,
+    factor: SecondFactorDep,
+    archived: str | None = None,
+    deleted: str | None = None,
+) -> Response:
+    show_archived = archived == "1"
+    today = _today(request)
+    rows = [
+        {
+            "id": school.id,
+            "name": school.content.name,
+            "city": school.content.city,
+            "seats": school.license.seats if school.license else None,
+            "ends_on": _german(school.license.ends_on) if school.license else None,
+            "state": _state_text(school, today),
+        }
+        for school in (schools.list_schools(archived=show_archived) if schools else [])
+    ]
+    return _page(
+        request,
+        "schools.html",
+        rows=rows,
+        archived=show_archived,
+        any_school=schools is not None and schools.has_schools(),
+        deleted=deleted == "1",
+        has_key=schools is not None,
+        factor_enabled=factor.is_enabled(),
+    )
+
+
+@router.get("/schools/new", response_class=HTMLResponse)
+def new_school(
+    request: Request, _: AdminSessionDep, schools: SchoolsDep, factor: SecondFactorDep
+) -> Response:
+    _require_factor(factor)
+    return _page(request, "school_form.html", school=None, values={}, states=STATES)
+
+
+@router.post("/schools/new", dependencies=[Depends(require_csrf)])
+def create_school(
+    request: Request, _: AdminSessionDep, schools: SchoolsDep, factor: SecondFactorDep, form: FormDep
+) -> Response:
+    _require_factor(factor)
+    content, errors = parse_school(form)
+    if content is None:
+        return _page(request, "school_form.html", errors=errors, school=None, values=form, states=STATES)
+    return _saved(schools.create_school(content), "created")
+
+
+def _detail(
+    request: Request,
+    schools: SchoolRepository,
+    school: School,
+    *,
+    saved: str | None = None,
+    values: Mapping[str, str] | None = None,
+    errors: Mapping[str, str] | None = None,
+) -> Response:
+    """``values`` und ``errors`` gehören zum Vertragsdatum, dem einzigen Feld der Seite."""
+    today = _today(request)
+    party = schools.get_billing_party(school.billing_party_id) if school.billing_party_id else None
+    return _page(
+        request,
+        "school.html",
+        errors=errors,
+        school=school,
+        state=_state_text(school, today),
+        state_name=STATES.get(school.content.state, ""),
+        license_days=f"{_german(school.license.starts_on)} bis {_german(school.license.ends_on)}"
+        if school.license
+        else "",
+        blocked_since=_german(berlin_today(school.blocked_at)) if school.blocked_at else "",
+        archived_since=_german(berlin_today(school.archived_at)) if school.archived_at else "",
+        party=party,
+        values=values if values is not None else {"agreement_on": school.agreement_on or ""},
+        today=today.isoformat(),
+        saved=SAVED.get(saved or ""),
+    )
+
+
+@router.get("/schools/{school_id}", response_class=HTMLResponse)
+def school_detail(
+    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, saved: str | None = None
+) -> Response:
+    return _detail(request, schools, _school_or_404(schools, school_id), saved=saved)
+
+
+@router.get("/schools/{school_id}/edit", response_class=HTMLResponse)
+def edit_school(request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
+    school = _school_or_404(schools, school_id)
+    # Der Platzhalter für Beschädigtes ist kein Inhalt und steht darum nie im Formular
+    values = {} if school.damaged else asdict(school.content)
+    return _page(request, "school_form.html", school=school, values=values, states=STATES)
+
+
+@router.post("/schools/{school_id}/edit", dependencies=[Depends(require_csrf)])
+def update_school(
+    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, form: FormDep
+) -> Response:
+    school = _school_or_404(schools, school_id)
+    content, errors = parse_school(form)
+    if content is None:
+        return _page(request, "school_form.html", errors=errors, school=school, values=form, states=STATES)
+    schools.update_school(school.id, content)
+    return _saved(school, "school")
+
+
+@router.get("/schools/{school_id}/license", response_class=HTMLResponse)
+def edit_license(request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
+    school = _school_or_404(schools, school_id)
+    if school.license:
+        values = asdict(school.license)
+    else:
+        today = _today(request)
+        values = {"starts_on": today, "ends_on": default_license_end(today)}
+    return _page(request, "license_form.html", school=school, values=values)
+
+
+@router.post("/schools/{school_id}/license", dependencies=[Depends(require_csrf)])
+def update_license(
+    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, form: FormDep
+) -> Response:
+    school = _school_or_404(schools, school_id)
+    term, errors = parse_license(form)
+    if term is None:
+        return _page(request, "license_form.html", errors=errors, school=school, values=form)
+    schools.set_license(school.id, term)
+    return _saved(school, "license")
+
+
+@router.post("/schools/{school_id}/agreement", dependencies=[Depends(require_csrf)])
+def update_agreement(
+    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, form: FormDep
+) -> Response:
+    school = _school_or_404(schools, school_id)
+    day, errors = parse_agreement(form, _today(request))
+    if errors:
+        return _detail(request, schools, school, values=form, errors=errors)
+    schools.set_agreement(school.id, day)
+    return _saved(school, "agreement")
+
+
+@router.post("/schools/{school_id}/block", dependencies=[Depends(require_csrf)])
+def block_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
+    school = _school_or_404(schools, school_id)
+    schools.set_blocked(school.id, True)
+    return _saved(school, "block")
+
+
+@router.post("/schools/{school_id}/unblock", dependencies=[Depends(require_csrf)])
+def unblock_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
+    school = _school_or_404(schools, school_id)
+    schools.set_blocked(school.id, False)
+    return _saved(school, "unblock")
+
+
+@router.post("/schools/{school_id}/archive", dependencies=[Depends(require_csrf)])
+def archive_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
+    school = _school_or_404(schools, school_id)
+    schools.set_archived(school.id, True)
+    return _saved(school, "archive")
+
+
+@router.post("/schools/{school_id}/restore", dependencies=[Depends(require_csrf)])
+def restore_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
+    school = _school_or_404(schools, school_id)
+    schools.set_archived(school.id, False)
+    return _saved(school, "restore")
+
+
+@router.get("/schools/{school_id}/delete", response_class=HTMLResponse)
+def delete_confirmation(
+    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep
+) -> Response:
+    """Bestätigungsseite; löscht selbst nie."""
+    return _page(request, "school_delete.html", school=_school_or_404(schools, school_id))
+
+
+@router.post("/schools/{school_id}/delete", dependencies=[Depends(require_csrf)])
+def delete_school(school_id: str, _: AdminSessionDep, schools: SchoolsDep) -> Response:
+    schools.delete_school(_school_or_404(schools, school_id).id)
+    return RedirectResponse(f"{SCHOOLS_PATH}?deleted=1", status_code=303)
+
+
+# --- Rechnungsempfänger ---
+
+
+def _billing_choice(
+    request: Request,
+    schools: SchoolRepository,
+    factor: SecondFactorDep,
+    school: School,
+    *,
+    values: Mapping[str, str] | None = None,
+    errors: Mapping[str, str] | None = None,
+) -> Response:
+    return _page(
+        request,
+        "billing_form.html",
+        errors=errors,
+        school=school,
+        party=None,
+        parties=schools.list_billing_parties(),
+        no_party=NO_PARTY,
+        factor_enabled=factor.is_enabled(),
+        values=values or {},
+    )
+
+
+@router.get("/schools/{school_id}/billing", response_class=HTMLResponse)
+def choose_billing_party(
+    request: Request, school_id: str, _: AdminSessionDep, schools: SchoolsDep, factor: SecondFactorDep
+) -> Response:
+    return _billing_choice(request, schools, factor, _school_or_404(schools, school_id))
+
+
+@router.post("/schools/{school_id}/billing", dependencies=[Depends(require_csrf)])
+def set_billing_party(
+    request: Request,
+    school_id: str,
+    _: AdminSessionDep,
+    schools: SchoolsDep,
+    factor: SecondFactorDep,
+    form: FormDep,
+) -> Response:
+    """Zwei Formulare auf einer Seite; ``action`` sagt, welches abgeschickt wurde."""
+    school = _school_or_404(schools, school_id)
+    action = form.get("action")
+    if action == "assign":
+        wanted = form.get("party_id", "")
+        party_id = None if wanted == NO_PARTY else _party_or_404(schools, wanted).id
+    elif action == "create":
+        _require_factor(factor)
+        content, errors = parse_billing(form)
+        if content is None:
+            return _billing_choice(request, schools, factor, school, values=form, errors=errors)
+        party_id = schools.create_billing_party(content).id
+    else:
+        raise HTTPException(status_code=400, detail="Unbekannte Aktion.")
+    schools.set_billing_party(school.id, party_id)
+    return _saved(school, "billing")
+
+
+def _users(schools: SchoolRepository, party: BillingParty) -> list[School]:
+    """Alle Schulen mit diesem Empfänger, archivierte zuletzt."""
+    everyone = schools.list_schools() + schools.list_schools(archived=True)
+    return [school for school in everyone if school.billing_party_id == party.id]
+
+
+def _origin(users: list[School], school_id: str | None) -> School | None:
+    """Wohin es zurückgeht: die genannte Schule, sonst die erste, die den Empfänger benutzt."""
+    return next((school for school in users if str(school.id) == school_id), users[0] if users else None)
+
+
+def _billing_edit(
+    request: Request,
+    party: BillingParty,
+    users: list[School],
+    origin: School | None,
+    values: Mapping[str, object],
+    errors: Mapping[str, str] | None = None,
+) -> Response:
+    return _page(
+        request,
+        "billing_form.html",
+        errors=errors,
+        school=origin,
+        party=party,
+        users=users,
+        damaged=party.content.name == UNREADABLE,
+        values=values,
+    )
+
+
+@router.get("/billing/{party_id}/edit", response_class=HTMLResponse)
+def edit_billing_party(
+    request: Request, party_id: str, _: AdminSessionDep, schools: SchoolsDep, school: str | None = None
+) -> Response:
+    party = _party_or_404(schools, party_id)
+    users = _users(schools, party)
+    values = {} if party.content.name == UNREADABLE else asdict(party.content)
+    return _billing_edit(request, party, users, _origin(users, school), values)
+
+
+@router.post("/billing/{party_id}/edit", dependencies=[Depends(require_csrf)])
+def update_billing_party(
+    request: Request, party_id: str, _: AdminSessionDep, schools: SchoolsDep, form: FormDep
+) -> Response:
+    party = _party_or_404(schools, party_id)
+    users = _users(schools, party)
+    origin = _origin(users, form.get("school"))
+    content, errors = parse_billing(form)
+    if content is None:
+        return _billing_edit(request, party, users, origin, form, errors)
+    schools.update_billing_party(party.id, content)
+    return _saved(origin, "billing") if origin else RedirectResponse(SCHOOLS_PATH, status_code=303)

@@ -15,7 +15,7 @@
       <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></li>
     {% endif %}
     {% for school in schools %}
-    <li>{{ school.name }}: {{ school.what }}</li>
+    <li><a href="/admin/schools/{{ school.id }}">{{ school.name }}</a>: {{ school.what }}</li>
     {% endfor %}
     {% if new_feedback %}
     <li><a href="{{ new_feedback_url }}">{{ new_feedback }} {{ "neue Rückmeldung" if new_feedback == 1 else "neue Rückmeldungen" }}</a></li>

@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set target = "/admin/schools/" ~ school.id %}
+{% set heading = "Lizenz ändern" if school.license else "Lizenz eintragen" %}
+{% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ target }}">← {{ school.content.name }}</a></p>
+<h1>{{ heading }}</h1>
+{{ fields.summary(errors) }}
+<section class="edit">
+  <p>Alle drei Angaben sind nötig. Der erste und der letzte Tag gehören zur Laufzeit.</p>
+  <form method="post" action="{{ target }}/license" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ fields.input("seats", values, errors, required=true, inputmode="numeric", hint="Für wie viele Lehrkräfte, 1 bis 1000.") }}
+    {{ fields.input("starts_on", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31") }}
+    {{ fields.input("ends_on", values, errors, required=true, type="date", min="2020-01-01", max="2100-12-31",
+                    hint="Üblich ist der nächste 31. Juli.") }}
+    <p class="button-row">
+      <button type="submit" class="secondary">Speichern</button>
+      <a href="{{ target }}">Abbrechen</a>
+    </p>
+  </form>
+</section>
+{% endblock %}

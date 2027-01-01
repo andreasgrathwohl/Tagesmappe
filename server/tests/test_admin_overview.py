@@ -75,7 +75,7 @@ def overview(client) -> str:
 
 
 def test_overview_lists_open_work(admin, repo, clock):
-    school(repo, "Schule Dreissig", 30)
+    due = school(repo, "Schule Dreissig", 30)
     school(repo, "Schule Einunddreissig", 31)
     school(repo, "Schule Heute", 0)
     school(repo, "Schule Nachlauf", -30)
@@ -89,9 +89,10 @@ def test_overview_lists_open_work(admin, repo, clock):
     clock.now = clock_now
 
     text = overview(admin)
-    assert "Schule Dreissig: Lizenz endet am 30.01.2027" in text
-    assert "Schule Heute: Lizenz endet am 31.12.2026" in text
-    assert "Schule Nachlauf: Lizenz abgelaufen am 01.12.2026" in text
+    assert f'<a href="/admin/schools/{due.id}">Schule Dreissig</a>' in text
+    assert "Schule Dreissig</a>: Lizenz endet am 30.01.2027" in text
+    assert "Schule Heute</a>: Lizenz endet am 31.12.2026" in text
+    assert "Schule Nachlauf</a>: Lizenz abgelaufen am 01.12.2026" in text
     for name in ("Schule Einunddreissig", "Schule Vorbei", "Schule Ohne"):
         assert name not in text
     # Dringendste zuerst
@@ -130,7 +131,7 @@ def test_ak_197(client, clock, repo):
     log_in(client)
 
     page = overview(client)
-    assert "Schule Januar: Lizenz endet am 31.01.2027" in page
+    assert "Schule Januar</a>: Lizenz endet am 31.01.2027" in page
     assert "Schule Februar" not in page and "Schule Gesperrt" not in page
     assert "2 neue Rückmeldungen" in page
     listed = client.get("/admin/feedback?status=new").text
@@ -150,7 +151,7 @@ def test_damaged_school_is_listed_with_placeholder(admin, repo):
         "UPDATE schools SET content = 'fsv1:AAAA' WHERE id = ?", (str(damaged.id),)
     )
     name = repo.get_school(damaged.id).content.name
-    assert f"{name}: Lizenz endet am 05.01.2027" in overview(admin)
+    assert f"{name}</a>: Lizenz endet am 05.01.2027" in overview(admin)
 
 
 def test_empty_overview_says_so(admin, clock):
@@ -171,7 +172,7 @@ def test_navigation_marks_overview(admin):
     text = overview(admin)
     assert '<a href="/admin/" aria-current="page">Übersicht</a>' in text
     assert '<a href="/admin/feedback">Rückmeldungen</a>' in text
-    assert "Schulen</a>" not in text
+    assert '<a href="/admin/schools">Schulen</a>' in text
     listed = admin.get("/admin/feedback").text
     assert '<a href="/admin/">Übersicht</a>' in listed
     assert '<a href="/admin/feedback" aria-current="page">Rückmeldungen</a>' in listed
