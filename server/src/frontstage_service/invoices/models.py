@@ -253,6 +253,8 @@ class Order:
     quote_tax_mode: TaxMode | None
     confirmed_on: date | None
     granted: bool
+    # Seine Codes standen in der Lizenz, aber der Eintrag dazu ging mit beschädigtem Inhalt verloren
+    grant_lost: bool
     created_at: datetime
     updated_at: datetime
     revision: int

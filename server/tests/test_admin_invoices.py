@@ -20,7 +20,7 @@ from frontstage_service.admin import auth, routes_invoices
 from frontstage_service.crypto import ContentCipher
 from frontstage_service.invoices.models import LineItem, OrderStatus, TaxMode
 from frontstage_service.invoices.repository import InvoiceRepository
-from frontstage_service.schools.models import BillingContent, SchoolContent
+from frontstage_service.schools.models import BillingContent, SchoolContent, SchoolLicense
 from frontstage_service.schools.repository import SchoolRepository
 from frontstage_service.settings import Settings
 
@@ -907,7 +907,7 @@ def test_changed_order_with_valid_codes_stays_to_do(admin, repo, schools, school
     """Annehmen, ausstellen, stornieren, ändern: Die Codes gelten, also fehlt weiter eine Rechnung."""
     path = f"{ORDERS}/{order.id}"
     link = f'<a href="{LIST}?state=unissued">1 Auftrag ohne gültige Rechnung</a>'
-    warning = "Seine Codes gelten weiter, aber es gibt keine gültige Rechnung."
+    warning = "Seine Codes stehen schon in der Lizenz, aber es gibt keine gültige Rechnung."
     assert link not in page(admin, "/admin/") and "Noch keine gültige" not in page(admin, path)
     led_to(cancel(admin, invoice))
     assert link in page(admin, "/admin/") and facts(page(admin, path))["Rechnung"].startswith("Noch keine")
@@ -919,7 +919,7 @@ def test_changed_order_with_valid_codes_stays_to_do(admin, repo, schools, school
     assert link in page(admin, "/admin/")
     listed = page(admin, f"{LIST}?state=unissued")
     assert numbers(listed) == ["Noch nicht ausgestellt"] and f'href="{path}"' in listed
-    assert "Entwurf Codes gelten schon" in plain(listed)
+    assert "Entwurf Codes stehen schon in der Lizenz" in plain(listed)
     assert warning in plain(page(admin, path)) and primary(page(admin, path)) == ["Auftrag annehmen"]
     # Ausstellen bleibt gesperrt, bis er wieder angenommen ist
     assert led_to(admin.get(f"{path}/issue")) == path
@@ -932,13 +932,50 @@ def test_changed_order_with_valid_codes_stays_to_do(admin, repo, schools, school
     assert link not in page(admin, "/admin/")
 
 
+@pytest.mark.parametrize("draft", [False, True])
+@pytest.mark.parametrize(
+    ("license", "fact", "warning", "listed"),
+    [
+        (
+            (date(2027, 1, 1), date(2027, 7, 31)),
+            "die Codes gelten schon",
+            "Codes gelten weiter",
+            "Codes gelten schon",
+        ),
+        ((date(2027, 2, 1), date(2027, 7, 31)), *["Codes stehen schon in der Lizenz"] * 3),
+        ((date(2026, 1, 1), date(2026, 12, 31)), *["Codes stehen schon in der Lizenz"] * 3),
+        (None, "die Schule hat keine Lizenz mehr", "Die Schule hat keine Lizenz mehr", "Keine Lizenz mehr"),
+    ],
+)
+def test_order_without_invoice_says_what_is_true_of_its_codes(
+    admin, repo, schools, school, order, license, fact, warning, listed, draft
+):
+    if draft:
+        repo.update_order(order.id, CONTENT)
+    schools.set_license(school.id, SchoolLicense(5, *license) if license else None)
+    text = page(admin, f"{ORDERS}/{order.id}")
+    assert fact in facts(text)["Rechnung"]
+    assert (warning in plain(text[: text.index('id="h-facts"')])) == draft
+    assert (listed in plain(page(admin, f"{LIST}?state=unissued"))) == draft
+    if "gelten" not in fact:
+        assert "Codes gelten" not in plain(text)
+    # Die Übersicht fasst alle Aufträge zusammen und sagt nur, was für jeden stimmt
+    overview = plain(page(admin, "/admin/"))
+    assert "Schon angenommen, die Rechnung steht aus." in overview and "Codes gelten" not in overview
+
+
+def test_blocked_school_has_no_valid_codes(admin, schools, school, order):
+    schools.set_blocked(school.id, True)
+    assert "stehen schon in der Lizenz" in facts(page(admin, f"{ORDERS}/{order.id}"))["Rechnung"]
+
+
 def test_withdrawn_order_is_no_longer_to_do(admin, repo, order):
     repo.update_order(order.id, CONTENT)
     assert "ohne gültige Rechnung" in page(admin, "/admin/")
     led_to(submit(admin, f"{ORDERS}/{order.id}/decline"))
     assert "ohne gültige Rechnung" not in page(admin, "/admin/")
     assert numbers(page(admin, f"{LIST}?state=unissued")) == []
-    assert "Seine Codes gelten weiter" not in page(admin, f"{ORDERS}/{order.id}")
+    assert "war schon angenommen" not in page(admin, f"{ORDERS}/{order.id}")
 
 
 def test_overview_names_refunds_after_a_cancellation(admin, invoice):
@@ -965,6 +1002,10 @@ def test_overview_asks_for_the_backup_only_with_orders(admin, repo, school, cloc
 
 
 SMALL, LARGE = "25.000,00 €", "100.000,00 €"
+ENDED = (
+    "Nach den hinterlegten Grenzen gilt die Kleinunternehmerregelung 2027 nicht mehr. "
+    "Bitte sofort mit dem Steuerberater klären."
+)
 
 
 @pytest.mark.parametrize(
@@ -994,7 +1035,22 @@ def test_every_revenue_limit_is_named(admin, repo, total, near, exceeded):
         assert (f"Mindestens 80 % der Grenze von {limit} sind erreicht." in text) == (limit in near)
     assert ("überschritten" in hint) == bool(exceeded)
     assert ("bald erreicht" in hint) == bool(near and not exceeded)
-    assert ("Sprich mit deinem Steuerberater" in text) == bool(near or exceeded)
+    ended = LARGE in exceeded
+    for shown in (hint, text):
+        assert (ENDED in shown) == ended
+        assert ("Sprich mit deinem Steuerberater" in shown) == (bool(near or exceeded) and not ended)
+
+
+def test_ended_rule_is_only_named_while_it_matters(admin, repo, invoice, clock):
+    """Nur im laufenden Jahr und solange noch die Kleinunternehmerregelung eingetragen ist."""
+    repo.set_external_revenue(2027, D("100000.01"))
+    repo.add_tax_mode(date(2027, 1, 2), TaxMode.standard)
+    assert ENDED in plain(page(admin, LIST))
+    clock.now += timedelta(days=1)
+    text = plain(page(admin, LIST))
+    assert ENDED not in text and f"Die Grenze von {LARGE} ist überschritten." in text
+    clock.now = datetime(2028, 1, 2, 9, tzinfo=UTC)
+    assert "nicht mehr" not in plain(page(admin, f"{LIST}?year=2027"))
 
 
 def test_last_years_revenue_ends_the_small_business_rule(admin, repo, clock):

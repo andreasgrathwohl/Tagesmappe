@@ -28,18 +28,18 @@
 {% if message %}
 <p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
 {% endif %}
-{% if repaired %}
-<div class="notice warn" role="status" tabindex="-1" autofocus><p>Der Auftrag ist neu eingetragen. War er vorher schon angenommen,
-  zählen seine Codes beim nächsten Annehmen womöglich doppelt. <a href="{{ school_path }}/license">Lizenz prüfen</a></p></div>
-{% endif %}
 {% if order.damaged %}
 <p class="notice warn">Der Inhalt dieses Auftrags ist beschädigt und nicht lesbar.
   {% if invoice_path %}Seine Rechnung bleibt davon unberührt. Neu eintragen lässt er sich erst nach einem Storno.
   {% else %}Solange das so ist, lässt sich an dieser Schule kein Auftrag annehmen. Trag ihn neu ein.{% endif %}</p>
 {% endif %}
-{% if lacks_invoice and pending %}
-<p class="notice warn">Dieser Auftrag war schon angenommen. Seine Codes gelten weiter, aber es gibt keine gültige Rechnung. Nimm ihn
-  wieder an und stell die Rechnung aus, oder lehn ihn ab.</p>
+{% if content %}{{ blocks.lost_grant(granted_codes, school) }}{% endif %}
+{% if content and pending and granted_codes and granted_codes != "lost" %}
+<div class="notice warn"><p>Dieser Auftrag war schon angenommen.
+  {% if granted_codes == "removed" %}Die Schule hat keine Lizenz mehr, und es gibt keine gültige Rechnung. Prüf zuerst die Lizenz. Dann nimm ihn
+  {%- else %}{{ "Seine Codes gelten weiter" if granted_codes == "valid" else "Seine Codes stehen schon in der Lizenz" }}, aber es gibt keine gültige Rechnung. Nimm ihn
+  {%- endif %} wieder an und stell die Rechnung aus, oder lehn ihn ab.
+  {% if granted_codes == "removed" %}<a href="{{ school_path }}/license">Lizenz eintragen</a>{% endif %}</p></div>
 {% endif %}
 {% if quote_tax_changed %}
 <p class="notice warn">Das Angebot {{ order.quote_number }} nennt noch die frühere Steuerart. Die Rechnung bekäme einen anderen Hinweis
@@ -64,7 +64,8 @@
     <div><dt>Rechnungsempfänger</dt><dd>{% if party %}{{ party.content.name }}{% else %}Fehlt oder nicht lesbar{% endif %}</dd></div>
     {% if order.confirmed_on %}<div><dt>{{ "War angenommen am" if order.status == "declined" else "Angenommen am" }}</dt><dd>{{ order.confirmed_on|german_day }}</dd></div>{% endif %}
     {% if invoice_number %}<div><dt>Rechnung</dt><dd>{{ invoice_number }}</dd></div>{% endif %}
-    {% if lacks_invoice %}<div><dt>Rechnung</dt><dd>Noch keine gültige, die Codes gelten schon</dd></div>{% endif %}
+    {% if granted_codes %}<div><dt>Rechnung</dt><dd>Noch keine gültige, {{ {"valid": "die Codes gelten schon", "entered": "die Codes stehen schon in der Lizenz",
+      "removed": "die Schule hat keine Lizenz mehr", "lost": "und die Lizenz ist zu prüfen"}[granted_codes] }}</dd></div>{% endif %}
     {% if content.note %}<div><dt>Hinweis</dt><dd class="message">{{ content.note }}</dd></div>{% endif %}
   </dl>
 </section>

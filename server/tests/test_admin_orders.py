@@ -1198,8 +1198,38 @@ def test_damaged_order_is_named_and_can_be_repaired(admin, repo, school, order):
     r = submit(admin, f"{ORDERS}/{broken.id}/edit", **ORDER_FORM)
     assert led_to(r) == f"{ORDERS}/{broken.id}"
     text = page(admin, r.headers["location"])
-    assert "doppelt" in text and f'href="{SCHOOLS}/{school.id}/license"' in text
-    page(admin, f"{ORDERS}/{order.id}/confirm")
+    # Er war nie angenommen, also ist an der Lizenz nichts zu prüfen
+    assert "Der Auftrag ist neu eingetragen." in text and LOST not in plain(text)
+    assert LOST not in plain(page(admin, f"{ORDERS}/{order.id}/confirm"))
+
+
+LOST = "Dieser Auftrag war schon angenommen, aber sein Eintrag in der Lizenz ist verloren gegangen."
+
+
+@pytest.mark.parametrize("quoted", [False, True])
+def test_repaired_order_with_lost_entry_asks_to_check_the_license(
+    admin, repo, schools, school, order, quoted
+):
+    """Annehmen zählte doppelt, Ablehnen ließe die Codes stehen: Beides sagen alle drei Seiten vorher."""
+    path = f"{ORDERS}/{order.id}"
+    repo.confirm(order.id)
+    damage(admin, order.id)
+    page(admin, f"{path}/edit")
+    assert led_to(submit(admin, f"{path}/edit", **ORDER_FORM)) == path
+    if quoted:
+        repo.quote(order.id, date(2027, 2, 1), lambda number: b"x")
+    for step in ("", "/confirm", "/decline"):
+        text = page(admin, path + step)
+        assert LOST in plain(text) and "zweites Mal" in plain(text), step
+        assert f'<a href="{SCHOOLS}/{school.id}/license">Lizenz ändern</a>' in text
+    text = plain(page(admin, path))
+    assert "Nimm ihn wieder an" not in text and "Codes gelten" not in text
+    assert "Lizenz prüfen" in plain(page(admin, "/admin/invoices?state=unissued"))
+
+    # Nach dem Annehmen gibt es wieder einen Eintrag
+    led_to(submit(admin, f"{path}/confirm"))
+    assert schools.get_school(school.id).license.seats == 2 * CONTENT.seats
+    assert LOST not in plain(page(admin, path)) and LOST not in plain(page(admin, f"{path}/decline"))
 
 
 # --- Schulseite ---

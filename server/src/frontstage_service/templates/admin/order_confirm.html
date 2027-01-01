@@ -17,6 +17,7 @@
   {{ blocks.license_table(license_rows, "Danach") }}
   {% if not before %}<p class="muted">Jetzt hat die Schule keine Lizenz.</p>{% endif %}
   {% if starts_later %}<p>Die Lizenz beginnt erst am {{ starts_later }}. Vorher gelten die Codes nicht.</p>{% endif %}
+  {{ blocks.lost_grant(granted_codes, school) }}
   {% if early_cut and not blocked %}<p class="notice warn">{{ early_cut }}</p>{% endif %}
   {% if not blocked %}{{ blocks.license_hints(hints, school) }}{% endif %}
   {% if blocked %}

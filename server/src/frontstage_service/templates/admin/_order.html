@@ -57,3 +57,13 @@
 </div></div>
 {% endif %}
 {% endmacro %}
+{% macro lost_grant(granted_codes, school) %}
+{% if granted_codes == "lost" %}
+<div class="notice warn"><div>
+  <p>Dieser Auftrag war schon angenommen, aber sein Eintrag in der Lizenz ist verloren gegangen. Beim Annehmen kommen seine Codes womöglich ein
+    zweites Mal dazu, beim Ablehnen bleiben sie womöglich in der Lizenz.</p>
+  <p>Prüf zuerst die Lizenz. Stimmt sie danach nicht, berichtige sie von Hand.
+    <a href="/admin/schools/{{ school.id }}/license">Lizenz ändern</a></p>
+</div></div>
+{% endif %}
+{% endmacro %}

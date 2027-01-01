@@ -20,6 +20,7 @@
   {% elif not blocked %}
   <p>Die Lizenz bleibt, wie sie ist.</p>
   {% endif %}
+  {{ blocks.lost_grant(granted_codes, school) }}
   {{ blocks.license_hints(hints, school) }}
   {{ blocks.uncovered_credits(uncovered) }}
   {% if blocked %}

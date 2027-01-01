@@ -6,6 +6,7 @@ Liest nur; die Routen entscheiden, was geschieht.
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
+from enum import StrEnum
 from uuid import UUID
 
 from fastapi import Request
@@ -29,7 +30,15 @@ from ..invoices.models import (
 from ..invoices.pdf import shown_character, unprintable_characters
 from ..invoices.repository import InvoiceRepository
 from ..repository import BERLIN, UNREADABLE
-from ..schools.models import BillingContent, BillingParty, School, berlin_today, german_day
+from ..schools.models import (
+    BillingContent,
+    BillingParty,
+    LicenseState,
+    School,
+    berlin_today,
+    german_day,
+    license_state,
+)
 from ..schools.repository import SchoolRepository
 from .routes_feedback import NO_STORE
 
@@ -75,6 +84,39 @@ class Problem:
 
 def codes(count: int) -> str:
     return f"{count} {'Code' if count == 1 else 'Codes'}"
+
+
+class GrantedCodes(StrEnum):
+    """Was von den Codes eines Auftrags ohne gültige Rechnung stimmt."""
+
+    valid = "valid"
+    # Beginn noch nicht erreicht, Ende vorbei oder Schule gesperrt
+    entered = "entered"
+    # Die Lizenz ist entfernt
+    removed = "removed"
+    # ``Order.grant_lost``: Annehmen zählte womöglich doppelt, Ablehnen nähme nichts heraus
+    lost = "lost"
+
+
+def granted_codes(order: Order, school: School, today: date) -> GrantedCodes | None:
+    """``None``, wenn der Auftrag nichts eingetragen hat oder eine gültige Rechnung da ist."""
+    if not order.granted or order.status == OrderStatus.invoiced:
+        return None
+    if school.license is None:
+        return GrantedCodes.removed
+    if order.grant_lost:
+        return GrantedCodes.lost
+    if license_state(school, today) is LicenseState.active:
+        return GrantedCodes.valid
+    return GrantedCodes.entered
+
+
+def small_business_ended(year: int) -> str:
+    """Dringlich, sobald eine Grenze überschritten ist, die für dieses laufende Jahr zählt."""
+    return (
+        f"Nach den hinterlegten Grenzen gilt die Kleinunternehmerregelung {year} nicht mehr. "
+        "Bitte sofort mit dem Steuerberater klären."
+    )
 
 
 def customer_number(school_id: UUID) -> str:

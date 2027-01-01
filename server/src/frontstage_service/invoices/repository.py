@@ -383,17 +383,19 @@ class InvoiceRepository:
         return self._cipher.encrypt_text(plain, order_context(order_id, "content"))
 
     def _order(self, row: sqlite3.Row) -> Order:
+        content, grant = self._order_data(row)
         return Order(
             id=UUID(row["id"]),
             school_id=UUID(row["school_id"]),
             status=OrderStatus(row["status"]),
-            content=self._order_data(row)[0],
+            content=content,
             quote_number=row["quote_number"],
             quoted_on=_day(row["quoted_on"]),
             quote_valid_until=_day(row["quote_valid_until"]),
             quote_tax_mode=TaxMode(row["quote_tax_mode"]) if row["quote_tax_mode"] else None,
             confirmed_on=_day(row["confirmed_on"]),
             granted=bool(row["granted"]),
+            grant_lost=bool(row["granted"]) and content is not None and grant is None,
             created_at=_from_iso(row["created_at"]),
             updated_at=_from_iso(row["updated_at"]),
             revision=row["revision"],

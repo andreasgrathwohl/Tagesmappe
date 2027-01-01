@@ -62,6 +62,7 @@ from .order_view import (
     Problem,
     codes,
     file_download,
+    granted_codes,
     order_document,
     order_title,
     paid_by_minimum,
@@ -90,6 +91,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 QUOTE_DAYS = 30
 SAVED = {
     "order": "Der Auftrag ist gespeichert.",
+    "repaired": "Der Auftrag ist neu eingetragen.",
     "quote": "Das Angebot ist erstellt.",
     "confirm": "Der Auftrag ist angenommen.",
     "decline": "Der Auftrag ist abgelehnt.",
@@ -339,7 +341,6 @@ def _order_page(
     order: Order,
     *,
     message: str = "",
-    repaired: bool = False,
     problem: Problem | None = None,
 ) -> Response:
     school = _school_of(schools, order)
@@ -362,13 +363,12 @@ def _order_page(
         party=readable_party(schools, school),
         invoice_path=f"{INVOICES_PATH}/{invoice.id}" if invoice else "",
         invoice_number=invoice.number if invoice else "",
-        lacks_invoice=order.granted and order.status != OrderStatus.invoiced,
+        granted_codes=granted_codes(order, school, _today(request)),
         quote_tax_changed=_quote_is_outdated(order, mode),
         lacks_surcharge=order.status not in (OrderStatus.invoiced, OrderStatus.declined)
         and invoices.lacks_surcharge(order),
         can_delete=content is not None and invoices.can_delete_order(order.id),
         message=message,
-        repaired=repaired,
         problem=problem,
     )
 
@@ -385,7 +385,7 @@ def order_detail(
 ) -> Response:
     message = STALE if stale else SAVED.get(saved or "", "")
     order = _order_or_404(invoices, order_id)
-    return _order_page(request, invoices, schools, order, message=message, repaired=saved == "repaired")
+    return _order_page(request, invoices, schools, order, message=message)
 
 
 @router.get("/orders/{order_id}/draft.pdf")
@@ -736,6 +736,7 @@ def _license_page(
         order=order,
         title=order_title(order),
         content=order.content,
+        granted_codes=granted_codes(order, school, _today(request)),
         before=school.license,
         after=after,
         license_rows=_license_rows(school.license, after),

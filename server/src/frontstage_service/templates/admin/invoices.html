@@ -50,7 +50,8 @@
           {%- elif row.gross is not none %}{{ row.gross|euro }}{% endif %}</span></td>
       <td class="wrap wide-only">{{ row.recipient }}</td>
       <td class="state-cell"><span class="state state-{{ row.order_state or row.state }}">{{ row.order_label if row.order_state else states[row.state] }}</span>
-        {% if row.order_state and row.order_state != "confirmed" %}<span class="sub">Codes gelten schon</span>{% endif %}
+        {% if row.order_state and row.order_state != "confirmed" and row.granted_codes %}<span class="sub">{{ {"valid": "Codes gelten schon", "entered": "Codes stehen schon in der Lizenz",
+          "removed": "Keine Lizenz mehr", "lost": "Lizenz prüfen"}[row.granted_codes] }}</span>{% endif %}
         {% if row.to_refund %}<span class="sub">{{ row.to_refund|euro }} zu erstatten</span>{% endif %}</td>
       <td class="nowrap wide-only">{{ row.due_on|german_day if row.due_on and row.state != "cancelled" else "–" }}</td>
       <td class="num nowrap wide-only">{{ row.open|euro if row.open is not none and row.state != "cancelled" else "–" }}</td>
@@ -78,7 +79,7 @@
   {% if revenue.reached %}
   <p class="notice warn">{% for limit, exceeded in revenue.reached %}{{ "Die Grenze von " ~ limit|euro ~ " ist überschritten." if exceeded else "Mindestens 80 % der Grenze von " ~ limit|euro ~ " sind erreicht." }}
     {% endfor %}
-    Sprich mit deinem Steuerberater.</p>
+    {{ ended or "Sprich mit deinem Steuerberater." }}</p>
   {% endif %}
   <dl class="facts">
     <div><dt>Eingegangen</dt><dd>{{ revenue.received|euro }}</dd></div>

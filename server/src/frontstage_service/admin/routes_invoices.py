@@ -31,6 +31,7 @@ from ..invoices.models import (
     OrderStatus,
     RenderedInvoice,
     Seller,
+    TaxMode,
     amount_rows,
     euro,
     invoice_fingerprint,
@@ -63,11 +64,13 @@ from .order_view import (
     backup_problem,
     file_download,
     german_moment,
+    granted_codes,
     invoice_state,
     order_document,
     order_title,
     readable_party,
     render_problem,
+    small_business_ended,
 )
 from .routes_feedback import NO_STORE, _uuid_or_404
 from .routes_orders import (
@@ -224,6 +227,7 @@ def _unissued_rows(
                 "state": UNISSUED,
                 "order_state": order.status.value,
                 "order_label": ORDER_STATES[order.status],
+                "granted_codes": granted_codes(order, school, today) if school else None,
                 # Nach einer Änderung ist er nicht mehr angenommen; dann zählt der Tag der Änderung
                 "day": order.confirmed_on or berlin_today(order.updated_at),
                 "due_on": None,
@@ -280,6 +284,7 @@ def invoice_list(
     # Überfällige nach vorn, die älteste zuerst; sortiert wird stabil, das Übrige bleibt neueste zuerst
     rows.sort(key=lambda row: row["day"], reverse=True)
     rows.sort(key=lambda row: row["due_on"] if row["state"] == "overdue" else date.max)
+    revenue = _revenue(invoices, wanted_year or today.year)
     return _invoices_page(
         request,
         "invoices.html",
@@ -290,7 +295,12 @@ def invoice_list(
         wanted_year=wanted_year,
         filtered=bool(wanted_state or wanted_year),
         show_filters=found_any or bool(wanted_state or wanted_year),
-        revenue=_revenue(invoices, wanted_year or today.year),
+        revenue=revenue,
+        ended=small_business_ended(today.year)
+        if revenue["year"] == today.year
+        and revenue["total"] > REVENUE_LIMITS[1]
+        and invoices.tax_mode_on(today) == TaxMode.small_business
+        else "",
         billing_settings=BILLING_SETTINGS_PATH,
         deleted=deleted == "1",
     )
