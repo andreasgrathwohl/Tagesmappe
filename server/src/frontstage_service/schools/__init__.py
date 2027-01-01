@@ -1,0 +1,1 @@
+"""Schullizenz: Datentypen und Regeln."""
