@@ -7,10 +7,18 @@
 <meta name="description" content="Frontstage ist eine App für Lehrkräfte auf iPad und Mac. Sie legt dir zu jeder Stunde das passende Material bereit und zeigt es mit einem Tipp am Smartboard. Der Alltag ist kostenlos, es gibt kein Abo.">
 <meta name="theme-color" content="#0b3f49" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a2c33" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Frontstage – die App für deinen Schultag">
+<meta property="og:description" content="Zu jeder Stunde das passende Material, mit einem Tipp am Smartboard. Für iPad und Mac.">
+<meta property="og:url" content="https://frontstage.grathwohl.dev/">
+<meta property="og:image" content="https://frontstage.grathwohl.dev/assets/bilder/linkvorschau.png">
+<meta property="og:image:alt" content="Frontstage am iPad, dahinter das Smartboard mit dem Klassenbildschirm">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-<link rel="stylesheet" href="/assets/site.css?v=74b16e7069">
-<link rel="stylesheet" href="/assets/illustrations.css?v=add1f274b0">
-<script src="/assets/site.js?v=76b8087ccb" defer></script>
+<link rel="stylesheet" href="/assets/site.css?v=fce56169e8">
+<link rel="stylesheet" href="/assets/illustrations.css?v=e944b6cfa0">
+<script src="/assets/site.js?v=c22d636abc" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#inhalt">Zum Inhalt</a>
@@ -23,6 +31,7 @@
       <a href="#preise">Preise</a>
       <a href="#fragen">Fragen</a>
       <a href="/anleitung/">Anleitung</a>
+      <a href="/schule/">Für Schulen</a>
     </nav>
     <div class="bar-end">
       <p class="clock" aria-hidden="true"><span class="clock__label">Jetzt</span><span class="clock__time" data-clock>7:30</span></p>
@@ -42,21 +51,10 @@
     <div class="actions"><!-- tf:off --><a class="button" href="#testen">Bald im App Store</a><!-- /tf:off --><template data-tf="on"><a class="button" href="#testen">Jetzt testen</a></template><a class="link-quiet" href="#so-gehts">So funktioniert es</a></div>
     <p class="fine">Für Lehrkräfte, auf iPad und Mac. Der Alltag ist kostenlos.</p>
   </div>
-  <figure class="hero__scene" role="img" aria-label="Ablauf in einer Schleife: Am iPad wird in der Stunde 8b Englisch die Kachel „Unit 3 Präsentation“ angetippt, sie bekommt die gelbe Kapsel „Am Smartboard“, und das Smartboard wechselt vom Klassenbildschirm „Gleich: 8b Englisch“ zur Folie „Past tense“">
+  <figure class="hero__scene">
     <div class="hero__shape"></div>
-    <div class="device device--board hero__board"><div class="app-frame app-frame--board" data-ui><div class="app-screen">
-      <div class="pane pane--class"><p class="board-small">Gleich</p><p class="board-big">8b Englisch</p><p class="board-line">Bereitlegen: Buch, Heft</p></div>
-      <div class="pane pane--slide"><p class="board-small">Unit 3</p><p class="board-big">Past tense</p><ul><li>I went home.</li><li>He went home.</li></ul></div>
-    </div></div></div>
-    <div class="device device--tablet hero__tablet"><div class="app-frame app-frame--tablet app-frame--focus" data-ui><div class="app-screen"><div class="day">
-      <div class="day__detail"><p class="detail-class">8b Englisch</p><p class="detail-topic">Unit 3 – Past tense</p>
-        <div class="tiles">
-          <div class="app-tile app-tile--hot"><span class="kind">PPTX</span><strong>Unit 3 Präsentation</strong><span class="app-capsule app-capsule--now">Am Smartboard</span><span class="tap"></span></div>
-          <div class="app-tile"><span class="kind">PDF</span><strong>Arbeitsblatt Vokabeln</strong></div>
-          <div class="app-tile app-tile--board"><strong>Tafel</strong></div>
-        </div>
-      </div>
-    </div></div></div></div>
+    <div class="device device--board device--shot hero__board"><img src="/assets/bilder/board-klassenbildschirm.webp?v=a91f099989" width="1600" height="900" alt="Smartboard mit dem Klassenbildschirm: 9c Mathematik, Thema „Scheitelpunkt ablesen“, Partnerarbeit und Timer" fetchpriority="high" decoding="async"></div>
+    <div class="device device--tablet device--shot hero__tablet"><img src="/assets/bilder/ipad-stunde.webp?v=41350c4519" width="1600" height="1200" alt="Frontstage am iPad während der Stunde 9c Mathematik: groß das Bild des Smartboards, darunter die Knöpfe Klasse, Tafel, Material und Dunkel, der Timer und die Arbeitsform" fetchpriority="high" decoding="async"></div>
   </figure>
 </div>
 </section>
@@ -101,89 +99,63 @@
   <div class="text">
     <time class="time rv-time" datetime="07:30">7:30</time>
     <h2 id="h-morgen" class="rv-wipe">Ein Blick, und der Tag steht.</h2>
-    <p class="rv-rise d1">Du öffnest die App und siehst deinen Tag. Die nächste Stunde ist schon ausgewählt, Vertretung und Klassenarbeit stehen direkt dabei.</p>
+    <p class="rv-rise d1">Du öffnest die App und siehst deinen Tag. Die nächste Stunde ist schon ausgewählt, eine Vertretung steht direkt dabei.</p>
     <p class="rv-rise d2">Dein Material liegt auf dem Gerät. Es öffnet sich auch, wenn das Schul-WLAN hakt.</p>
   </div>
-  <figure class="rv-slide-r"><div class="device device--tablet"><div class="app-frame app-frame--tablet" data-ui role="img" aria-label="Tagesansicht am iPad am Morgen: oben der Tag als Zeitstrahl, die 2. Stunde, 8b Englisch, ist gewählt; bei 9c Englisch steht der Hinweis „Klassenarbeit: KA 1“, bei 6c Mathe „Vertretung“; darunter das Thema „Unit 3 – Past tense“ mit dem Material der Stunde"><div class="app-screen"><div class="day">
-    <ul class="app-list day__list rows-in">
-      <li class="app-row"><span class="period">1</span><span class="row-main"><strong>7a Deutsch</strong></span></li>
-      <li class="app-row app-row--selected"><span class="period">2</span><span class="row-main"><strong>8b Englisch</strong></span></li>
-      <li class="app-row row-free"><span class="period">3</span><span class="row-main"><strong>frei</strong></span></li>
-      <li class="app-row"><span class="period">4</span><span class="row-main"><strong>9c Englisch</strong><span class="row-sub">Klassenarbeit: KA 1</span></span></li>
-      <li class="app-row"><span class="period">5</span><span class="row-main"><strong>6c Mathe</strong></span><span class="signal">Vertretung</span></li>
-    </ul>
-    <div class="day__detail"><p class="detail-class">8b Englisch</p><p class="detail-topic">Unit 3 – Past tense</p>
-      <div class="tiles tiles-in">
-        <div class="app-tile"><span class="kind">PPTX</span><strong>Unit 3 Präsentation</strong></div>
-        <div class="app-tile"><span class="kind">PDF</span><strong>Arbeitsblatt Vokabeln</strong></div>
-        <div class="app-tile app-tile--board"><strong>Tafel</strong></div>
-      </div>
-    </div>
-  </div></div></div></div></figure>
+  <figure class="rv-slide-r"><div class="device device--tablet device--shot"><img src="/assets/bilder/ipad-tag.webp?v=cfbd8dc2ed" width="1600" height="1200" alt="Tagesansicht am iPad: Dienstag mit den Stunden 7a Physik, 8b, 9c und 6c Mathematik und 9c Physik, 7a Mathematik als Vertretung; darunter Thema, Material und Tafelbild der laufenden Stunde" loading="lazy" decoding="async"></div></figure>
 </div>
 </section>
 
-<section class="station field field--stage st-material" id="smartboard" aria-labelledby="h-material" data-reveal data-time="8:40">
+<section class="station field field--stage st-material" id="smartboard" aria-labelledby="h-material" data-reveal data-time="9:45">
 <div class="wrap">
   <div class="head">
-    <time class="time rv-time" datetime="08:40">8:40</time>
+    <time class="time rv-time" datetime="09:45">9:45</time>
     <div class="text">
       <h2 id="h-material" class="rv-wipe">Ein Tipp, und die Klasse sieht es.</h2>
-      <p class="rv-rise d1">Vor der Stunde zeigt das Smartboard, was gleich beginnt und was auf den Tisch gehört. Dann tippst du auf deine Präsentation, und sie läuft vorne. Dein Tagesplan bleibt auf deinem iPad.</p>
-      <p class="rv-rise d2">Präsentationen aus OneDrive zeigt Frontstage direkt in der App. In PDFs und Bilder schreibst du mit dem Stift.</p>
+      <p class="rv-rise d1">Was du am iPad öffnest, steht am Smartboard. Dein Tagesplan, deine Notizen und die Knöpfe bleiben bei dir.</p>
     </div>
   </div>
-  <div class="scene" data-stage data-show="pptx">
-    <figure class="scene__board rv-drop"><div class="device device--board"><div class="app-frame app-frame--board" data-ui><div class="app-screen">
-      <div class="pane pane--class" data-pane="class"><p class="board-small">Gleich</p><p class="board-big">8b Englisch</p><p class="board-line">Bereitlegen: Buch, Heft</p></div>
-      <div class="pane pane--slide" data-pane="pptx"><p class="board-small">Unit 3</p><p class="board-big">Past tense</p><ul><li>I went home.</li><li>He went home.</li></ul></div>
-      <div class="pane pane--sheet" data-pane="pdf"><p class="board-small">Arbeitsblatt Vokabeln</p><ul><li>to go – went</li><li>to see – saw</li><li>to buy – bought</li></ul><svg class="pen" viewBox="0 0 200 40" aria-hidden="true" focusable="false"><path d="M6 24 C 50 8 120 36 194 14"/></svg></div>
-      <div class="pane pane--chalk" data-pane="tafel"><svg class="chalk-svg" viewBox="0 30 400 225" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><pattern id="karo3" width="20" height="20" patternUnits="userSpaceOnUse"><path class="grid" d="M0 0H20M0 0V20"/></pattern></defs><rect class="bg" x="0" y="0" width="400" height="300"/><rect x="0" y="0" width="400" height="300" fill="url(#karo3)"/><text class="ink" x="40" y="118" font-size="34">go</text><path class="stroke" d="M92 108 H150 M138 98 L150 108 L138 118"/><text class="ink" x="166" y="118" font-size="34">went</text><path class="stroke" d="M36 190 Q 150 204 330 186"/><text class="ink" x="36" y="176" font-size="34">I went – he went</text></svg></div>
-    </div></div></div>
-    <figcaption class="visually-hidden" aria-live="polite" data-status>Am Smartboard: Unit 3 Präsentation</figcaption></figure>
-    <figure class="scene__tablet rv-slide-l"><div class="device device--tablet"><div class="app-frame app-frame--tablet" data-ui><div class="app-screen"><div class="day">
-      <ul class="app-list day__list">
-        <li class="app-row"><span class="period">1</span><span class="row-main"><strong>7a Deutsch</strong></span></li>
-        <li class="app-row app-row--selected"><span class="period">2</span><span class="row-main"><strong>8b Englisch</strong></span></li>
-        <li class="app-row row-free"><span class="period">3</span><span class="row-main"><strong>frei</strong></span></li>
-        <li class="app-row"><span class="period">4</span><span class="row-main"><strong>9c Englisch</strong></span></li>
-        <li class="app-row"><span class="period">5</span><span class="row-main"><strong>6c Mathe</strong></span><span class="signal">Vertretung</span></li>
-      </ul>
-      <div class="day__detail"><span class="app-capsule app-capsule--now">Jetzt</span><p class="detail-class">8b Englisch</p><p class="detail-topic">Unit 3 – Past tense</p>
-        <div class="tiles tiles--tap">
-          <div class="app-tile"><button class="tile-btn" type="button" data-show="pptx" data-label="Unit 3 Präsentation" aria-pressed="true"><span class="kind">PPTX</span><strong>Unit 3 Präsentation</strong></button><span class="app-capsule app-capsule--now" data-capsule>Am Smartboard</span></div>
-          <div class="app-tile"><button class="tile-btn" type="button" data-show="pdf" data-label="Arbeitsblatt Vokabeln" aria-pressed="false"><span class="kind">PDF</span><strong>Arbeitsblatt Vokabeln</strong></button></div>
-          <div class="app-tile app-tile--board"><button class="tile-btn" type="button" data-show="tafel" data-label="Tafel" aria-pressed="false"><strong>Tafel</strong></button></div>
-        </div>
-      </div>
-    </div></div></div></div></figure>
+  <form class="switcher switcher--scene rv-rise d2" aria-label="Was das Smartboard zeigt">
+    <fieldset><legend>Zeig der Klasse</legend>
+      <label class="chip"><input type="radio" name="scene" id="scene-class"><span>Klassenbildschirm</span></label>
+      <label class="chip"><input type="radio" name="scene" id="scene-sheet" checked><span>Arbeitsblatt</span></label>
+      <label class="chip"><input type="radio" name="scene" id="scene-ink"><span>Tafel</span></label>
+    </fieldset>
+  </form>
+  <div class="scene">
+    <figure class="scene__tablet rv-slide-l"><div class="device device--tablet device--shot device--stack">
+      <img data-scene="class" src="/assets/bilder/ipad-stunde.webp?v=41350c4519" width="1600" height="1200" alt="Frontstage am iPad während der Stunde 9c Mathematik: groß das Bild des Smartboards, darunter die Knöpfe Klasse, Tafel, Material und Dunkel, der Timer und die Arbeitsform" loading="lazy" decoding="async">
+      <img data-scene="sheet" src="/assets/bilder/ipad-arbeitsblatt.webp?v=38205c9fb2" width="1600" height="1200" alt="Arbeitsblatt „Scheitelpunkt ablesen“ am iPad: drei Parabeln, die Lösungen sind mit dem Stift eingetragen" loading="lazy" decoding="async">
+      <img data-scene="ink" src="/assets/bilder/ipad-tafel.webp?v=cae37ac816" width="1600" height="1200" alt="Tafel am iPad mit Karo: eine Parabel im Koordinatensystem, daneben handschriftlich die Scheitelform" loading="lazy" decoding="async">
+    </div><figcaption>Das siehst du am iPad.</figcaption></figure>
+    <figure class="scene__board rv-drop"><div class="device device--board device--shot device--stack">
+      <img data-scene="class" src="/assets/bilder/board-klassenbildschirm.webp?v=a91f099989" width="1600" height="900" alt="Smartboard mit dem Klassenbildschirm: 9c Mathematik, Thema „Scheitelpunkt ablesen“, Partnerarbeit und Timer" loading="lazy" decoding="async">
+      <img data-scene="sheet" src="/assets/bilder/board-arbeitsblatt.webp?v=8d3b082d36" width="1600" height="900" alt="Dasselbe Arbeitsblatt am Smartboard, ohne die Bedienung" loading="lazy" decoding="async">
+      <img data-scene="ink" src="/assets/bilder/board-tafel.webp?v=4860365782" width="1600" height="900" alt="Dieselbe Tafel am Smartboard" loading="lazy" decoding="async">
+    </div><figcaption>Das sieht die Klasse.</figcaption></figure>
   </div>
-  <p class="hint js-only rv-rise d3">Probier es aus: Tippe am iPad auf ein anderes Material, und das Smartboard wechselt.</p>
 </div>
 </section>
 
-<section class="station field field--night st-board" id="tafel" aria-labelledby="h-tafel" data-reveal data-time="9:05">
+<section class="station field field--night st-board" id="tafel" aria-labelledby="h-tafel" data-reveal data-time="10:10">
 <div class="wrap">
   <div class="text">
-    <time class="time rv-time" datetime="09:05">9:05</time>
+    <time class="time rv-time" datetime="10:10">10:10</time>
     <h2 id="h-tafel" class="rv-wipe">Die Tafel ist im iPad.</h2>
     <p class="rv-rise d1">Schreib mit dem Stift wie an der Tafel, auf Karo oder Linien. Die Kamera zeigt ein Heft oder ein Buch groß an der Wand. Was noch niemand sehen soll, deckst du ab.</p>
     <p class="rv-rise d2">Das Tafelbild bleibt bei der Stunde und ist nächste Woche wieder da.</p>
   </div>
-  <div class="pair">
-    <figure class="tablet-wide rv-slide-r"><div class="device device--tablet"><div class="app-frame app-frame--tablet app-frame--chalk" data-ui role="img" aria-label="Tafelseite am iPad mit Karo: oben geschrieben „go → went“, „went“ ist eingekreist; darunter „I went – he went“, unterstrichen; die Abdeckung ist bis zum unteren Rand aufgezogen"><div class="app-screen"><svg class="chalk-svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><pattern id="karo1" width="20" height="20" patternUnits="userSpaceOnUse"><path class="grid" d="M0 0H20M0 0V20"/></pattern></defs><rect class="bg" x="0" y="0" width="400" height="300"/><rect x="0" y="0" width="400" height="300" fill="url(#karo1)"/><text class="ink write w1" x="44" y="122" font-size="36">go</text><path class="stroke draw s1" pathLength="1" d="M98 111 H158 M146 101 L158 111 L146 121"/><text class="ink write w2" x="174" y="122" font-size="36">went</text><path class="stroke draw s2" pathLength="1" d="M166 112 C 162 78 270 74 274 108 C 278 142 172 144 166 112"/><g transform="rotate(-2 200 215)"><text class="ink" x="36" y="218" font-size="36">I went – he went</text><path class="stroke draw s3" pathLength="1" d="M38 236 Q 150 250 322 232"/></g><g class="cover-g"><rect class="cover" x="0" y="158" width="400" height="160"/><rect class="cover-edge" x="0" y="155" width="400" height="6"/><rect class="cover-edge" x="170" y="148" width="60" height="18" rx="9"/><text class="cover-text" x="200" y="186" font-size="15" text-anchor="middle">Abgedeckt</text></g></svg><div class="toolbar"><span class="on">Stift</span><span>Karo</span><span>Kamera</span><span>Abdecken</span></div></div></div></div></figure>
-    <figure class="board-small-wrap rv-pop d3"><div class="device device--board"><div class="app-frame app-frame--board board-chalk" data-ui role="img" aria-label="Das Smartboard zeigt dieselbe Tafelseite: sichtbar ist nur, was nicht abgedeckt ist"><div class="app-screen"><svg class="chalk-svg" viewBox="0 60 400 225" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><pattern id="karo2" width="20" height="20" patternUnits="userSpaceOnUse"><path class="grid" d="M0 0H20M0 0V20"/></pattern></defs><rect class="bg" x="0" y="0" width="400" height="300"/><rect x="0" y="0" width="400" height="300" fill="url(#karo2)"/><text class="ink write w1" x="44" y="122" font-size="36">go</text><path class="stroke draw s1" pathLength="1" d="M98 111 H158 M146 101 L158 111 L146 121"/><text class="ink write w2" x="174" y="122" font-size="36">went</text><path class="stroke draw s2" pathLength="1" d="M166 112 C 162 78 270 74 274 108 C 278 142 172 144 166 112"/><g transform="rotate(-2 200 215)"><text class="ink" x="36" y="218" font-size="36">I went – he went</text><path class="stroke draw s3" pathLength="1" d="M38 236 Q 150 250 322 232"/></g><g class="cover-g"><rect class="cover" x="0" y="158" width="400" height="160"/></g></svg></div></div></div></figure>
-  </div>
+  <figure class="rv-slide-r"><div class="device device--tablet device--shot"><img src="/assets/bilder/ipad-tafel.webp?v=cae37ac816" width="1600" height="1200" alt="Tafel am iPad mit Karo: eine Parabel im Koordinatensystem, daneben handschriftlich die Scheitelform" loading="lazy" decoding="async"></div></figure>
 </div>
 </section>
 
-<section class="station field field--tint st-end" id="ende" aria-labelledby="h-end" data-reveal data-time="9:16">
+<section class="station field field--tint st-end" id="ende" aria-labelledby="h-end" data-reveal data-time="10:24">
 <div class="wrap">
-  <figure class="rv-wipe-up"><div class="device device--board"><div class="app-frame app-frame--board" data-ui role="img" aria-label="Smartboard mit Klassenbildschirm: „Hausaufgabe: Workbook S. 34“ und der laufende Timer"><div class="app-screen"><div class="pane pane--class pane--static"><p class="board-small">Hausaufgabe</p><p class="board-big">Workbook S. 34</p><p class="board-timer" data-timer>2:00</p></div></div></div></div></figure>
+  <figure class="rv-wipe-up"><div class="device device--board device--shot"><img src="/assets/bilder/board-klassenbildschirm.webp?v=a91f099989" width="1600" height="900" alt="Smartboard mit dem Klassenbildschirm: 9c Mathematik, Thema „Scheitelpunkt ablesen“, Partnerarbeit und Timer" loading="lazy" decoding="async"></div></figure>
   <div class="text">
-    <time class="time rv-time" datetime="09:16">9:16</time>
-    <h2 id="h-end" class="rv-wipe">Die Hausaufgabe steht an der Wand.</h2>
-    <p class="rv-rise d1">Groß und lesbar, bevor es klingelt. Der Timer läuft sichtbar weiter – für die letzten Minuten, ohne dass du etwas bedienen musst.</p>
+    <time class="time rv-time" datetime="10:24">10:24</time>
+    <h2 id="h-end" class="rv-wipe">Alle wissen, was zu tun ist.</h2>
+    <p class="rv-rise d1">Aufgabe, Arbeitsform und Zeit stehen groß an der Wand. Der Timer läuft sichtbar weiter, ohne dass du etwas bedienen musst.</p>
   </div>
 </div>
 </section>
@@ -193,24 +165,10 @@
   <div class="text">
     <time class="time rv-time" datetime="14:30">14:30</time>
     <h2 id="h-prep" class="rv-wipe">Am Mac vorbereiten, am iPad zeigen.</h2>
-    <p class="rv-rise d1">Die Woche liegt als Raster vor dir. Zieh eine Datei auf die Stunde, in der du sie brauchst. Brauchst du sie auch in der Parallelklasse, genügt „Für andere Klasse übernehmen“. Was du nicht geschafft hast, reichst du mit einem Klick in die nächste Stunde weiter.</p>
-    <p class="rv-rise d2">Deine Dateien bleiben, wo sie sind. Frontstage kopiert nichts, es merkt sich nur, zu welcher Stunde sie gehören.</p>
+    <p class="rv-rise d1">Die Woche liegt als Raster vor dir, und du siehst, wo noch Material fehlt. Zieh eine Datei auf die Stunde, in der du sie brauchst. Für die Parallelklasse genügt „Für andere Klasse übernehmen“. Was du nicht geschafft hast, reichst du in die nächste Stunde weiter.</p>
+    <p class="rv-rise d2">Deine Dateien bleiben, wo sie sind. Frontstage merkt sich nur, zu welcher Stunde sie gehören.</p>
   </div>
-  <figure class="rv-slide-r"><div class="device device--mac"><div class="mac-bar" aria-hidden="true"><span></span><span></span><span></span><p>Vorbereiten</p></div><div class="app-frame app-frame--mac" data-ui role="img" aria-label="Mac-Fenster „Vorbereiten“: links die Woche als Raster von Montag bis Freitag, gewählt ist Donnerstag, 9c Englisch; rechts die Stunde in Woche 8 mit dem Thema „Unit 4 – Wortschatz“, der Datei „Arbeitsblatt Vokabeln“, einer gerade hineingezogenen Datei „Lösung Arbeitsblatt“ und den Knöpfen „Für andere Klasse übernehmen …“ und „In die nächste Stunde“"><div class="app-screen"><div class="prep">
-    <div class="prep__week">
-      <b>Mo</b><b>Di</b><b>Mi</b><b>Do</b><b>Fr</b>
-      <span class="ui-card ui-card--done"><strong>7a</strong><small>Deutsch</small></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>9c</strong><small>Englisch</small></span><span class="ui-card ui-card--done"><strong>7a</strong><small>Deutsch</small></span><span class="ui-card ui-card--empty"></span>
-      <span class="ui-card ui-card--done"><strong>8b</strong><small>Englisch</small></span><span class="ui-card ui-card--done"><strong>6c</strong><small>Mathe</small></span><span class="ui-card ui-card--empty"></span><span class="ui-card ui-card--on"><strong>9c</strong><small>Englisch</small></span><span class="ui-card"><strong>8b</strong><small>Englisch</small></span>
-      <span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>6c</strong><small>Mathe</small></span><span class="ui-card ui-card--done"><strong>8b</strong><small>Englisch</small></span><span class="ui-card ui-card--empty"></span><span class="ui-card"><strong>7a</strong><small>Deutsch</small></span>
-    </div>
-    <div class="prep__lesson"><p class="detail-class">Do · 9c Englisch</p><p class="detail-topic">Woche 8 · Unit 4 – Wortschatz</p>
-      <div class="tiles">
-        <div class="app-tile"><span class="kind">PDF</span><strong>Arbeitsblatt Vokabeln</strong></div>
-        <div class="drop-slot"><div class="app-tile app-tile--drop"><span class="kind">PDF</span><strong>Lösung Arbeitsblatt</strong></div><div class="app-tile drag-file" aria-hidden="true"><span class="kind">PDF</span><strong>Lösung Arbeitsblatt</strong><svg class="cursor" viewBox="0 0 24 24" focusable="false"><path d="M5 3l14 8-6 2-2 6z"/></svg></div></div>
-      </div>
-      <div class="prep__actions"><span class="app-capsule app-capsule--action">Für andere Klasse übernehmen …</span><span class="app-capsule">In die nächste Stunde</span></div>
-    </div>
-  </div></div></div></div></figure>
+  <figure class="rv-slide-r"><div class="device device--mac device--shot"><img src="/assets/bilder/mac-vorbereiten.webp?v=16e7acb1f3" width="1600" height="1000" alt="Frontstage am Mac, Bereich „Vorbereiten“: die Woche als Raster von Montag bis Freitag, jede Stunde mit Thema und Zahl der Dateien; vier Stunden sind mit „Material fehlt“ markiert, unten steht „18 von 22 Stunden vorbereitet“" loading="lazy" decoding="async"></div></figure>
 </div>
 </section>
 
@@ -218,20 +176,12 @@
 
 <section class="station field field--tint st-plan" id="vorplanen" aria-labelledby="h-plan" data-reveal>
 <div class="wrap">
-  <figure class="rv-slide-l"><div class="device device--mac"><div class="mac-bar" aria-hidden="true"><span></span><span></span><span></span><p>Jahresplan</p></div><div class="app-frame app-frame--mac app-frame--plan" data-ui role="img" aria-label="Jahresplan Englisch, Jahrgang 8, 2026/27: Wochen 7 und 8 Unit 3 – Past tense mit Klassenarbeit „KA 1“ in Woche 8, Wochen 9 und 10 Unit 4 – Wortschatz; daneben blasser der Plan 2025/26, in dem die Klassenarbeit erst in Woche 9 lag"><div class="app-screen"><div class="plan">
-    <p class="detail-class">Englisch · Jahrgang 8</p>
-    <table class="plan__table"><thead><tr><th scope="col">Woche</th><th scope="col">2026/27</th><th scope="col" class="old">2025/26</th></tr></thead><tbody>
-    <tr><th scope="row">7</th><td><span class="fill">Unit 3 – Past tense</span></td><td class="old">Unit 3 – Past tense</td></tr>
-    <tr class="hot"><th scope="row">8</th><td><span class="fill">Unit 3 – Past tense</span> <span class="app-capsule">KA 1</span></td><td class="old">Unit 3 – Past tense</td></tr>
-    <tr><th scope="row">9</th><td><span class="fill">Unit 4 – Wortschatz</span></td><td class="old">Unit 3 – KA 1</td></tr>
-    <tr><th scope="row">10</th><td><span class="fill">Unit 4 – Wortschatz</span></td><td class="old">Unit 4 – Wortschatz</td></tr>
-    </tbody></table>
-  </div></div></div></div></figure>
+  <figure class="rv-slide-l"><div class="device device--mac device--shot"><img src="/assets/bilder/mac-jahresplan.webp?v=27403ba7f0" width="1600" height="1000" alt="Jahresplan am Mac: Mathematik, Jahrgang 9, Woche für Woche mit Themen und Klassenarbeiten" loading="lazy" decoding="async"></div></figure>
   <div class="text">
     <p class="time time--word rv-time">Ferien</p>
     <h2 id="h-plan" class="rv-wipe">Das Schuljahr, Woche für Woche.</h2>
     <p class="rv-rise d1">In den Sommerferien planst du je Fach und Jahrgang das ganze Jahr, mit den Klassenarbeiten. Den Vorjahresplan übernimmst du als Grundlage und änderst nur, was sich ändert.</p>
-    <p class="rv-rise d2">Was du letztes Jahr gemacht hast, steht gleich daneben. Das Wochenthema erscheint später beim Vorbereiten als Vorschlag.</p>
+    <p class="rv-rise d2">Das Wochenthema erscheint später beim Vorbereiten als Vorschlag.</p>
   </div>
 </div>
 </section>
@@ -241,37 +191,20 @@
   <div class="text">
     <h2 id="h-seats" class="rv-wipe">Wer sitzt wo?</h2>
     <p class="rv-rise d1">Trag die Namen einer Klasse ein, bau den Raum nach und lass Frontstage die Plätze verteilen. Sitzregeln wie „vorne“ oder „nicht nebeneinander“ hält jeder Sitzplan ein.</p>
-    <p class="rv-rise d2">Den Sitzplan druckst du aus oder zeigst ihn am Smartboard. Zu Personen speichert Frontstage nur den Namen, keine Noten und keine Notizen.</p>
+    <p class="rv-rise d2">Den Sitzplan druckst du aus oder zeigst ihn am Smartboard. Noten und Bemerkungen zu Personen gibt es in Frontstage nicht.</p>
     <p class="more rv-rise d3"><a class="link-quiet" href="/anleitung/sitzplan/">Anleitung: Klassenliste und Sitzplan</a></p>
   </div>
-  <figure class="rv-slide-r"><div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Sitzplan „Reihen“ der 8b am iPad: drei Reihen mit je drei Doppeltischen, unten die Leiste „Tafel“; 16 Plätze tragen erfundene Namen, zwei sind frei. Oben die Knöpfe „Erzeugen“ und „Drucken …“"><div class="app-screen"><div class="ui-main">
-    <div class="ui-head"><p class="ui-title">8b · Reihen</p><div class="ui-actions"><span class="ui-btn ui-btn--main">Erzeugen</span><span class="ui-btn">Drucken …</span></div></div>
-    <div class="seats">
-      <span class="seat">Piet L.</span><span class="seat">Jorin A.</span><span></span><span class="seat">Fenja P.</span><span class="seat">Levi G.</span><span></span><span class="seat seat--free">frei</span><span class="seat seat--free">frei</span>
-      <span class="seat">Bela M.</span><span class="seat">Smilla D.</span><span></span><span class="seat">Tarek N.</span><span class="seat">Oda V.</span><span></span><span class="seat">Milo F.</span><span class="seat">Ronja H.</span>
-      <span class="seat">Mira K.</span><span class="seat">Juri S.</span><span></span><span class="seat seat--pin">Tilda B.</span><span class="seat">Enno R.</span><span></span><span class="seat">Nele T.</span><span class="seat">Kai W.</span>
-      <span class="seats__board">Tafel</span>
-    </div>
-  </div></div></div></div></figure>
+  <figure class="rv-slide-r"><div class="device device--tablet device--shot"><img src="/assets/bilder/ipad-sitzplan.webp?v=88191be2ee" width="1600" height="1200" alt="Sitzplan der 8b am iPad: vier Reihen mit je drei Doppeltischen, die Plätze tragen erfundene Namen" loading="lazy" decoding="async"></div></figure>
 </div>
 </section>
 
 <section class="station field field--tint st-worktime" id="arbeitszeit" aria-labelledby="h-worktime" data-reveal>
 <div class="wrap">
-  <figure class="rv-slide-l"><div class="device device--tablet"><div class="app-frame app-frame--fit" role="img" aria-label="Bereich „Arbeitszeit“ am iPad: Die Tätigkeit „Korrektur“ läuft seit 0:42 Stunden. Darunter vier Kennzahlen der Woche: Ist 31:20, Soll bis heute 32:48, Jahreskonto +6:10 und im Schnitt 7:50 je Arbeitstag, dazu ein Balkendiagramm von Montag bis Freitag"><div class="app-screen"><div class="ui-main">
-    <div class="ui-head"><div><p class="ui-sub">Läuft seit 14:05</p><p class="ui-title">Korrektur · 0:42</p></div><div class="ui-actions"><span class="ui-btn">Wechseln zu</span><span class="ui-btn ui-btn--main">Stoppen</span></div></div>
-    <div class="ui-stats">
-      <div class="ui-stat"><span>Ist im Zeitraum</span><b>31:20</b></div>
-      <div class="ui-stat"><span>Soll bis heute</span><b>32:48</b></div>
-      <div class="ui-stat"><span>Jahreskonto</span><b>+6:10</b></div>
-      <div class="ui-stat"><span>Ø je Arbeitstag</span><b>7:50</b></div>
-    </div>
-    <div class="ui-bars"><span class="b7">Mo</span><span class="b8">Di</span><span class="b6">Mi</span><span class="b9">Do</span><span class="b4">Fr</span></div>
-  </div></div></div></div></figure>
+  <figure class="rv-slide-l"><div class="device device--tablet device--shot"><img src="/assets/bilder/ipad-arbeitszeit.webp?v=98a3ad887e" width="1600" height="1200" alt="Bereich „Arbeitszeit“ am iPad: Knöpfe zum Starten der Uhr, Stunden der Woche, Soll, Jahreskonto, Verlauf und Tätigkeiten" loading="lazy" decoding="async"></div></figure>
   <div class="text">
     <h2 id="h-worktime" class="rv-wipe">Wie viel arbeitest du wirklich?</h2>
     <p class="rv-rise d1">Starte die Uhr, wenn du korrigierst oder vorbereitest. Dein Unterricht zählt aus dem Stundenplan von selbst mit, und Frontstage rechnet alles gegen dein Wochensoll.</p>
-    <p class="rv-rise d2">Starten und stoppen kannst du auch über ein Widget, die Menüleiste am Mac oder mit Siri.</p>
+    <p class="rv-rise d2">Starten und stoppen kannst du auch über ein Widget, die Menüleiste am Mac, mit Siri oder am iPhone.</p>
     <p class="more rv-rise d3"><a class="link-quiet" href="/anleitung/arbeitszeit/">Anleitung: Arbeitszeit</a></p>
   </div>
 </div>
@@ -301,16 +234,16 @@
   </div>
   <figure class="look-stage rv-wipe-up"><div class="device device--tablet"><div class="app-frame app-frame--tablet" data-ui role="img" aria-label="Tagesansicht am iPad als Vorschau: Grundton, Akzentfarbe und Hell oder Dunkel folgen der Auswahl daneben"><div class="app-screen"><div class="day">
     <ul class="app-list day__list">
-      <li class="app-row"><span class="period">1</span><span class="row-main"><strong>7a Deutsch</strong></span></li>
-      <li class="app-row app-row--selected"><span class="period">2</span><span class="row-main"><strong>8b Englisch</strong></span></li>
+      <li class="app-row"><span class="period">1</span><span class="row-main"><strong>7a Physik</strong></span></li>
+      <li class="app-row app-row--selected"><span class="period">2</span><span class="row-main"><strong>8b Mathematik</strong></span></li>
       <li class="app-row row-free"><span class="period">3</span><span class="row-main"><strong>frei</strong></span></li>
-      <li class="app-row"><span class="period">4</span><span class="row-main"><strong>9c Englisch</strong></span></li>
-      <li class="app-row"><span class="period">5</span><span class="row-main"><strong>6c Mathe</strong></span></li>
+      <li class="app-row"><span class="period">4</span><span class="row-main"><strong>9c Mathematik</strong></span></li>
+      <li class="app-row"><span class="period">5</span><span class="row-main"><strong>6c Mathematik</strong></span></li>
     </ul>
-    <div class="day__detail"><span class="app-capsule app-capsule--now">Jetzt</span><p class="detail-class">8b Englisch</p><p class="detail-topic">Unit 3 – Past tense</p>
+    <div class="day__detail"><span class="app-capsule app-capsule--now">Jetzt</span><p class="detail-class">8b Mathematik</p><p class="detail-topic">Lineare Gleichungen lösen</p>
       <div class="tiles">
-        <div class="app-tile"><span class="kind">PPTX</span><strong>Unit 3 Präsentation</strong></div>
-        <div class="app-tile"><span class="kind">PDF</span><strong>Arbeitsblatt Vokabeln</strong></div>
+        <div class="app-tile"><span class="kind">PPTX</span><strong>Einstieg Waage</strong></div>
+        <div class="app-tile"><span class="kind">PDF</span><strong>Arbeitsblatt Gleichungen</strong></div>
         <div class="app-tile app-tile--board"><strong>Tafel</strong></div>
       </div>
     </div>
@@ -341,7 +274,7 @@
     <div class="plan-half field field--paper"><div class="plan-in">
       <h3 class="rv-time">Kostenlos</h3>
       <ul class="marks">
-        <li>Stundenplan</li><li>Vorbereiten am Mac und am iPad</li><li>Tagesansicht</li><li>Material öffnen und zeigen</li><li>Stiftnotizen</li><li>Jahresplan</li><li>Klassenliste und Sitzplan</li><li>Arbeitszeit</li><li>Hilfe und Rückmeldung</li>
+        <li>Stundenplan</li><li>Vorbereiten am Mac und am iPad</li><li>Tagesansicht</li><li>Material und Videos zeigen</li><li>Stiftnotizen</li><li>Jahresplan</li><li>Klassenliste und Sitzplan</li><li>Notenschlüssel</li><li>Arbeitszeit, auch am iPhone</li>
       </ul>
     </div></div>
     <div class="plan-half plan-half--paid field field--stage"><div class="plan-in">
@@ -358,10 +291,12 @@
 <div class="wrap">
   <div class="text">
     <h2 id="h-data" class="rv-wipe">Deine Daten bleiben bei dir.</h2>
-    <p class="more rv-rise d1"><a class="link-quiet" href="/datenschutz/">Mehr im Datenschutz</a></p>
+    <p class="rv-rise d1">Für die Genehmigung an deiner Schule gibt es ein Datenblatt und fertige Vorlagen.</p>
+    <p class="actions rv-rise d2"><a class="button" href="/schule/">Unterlagen für die Schule</a><a class="link-quiet" href="/datenschutz/">Mehr im Datenschutz</a></p>
   </div>
   <ul class="facts">
     <li class="rv-rise d1"><strong>In deinem iCloud oder OneDrive.</strong> Stundenplan, Zuordnungen und Notizen liegen dort, nicht bei uns.</li>
+    <li class="rv-rise d2"><strong>Auf Wunsch verschlüsselt.</strong> Dann lesen nur deine Geräte mit. Den Schlüssel hast du, nicht wir.</li>
     <li class="rv-rise d2"><strong>Das Material bleibt in deiner Ablage.</strong> Frontstage kopiert nichts, es merkt sich nur, wohin eine Datei gehört.</li>
     <li class="rv-rise d3"><strong>Kein Konto bei uns.</strong> Du meldest dich nirgends an, um Frontstage zu nutzen.</li>
     <li class="rv-rise d4"><strong>Rückmeldungen nur von dir.</strong> Sie gehen an uns, wenn du sie selbst absendest.</li>
@@ -375,10 +310,11 @@
   <div class="faq">
     <details class="rv-rise d1"><summary>Was kostet Frontstage?</summary><div class="answer"><p>Der Alltag ist kostenlos: Stundenplan, Vorbereiten, Material zeigen, Sitzplan und Arbeitszeit. Klassenbildschirm, Timer, Tafel und das eigene Erscheinungsbild schaltest du mit einem einmaligen Kauf frei. Ein Abo gibt es nicht.</p></div></details>
     <details class="rv-rise d1"><summary>Muss ich mich anmelden?</summary><div class="answer"><p>Nein. Es gibt kein Konto bei uns. Deine Daten liegen in deinem iCloud oder OneDrive.</p></div></details>
+    <details class="rv-rise d1"><summary>Darf ich Frontstage an meiner Schule nutzen?</summary><div class="answer"><p>Das entscheidet deine Schulleitung. Ohne Klassenliste fragt die App nach keinem Namen, das macht es einfacher. Datenblatt, Anschreiben und Checkliste liegen unter <a href="/schule/">Frontstage an deiner Schule</a>.</p></div></details>
     <details class="rv-rise d2"><summary>Klappt das auch ohne WLAN?</summary><div class="answer"><p>Dein Material liegt auf dem iPad und öffnet sich auch, wenn das Schul-WLAN hakt. Mit einem Kabel zum Smartboard brauchst du dafür kein Netz.</p></div></details>
     <details class="rv-rise d2"><summary>Geht das ohne Microsoft 365?</summary><div class="answer"><p>Ja. Du brauchst kein Microsoft-Konto; Material aus iCloud oder von deinem Gerät funktioniert genauso.</p></div></details>
     <details class="rv-rise d3"><summary>Geht das ohne Mac?</summary><div class="answer"><p>Ja. Vorbereiten kannst du auch am iPad, der Mac ist nur bequemer.</p></div></details>
-    <details class="rv-rise d3"><summary>Gibt es Frontstage für Android oder Windows?</summary><div class="answer"><p>Vorerst nein. Frontstage ist für iPad und Mac gebaut.</p></div></details>
+    <details class="rv-rise d3"><summary>Gibt es Frontstage für Android oder Windows?</summary><div class="answer"><p>Vorerst nein. Frontstage ist für iPad und Mac gebaut, am iPhone erfasst du deine Arbeitszeit.</p></div></details>
     <details class="rv-rise d4"><summary>Wie kommt das Bild ans Smartboard?</summary><div class="answer"><p>Mit einem Kabel sofort, ohne einen Handgriff. Kabellos über AirPlay: Das schaltest du im Kontrollzentrum deines iPad ein.</p></div></details>
     <details class="rv-rise d5"><summary>Können mehrere Lehrkräfte ein iPad nutzen?</summary><div class="answer"><p>Nein, das iPad ist persönlich.</p></div></details>
     <details class="rv-rise d5"><summary>Kann ich Frontstage schon ausprobieren?</summary><div class="answer"><p>Vor dem Erscheinen im App Store laden wir über TestFlight zum Testen ein. Das ist die Test-App von Apple. Sobald die Einladung offen ist, steht der Knopf dazu unten auf dieser Seite.</p></div></details>
@@ -425,6 +361,7 @@
         <a href="#preise">Preise</a>
         <a href="#fragen">Fragen</a>
         <a href="/anleitung/">Anleitung</a>
+        <a href="/schule/">Für Schulen</a>
       </nav>
       <nav aria-label="Rechtliches">
         <a href="/impressum/">Impressum</a>

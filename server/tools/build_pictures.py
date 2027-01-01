@@ -72,12 +72,33 @@ def mac_window(folder: Path, source: str) -> Image.Image:
     return window
 
 
+def clean_pad(image: Image.Image, source: str) -> None:
+    """Entfernt zwei Reste des Simulators; an der Oberfläche der App selbst ändert sich nichts.
+
+    1. Das Datum der Statusleiste: Es zeigt den Tag des CI-Laufs, die App den Beispieltag.
+    2. Den Hinweis auf den schreibgeschützten Ordner: Er gilt nur für die Beispieldatei im Programmpaket.
+    """
+    left, right = 134, 334
+    for y in range(8, 58):
+        start, end = image.getpixel((left, y)), image.getpixel((right, y))
+        for x in range(left + 1, right):
+            part = (x - left) / (right - left)
+            image.putpixel((x, y), tuple(round(a + (b - a) * part) for a, b in zip(start, end, strict=True)))
+    if source == "ipad-worksheet.png":
+        image.paste((242, 242, 247), (0, 146, image.width, 218))
+
+
 def crop(folder: Path, picture: Picture) -> Image.Image:
     """Ausschnitt in voller Auflösung; die Werbung (`build_marketing.py`) nimmt ihn ungeschrumpft."""
     if picture.source.startswith("mac-"):
         return mac_window(folder, picture.source)
     with Image.open(find(folder, picture.source)) as image:
-        return image.convert("RGB").crop(picture.box) if picture.box else image.convert("RGB")
+        result = image.convert("RGB")
+    if picture.box:
+        result = result.crop(picture.box)
+    if picture.box == PAD:
+        clean_pad(result, picture.source)
+    return result
 
 
 def main(folder: Path) -> None:

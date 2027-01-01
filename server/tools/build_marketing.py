@@ -87,10 +87,10 @@ def store(
     *,
     tone: str = "",
     size: tuple[int, int] = (2752, 2064),
-    paid: bool = False,
+    paid: str = "",
 ) -> Motif:
     """Store-Bild: eine Zeile oben, darunter groß die App."""
-    note = f'<p class="paid">{PAID}</p>' if paid else ""
+    note = f'<p class="paid">{paid}</p>' if paid else ""
     css = """
     .head { position: absolute; left: calc(var(--u) * 4); right: calc(var(--u) * 4); top: calc(var(--u) * 3.6);
       display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 3); }
@@ -163,6 +163,7 @@ MOTIFS = [
         shape(38, 12, 80, 50)
         + device("board", "board-arbeitsblatt", at(60, 37, 12.5))
         + device("pad", "ipad-arbeitsblatt", at(58, 4, 29)),
+        paid=f"Timer: {PAID[0].lower()}{PAID[1:]}",
     ),
     store(
         "ipad-2-tag", "Ein Blick, und der Tag steht.", device("pad", "ipad-tag", at(92, 4, 12.5)), tone="tint"
@@ -172,14 +173,14 @@ MOTIFS = [
         "Die Tafel ist im iPad.",
         device("pad", "ipad-tafel", at(92, 4, 12.5)),
         tone="night",
-        paid=True,
+        paid=PAID,
     ),
     store(
         "ipad-4-klassenbildschirm",
         "Alle wissen, was zu tun ist.",
         device("board", "board-klassenbildschirm", at(92, 4, 14)),
         tone="tint",
-        paid=True,
+        paid=PAID,
     ),
     store("ipad-5-sitzplan", "Wer sitzt wo?", device("pad", "ipad-sitzplan", at(92, 4, 12.5)), tone="paper"),
     store(
@@ -235,7 +236,7 @@ MOTIFS = [
         shape(52, 6, 70, 40)
         + '<h1>Die App für<br>deinen<br>Schultag.</h1><p class="brand"><img src="icon.svg" alt=""><span>Frontstage</span></p>'
         + device("board", "board-klassenbildschirm", at(52, 45, 5))
-        + device("pad", "ipad-tag", at(34, 40, 27)),
+        + device("pad", "ipad-tag", at(29, 40, 28.5)),
         css="h1 { position: absolute; left: 60px; top: 60px; font-size: 92px; } "
         ".brand { position: absolute; left: 60px; bottom: 56px; gap: 18px; font-size: 44px; } .brand img { width: 68px; }",
     ),
