@@ -86,7 +86,12 @@ def check_code[T](request: Request, attempt: Callable[[], T]) -> T:
 
 
 def _form_page(
-    request: Request, template: str, next_path: str, rejected: AttemptRejected | None = None
+    request: Request,
+    template: str,
+    next_path: str,
+    rejected: AttemptRejected | None = None,
+    *,
+    lost: bool = False,
 ) -> Response:
     return templates.TemplateResponse(
         request,
@@ -96,6 +101,7 @@ def _form_page(
             "next": next_path,
             "error": rejected.message if rejected else None,
             "logged_in": False,
+            "lost": lost,
         },
         status_code=rejected.status_code if rejected else 200,
         headers=NO_STORE,
@@ -107,10 +113,10 @@ def _redirect_with_next(path: str, next_path: str) -> Response:
 
 
 @router.get("/login", response_class=HTMLResponse)
-def login_form(request: Request, next: str | None = None) -> Response:
+def login_form(request: Request, next: str | None = None, lost: str | None = None) -> Response:
     if is_logged_in(request):
         return RedirectResponse(safe_next(next), status_code=303)
-    return _form_page(request, "admin/login.html", safe_next(next))
+    return _form_page(request, "admin/login.html", safe_next(next), lost=lost == "1")
 
 
 @router.post("/login", dependencies=[Depends(require_csrf)])

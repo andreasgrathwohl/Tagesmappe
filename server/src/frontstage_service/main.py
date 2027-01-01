@@ -14,10 +14,12 @@ from datetime import UTC, datetime, timedelta
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
+from .admin.errors import admin_http_exception
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_feedback import router as admin_feedback_router
 from .admin.routes_overview import router as admin_overview_router
@@ -28,7 +30,7 @@ from .admin.templating import STATIC_DIR
 from .api import router as feedback_router
 from .attachments import AttachmentStore
 from .crypto import ContentCipher
-from .db import connect, open_connection
+from .db import connect, open_connection, truncate_wal
 from .landing_page import render_landing_index, valid_testflight_url
 from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
@@ -81,6 +83,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             if count:
                 logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
             UsageRepository(connection, clock).purge(clock())
+            truncate_wal(connection)  # Gelöschtes auch aus dem WAL entfernen
         finally:
             # Die Adressen der Absender verfallen auch dann, wenn das Aufräumen scheitert
             app.state.limiter.sweep()
@@ -114,6 +117,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
 
     # Kein öffentlicher Schnittstellenkatalog: Docs und OpenAPI aus.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.add_exception_handler(HTTPException, admin_http_exception)
     app.state.settings = settings
     app.state.clock = clock
     # Nur Aufräumlauf (und Tests); Routen nutzen RepositoryDep mit eigener Verbindung je Anfrage

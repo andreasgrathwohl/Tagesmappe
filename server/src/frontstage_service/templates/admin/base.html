@@ -4,31 +4,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
   <title>{% block title %}Verwaltung{% endblock %} · Frontstage</title>
   {# htmx würde sonst ein Inline-<style> einfügen und eval nutzen; beides verbietet die CSP. #}
   <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
-  <link rel="stylesheet" href="/admin/static/admin.css">
+  <link rel="icon" href="/admin/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/static/admin.css?v={{ asset_version }}">
   {# htmx 2.0.4, lokal ausgeliefert. SHA-256 der Datei: e209dda5c8235479f3166defc7750e1dbcd5a5c1808b7792fc2e6733768fb447 #}
   <script src="/admin/static/htmx.min.js" defer></script>
+  <script src="/admin/static/admin.js?v={{ asset_version }}" defer></script>
 </head>
-<body hx-headers='{{ {"X-CSRF-Token": csrf_token}|tojson }}'>
-  <header class="topbar">
-    <span class="brand">Frontstage</span>
-    {% if logged_in %}
-    <nav aria-label="Verwaltung">
-      <a href="/admin/"{% if nav == "overview" %} aria-current="page"{% endif %}>Übersicht</a>
-      <a href="/admin/schools"{% if nav == "schools" %} aria-current="page"{% endif %}>Schulen</a>
-      <a href="/admin/feedback"{% if nav == "feedback" %} aria-current="page"{% endif %}>Rückmeldungen</a>
-      <a href="/admin/usage"{% if nav == "usage" %} aria-current="page"{% endif %}>Nutzung</a>
-      <a href="/admin/settings"{% if nav == "settings" %} aria-current="page"{% endif %}>Einstellungen</a>
-    </nav>
-    <form method="post" action="/admin/logout">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="link-button">Abmelden</button>
-    </form>
-    {% endif %}
+{% set nav_items = [
+  ("overview", "/admin/", "Übersicht"), ("schools", "/admin/schools", "Schulen"),
+  ("feedback", "/admin/feedback", "Rückmeldungen"), ("usage", "/admin/usage", "Nutzung"),
+] %}
+{% macro brand() %}<p class="brand"><img src="/admin/static/mark.svg" alt="" width="30" height="30">Frontstage</p>{% endmacro %}
+{% macro item(key, href, label, new_feedback=0) %}
+<li class="nav-{{ key }}"><a href="{{ href }}"{% if nav == key %} aria-current="page"{% endif %}>{{ label }}
+  {%- if new_feedback %} <span class="badge">{{ new_feedback }}<span class="visually-hidden"> neu</span></span>{% endif %}</a></li>
+{% endmacro %}
+{% macro navigation(new_feedback) %}
+<ul class="nav-list">{% for key, href, label in nav_items %}{{ item(key, href, label, new_feedback if key == "feedback" else 0) }}{% endfor %}</ul>
+<div class="nav-foot">
+  <ul class="nav-list">{{ item("settings", "/admin/settings", "Einstellungen") }}</ul>
+  <form method="post" action="/admin/logout" class="logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">Abmelden</button>
+  </form>
+</div>
+{% endmacro %}
+<body class="{{ "app" if logged_in else "plain" }}" hx-headers='{{ {"X-CSRF-Token": csrf_token}|tojson }}'>
+  {% if logged_in %}
+  <a class="skip" href="#main">Zum Inhalt</a>
+  {# Zweimal dieselbe Navigation: Das CSS zeigt je Breite genau eine, auch ohne JavaScript. #}
+  {% set current = {"schools": "Schulen", "feedback": "Rückmeldungen", "usage": "Nutzung", "settings": "Einstellungen"}.get(nav, "Übersicht") %}
+  {% set waiting = new_feedback_count() %}
+  <header class="sidebar">
+    {{ brand() }}
+    <nav aria-label="Verwaltung">{{ navigation(waiting) }}</nav>
   </header>
-  <main id="main">
+  <header class="mobile-head">
+    {{ brand() }}
+    <details class="menu">
+      <summary>Menü · {{ current }}</summary>
+      <nav aria-label="Verwaltung" class="menu-body">{{ navigation(waiting) }}</nav>
+    </details>
+  </header>
+  {% endif %}
+  <main id="main" tabindex="-1">
+    {% if not logged_in %}{{ brand() }}{% endif %}
+    <p id="request-error" class="error" role="alert" tabindex="-1" hidden></p>
     {% block content %}{% endblock %}
   </main>
 </body>

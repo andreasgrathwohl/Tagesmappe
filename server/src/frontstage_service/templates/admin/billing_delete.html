@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% block title %}Rechnungsempfänger löschen{% endblock %}
 {% block content %}
-<section class="card confirm">
+<section class="panel confirm">
   <h1>{{ "Löschen nicht möglich" if users else "Löschen bestätigen" }}</h1>
   {% if refused %}
   <p class="error" role="alert">Der Rechnungsempfänger wurde nicht gelöscht, weil ihn eine Schule benutzt.</p>
@@ -17,7 +17,7 @@
   <p class="muted">Das lässt sich nicht rückgängig machen.</p>
   <form method="post" action="/admin/billing/{{ party.id }}/delete" class="button-row">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="danger-button">Endgültig löschen</button>
+    <button type="submit" class="danger-solid">Endgültig löschen</button>
     <a href="/admin/billing" autofocus>Abbrechen</a>
   </form>
   {% endif %}

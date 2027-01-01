@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% block title %}Schule sperren{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>Schule sperren?</h1>
+  <p>{{ school.content.name }}</p>
+  <p>Alle Lehrkräfte dieser Schule verlieren die bezahlten Funktionen, sobald die Schul-App ausgeliefert ist.
+    Du kannst die Sperre jederzeit aufheben.</p>
+  <form method="post" action="/admin/schools/{{ school.id }}/block" class="button-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="primary">Schule sperren</button>
+    <a href="/admin/schools/{{ school.id }}" autofocus>Abbrechen</a>
+  </form>
+</section>
+{% endblock %}

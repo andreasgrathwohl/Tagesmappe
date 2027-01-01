@@ -1,0 +1,61 @@
+"""Fehlerseiten der Verwaltung: Klartext und ein Weg zurück statt JSON."""
+
+from http import HTTPStatus
+
+from fastapi import Request
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import Response
+from starlette.exceptions import HTTPException
+
+from .auth import LOGIN_PATH, is_logged_in
+from .csrf import csrf_token
+from .templating import templates
+
+# Bereich nach dem Anfang der Adresse: Navigationseintrag und Liste
+AREAS = {
+    "/admin/schools": ("schools", "/admin/schools", "Zu den Schulen"),
+    "/admin/billing": ("schools", "/admin/billing", "Zu den Rechnungsempfängern"),
+    "/admin/feedback": ("feedback", "/admin/feedback", "Zu den Rückmeldungen"),
+}
+HOME = ("overview", "/admin/", "Zur Übersicht")
+TEXTS = {
+    403: (
+        "Nicht gespeichert",
+        "Deine Sitzung ist abgelaufen oder die Seite war zu lange offen. "
+        "Deine letzte Eingabe wurde nicht gespeichert.",
+    ),
+    404: ("Nicht gefunden", "Diese Seite gibt es nicht oder nicht mehr."),
+}
+
+
+async def admin_http_exception(request: Request, exc: HTTPException) -> Response:
+    """Nur für Seiten der Verwaltung; htmx, Weiterleitungen und die Schnittstellen behalten ihre Antwort."""
+    path = request.url.path
+    if (
+        exc.status_code < 400
+        or not path.startswith("/admin/")
+        or path.startswith("/admin/static/")
+        or request.headers.get("HX-Request") == "true"
+    ):
+        return await http_exception_handler(request, exc)
+    heading, message = TEXTS.get(exc.status_code, ("Das hat nicht geklappt", "Versuch es noch einmal."))
+    # Eigene Meldungen sind deutsch; ohne Angabe setzt Starlette den englischen Namen des Statuscodes ein
+    if exc.status_code != 403 and exc.detail != HTTPStatus(exc.status_code).phrase:
+        message = exc.detail
+    logged_in = is_logged_in(request)
+    nav, target, label = next((area for prefix, area in AREAS.items() if path.startswith(prefix)), HOME)
+    return templates.TemplateResponse(
+        request,
+        "admin/error.html",
+        {
+            "csrf_token": csrf_token(request),
+            "logged_in": logged_in,
+            "nav": nav,
+            "heading": heading,
+            "message": message,
+            "target": target if logged_in else LOGIN_PATH,
+            "target_label": label if logged_in else "Anmelden",
+        },
+        status_code=exc.status_code,
+        headers={**(exc.headers or {}), "Cache-Control": "no-store"},
+    )

@@ -2191,6 +2191,47 @@ Quelle (UI-13) stehen nur noch in „Heute“.
 
 ---
 
+### UI-53 — Verwaltungsseite: dieselbe Gestaltung wie die App, mit Seitenleiste
+
+- category: navigation
+- Constrained by: UI-5, UI-6, UI-8, UI-9, UI-10, UI-11, UI-15, ADR-0015
+
+**Entscheidung:** Auftrag von Andreas vom 2027-01-01 („Überarbeite das UI der Admin Page mit Skills“), Ausführung delegiert.
+Die Verwaltungsseite (`/admin`) bekommt kein eigenes Aussehen, sondern übernimmt die Beschlüsse der App.
+
+- **UI-53.1 Navigation.** Ab 1000 px eine feste Seitenleiste mit Haarlinie, darunter eine Kopfzeile mit aufklappbarem Menü, das die
+  aktuelle Seite nennt. Ein Zähler steht nur, wo etwas zu tun ist; null zeigt nichts. Ungebautes erscheint nicht.
+- **UI-53.2 Seiten.** Überschrift, darunter Zustand und Umfang, rechts höchstens eine Hauptaktion (Petrol, Kapsel). Angaben stehen als
+  Bezeichnung und Wert in Abschnitten; geändert wird auf einer eigenen Seite.
+- **UI-53.3 Zustand.** Symbol mit Wort wie UI-11: Farbe nur im Symbol, das Wort in Textfarbe, auch bei Feldfehlern. Gelb heißt „bald handeln“, Rot „abgelaufen“ oder „gesperrt“.
+- **UI-53.4 Listen.** Ein Link je Zeile, die ganze Zeile ist Trefferfläche. Am Telefon bleiben Name und Zustand, Weiteres steht klein
+  unter dem Namen; nichts rollt quer, ausgenommen die Zwölf-Wochen-Tabelle (neueste Woche zuerst). Ab zehn Schulen stehen Suche und
+  Filter nach Zustand über der Liste.
+- **UI-53.5 Folgen.** Sperren und Löschen gehen über eine Bestätigungsseite, die die Folge nennt. Nach Sperren und Archivieren steht
+  „Rückgängig“ in der Meldung. Meldungen verschwinden nicht von selbst. Rot gefüllt ist nur der Knopf, der endgültig löscht; läuft die
+  Lizenz noch, braucht das Löschen ein Häkchen. Fehler zeigen eine Seite mit Klartext und Rückweg.
+- **UI-53.6 Schrift.** Nunito, vom eigenen Server; die runde Systemschrift der App gibt es nur auf Apple-Geräten. Ausnahme von UI-6: In
+  Formularen und Tabellen tragen auch Fett (Bezeichnung des Feldes, Name der Zeile, neue Rückmeldung) und Grau (Nebenangabe) den Rang.
+
+**Kontext:** Bis dahin schlicht nach Browserstandard (Q-47), mit gleichrangigen Knöpfen, ohne Zähler, und die Schulliste war am Telefon
+abgeschnitten. Mit Schulen, Rechnungen und Anfragen werden aus zwei Bereichen sechs. Alles muss ohne JavaScript und ohne Inline-Stile gehen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Bisherige obere Leiste: kein Umbau, volle Breite. Aber bei sechs Bereichen und Zählern bricht sie um.
+- Kacheln mit Kennzahlen auf der Übersicht: wirkt reich. Aber bei wenigen Schulen zeigt die Liste „Zu erledigen“ mehr und führt direkt hin.
+- Seitliche Fenster und Bearbeiten in der Zeile: ein Schritt weniger. Aber nicht ohne JavaScript, und Fehler sind schwerer zu zeigen.
+- Eigenes Aussehen für die Verwaltung: freie Wahl. Aber ein zweites Gestaltungssystem zu pflegen, für einen einzigen Nutzer.
+
+**Konsequenzen mit Kosten:** Die Navigation steht zweimal im Quelltext. Jede Seite fragt einmal zusätzlich die Datenbank (Zähler). Die Schrift
+kostet einmalig rund 31 KB. Vertragsdatum und Sperre brauchen einen Klick mehr. Das Schulportal (FR-18.8) übernimmt dieselbe Gestaltung.
+
+**Geprüft:** vier Gutachten (`impeccable critique`, `web-design-guidelines`, `enterprise-ux-patterns`, `dataviz`), blind füreinander; kein
+Widerspruch zwischen ihnen.
+
+**Revisit if:** Mehr als eine Person arbeitet in der Verwaltung.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -2210,7 +2251,7 @@ Quelle (UI-13) stehen nur noch in „Heute“.
 - Q-39: Wie sieht das Kaufangebot aus (FR-13)? Offen seit Teilplan 07: Wortlaut (Platzhalter) und Anordnung von Titel, Hinweis, Produktansicht und „Käufe wiederherstellen“. Ergänzt 2027-01-01 (ADR-0035): Eigene Ansicht statt der StoreKit-Darstellung, nach bestem Wissen gebaut, kein Beschluss: Umfang als Liste, darunter Jahresabo (Farbe der laufenden Stunde), Monatsabo und Einmalkauf (Akzenttönung) als Zeilen mit Preis und Zeitraum; ein Tipp öffnet Apples Kaufdialog. Kandidat für eine Design-Runde.
 - ~~Q-41~~: Rot („Entfällt“) und Orange („Material nicht verfügbar“) erreichen als kleiner Text auf dem hellen warmen Grund nur 3,35:1 bzw. 2,07:1 (Ziel 4,5:1). Dunklere Signaltöne für hell (z. B. Rot `#C4271D`, Orange `#B25C00`), Signal nur im Symbol und Text in Textfarbe, oder Signal als getönte Fläche? Gehört zu Runde 8 (Zustände). Gefunden in Runde 6. → answered 2026-11-15: Signalfarbe nur im Symbol (≥ 3:1), Wort in Textfarbe (UI-11).
 - Q-46: Wie sieht die Startseite aus (FR-19)? Sie ist eine neue Oberfläche außerhalb der Referenz aus UI-2 (Web, Modus Persuade statt Operate). Bis zur Antwort: Die Gestaltung entsteht beim Bau (Teilplan 13) mit dem Skill `design-taste-frontend`, von Andreas delegiert; Darstellungen der App folgen UI-6 bis UI-12 (warmer Grundton, Petrol-Akzent, Rundschrift als Ersatz für SF Rounded). Das Ergebnis wird danach hier als Beschluss festgehalten oder in einer Design-Runde bestätigt.
-- Q-47: Wie verhält und zeigt sich die Verwaltungsseite (FR-18.1)? Neue Oberfläche außerhalb von UI-2 (Web, datendicht, nur für den Betreiber). Bis zur Antwort: Verhalten nach `design:enterprise-ux-patterns` (Liste mit Filtern, leere/Fehler-Zustände, Löschen mit Rückfrage), Aussehen schlicht nach Systemstandard des Browsers mit den Grundtönen aus UI-8; entschieden beim Bau (Teilplan 12), von Andreas delegiert.
+- ~~Q-47~~: Wie verhält und zeigt sich die Verwaltungsseite (FR-18.1)? Neue Oberfläche außerhalb von UI-2 (Web, datendicht, nur für den Betreiber). Bis zur Antwort: Verhalten nach `design:enterprise-ux-patterns` (Liste mit Filtern, leere/Fehler-Zustände, Löschen mit Rückfrage), Aussehen schlicht nach Systemstandard des Browsers mit den Grundtönen aus UI-8; entschieden beim Bau (Teilplan 12), von Andreas delegiert. → answered 2027-01-01: wie die App, mit Seitenleiste (UI-53).
 - ~~Q-48~~: HIG-Befunde zur Lösungsspalte (UI-17, Gutachten `apple-design` am 2026-11-22), umzusetzen mit der nächsten App-Änderung, damit kein eigener CI-Lauf nötig ist: (1) Kopfzeilen-Knöpfe der Spalte ohne 44-pt-Trefferfläche; (2) „Ausblenden“ mit `xmark` liest sich als modales Schließen – anderes Symbol, Wortlaut bleibt; (3) `sidebar.right` passt nicht, wenn die Lösung unter dem Blatt steht; (4) „Seite x von y“ von Blatt und Lösung klingen in VoiceOver gleich; (5) „Seiten koppeln“ nur als Symbol, ohne `.help`; (6) „Lösung ersetzen/entfernen“ nur im Kontextmenü der Kachel, nicht in der Anzeige (Vorschlag: Menü am Leistenknopf „Lösung“). → answered 2026-11-30: alle sechs Befunde umgesetzt – (1) Kopfzeilen-Knöpfe mit 44-pt-Trefferfläche, (2) „Ausblenden“ mit `eye.slash`, (3) Leistensymbol `sidebar.right` nebeneinander, `rectangle.split.1x2` übereinander, (4) VoiceOver „Lösung, Seite x von y“, (5) „Seiten koppeln“ mit `.help` und Beschriftung, (6) Leistenknopf „Lösung“ als Menü: Tippen blendet ein/aus, Einträge „Lösung ersetzen …“ und „Lösung entfernen“.
 - Q-49: Unterricht trägt in den Diagrammen der Arbeitszeit den Akzent (UI-18). Der Standard-Akzent Petrol ist im
   Farbprüfer nach `dataviz` zu wenig gesättigt, und ein frei gewählter Akzent (FR-16.1) kann einer Tätigkeitsfarbe
@@ -2250,6 +2291,7 @@ Quelle (UI-13) stehen nur noch in „Heute“.
 
 ## Changes
 
+- 2027-01-01: UI-53 new, Q-47 beantwortet — Verwaltungsseite übernimmt die Gestaltung der App (Auftrag von Andreas, delegiert)
 - 2026-12-31: UI-47 new — Verschlüsselung einschalten, Code, fehlender Schlüssel (FR-29, FR-29.1, delegiert)
 - 2026-11-13: DESIGN.md new — leer angelegt, alle Kategorien offen
 - 2026-11-13: Q-19 changed, Q-21 new — Zweitbildschirm (FR-6.2) grenzt Q-19 ein und wirft die Frage nach seinem Ruhezustand auf

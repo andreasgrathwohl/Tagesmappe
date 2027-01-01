@@ -13,6 +13,7 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from ..crypto import ContentCipher, DecryptionError, billing_context, school_context
+from ..db import truncate_wal
 from ..repository import UNREADABLE, _from_iso, _to_iso
 from .models import BillingContent, BillingParty, School, SchoolContent, SchoolLicense
 
@@ -141,6 +142,7 @@ class SchoolRepository:
 
     def delete_school(self, school_id: UUID) -> None:
         self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
+        truncate_wal(self._db)  # ist gerade belegt, holt es der tägliche Aufräumlauf nach
 
     def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> bool:
         """``False`` ohne diese Schule; ``sqlite3.IntegrityError`` ohne diesen Empfänger."""
@@ -195,3 +197,4 @@ class SchoolRepository:
     def delete_billing_party(self, party_id: UUID) -> None:
         """``sqlite3.IntegrityError``, solange eine Schule darauf zeigt (auch eine archivierte)."""
         self._db.execute("DELETE FROM billing_parties WHERE id = ?", (str(party_id),))
+        truncate_wal(self._db)

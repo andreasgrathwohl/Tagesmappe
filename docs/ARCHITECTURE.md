@@ -191,7 +191,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - Die Schulversion (FR-13.2, später) wäre ein zweites Ziel im selben Xcode-Projekt, das die
   Freischaltung fest auf „gekauft“ setzt und als bezahlte App ohne In-App-Kauf erscheint.
   Geändert 2027-01-01 (ADR-0033, `proposed`): Das zweite Ziel bleibt, die Freischaltung käme aber aus der Schullizenz, nicht fest und
-  nicht aus einer bezahlten App. Geplant, noch nicht gebaut; siehe `dienst`, „Schulen und Rechnungen“.
+  nicht aus einer bezahlten App. Geplant, noch nicht gebaut; siehe `dienst`, „Rechnungen, Schulportal und Schul-App (geplant)“.
 
 ### Hilfe und Rückmeldung
 
@@ -908,8 +908,9 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
   (`forms.py`) und das Repository. Schule und Rechnungsempfänger liegen als verschlüsseltes JSON in einer Spalte, wie die Rückmeldungen gemäß
   ADR-0031 (E7); lesbar bleiben Kennungen, Daten und Zahlen. Gespeichert wird nur mit `DATA_KEY`; sonst erklärt die Seite, was fehlt.
 - Ein nicht lesbarer Datensatz bleibt in der Liste und lässt sich sperren, archivieren und löschen.
-- `/admin/` ist die Übersicht (endende Lizenzen, neue Rückmeldungen, fehlender zweiter Faktor). Die Rückmeldungen stehen unter `/admin/feedback`;
+- `/admin/` ist die Übersicht (endende und abgelaufene Lizenzen, fehlende Angaben, neue Rückmeldungen, fehlender zweiter Faktor). Die Rückmeldungen stehen unter `/admin/feedback`;
   alte Adressen mit Filter leitet der Dienst um.
+- Fehler der Verwaltung zeigt `admin/errors.py` als Seite mit Klartext und Rückweg; Schnittstellen und htmx behalten ihre Antwort.
 - Der Zustand einer Lizenz wird aus Kalendertagen in Berlin berechnet und nicht gespeichert; der Nachlauf dauert 30 Tage.
 - Zweiter Faktor (`second_factor.py`): TOTP aus `cryptography`, je Zeitschritt einmal gültig; zehn Wiederherstellungscodes als HMAC mit
   `SESSION_SECRET`. Nach dem Passwort gibt es nur einen Zwischenstand, der nach fünf Minuten verfällt und nichts öffnet. Fünf Fehlversuche in

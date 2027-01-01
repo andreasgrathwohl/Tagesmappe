@@ -1,0 +1,9 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>{{ heading }}</h1>
+  <p>{{ message }}</p>
+  <p class="button-row"><a class="button primary" href="{{ target }}">{{ target_label }}</a></p>
+</section>
+{% endblock %}

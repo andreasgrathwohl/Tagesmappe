@@ -84,7 +84,8 @@ def usage_page(
         "preliminary_weeks": PRELIMINARY_WEEKS,
         "export_query": urlencode({"week": chosen or "", "segment": chosen_segment}),
     }
-    template = "admin/_usage.html" if _is_htmx(request) else "admin/usage.html"
+    context["partial"] = _is_htmx(request)
+    template = "admin/_usage.html" if context["partial"] else "admin/usage.html"
     return templates.TemplateResponse(request, template, context, headers=NO_STORE)
 
 
