@@ -65,6 +65,7 @@ struct PurchaseOfferView: View {
       VStack(spacing: 8) {
         Text("purchase.offer.title")
           .font(.title2.weight(.semibold))
+          .foregroundStyle(style.text)
           .accessibilityAddTraits(.isHeader)
         Text("purchase.offer.note")
           .foregroundStyle(.secondary)
@@ -79,9 +80,10 @@ struct PurchaseOfferView: View {
       }
       RestorePurchasesButton(unlock: unlock)
         .buttonStyle(.borderless)
+        // Antippbares in Akzent; sonst sähen Knopf und Links aus wie Text.
+        .foregroundStyle(style.accent)
       legal
     }
-    .foregroundStyle(style.text)
     .frame(maxWidth: 480)
     .frame(maxWidth: .infinity)
     .task { await load() }
@@ -94,6 +96,7 @@ struct PurchaseOfferView: View {
       Label("purchase.offer.includes.seatingPlan", systemImage: "checkmark")
       Label("purchase.offer.includes.appearance", systemImage: "checkmark")
     }
+    .foregroundStyle(style.text)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -137,6 +140,7 @@ struct PurchaseOfferView: View {
   private var legal: some View {
     VStack(spacing: 8) {
       Text("purchase.offer.renewal")
+        .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
       HStack(spacing: 20) {
         if let url = Self.termsURL { Link("purchase.offer.terms", destination: url).buttonStyle(.borderless) }
@@ -144,9 +148,9 @@ struct PurchaseOfferView: View {
           Link("purchase.offer.privacy", destination: url).buttonStyle(.borderless)
         }
       }
+      .foregroundStyle(style.accent)
     }
     .font(.footnote)
-    .foregroundStyle(.secondary)
   }
 
   private var savings: Int? {
