@@ -36,9 +36,8 @@ def _split_address(address: object) -> dict[str, str]:
     return {"street": street, "postcode": postcode, "city": city, "address_extra": ", ".join(lines)}
 
 
-def _parse[T: (SchoolContent, BillingContent)](kind: type[T], plain: str) -> T:
-    """Unbekannte Schlüssel werden übergangen; Fehlendes und falsche Typen werfen ``TypeError``."""
-    data = json.loads(plain)
+def build_content[T](kind: type[T], data: object) -> T:
+    """Aus gelesenem JSON. Unbekannte Schlüssel entfallen; Fehlendes und falsche Typen: ``TypeError``."""
     if not isinstance(data, dict):
         raise TypeError("Kein Objekt.")
     if kind is BillingContent and "address" in data:
@@ -70,7 +69,7 @@ class SchoolRepository:
     def _open[T: (SchoolContent, BillingContent)](self, kind: type[T], value: str, context: str) -> T | None:
         """``None``, wenn der Datensatz beschädigt ist; die Meldung nennt nur die Stelle."""
         try:
-            return _parse(kind, self._cipher.decrypt_text(value, context))
+            return build_content(kind, json.loads(self._cipher.decrypt_text(value, context)))
         except (DecryptionError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
             logger.error("Datensatz beschädigt (%s).", context)
             return None
@@ -95,6 +94,9 @@ class SchoolRepository:
             blocked_at=_from_iso(row["blocked_at"]) if row["blocked_at"] else None,
             archived_at=_from_iso(row["archived_at"]) if row["archived_at"] else None,
             damaged=content is None,
+            request_contact_on=(
+                date.fromisoformat(row["request_contact_on"]) if row["request_contact_on"] else None
+            ),
         )
 
     def list_schools(self, *, archived: bool = False) -> list[School]:
@@ -142,6 +144,9 @@ class SchoolRepository:
 
     def set_agreement(self, school_id: UUID, day: date | None) -> None:
         self._update_school(school_id, "agreement_on = ?", day.isoformat() if day else None)
+
+    def set_request_contact(self, school_id: UUID, day: date | None) -> None:
+        self._update_school(school_id, "request_contact_on = ?", day.isoformat() if day else None)
 
     def _set_mark(self, school_id: UUID, column: str, marked: bool) -> None:
         """Zeitstempel setzen oder löschen; erneutes Setzen behält den ersten Zeitpunkt."""

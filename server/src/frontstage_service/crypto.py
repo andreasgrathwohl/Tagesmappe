@@ -42,6 +42,10 @@ def billing_context(party_id: UUID | str) -> str:
     return f"billing:{party_id}:content"
 
 
+def school_request_context(request_id: UUID | str) -> str:
+    return f"school_request:{request_id}:content"
+
+
 def billing_settings_context(column: str) -> str:
     return f"billing_settings:{column}"
 

@@ -20,6 +20,7 @@ from .crypto import (
     invoice_context,
     order_context,
     school_context,
+    school_request_context,
 )
 from .db import truncate_wal
 from .repository import SEALED_COLUMNS
@@ -89,6 +90,8 @@ def _sealed_values(
         yield _attempt(cipher, row["content"], school_context(row["id"]))
     for row in connection.execute("SELECT id, content FROM billing_parties"):
         yield _attempt(cipher, row["content"], billing_context(row["id"]))
+    for row in connection.execute("SELECT id, content FROM school_requests"):
+        yield _attempt(cipher, row["content"], school_request_context(row["id"]))
     for row in connection.execute("SELECT secret FROM second_factor"):
         yield _attempt(cipher, row["secret"], SECOND_FACTOR_CONTEXT)
     for row in connection.execute("SELECT seller, pricing FROM billing_settings"):

@@ -44,6 +44,8 @@ from .legal import render_legal_page
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
 from .retention import purge_expired
+from .school_requests.repository import SchoolRequestRepository
+from .schools.models import berlin_today
 from .sealing import prepare_storage
 from .security_headers import SecurityHeadersMiddleware
 from .settings import Settings
@@ -123,6 +125,10 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             if count:
                 logger.info("%d abgelaufene Rückmeldungen gelöscht", count)
             UsageRepository(connection, clock).purge(clock())
+            if cipher is not None:  # ohne Schlüssel gibt es keine Anfragen
+                requests = SchoolRequestRepository(connection, clock, cipher)
+                if expired := requests.delete_expired(berlin_today(clock())):
+                    logger.info("%d abgelaufene Schulanfragen gelöscht", expired)
             truncate_wal(connection)  # Gelöschtes auch aus dem WAL entfernen
         finally:
             # Die Adressen der Absender verfallen auch dann, wenn das Aufräumen scheitert

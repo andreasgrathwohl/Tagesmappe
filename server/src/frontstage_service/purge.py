@@ -4,9 +4,12 @@ import os
 from datetime import UTC, datetime
 
 from .attachments import AttachmentStore
+from .crypto import ContentCipher
 from .db import connect
 from .repository import FeedbackRepository
 from .retention import purge_expired
+from .school_requests.repository import SchoolRequestRepository
+from .schools.models import berlin_today
 from .settings import Settings
 from .usage_repository import UsageRepository
 
@@ -21,6 +24,10 @@ def main() -> None:
             repository, store, now=datetime.now(UTC), retention_days=settings.retention_days
         )
         UsageRepository(connection, lambda: datetime.now(UTC)).purge(datetime.now(UTC))
+        if settings.data_key is not None:  # ohne Schlüssel gibt es keine Anfragen
+            cipher = ContentCipher(settings.data_key)
+            requests = SchoolRequestRepository(connection, lambda: datetime.now(UTC), cipher)
+            requests.delete_expired(berlin_today(datetime.now(UTC)))
     finally:
         connection.close()
     print(f"{count} Rückmeldungen gelöscht")  # noqa: T201
