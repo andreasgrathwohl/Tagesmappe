@@ -14,7 +14,7 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from ..crypto import ContentCipher, DecryptionError, billing_context, school_context
-from ..db import truncate_wal
+from ..db import truncate_wal, write_transaction
 from ..repository import UNREADABLE, _from_iso, _to_iso
 from .models import BillingContent, BillingParty, School, SchoolContent, SchoolLicense
 
@@ -133,14 +133,12 @@ class SchoolRepository:
     def update_school(self, school_id: UUID, content: SchoolContent) -> None:
         self._update_school(school_id, "content = ?", self._seal(content, school_context(school_id)))
 
-    def set_license(self, school_id: UUID, license: SchoolLicense) -> None:
-        self._update_school(
-            school_id,
-            "seats = ?, starts_on = ?, ends_on = ?",
-            license.seats,
-            license.starts_on.isoformat(),
-            license.ends_on.isoformat(),
-        )
+    def set_license(self, school_id: UUID, license: SchoolLicense | None) -> None:
+        """``None`` entfernt die Lizenz."""
+        values = (None, None, None)
+        if license is not None:
+            values = (license.seats, license.starts_on.isoformat(), license.ends_on.isoformat())
+        self._update_school(school_id, "seats = ?, starts_on = ?, ends_on = ?", *values)
 
     def set_agreement(self, school_id: UUID, day: date | None) -> None:
         self._update_school(school_id, "agreement_on = ?", day.isoformat() if day else None)
@@ -160,14 +158,9 @@ class SchoolRepository:
 
     def delete_school(self, school_id: UUID) -> None:
         """Samt ihren Aufträgen; ``sqlite3.IntegrityError`` mit Rechnung, dann bleibt alles."""
-        self._db.execute("BEGIN IMMEDIATE")
-        try:
+        with write_transaction(self._db):
             self._db.execute("DELETE FROM orders WHERE school_id = ?", (str(school_id),))
             self._db.execute("DELETE FROM schools WHERE id = ?", (str(school_id),))
-            self._db.execute("COMMIT")
-        except BaseException:
-            self._db.execute("ROLLBACK")
-            raise
         truncate_wal(self._db)  # ist gerade belegt, holt es der tägliche Aufräumlauf nach
 
     def set_billing_party(self, school_id: UUID, party_id: UUID | None) -> bool:

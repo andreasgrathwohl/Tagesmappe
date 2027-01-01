@@ -8,8 +8,7 @@ import hashlib
 import json
 import logging
 import sqlite3
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, fields
 from datetime import date, datetime
 from decimal import Decimal
@@ -22,7 +21,7 @@ from ..crypto import (
     invoice_context,
     order_context,
 )
-from ..db import truncate_wal
+from ..db import truncate_wal, write_transaction
 from ..repository import _from_iso, _to_iso
 from ..schools.models import BillingContent, SchoolLicense, berlin_today
 from ..schools.repository import SchoolRepository
@@ -31,6 +30,7 @@ from .models import (
     Invoice,
     InvoiceDocument,
     InvoiceKind,
+    LicenseGrant,
     LineItem,
     Order,
     OrderContent,
@@ -40,9 +40,10 @@ from .models import (
     Seller,
     TaxMode,
     cent,
-    extended_license,
+    confirmed_license,
     retention_until,
     totals,
+    withdrawn_license,
 )
 from .pricing import DEFAULT_MINIMUM, DEFAULT_TIERS, PriceTier
 
@@ -73,6 +74,10 @@ class OrderLocked(Exception):
 
 class AlreadyCancelled(Exception):
     """Die Rechnung ist schon storniert."""
+
+
+class TaxModeLocked(Exception):
+    """Die Steuerart kann erst nach dem Tag der letzten Rechnung wechseln."""
 
 
 class DamagedOrder(Exception):
@@ -145,9 +150,16 @@ def _pricing(data: dict) -> tuple[tuple[PriceTier, ...], Decimal]:
     return tiers, Decimal(data["minimum"])
 
 
-def _granted(data: dict) -> tuple[int, date] | None:
-    value = data.get("granted")
-    return (value[0], date.fromisoformat(value[1])) if value else None
+def _license(data: dict | None) -> SchoolLicense | None:
+    if data is None:
+        return None
+    return _build(SchoolLicense, data, starts_on=date.fromisoformat, ends_on=date.fromisoformat)
+
+
+def _grant(data: dict | None) -> LicenseGrant | None:
+    if data is None:
+        return None
+    return _build(LicenseGrant, data, ends_on=date.fromisoformat, previous=_license, produced=_license)
 
 
 class InvoiceRepository:
@@ -164,19 +176,6 @@ class InvoiceRepository:
         self._clock = clock
         self._cipher = cipher
         self._schools = SchoolRepository(connection, clock, cipher)
-
-    @contextmanager
-    def _transaction(self) -> Iterator[None]:
-        """Sperrt das Schreiben sofort: Zwischen Prüfen und Ändern kommt niemand dazwischen."""
-        self._db.execute("BEGIN IMMEDIATE")
-        try:
-            yield
-            self._db.execute("COMMIT")
-        except BaseException:
-            # Nach manchen Fehlern (etwa volle Platte) hat SQLite schon selbst zurückgerollt
-            if self._db.in_transaction:
-                self._db.execute("ROLLBACK")
-            raise
 
     def _now(self) -> str:
         return _to_iso(self._clock())
@@ -228,7 +227,7 @@ class InvoiceRepository:
 
     def _set_setting(self, column: str, value: str | int) -> None:
         # column kommt nur aus dem eigenen Code, nie von außen
-        with self._transaction():
+        with write_transaction(self._db):
             self._db.execute(
                 f"INSERT INTO billing_settings (id, {column}) VALUES (1, ?)"  # noqa: S608
                 f" ON CONFLICT (id) DO UPDATE SET {column} = excluded.{column}",
@@ -277,8 +276,11 @@ class InvoiceRepository:
         return [(date.fromisoformat(row["valid_from"]), TaxMode(row["mode"])) for row in rows]
 
     def add_tax_mode(self, valid_from: date, mode: TaxMode) -> None:
-        """Ersetzt einen Eintrag desselben Tages; ``IntegrityError``, sobald es ab da eine Rechnung gibt."""
-        with self._transaction():
+        """Ersetzt einen Eintrag desselben Tages; ``TaxModeLocked``, wenn es ab da schon einen Beleg gibt."""
+        with write_transaction(self._db):
+            latest = _day(self._db.execute("SELECT MAX(issued_on) FROM invoices").fetchone()[0])
+            if latest and valid_from <= latest:
+                raise TaxModeLocked(f"Die letzte Rechnung ist vom {latest:%d.%m.%Y}; wähl einen Tag danach.")
             self._db.execute(
                 "INSERT INTO tax_modes (valid_from, mode) VALUES (?, ?)"
                 " ON CONFLICT (valid_from) DO UPDATE SET mode = excluded.mode",
@@ -291,7 +293,7 @@ class InvoiceRepository:
         return _from_cents(row["cents"] if row else 0)
 
     def set_external_revenue(self, year: int, amount: Decimal) -> None:
-        with self._transaction():
+        with write_transaction(self._db):
             self._db.execute(
                 "INSERT INTO external_revenue (year, cents) VALUES (?, ?)"
                 " ON CONFLICT (year) DO UPDATE SET cents = excluded.cents",
@@ -301,17 +303,17 @@ class InvoiceRepository:
 
     # --- Aufträge ---
 
-    def _order_data(self, row: sqlite3.Row) -> tuple[OrderContent | None, tuple[int, date] | None]:
+    def _order_data(self, row: sqlite3.Row) -> tuple[OrderContent | None, LicenseGrant | None]:
         """Inhalt und was der Auftrag schon in die Lizenz eingetragen hat."""
         stored = self._open(
-            lambda data: (_order_content(data["order"]), _granted(data)),
+            lambda data: (_order_content(data["order"]), _grant(data.get("granted"))),
             row["content"],
             order_context(row["id"], "content"),
         )
         return stored or (None, None)
 
-    def _seal_order(self, order_id: UUID, content: OrderContent, granted: tuple[int, date] | None) -> str:
-        plain = _to_json({"order": asdict(content), "granted": granted})
+    def _seal_order(self, order_id: UUID, content: OrderContent, grant: LicenseGrant | None) -> str:
+        plain = _to_json({"order": asdict(content), "granted": asdict(grant) if grant else None})
         return self._cipher.encrypt_text(plain, order_context(order_id, "content"))
 
     def _order(self, row: sqlite3.Row) -> Order:
@@ -338,11 +340,11 @@ class InvoiceRepository:
             raise OrderLocked(f"Auftrag {order_id} ist im Zustand {row['status']}.")
         return row
 
-    def _readable_order(self, row: sqlite3.Row) -> tuple[OrderContent, tuple[int, date] | None]:
-        content, granted = self._order_data(row)
+    def _readable_order(self, row: sqlite3.Row) -> tuple[OrderContent, LicenseGrant | None]:
+        content, grant = self._order_data(row)
         if content is None:
             raise DamagedOrder(f"Auftrag {row['id']} ist beschädigt.")
-        return content, granted
+        return content, grant
 
     def _update_order(self, order_id: UUID, status: OrderStatus, **values: object) -> None:
         # Die Spaltennamen kommen nur aus dem eigenen Code, nie von außen
@@ -387,7 +389,7 @@ class InvoiceRepository:
 
     def update_order(self, order_id: UUID, content: OrderContent) -> Order:
         """Setzt auf Entwurf zurück; ``OrderLocked``, solange eine gültige Rechnung da ist."""
-        with self._transaction():
+        with write_transaction(self._db):
             row = self._order_row(order_id, *(set(OrderStatus) - {OrderStatus.invoiced}))
             sealed = self._seal_order(order_id, content, self._order_data(row)[1])
             self._update_order(order_id, OrderStatus.draft, content=sealed, confirmed_on=None)
@@ -395,7 +397,7 @@ class InvoiceRepository:
 
     def quote(self, order_id: UUID, valid_until: date, render: Callable[[str], bytes]) -> Order:
         """Angebot zu einem Entwurf. ``render`` bekommt die Nummer und darf nur lesen."""
-        with self._transaction():
+        with write_transaction(self._db):
             self._readable_order(self._order_row(order_id, OrderStatus.draft))
             today = self._today()
             number = self._next_number("AN", today.year)
@@ -424,43 +426,50 @@ class InvoiceRepository:
         except DecryptionError as error:
             raise DamagedOrder(f"Das Angebot zu Auftrag {order_id} ist beschädigt.") from error
 
-    def _license_after(self, row: sqlite3.Row) -> SchoolLicense | None:
-        content, granted = self._readable_order(row)
+    def _current_license(self, row: sqlite3.Row) -> SchoolLicense | None:
         school = self._schools.get_school(UUID(row["school_id"]))
         assert school is not None  # noqa: S101 – Fremdschlüssel
-        return extended_license(school.license, content, granted, self._today())
+        return school.license
 
     def license_after_confirm(self, order_id: UUID) -> SchoolLicense | None:
         """Die Lizenz, die ``confirm`` jetzt eintragen würde; ändert nichts."""
-        return self._license_after(self._order_row(order_id))
+        row = self._order_row(order_id)
+        content, grant = self._readable_order(row)
+        return confirmed_license(self._current_license(row), content, grant, self._today())[0]
 
     def confirm(self, order_id: UUID) -> Order:
         """Auftrag annehmen und die Lizenz eintragen; ``IntegrityError``, wenn die Lizenz unmöglich wäre."""
-        with self._transaction():
+        with write_transaction(self._db):
             row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
-            content, _ = self._readable_order(row)
-            license = self._license_after(row)
-            if license is not None:
-                self._schools.set_license(UUID(row["school_id"]), license)
+            content, grant = self._readable_order(row)
+            license, grant = confirmed_license(self._current_license(row), content, grant, self._today())
+            self._schools.set_license(UUID(row["school_id"]), license)
             self._update_order(
                 order_id,
                 OrderStatus.confirmed,
-                content=self._seal_order(order_id, content, (content.seats, content.ends_on)),
+                content=self._seal_order(order_id, content, grant),
                 confirmed_on=self._today().isoformat(),
             )
             self.log("order_confirmed", str(order_id))
         return self._stored_order(order_id)
 
     def decline(self, order_id: UUID) -> Order:
-        with self._transaction():
-            self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
-            self._update_order(order_id, OrderStatus.declined)
+        """Ablehnen; war der Auftrag vor einer Änderung schon angenommen, gibt er seine Codes zurück."""
+        with write_transaction(self._db):
+            row = self._order_row(order_id, OrderStatus.draft, OrderStatus.quoted)
+            content, grant = self._readable_order(row)
+            sealed = self._seal_order(order_id, content, None)
+            self._update_order(order_id, OrderStatus.declined, content=sealed)
             self.log("order_declined", str(order_id))
+            if grant:
+                license = withdrawn_license(self._current_license(row), grant)
+                self._schools.set_license(UUID(row["school_id"]), license)
+                self.log("license_withdrawn", str(order_id))
         return self._stored_order(order_id)
 
     def delete_order(self, order_id: UUID) -> None:
-        """Nur ein Entwurf, zu dem es nie ein Angebot, eine Annahme oder einen Beleg gab."""
-        with self._transaction():
+        """Nur ein Entwurf ohne Angebot und Beleg, der keine Codes in der Lizenz stehen hat."""
+        with write_transaction(self._db):
             row = self._order_row(order_id, OrderStatus.draft)
             invoiced = self._db.execute(
                 "SELECT 1 FROM invoices WHERE order_id = ?", (str(order_id),)
@@ -598,7 +607,7 @@ class InvoiceRepository:
         ``render`` bekommt Nummer und Rechnungsdatum und darf nur lesen. Passt das Ergebnis nicht zum Auftrag,
         wie er jetzt gespeichert ist, oder zur Steuerart des Tages, wirft ``issue`` ``ValueError``.
         """
-        with self._transaction():
+        with write_transaction(self._db):
             row = self._order_row(order_id, OrderStatus.confirmed)
             content, _ = self._readable_order(row)
             today = self._today()
@@ -618,7 +627,7 @@ class InvoiceRepository:
 
         ``render`` wie bei ``issue``; der Beleg muss aus ``InvoiceDocument.cancelled_by`` stammen.
         """
-        with self._transaction():
+        with write_transaction(self._db):
             invoice = self._existing_invoice(invoice_id)
             if invoice.kind != InvoiceKind.invoice:
                 raise ValueError("Eine Stornorechnung lässt sich nicht stornieren.")
@@ -641,7 +650,7 @@ class InvoiceRepository:
 
     def add_payment(self, invoice_id: UUID, amount: Decimal, received_on: date) -> None:
         """``IntegrityError`` bei 0 €; negativ ist erlaubt (Gegenbuchung, Erstattung)."""
-        with self._transaction():
+        with write_transaction(self._db):
             invoice = self._existing_invoice(invoice_id)
             self._db.execute(
                 "INSERT INTO payments (invoice_id, cents, received_on, created_at) VALUES (?, ?, ?, ?)",
@@ -681,10 +690,10 @@ class InvoiceRepository:
     def delete_expired(self, invoice_id: UUID) -> None:
         """Rechnung samt Zahlungen und Storno löschen; ``IntegrityError``, solange eine Frist noch läuft.
 
-        Ob sie läuft, entscheidet die Uhr der Datenbank. Geht der letzte Beleg eines berechneten Auftrags,
-        geht auch der Auftrag: Er enthält dieselben Angaben.
+        Ob sie läuft, entscheidet die Uhr der Datenbank. Mit dem letzten Beleg geht auch der Auftrag: Er
+        enthält dieselben Angaben.
         """
-        with self._transaction():
+        with write_transaction(self._db):
             invoice = self._existing_invoice(invoice_id)
             if invoice.cancels_id:
                 # Ohne sein Storno gälte die Rechnung wieder
@@ -697,9 +706,11 @@ class InvoiceRepository:
             for document in documents:
                 self._db.execute("DELETE FROM invoices WHERE id = ?", (str(document.id),))
                 self.log("invoice_deleted", document.number)
-            self._db.execute(
-                "DELETE FROM orders WHERE id = ?1 AND status = 'invoiced'"
+            removed = self._db.execute(
+                "DELETE FROM orders WHERE id = ?1"
                 " AND NOT EXISTS (SELECT 1 FROM invoices WHERE order_id = ?1)",
                 (str(invoice.order_id),),
             )
+            if removed.rowcount:
+                self.log("order_deleted", str(invoice.order_id))
         truncate_wal(self._db)

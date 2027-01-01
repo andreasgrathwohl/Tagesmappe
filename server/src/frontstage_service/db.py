@@ -1,6 +1,8 @@
 """SQLite-Verbindung und Schema-Migrationen (Version in PRAGMA user_version)."""
 
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 # Nummerierte Migrationen; Index + 1 = Zielversion. Nie ändern, nur anhängen.
@@ -116,6 +118,10 @@ _MIGRATIONS: list[str] = [
     CREATE TABLE audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, action TEXT NOT NULL, subject TEXT NOT NULL
     );
+    CREATE INDEX idx_orders_school ON orders (school_id);
+    CREATE INDEX idx_invoices_order ON invoices (order_id);
+    CREATE INDEX idx_invoices_school ON invoices (school_id);
+    CREATE INDEX idx_payments_invoice ON payments (invoice_id);
 
     CREATE TRIGGER invoices_no_update BEFORE UPDATE ON invoices
     BEGIN SELECT RAISE(ABORT, 'Rechnungen sind unveränderbar.'); END;
@@ -123,7 +129,8 @@ _MIGRATIONS: list[str] = [
     BEGIN SELECT RAISE(ABORT, 'Die Aufbewahrungsfrist läuft noch.'); END;
     CREATE TRIGGER invoices_no_replace BEFORE INSERT ON invoices
     WHEN EXISTS (
-        SELECT 1 FROM invoices WHERE id = NEW.id OR number = NEW.number OR cancels_id = NEW.cancels_id
+        SELECT 1 FROM invoices
+        WHERE rowid = NEW.rowid OR id = NEW.id OR number = NEW.number OR cancels_id = NEW.cancels_id
     )
     BEGIN SELECT RAISE(ABORT, 'Rechnungen sind unveränderbar.'); END;
 
@@ -145,14 +152,20 @@ _MIGRATIONS: list[str] = [
     BEGIN SELECT RAISE(ABORT, 'Das Protokoll ist unveränderbar.'); END;
 
     CREATE TRIGGER tax_modes_no_update BEFORE UPDATE ON tax_modes
-    WHEN EXISTS (SELECT 1 FROM invoices WHERE issued_on >= OLD.valid_from)
+    WHEN NEW.rowid <> OLD.rowid
+        OR EXISTS (SELECT 1 FROM invoices WHERE issued_on >= MIN(OLD.valid_from, NEW.valid_from))
     BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
     CREATE TRIGGER tax_modes_no_delete BEFORE DELETE ON tax_modes
     WHEN EXISTS (SELECT 1 FROM invoices WHERE issued_on >= OLD.valid_from)
     BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
+    CREATE TRIGGER tax_modes_no_backdating BEFORE INSERT ON tax_modes
+    WHEN EXISTS (SELECT 1 FROM invoices WHERE issued_on >= NEW.valid_from)
+    BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
     CREATE TRIGGER tax_modes_no_replace BEFORE INSERT ON tax_modes
-    WHEN EXISTS (SELECT 1 FROM tax_modes WHERE valid_from = NEW.valid_from)
-        AND EXISTS (SELECT 1 FROM invoices WHERE issued_on >= NEW.valid_from)
+    WHEN EXISTS (
+        SELECT 1 FROM tax_modes
+        WHERE rowid = NEW.rowid AND EXISTS (SELECT 1 FROM invoices WHERE issued_on >= valid_from)
+    )
     BEGIN SELECT RAISE(ABORT, 'Ab diesem Tag gibt es schon eine Rechnung.'); END;
     """,
 ]
@@ -197,6 +210,23 @@ def connect(data_dir: Path) -> sqlite3.Connection:
     connection.execute("PRAGMA journal_mode = WAL")
     _migrate(connection)
     return connection
+
+
+@contextmanager
+def write_transaction(connection: sqlite3.Connection) -> Iterator[None]:
+    """COMMIT am Ende, ROLLBACK bei Ausnahme; nicht verschachtelbar.
+
+    ``BEGIN IMMEDIATE`` sperrt das Schreiben sofort: Zwischen Prüfen und Ändern kommt niemand dazwischen.
+    """
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+        connection.execute("COMMIT")
+    except BaseException:
+        # Nach manchen Fehlern (etwa volle Platte) hat SQLite schon selbst zurückgerollt
+        if connection.in_transaction:
+            connection.execute("ROLLBACK")
+        raise
 
 
 def truncate_wal(connection: sqlite3.Connection) -> bool:

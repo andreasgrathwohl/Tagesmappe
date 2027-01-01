@@ -37,6 +37,7 @@ from frontstage_service.invoices.repository import (
     DamagedOrder,
     InvoiceRepository,
     OrderLocked,
+    TaxModeLocked,
 )
 from frontstage_service.main import create_app
 from frontstage_service.schools.models import BillingContent, SchoolContent, SchoolLicense
@@ -211,16 +212,28 @@ def test_tax_mode_follows_the_day_and_locks_with_an_invoice(repo, connection, sc
         "UPDATE tax_modes SET mode = 'standard' WHERE valid_from = '2027-01-01'",
         "DELETE FROM tax_modes WHERE valid_from = '2027-01-01'",
         "INSERT OR REPLACE INTO tax_modes VALUES ('2027-01-01', 'standard')",
+        "INSERT OR REPLACE INTO tax_modes (rowid, valid_from, mode)"
+        " SELECT rowid, '2099-01-01', 'standard' FROM tax_modes WHERE valid_from = '2027-01-01'",
+        "INSERT INTO tax_modes VALUES ('2026-06-01', 'standard')",
+        "INSERT INTO tax_modes VALUES ('2027-01-15', 'standard')",
+        "UPDATE tax_modes SET valid_from = '2027-01-10' WHERE valid_from = '2028-01-01'",
+        "UPDATE OR REPLACE tax_modes SET rowid = (SELECT MIN(rowid) FROM tax_modes)"
+        " WHERE valid_from = '2028-01-01'",
     ):
         with pytest.raises(sqlite3.IntegrityError):
             connection.execute(statement)
-    with pytest.raises(sqlite3.IntegrityError):
-        repo.add_tax_mode(date(2027, 1, 1), TaxMode.standard)
+    before = dump(connection)
+    for day in (date(2026, 6, 1), date(2027, 1, 1), date(2027, 1, 15)):
+        with pytest.raises(TaxModeLocked, match="15.01.2027"):
+            repo.add_tax_mode(day, TaxMode.standard)
+    assert dump(connection) == before
     repo.add_tax_mode(date(2028, 1, 1), TaxMode.small_business)
     assert repo.list_tax_modes() == [
         (date(2027, 1, 1), TaxMode.small_business),
         (date(2028, 1, 1), TaxMode.small_business),
     ]
+    repo.add_tax_mode(date(2027, 1, 16), TaxMode.standard)
+    assert repo.tax_mode_on(date(2027, 1, 16)) == TaxMode.standard
 
 
 # --- Auftrag ---
@@ -347,6 +360,130 @@ def test_ended_license_is_replaced_and_a_coming_one_starts_earlier(repo, schools
 def test_order_without_codes_leaves_the_license_alone(repo, schools, school):
     confirmed(repo, school, replace(CONTENT, seats=0))
     assert schools.get_school(school.id).license is None
+
+
+NEXT_END = date(2028, 7, 31)
+RENEWAL = replace(CONTENT, seats=40, starts_on=date(2027, 8, 1), ends_on=NEXT_END)
+RUNNING = SchoolLicense(40, date(2026, 9, 1), END)
+
+
+def reconfirm(repo, order_id, content) -> None:
+    """Ändern und erneut annehmen; die Vorschau muss dasselbe sagen."""
+    order = repo.update_order(order_id, content)
+    expected = repo.license_after_confirm(order_id)
+    repo.confirm(order_id)
+    assert repo._schools.get_school(order.school_id).license == expected
+
+
+def test_corrected_note_leaves_a_newer_license_alone(repo, schools, school):
+    invoice = issued(repo, school)
+    confirmed(repo, school, RENEWAL)
+    repo.cancel(invoice.id, cancel_renderer(invoice))
+    for note in ("Berichtigt", "Noch einmal"):
+        reconfirm(repo, invoice.order_id, replace(CONTENT, note=note))
+        assert schools.get_school(school.id).license == SchoolLicense(40, date(2027, 1, 15), NEXT_END)
+
+
+def test_corrected_end_restores_the_running_license(repo, schools, school):
+    schools.set_license(school.id, RUNNING)
+    order = confirmed(repo, school, replace(CONTENT, ends_on=NEXT_END))
+    assert schools.get_school(school.id).license == SchoolLicense(5, RUNNING.starts_on, NEXT_END)
+    reconfirm(repo, order.id, CONTENT)
+    assert schools.get_school(school.id).license == replace(RUNNING, seats=45)
+    reconfirm(repo, order.id, replace(CONTENT, seats=0))
+    assert schools.get_school(school.id).license == RUNNING
+    reconfirm(repo, order.id, CONTENT)
+    assert schools.get_school(school.id).license == replace(RUNNING, seats=45)
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"seats": 7}, SchoolLicense(17, date(2027, 1, 15), END)),
+        ({"seats": 2}, SchoolLicense(12, date(2027, 1, 15), END)),
+        ({"seats": 7, "ends_on": NEXT_END}, SchoolLicense(15, date(2027, 1, 15), END)),
+    ],
+)
+def test_changed_order_after_a_later_one(repo, schools, school, changes, expected):
+    order = confirmed(repo, school)
+    confirmed(repo, school, replace(CONTENT, seats=10))
+    reconfirm(repo, order.id, replace(CONTENT, **changes))
+    assert schools.get_school(school.id).license == expected
+    repo.update_order(order.id, CONTENT)
+    repo.decline(order.id)  # die zehn Codes des anderen Auftrags bleiben
+    assert schools.get_school(school.id).license == SchoolLicense(10, date(2027, 1, 15), END)
+
+
+def test_changed_order_leaves_a_renewal_alone(repo, schools, school):
+    order = confirmed(repo, school)
+    confirmed(repo, school, RENEWAL)
+    renewed = schools.get_school(school.id).license
+    for content in (replace(CONTENT, seats=7), replace(CONTENT, ends_on=NEXT_END)):
+        reconfirm(repo, order.id, content)
+        assert schools.get_school(school.id).license == renewed
+
+
+def test_earlier_end_never_shortens_the_license(repo, schools, school):
+    running = replace(RUNNING, ends_on=NEXT_END)
+    schools.set_license(school.id, running)
+    order = repo.create_order(school.id, CONTENT)
+    assert repo.license_after_confirm(order.id) == replace(running, seats=45)
+    repo.confirm(order.id)
+    assert schools.get_school(school.id).license == replace(running, seats=45)
+    confirmed(repo, school, replace(CONTENT, seats=10))
+    reconfirm(repo, order.id, replace(CONTENT, seats=7))
+    assert schools.get_school(school.id).license == replace(running, seats=57)
+
+
+@pytest.mark.parametrize("cancelled", [False, True])
+@pytest.mark.parametrize(
+    ("before", "later", "expected"),
+    [
+        (None, None, None),
+        (RUNNING, None, RUNNING),
+        (RUNNING, replace(CONTENT, seats=10), replace(RUNNING, seats=50)),
+        (None, RENEWAL, SchoolLicense(40, date(2027, 1, 15), NEXT_END)),
+        # von Hand auf weniger gesetzt, als der Auftrag eingetragen hat
+        (None, SchoolLicense(3, date(2027, 1, 15), END), None),
+    ],
+)
+def test_decline_takes_the_codes_back(repo, schools, school, cancelled, before, later, expected):
+    if before:
+        schools.set_license(school.id, before)
+    order = confirmed(repo, school)
+    if cancelled:
+        invoice = repo.issue(order.id, renderer())
+    if isinstance(later, SchoolLicense):
+        schools.set_license(school.id, later)
+    elif later:
+        confirmed(repo, school, later)
+    if cancelled:
+        repo.cancel(invoice.id, cancel_renderer(invoice))
+    repo.update_order(order.id, CONTENT)
+    repo.decline(order.id)
+    assert schools.get_school(school.id).license == expected
+    assert actions(repo)[-2:] == [("order_declined", str(order.id)), ("license_withdrawn", str(order.id))]
+    # Die Codes sind zurück: Erneutes Ablehnen nimmt nichts mehr weg, erneutes Annehmen zählt neu
+    repo.update_order(order.id, CONTENT)
+    repo.decline(order.id)
+    assert schools.get_school(school.id).license == expected
+    assert actions(repo)[-1] == ("order_declined", str(order.id))
+
+
+def test_decline_without_confirmation_keeps_the_license(repo, schools, school):
+    schools.set_license(school.id, RUNNING)
+    repo.decline(repo.create_order(school.id, CONTENT).id)
+    assert schools.get_school(school.id).license == RUNNING
+
+
+def test_damaged_order_cannot_be_declined(repo, connection, school):
+    order = confirmed(repo, school)
+    repo.update_order(order.id, CONTENT)
+    connection.execute("UPDATE orders SET content = 'fsv1:AAAA'")
+    before = dump(connection)
+    with pytest.raises(DamagedOrder):
+        repo.decline(order.id)
+    assert dump(connection) == before
 
 
 def test_impossible_license_rolls_back_the_confirmation(repo, connection, schools, school):
@@ -582,6 +719,22 @@ def test_database_refuses_changes(repo, connection, school, statement):
     assert dump(connection) == before
 
 
+@pytest.mark.parametrize("key", ["rowid", "id", "number"])
+def test_unpaid_invoice_cannot_be_replaced(repo, connection, school, key):
+    """Ohne Zahlung hält kein Fremdschlüssel die Zeile fest; auch die versteckte Zeilennummer zählt."""
+    issued(repo, school)
+    row = dict(connection.execute("SELECT rowid, * FROM invoices").fetchone())
+    row |= {"rowid": 99, "id": "neu", "number": "RE-2027-0099"} | {key: row[key]}
+    before = dump(connection)
+    marks = ", ".join("?" * len(row))
+    with pytest.raises(sqlite3.IntegrityError, match="unveränderbar"):
+        connection.execute(
+            f"INSERT OR REPLACE INTO invoices ({', '.join(row)}) VALUES ({marks})",  # noqa: S608
+            tuple(row.values()),
+        )
+    assert dump(connection) == before
+
+
 def test_changed_file_is_reported(repo, connection, school):
     invoice, other = issued(repo, school), issued(repo, school)
     connection.execute("DROP TRIGGER invoices_no_update")
@@ -679,12 +832,16 @@ def test_invoice_waits_for_its_later_cancellation(repo, connection, school):
     assert dump(connection) == before
 
 
-def test_order_goes_with_its_last_invoice(repo, connection, clock, schools, school):
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_order_goes_with_its_last_invoice(repo, clock, schools, school, cancelled):
     order = confirmed(repo, school)
     clock.now = datetime(2012, 5, 1, tzinfo=UTC)  # Frist bis 2020, auch nach der Uhr der Datenbank vorbei
     invoice = repo.issue(order.id, renderer())
+    if cancelled:
+        repo.cancel(invoice.id, cancel_renderer(invoice))
     repo.delete_expired(invoice.id)
     assert repo.list_invoices() == [] and repo.get_order(order.id) is None
+    assert actions(repo)[-2:] == [("invoice_deleted", "RE-2012-0001"), ("order_deleted", str(order.id))]
     schools.delete_school(school.id)
 
 

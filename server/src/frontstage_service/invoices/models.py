@@ -244,31 +244,73 @@ class AuditEntry:
     subject: str
 
 
-def extended_license(
-    current: SchoolLicense | None,
-    content: OrderContent,
-    granted: tuple[int, date] | None,
-    today: date,
-) -> SchoolLicense | None:
-    """Die Lizenz, nachdem ein Auftrag angenommen ist.
+@dataclass(frozen=True)
+class LicenseGrant:
+    """Was ein angenommener Auftrag in die Lizenz eingetragen hat.
 
-    Im selben Zeitraum kommen die Codes zu den vorhandenen dazu, sonst gelten Zahl und Ende des Auftrags.
-    ``granted`` sind Codes und Ende, die derselbe Auftrag vor einer Änderung schon eingetragen hat.
+    ``previous`` ist die Lizenz ohne diesen Auftrag, ``produced`` die Lizenz direkt nach seiner Annahme.
     """
-    if content.seats == 0:
-        return current
-    same_end = current is not None and current.ends_on == content.ends_on
-    if current is None or (current.ends_on < today and not same_end):
+
+    seats: int
+    ends_on: date
+    previous: SchoolLicense | None
+    produced: SchoolLicense
+
+
+def extended_license(current: SchoolLicense | None, content: OrderContent, today: date) -> SchoolLicense:
+    """Die Lizenz nach einem weiteren Auftrag.
+
+    Endet er nicht später als die Lizenz, kommen seine Codes dazu und das Ende bleibt. Endet er später, gelten
+    sein Ende und seine Zahl; der Beginn einer laufenden Lizenz bleibt stehen.
+    """
+    added = current is not None and content.ends_on <= current.ends_on
+    if current is None or (current.ends_on < today and not added):
         return SchoolLicense(content.seats, content.starts_on, content.ends_on)
-    seats = content.seats
-    if same_end:
-        already = granted[0] if granted and granted[1] == content.ends_on else 0
-        seats += max(current.seats - already, 0)
     starts_on = current.starts_on
     if starts_on > today:
         # Noch nicht begonnen: Der Auftrag darf die Codes früher gelten lassen
         starts_on = min(starts_on, content.starts_on)
-    return SchoolLicense(seats, starts_on, content.ends_on)
+    if added:
+        return SchoolLicense(current.seats + content.seats, starts_on, current.ends_on)
+    return SchoolLicense(content.seats, starts_on, content.ends_on)
+
+
+def withdrawn_license(current: SchoolLicense | None, grant: LicenseGrant) -> SchoolLicense | None:
+    """Die Lizenz, nachdem ein Auftrag seine Codes zurückgibt.
+
+    Hat seit der Annahme etwas anderes die Lizenz geändert, gehen bei gleichem Ende nur seine Codes ab; bei
+    anderem Ende stecken sie nicht mehr darin.
+    """
+    if current == grant.produced:
+        return grant.previous
+    if current is None or current.ends_on != grant.produced.ends_on:
+        return current
+    seats = current.seats - grant.seats
+    return replace(current, seats=seats) if seats > 0 else None
+
+
+def confirmed_license(
+    current: SchoolLicense | None, content: OrderContent, grant: LicenseGrant | None, today: date
+) -> tuple[SchoolLicense | None, LicenseGrant | None]:
+    """Lizenz und Eintrag des Auftrags nach dem (erneuten) Annehmen; ohne Codes gibt es keinen Eintrag."""
+    if grant and (content.seats, content.ends_on) == (grant.seats, grant.ends_on):
+        return current, grant
+    previous = withdrawn_license(current, grant) if grant else current
+    if content.seats == 0:
+        return previous, None
+    if grant is None or current == grant.produced:
+        produced = extended_license(previous, content, today)
+    elif (
+        current is not None
+        and current.ends_on == grant.produced.ends_on
+        and content.ends_on <= current.ends_on
+    ):
+        # Etwas anderes hat die Lizenz geändert: nur der Unterschied in der Zahl
+        others = previous.seats if previous else 0
+        produced = replace(current, seats=others + content.seats)
+    else:
+        return current, grant
+    return produced, LicenseGrant(content.seats, content.ends_on, previous, produced)
 
 
 def payment_state(gross: Decimal, paid: Decimal, due_on: date, today: date, cancelled: bool) -> PaymentState:
