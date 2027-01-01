@@ -164,8 +164,8 @@ Auftrag **[Andreas]**: „Und Schul Registrierung“. Die Einzelregeln sind dele
 - **Keine automatische Mail** an die angegebene Adresse (sonst Mailschleuder); die Bestätigung steht auf der Seite.
 - **Löschen:** Anfragen sechs Monate nach dem letzten Kontakt von selbst, Ablehnen sofort. Angenommene Schulen ohne Bestellung meldet die Übersicht;
   gelöscht wird von Hand. Verworfen: automatisch löschen (von Hand Ergänztes ginge verloren). Kosten: Die Frist hängt am Betreiber.
-- **Datenschutzseite folgt dem, was läuft**, mit bedingten Abschnitten für Anfragen, Bestellungen und Sicherungen.
-- **Datensparsam und ohne Cookie:** kein Telefon, kein Pflichtfeld für das Bundesland, keine IP-Adresse in der Datenbank.
+- **Datenschutzseite folgt dem, was läuft**, mit bedingten Abschnitten für Anfragen, Bestellungen (erst mit gespeicherten Daten) und Sicherungen.
+- **Datensparsam und ohne Cookie:** kein Telefon, kein Feld für das Bundesland, keine IP-Adresse in der Datenbank.
 
 ## Teil 3 – Schulportal (`/portal`)
 

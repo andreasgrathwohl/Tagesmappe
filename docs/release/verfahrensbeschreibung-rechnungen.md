@@ -93,7 +93,8 @@ Datenbankdatei und Sicherungen, nicht den laufenden Server: Wer Zugriff auf den 
     dadurch bewusst eine Lücke in der Datenbank. Erklärt wird sie durch die aufbewahrten PDF der fehlenden Belege; deshalb jedes ausgestellte PDF auch
     außerhalb des Dienstes ablegen,
   - trägt Zahlungen zu den vorhandenen Rechnungen anhand des Kontoauszugs nach, ebenso Versandvermerke,
-  - prüft, ob eine Rechnung storniert war, deren Stornorechnung jetzt fehlt: Sie erscheint wieder als gültig.
+  - prüft, ob eine Rechnung storniert war, deren Stornorechnung jetzt fehlt: Sie erscheint wieder als gültig,
+  - löscht erneut, was seit der Sicherung gelöscht oder abgelehnt wurde. Das Anfrageformular für Schulen ist danach ausgeschaltet.
 
 ## 8. Aufbewahrung und Löschen
 

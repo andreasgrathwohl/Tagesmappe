@@ -95,12 +95,15 @@ Schritte: `docs/release/pruefliste.md`, Abschnitt 23.
 
 - Die Anfragen stehen unter `/admin/requests`, erreichbar über „Schulen“ und die Übersicht. Der Dienst verschickt dazu keine E-Mail, auch nicht an den
   Betreiber.
-- Grenzen: je Absender 3 Anfragen je Stunde und 10 je Tag, über alle 50 je Stunde, höchstens 200 offene. Wie bei den Rückmeldungen zählt der Absender
-  nach `TRUSTED_PROXIES`.
+- Grenzen: je Absender 20 Sendeversuche je Minute (auch Wiederholungen und Tippfehler), davon gespeichert 3 je Stunde und 10 je Tag; über alle 50
+  gespeicherte je Stunde, höchstens 200 offene. Wie bei den Rückmeldungen zählt der Absender nach `TRUSTED_PROXIES`.
+- Log: „alle Plätze belegt“ heißt, dass mehr Anfragen zugleich kamen, als der Dienst speichern konnte, oder die Datenbank hängt; „verstecktes Feld“
+  zählt Programme. Je höchstens eine Zeile pro Minute, ohne Inhalt und ohne Adresse.
 - Offene Anfragen löscht der tägliche Aufräumlauf sechs Monate nach dem letzten Kontakt. Angenommene Schulen ohne Bestellung löscht er
-  nicht; die Übersicht meldet sie.
-- **Die Datenschutz-Seite ändert sich auch ohne diesen Schalter:** Mit `DATA_KEY` zeigt sie den Abschnitt zu Bestellungen, mit `BACKUP_DIR` dazu den
-  zu Sicherungen.
+  nicht; die Übersicht meldet sie. Mails zu Anfragen ohne Bestellung löscht der Betreiber selbst im Postfach.
+- **Die Datenschutz-Seite ändert sich auch ohne diesen Schalter:** Sie zeigt den Abschnitt zu Bestellungen, sobald eine Schule, ein Rechnungsempfänger,
+  ein Auftrag oder ein Beleg gespeichert ist, und den zu Sicherungen mit `DATA_KEY` und `BACKUP_DIR`. `DATA_KEY` allein ändert nichts. Den ganzen Text
+  zeigt „Datenschutz-Text ansehen“ an derselben Stelle der Einstellungen, auch ohne `DATA_KEY` und ohne zweiten Faktor.
 
 ## Aufträge und Rechnungen
 
@@ -301,7 +304,11 @@ Lokal mit `docker-compose.yml`:
 
 Bei falschem Schlüssel, beschädigter Datei oder vorhandener Datenbank bricht das Kommando ab und schreibt nichts.
 **Alles seit der Sicherung fehlt danach:** ausgestellte Rechnungen (ihre Nummern würden neu vergeben, siehe unten), Zahlungen,
-Versandvermerke und Protokolleinträge. Zahlungen nach dem Kontoauszug nachtragen, auf Anfrage Gelöschtes erneut löschen.
+Versandvermerke und Protokolleinträge. Zahlungen nach dem Kontoauszug nachtragen.
+
+**Gelöschtes ist wieder da.** Erneut löschen: auf Anfrage gelöschte Rückmeldungen, gelöschte Schulen und Rechnungsempfänger; seit der Sicherung
+abgelehnte Anfragen erneut ablehnen. Abgelaufenes löscht der Dienst beim Start selbst. **Das Anfrageformular für Schulen ist nach dem Zurückspielen immer
+ausgeschaltet;** das Kommando sagt das. Bei Bedarf unter „Einstellungen → Anfragen von Schulen“ neu einschalten.
 
 **Wurden nach der Sicherung noch Belege ausgestellt,** beim Zurückspielen je Reihe die höchste vergebene Nummer
 angeben; sie steht auf den versendeten PDF (Rechnung `RE`, Storno `ST`, Angebot `AN`):
@@ -330,9 +337,11 @@ Das Dateisystem des Containers ist schreibgeschützt, `/data` und `/tmp` ausgeno
 Sicherungen enthalten Rückmeldungen und gehören verschlüsselt und befristet aufbewahrt. Mit `DATA_KEY` sind Texte
 und Bilder darin verschlüsselt; den Schlüssel getrennt von ihnen aufbewahren.
 **Aufbewahrungsfrist dieser Abzüge: noch festzulegen (Betreiber, Q-82);** die tägliche Sicherung räumt selbst auf. Die
-Datenschutzseite sagt Löschung nach zwölf Monaten bzw. auf Wunsch sofort zu; in einer Sicherung bleibt eine gelöschte
-Rückmeldung bis zu deren Löschung. Nach dem Zurückspielen einer Sicherung die auf Anfrage gelöschten Rückmeldungen
-sowie gelöschte Schulen und Rechnungsempfänger erneut löschen.
+Datenschutzseite sagt Löschung nach zwölf Monaten bzw. auf Wunsch sofort aus unserer Datenbank zu und nennt für die
+täglichen Sicherungen 30 Tage, an denen gesichert wurde. In einem Abzug von Hand bleibt Gelöschtes, bis der Abzug gelöscht
+ist. Nach dem Zurückspielen eines Abzugs auf Anfrage gelöschte Rückmeldungen, abgelehnte Anfragen sowie gelöschte Schulen
+und Rechnungsempfänger erneut löschen und prüfen, ob das Anfrageformular aus sein soll: Anders als `restore_backup` schaltet
+das bloße Kopieren es nicht aus.
 
 ## Update
 
@@ -360,7 +369,7 @@ docker compose exec frontstage python -m frontstage_service.purge
 ```
 
 Gibt die Zahl der gelöschten Rückmeldungen aus. Mit `DATA_KEY` löscht das Kommando auch abgelaufene Schulanfragen (ohne Ausgabe dazu). Rechnungen
-löscht es nicht.
+löscht es nicht. Scheitert ein Schritt, laufen die übrigen trotzdem; das Kommando meldet den Fehler und endet mit Fehlercode 1.
 
 ## Offene Punkte
 
