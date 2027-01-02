@@ -63,7 +63,8 @@ gesteuert, ohne Smartboard steht er am Gerät. Ein neues Modell `YouTubePlayback
 1. „Dunkel“, Tafel, anderes Material, Abstecken oder „Fertig“, während das Video oder Werbung läuft: Bild und Ton halten sofort an, auch ohne
    Smartboard („Dunkel“ verdeckt dort das Bild in der Regieansicht).
 2. Ein zweiter Ausschnitt, getippt, während ein späterer läuft: Er startet und hält nicht gleich wieder an, weil noch die alte Zeit gemeldet wird.
-3. Schulnetz sperrt YouTube oder nur `youtube-nocookie.com`: nach spätestens 20 Sekunden ein klarer Satz und „In YouTube öffnen“, kein endloses Laden.
+3. Schulnetz sperrt YouTube oder nur `youtube-nocookie.com`: nach höchstens 35 Sekunden (bis zu 15 für die Abfrage, dann 20 für
+   den Player) ein klarer Satz und „In YouTube öffnen“, kein endloses Laden.
 4. Video privat, gelöscht, live oder zum Einbetten gesperrt: je ein passender Satz am Gerät, das Smartboard zeigt nie YouTubes Fehlerbild.
 5. Smartboard wird bei laufendem Video angesteckt: Der Player zieht um, hält dabei an und steht an derselben Stelle.
 

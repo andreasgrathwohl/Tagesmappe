@@ -1186,6 +1186,10 @@ Gemäß FR-26, UI-62 und UI-63. Code unter `Frontstage/Video/YouTube/`, Seite, M
 
 - **Gleiche Bedienung:** `YouTubePlaybackModel` und `VideoPlaybackModel` erfüllen `VideoPlayback`. Anzeige, Tasten, Blatt „Ausschnitte“ und `SecondScreenState` kennen nur dieses
   Protokoll. `pausesWhenCovered` unterscheidet: Ein YouTube-Player hält auch ohne Smartboard an, sobald ihn etwas verbirgt.
+- **Ungesehen:** `pausesUnseenPlayer` an Anzeige und Blatt „Ausschnitte“ hört auf die Szene im Hintergrund (iPad), auf ⌘H und auf das Minimieren (Mac). `SecondScreenState.pauseUnseenPlayer`
+  entscheidet: App ausgeblendet hält immer an, denn am Mac verschwindet auch das Fenster am Smartboard; ein minimiertes Fenster nur, wenn der Player am Gerät steht.
+- **Anhalten** geht doppelt an den Player: `pauseVideo()` der IFrame-API und `pauseAllMediaPlayback` von WebKit, damit auch eine Werbung und ein Player ohne Fenster still sind. WebKit sperrt dabei
+  nichts, `playVideo()` startet danach wieder.
 - **Erlaubnis vor allem anderen:** `YouTubeAccess.makeModel` ist der einzige Weg zu einem Player und liefert ohne Schlüssel oder ohne Erlaubnis nichts. Die Erlaubnis liegt mit der Fassung
   der Frage in `UserDefaults`, je Gerät. Ohne Schlüssel in der Info.plist (`FrontstageYouTubeKey`) entscheidet `AppEnvironment.playsVideo`, dass der Link im Browser öffnet.
 - **Abfrage:** `YouTubeLookup` fragt `videos.list` der YouTube Data API direkt vom Gerät: Länge, einbettbar, „für Kinder“. Der Schlüssel steht nur im Kopf der Anfrage, die Bundle-ID
@@ -1200,10 +1204,10 @@ Gemäß FR-26, UI-62 und UI-63. Code unter `Frontstage/Video/YouTube/`, Seite, M
 - **Smartboard:** `SecondScreenRootView` stapelt Player und `PhaseTimerStrip` in einem `VStack`, statt den Timer darüber zu legen. `VideoPlace` sagt `SecondScreenState`, wo das Video offen ist; davon
   hängt ab, ob „Dunkel“ beim Öffnen und beim Trennen endet.
 
-Bekannte Grenzen: Lädt WebKit die Seite nach einem Absturz neu, gibt es dafür keine Frist. Am Mac hält der Player beim Ausblenden der App (⌘H) nicht von selbst an. Öffnet am Mac ohne zweiten
+Bekannte Grenzen: Lädt WebKit die Seite nach einem Absturz neu, gibt es dafür keine Frist. Öffnet am Mac ohne zweiten
 Bildschirm ein anderes Fenster Tafel oder Klassenbildschirm, bleibt das Video schwarz, bis es neu geöffnet wird.
 
-Nur gelesen und auf Syntax geprüft, am Gerät und im CI-Lauf zu belegen: das Abspielen ohne Tipp in der Seite, der Umzug zwischen den Fenstern, sofort stiller Ton auch in Werbung und der
+Nur gelesen und auf Syntax geprüft, am Gerät und im CI-Lauf zu belegen: das Abspielen ohne Tipp in der Seite, der Umzug zwischen den Fenstern, sofort stiller Ton auch in Werbung, das Anhalten bei ⌘H und beim Minimieren und der
 Datenschutzmodus in der App.
 
 ### Klassenbildschirm

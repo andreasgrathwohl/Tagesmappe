@@ -2356,6 +2356,8 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
   bleibt bedienbar.
 - **UI-62.8 Geht nicht.** Ein Satz zum Grund und „In YouTube öffnen“ an der Stelle des Videos. Live-Übertragungen und zum Einbetten gesperrte Videos haben einen
   eigenen Text, alles andere einen gemeinsamen.
+- **UI-62.9 Nicht mehr zu sehen.** Geht die App am iPad in den Hintergrund oder wird sie am Mac ausgeblendet (⌘H), hält der Player an. Das minimierte Fenster
+  hält ihn nur an, wenn er am Gerät steht; am Smartboard läuft er für die Klasse weiter.
 
 **Kontext:** YouTube verbietet alles, was vor dem Player liegt, und verlangt mindestens 200 × 200 Punkt. Laufen darf er nur, solange ihn jemand sieht.
 
@@ -2459,6 +2461,7 @@ Zurücknehmen und die Links; erteilen lässt sich die Erlaubnis nur bei der Frag
 
 ## Changes
 
+- 2027-01-02: UI-62 changed — UI-62.9: Player hält an, wenn App oder Fenster am Mac verschwinden (FR-26, Schlussprüfung, delegiert)
 - 2027-01-02: UI-62 new, UI-63 new, UI-46 und UI-56 ergänzt — YouTube-Player mit Tasten darunter, Timer als Streifen, Frage an der Stelle des Videos (FR-26, delegiert; Vorlage mit den Bildern steht aus)
 - 2027-01-02: UI-55 new — Vorladen: Zeile in der Woche, Fuß am Mac, Abschnitt in Einrichten › Ablage (FR-3.8; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)

@@ -597,11 +597,13 @@ Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe 
 
 **Abnahme am iPad mit Smartboard im Schulnetz und am Mac mit zweitem Bildschirm**
 
-- [ ] **1.** [beide] YouTube-Link öffnen › Frage nur am Gerät › **Erlauben** › **Abspielen** startet am Smartboard, kein Fehler 153 (AK-257, AK-258)
-- [ ] **2.** [iPad] Zwei Ausschnitte nacheinander, den zweiten, während der erste läuft › Beginn und Ende stimmen; kommt erneut Werbung? (AK-259)
-- [ ] **3.** [beide] Ton kommt am Smartboard, die Zeile zur Tonausgabe stimmt (AK-258)
-- [ ] **4.** [iPad] Werbung: wie oft, wie lang, stört das fehlende „Überspringen“? (AK-264) Notiert: ________
-- [ ] **5.** [beide] „Dunkel“, Tafel, Abstecken › Ton sofort aus, auch während einer Werbung; Anstecken › an derselben Stelle, angehalten (AK-260)
+- [ ] **1.** [beide] Zuerst, davon hängt der Rest ab: YouTube-Link öffnen, erlauben, abspielen und **während einer Werbung** „Dunkel“, Tafel und Abstecken, dazwischen
+      jeweils weiter abspielen › Ton jedes Mal sofort aus; danach dasselbe im laufenden Video. Anstecken › an derselben Stelle, angehalten; **Abspielen** geht weiter (AK-260)
+- [ ] **2.** [beide] Erlaubnis zurücknehmen, Link neu öffnen › Frage nur am Gerät, mit drei Links (Datenschutz von Frontstage, Nutzungsbedingungen von YouTube,
+      Datenschutz von Google), jeder öffnet die richtige Seite › **Erlauben** › **Abspielen** startet am Smartboard, kein Fehler 153 (AK-257, AK-258)
+- [ ] **3.** [iPad] Zwei Ausschnitte nacheinander, den zweiten, während der erste läuft › Beginn und Ende stimmen; kommt erneut Werbung? (AK-259)
+- [ ] **4.** [beide] Ton kommt am Smartboard, die Zeile zur Tonausgabe stimmt (AK-258)
+- [ ] **5.** [iPad] Werbung: wie oft, wie lang, stört das fehlende „Überspringen“? (AK-264) Notiert: ________
 - [ ] **6.** [iPad] Timer läuft › Restzeit unter dem Video, nichts davor (AK-262)
 - [ ] **7.** [iPad] Keine Aufforderung „Melde dich an“ im Player. Kommt sie im Schulnetz, hilft ein dauerhafter Speicher; das ändert den Datenschutztext
 - [ ] [beide] Zuerst „Dunkel“, dann ein YouTube-Video öffnen › nirgends eine schwarze Fläche ohne Ausweg (AK-261)
@@ -613,12 +615,24 @@ Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe 
 - [ ] [beide] Einrichten › YouTube › **Erlaubnis zurücknehmen** bei offenem Video im zweiten Fenster › die Frage steht wieder da (AK-257)
 - [ ] [iPad] VoiceOver und große Schrift: Frage, Tasten und Fehlertexte; Tasten im Player sind erreichbar
 - [ ] [iPad] Während das Video am Gerät läuft, zum Home-Bildschirm › Ton aus
+- [ ] [Mac] Während das Video läuft: ⌘H › Ton aus, mit und ohne zweiten Bildschirm. Ohne zweiten Bildschirm das Fenster minimieren › Ton aus; ebenso im Blatt
+      „Ausschnitte“. Mit zweitem Bildschirm minimieren › das Video läuft dort weiter (AK-260)
+- [ ] [Mac] Erst mit der Fassung, die FR-11.11 enthält: außerhalb des Unterrichts, zweiter Bildschirm verbunden, die Frage zu YouTube oder „Dunkel“ steht an › die App
+      darf den zweiten Bildschirm dabei freigeben, der Player hält dann an; „Klassenbildschirm zeigen“ holt ihn zurück
 
-**Tor:** Punkte 1, 2, 3 und 5 bestanden, und vor dem Verteilen an die externe Gruppe:
+**Tor:** Punkte 1 bis 4 bestanden, und vor dem Verteilen an die externe Gruppe:
 
 - [ ] Q-120 beantwortet (App-Datenschutz im App Store)
-- [ ] Texte, die mit YouTube nicht mehr ganz stimmen, vom Auftraggeber freigegeben: Datenschutzseite („keine Werbung“, „Andere Links öffnet dein Browser“), Store-Text
-      („keine Werbung, kein Tracking“), Datenblatt für Schulen, Hilfeartikel „Datenschutz“
+- [ ] Texte, die mit YouTube nicht mehr ganz stimmen, vom Auftraggeber freigegeben und geändert (Vorschlag jeweils nach dem Pfeil):
+  - Datenschutzseite, „Videos aus dem Internet“: „Andere Links öffnet dein Browser.“ → „Links zu YouTube siehe unten, alle anderen öffnet dein Browser.“
+  - Datenschutzseite, „Die App“: „keine Werbung und keine Dienste, die dein Verhalten auswerten“ → anfügen: „Ausnahme: der Player von YouTube, wenn du ihn erlaubst (siehe unten).“
+  - Datenschutzseite, „Kurz gesagt“: „keine Werbung“ → „keine Werbung von uns“
+  - Store-Text (`store-texte.md`): „keine Werbung, kein Tracking“ → „keine Werbung von uns“; „kein Tracking“ erst nach Q-120
+  - Datenblatt für Schulen, Satz „Keine Werbung, keine Auswertung des Verhaltens …“ → „… durch uns“, Ausnahme YouTube nennen
+  - Datenblatt für Schulen, Tabelle „Was das Gerät verlässt“ → neue Zeile „Videolink abspielen: IP-Adresse an den Anbieter; YouTube nur nach Erlaubnis, an Google“
+  - Hilfeartikel „Wo deine Daten liegen“ (`help.privacy.body`) → neuer Satz „Spielst du YouTube ab, gehen Daten an Google; die App fragt vorher.“
+  - Blatt „Ausschnitte“ (`video.clips.hint`) und derselbe Satz im Hilfeartikel „Videos und Links“ (`help.videos.body`): „Die Videodatei bleibt unverändert“ → „Das Video bleibt
+    unverändert“, denn bei YouTube gibt es keine Datei
 - [ ] Testhinweise, Anleitung auf der Website und Store-Text um YouTube ergänzt
 - [ ] Verteilen nach `docs/release/README.md`, Abschnitt 6, Variable zurücksetzen
 - [ ] Ergebnis in `docs/research/2027-01-02-youtube-regeln.md` und in die Sitzungsnotiz
