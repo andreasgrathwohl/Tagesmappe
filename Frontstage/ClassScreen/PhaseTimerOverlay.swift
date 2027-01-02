@@ -70,8 +70,8 @@ struct PhaseTimerStrip: View {
       .foregroundStyle(.white)
       .padding(.horizontal, 38 * unit)
       .frame(maxWidth: .infinity, alignment: .trailing)
-      .frame(height: 84 * unit)
     }
+    .frame(height: 84 * unit)
     .background(Color.black)
   }
 }

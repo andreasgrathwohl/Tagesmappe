@@ -21,23 +21,32 @@ import Testing
     #expect(SecondScreenRendering.resolve(.seatingPlan, isUnlocked: true) == .seatingPlan)
   }
 
-  @MainActor @Test("FR-26: Ein laufender Timer steht unter dem YouTube-Video, nie darüber")
+  /// In der Vorschau steht „YouTube-Video“ mittig in der Fläche des Players und wächst mit ihr. Das zeigt, wo der Player
+  /// liegt: Ein Streifen über dem Player ließe die Beschriftung, wo sie ohne Timer ist.
+  @MainActor @Test("FR-26: Player- und Timer-Rahmen überlappen sich nicht")
   func timerBelowYouTube() async throws {
-    let running = try #require(try await renderYouTube(isTimerRunning: true, isUnlocked: true))
-    // Streifen: unterste 84 von 540 Punkten. Ohne echten Player ist die Fläche darüber einfarbig schwarz.
-    #expect(TestImages.isUniform(running, from: 0, to: 0.84))
-    #expect(TestImages.isUniform(running, from: 0.85, to: 1) == false)
-    let idle = try #require(try await renderYouTube(isTimerRunning: false, isUnlocked: true))
-    #expect(TestImages.isUniform(idle, from: 0, to: 1))
+    let idleImage = try #require(try await renderYouTube(isTimerRunning: false, isUnlocked: true))
+    let runningImage = try #require(try await renderYouTube(isTimerRunning: true, isUnlocked: true))
+    let idle = try #require(TestImages.brightRows(idleImage, above: Self.stripTop))
+    let running = try #require(TestImages.brightRows(runningImage, above: Self.stripTop))
+    // Die Fläche endet 84 Punkte höher: Ihre Mitte rückt um 42 nach oben, und die Beschriftung schrumpft auf 456/540.
+    let shift = Double(idle.lowerBound + idle.upperBound - running.lowerBound - running.upperBound) / 2
+    #expect(abs(shift - 42) < 6)
+    #expect(Double(running.count) < Double(idle.count) * 0.9)
   }
 
   @MainActor @Test("FR-13, FR-26: Ohne Kauf läuft das Video, der Timer fehlt")
   func youTubeWithoutUnlock() async throws {
-    let image = try #require(try await renderYouTube(isTimerRunning: true, isUnlocked: false))
-    #expect(TestImages.isUniform(image, from: 0, to: 1))
+    let idleImage = try #require(try await renderYouTube(isTimerRunning: false, isUnlocked: true))
+    let lockedImage = try #require(try await renderYouTube(isTimerRunning: true, isUnlocked: false))
+    let idle = try #require(TestImages.brightRows(idleImage, above: 540))
+    #expect(TestImages.brightRows(lockedImage, above: 540) == idle)
   }
 
-  /// Zweitbildschirm mit 960 × 540 Pixeln.
+  /// Oberkante des Streifens bei 540 Zeilen.
+  private static let stripTop = 456
+
+  /// Vorschau des Zweitbildschirms mit 960 × 540 Pixeln; derselbe Aufbau wie am Smartboard.
   @MainActor private func renderYouTube(isTimerRunning: Bool, isUnlocked: Bool) async throws -> CGImage? {
     let url = try #require(URL(string: "https://youtu.be/abcdefghijk"))
     let state = SecondScreenState()
@@ -50,7 +59,6 @@ import Testing
     let unlock = Unlock(listenForUpdates: false, isTestFlightBuild: { isUnlocked })
     if isUnlocked { await unlock.refresh() }
     let view = SecondScreenRootView(state: state)
-      .environment(\.isSecondScreenOutput, true)
       .environment(session)
       .environment(unlock)
       .frame(width: 960, height: 540)

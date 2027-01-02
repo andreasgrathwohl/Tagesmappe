@@ -102,6 +102,21 @@ private extension UInt8 {
   var asDouble: Double { Double(self) }
 }
 
+// MARK: YouTube-Fläche (FR-26)
+
+extension TestImages {
+  /// Erste bis letzte Zeile (0 oben) mit hellen Pixeln (Grauwert ab 128), nur oberhalb der Zeile `limit`; `nil` ohne.
+  static func brightRows(_ image: CGImage, above limit: Int) -> ClosedRange<Int>? {
+    let pixels = grayPixels(image)
+    guard !pixels.isEmpty else { return nil }
+    let rows = (0..<min(limit, image.height)).filter { row in
+      pixels[(row * image.width)..<((row + 1) * image.width)].contains { $0 >= 128 }
+    }
+    guard let first = rows.first, let last = rows.last else { return nil }
+    return first...last
+  }
+}
+
 // MARK: Vorlage (Aufgabe 12)
 
 extension TestImages {

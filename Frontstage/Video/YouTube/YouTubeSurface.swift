@@ -32,8 +32,9 @@ struct YouTubeSurface: View {
           message("youTube.atSmartboard")
         }
       }
-      .onChange(of: isPrimary && Self.isTooSmall(proxy.size), initial: true) { _, isTooSmall in
-        if isTooSmall { model.pause() }
+      // Auch ein Tipp auf „Abspielen“ oder einen Ausschnitt, solange der Player fehlt: Ohne Bild darf kein Ton laufen.
+      .onChange(of: isPrimary && Self.isTooSmall(proxy.size) && model.isPlaying, initial: true) { _, playsUnseen in
+        if playsUnseen { model.pause() }
       }
     }
     // Am Gerät nimmt der Player Tipps an („Überspringen“, Logo), am Smartboard nicht.
