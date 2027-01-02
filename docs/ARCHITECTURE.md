@@ -149,8 +149,8 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   neues entsteht.
   Das Repository ist öffentlich, Logs und Artefakte sind lesbar: Nicht geheime Kennungen sind Repository-Variablen;
   Schlüssel und Dienstadressen sind Secrets im Environment `release` (nur Tags `v*`) und stehen nur in den Schritten,
-  die sie brauchen, maskiert. `MSAL_CLIENT_ID` und `FEEDBACK_*` erreichen `xcodebuild` über die temporäre, nicht
-  versionierte `Config/Release.secrets.xcconfig` (eingebunden wie `Local.xcconfig`), weil `xcodebuild`
+  die sie brauchen, maskiert. `MSAL_CLIENT_ID`, `YOUTUBE_API_KEY` und `FEEDBACK_*` erreichen `xcodebuild` über die
+  temporäre, nicht versionierte `Config/Release.secrets.xcconfig` (eingebunden wie `Local.xcconfig`), weil `xcodebuild`
   Kommandozeilen-Einstellungen ausgibt. Bei Fehlern werden nur gefilterte Logs hochgeladen (3 Tage). Eingerichtet mit
   `scripts/release-einrichten.ps1`.
 - **Verteilen an die externe TestFlight-Gruppe** (`release.yml`, Jobs `distribute-ipad` und `distribute-mac` auf

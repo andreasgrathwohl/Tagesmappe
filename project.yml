@@ -27,6 +27,7 @@ settings:
     # docs/sessions/2026-12-02.md).
     FRONTSTAGE_APS_ENVIRONMENT: development
     MSAL_CLIENT_ID: ""  # Microsoft-App-Kennung; echte Kennung per CI-Secret oder lokal, nie im Repo
+    YOUTUBE_API_KEY: ""  # Google-Schlüssel (FR-26), ebenso; leer öffnen YouTube-Links im Browser
     FEEDBACK_EMAIL: "feedback@example.com"  # Platzhalter; echte Adresse per CI-Secret (Q-42), nie im Repo
     FEEDBACK_URL: "https://frontstage.example.com"  # Platzhalter (Q-43)
     FEEDBACK_APP_KEY: "not-a-real-key"  # Platzhalter; echter Schlüssel per CI-Secret
@@ -83,6 +84,7 @@ targets:
         NSSupportsLiveActivities: true  # Laufende Arbeitszeit auf dem Sperrbildschirm (FR-20.7)
         BGTaskSchedulerPermittedIdentifiers: [frontstage.timetable-source.morning-refresh]
         MSALClientID: $(MSAL_CLIENT_ID)
+        FrontstageYouTubeKey: $(YOUTUBE_API_KEY)
         FrontstageFeedbackEmail: $(FEEDBACK_EMAIL)
         FrontstageFeedbackURL: $(FEEDBACK_URL)
         FrontstageFeedbackAppKey: $(FEEDBACK_APP_KEY)
@@ -136,6 +138,7 @@ targets:
         FrontstageAppGroup: $(APP_GROUP_ID)
         FrontstageKeychainGroup: $(AppIdentifierPrefix)$(FRONTSTAGE_BUNDLE_ID).shared
         MSALClientID: $(MSAL_CLIENT_ID)
+        FrontstageYouTubeKey: $(YOUTUBE_API_KEY)
         FrontstageFeedbackEmail: $(FEEDBACK_EMAIL)
         FrontstageFeedbackURL: $(FEEDBACK_URL)
         FrontstageFeedbackAppKey: $(FEEDBACK_APP_KEY)

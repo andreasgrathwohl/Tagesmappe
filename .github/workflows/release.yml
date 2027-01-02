@@ -6,14 +6,14 @@
 # - Secrets nur in den Schritten, die sie brauchen (nicht auf Job-Ebene), aus dem Environment `release`, das nur
 #   Tags `v*` nutzen dürfen;
 # - jeder Secret-Wert wird zu Beginn maskiert (`::add-mask::`);
-# - MSAL_CLIENT_ID und FEEDBACK_* gehen nicht über die Kommandozeile (xcodebuild druckt sie dort aus), sondern über
-#   die temporäre Datei Config/Release.secrets.xcconfig (nicht versioniert, am Ende gelöscht);
+# - MSAL_CLIENT_ID, YOUTUBE_API_KEY und FEEDBACK_* gehen nicht über die Kommandozeile (xcodebuild druckt sie dort
+#   aus), sondern über die temporäre Datei Config/Release.secrets.xcconfig (nicht versioniert, am Ende gelöscht);
 # - bei einem Fehler werden nur gefilterte Logs hochgeladen (Secret-Werte und Tokens geschwärzt, 3 Tage).
 #
 # Variablen (vars.*, nicht geheim): FRONTSTAGE_BUNDLE_ID, FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID, APP_GROUP_ID;
 # optional für das Verteilen: TESTFLIGHT_GROUP (Name der externen Gruppe), TESTFLIGHT_DISTRIBUTE (`false` schaltet
 # ihn ab). Beide als Repository-Variablen: Eine Variable des Environments sähe die `if:`-Bedingung des Jobs noch nicht.
-# Secrets im Environment `release`: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (Pflicht); MSAL_CLIENT_ID,
+# Secrets im Environment `release`: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (Pflicht); MSAL_CLIENT_ID, YOUTUBE_API_KEY,
 # FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY (ohne sie Warnung und Platzhalter); SIGNING_CERT_P12_BASE64 und
 # SIGNING_CERT_PASSWORD (optional: festes Signierzertifikat statt eines neuen je Lauf).
 #
@@ -147,6 +147,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           MSAL_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
           FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
           FEEDBACK_APP_KEY: ${{ secrets.FEEDBACK_APP_KEY }}
@@ -154,7 +155,7 @@ jobs:
           SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
         run: |
           # Jeden Secret-Wert maskieren, auch abgeleitete Schreibweisen tauchen dann nicht im Klartext auf.
-          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY SIGNING_CERT_P12_BASE64 SIGNING_CERT_PASSWORD; do
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 MSAL_CLIENT_ID YOUTUBE_API_KEY FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY SIGNING_CERT_P12_BASE64 SIGNING_CERT_PASSWORD; do
             if [ -n "${!name}" ]; then echo "::add-mask::${!name}"; fi
           done
           missing=0
@@ -170,9 +171,9 @@ jobs:
               missing=1
             fi
           done
-          for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
+          for name in MSAL_CLIENT_ID YOUTUBE_API_KEY FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
             if [ -z "${!name}" ]; then
-              echo "::warning::Secret $name fehlt – der Bau nutzt den Platzhalter aus project.yml (OneDrive bzw. Rückmeldung eingeschränkt)."
+              echo "::warning::Secret $name fehlt – der Bau nutzt den Platzhalter aus project.yml (OneDrive, YouTube in der App bzw. Rückmeldung eingeschränkt)."
             fi
             # In einer xcconfig-Datei würden `$` und Zeilenumbrüche als Verweis bzw. Ende gelesen.
             case "${!name}" in *'$'*|*$'\n'*) echo "::error::Secret $name enthält \$ oder einen Zeilenumbruch – nicht als Build-Einstellung verwendbar."; missing=1;; esac
@@ -214,6 +215,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           MSAL_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
           FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
           FEEDBACK_APP_KEY: ${{ secrets.FEEDBACK_APP_KEY }}
@@ -242,7 +244,7 @@ jobs:
           SLASHES='/$()/'
           SECRETS_FILE="Config/Release.secrets.xcconfig"
           : > "$SECRETS_FILE"
-          for name in MSAL_CLIENT_ID FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
+          for name in MSAL_CLIENT_ID YOUTUBE_API_KEY FEEDBACK_EMAIL FEEDBACK_URL FEEDBACK_APP_KEY; do
             value="${!name}"
             if [ -n "$value" ]; then
               printf '%s = %s\n' "$name" "${value//\/\//$SLASHES}" >> "$SECRETS_FILE"
@@ -339,6 +341,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           MSAL_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
           FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
           FEEDBACK_APP_KEY: ${{ secrets.FEEDBACK_APP_KEY }}
@@ -349,7 +352,7 @@ jobs:
           python3 - "$RUNNER_TEMP" "$OUT" <<'PY'
           import os, re, sys, glob
           src, out = sys.argv[1], sys.argv[2]
-          names = ["ASC_KEY_ID", "ASC_ISSUER_ID", "MSAL_CLIENT_ID", "FEEDBACK_EMAIL", "FEEDBACK_URL",
+          names = ["ASC_KEY_ID", "ASC_ISSUER_ID", "MSAL_CLIENT_ID", "YOUTUBE_API_KEY", "FEEDBACK_EMAIL", "FEEDBACK_URL",
                    "FEEDBACK_APP_KEY", "SIGNING_CERT_PASSWORD"]
           values = [os.environ[n] for n in names if os.environ.get(n)]
           jwt = re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*")

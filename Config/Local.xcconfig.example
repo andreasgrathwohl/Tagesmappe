@@ -7,8 +7,9 @@ FRONTSTAGE_TEAM_ID = ABCDE12345
 CLOUDKIT_CONTAINER_ID = iCloud.com.example.frontstage
 APP_GROUP_ID = group.com.example.frontstage
 
-// Optional, wenn OneDrive und Rückmeldedienst lokal funktionieren sollen:
+// Optional, wenn OneDrive, YouTube in der App und Rückmeldedienst lokal funktionieren sollen:
 // MSAL_CLIENT_ID = 00000000-0000-0000-0000-000000000000
+// YOUTUBE_API_KEY = not-a-real-key
 // FEEDBACK_EMAIL = feedback@example.com
 // FEEDBACK_URL = https:/$()/frontstage.example.com
 // FEEDBACK_APP_KEY = not-a-real-key

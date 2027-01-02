@@ -3,6 +3,7 @@
 //
 // Local.xcconfig: eigene Kennungen für den Bau am Mac (Vorlage: Local.xcconfig.example).
 #include? "Local.xcconfig"
-// Release.secrets.xcconfig: schreibt nur release.yml zur Laufzeit (MSAL_CLIENT_ID, FEEDBACK_*), damit diese Werte
-// nicht auf der Kommandozeile von xcodebuild stehen und im öffentlichen Log erscheinen; am Ende des Laufs gelöscht.
+// Release.secrets.xcconfig: schreibt nur release.yml zur Laufzeit (MSAL_CLIENT_ID, YOUTUBE_API_KEY,
+// FEEDBACK_*), damit diese Werte nicht auf der Kommandozeile von xcodebuild stehen und im öffentlichen Log erscheinen;
+// am Ende des Laufs gelöscht.
 #include? "Release.secrets.xcconfig"
