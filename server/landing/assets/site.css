@@ -1112,6 +1112,41 @@ figure {
   }
 }
 
+/* ---------- Für Schulen: Preis und Knopf links, drei Aussagen rechts; nur bei eingeschalteten Anfragen ---------- */
+
+.station .text > .school-price {
+  margin-top: clamp(32px, 3.4vw, 48px);
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.school-price strong {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--time);
+  font-size: clamp(3.25rem, 1.6rem + 5vw, 5.5rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  white-space: nowrap;
+}
+
+.station .text > .school-price + p {
+  margin-top: 12px;
+}
+
+.st-school .text > .actions {
+  margin-top: clamp(28px, 3vw, 40px);
+}
+
+@media (min-width: 1000px) {
+  .st-school .wrap {
+    grid-template-columns: 5fr 7fr;
+    align-items: start;
+  }
+}
+
 /* ---------- Daten: vier Aussagen in großer Schrift ---------- */
 
 .facts {
