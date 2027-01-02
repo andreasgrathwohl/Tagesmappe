@@ -663,10 +663,11 @@ Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe 
 
 **Tor:** Punkte 1 bis 4 bestanden, und vor dem Verteilen an die externe Gruppe:
 
-- [ ] Q-120 beantwortet (App-Datenschutz im App Store)
+- [x] Q-120 beantwortet am 2027-01-02 (App-Datenschutz im App Store)
+- [ ] App Store Connect: App-Datenschutz nach `docs/release/README.md`, Abschnitt 8, um die drei Angaben zu YouTube ergänzt und Beschreibung ohne „kein Tracking“ eingesetzt
 - [x] Texte, die mit YouTube nicht mehr ganz stimmten, am 2027-01-02 freigegeben und geändert: Datenschutzseite (drei Sätze), Datenblatt für Schulen (Satz und Zeile in
       „Was das Gerät verlässt“, PDF neu gebaut), Store-Text, Hilfe „Wo deine Daten liegen“ und „Videos und Links“, Hinweis im Blatt „Ausschnitte“
-- [ ] Store-Text: „kein Tracking“ nach der Antwort auf Q-120 prüfen
+- [x] Store-Text: „kein Tracking“ gestrichen (Q-120)
 - [ ] Datenblatt für Schulen: Version in der Kopfzeile auf die Fassung mit YouTube setzen und PDF neu bauen
 - [ ] Testhinweise, Anleitung auf der Website und Store-Text um YouTube ergänzt
 - [ ] Verteilen nach `docs/release/README.md`, Abschnitt 6, Variable zurücksetzen

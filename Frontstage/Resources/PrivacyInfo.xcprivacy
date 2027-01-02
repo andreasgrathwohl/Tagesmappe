@@ -4,8 +4,10 @@
   Datenschutzmanifest der App (iPad und Mac). Begründung je Eintrag: docs/release/README.md, Abschnitt
   „Datenschutzangaben“. Bei jeder neuen Required-Reason-API oder neuen gesendeten Daten hier nachziehen.
   - UserDefaults: CA92.1 (eigene Einstellungen der App), 1C8F.1 (Schnappschuss in der App-Gruppe, ADR-0018).
-  - Gesammelt wird nur, was eine ausdrücklich gesendete Rückmeldung an den eigenen Rückmeldedienst trägt
+  - Wir sammeln nur, was eine ausdrücklich gesendete Rückmeldung an den eigenen Rückmeldedienst trägt
     (ADR-0015): Text und Bilder der Anfrage, Geräteangaben. Keine Konto- oder Gerätekennung, daher nicht verknüpft.
+  - Produktinteraktion, Werbedaten und ungefährer Standort: nur Google über den YouTube-Player, erst nach Erlaubnis
+    (FR-26, Q-120). Ohne Anmeldung und mit flüchtigem Datenspeicher, daher nicht verknüpft.
 -->
 <plist version="1.0">
 <dict>
@@ -49,6 +51,43 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeAdvertisingData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCoarseLocation</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising</string>
 			</array>
 		</dict>
 	</array>

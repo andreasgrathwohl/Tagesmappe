@@ -466,7 +466,7 @@ additiv). Jede neue Modell-Eigenschaft braucht denselben Weg erneut, **bevor** e
 
 ### App-Datenschutz (App Store Connect → App → *App-Datenschutz*)
 
-Passend zu `Frontstage/Resources/PrivacyInfo.xcprivacy`. Erhoben wird nur, was eine **ausdrücklich gesendete
+Passend zu `Frontstage/Resources/PrivacyInfo.xcprivacy`. Ohne YouTube wird nur erhoben, was eine **ausdrücklich gesendete
 Rückmeldung** an den eigenen Rückmeldedienst trägt (ADR-0015); Stundenplan, Material und Arbeitszeit bleiben im
 eigenen iCloud bzw. OneDrive der Lehrkraft und gelten nicht als „erhoben“.
 
@@ -482,8 +482,16 @@ Für alle drei: Zweck **App-Funktionalität** (Apple zählt Kundensupport dazu),
 
 Eingetragen und veröffentlicht am 2027-01-01 (Freigabe durch Andreas).
 
-YouTube (FR-26) ist gebaut, aber noch nicht verteilt. Ob es die Angaben ändert, ist offen (Q-120, Befund in
-[2027-01-02-youtube-regeln.md](../research/2027-01-02-youtube-regeln.md)); vor einer Fassung mit dem Player an Externe zu klären.
+**Mit der ersten Fassung mit YouTube (FR-26) kommen drei Angaben dazu** (Q-120, Befund in
+[2027-01-02-youtube-regeln.md](../research/2027-01-02-youtube-regeln.md)). Im Manifest stehen sie schon, in App Store Connect erst
+eintragen, wenn diese Fassung an Externe oder in den Store geht. Erhoben werden sie von Google, nur nach Erlaubnis in der App:
+
+- **Nutzungsdaten → Produktinteraktion** (welches Video läuft), Zweck App-Funktionalität und Analyse
+- **Nutzungsdaten → Werbedaten** (Werbung im Player), Zweck Werbung Dritter
+- **Standort → Ungefährer Standort** (Google leitet ihn aus der IP-Adresse ab), Zweck Werbung Dritter
+
+Für alle drei: **nicht mit der Identität verknüpft** (keine Anmeldung, flüchtiger Datenspeicher), **kein Tracking** (Datenschutzmodus von
+YouTube). Dass YouTube freiwillig ist, befreit nach Apples Regeln nicht von der Angabe.
 
 Nutzungsdaten (FR-24) sind gebaut, aber ausgeschaltet und deshalb hier **nicht** anzugeben. Was sich mit der Freischaltung ändert, steht
 in [nutzungsdaten-texte.md](nutzungsdaten-texte.md).
