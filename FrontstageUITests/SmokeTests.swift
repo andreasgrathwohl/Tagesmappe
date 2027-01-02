@@ -245,6 +245,20 @@ final class SmokeTests: XCTestCase {
     XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
   }
 
+  /// Frage vor dem ersten YouTube-Video (FR-26). Der Test tippt nicht auf „Erlauben“; so läuft er ohne Netz.
+  @MainActor func testYouTubeConsent() throws {
+    let app = launchApp(extra: ["-FrontstageYouTube", "consent"])
+    let question = app.staticTexts["YouTube-Videos in Frontstage zeigen?"].firstMatch
+    letSimulatorSettle(10)
+    XCTAssertTrue(question.waitForExistence(timeout: 60), "Frage vor dem YouTube-Video erscheint nicht")
+    XCTAssertTrue(app.buttons["Erlauben"].firstMatch.exists, "„Erlauben“ fehlt")
+    XCTAssertTrue(app.buttons["In YouTube öffnen"].firstMatch.exists, "„In YouTube öffnen“ fehlt")
+    XCTAssertFalse(app.buttons["video.playPause"].firstMatch.exists, "Tasten schon vor der Erlaubnis")
+    tap(app.buttons["Fertig"].firstMatch, "Fertig")
+    XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "Frage schließt nicht")
+    XCTAssertEqual(app.state, .runningForeground, "App läuft nicht mehr")
+  }
+
   // MARK: - Hilfen
 
   @MainActor private func assertSelected(

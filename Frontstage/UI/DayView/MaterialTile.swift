@@ -149,7 +149,7 @@ struct MaterialTile: View {
     if row.item.webLink != nil {
       Button("webLink.edit", systemImage: "pencil") { actions.editLink(row) }
     }
-    if row.item.reference.fileKind == .video {
+    if environment.playsVideo(row.item) {
       Button("video.clips.edit", systemImage: "scissors") { actions.editClips(row) }
     }
     solutionMenu

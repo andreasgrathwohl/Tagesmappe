@@ -15,6 +15,7 @@ struct WebLinkSheet: View {
   let actions: LessonActions
   let onChange: () -> Void
 
+  @Environment(AppEnvironment.self) private var environment
   @Environment(\.dismiss) private var dismiss
   @State private var address: String
   @State private var title: String
@@ -86,7 +87,11 @@ struct WebLinkSheet: View {
   private var hint: LocalizedStringKey {
     if address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "webLink.hint.empty" }
     guard let url else { return "webLink.hint.invalid" }
-    return WebAddress.kind(of: url) == .video ? "webLink.hint.video" : "webLink.hint.browser"
+    switch WebAddress.kind(of: url) {
+    case .video: return "webLink.hint.video"
+    case .youTube: return environment.youTubeAvailable ? "webLink.hint.youTube" : "webLink.hint.browser"
+    case .website: return "webLink.hint.browser"
+    }
   }
 
   private func save() {

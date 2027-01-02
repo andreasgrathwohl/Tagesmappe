@@ -69,7 +69,7 @@ import Testing
     #expect(storage.refreshedReferences.contains(solution))
   }
 
-  @Test("FR-26: Ein Videolink öffnet in der Anzeige, YouTube und Websites im Browser; die Ablage wird nicht gefragt")
+  @Test("FR-26: Ein Videolink öffnet in der Anzeige, YouTube nur mit Schlüssel, Websites im Browser; ohne Ablage")
   func opensLinks() throws {
     try Fixtures.seed(data, [Fixtures.entry(.tuesday, 2, "8b", "Mathe")])
     let key = Fixtures.key(.tue17, "8b", "Mathe")
@@ -83,6 +83,15 @@ import Testing
     #expect(vm.openAction(for: materials[0]) == .viewer(materials[0].item))
     #expect(vm.openAction(for: materials[1]) == .browse(URL(string: "https://youtu.be/abcdefghijk")!))
     #expect(vm.openAction(for: materials[2]) == .browse(URL(string: "https://example.com")!))
+    #expect(environment.playsVideo(materials[0].item) && !environment.playsVideo(materials[1].item))
+
+    environment.youTubeAvailable = true
+    #expect(vm.openAction(for: materials[1]) == .viewer(materials[1].item))
+    #expect(vm.openAction(for: materials[2]) == .browse(URL(string: "https://example.com")!))
+    #expect(environment.playsVideo(materials[1].item) && !environment.playsVideo(materials[2].item))
+
+    environment.viewerAvailable = false
+    #expect(vm.openAction(for: materials[1]) == .browse(URL(string: "https://youtu.be/abcdefghijk")!))
     #expect(storage.refreshedReferences.isEmpty)
   }
 

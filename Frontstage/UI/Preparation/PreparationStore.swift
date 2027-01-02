@@ -106,7 +106,7 @@ extension MaterialLinkItem {
       id: record.id, lessonKey: record.lessonKey, position: record.content.position,
       reference: MaterialReference(
         folderGrantName: "", relativePath: "weblink/\(record.id.uuidString)",
-        displayName: link?.displayName ?? record.content.title, fileKind: link?.kind == .video ? .video : .other),
+        displayName: link?.displayName ?? record.content.title, fileKind: link?.kind.isVideo == true ? .video : .other),
       videoClips: record.videoClips, webLink: link)
   }
 

@@ -256,7 +256,7 @@ import OSLog
   /// Was ein Tipp auf die Zeile auslöst.
   func openAction(for row: MaterialRow) -> MaterialOpenAction {
     if let link = row.item.webLink {
-      return link.kind == .video && environment.viewerAvailable ? .viewer(row.item) : .browse(link.url)
+      return environment.viewerAvailable && environment.playsVideo(row.item) ? .viewer(row.item) : .browse(link.url)
     }
     if case .unavailable? = row.availability { return .unavailable(row.item.reference) }
     if environment.viewerAvailable && row.item.reference.fileKind.opensInApp {

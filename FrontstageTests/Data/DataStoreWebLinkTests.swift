@@ -46,12 +46,15 @@ import Testing
     #expect(try store.webLinks(for: di8b).count == 1)
   }
 
-  @Test("FR-26: Art und Name kommen aus der Adresse; nur das Video gilt als Video")
+  @Test("FR-26: Art und Name kommen aus der Adresse; Videodatei und YouTube gelten als Video")
   func itemsDescribeTheLink() throws {
     let (store, di8b, _) = try seeded()
     let video = try store.addWebLinkItem(try link("example.com/versuch.mp4"), to: di8b)
+    let youTube = try store.addWebLinkItem(try link("youtu.be/abcdefghijk"), to: di8b)
     let site = try store.addWebLinkItem(try link("www.example.com/seite"), to: di8b)
     #expect(video.reference.fileKind == .video && video.reference.displayName == "versuch.mp4")
+    #expect(youTube.reference.fileKind == .video && youTube.reference.displayName == "YouTube")
+    #expect(youTube.webLink?.kind == .youTube)
     #expect(site.reference.fileKind == .other && site.reference.displayName == "example.com")
     #expect(site.webLink?.kind == .website)
   }

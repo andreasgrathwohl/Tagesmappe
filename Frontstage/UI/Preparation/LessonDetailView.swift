@@ -280,7 +280,7 @@ struct LessonDetailView: View {
                 linkTarget = MaterialAddingTarget(key: key, source: .editLink(item))
               }
             }
-            if item.reference.fileKind == .video {
+            if environment.playsVideo(item) {
               Button("video.clips.edit", systemImage: "scissors") {
                 clipsTarget = VideoClipsTarget(item)
               }
