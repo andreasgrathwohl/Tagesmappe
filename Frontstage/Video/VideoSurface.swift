@@ -17,28 +17,35 @@ extension EnvironmentValues {
 /// `isPrimary`: Diese Fläche bekommt die `AVPlayerLayer` (flüssig, volle Auflösung). Das ist das Smartboard, ohne
 /// Smartboard die Anzeige am Gerät; alle übrigen Flächen zeichnen Einzelbilder desselben Players.
 struct VideoSurface: View {
-  let model: VideoPlaybackModel
+  let model: any VideoPlayback
   let isPrimary: Bool
 
   var body: some View {
     ZStack {
       Color.black
-      if isPrimary {
-        PlayerLayerView(player: model.player)
-      } else if let frames = model.frames {
-        // Swift-Hinweis: `TimelineView(.animation)` zeichnet laufend neu, hier höchstens 25-mal je Sekunde. Auch im
-        // Stand langsam weiter, damit ein Sprung bei angehaltenem Video ankommt.
-        TimelineView(.animation(minimumInterval: model.isPlaying ? 1.0 / 25 : 1.0 / 5)) { _ in
-          if let image = frames.currentImage() {
-            Image(decorative: image, scale: 1)
-              .resizable()
-              .scaledToFit()
-          }
-        }
-      }
+      // Swift-Hinweis: `as?` fragt, welche Klasse hinter `any` steckt. Jeder Player zeichnet sein Bild selbst;
+      // bei einem unbekannten bleibt die Fläche schwarz.
+      if let own = model as? VideoPlaybackModel { ownVideo(own) }
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
+  }
+
+  /// Bild einer Datei oder Adresse aus dem `AVPlayer`.
+  @ViewBuilder private func ownVideo(_ model: VideoPlaybackModel) -> some View {
+    if isPrimary {
+      PlayerLayerView(player: model.player)
+    } else if let frames = model.frames {
+      // Swift-Hinweis: `TimelineView(.animation)` zeichnet laufend neu, hier höchstens 25-mal je Sekunde. Auch im
+      // Stand langsam weiter, damit ein Sprung bei angehaltenem Video ankommt.
+      TimelineView(.animation(minimumInterval: model.isPlaying ? 1.0 / 25 : 1.0 / 5)) { _ in
+        if let image = frames.currentImage() {
+          Image(decorative: image, scale: 1)
+            .resizable()
+            .scaledToFit()
+        }
+      }
+    }
   }
 }
 

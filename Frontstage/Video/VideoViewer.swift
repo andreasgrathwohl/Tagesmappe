@@ -19,7 +19,7 @@ struct VideoViewer: View {
   @Environment(\.controlRoomMetrics) private var controlRoomMetrics
   @Environment(ControlRoomStage.self) private var controlRoom: ControlRoomStage?
 
-  @State private var model: VideoPlaybackModel?
+  @State private var model: (any VideoPlayback)?
   @State private var title = ""
   @State private var item: MaterialLinkItem?
   @State private var siblings: [ViewerSibling] = []
@@ -109,7 +109,7 @@ struct VideoViewer: View {
     switch model?.phase {
     case nil, .loading, .closed:
       ProgressView("video.loading")
-    case .unavailable:
+    case .unavailable, .embeddingBlocked:
       ContentUnavailableView {
         Label("viewer.unavailable", systemImage: "film")
       } description: {
@@ -159,7 +159,7 @@ struct VideoViewer: View {
     }
   }
 
-  private func ready(_ model: VideoPlaybackModel) -> some View {
+  private func ready(_ model: any VideoPlayback) -> some View {
     VStack(spacing: 0) {
       surface(model)
       VideoControls(model: model, clips: clips, hasShortcuts: clipsTarget == nil)
@@ -173,7 +173,7 @@ struct VideoViewer: View {
   }
 
   /// Am Smartboard liegt das flüssige Bild; hier läuft dann dasselbe Video als Einzelbilder mit.
-  private func surface(_ model: VideoPlaybackModel) -> some View {
+  private func surface(_ model: any VideoPlayback) -> some View {
     VideoSurface(model: model, isPrimary: !secondScreen.isConnected)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       // Ein Tipp ins Bild wie auf den Knopf. Eigene Fläche darüber, weil das Bild selbst keine Tipps annimmt.

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Bedienung unter dem Video (UI-46): oben die Ausschnitte als Knöpfe, darunter Regler, Tasten und die Tonausgabe (FR-25.2).
 struct VideoControls: View {
-  let model: VideoPlaybackModel
+  let model: any VideoPlayback
   let clips: [VideoClip]
   /// Leertaste und Pfeile gelten nur, solange kein Blatt mit Textfeldern offen ist.
   let hasShortcuts: Bool
@@ -67,13 +67,13 @@ struct VideoControls: View {
 
 /// Regler mit Stand und Ende; die Zeiten zählen immer im ganzen Video, damit sie zu den Ausschnitten passen.
 struct VideoScrubber: View {
-  let model: VideoPlaybackModel
+  let model: any VideoPlayback
   let bounds: VideoRange
   let onSeek: (Double) -> Void
 
   @Environment(\.themeStyle) private var style
 
-  init(model: VideoPlaybackModel, bounds: VideoRange, onSeek: @escaping (Double) -> Void) {
+  init(model: any VideoPlayback, bounds: VideoRange, onSeek: @escaping (Double) -> Void) {
     self.model = model
     self.bounds = bounds
     self.onSeek = onSeek
@@ -100,7 +100,7 @@ struct VideoScrubber: View {
 
 /// „Abspielen“ und „Pause“ mit Wort, gleich breit in beiden Zuständen.
 struct VideoPlayButton: View {
-  let model: VideoPlaybackModel
+  let model: any VideoPlayback
 
   private var titleKey: LocalizedStringKey { model.isPlaying ? "video.pause" : "video.play" }
 

@@ -30,7 +30,7 @@ private struct VideoClipsEditor: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.themeStyle) private var style
 
-  @State private var model: VideoPlaybackModel?
+  @State private var model: (any VideoPlayback)?
   @State private var drafts: [VideoClip]
   /// Ausschnitt, für den „Anfang setzen“ und „Ende setzen“ gelten.
   @State private var selectedID: UUID?
@@ -82,7 +82,7 @@ private struct VideoClipsEditor: View {
     switch model?.phase {
     case nil, .loading, .closed:
       ProgressView("video.loading")
-    case .unavailable:
+    case .unavailable, .embeddingBlocked:
       ContentUnavailableView {
         Label("viewer.unavailable", systemImage: "film")
       } description: {
@@ -116,7 +116,7 @@ private struct VideoClipsEditor: View {
 
   // MARK: Video
 
-  private func player(_ model: VideoPlaybackModel) -> some View {
+  private func player(_ model: any VideoPlayback) -> some View {
     VStack(spacing: DayViewLayout.tileSpacing) {
       VideoSurface(model: model, isPrimary: true)
         .aspectRatio(model.aspectRatio, contentMode: .fit)
@@ -156,7 +156,7 @@ private struct VideoClipsEditor: View {
 
   // MARK: Liste
 
-  private func clipList(_ model: VideoPlaybackModel) -> some View {
+  private func clipList(_ model: any VideoPlayback) -> some View {
     List {
       Section {
         ForEach($drafts) { $clip in
@@ -175,7 +175,7 @@ private struct VideoClipsEditor: View {
     }
   }
 
-  private func row(_ clip: Binding<VideoClip>, _ model: VideoPlaybackModel) -> some View {
+  private func row(_ clip: Binding<VideoClip>, _ model: any VideoPlayback) -> some View {
     let value = clip.wrappedValue
     let isSelected = selectedID == value.id
     let isReachable = value.range(in: model.duration) != nil
@@ -242,7 +242,7 @@ private struct VideoClipsEditor: View {
     withAnimation { drafts.swapAt(index, index + step) }
   }
 
-  private func add(_ model: VideoPlaybackModel) {
+  private func add(_ model: any VideoPlayback) {
     model.selectWhole()
     let clip = VideoClip.suggestion(at: model.currentTime, duration: model.duration)
     drafts = VideoClips.adding(clip, to: drafts)

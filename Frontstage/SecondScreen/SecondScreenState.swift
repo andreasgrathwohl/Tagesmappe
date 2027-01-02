@@ -51,7 +51,7 @@ struct SeatingPlanRequest: Equatable {
   /// Das gezeigte Material, solange eines geöffnet ist.
   private(set) var material: MaterialPresentation?
   /// Das gezeigte Video, solange eines geöffnet ist (FR-25). Immer höchstens eines von `material` und `video`.
-  private(set) var video: VideoPlaybackModel?
+  private(set) var video: (any VideoPlayback)?
   /// Stunde, deren Tafel gezeigt werden kann; `nil` = keine Tafel verfügbar.
   private(set) var boardLessonKey: LessonKey?
   /// Der gezeigte Sitzplan, schon in der Sicht der Klasse; nur Aufbau und Anzeigenamen (FR-22.6, ADR-0021).
@@ -121,7 +121,7 @@ struct SeatingPlanRequest: Equatable {
   }
 
   /// Ein Video wird gezeigt (FR-25); es ersetzt offenes Material. Abspielen startet die Anzeige.
-  func openVideo(_ model: VideoPlaybackModel) {
+  func openVideo(_ model: any VideoPlayback) {
     if let video, video !== model { video.pause() }
     material = nil
     video = model
@@ -130,7 +130,7 @@ struct SeatingPlanRequest: Equatable {
 
   /// Das Video wird geschlossen. Zeigt der Bildschirm inzwischen ein anderes Material, bleibt es, und das Ergebnis ist
   /// `false`.
-  @discardableResult func closeVideo(_ model: VideoPlaybackModel) -> Bool {
+  @discardableResult func closeVideo(_ model: any VideoPlayback) -> Bool {
     guard video === model else { return false }
     video = nil
     state.materialClosed()
@@ -138,9 +138,11 @@ struct SeatingPlanRequest: Equatable {
   }
 
   /// Die Klasse sieht das Video nicht mehr (Tafel, Klassenbildschirm, „Dunkel“): anhalten, sonst liefe der Ton weiter.
-  /// Ohne Smartboard spielt das Video am Gerät und bleibt davon unberührt.
+  /// Ohne Smartboard spielt das eigene Video am Gerät und bleibt davon unberührt; ein Player mit `pausesWhenCovered`
+  /// hält auch dann an, weil „Dunkel“ & Co. sein Bild in der Regieansicht verdecken (FR-26).
   private func pauseHiddenVideo() {
-    if isConnected, content != .material { video?.pause() }
+    guard let video, content != .material else { return }
+    if isConnected || video.pausesWhenCovered { video.pause() }
   }
 
   /// Dasselbe Material in neuer Fassung (z. B. Präsentation nach dem Übernehmen, FR-6.6): ersetzt Dokument, Seite und

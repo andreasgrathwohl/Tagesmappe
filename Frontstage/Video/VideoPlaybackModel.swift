@@ -7,18 +7,8 @@ import Observation
 /// am Gerät und Vorschau zeigen denselben Player, damit Bild und Ton nie auseinanderlaufen.
 ///
 /// Swift-Hinweis: `AVPlayer` steuert das Abspielen, `AVPlayerItem` ist das geladene Video mit Zeit und Endpunkt.
-@MainActor @Observable final class VideoPlaybackModel {
-  enum Phase: Equatable {
-    case loading
-    case ready
-    /// Datei oder Adresse ließ sich nicht öffnen (fehlt, offline).
-    case unavailable
-    /// Die Datei ist da, das System kann sie aber nicht abspielen (Format) oder sie hat kein Bild.
-    case notPlayable
-    /// Live-Übertragung ohne Ende (FR-26).
-    case live
-    case closed
-  }
+@MainActor @Observable final class VideoPlaybackModel: VideoPlayback {
+  typealias Phase = VideoPhase
 
   let linkID: UUID
   private(set) var phase: Phase = .loading
@@ -34,6 +24,8 @@ import Observation
   private(set) var range = VideoRange(start: 0, end: 0)
   /// Bildformat (Breite/Höhe) nach der Drehung.
   private(set) var aspectRatio: Double = 16.0 / 9.0
+  /// Das eigene Video darf ohne Smartboard verdeckt weiterlaufen.
+  let pausesWhenCovered = false
 
   @ObservationIgnored let player = AVPlayer()
   /// Einzelbilder für alle Anzeigen außer der einen mit `AVPlayerLayer`; `nil` bis zum Laden.
@@ -117,7 +109,7 @@ import Observation
     }
     observePlayer(item)
     readAspectRatio()
-    prepareAudio()
+    VideoAudio.prepare()
     phase = .ready
   }
 
@@ -206,15 +198,11 @@ import Observation
     apply(VideoRange(start: 0, end: duration), clipID: nil)
   }
 
-  func togglePlayback() {
-    if isPlaying { pause() } else { play() }
-  }
-
   /// Weiter ab dem Stand; am Ende des Bereichs wieder von seinem Anfang.
   func play() {
     guard phase == .ready else { return }
     if range.isAtEnd(currentTime) { seek(to: range.start) }
-    activateAudio()
+    VideoAudio.activate()
     if pendingSeek == nil { player.play() } else { playsAfterSeek = true }
     isPlaying = true
   }
@@ -224,10 +212,6 @@ import Observation
     playsAfterSeek = false
     player.pause()
     isPlaying = false
-  }
-
-  func skip(by seconds: Double) {
-    seek(to: range.skipping(from: currentTime, by: seconds))
   }
 
   /// Springt genau auf `time`, nie aus dem gewählten Bereich hinaus.
@@ -273,22 +257,6 @@ import Observation
       playsAfterSeek = false
       player.play()
     }
-  }
-
-  /// Nur die Art des Tons, ohne ihn einzuschalten: So nennt das System schon vor dem Abspielen den richtigen Ausgang
-  /// (FR-25.2), und Musik aus einer anderen App läuft bis dahin weiter.
-  private func prepareAudio() {
-    #if os(iOS)
-      // .playback: Ton auch bei Stummschalter, wie beim Timer-Signal.
-      try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-    #endif
-  }
-
-  private func activateAudio() {
-    prepareAudio()
-    #if os(iOS)
-      try? AVAudioSession.sharedInstance().setActive(true)
-    #endif
   }
 
   /// Swift-Hinweis: Die Rückrufe von AVFoundation und `NotificationCenter` sind nicht an den Hauptakteur gebunden, auch

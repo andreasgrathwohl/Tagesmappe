@@ -1,5 +1,6 @@
 import Foundation
 import FrontstageCore
+import Observation
 import Testing
 
 @testable import Frontstage
@@ -34,6 +35,37 @@ import Testing
     m.openVideo(video)
     #expect(m.closeVideo(video))
     #expect(m.state.mode == .classScreen && m.openMaterialLinkID == nil)
+  }
+
+  @Test("FR-26: Ein Player mit `pausesWhenCovered` hält beim Verdecken auch ohne Smartboard an")
+  func coveredPlayerPausesWithoutDisplay() {
+    let m = SecondScreenState()
+    let video = FakeVideo(pausesWhenCovered: true)
+    m.openVideo(video)
+    #expect(m.video === video && !m.isConnected)
+    video.play()
+    m.toggleDark()
+    #expect(!video.isPlaying)
+    m.toggleDark()
+    video.play()
+    m.select(.classScreen)
+    #expect(!video.isPlaying)
+  }
+
+  @Test("FR-25: Das eigene Video läuft ohne Smartboard auch verdeckt weiter")
+  func ownVideoKeepsPlayingWithoutDisplay() {
+    let own = VideoPlaybackModel(linkID: UUID()) { throw StorageReadError.unresolvable }
+    // Ein echter Player liefe erst nach dem Laden; für die Regel zählt nur diese Eigenschaft, der Ersatz stellt ihn nach.
+    #expect(!own.pausesWhenCovered)
+    let m = SecondScreenState()
+    let video = FakeVideo(pausesWhenCovered: false)
+    m.openVideo(video)
+    video.play()
+    m.toggleDark()
+    #expect(video.isPlaying)
+    m.toggleDark()
+    m.select(.classScreen)
+    #expect(video.isPlaying)
   }
 
   @Test("Trennen behält Zustand und Zeichnungen (Review Focus 2)")
@@ -290,6 +322,32 @@ import Testing
     #expect(m.state.mode == .material)
     #expect(m.seatingDisplay == nil)
   }
+}
+
+/// Ersatz für einen Player: merkt sich nur, ob er läuft.
+@MainActor @Observable private final class FakeVideo: VideoPlayback {
+  let linkID = UUID()
+  let phase = VideoPhase.ready
+  let duration = 60.0
+  let currentTime = 0.0
+  private(set) var isPlaying = false
+  let isMuted = false
+  let activeClipID: UUID? = nil
+  let range = VideoRange(start: 0, end: 60)
+  let aspectRatio = 16.0 / 9.0
+  let pausesWhenCovered: Bool
+
+  init(pausesWhenCovered: Bool) { self.pausesWhenCovered = pausesWhenCovered }
+
+  func load() async {}
+  func close() {}
+  func playWhole() { play() }
+  func play(_ clip: VideoClip) { play() }
+  func selectWhole() {}
+  func play() { isPlaying = true }
+  func pause() { isPlaying = false }
+  func seek(to time: Double) {}
+  func toggleMute() {}
 }
 
 private extension SecondScreenState {
