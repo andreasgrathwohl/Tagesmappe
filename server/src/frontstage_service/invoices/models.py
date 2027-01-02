@@ -359,13 +359,6 @@ def latest_delivery(deliveries: Sequence[Delivery], kind: DeliveryKind) -> Deliv
 
 
 @dataclass(frozen=True)
-class AuditEntry:
-    at: datetime
-    action: str
-    subject: str
-
-
-@dataclass(frozen=True)
 class LicenseGrant:
     """Was ein angenommener Auftrag in die Lizenz eingetragen hat.
 

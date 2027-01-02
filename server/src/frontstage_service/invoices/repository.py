@@ -15,6 +15,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID, uuid4
 
+from ..audit import AuditEntry, read_log, write_log
 from ..crypto import (
     ContentCipher,
     DecryptionError,
@@ -28,7 +29,6 @@ from ..repository import _from_iso, _to_iso
 from ..schools.models import BillingContent, SchoolLicense, berlin_today, german_day
 from ..schools.repository import SchoolRepository
 from .models import (
-    AuditEntry,
     Delivery,
     DeliveryKind,
     DeliveryState,
@@ -228,15 +228,20 @@ class InvoiceRepository:
     """Gehört genau einer Verbindung. Nie zwischen Anfragen teilen.
 
     Unbekannte Kennungen werfen ``LookupError``, außer bei ``get_…``. Was die Datenbank selbst verbietet,
-    kommt als ``sqlite3.IntegrityError`` an.
+    kommt als ``sqlite3.IntegrityError`` an. ``actor`` ist das handelnde Konto für das Protokoll.
     """
 
     def __init__(
-        self, connection: sqlite3.Connection, clock: Callable[[], datetime], cipher: ContentCipher
+        self,
+        connection: sqlite3.Connection,
+        clock: Callable[[], datetime],
+        cipher: ContentCipher,
+        actor: UUID | None = None,
     ) -> None:
         self._db = connection
         self._clock = clock
         self._cipher = cipher
+        self._actor = actor
         self._schools = SchoolRepository(connection, clock, cipher)
 
     def _now(self) -> str:
@@ -268,21 +273,13 @@ class InvoiceRepository:
 
     def log(self, action: str, subject: str) -> None:
         """``subject`` ist eine Nummer oder Kennung, nie ein Name, Betrag oder eine Adresse."""
-        self._db.execute(
-            "INSERT INTO audit_log (at, action, subject) VALUES (?, ?, ?)", (self._now(), action, subject)
-        )
+        write_log(self._db, self._clock(), action, subject, self._actor)
 
     def list_log(
         self, limit: int, *, subject: str | None = None, actions: Collection[str] | None = None
     ) -> list[AuditEntry]:
         """Neueste zuerst; ``actions`` beschränkt auf diese Vorgänge."""
-        rows = self._db.execute(
-            "SELECT at, action, subject FROM audit_log WHERE (?1 IS NULL OR subject = ?1)"
-            " AND (?2 IS NULL OR action IN (SELECT value FROM json_each(?2)))"
-            " ORDER BY id DESC LIMIT ?3",
-            (subject, None if actions is None else json.dumps(list(actions)), limit),
-        )
-        return [AuditEntry(_from_iso(row["at"]), row["action"], row["subject"]) for row in rows]
+        return read_log(self._db, limit, subject=subject, actions=actions)
 
     # --- Einstellungen ---
 

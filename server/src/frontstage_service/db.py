@@ -195,6 +195,31 @@ _MIGRATIONS: list[str] = [
     );
     ALTER TABLE schools ADD COLUMN request_contact_on TEXT;
     """,
+    # Konten (ADR-0036): ``content`` (Name und E-Mail) und ``secret`` sind immer verschlüsselt.
+    # ``session_key`` steht im Cookie jeder Sitzung; ein neuer Wert beendet sie. Ein Link ohne ``admin_id``
+    # ist eine Einladung.
+    # ``actor``: Kennung des Kontos, das gehandelt hat; leer bei Einträgen aus der Zeit vor den Konten.
+    """
+    CREATE TABLE admins (
+        id TEXT PRIMARY KEY, content TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('owner','staff')),
+        password_hash TEXT NOT NULL, secret TEXT NOT NULL, last_step INTEGER NOT NULL,
+        session_key TEXT NOT NULL, blocked_at TEXT, created_at TEXT NOT NULL, last_login_at TEXT
+    );
+    CREATE TABLE admin_recovery_codes (
+        admin_id TEXT NOT NULL REFERENCES admins (id) ON DELETE CASCADE,
+        digest TEXT NOT NULL, used_at TEXT, PRIMARY KEY (admin_id, digest)
+    ) WITHOUT ROWID;
+    CREATE TABLE admin_links (
+        id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('invite','reset')),
+        admin_id TEXT REFERENCES admins (id) ON DELETE CASCADE,
+        content TEXT, role TEXT CHECK (role IN ('owner','staff')),
+        token_digest TEXT NOT NULL UNIQUE, expires_at TEXT NOT NULL,
+        created_by TEXT, created_at TEXT NOT NULL,
+        CHECK ((kind = 'reset') = (admin_id IS NOT NULL)),
+        CHECK ((kind = 'invite') = (content IS NOT NULL) AND (kind = 'invite') = (role IS NOT NULL))
+    );
+    ALTER TABLE audit_log ADD COLUMN actor TEXT;
+    """,
 ]
 
 

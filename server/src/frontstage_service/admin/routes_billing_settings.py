@@ -6,6 +6,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from ..audit import AuditEntry
 from ..invoices.forms import (
     MAX_DUE_DAYS,
     MAX_TIERS,
@@ -20,7 +21,7 @@ from ..invoices.forms import (
     pricing_values,
     seller_values,
 )
-from ..invoices.models import AuditEntry, OrderStatus
+from ..invoices.models import OrderStatus
 from ..invoices.repository import InvoiceRepository, TaxModeLocked
 from ..schools.forms import MIN_YEAR
 from ..schools.models import german_day

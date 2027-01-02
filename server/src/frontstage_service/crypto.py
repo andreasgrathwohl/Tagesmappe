@@ -63,6 +63,14 @@ def delivery_context(delivery_id: UUID | str) -> str:
     return f"delivery:{delivery_id}:fingerprint"
 
 
+def admin_context(admin_id: UUID | str, column: str) -> str:
+    return f"admin:{admin_id}:{column}"
+
+
+def admin_link_context(link_id: UUID | str) -> str:
+    return f"admin_link:{link_id}:content"
+
+
 class ContentCipher:
     def __init__(self, key: bytes) -> None:
         # AESGCM nähme auch 16 oder 24 Byte an; hier gilt nur AES-256.

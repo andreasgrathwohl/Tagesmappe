@@ -322,7 +322,7 @@ def test_existing_database_is_migrated(tmp_path):
     connection.close()
     connection = database.connect(tmp_path)
     try:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
         assert connection.execute("SELECT text FROM feedback").fetchone()[0] == "Beispieltext"
         assert connection.execute("SELECT COUNT(*) FROM schools").fetchone()[0] == 0
     finally:
