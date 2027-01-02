@@ -19,6 +19,8 @@ public enum SyncModel: String, Codable, Sendable, CaseIterable {
   case student = "Student"
   case seatingRule = "SeatingRule"
   case seatingPlan = "SeatingPlan"
+  /// Link an der Stunde (FR-26, ADR-0030); ohne Eltern.
+  case webLink = "WebLink"
 
   /// Eltern vor Kindern (= Reihenfolge von `allCases`).
   public static var applyOrder: [SyncModel] { allCases }

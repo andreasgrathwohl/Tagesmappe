@@ -223,8 +223,8 @@ struct RecordFormatTests {
   @Test("Theme hängt hinten an, die zwölf bisherigen behalten ihre Reihenfolge; Sitzplan dahinter (FR-22)")
   func themeAppendedLast() {
     #expect(SyncModel.applyOrder[14] == .workTimeSettings)
-    #expect(SyncModel.applyOrder.count == 18)
-    #expect(Array(SyncModel.applyOrder.suffix(3)) == [.student, .seatingRule, .seatingPlan])
+    #expect(SyncModel.applyOrder.count == 19)
+    #expect(Array(SyncModel.applyOrder.suffix(4)) == [.student, .seatingRule, .seatingPlan, .webLink])
     #expect(SyncModel(rawValue: "Student") == .student)
     #expect(SyncModel.applyOrder[12] == .theme)
     #expect(SyncModel(rawValue: "WorkTimeEntry") == .workTimeEntry)
