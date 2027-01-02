@@ -90,4 +90,55 @@ struct PrefetchPlannerTests {
       folderGrantName: "Material", relativePath: "a.pdf", displayName: "a", fileKind: .pdf)
     #expect(PrefetchPlanner.references(for: [k1], links: [(key: other, reference: ref)]).isEmpty)
   }
+
+  // MARK: Zeitraum (FR-3.8)
+
+  private func keys(_ horizon: PreloadHorizon, today: CalendarDay, _ tt: Timetable, nonTeaching: [NonTeachingPeriod] = [])
+    -> [LessonKey]
+  {
+    PrefetchPlanner.lessonKeys(
+      today: today, timetable: tt, nonTeachingPeriods: nonTeaching, changes: [], horizon: horizon)
+  }
+
+  @Test("7 Tage: alle Stunden bis zum selben Wochentag der Folgewoche")
+  func weekHorizonCoversSevenDays() {
+    // Freitag, 13.11.: Montag 16.11. und Freitag 20.11. gehören dazu, Montag 23.11. nicht mehr.
+    let result = keys(.week, today: d(2026, 11, 13), weekFixture)
+    #expect(result.map(\.date) == [d(2026, 11, 13), d(2026, 11, 16), d(2026, 11, 20)])
+  }
+
+  @Test("14 Tage reichen eine Woche weiter")
+  func twoWeekHorizon() {
+    let result = keys(.twoWeeks, today: d(2026, 11, 13), weekFixture)
+    #expect(result.map(\.date).last == d(2026, 11, 27))
+    #expect(result.count == 5)
+  }
+
+  @Test("Nächster Unterrichtstag bleibt wie bisher")
+  func nextTeachingDayHorizon() {
+    let result = keys(.nextTeachingDay, today: d(2026, 11, 13), weekFixture)
+    #expect(result.map(\.date) == [d(2026, 11, 13), d(2026, 11, 16)])
+  }
+
+  @Test("Ferien länger als der Zeitraum: der nächste Unterrichtstag ist trotzdem dabei")
+  func weekHorizonReachesNextTeachingDay() {
+    let holidays = [NonTeachingPeriod(from: d(2026, 11, 14), to: d(2026, 11, 22), title: "Ferien")]
+    let result = keys(.week, today: d(2026, 11, 13), weekFixture, nonTeaching: holidays)
+    #expect(result.map(\.date) == [d(2026, 11, 13), d(2026, 11, 23)])
+  }
+
+  @Test("Die früheste Stunde zuerst, auch wenn die Zuordnungen anders sortiert sind")
+  func referencesFollowLessonOrder() {
+    let early = LessonKey(
+      date: d(2026, 11, 13), schoolClass: SchoolClass("8b"), subject: Subject("Englisch"), ordinal: 1)
+    let late = LessonKey(
+      date: d(2026, 11, 20), schoolClass: SchoolClass("8b"), subject: Subject("Englisch"), ordinal: 1)
+    func file(_ name: String) -> MaterialReference {
+      MaterialReference(folderGrantName: "Material", relativePath: name, displayName: name, fileKind: .pdf)
+    }
+    let result = PrefetchPlanner.references(
+      for: [early, late],
+      links: [(key: late, reference: file("c.pdf")), (key: early, reference: file("a.pdf")), (key: early, reference: file("b.pdf"))])
+    #expect(result.map(\.relativePath) == ["a.pdf", "b.pdf", "c.pdf"])
+  }
 }

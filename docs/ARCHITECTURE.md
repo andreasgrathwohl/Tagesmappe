@@ -724,9 +724,18 @@ ungewöhnlich lange“ mit „Lokal öffnen“).
 
 ### Bereithalten
 
-Für NFR-1 stößt die App für das Material der kommenden Unterrichtsstunden (heute und nächster
-Unterrichtstag) das Herunterladen über die Dateien-Schnittstelle an, sobald Netz da ist – beim Öffnen
-der App und beim Zuordnen. Die Tagesansicht zeigt je Material, ob es auf dem Gerät liegt.
+Für NFR-1 und FR-3.8 lädt die App das Material der kommenden Unterrichtsstunden, sobald Netz da ist. Den Zeitraum
+(`PreloadHorizon`, `UserDefaults`, je Gerät) rechnet `PrefetchPlanner` in Stunden um, die früheste zuerst. Die Tagesansicht zeigt je
+Material, ob es auf dem Gerät liegt.
+
+- **Ein Durchgang zur selben Zeit:** `StorageService.preload` reiht Aufträge aneinander (Aktivwerden, neues Netz, alle 15 Minuten im
+  Vordergrund, Knopf). Je Durchgang: Dateien aus Freigaben anfordern, direkt gewählte über Graph, dann Kennungen und Folien-Fassungen.
+- **Abgleich:** Bei direkt gewähltem Material und Folien-Fassungen über den eTag. Bei Freigaben über den Zustand, den der Anbieter dem System
+  meldet; einen eigenen Vergleich gibt es dort nicht.
+- **Stand:** `PreloadState` je Material (bereit, veraltet, fehlt, nur mit Netz, nicht verfügbar), zusammengefasst in `PreloadSummary`. Beides
+  lebt nur im Arbeitsspeicher; nach dem Start gilt nichts als geprüft, bis der erste Vergleich lief.
+- **Zuordnen:** Blätter laden sofort, die Folien-Fassung im Hintergrund, weil das Blatt „Material hinzufügen“ auf das Ende wartet.
+- **Grenze:** Die Dateien liegen in `Caches`; das System darf sie bei Platzmangel löschen. Videos bleiben drei Wochen.
 
 ### Direkt aus OneDrive (ADR-0022)
 
@@ -1415,3 +1424,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: dienst changed — Abschnitt „Konten und Rollen“ (FR-18.10, ADR-0036): Paket `admins/`, Migration 7, Sitzung je Konto, Rollen je Adresse, Einladungslinks, Notfallbefehl, Rücksicherung
 - 2027-01-02: dienst changed — Startseite mit Abschnitt, Preis und Hinweiskarte für Schulen (FR-19.5)
 - 2027-01-02: dienst changed — Konten nach der Sicherheitsprüfung: Begrenzung der Codes je Absender und je Konto, `failed_codes`, Warten auf Argon2, offene Links enden mit neuem Zugang, Adressen mit ungültiger Kennung zeigen die 404-Seite
+- 2027-01-02: ablage changed — „Bereithalten“ mit Zeitraum, einem Durchgang, regelmäßigem Abgleich und Stand (FR-3.8, Plan 40)

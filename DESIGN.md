@@ -2276,6 +2276,25 @@ aus dem, was die Startseite schon hat; neue Farben oder Schriften gibt es nicht.
 
 **Revisit if:** Die Fassung für Schulen ist fertig, oder über die Karte kommt niemand zur Anfrage.
 
+### UI-55 — Vorladen: Stand in Worten, Knopf in der Woche
+
+- category: layout
+- Constrained by: UI-11, UI-13, UI-28.7, UI-35, FR-3.8
+
+**Entscheidung:** Auftrag von Andreas vom 2027-01-02 („Button im Plan mit vorladen“), Form delegiert. Gebaut aus vorhandenen Bausteinen.
+
+- **UI-55.1 iPad.** In Vorbereiten die erste Zeile der Woche: „Woche vorladen“ in der Akzentfarbe, darunter der Stand in Textfarbe, rechts ein Zeichen.
+  Sie fehlt, wenn die Woche ab heute kein Material hat. Beim Laden bleibt sie lesbar statt auszugrauen.
+- **UI-55.2 Mac.** Im Fuß des Wochenrasters rechts neben „17 von 24 Stunden vorbereitet“: Zeichen, Stand, Knopf. Nur eine Zeile.
+- **UI-55.3 Einrichten › Ablage.** Abschnitt „Material vorladen“: Zeitraum, Stand, höchstens zehn fehlende Dateien mit Grund, „Jetzt laden“.
+- **UI-55.4 Worte.** Eine Hauptzeile; darunter nur, was Aufmerksamkeit braucht (kein Internet, neuere Version fehlt, nur mit Internet). „Geprüft um“
+  steht nur da, wenn jede Datei seit dem Start verglichen wurde.
+
+**Verworfen:** Knopf in der Werkzeugleiste (am iPad rutscht ein dritter in den Überlauf, UI-35, und der Stand hat keinen Platz); Hinweis in Heute (die
+Kacheln zeigen den Zustand je Material schon); Prozentbalken (die Zahl der Dateien sagt mehr).
+
+**Kosten:** Die Woche am iPad beginnt eine Zeile tiefer. Die Form ist am Gerät noch nicht gesehen.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -2338,6 +2357,7 @@ aus dem, was die Startseite schon hat; neue Farben oder Schriften gibt es nicht.
 
 ## Changes
 
+- 2027-01-02: UI-55 new — Vorladen: Zeile in der Woche, Fuß am Mac, Abschnitt in Einrichten › Ablage (FR-3.8; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)
 - 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)
 - 2027-01-01: UI-53 changed — Seiten zu Aufträgen und Rechnungen ergänzt (FR-18.8, delegiert); Verweis des Schulportals berichtigt (FR-13.3 statt FR-18.8)

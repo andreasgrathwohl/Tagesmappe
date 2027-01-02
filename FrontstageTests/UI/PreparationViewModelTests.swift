@@ -166,4 +166,30 @@ import Testing
     prep.preselect()
     #expect(prep.selection == nil)
   }
+
+  @Test("Woche vorladen: nur Stunden ab heute, keine Ausfälle (FR-3.8)")
+  func weekMaterialStartsToday() async throws {
+    try Fixtures.seed(
+      data,
+      [
+        Fixtures.entry(.monday, 1, "7a", "Mathe"), Fixtures.entry(.tuesday, 2, "8b", "Englisch"),
+        Fixtures.entry(.wednesday, 3, "9c", "Deutsch"),
+      ])
+    func key(_ offset: Int, _ schoolClass: String, _ subject: String) -> LessonKey {
+      LessonKey(
+        date: mon16.adding(days: offset), schoolClass: SchoolClass(schoolClass), subject: Subject(subject), ordinal: 1)
+    }
+    let monday = Fixtures.reference("Montag.pdf", .pdf), tuesday = Fixtures.reference("Dienstag.pdf", .pdf)
+    let wednesday = Fixtures.reference("Mittwoch.pdf", .pdf)
+    storage.materialByKey = [
+      key(0, "7a", "Mathe"): [monday], key(1, "8b", "Englisch"): [tuesday], key(2, "9c", "Deutsch"): [wednesday],
+    ]
+    try data.markCancelled(key(2, "9c", "Deutsch"))
+    let prep = makeModel(today: Fixtures.tue17)
+    #expect(prep.weekMaterial == [tuesday])
+    await prep.preloadWeek()
+    #expect(storage.preloaded == [[tuesday]])
+    prep.showPreviousWeek()
+    #expect(prep.weekMaterial.isEmpty)
+  }
 }

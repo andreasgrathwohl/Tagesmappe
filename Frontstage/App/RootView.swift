@@ -172,6 +172,15 @@ struct RootView: View {
         break
       }
     }
+    // Solange die App vorne ist, alle 15 Minuten vergleichen (FR-3.8): Am Mac und auf einem iPad, das auf dem Pult
+    // liegen bleibt, gäbe es sonst den ganzen Vormittag keinen Anlass.
+    // Swift-Hinweis: `.task(id:)` bricht die Schleife ab und beginnt neu, sobald sich die Phase ändert.
+    .task(id: scenePhase) {
+      guard scenePhase == .active else { return }
+      while (try? await Task.sleep(for: .seconds(15 * 60))) != nil {
+        if network.isOnline { prepareForTeaching(currentServices()) }
+      }
+    }
     // Nicht `network.onBecameOnline`: die Closure ist einzeln und gehört dem `DataLocationController`.
     .onChange(of: network.isOnline) { _, isOnline in
       guard isOnline else { return }
@@ -251,7 +260,8 @@ struct RootView: View {
     prepareForTeaching(current)
   }
 
-  /// Hält Material für heute und die nächsten Tage bereit; ohne Stundenplan gibt es nichts zu tun.
+  /// Hält Material des eingestellten Zeitraums bereit und vergleicht Vorhandenes mit der Ablage (FR-3.8); ohne
+  /// Stundenplan gibt es nichts zu tun.
   private func prepareForTeaching(_ current: ScopedServices) {
     guard let timetable = try? current.store.timetable() else { return }
     let periods = (try? current.store.nonTeachingPeriods()) ?? []

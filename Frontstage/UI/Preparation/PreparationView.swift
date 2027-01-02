@@ -109,6 +109,7 @@ struct PreparationView: View {
   @State private var notice: PreparationNotice?
   @State private var assignTarget: MaterialLinkItem?
   @State private var showSubstitute = false
+  @Environment(AppEnvironment.self) private var environment
   @Environment(\.themeStyle) private var style
   /// Richtung des letzten Wochenwechsels (UI-28.11).
   @State private var pagingEdge: Edge = .trailing
@@ -273,7 +274,37 @@ struct PreparationView: View {
     #endif
   }
 
+  /// „Woche vorladen“ (FR-3.8, UI-55): als Zeile statt in der Werkzeugleiste der Spalte, wo ein dritter Knopf in den
+  /// Überlauf rutschte (UI-35) und der Stand keinen Platz hätte.
+  private var preloadRow: some View {
+    let storage = environment.storage
+    let summary = storage.preloadSummary(for: model.weekMaterial)
+    return Button {
+      // Kein `.disabled` während des Ladens: Es graute den Stand aus, der gerade dann zu lesen sein soll.
+      if !storage.isPreloading { Task { await model.preloadWeek() } }
+    } label: {
+      HStack(spacing: DayViewLayout.tileSpacing) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("preload.week")
+            .scaledFont(.listTitle)
+            .foregroundStyle(style.accent)
+          PreloadStatusView(summary: summary, isRunning: storage.isPreloading, isOnline: storage.isOnline)
+            .scaledFont(.listMeta)
+            .foregroundStyle(style.text)
+        }
+        Spacer(minLength: 0)
+        PreloadStatusIcon(summary: summary, isRunning: storage.isPreloading)
+          .foregroundStyle(style.accent)
+      }
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+  }
+
   @ViewBuilder private var weekContent: some View {
+    if !model.weekMaterial.isEmpty {
+      Section { preloadRow }
+    }
     if !model.weekAssessments.isEmpty {
       Section {
         ForEach(model.weekAssessments, id: \.assessment.id) { planned in

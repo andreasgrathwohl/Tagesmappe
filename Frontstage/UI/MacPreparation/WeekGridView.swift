@@ -432,6 +432,23 @@
 
     // MARK: Fuß
 
+    /// Stand des Vorladens und „Woche vorladen“ rechts im Fuß (FR-3.8, UI-55); Einzelheiten stehen in Einrichten › Ablage.
+    private var preloadControls: some View {
+      let storage = environment.storage
+      let summary = storage.preloadSummary(for: model.weekMaterial)
+      return HStack(spacing: Self.spacing) {
+        PreloadStatusIcon(summary: summary, isRunning: storage.isPreloading)
+        PreloadStatusView(
+          summary: summary, isRunning: storage.isPreloading, isOnline: storage.isOnline, compact: true)
+          .scaledFont(.listMeta, tabular: true)
+          .lineLimit(1)
+        Button("preload.week") { Task { await model.preloadWeek() } }
+          .disabled(storage.isPreloading || !storage.isOnline)
+          .help("preload.week.help")
+      }
+      .foregroundStyle(style.text)
+    }
+
     /// „17 von 24 Stunden vorbereitet“ mit Balken (UI-29.3); ausgefallene Stunden zählen nicht.
     private func footer(_ grid: WeekGridModel) -> some View {
       HStack(spacing: 12) {
@@ -444,6 +461,7 @@
           .frame(maxWidth: 240)
           .accessibilityHidden(true)
         Spacer(minLength: 0)
+        if !model.weekMaterial.isEmpty { preloadControls }
       }
       .padding(.horizontal, Self.padding)
       .padding(.vertical, 10)
