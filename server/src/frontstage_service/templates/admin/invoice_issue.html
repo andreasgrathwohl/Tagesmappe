@@ -11,7 +11,7 @@
   {{ blocks.uncovered_credits(uncovered) }}
   {% if missing %}
   <div class="notice warn"><div><p>Das fehlt noch oder passt nicht:</p>
-    <ul class="names">{% for item in missing %}<li>{{ item.text }} <a href="{{ item.href }}">{{ item.label }}</a></li>{% endfor %}</ul></div></div>
+    <ul class="names">{% for item in missing %}<li>{{ item.text }} {{ blocks.fix(item) }}</li>{% endfor %}</ul></div></div>
   {% endif %}
   <dl class="facts">
     <div><dt>Empfänger</dt><dd class="lines">{% if party %}{{ party.content.name }}

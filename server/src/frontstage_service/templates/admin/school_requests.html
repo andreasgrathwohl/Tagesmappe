@@ -5,7 +5,7 @@
 <div class="page-head">
   <div><h1>Anfragen von Schulen</h1>
     <p class="lead">{{ "Das Formular auf der Website ist eingeschaltet." if is_open else "Das Formular auf der Website ist ausgeschaltet." }}</p></div>
-  <div class="button-row"><a href="{{ requests_settings }}">Einstellungen zu Anfragen</a></div>
+  {% if may_manage %}<div class="button-row"><a href="{{ requests_settings }}">Einstellungen zu Anfragen</a></div>{% endif %}
 </div>
 {% if rejected %}
 <p class="notice" role="status" tabindex="-1" autofocus>Die Anfrage ist abgelehnt und gelöscht.</p>

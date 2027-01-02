@@ -52,7 +52,7 @@ from ..invoices.repository import (
 from ..schools.forms import FormReader
 from ..schools.models import BillingParty, School, berlin_today, german_day
 from ..schools.repository import SchoolRepository
-from .auth import AdminSessionDep
+from .auth import AdminSessionDep, OwnerSessionDep, is_owner
 from .csrf import require_csrf
 from .order_view import (
     BILLING_SETTINGS_PATH,
@@ -68,6 +68,7 @@ from .order_view import (
     invoice_state,
     order_document,
     order_title,
+    owner_only,
     readable_party,
     render_problem,
     small_business_ended,
@@ -407,10 +408,10 @@ def _missing(
     seller = invoices.get_seller()
     seller_path = f"{BILLING_SETTINGS_PATH}/seller"
     if seller is None:
-        found.append(Problem("Der Absender fehlt.", seller_path, "Absender eintragen"))
+        found.append(owner_only(request, Problem("Der Absender fehlt.", seller_path, "Absender eintragen")))
     elif gaps := _seller_gaps(seller):
         text = f"Beim Absender fehlt: {', '.join(gaps)}."
-        found.append(Problem(text, seller_path, "Absender ergänzen"))
+        found.append(owner_only(request, Problem(text, seller_path, "Absender ergänzen")))
     if party is None:
         found.append(
             Problem(
@@ -603,7 +604,7 @@ def _invoice_page(
             (german_moment(entry.at), ACTIONS.get(entry.action, entry.action))
             for entry in invoices.list_log(LOG_ENTRIES, subject=invoice.number)
         ],
-        deletable=_is_expired(invoices, invoice, today),
+        deletable=_is_expired(invoices, invoice, today) and is_owner(request),
         latest=latest,
         sent=sent[-1] if sent else None,
         german_moment=german_moment,
@@ -863,14 +864,14 @@ def _delete_page(
 
 @router.get("/invoices/{invoice_id}/delete", response_class=HTMLResponse)
 def delete_confirmation(
-    request: Request, invoice_id: str, _: AdminSessionDep, invoices: InvoicesDep
+    request: Request, invoice_id: str, _: OwnerSessionDep, invoices: InvoicesDep
 ) -> Response:
     """Bestätigungsseite; löscht selbst nie."""
     return _delete_page(request, invoices, _original(invoices, _invoice_or_404(invoices, invoice_id)))
 
 
 @router.post("/invoices/{invoice_id}/delete", dependencies=[Depends(require_csrf)])
-def delete_invoice(request: Request, invoice_id: str, _: AdminSessionDep, invoices: InvoicesDep) -> Response:
+def delete_invoice(request: Request, invoice_id: str, _: OwnerSessionDep, invoices: InvoicesDep) -> Response:
     invoice = _original(invoices, _invoice_or_404(invoices, invoice_id))
     if not _is_expired(invoices, invoice, _today(request)):
         return _delete_page(request, invoices, invoice, refused=True)

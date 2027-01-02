@@ -12,7 +12,9 @@
   document.addEventListener("htmx:sendError", () =>
     show("Keine Verbindung zum Server. Prüf deine Verbindung und versuch es noch einmal."));
   document.addEventListener("htmx:responseError", (event) =>
-    show(event.detail.xhr.status === 403
+    show(event.detail.xhr.getResponseHeader("X-Denied")
+      ? "Das darf nur ein Inhaber. Geändert wurde nichts."
+      : event.detail.xhr.status === 403
       ? "Deine Sitzung ist abgelaufen. Lade die Seite neu und melde dich an."
       : "Das hat nicht geklappt. Lade die Seite neu und versuch es noch einmal."));
 })();

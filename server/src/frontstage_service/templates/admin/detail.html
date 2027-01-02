@@ -76,9 +76,11 @@
   {% endif %}
 </section>
 
+{% if may_manage %}
 <section class="panel" aria-labelledby="h-danger">
   <div class="panel-head"><h2 id="h-danger">Rückmeldung löschen</h2></div>
   <ul class="rows-list"><li><p class="what"><span>Entfernt die Rückmeldung samt Bildern endgültig.</span></p>
     <a class="button danger-button" href="/admin/feedback/{{ record.id }}/delete{{ "?back=" ~ back|urlencode if back }}">Rückmeldung löschen …</a></li></ul>
 </section>
+{% endif %}
 {% endblock %}

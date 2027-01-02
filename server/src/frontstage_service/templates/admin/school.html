@@ -40,10 +40,10 @@
 {% if delete_until %}
 <div class="notice warn"><div>
   <p>Aus der Anfrage ist noch keine Bestellung geworden. Die Frist {{ "endete" if today > delete_until else "endet" }} am {{ delete_until|german_day }}:
-    Lösch die Daten oder trag ein, dass ihr heute Kontakt hattet.</p>
+    {{ "Lösch die Daten oder trag ein" if may_manage else "Bitte einen Inhaber, die Daten zu löschen, oder trag ein" }}, dass ihr heute Kontakt hattet.</p>
   {% if party and not party_is_older %}<p>Zu den Daten gehört auch der Rechnungsempfänger {{ party.content.name }}.</p>{% endif %}
   <div class="button-row">{{ action_form("contact", "Heute Kontakt gehabt") }}
-    <a class="button danger-button" href="{{ base }}/delete">Schule löschen …</a></div>
+    {% if may_manage %}<a class="button danger-button" href="{{ base }}/delete">Schule löschen …</a>{% endif %}</div>
 </div></div>
 {% endif %}
 
@@ -144,8 +144,10 @@
       <span>Die Schule verschwindet aus der Liste und der Übersicht. Lizenz und Sperre bleiben, wie sie sind.</span></p>
       {{ action_form("archive", "Schule archivieren") }}</li>
     {% endif %}
+    {% if may_manage %}
     <li><p class="what"><strong>Löschen</strong> <span>Entfernt die Schule samt Lizenz und Notiz endgültig.</span></p>
       <a class="button danger-button" href="{{ base }}/delete">Schule löschen …</a></li>
+    {% endif %}
   </ul>
 </section>
 {% endblock %}

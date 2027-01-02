@@ -7,7 +7,7 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import Response
 from starlette.exceptions import HTTPException
 
-from .auth import LOGIN_PATH, is_logged_in
+from .auth import LOGIN_PATH, OwnerRequired, is_logged_in
 from .csrf import csrf_token
 from .templating import templates
 
@@ -48,6 +48,14 @@ async def admin_http_exception(request: Request, exc: HTTPException) -> Response
         message = exc.detail
     logged_in = is_logged_in(request)
     nav, target, label = next((area for prefix, area in AREAS.items() if path.startswith(prefix)), HOME)
+    if isinstance(exc, OwnerRequired):
+        heading = exc.detail
+        message = (
+            "Du bist als Mitarbeit angemeldet. Löschen, Einstellungen und Konten sind Inhabern vorbehalten."
+            " Geändert wurde nichts."
+        )
+        if nav == "settings":  # dorthin führt für die Mitarbeit kein Weg
+            nav, target, label = HOME
     return templates.TemplateResponse(
         request,
         "admin/error.html",

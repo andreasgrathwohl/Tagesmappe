@@ -75,7 +75,7 @@
 
 <section class="panel section" aria-labelledby="h-revenue">
   <div class="panel-head"><h2 id="h-revenue">Umsatz {{ revenue.year }}</h2>
-    <a href="{{ billing_settings }}/revenue/{{ revenue.year }}">Umsatz außerhalb ändern</a></div>
+    {% if may_manage %}<a href="{{ billing_settings }}/revenue/{{ revenue.year }}">Umsatz außerhalb ändern</a>{% endif %}</div>
   {% if revenue.reached %}
   <p class="notice warn">{% for limit, exceeded in revenue.reached %}{{ "Die Grenze von " ~ limit|euro ~ " ist überschritten." if exceeded else "Mindestens 80 % der Grenze von " ~ limit|euro ~ " sind erreicht." }}
     {% endfor %}

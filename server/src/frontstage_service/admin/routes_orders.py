@@ -50,7 +50,7 @@ from ..invoices.repository import DamagedInvoice, DamagedOrder, InvoiceRepositor
 from ..schools.forms import MAX_SEATS
 from ..schools.models import School, SchoolLicense, default_license_end, german_day
 from ..schools.repository import SchoolRepository
-from .auth import AdminSessionDep, is_logged_in
+from .auth import AdminSessionDep, OwnerSessionDep, is_logged_in
 from .csrf import csrf_token, require_csrf
 from .order_view import (
     BILLING_SETTINGS_PATH,
@@ -65,6 +65,7 @@ from .order_view import (
     granted_codes,
     order_document,
     order_title,
+    owner_only,
     paid_by_minimum,
     readable_party,
     render_problem,
@@ -561,7 +562,8 @@ def _quote_page(
 ) -> Response:
     missing = []
     if invoices.get_seller() is None:
-        missing.append(Problem("Dein Absender", f"{BILLING_SETTINGS_PATH}/seller", "Absender eintragen"))
+        seller = Problem("Der Absender", f"{BILLING_SETTINGS_PATH}/seller", "Absender eintragen")
+        missing.append(owner_only(request, seller))
     if not party_known:
         missing.append(
             Problem("Der Rechnungsempfänger", f"{SCHOOLS_PATH}/{school.id}/billing", "Empfänger festlegen")
@@ -889,7 +891,7 @@ def _deletable(invoices: InvoiceRepository, order_id: str) -> Order:
 
 @router.get("/orders/{order_id}/delete", response_class=HTMLResponse)
 def delete_confirmation(
-    request: Request, order_id: str, _: AdminSessionDep, schools: SchoolsDep, invoices: InvoicesDep
+    request: Request, order_id: str, _: OwnerSessionDep, schools: SchoolsDep, invoices: InvoicesDep
 ) -> Response:
     """Bestätigungsseite; löscht selbst nie."""
     order = _deletable(invoices, order_id)
@@ -905,7 +907,7 @@ def delete_confirmation(
 
 @router.post("/orders/{order_id}/delete", dependencies=[Depends(require_csrf)])
 def delete_order(
-    order_id: str, _: AdminSessionDep, schools: SchoolsDep, invoices: InvoicesDep, form: FormDep
+    order_id: str, _: OwnerSessionDep, schools: SchoolsDep, invoices: InvoicesDep, form: FormDep
 ) -> Response:
     order = _deletable(invoices, order_id)
     try:

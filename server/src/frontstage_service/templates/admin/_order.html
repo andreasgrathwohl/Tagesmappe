@@ -1,8 +1,10 @@
 {# Bausteine der Seiten zu Aufträgen und Rechnungen. #}
+{# Wo sich etwas beheben lässt; ohne Ort nur der Hinweis, wer das kann #}
+{% macro fix(item) %}{% if item.href %}<a href="{{ item.href }}">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}{% endmacro %}
 {% macro problem(problem) %}
 {% if problem %}
 <div class="error" role="alert" tabindex="-1" autofocus><p>{{ problem.text }}
-  {% if problem.href %}<a href="{{ problem.href }}">{{ problem.label }}</a>{% endif %}</p></div>
+  {{ fix(problem) }}</p></div>
 {% endif %}
 {% endmacro %}
 {% macro uncovered_credits(invoices) %}

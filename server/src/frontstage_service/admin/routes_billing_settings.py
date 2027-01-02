@@ -25,7 +25,7 @@ from ..invoices.models import OrderStatus
 from ..invoices.repository import InvoiceRepository, TaxModeLocked
 from ..schools.forms import MIN_YEAR
 from ..schools.models import german_day
-from .auth import AdminSessionDep
+from .auth import OwnerSessionDep
 from .csrf import require_csrf
 from .order_view import (
     BILLING_SETTINGS_PATH,
@@ -111,7 +111,7 @@ def _quotes_with_other_tax(invoices: InvoiceRepository, today: date) -> dict[str
 
 @router.get("", response_class=HTMLResponse)
 def billing_settings(
-    request: Request, _: AdminSessionDep, invoices: InvoicesDep, saved: str | None = None
+    request: Request, _: OwnerSessionDep, invoices: InvoicesDep, saved: str | None = None
 ) -> Response:
     today = _today(request)
     seller = invoices.get_seller()
@@ -151,13 +151,13 @@ def _seller_form(
 
 
 @router.get("/seller", response_class=HTMLResponse)
-def edit_seller(request: Request, _: AdminSessionDep, invoices: InvoicesDep) -> Response:
+def edit_seller(request: Request, _: OwnerSessionDep, invoices: InvoicesDep) -> Response:
     seller = invoices.get_seller()
     return _seller_form(request, seller_values(seller) if seller else {})
 
 
 @router.post("/seller", dependencies=[Depends(require_csrf)])
-def update_seller(request: Request, _: AdminSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
+def update_seller(request: Request, _: OwnerSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
     seller, errors = parse_seller(form)
     if seller is None:
         return _seller_form(request, form, errors)
@@ -175,13 +175,13 @@ def _tax_mode_form(
 
 
 @router.get("/tax-mode", response_class=HTMLResponse)
-def edit_tax_mode(request: Request, _: AdminSessionDep, invoices: InvoicesDep) -> Response:
+def edit_tax_mode(request: Request, _: OwnerSessionDep, invoices: InvoicesDep) -> Response:
     today = _today(request)
     return _tax_mode_form(request, {"valid_from": today.isoformat(), "mode": invoices.tax_mode_on(today)})
 
 
 @router.post("/tax-mode", dependencies=[Depends(require_csrf)])
-def update_tax_mode(request: Request, _: AdminSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
+def update_tax_mode(request: Request, _: OwnerSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
     parsed, errors = parse_tax_mode(form)
     if parsed is None:
         return _tax_mode_form(request, form, errors)
@@ -204,12 +204,12 @@ def _pricing_form(
 
 
 @router.get("/pricing", response_class=HTMLResponse)
-def edit_pricing(request: Request, _: AdminSessionDep, invoices: InvoicesDep) -> Response:
+def edit_pricing(request: Request, _: OwnerSessionDep, invoices: InvoicesDep) -> Response:
     return _pricing_form(request, pricing_values(*invoices.get_pricing()))
 
 
 @router.post("/pricing", dependencies=[Depends(require_csrf)])
-def update_pricing(request: Request, _: AdminSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
+def update_pricing(request: Request, _: OwnerSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
     parsed, errors = parse_pricing(form)
     if parsed is None:
         return _pricing_form(request, form, errors)
@@ -229,12 +229,12 @@ def _due_days_form(
 
 
 @router.get("/due-days", response_class=HTMLResponse)
-def edit_due_days(request: Request, _: AdminSessionDep, invoices: InvoicesDep) -> Response:
+def edit_due_days(request: Request, _: OwnerSessionDep, invoices: InvoicesDep) -> Response:
     return _due_days_form(request, {"due_days": str(invoices.get_due_days())})
 
 
 @router.post("/due-days", dependencies=[Depends(require_csrf)])
-def update_due_days(request: Request, _: AdminSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
+def update_due_days(request: Request, _: OwnerSessionDep, invoices: InvoicesDep, form: FormDep) -> Response:
     days, errors = parse_due_days(form)
     if days is None:
         return _due_days_form(request, form, errors)
@@ -259,14 +259,14 @@ def _revenue_form(
 
 
 @router.get("/revenue/{year}", response_class=HTMLResponse)
-def edit_revenue(request: Request, year: str, _: AdminSessionDep, invoices: InvoicesDep) -> Response:
+def edit_revenue(request: Request, year: str, _: OwnerSessionDep, invoices: InvoicesDep) -> Response:
     known = _known_year(request, year)
     return _revenue_form(request, known, {"amount": input_number(invoices.external_revenue(known), 2)})
 
 
 @router.post("/revenue/{year}", dependencies=[Depends(require_csrf)])
 def update_revenue(
-    request: Request, year: str, _: AdminSessionDep, invoices: InvoicesDep, form: FormDep
+    request: Request, year: str, _: OwnerSessionDep, invoices: InvoicesDep, form: FormDep
 ) -> Response:
     known = _known_year(request, year)
     amount, errors = parse_revenue(form)

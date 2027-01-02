@@ -16,7 +16,7 @@ from ..deps import (
 from ..legal import ALL_SECTIONS, legal_text
 from ..school_requests.repository import SchoolRequestRepository
 from ..second_factor import SecondFactor, new_secret, secret_from_text, secret_to_text
-from .auth import AdminSessionDep, is_setup_recent, renew_sessions
+from .auth import OwnerSessionDep, is_setup_recent, renew_sessions
 from .csrf import csrf_token, require_csrf
 from .routes_auth import NO_STORE, AttemptRejected, check_code, check_password
 from .setup import shown_secret
@@ -116,7 +116,7 @@ def _back() -> Response:
 @router.get("", response_class=HTMLResponse)
 def settings_page(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     schools: SchoolRepositoryDep,
     requests: SchoolRequestRepositoryDep,
@@ -129,7 +129,7 @@ def settings_page(
 
 
 @router.get("/requests/privacy", response_class=HTMLResponse)
-def privacy_preview(request: Request, _: AdminSessionDep, settings: SettingsDep) -> Response:
+def privacy_preview(request: Request, _: OwnerSessionDep, settings: SettingsDep) -> Response:
     """Der ganze Datenschutz-Text mit allen Abschnitten, auch solange nichts davon eingeschaltet ist."""
     context = {
         "csrf_token": csrf_token(request),
@@ -144,7 +144,7 @@ def privacy_preview(request: Request, _: AdminSessionDep, settings: SettingsDep)
 @router.post("/requests/open", dependencies=[Depends(require_csrf)])
 def open_requests(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     schools: SchoolRepositoryDep,
     requests: SchoolRequestRepositoryDep,
@@ -163,7 +163,7 @@ def open_requests(
 
 
 @router.post("/requests/close", dependencies=[Depends(require_csrf)])
-def close_requests(_: AdminSessionDep, requests: SchoolRequestRepositoryDep) -> Response:
+def close_requests(_: OwnerSessionDep, requests: SchoolRequestRepositoryDep) -> Response:
     """Auch ohne zweiten Faktor: Ausschalten geht immer."""
     if requests is None or not requests.is_open():
         return RedirectResponse(REQUESTS_SECTION, status_code=303)
@@ -177,7 +177,7 @@ def close_requests(_: AdminSessionDep, requests: SchoolRequestRepositoryDep) -> 
 @router.post("/second-factor/enable", dependencies=[Depends(require_csrf)])
 def enable_second_factor(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     requests: SchoolRequestRepositoryDep,
     code: Annotated[str, Form()] = "",
@@ -204,7 +204,7 @@ def enable_second_factor(
 @router.post("/second-factor/recovery-codes", dependencies=[Depends(require_csrf)])
 def renew_recovery_codes(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     requests: SchoolRequestRepositoryDep,
     code: Annotated[str, Form()] = "",
@@ -221,7 +221,7 @@ def renew_recovery_codes(
 @router.post("/second-factor/disable", dependencies=[Depends(require_csrf)])
 def disable_second_factor(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     settings: SettingsDep,
     factor: SecondFactorDep,
     requests: SchoolRequestRepositoryDep,

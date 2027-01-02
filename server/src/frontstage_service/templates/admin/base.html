@@ -27,7 +27,9 @@
 {% macro navigation(counts) %}
 <ul class="nav-list">{% for key, href, label in nav_items %}{{ item(key, href, label, counts.get(key, (0, ""))) }}{% endfor %}</ul>
 <div class="nav-foot">
-  <ul class="nav-list">{{ item("settings", "/admin/settings", "Einstellungen") }}</ul>
+  <ul class="nav-list">{% if may_manage %}{{ item("settings", "/admin/settings", "Einstellungen") }}{% endif %}
+    {%- if me %}{{ item("account", "/admin/account", "Mein Konto") }}{% endif %}</ul>
+  {% if me %}<p class="signed-in">Angemeldet als <strong>{{ me.name }}</strong></p>{% endif %}
   <form method="post" action="/admin/logout" class="logout">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <button type="submit">Abmelden</button>
@@ -38,7 +40,7 @@
   {% if logged_in %}
   <a class="skip" href="#main">Zum Inhalt</a>
   {# Zweimal dieselbe Navigation: Das CSS zeigt je Breite genau eine, auch ohne JavaScript. #}
-  {% set current = {"schools": "Schulen", "invoices": "Rechnungen", "feedback": "Rückmeldungen", "usage": "Nutzung", "settings": "Einstellungen"}.get(nav, "Übersicht") %}
+  {% set current = {"schools": "Schulen", "invoices": "Rechnungen", "feedback": "Rückmeldungen", "usage": "Nutzung", "settings": "Einstellungen", "account": "Mein Konto"}.get(nav, "Übersicht") %}
   {% set waiting = navigation_counts() %}
   <header class="sidebar">
     {{ brand() }}

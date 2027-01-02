@@ -40,6 +40,7 @@ from ..schools.models import (
     license_state,
 )
 from ..schools.repository import SchoolRepository
+from .auth import is_owner
 from .routes_feedback import NO_STORE
 
 ORDERS_PATH = "/admin/orders"
@@ -80,6 +81,11 @@ class Problem:
     text: str
     href: str = ""
     label: str = ""
+
+
+def owner_only(request: Request, problem: Problem) -> Problem:
+    """Beheben lässt es sich in den Einstellungen: Die Mitarbeit erfährt, wer das kann, statt eines Links."""
+    return problem if is_owner(request) else Problem(problem.text, "", "Das kann nur ein Inhaber ändern.")
 
 
 def codes(count: int) -> str:
@@ -239,7 +245,7 @@ def backup_problem(request: Request) -> Problem | None:
         text = "Es gibt noch keine fertige Sicherung. Nach einem Start dauert sie einen Moment."
     else:
         text = f"Die letzte Sicherung ist älter als zwei Tage ({german_moment(latest)})."
-    return Problem(text, f"{BILLING_SETTINGS_PATH}#h-backup", "Sicherung prüfen")
+    return owner_only(request, Problem(text, f"{BILLING_SETTINGS_PATH}#h-backup", "Sicherung prüfen"))
 
 
 def file_download(content: bytes, filename: str, media_type: str) -> Response:

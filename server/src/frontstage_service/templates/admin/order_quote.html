@@ -10,7 +10,7 @@
 {{ blocks.problem(problem) }}
 {% if missing %}
 <div class="notice warn"><div><p>Dafür fehlt noch etwas:</p>
-  <ul class="names">{% for item in missing %}<li>{{ item.text }}. <a href="{{ item.href }}">{{ item.label }}</a></li>{% endfor %}</ul></div></div>
+  <ul class="names">{% for item in missing %}<li>{{ item.text }}. {{ blocks.fix(item) }}</li>{% endfor %}</ul></div></div>
 {% else %}
 <p>Das Angebot bekommt eine eigene Nummer und lässt sich danach als PDF herunterladen. Verschickt wird es dabei nicht.
   Änderst du den Auftrag später, brauchst du ein neues.</p>
