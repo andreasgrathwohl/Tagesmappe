@@ -125,10 +125,9 @@ Dieselbe Aussage in `server/guide/daten-und-geraete.html` nachziehen und die Anl
 
 ## Apple
 
-- **`PrivacyInfo.xcprivacy`:** neuer Eintrag für Produktinteraktion, nicht verknüpft, kein Tracking, Zweck Analyse. Die Schlüssel heißen
-  voraussichtlich `NSPrivacyCollectedDataTypeProductInteraction` und `NSPrivacyCollectedDataTypePurposeAnalytics`; **vor dem Eintragen in
-  Apples Dokumentation nachsehen**, die Seite war am 2026-12-30 nicht lesbar. Kommentar im Kopf der Datei anpassen.
+- **`PrivacyInfo.xcprivacy`:** Der Eintrag für Produktinteraktion mit Zweck Analyse steht seit 2027-01-02 wegen YouTube schon darin (Q-120). Nur den
+  Kommentar im Kopf der Datei anpassen.
 - **App Store Connect › App-Datenschutz:** Nutzungsdaten → Produktinteraktion, Zweck Analyse, nicht mit der Identität verknüpft, kein
-  Tracking. Die Ausnahme für gelegentliche Angaben gilt nicht, weil laufend gesammelt wird. Abschnitt 8 in `README.md` nachziehen.
-- **Store-Text**, „DEINE DATEN BLEIBEN BEI DIR“: nach „kein Tracking.“ ergänzen: „Nur wenn du zustimmst, zählt die App, welche
+  Tracking; mit der YouTube-Version schon eingetragen, dann nur prüfen. Die Ausnahme für gelegentliche Angaben gilt nicht, weil laufend gesammelt wird. Abschnitt 8 in `README.md` nachziehen.
+- **Store-Text**, „DEINE DATEN BLEIBEN BEI DIR“: nach „keine Werbung von uns.“ ergänzen: „Nur wenn du zustimmst, zählt die App, welche
   Funktionen du nutzt – ohne Namen, Klassen und Inhalte.“

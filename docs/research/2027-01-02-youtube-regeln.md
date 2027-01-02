@@ -83,7 +83,11 @@ eingebetteter Player in den Angaben einer fremden App bedeutet.
 - **Folgen an anderer Stelle:** Ändern sich die Angaben, betrifft das auch `PrivacyInfo.xcprivacy` und den Satz „keine Werbung, kein Tracking“ im Store-Text. Die Altersfreigabe (4+) wurde
   nicht geprüft.
 
-Umgestellt ist nichts. Zu entscheiden in Q-120. Keine Rechtsberatung.
+- **Freiwillige Funktion:** befreit nicht. Apple verlangt die Angabe auch für Daten, die nur bei einem Teil der Nutzer oder erst nach Zustimmung anfallen; die Ausnahme
+  setzt unter anderem voraus, dass keine Werbung Dritter im Spiel ist (App privacy details, erneut gelesen 2027-01-02).
+- **Manifest:** Daten, die eingebundene SDKs erheben, muss das Manifest der App laut Apple nicht abdecken; zu Webinhalten sagt die Seite nichts (Describing data use in privacy manifests).
+
+Entschieden am 2027-01-02, siehe Q-120 im PRD. Keine Rechtsberatung.
 
 Quellen des Nachtrags (gelesen 2027-01-02): support.google.com/youtube/answer/171780; developers.google.com/youtube/iframe_api_reference, /terms/required-minimum-functionality,
 /terms/developer-policies; docs.cloud.google.com/docs/authentication/api-keys-use; groups.google.com/g/google-cloud-endpoints/c/I-u3sAUU3Ts und

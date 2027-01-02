@@ -167,7 +167,8 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Pflichtangaben der Bündel:** App-Icon im Asset-Katalog `Frontstage/Resources/Assets.xcassets` (UI-1; iPad eine
   Größe 1024 ohne Alpha plus eingefärbte Variante, Mac alle Größen; erzeugt mit `scripts/render-app-icon.py`);
   Datenschutzmanifeste `PrivacyInfo.xcprivacy` für App und Widget-Erweiterung (UserDefaults CA92.1 und 1C8F.1; die
-  Rückmeldung als Kundensupport, Bilder und Diagnosedaten, nicht verknüpft, kein Tracking);
+  Rückmeldung als Kundensupport, Bilder und Diagnosedaten, nicht verknüpft, kein Tracking; dazu Produktinteraktion,
+  Werbedaten und ungefährer Standort durch Google über den YouTube-Player, FR-26);
   `ITSAppUsesNonExemptEncryption = NO` (nur Verschlüsselung des Systems, auch CryptoKit); Mac-Kategorie Bildung.
 - CloudKit: TestFlight und App Store nutzen nur die Produktionsumgebung. Das Schema leitet
   `scripts/cloudkit_schema.py` aus den Modellen ab; es kommt per Import in die Entwicklungsumgebung und wird vor jedem Build
