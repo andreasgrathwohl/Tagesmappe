@@ -27,6 +27,8 @@
   /// - `-FrontstageClock running|paused`: Die Uhr der Arbeitszeit läuft nach einer Pause oder steht in einer (UI-44).
   /// - `-FrontstageVideo viewer|editor|pdf`: legt an die Physikstunde der 9c ein erzeugtes Video mit zwei Ausschnitten und
   ///   öffnet es beim Start, mit `editor` gleich das Blatt „Ausschnitte“ (UI-46), mit `pdf` stattdessen ein erzeugtes PDF.
+  /// - `-FrontstageYouTube consent`: legt an die Physikstunde der 9c einen YouTube-Link und öffnet ihn beim Start; zu sehen
+  ///   ist die Frage nach der Erlaubnis (FR-26). Platzhalter statt Schlüssel, vor „Erlauben“ geht nichts ins Netz.
   /// - `-FrontstageUsage ask|preview|on`: Nutzungsdaten eingeschaltet, obwohl nicht freigeschaltet (ADR-0029): mit der
   ///   Frage, mit „Das wird gesendet“ oder nur mit dem Schalter. Eigener Speicher, sendet nie.
   /// - `-FrontstageEncryption notice|intro|code|confirm|on|missing`: Verschlüsselung (UI-47): Hinweis auf „Heute“, das Blatt
@@ -93,6 +95,13 @@
     /// Beispielvideo öffnen (`-FrontstageVideo`); ausgewertet von `RootView`, `QuickAccessPaletteHost` und `VideoViewer`.
     static var video: VideoMode? {
       UserDefaults.standard.string(forKey: "FrontstageVideo").flatMap(VideoMode.init(rawValue:))
+    }
+
+    enum YouTubeMode: String { case consent }
+
+    /// Frage vor dem ersten YouTube-Video (`-FrontstageYouTube`); ausgewertet von `YouTubeAccess`.
+    static var youTube: YouTubeMode? {
+      UserDefaults.standard.string(forKey: "FrontstageYouTube").flatMap(YouTubeMode.init(rawValue:))
     }
 
     /// Wunsch, der das Beispielvideo öffnet; gesetzt beim Anlegen der Beispieldaten.
@@ -234,6 +243,7 @@
         try seedTimetable(store)
         try seedMaterials(store)
         if video != nil { try seedVideo(store) }
+        if youTube != nil { try seedYouTube(store) }
         try seedCoursePlans(store)
         try seedWorkTime(store)
         if showsPhone { try seedGradingStack(store) }
@@ -374,6 +384,14 @@
       try store.setVideoClips(
         [VideoClip(title: "Aufbau", start: 5, end: 12), VideoClip(title: "Messung", start: 20, end: 23)],
         forLinkID: link.id)
+      videoRequest = .material(linkID: link.id, key: key)
+    }
+
+    /// Link mit erfundener Kennung.
+    @MainActor private static func seedYouTube(_ store: DataStore) throws {
+      guard let url = URL(string: "https://youtu.be/abcdefghijk") else { return }
+      let key = LessonKey(date: demoDay, schoolClass: SchoolClass("9c"), subject: Subject("Physik"), ordinal: 1)
+      let link = try store.addWebLink(WebLink(url: url, title: "Versuch Lichtbrechung"), to: key)
       videoRequest = .material(linkID: link.id, key: key)
     }
 

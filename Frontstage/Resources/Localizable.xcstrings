@@ -17761,6 +17761,166 @@
           }
         }
       }
+    },
+    "youTube.consent.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube-Videos in Frontstage zeigen?"
+          }
+        }
+      }
+    },
+    "youTube.consent.what" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video kommt direkt von YouTube. Google erfährt dabei die IP-Adresse dieses Geräts, welches Video läuft und dass du es mit Frontstage abspielst. Es kann Werbung kommen. Klassen, Namen und Stundenplan gibt Frontstage nicht weiter."
+          }
+        }
+      }
+    },
+    "youTube.consent.terms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit „Erlauben“ stimmst du unserer Datenschutzerklärung zu und nimmst die Nutzungsbedingungen von YouTube an. Du kannst das unter „Einrichten“ zurücknehmen."
+          }
+        }
+      }
+    },
+    "youTube.consent.allow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
+          }
+        }
+      }
+    },
+    "youTube.openInYouTube" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In YouTube öffnen"
+          }
+        }
+      }
+    },
+    "youTube.link.privacy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz von Frontstage"
+          }
+        }
+      }
+    },
+    "youTube.link.terms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsbedingungen von YouTube"
+          }
+        }
+      }
+    },
+    "youTube.link.googlePrivacy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz von Google"
+          }
+        }
+      }
+    },
+    "youTube.blocked.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video läuft nur auf YouTube"
+          }
+        }
+      }
+    },
+    "youTube.blocked.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer es hochgeladen hat, erlaubt das Abspielen in anderen Apps nicht."
+          }
+        }
+      }
+    },
+    "youTube.unavailable.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video lässt sich nicht laden. Vielleicht fehlt die Verbindung, es wurde gelöscht oder euer Schulnetz sperrt YouTube."
+          }
+        }
+      }
+    },
+    "youTube.settings.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube"
+          }
+        }
+      }
+    },
+    "youTube.settings.allowed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubt"
+          }
+        }
+      }
+    },
+    "youTube.settings.withdraw" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubnis zurücknehmen"
+          }
+        }
+      }
+    },
+    "youTube.settings.notAllowed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht erlaubt"
+          }
+        }
+      }
+    },
+    "webLink.hint.youTube" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video zeigt Frontstage mit dem Player von YouTube, auch in Ausschnitten. Dafür brauchst du im Unterricht Internet."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
