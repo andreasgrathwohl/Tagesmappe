@@ -10,6 +10,7 @@
 {% endif %}
 {{ fields.summary(errors) }}
 <p>Bestätige erst, dass du es bist. Hast du das alte Telefon nicht mehr, nimm einen Wiederherstellungscode. Danach scannst du mit dem neuen Telefon einen QR-Code.</p>
+<p>Zum Schluss sind deine anderen Geräte abgemeldet. Offene Einladungen und Links, die du erstellt hast, gelten nicht mehr.</p>
 <form class="stack" method="post" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {# Damit der Passwortmanager weiß, zu welchem Konto das Passwort gehört #}

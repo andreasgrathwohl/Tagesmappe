@@ -6,6 +6,7 @@
 {% endmacro %}
 {% block content %}
 <h1>Übersicht</h1>
+{% include "admin/_wrong_codes.html" %}
 {% if not has_key or factor_missing or not has_accounts %}
 <section aria-labelledby="h-setup" class="panel">
   <div class="panel-head"><h2 id="h-setup">Einrichten</h2></div>
@@ -14,11 +15,8 @@
     <li><p class="what">Schulen und der zweite Faktor brauchen den DATA_KEY. Er fehlt auf dem Server.</p>
       <a class="button" href="{{ settings_path }}">Einstellungen ansehen</a></li>
     {% else %}
-    {% if factor_missing %}
-    <li><p class="what">Der zweite Faktor ist noch nicht eingerichtet. Vor der ersten Schule nötig.</p>
-      <a class="button" href="{{ settings_path }}">Zweiten Faktor einrichten</a></li>
-    {% endif %}
-    <li><p class="what">Du meldest dich noch mit dem gemeinsamen Passwort an. Mit einem eigenen Konto kannst du andere einladen.</p>
+    <li><p class="what">Du meldest dich noch mit dem gemeinsamen Passwort an. Mit einem eigenen Konto kannst du andere einladen.
+      {% if factor_missing %}<span>Der zweite Faktor wird dabei gleich eingerichtet. Vor der ersten Schule nötig.</span>{% endif %}</p>
       <a class="button" href="/admin/settings/accounts/first">Erstes Konto anlegen</a></li>
     {% endif %}
   </ul>

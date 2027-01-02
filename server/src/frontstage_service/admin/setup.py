@@ -19,7 +19,7 @@ from ..schools.forms import MISSING
 from ..second_factor import new_secret, provisioning_uri, secret_from_text, secret_to_text
 from .auth import SETUP_LIFETIME, _is_recent, hash_password
 from .csrf import csrf_token
-from .routes_auth import NO_STORE, AttemptRejected, check_code, too_many
+from .routes_auth import NO_STORE, AttemptRejected, argon2_slot, check_code
 from .templating import templates
 
 MIN_PASSWORD, MAX_PASSWORD = 12, 128
@@ -99,13 +99,8 @@ def check_new_password(form: Mapping[str, str], name: str, email: str) -> dict[s
 
 def hashed_password(request: Request, password: str) -> str:
     """Teilt sich die Plätze mit dem Prüfen: Ein Hash braucht genauso viel Speicher."""
-    slots = request.app.state.login_slots
-    if not slots.acquire(blocking=False):
-        raise too_many("new_password", 60)
-    try:
+    with argon2_slot(request, "new_password"):
         return hash_password(password)
-    finally:
-        slots.release()
 
 
 def confirm_code[T](request: Request, attempt: Callable[[], T], key: str) -> T:

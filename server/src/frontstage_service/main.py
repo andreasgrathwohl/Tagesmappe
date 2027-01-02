@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
@@ -19,7 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
-from .admin.errors import admin_http_exception
+from .admin.errors import admin_http_exception, admin_validation_error
 from .admin.routes_account import router as admin_account_router
 from .admin.routes_accounts import router as admin_accounts_router
 from .admin.routes_auth import router as admin_auth_router
@@ -131,6 +132,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         for limiter in (
             state.limiter,
             state.login_limiter,
+            state.login_code_limiter,
             state.invite_limiter,
             state.usage_limiter,
             state.school_request_limiter,
@@ -261,6 +263,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     # Kein öffentlicher Schnittstellenkatalog: Docs und OpenAPI aus.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_exception_handler(HTTPException, admin_http_exception)
+    app.add_exception_handler(RequestValidationError, admin_validation_error)
     app.add_exception_handler(DamagedOrder, damaged_order_page)
     app.state.settings = settings
     app.state.clock = clock
@@ -300,12 +303,20 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.login_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
     # Seiten zu einer Einladung: jeder Aufruf, großzügig und nur je Absender
     app.state.invite_limiter = SlidingWindowLimiter([(60, timedelta(minutes=10))], clock)
-    # Codes des zweiten Faktors: 5 Fehlversuche je Konto über alle Absender sperren 10 Minuten ("*" gilt für
-    # das gemeinsame Passwort). Hierher kommt nur, wer das Passwort kennt; je Absender gezählt könnte er
-    # mit vielen Adressen durchprobieren.
+    # Codes des zweiten Faktors in einer laufenden Sitzung (je Konto) und mit dem gemeinsamen Passwort ("*",
+    # über alle Absender): 5 Fehlversuche sperren 10 Minuten.
     app.state.second_factor_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
+    # Codes beim Anmelden mit Konto. Hierher kommt nur, wer das Passwort kennt. Je Konto und Absender, damit
+    # er die Person nicht von ihrem eigenen Anschluss aussperrt; 10 je Stunde, damit einer allein die
+    # Obergrenze nicht füllt. Die Obergrenze je Konto hält das Raten von vielen Absendern klein.
+    app.state.login_code_limiter = SlidingWindowLimiter(
+        [(5, timedelta(minutes=10)), (10, timedelta(hours=1))], clock
+    )
+    app.state.login_code_total_limiter = SlidingWindowLimiter([(30, timedelta(hours=1))], clock)
     # Höchstens zwei Passwortprüfungen gleichzeitig (Speicher, siehe admin/routes_auth.py).
     app.state.login_slots = threading.BoundedSemaphore(2)
+    # So viele warten kurz darauf; der Threadpool hat 40 Fäden, die übrigen Seiten sollen weiterlaufen
+    app.state.login_waiting = threading.BoundedSemaphore(8)
     # Zuerst angemeldet, also innen: Die Ablehnung trägt trotzdem die Sicherheitsheader.
     app.add_middleware(AdminBodyLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, noindex=settings.noindex, hsts=settings.cookie_secure)

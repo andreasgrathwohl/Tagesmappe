@@ -3,7 +3,8 @@
 Mit Konten: E-Mail und Passwort, danach immer der Code. Ohne Konten das gemeinsame Passwort wie bisher.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from math import ceil
 from typing import Annotated
 from urllib.parse import quote
@@ -41,6 +42,10 @@ NO_STORE = {"Cache-Control": "no-store"}
 WRONG_PASSWORD = "Passwort stimmt nicht."  # noqa: S105
 # Eine Meldung für alles: Sie verrät nicht, ob es zur Adresse ein Konto gibt oder ob es gesperrt ist
 WRONG_LOGIN = "E-Mail-Adresse oder Passwort stimmt nicht."
+WRONG_CODE = "Code stimmt nicht oder wurde schon benutzt."
+BUSY = "Zu viele Versuche gleichzeitig. Versuch es gleich noch einmal."
+# So lange wartet eine Anfrage auf einen freien Platz für Argon2
+SLOT_WAIT_SECONDS = 2
 
 
 class AttemptRejected(Exception):
@@ -59,24 +64,49 @@ def too_many(field: str, wait_seconds: int) -> AttemptRejected:
     return AttemptRejected(field, f"Zu viele Versuche. Versuch es in {minutes} {unit} erneut.", 429)
 
 
+def _sender(request: Request) -> str:
+    return client_key(request.client.host if request.client else "unknown")
+
+
+@contextmanager
+def argon2_slot(request: Request, field: str) -> Iterator[None]:
+    """Platz für eine Prüfung oder einen neuen Hash; wirft ``AttemptRejected``, wenn keiner frei wird.
+
+    Argon2 braucht je Aufruf so viel Speicher, wie der Hash vorgibt (Standard 64 MiB); höchstens zwei
+    gleichzeitig halten den Dienst unter seinem Speicherlimit. Auch das Warten ist begrenzt: Es belegt je
+    einen Faden.
+    """
+    state = request.app.state
+    if not state.login_slots.acquire(blocking=False):
+        if not state.login_waiting.acquire(blocking=False):
+            raise AttemptRejected(field, BUSY, 429)
+        try:
+            found = state.login_slots.acquire(timeout=SLOT_WAIT_SECONDS)
+        finally:
+            state.login_waiting.release()
+        if not found:
+            raise AttemptRejected(field, BUSY, 429)
+    try:
+        yield
+    finally:
+        state.login_slots.release()
+
+
 def _check_hash(request: Request, password_hash: str, password: str, message: str = WRONG_PASSWORD) -> None:
     """Prüft ein Passwort mit Fehlversuchsgrenze je Absender; wirft ``AttemptRejected``."""
     limiter = request.app.state.login_limiter
-    host = client_key(request.client.host if request.client else "unknown")
+    host = _sender(request)
     # Zählen vor der Prüfung, sonst kommen gleichzeitige Anfragen alle an der Sperre vorbei;
     # eine erfolgreiche Anmeldung wird danach wieder freigegeben (es zählen nur Fehlversuche).
     wait = limiter.check(host)
     if wait is not None:
         raise too_many("password", wait)
-    # Argon2 braucht je Prüfung so viel Speicher, wie der gespeicherte Hash vorgibt (Standard 64 MiB);
-    # höchstens zwei gleichzeitig halten den Dienst unter seinem Speicherlimit.
-    slots = request.app.state.login_slots
-    if not slots.acquire(blocking=False):
-        raise too_many("password", 60)
     try:
-        valid = verify_password(password_hash, password)
-    finally:
-        slots.release()
+        with argon2_slot(request, "password"):
+            valid = verify_password(password_hash, password)
+    except AttemptRejected:
+        limiter.forget_latest(host)  # nichts geprüft, also auch kein Fehlversuch
+        raise
     if not valid:
         raise AttemptRejected("password", message)
     limiter.forget_latest(host)
@@ -104,8 +134,8 @@ def _check_login(request: Request, admins: AdminRepository, email: str, password
 def check_code[T](request: Request, attempt: Callable[[], T], key: str = "*") -> T:
     """Führt eine Codeprüfung mit Fehlversuchsgrenze aus; wirft ``AttemptRejected``.
 
-    ``key``: Kennung des Kontos, damit eines nicht die anderen sperrt; ``*`` gilt für das gemeinsame Passwort.
-    Jede Stelle, die einen Code des zweiten Faktors prüft, geht hier durch. Ein leeres Ergebnis heißt: falsch.
+    ``key``: wer prüft, etwa ``session_codes(admin)``; ``*`` gilt für das gemeinsame Passwort. Nur die
+    Anmeldung mit Konto zählt anders (``_check_login_code``). Ein leeres Ergebnis heißt: falsch.
     """
     limiter = request.app.state.second_factor_limiter
     wait = limiter.check(key)  # wie oben: erst zählen, dann prüfen
@@ -113,9 +143,36 @@ def check_code[T](request: Request, attempt: Callable[[], T], key: str = "*") ->
         raise too_many("code", wait)
     result = attempt()
     if not result:
-        raise AttemptRejected("code", "Code stimmt nicht oder wurde schon benutzt.")
+        raise AttemptRejected("code", WRONG_CODE)
     limiter.forget_latest(key)
     return result
+
+
+def session_codes(admin: Admin) -> str:
+    """Eigener Schlüssel für angemeldete Sitzungen: Wer nur das Passwort kennt, sperrt sie nicht."""
+    return f"session:{admin.id}"
+
+
+def _check_login_code(request: Request, admins: AdminRepository, admin: Admin, code: str) -> None:
+    """Code nach dem Passwort: begrenzt je Konto und Absender, dazu je Konto über alle Absender."""
+    state = request.app.state
+    limits = (
+        (state.login_code_limiter, f"{admin.id} {_sender(request)}"),
+        (state.login_code_total_limiter, str(admin.id)),
+    )
+    counted = []
+    for limiter, key in limits:
+        wait = limiter.check(key)
+        if wait is not None:
+            for earlier, earlier_key in counted:
+                earlier.forget_latest(earlier_key)
+            raise too_many("code", wait)
+        counted.append((limiter, key))
+    if not admins.verify_code(admin.id, code):
+        admins.record_failed_code(admin.id)
+        raise AttemptRejected("code", WRONG_CODE)
+    for limiter, key in limits:
+        limiter.forget_latest(key)
 
 
 def _form_page(
@@ -210,7 +267,7 @@ def login_code(
     next_path = safe_next(next)
     if admin := pending_admin(request):
         try:
-            check_code(request, lambda: admins.verify_code(admin.id, code), str(admin.id))
+            _check_login_code(request, admins, admin, code)
         except AttemptRejected as rejected:
             return _form_page(request, "admin/login_code.html", next_path, rejected)
         admins.record_login(admin.id)

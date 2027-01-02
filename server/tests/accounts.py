@@ -60,9 +60,9 @@ def add_person(
     return Person(admin.id, email, secret, codes)
 
 
-def new_browser(app) -> TestClient:
-    """Weiterer Browser an derselben App (der lifespan läuft schon über ``client``)."""
-    return TestClient(app, base_url="https://testserver", follow_redirects=False)
+def new_browser(app, host: str = "testclient") -> TestClient:
+    """Weiterer Browser an derselben App (der lifespan läuft schon über ``client``), vom Absender ``host``."""
+    return TestClient(app, base_url="https://testserver", follow_redirects=False, client=(host, 1))
 
 
 def token_of(page) -> str:

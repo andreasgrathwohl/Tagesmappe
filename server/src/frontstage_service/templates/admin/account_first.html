@@ -15,6 +15,8 @@
 {% endif %}
 {{ fields.summary(errors) }}
 <p>Mit deinem eigenen Konto kannst du andere zur Verwaltung einladen. Du wirst Inhaber und darfst alles.</p>
+<p>{% if needs_code %}Im nächsten Schritt verbindest du dein Telefon neu. Den alten Eintrag „Verwaltung“ in der Authenticator-App kannst du danach löschen.
+  {%- else %}Der zweite Faktor wird dabei gleich eingerichtet: Halte dein Telefon mit einer Authenticator-App bereit.{% endif %}</p>
 <p>Das bisherige Passwort gilt danach nicht mehr. Alle, die gerade damit angemeldet sind, werden abgemeldet.</p>
 <form class="stack" method="post" action="/admin/settings/accounts/first" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

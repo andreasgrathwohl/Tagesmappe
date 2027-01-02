@@ -251,7 +251,7 @@ def test_session_ends_at_once_and_only_for_this_person(client, clock, owner, sta
         "block": lambda: admins.block(staff.id, owner.id),
         "set_role": lambda: admins.set_role(staff.id, Role.owner, owner.id),
         "delete": lambda: admins.delete(staff.id, owner.id),
-        "change_password": lambda: admins.change_password(staff.id, "x"),
+        "change_password": lambda: admins.change_password(staff.id, "x", admins.get(staff.id).session_key),
     }[change]()
     r = working.get("/admin/schools")
     assert r.status_code == 303 and r.headers["location"].startswith("/admin/login")

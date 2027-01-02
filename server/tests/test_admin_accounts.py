@@ -340,8 +340,13 @@ def test_deleting_an_account(client, clock, boss, person):
 
 
 def test_unknown_change_or_account(boss, person):
-    assert boss.get(f"{ACCOUNTS}/{person.id}/quatsch").status_code == 422
-    assert boss.get(f"{ACCOUNTS}/{uuid4()}/block").status_code == 404
+    for path in (f"{person.id}/quatsch", f"{uuid4()}/block", "abc", "abc/block"):
+        for page in (boss.get(f"{ACCOUNTS}/{path}"), post(boss, f"{ACCOUNTS}/{path}", form=ACCOUNTS)):
+            if page.status_code == 405:  # „abc“ allein nimmt keine Formulare an
+                continue
+            assert page.status_code == 404 and "<h1>Nicht gefunden</h1>" in page.text, path
+            assert "Zu den Konten" in page.text
+    assert boss.get(f"{ACCOUNTS}/abc", headers={"HX-Request": "true"}).status_code == 422
 
 
 def test_reset_keeps_the_old_access_until_it_is_finished(client, clock, boss, person):

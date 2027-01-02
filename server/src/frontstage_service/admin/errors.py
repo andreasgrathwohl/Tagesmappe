@@ -3,7 +3,8 @@
 from http import HTTPStatus
 
 from fastapi import Request
-from fastapi.exception_handlers import http_exception_handler
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 from starlette.exceptions import HTTPException
 
@@ -34,15 +35,27 @@ TEXTS = {
 }
 
 
+def _is_page(request: Request) -> bool:
+    path = request.url.path
+    return (
+        path.startswith("/admin/")
+        and not path.startswith("/admin/static/")
+        and request.headers.get("HX-Request") != "true"
+    )
+
+
+async def admin_validation_error(request: Request, exc: RequestValidationError) -> Response:
+    """Eine Kennung in der Adresse, die keine ist, gibt es nicht: dieselbe Seite wie für eine unbekannte."""
+    if not _is_page(request):
+        return await request_validation_exception_handler(request, exc)
+    in_path = any(error["loc"][0] == "path" for error in exc.errors())
+    return await admin_http_exception(request, HTTPException(404 if in_path else 422))
+
+
 async def admin_http_exception(request: Request, exc: HTTPException) -> Response:
     """Nur für Seiten der Verwaltung; htmx, Weiterleitungen und die Schnittstellen behalten ihre Antwort."""
     path = request.url.path
-    if (
-        exc.status_code < 400
-        or not path.startswith("/admin/")
-        or path.startswith("/admin/static/")
-        or request.headers.get("HX-Request") == "true"
-    ):
+    if exc.status_code < 400 or not _is_page(request):
         return await http_exception_handler(request, exc)
     heading, message = TEXTS.get(exc.status_code, ("Das hat nicht geklappt", "Versuch es noch einmal."))
     # Eigene Meldungen sind deutsch; ohne Angabe setzt Starlette den englischen Namen des Statuscodes ein

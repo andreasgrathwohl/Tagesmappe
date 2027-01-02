@@ -27,6 +27,7 @@ from ..second_factor import (
 from .models import (
     LINK_LIFETIME,
     MAX_ACCOUNTS,
+    SUSPICIOUS_CODES,
     AccessLink,
     AccountsExist,
     Admin,
@@ -37,6 +38,7 @@ from .models import (
     NotAllowed,
     OwnAccount,
     Role,
+    SessionEnded,
     TooManyAccounts,
     WrongCode,
 )
@@ -107,6 +109,21 @@ class AdminRepository:
         )
         return [self._link(row) for row in rows.fetchall()]
 
+    def open_resets(self) -> list[AccessLink]:
+        """Offene Links zum Zurücksetzen; je Konto höchstens einer."""
+        rows = self._db.execute(
+            "SELECT * FROM admin_links WHERE kind = 'reset' AND expires_at > ? ORDER BY created_at, id",
+            (self._now(),),
+        )
+        return [self._link(row) for row in rows.fetchall()]
+
+    def is_taken(self, email: str) -> bool:
+        """Gehört die Adresse zu einem Konto oder einer offenen Einladung?"""
+        wanted = normalized_email(email)
+        return self.find_by_email(email) is not None or any(
+            normalized_email(link.email) == wanted for link in self.invitations()
+        )
+
     def find_link(self, digest: str) -> AccessLink | None:
         """Der gültige Link zu ``token_digest(token)``; verbraucht ihn nicht."""
         row = self._db.execute(
@@ -141,12 +158,9 @@ class AdminRepository:
         with write_transaction(self._db):
             self._require_owner(by)
             self._delete_expired()
-            open_invitations = self.invitations()
-            if len(self.list_all()) + len(open_invitations) >= MAX_ACCOUNTS:
+            if len(self.list_all()) + len(self.invitations()) >= MAX_ACCOUNTS:
                 raise TooManyAccounts
-            if self.find_by_email(email) or any(
-                normalized_email(link.email) == normalized_email(email) for link in open_invitations
-            ):
+            if self.is_taken(email):
                 raise EmailTaken
             sealed = self._cipher.encrypt_text(content, admin_link_context(link_id))
             token = self._insert_link(link_id, LinkKind.invite, None, sealed, role, by)
@@ -184,10 +198,21 @@ class AdminRepository:
             self._log("account_reset_at_server" if by is None else "account_reset_created", admin_id, by)
         return token
 
+    def withdraw_reset(self, admin_id: UUID, by: UUID) -> None:
+        """Auch am eigenen Konto: Den Link hat ein anderer Inhaber erstellt."""
+        with write_transaction(self._db):
+            self._require_owner(by)
+            if self._db.execute("DELETE FROM admin_links WHERE admin_id = ?", (str(admin_id),)).rowcount == 0:
+                raise LookupError
+            self._log("account_reset_withdrawn", admin_id, by)
+
     def accept(
-        self, digest: str, name: str, password_hash: str, secret: bytes, code: str
+        self, digest: str, name: str, password_hash: str, secret: bytes, code: str, email: str = ""
     ) -> tuple[Admin, list[str]]:
-        """Löst einen Link ein: neues Konto oder neuer Zugang (dort zählt ``name`` nicht)."""
+        """Löst einen Link ein: neues Konto oder neuer Zugang.
+
+        Beim neuen Zugang zählen ``name`` und ``email`` nur, wenn die gespeicherten beschädigt sind.
+        """
         step = self._require_step(secret, code)
         with write_transaction(self._db):
             link = self.find_link(digest)
@@ -203,6 +228,8 @@ class AdminRepository:
                 admin_id = link.admin_id
                 if self._require(admin_id).blocked_at is not None:
                     raise LinkInvalid
+                if link.needs_identity:
+                    self._replace_identity(admin_id, name, email)
                 self._replace_password(admin_id, password_hash)
                 self._replace_secret(admin_id, secret, step)
                 codes = self._replace_recovery_codes(admin_id)
@@ -226,29 +253,49 @@ class AdminRepository:
         return self._use_totp(admin_id, row["secret"], code) or self._use_recovery_code(admin_id, code)
 
     def record_login(self, admin_id: UUID) -> None:
-        self._db.execute("UPDATE admins SET last_login_at = ? WHERE id = ?", (self._now(), str(admin_id)))
+        """Einzelne Tippfehler sind damit erledigt. Ab dreien bleibt die Zahl stehen, bis die Person sie
+        gesehen oder ihr Passwort geändert hat: Nach der Anmeldung soll der Hinweis ja gerade erscheinen.
+        """
+        self._db.execute(
+            "UPDATE admins SET last_login_at = ?,"
+            " failed_codes = CASE WHEN failed_codes < ? THEN 0 ELSE failed_codes END WHERE id = ?",
+            (self._now(), SUSPICIOUS_CODES, str(admin_id)),
+        )
+
+    def record_failed_code(self, admin_id: UUID) -> None:
+        self._db.execute("UPDATE admins SET failed_codes = failed_codes + 1 WHERE id = ?", (str(admin_id),))
+
+    def clear_failed_codes(self, admin_id: UUID) -> None:
+        self._db.execute("UPDATE admins SET failed_codes = 0 WHERE id = ?", (str(admin_id),))
 
     def end_sessions(self, admin_id: UUID) -> None:
         self._renew_session_key(admin_id)
 
-    def change_password(self, admin_id: UUID, password_hash: str) -> Admin:
+    # ``session_key``: der aus der Sitzung, die ändert. Wurde er inzwischen erneuert, gewinnt das Neuere.
+
+    def change_password(self, admin_id: UUID, password_hash: str, session_key: str) -> Admin:
         with write_transaction(self._db):
+            self._require_session(admin_id, session_key)
             self._replace_password(admin_id, password_hash)
             self._log("password_changed", admin_id, admin_id)
         return self._require(admin_id)
 
-    def change_phone(self, admin_id: UUID, secret: bytes, code: str) -> tuple[Admin, list[str]]:
+    def change_phone(
+        self, admin_id: UUID, secret: bytes, code: str, session_key: str
+    ) -> tuple[Admin, list[str]]:
         step = self._require_step(secret, code)
         with write_transaction(self._db):
+            self._require_session(admin_id, session_key)
             self._replace_secret(admin_id, secret, step)
             codes = self._replace_recovery_codes(admin_id)
-            self._renew_session_key(admin_id)
+            self._end_access(admin_id)
             self._log("phone_changed", admin_id, admin_id)
         return self._require(admin_id), codes
 
-    def renew_recovery_codes(self, admin_id: UUID) -> list[str]:
+    def renew_recovery_codes(self, admin_id: UUID, session_key: str) -> list[str]:
         """Zehn neue Codes; alle alten gelten nicht mehr."""
         with write_transaction(self._db):
+            self._require_session(admin_id, session_key)
             codes = self._replace_recovery_codes(admin_id)
             self._log("recovery_codes_renewed", admin_id, admin_id)
         return codes
@@ -322,15 +369,16 @@ class AdminRepository:
             blocked_at=_from_iso(row["blocked_at"]) if row["blocked_at"] else None,
             created_at=_from_iso(row["created_at"]),
             last_login_at=_from_iso(row["last_login_at"]) if row["last_login_at"] else None,
+            failed_codes=row["failed_codes"],
         )
 
     def _link(self, row: sqlite3.Row) -> AccessLink:
         if row["admin_id"]:
             admin = self._require(UUID(row["admin_id"]))
-            email, role = admin.email, admin.role
+            name, email, role = admin.name, admin.email, admin.role
         else:
             email = self._open(row["content"], admin_link_context(row["id"])).get("email", "")
-            role = Role(row["role"])
+            name, role = "", Role(row["role"])
         return AccessLink(
             id=UUID(row["id"]),
             kind=LinkKind(row["kind"]),
@@ -338,6 +386,7 @@ class AdminRepository:
             email=email,
             role=role,
             expires_at=_from_iso(row["expires_at"]),
+            name=name,
         )
 
     def _require(self, admin_id: UUID) -> Admin:
@@ -351,6 +400,14 @@ class AdminRepository:
         if step is None:
             raise WrongCode
         return step
+
+    def _require_session(self, admin_id: UUID, session_key: str) -> None:
+        row = self._db.execute(
+            "SELECT 1 FROM admins WHERE id = ? AND session_key = ? AND blocked_at IS NULL",
+            (str(admin_id), session_key),
+        ).fetchone()
+        if row is None:
+            raise SessionEnded
 
     def _require_owner(self, by: UUID) -> None:
         row = self._db.execute(
@@ -380,13 +437,12 @@ class AdminRepository:
         self, name: str, email: str, role: Role, password_hash: str, secret: bytes, step: int
     ) -> tuple[UUID, list[str]]:
         admin_id = uuid4()
-        content = json.dumps({"name": name, "email": email.strip()}, ensure_ascii=False)
         self._db.execute(
             "INSERT INTO admins (id, content, role, password_hash, secret, last_step, session_key,"
             " created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 str(admin_id),
-                self._cipher.encrypt_text(content, admin_context(admin_id, "content")),
+                self._sealed_identity(admin_id, name, email),
                 role.value,
                 password_hash,
                 self._sealed_secret(admin_id, secret),
@@ -428,6 +484,10 @@ class AdminRepository:
     def _delete_expired(self) -> int:
         return self._db.execute("DELETE FROM admin_links WHERE expires_at <= ?", (self._now(),)).rowcount
 
+    def _sealed_identity(self, admin_id: UUID, name: str, email: str) -> str:
+        content = json.dumps({"name": name, "email": email.strip()}, ensure_ascii=False)
+        return self._cipher.encrypt_text(content, admin_context(admin_id, "content"))
+
     def _sealed_secret(self, admin_id: UUID, secret: bytes) -> str:
         return self._cipher.encrypt_text(secret_to_text(secret), admin_context(admin_id, "secret"))
 
@@ -439,17 +499,26 @@ class AdminRepository:
     def _end_access(self, admin_id: UUID) -> None:
         """Beendet Sitzungen und offene Links: zu diesem Konto und die, die es selbst ausgestellt hat.
 
-        Ohne das Zweite könnte sich jemand vor dem Sperren eine Einladung zurücklegen.
+        Ohne das Zweite könnte sich eine Einladung zurücklegen, wer gleich gesperrt wird oder einen fremden
+        Zugang nur kurz hatte.
         """
         self._renew_session_key(admin_id)
         self._db.execute("DELETE FROM admin_links WHERE ?1 IN (admin_id, created_by)", (str(admin_id),))
 
     def _replace_password(self, admin_id: UUID, password_hash: str) -> None:
         self._db.execute(
-            "UPDATE admins SET password_hash = ?, session_key = ? WHERE id = ?",
-            (password_hash, _new_session_key(), str(admin_id)),
+            "UPDATE admins SET password_hash = ?, failed_codes = 0 WHERE id = ?",
+            (password_hash, str(admin_id)),
         )
-        self._db.execute("DELETE FROM admin_links WHERE admin_id = ?", (str(admin_id),))
+        self._end_access(admin_id)
+
+    def _replace_identity(self, admin_id: UUID, name: str, email: str) -> None:
+        if not (name and email):
+            raise LinkInvalid
+        if self.is_taken(email):
+            raise EmailTaken
+        sealed = self._sealed_identity(admin_id, name, email)
+        self._db.execute("UPDATE admins SET content = ? WHERE id = ?", (sealed, str(admin_id)))
 
     def _replace_secret(self, admin_id: UUID, secret: bytes, step: int) -> None:
         self._db.execute(

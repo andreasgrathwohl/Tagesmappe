@@ -29,6 +29,15 @@
 </section>
 <section class="panel" aria-labelledby="h-manage">
   <div class="panel-head"><h2 id="h-manage">Konto verwalten</h2></div>
+  {% if reset_until %}
+  <ul class="rows-list">
+    <li><p class="what"><strong>Offener Link zum Zurücksetzen</strong> <span>Gilt bis {{ reset_until }}. Wer ihn hat, kann dieses Konto übernehmen.</span></p>
+      <form method="post" action="{{ base }}/reset/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary">Link zurückziehen</button>
+      </form></li>
+  </ul>
+  {% endif %}
   {% if is_own %}
   <p>Das ist dein eigenes Konto. Passwort und Telefon änderst du unter <a href="/admin/account">Mein Konto</a>. Rolle ändern, sperren
     oder löschen kann es nur ein anderer Inhaber.</p>

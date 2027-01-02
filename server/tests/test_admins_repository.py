@@ -155,7 +155,7 @@ def test_recovery_codes_belong_to_one_account(repo, clock, secret):
     assert not repo.verify_code(staff.id, codes[0])
     assert repo.verify_code(owner.id, codes[0].lower().replace("-", " "))
     assert not repo.verify_code(owner.id, codes[0])
-    new = repo.renew_recovery_codes(owner.id)
+    new = repo.renew_recovery_codes(owner.id, owner.session_key)
     assert not repo.verify_code(owner.id, codes[1])
     assert repo.verify_code(owner.id, new[0])
 
@@ -271,7 +271,7 @@ def test_reset_replaces_password_phone_and_codes_only_when_done(repo, owner, clo
 def test_new_password_ends_open_reset(repo, owner, clock):
     staff = joined(repo, clock, owner, "erika@example.com")
     digest = token_digest(repo.create_reset(staff.id, owner.id))
-    repo.change_password(staff.id, "hash-neu")
+    repo.change_password(staff.id, "hash-neu", repo.get(staff.id).session_key)
     assert repo.find_link(digest) is None
 
 

@@ -8,14 +8,14 @@ Das Öffnen verbraucht nichts, sonst entwertete schon die Vorschau eines Mailpro
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..admins.models import AccessLink, LinkInvalid, LinkKind
+from ..admins.models import AccessLink, EmailTaken, LinkInvalid, LinkKind
 from ..admins.repository import AdminRepository, token_digest
 from ..deps import AdminRepositoryDep
 from ..ratelimit import client_key
 from ..schools.forms import FormReader
 from .auth import start_account_session
 from .csrf import require_csrf
-from .routes_accounts import ROLES
+from .routes_accounts import ADDRESS_TAKEN, ROLES, account_email
 from .routes_auth import NO_STORE, AttemptRejected, too_many
 from .routes_schools import FormDep
 from .setup import (
@@ -55,7 +55,10 @@ def _digest(request: Request) -> str:
 
 
 def _link(request: Request, admins: AdminRepository | None) -> AccessLink | None:
-    return admins.find_link(_digest(request)) if admins else None
+    try:
+        return admins.find_link(_digest(request)) if admins else None
+    except LookupError:  # das Konto wurde gerade gelöscht
+        return None
 
 
 def _invalid(request: Request) -> Response:
@@ -86,6 +89,7 @@ def _start_page(
         email=link.email,
         role=ROLES[link.role.value],
         is_reset=link.kind is LinkKind.reset,
+        needs_identity=link.needs_identity,
         **more,
     )
 
@@ -96,7 +100,7 @@ def _code_page(
     return code_step(
         request,
         draft,
-        link.email,
+        link.email or draft.email,
         action=CODE_STEP_PATH,
         button="Konto anlegen" if link.kind is LinkKind.invite else "Zugang speichern",
         logged_in=False,
@@ -116,18 +120,21 @@ def invite_prepare(request: Request, admins: AdminRepositoryDep, form: FormDep) 
     if link is None:
         return _invalid(request)
     read = FormReader(form)
-    if link.kind is LinkKind.invite:
+    name, email = link.name, link.email
+    if link.kind is LinkKind.invite or link.needs_identity:
         name = read.name()
-    else:
-        name = admins.get(link.admin_id).name
-    errors = read.errors | check_new_password(form, name, link.email)
+    if link.needs_identity:
+        email = account_email(read)
+        if email and admins.is_taken(email):
+            read.fail("login_email", ADDRESS_TAKEN)
+    errors = read.errors | check_new_password(form, name, email)
     if errors:
         return _start_page(request, link, form, errors)
     try:
         password_hash = hashed_password(request, form["new_password"])
     except AttemptRejected as rejected:
         return _start_page(request, link, form, rejected=rejected)
-    save_draft(request, _purpose(request), name=name, password_hash=password_hash)
+    save_draft(request, _purpose(request), name=name, email=email, password_hash=password_hash)
     return _to(CODE_STEP_PATH)
 
 
@@ -152,12 +159,16 @@ def invite_accept(request: Request, admins: AdminRepositoryDep, form: FormDep) -
     digest = _digest(request)
 
     def accept():
-        return admins.accept(digest, draft.name, draft.password_hash, draft.secret, form.get("code", ""))
+        code = form.get("code", "")
+        return admins.accept(digest, draft.name, draft.password_hash, draft.secret, code, draft.email)
 
     try:
         admin, codes = confirm_code(request, accept, digest)
     except AttemptRejected as rejected:
         return _code_page(request, link, draft, rejected)
+    except EmailTaken:  # seit der ersten Seite vergeben
+        values = {"name": draft.name, "login_email": draft.email}
+        return _start_page(request, link, values, {"login_email": ADDRESS_TAKEN})
     except (LinkInvalid, LookupError):
         return _invalid(request)
     start_account_session(request, admin)

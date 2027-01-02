@@ -1,0 +1,12 @@
+{# Hinweis nach mehreren falschen Codes mit richtigem Passwort; nur für die Person selbst #}
+{% if me and me.password_suspect %}
+<div class="notice warn" role="status"><div>
+  <p><strong>Jemand kennt vermutlich dein Passwort.</strong> Nach dem richtigen Passwort wurde {{ me.failed_codes }}-mal ein falscher Code eingegeben.
+    Warst du das nicht, ändere jetzt dein Passwort.</p>
+  <div class="button-row"><a class="button primary" href="/admin/account/password">Passwort ändern</a>
+    <form method="post" action="/admin/account/wrong-codes-seen">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="secondary">Das war ich</button>
+    </form></div>
+</div></div>
+{% endif %}

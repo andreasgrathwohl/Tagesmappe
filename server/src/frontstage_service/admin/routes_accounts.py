@@ -61,6 +61,7 @@ ACTIONS = {
     "invitation_accepted": "Einladung angenommen: {}",
     "account_reset_created": "Link zum Zurücksetzen erstellt: {}",
     "account_reset_at_server": "Link zum Zurücksetzen am Server erstellt: {}",
+    "account_reset_withdrawn": "Link zum Zurücksetzen zurückgezogen: {}",
     "account_reset_done": "Zugang zurückgesetzt: {}",
     "password_changed": "Passwort geändert: {}",
     "phone_changed": "Neues Telefon verbunden: {}",
@@ -72,8 +73,10 @@ ACTIONS = {
     "account_deleted": "Konto gelöscht: {}",
 }
 LOG_ENTRIES = 20
+ADDRESS_TAKEN = "Zu dieser Adresse gibt es schon ein Konto oder eine offene Einladung."
 SAVED = {
     "withdrawn": "Einladung zurückgezogen. Der Link gilt nicht mehr.",
+    "reset_withdrawn": "Link zurückgezogen. Der Link gilt nicht mehr, der bisherige Zugang schon.",
     "role": "Rolle geändert. Die Person muss sich neu anmelden.",
     "block": "Konto gesperrt. Die Person ist abgemeldet.",
     "unblock": "Konto entsperrt.",
@@ -167,10 +170,15 @@ def first_account_code(request: Request, _: OwnerSessionDep) -> Response:
 
 @router.post("/first/code", dependencies=[Depends(require_csrf)])
 def create_first_account(
-    request: Request, _: OwnerSessionDep, admins: AdminRepositoryDep, form: FormDep
+    request: Request,
+    _: OwnerSessionDep,
+    admins: AdminRepositoryDep,
+    factor: SecondFactorDep,
+    form: FormDep,
 ) -> Response:
     if has_accounts(request):
         return _to(ACCOUNTS_PATH)
+    had_factor = factor.is_enabled()
     draft = load_draft(request, "first")
     if draft is None:
         return _to(f"{FIRST_PATH}?expired=1")
@@ -189,7 +197,8 @@ def create_first_account(
     return recovery_page(
         request,
         codes,
-        message="Dein Konto ist angelegt. Melde dich ab jetzt mit deiner E-Mail-Adresse an.",
+        message="Dein Konto ist angelegt. Melde dich ab jetzt mit deiner E-Mail-Adresse an."
+        + (" Den alten Eintrag „Verwaltung“ in der App kannst du löschen." if had_factor else ""),
         target=ACCOUNTS_PATH,
         nav="settings",
     )
@@ -237,6 +246,10 @@ def account_list(
                 "expires": german_moment(link.expires_at),
             }
             for link in admins.invitations()
+        ],
+        resets=[
+            {"id": link.admin_id, "name": link.name, "expires": german_moment(link.expires_at)}
+            for link in admins.open_resets()
         ],
         message=SAVED.get(saved, ""),
         log=log_rows(
@@ -290,8 +303,7 @@ def invite(request: Request, _: OwnerSessionDep, admins: AdminRepositoryDep, for
     except AttemptRejected as rejected:
         return _invite_form(request, form, rejected=rejected)
     except EmailTaken:
-        message = "Zu dieser Adresse gibt es schon ein Konto oder eine offene Einladung."
-        return _invite_form(request, form, {"login_email": message})
+        return _invite_form(request, form, {"login_email": ADDRESS_TAKEN})
     except TooManyAccounts:
         message = f"Es gibt schon {MAX_ACCOUNTS} Konten und Einladungen, mehr geht nicht."
         return _invite_form(request, form, {"login_email": message})
@@ -313,6 +325,21 @@ def withdraw_invitation(
     except NotAllowed as error:
         raise OwnerRequired from error
     return _to(f"{ACCOUNTS_PATH}?saved=withdrawn")
+
+
+@router.post("/{admin_id}/reset/withdraw", dependencies=[Depends(require_csrf)])
+def withdraw_reset(
+    request: Request, _: OwnerSessionDep, admins: AdminRepositoryDep, admin_id: UUID
+) -> Response:
+    by = _acting(request)
+    try:
+        admins.withdraw_reset(admin_id, by)
+    except LookupError as error:
+        message = "Diesen Link gibt es nicht mehr. Vielleicht wurde er gerade benutzt."
+        raise HTTPException(404, message) from error
+    except NotAllowed as error:
+        raise OwnerRequired from error
+    return _to(f"{ACCOUNTS_PATH}/{admin_id}?saved=reset_withdrawn")
 
 
 # --- Ein Konto ändern ---
@@ -347,9 +374,11 @@ def account_detail(
 ) -> Response:
     own_id = _acting(request)
     admin = _find(admins, admin_id)
+    reset = next((link for link in admins.open_resets() if link.admin_id == admin_id), None)
     return account_page(
         request,
         "account.html",
+        reset_until=german_moment(reset.expires_at) if reset else "",
         account=_state(admin),
         created=german_moment(admin.created_at),
         is_own=admin_id == own_id,
@@ -398,14 +427,15 @@ def change_account(
     by = _acting(request)
     admin = _find(admins, admin_id)
     detail = f"{ACCOUNTS_PATH}/{admin_id}"
+    if change is Change.role and form.get("role") not in ROLES:
+        raise HTTPException(400, "Die neue Rolle fehlt. Öffne das Konto noch einmal. Geändert wurde nichts.")
     try:
         if change in NEEDS_PASSWORD:
             check_own_password(request, current_admin(request), form.get("password", ""))
         match change:
             case Change.role:
                 # Die Rolle steht im Formular: Ein zweites Absenden dreht sie nicht wieder zurück
-                wanted = Role.owner if form.get("role") == Role.owner.value else Role.staff
-                admins.set_role(admin_id, wanted, by)
+                admins.set_role(admin_id, Role(form["role"]), by)
             case Change.block:
                 admins.block(admin_id, by)
             case Change.unblock:

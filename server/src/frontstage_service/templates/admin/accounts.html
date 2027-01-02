@@ -55,6 +55,21 @@
 </section>
 {% endif %}
 
+{% if resets %}
+<section class="panel section" aria-labelledby="h-resets">
+  <div class="panel-head"><h2 id="h-resets">Offene Links zum Zurücksetzen</h2></div>
+  <ul class="rows-list">
+    {% for row in resets %}
+    <li><p class="what"><strong>{{ row.name }}</strong> <span>Link gilt bis {{ row.expires }}</span></p>
+      <form method="post" action="{{ base }}/{{ row.id }}/reset/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary">Zurückziehen<span class="visually-hidden">: {{ row.name }}</span></button>
+      </form></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 {% if log %}
 <section class="panel section" aria-labelledby="h-log">
   <div class="panel-head"><h2 id="h-log">Letzte Änderungen</h2></div>

@@ -7,6 +7,8 @@ from uuid import UUID
 
 MAX_ACCOUNTS = 50
 LINK_LIFETIME = timedelta(hours=48)
+# Ab so vielen falschen Codes nach richtigem Passwort ist ein Tippfehler unwahrscheinlich
+SUSPICIOUS_CODES = 3
 
 
 class Role(StrEnum):
@@ -32,6 +34,12 @@ class Admin:
     blocked_at: datetime | None
     created_at: datetime
     last_login_at: datetime | None
+    # Falsche Codes nach richtigem Passwort, siehe ``AdminRepository.record_login``
+    failed_codes: int = 0
+
+    @property
+    def password_suspect(self) -> bool:
+        return self.failed_codes >= SUSPICIOUS_CODES
 
     @property
     def is_owner(self) -> bool:
@@ -40,7 +48,7 @@ class Admin:
 
 @dataclass(frozen=True)
 class AccessLink:
-    """Einladung (``email``, ``role``) oder Zurücksetzen eines Kontos (``admin_id``)."""
+    """Einladung (``email``, ``role``) oder Zurücksetzen eines Kontos (``admin_id``, ``name``)."""
 
     id: UUID
     kind: LinkKind
@@ -48,6 +56,12 @@ class AccessLink:
     email: str = field(repr=False)
     role: Role
     expires_at: datetime
+    name: str = field(default="", repr=False)
+
+    @property
+    def needs_identity(self) -> bool:
+        """Name und Adresse des Kontos sind beschädigt; ohne neue käme niemand mehr hinein."""
+        return self.kind is LinkKind.reset and not self.email
 
 
 class AccountError(Exception):
@@ -84,3 +98,7 @@ class LinkInvalid(AccountError):
 
 class WrongCode(AccountError):
     """Der Code passt nicht zum neuen Schlüssel."""
+
+
+class SessionEnded(AccountError):
+    """Die Sitzung gilt nicht mehr: Zugang inzwischen erneuert, Konto gesperrt oder gelöscht."""

@@ -203,7 +203,8 @@ _MIGRATIONS: list[str] = [
     CREATE TABLE admins (
         id TEXT PRIMARY KEY, content TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('owner','staff')),
         password_hash TEXT NOT NULL, secret TEXT NOT NULL, last_step INTEGER NOT NULL,
-        session_key TEXT NOT NULL, blocked_at TEXT, created_at TEXT NOT NULL, last_login_at TEXT
+        session_key TEXT NOT NULL, blocked_at TEXT, created_at TEXT NOT NULL, last_login_at TEXT,
+        failed_codes INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE admin_recovery_codes (
         admin_id TEXT NOT NULL REFERENCES admins (id) ON DELETE CASCADE,

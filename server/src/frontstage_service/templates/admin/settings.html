@@ -22,7 +22,8 @@
   {% if has_accounts %}
   <p>Wer sich an der Verwaltung anmelden darf und was die Person darf.</p>
   {% elif has_key %}
-  <p>Noch melden sich alle mit demselben Passwort an. Leg dein eigenes Konto an, dann kannst du andere einladen.</p>
+  <p>Noch melden sich alle mit demselben Passwort an. Leg dein eigenes Konto an, dann kannst du andere einladen.
+    {%- if not enabled %} Der zweite Faktor wird dabei gleich eingerichtet.{% endif %}</p>
   <p><a class="button" href="/admin/settings/accounts/first">Erstes Konto anlegen</a></p>
   {% else %}
   <p>Eigene Konten für mehrere Personen lassen sich noch nicht anlegen: Auf dem Server fehlt <code>DATA_KEY</code>.</p>
@@ -70,6 +71,7 @@
       <p><button type="submit" class="danger-button">Zweiten Faktor ausschalten</button></p>
     </form>
   {% else %}
+  <p>Legst du dein eigenes Konto an, brauchst du diesen Abschnitt nicht. Er gilt für das gemeinsame Passwort.</p>
   <p>Der zweite Faktor ist ausgeschaltet. Richte ihn ein, dann brauchst du beim Anmelden zusätzlich zum Passwort einen
     Code aus einer Authenticator-App auf deinem Telefon.</p>
   {{ account.scan_steps(qr_code, secret_text) }}
@@ -124,7 +126,8 @@
     <p><button type="submit" class="primary">Anfragen einschalten</button></p>
   </form>
   {% else %}
-  <p>Einschalten kannst du erst, wenn der zweite Faktor eingerichtet ist.
+  <p>Einschalten kannst du erst, wenn du ein eigenes Konto hast oder der zweite Faktor eingerichtet ist.
+    <a href="/admin/settings/accounts/first">Erstes Konto anlegen</a>
     <a href="/admin/settings/requests/privacy">Datenschutz-Text ansehen</a></p>
   {% endif %}
   {% endif %}
