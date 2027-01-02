@@ -187,8 +187,10 @@ def test_empty_overview_says_so(admin, clock):
 
 def test_overview_asks_for_second_factor(admin):
     text = overview(admin)
-    assert "Der zweite Faktor ist noch nicht eingerichtet. Vor der ersten Schule nötig." in text
-    assert 'href="/admin/settings">Zweiten Faktor einrichten</a>' in text
+    # Ein Schritt statt zwei: Mit dem Konto entsteht der zweite Faktor
+    assert "Der zweite Faktor wird dabei gleich eingerichtet. Vor der ersten Schule nötig." in text
+    assert 'href="/admin/settings/accounts/first">Erstes Konto anlegen</a>' in text
+    assert "Zweiten Faktor einrichten" not in text
     assert NOTHING not in text
 
 

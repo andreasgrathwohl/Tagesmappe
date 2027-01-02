@@ -10,7 +10,8 @@
   "contact": "Ansprechperson", "phone": "Telefon", "tax_number": "Steuernummer", "vat_id": "USt-IdNr.",
   "iban": "IBAN", "bank": "Bank", "valid_from": "Gültig ab", "mode": "Steuerart", "minimum": "Mindestbetrag in Euro",
   "keep_lines": "Positionen", "due_days": "Zahlungsziel in Tagen", "amount": "Umsatz in Euro",
-  "received_on": "Eingegangen am",
+  "received_on": "Eingegangen am", "login_email": "E-Mail-Adresse", "password": "Dein Passwort",
+  "new_password": "Neues Passwort", "repeat_password": "Neues Passwort wiederholen", "code": "Code", "role": "Rolle",
 } %}
 {% macro summary(errors, names={}) %}
 {% if errors %}
@@ -34,11 +35,11 @@
 {%- if name in errors %} aria-invalid="true"{% endif %}
 {%- if hint or name in errors %} aria-describedby="{{ name ~ "-error" if name in errors }}{{ " " if hint and name in errors }}{{ name ~ "-hint" if hint }}"{% endif %}
 {%- endmacro %}
-{% macro input(name, values, errors, hint="", required=false, type="text", inputmode="", min="", max="", optional=none, label="") %}
+{% macro input(name, values, errors, hint="", required=false, type="text", inputmode="", min="", max="", optional=none, label="", autocomplete="off", class="", autofocus=false) %}
 <div class="form-field">
   {{ _head(name, errors, hint, not required if optional is none else optional, label) }}
-  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" autocomplete="off"{% if name in ("contact_email", "email", "order_reference", "route_id", "iban", "vat_id", "tax_number") %} spellcheck="false"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
-         {%- if type in ("text", "email") %} maxlength="{{ max_length(name) }}"{% endif %}{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %}{{ _aria(name, errors, hint, required) }} value="{{ values[name] }}">
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if class %} class="{{ class }}"{% endif %} autocomplete="{{ autocomplete }}"{% if name in ("contact_email", "email", "login_email", "code", "order_reference", "route_id", "iban", "vat_id", "tax_number") %} spellcheck="false"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
+         {%- if type in ("text", "email") %} maxlength="{{ max_length(name) }}"{% endif %}{% if min %} min="{{ min }}"{% endif %}{% if max %} max="{{ max }}"{% endif %}{{ _aria(name, errors, hint, required) }}{{ " autofocus" if autofocus }}{% if type != "password" %} value="{{ values[name] }}"{% endif %}>
 </div>
 {% endmacro %}
 {% macro textarea(name, values, errors, rows, hint="", required=false, label="") %}

@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ "Link zum Zurücksetzen" if is_reset else "Einladung" }}{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>{{ "Link zum Zurücksetzen" if is_reset else "Einladung erstellt" }}</h1>
+  <p class="notice warn" role="status">Dieser Link erscheint nur dieses eine Mal. Kopier ihn jetzt.</p>
+  <p>Schick ihn an {{ who }}, am besten über einen Weg, den nur diese Person liest.</p>
+  <p class="secret-link"><code id="access-link">{{ link }}</code></p>
+  <p class="copy-row"><button type="button" class="secondary" data-copy="access-link" hidden>Link kopieren</button>
+    <span class="muted" id="copy-status" role="status"></span></p>
+  <p>Er gilt 48 Stunden und nur einmal. Wer ihn hat, kann {{ "das Konto übernehmen" if is_reset else "das Konto anlegen" }}.
+    {% if is_reset %}Bis er benutzt ist, gelten Passwort und Telefon von bisher. Ein früherer Link gilt nicht mehr.{% endif %}</p>
+  <p class="button-row"><a class="button primary" href="/admin/settings/accounts">Zu den Konten</a></p>
+</section>
+{% endblock %}

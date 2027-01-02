@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
@@ -19,11 +20,14 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
-from .admin.errors import admin_http_exception
+from .admin.errors import admin_http_exception, admin_validation_error
+from .admin.routes_account import router as admin_account_router
+from .admin.routes_accounts import router as admin_accounts_router
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_billing_settings import router as admin_billing_settings_router
 from .admin.routes_deliveries import router as admin_deliveries_router
 from .admin.routes_feedback import router as admin_feedback_router
+from .admin.routes_invite import router as admin_invite_router
 from .admin.routes_invoices import router as admin_invoices_router
 from .admin.routes_orders import damaged_order_page
 from .admin.routes_orders import router as admin_orders_router
@@ -33,6 +37,7 @@ from .admin.routes_schools import router as admin_schools_router
 from .admin.routes_settings import router as admin_settings_router
 from .admin.routes_usage import router as admin_usage_router
 from .admin.templating import STATIC_DIR
+from .admins.repository import AdminRepository
 from .api import router as feedback_router
 from .attachments import AttachmentStore
 from .backup import BackupError, last_backup, write_backup
@@ -127,6 +132,8 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         for limiter in (
             state.limiter,
             state.login_limiter,
+            state.login_code_limiter,
+            state.invite_limiter,
             state.usage_limiter,
             state.school_request_limiter,
             state.school_request_attempt_limiter,
@@ -156,6 +163,10 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         if expired := requests.delete_expired(berlin_today(clock())):
             logger.info("%d abgelaufene Schulanfragen gelöscht", expired)
 
+    def purge_links() -> None:
+        if cipher is not None:  # ohne Schlüssel gibt es keine Konten
+            AdminRepository(connection, clock, cipher, settings.session_secret).delete_expired_links()
+
     def purge() -> None:
         # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft) hält weder
         # die übrigen Schritte noch den Start oder die tägliche Schleife auf.
@@ -164,6 +175,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
                 ("Rückmeldungen", purge_feedback),
                 ("Nutzungsdaten", lambda: UsageRepository(connection, clock).purge(clock())),
                 ("Schulanfragen", purge_requests),
+                ("Einladungen", purge_links),
                 ("WAL", lambda: truncate_wal(connection)),  # Gelöschtes auch aus dem WAL entfernen
                 ("Adressen der Absender", sweep_limiters),
             ]
@@ -251,6 +263,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     # Kein öffentlicher Schnittstellenkatalog: Docs und OpenAPI aus.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_exception_handler(HTTPException, admin_http_exception)
+    app.add_exception_handler(RequestValidationError, admin_validation_error)
     app.add_exception_handler(DamagedOrder, damaged_order_page)
     app.state.settings = settings
     app.state.clock = clock
@@ -288,11 +301,22 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.session_generation = secrets.token_hex(16)
     # Anmeldung: 5 Fehlversuche je Adresse sperren 10 Minuten (AK-62)
     app.state.login_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
-    # Codes des zweiten Faktors: 5 Fehlversuche über alle Absender (Schlüssel "*") sperren 10 Minuten. Hierher
-    # kommt nur, wer das Passwort kennt; je Adresse gezählt könnte er mit vielen Adressen durchprobieren.
+    # Seiten zu einer Einladung: jeder Aufruf, großzügig und nur je Absender
+    app.state.invite_limiter = SlidingWindowLimiter([(60, timedelta(minutes=10))], clock)
+    # Codes des zweiten Faktors in einer laufenden Sitzung (je Konto) und mit dem gemeinsamen Passwort ("*",
+    # über alle Absender): 5 Fehlversuche sperren 10 Minuten.
     app.state.second_factor_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
+    # Codes beim Anmelden mit Konto. Hierher kommt nur, wer das Passwort kennt. Je Konto und Absender, damit
+    # er die Person nicht von ihrem eigenen Anschluss aussperrt; 10 je Stunde, damit einer allein die
+    # Obergrenze nicht füllt. Die Obergrenze je Konto hält das Raten von vielen Absendern klein.
+    app.state.login_code_limiter = SlidingWindowLimiter(
+        [(5, timedelta(minutes=10)), (10, timedelta(hours=1))], clock
+    )
+    app.state.login_code_total_limiter = SlidingWindowLimiter([(30, timedelta(hours=1))], clock)
     # Höchstens zwei Passwortprüfungen gleichzeitig (Speicher, siehe admin/routes_auth.py).
     app.state.login_slots = threading.BoundedSemaphore(2)
+    # So viele warten kurz darauf; der Threadpool hat 40 Fäden, die übrigen Seiten sollen weiterlaufen
+    app.state.login_waiting = threading.BoundedSemaphore(8)
     # Zuerst angemeldet, also innen: Die Ablehnung trägt trotzdem die Sicherheitsheader.
     app.add_middleware(AdminBodyLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, noindex=settings.noindex, hsts=settings.cookie_secure)
@@ -320,6 +344,9 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_feedback_router)
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)
+    app.include_router(admin_accounts_router)
+    app.include_router(admin_account_router)
+    app.include_router(admin_invite_router)
     app.include_router(admin_billing_settings_router)
     app.mount("/admin/static", StaticFiles(directory=STATIC_DIR), name="admin-static")
 

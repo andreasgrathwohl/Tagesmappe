@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}
+{% import "admin/_account.html" as account %}
+{% block title %}Wiederherstellungscodes{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>Wiederherstellungscodes sichern</h1>
+  <p class="notice" role="status">{{ message }}</p>
+  <p><strong>Diese Codes erscheinen nur dieses eine Mal.</strong></p>
+  {{ account.recovery_list(recovery_codes) }}
+  <p class="button-row"><a class="button primary" href="{{ target }}">Ich habe die Codes gesichert</a></p>
+</section>
+{% endblock %}

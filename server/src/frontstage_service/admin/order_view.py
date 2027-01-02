@@ -3,7 +3,7 @@
 Liest nur; die Routen entscheiden, was geschieht.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from enum import StrEnum
@@ -12,6 +12,7 @@ from uuid import UUID
 from fastapi import Request
 from fastapi.responses import Response
 
+from ..audit import AuditEntry
 from ..backup import backup_is_fresh
 from ..invoices.models import (
     Invoice,
@@ -40,6 +41,7 @@ from ..schools.models import (
     license_state,
 )
 from ..schools.repository import SchoolRepository
+from .auth import is_owner, open_admins
 from .routes_feedback import NO_STORE
 
 ORDERS_PATH = "/admin/orders"
@@ -80,6 +82,11 @@ class Problem:
     text: str
     href: str = ""
     label: str = ""
+
+
+def owner_only(request: Request, problem: Problem) -> Problem:
+    """Beheben lässt es sich in den Einstellungen: Die Mitarbeit erfährt, wer das kann, statt eines Links."""
+    return problem if is_owner(request) else Problem(problem.text, "", "Das kann nur ein Inhaber ändern.")
 
 
 def codes(count: int) -> str:
@@ -217,6 +224,28 @@ def german_moment(when: datetime) -> str:
     return f"{german_day(local)}, {local:%H:%M} Uhr"
 
 
+def log_rows(
+    request: Request, entries: Iterable[AuditEntry], text: Callable[[AuditEntry], str]
+) -> list[tuple[str, str, str]]:
+    """Zeitpunkt, Vorgang und Person; das Protokoll kennt nur Kennungen, der Name kommt aus dem Konto.
+
+    Ohne Person bleiben Einträge aus der Zeit vor den Konten und Befehle am Server.
+    """
+    entries = list(entries)
+    names: dict[str, str] = {}
+    if any(entry.actor for entry in entries):
+        with open_admins(request) as admins:
+            names = admins.names()
+    return [
+        (
+            german_moment(entry.at),
+            text(entry),
+            names.get(entry.actor, "gelöschtes Konto") if entry.actor else "",
+        )
+        for entry in entries
+    ]
+
+
 def invoice_state(invoice: Invoice, today: date) -> str:
     """Schlüssel aus ``INVOICE_STATES``."""
     if invoice.kind == InvoiceKind.cancellation or invoice.due_on is None:
@@ -239,7 +268,7 @@ def backup_problem(request: Request) -> Problem | None:
         text = "Es gibt noch keine fertige Sicherung. Nach einem Start dauert sie einen Moment."
     else:
         text = f"Die letzte Sicherung ist älter als zwei Tage ({german_moment(latest)})."
-    return Problem(text, f"{BILLING_SETTINGS_PATH}#h-backup", "Sicherung prüfen")
+    return owner_only(request, Problem(text, f"{BILLING_SETTINGS_PATH}#h-backup", "Sicherung prüfen"))
 
 
 def file_download(content: bytes, filename: str, media_type: str) -> Response:

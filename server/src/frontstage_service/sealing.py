@@ -14,6 +14,8 @@ from .crypto import (
     SECOND_FACTOR_CONTEXT,
     ContentCipher,
     DecryptionError,
+    admin_context,
+    admin_link_context,
     billing_context,
     billing_settings_context,
     feedback_context,
@@ -94,6 +96,11 @@ def _sealed_values(
         yield _attempt(cipher, row["content"], school_request_context(row["id"]))
     for row in connection.execute("SELECT secret FROM second_factor"):
         yield _attempt(cipher, row["secret"], SECOND_FACTOR_CONTEXT)
+    for row in connection.execute("SELECT id, content, secret FROM admins"):
+        for column in ("content", "secret"):
+            yield _attempt(cipher, row[column], admin_context(row["id"], column))
+    for row in connection.execute("SELECT id, content FROM admin_links WHERE content IS NOT NULL"):
+        yield _attempt(cipher, row["content"], admin_link_context(row["id"]))
     for row in connection.execute("SELECT seller, pricing FROM billing_settings"):
         for column in ("seller", "pricing"):
             if row[column] is not None:

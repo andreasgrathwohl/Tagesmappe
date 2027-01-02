@@ -94,7 +94,7 @@
     <li><p class="what"><strong>Ablehnen</strong> <span>Die Schule will den Auftrag nicht oder nicht mehr.</span></p>
       <a class="button" href="{{ base }}/decline">Auftrag ablehnen …</a></li>
     {% endif %}
-    {% if can_delete %}
+    {% if can_delete and may_manage %}
     <li><p class="what"><strong>Löschen</strong> <span>Der Entwurf verschwindet ganz. Das geht nur, solange es kein Angebot gab.</span></p>
       <a class="button danger-button" href="{{ base }}/delete">Entwurf löschen …</a></li>
     {% endif %}

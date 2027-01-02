@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% set back = "/admin/settings/accounts/" ~ account.id %}
+{% set heading, button = {
+  "role": ("Rolle ändern?", "Rolle ändern"), "block": ("Konto sperren?", "Konto sperren"),
+  "unblock": ("Konto entsperren?", "Konto entsperren"), "reset": ("Zugang zurücksetzen?", "Link erstellen"),
+  "delete": ("Konto löschen?", "Endgültig löschen"),
+}[change] %}
+{% block title %}{{ "Fehler: " if errors }}{{ heading }}{% endblock %}
+{% block content %}
+<section class="panel confirm">
+  <h1>{{ heading }}</h1>
+  <p><strong>{{ account.name }}</strong>, {{ account.email }}</p>
+  {% if change == "role" %}
+  <p>{{ account.role }} wird {{ new_role_name }}. {{ role_hint }}</p>
+  <p>Die Person wird dabei abgemeldet und meldet sich neu an.</p>
+  {% elif change == "block" %}
+  <p>Die Person wird sofort abgemeldet und kann sich nicht mehr anmelden. Offene Links, die sie bekommen oder erstellt hat, gelten nicht mehr.</p>
+  {% elif change == "unblock" %}
+  <p>Die Person kann sich wieder anmelden, mit Passwort und Telefon wie vorher.</p>
+  {% elif change == "reset" %}
+  <p>Du bekommst einen Link. Damit setzt die Person ein neues Passwort und verbindet ihr Telefon neu. Bis dahin gilt alles wie bisher.</p>
+  <p>Kannst du nicht sicher sagen, dass die Bitte von ihr kommt, ruf sie vorher an.</p>
+  {% else %}
+  <p>Die Person wird sofort abgemeldet. Im Verlauf von Rechnungen steht danach „gelöschtes Konto“ statt des Namens. Das lässt sich nicht
+    rückgängig machen.</p>
+  {% if account.state_key == "active" %}<p>Soll der Name erhalten bleiben, sperr das Konto stattdessen.</p>{% endif %}
+  {% endif %}
+  <form method="post" action="{{ back }}/{{ change }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if change == "role" %}<input type="hidden" name="role" value="{{ new_role }}">{% endif %}
+    {% if needs_password %}{{ fields.input("password", {}, errors, type="password", autocomplete="current-password", required=true, autofocus=errors) }}{% endif %}
+    <p class="button-row"><button type="submit" class="{{ "danger-solid" if change == "delete" else "primary" }}">{{ button }}</button>
+      <a href="{{ back }}"{{ " autofocus" if not errors }}>Abbrechen</a></p>
+  </form>
+</section>
+{% endblock %}

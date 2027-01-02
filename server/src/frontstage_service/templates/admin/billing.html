@@ -15,7 +15,7 @@
       <th role="columnheader" scope="col">Name</th>
       <th role="columnheader" scope="col">Anschrift</th>
       <th role="columnheader" scope="col">Schulen</th>
-      <th role="columnheader" scope="col"><span class="visually-hidden">Löschen</span></th>
+      {% if may_manage %}<th role="columnheader" scope="col"><span class="visually-hidden">Löschen</span></th>{% endif %}
     </tr>
   </thead>
   <tbody role="rowgroup">
@@ -26,7 +26,7 @@
       <td role="cell" class="wrap">
         {%- for user in row.users %}<a href="/admin/schools/{{ user.id }}">{{ user.content.name }}</a>{{ " (archiviert)" if user.archived_at }}{{ ", " if not loop.last }}
         {%- else %}keiner Schule zugeordnet{% endfor %}</td>
-      <td role="cell" class="nowrap"><a href="/admin/billing/{{ row.id }}/delete">Löschen …<span class="visually-hidden"> {{ row.name }}</span></a></td>
+      {% if may_manage %}<td role="cell" class="nowrap"><a href="/admin/billing/{{ row.id }}/delete">Löschen …<span class="visually-hidden"> {{ row.name }}</span></a></td>{% endif %}
     </tr>
     {% endfor %}
   </tbody>

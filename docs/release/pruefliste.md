@@ -424,7 +424,8 @@ Zuerst v0.1.13 auf allen Geräten installieren. Vorher am besten mit Beispieldat
 
 Im Browser auf `/admin`, nur mit erfundenen Daten, nach jeder Auslieferung mit Änderungen an der Verwaltung.
 
-- [ ] QR-Code mit einer echten Authenticator-App scannen, einschalten, Wiederherstellungscodes sichern › abmelden › Anmelden verlangt den Code (AK-198)
+- [ ] QR-Code mit einer echten Authenticator-App scannen, einschalten, Wiederherstellungscodes sichern › abmelden › Anmelden verlangt den Code (AK-198).
+      Entfällt, sobald es Konten gibt: dann Abschnitt 24
 - [ ] „Musterschule“ mit Rechnungsempfänger und Lizenz anlegen › vorgeschlagenes Ende ist der nächste 31. Juli (AK-195)
 - [ ] Schule sperren und entsperren › Zustand wechselt (AK-195)
 - [ ] Lizenzende auf in 20 Tagen setzen › steht in der Übersicht (AK-197)
@@ -460,7 +461,7 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
       erscheinen ohne eigenen Schalter und **sofort öffentlich**: „Bestellung deiner Schule“, sobald die erste Schule gespeichert ist,
       „Sicherungen“, sobald `DATA_KEY` und `BACKUP_DIR` gesetzt sind. `DATA_KEY` allein ändert an der Seite nichts.
 - [ ] `DATA_KEY` im Stack gesetzt und getrennt vom Server und von den Sicherungen verwahrt
-- [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
+- [ ] Zweiter Faktor oder eigenes Konto (Abschnitt 24) eingerichtet, Wiederherstellungscodes gesichert
 - [ ] Ordner auf einem **zweiten Gerät** angelegt, in `server/deploy/docker-compose.yml` eingehängt, `BACKUP_DIR=/backup` gesetzt, neu bereitgestellt
       (`server/README.md`, „Sicherung“) › Einstellungen › Rechnungen › **Sicherung** zeigt eine frische. Ohne sie stellt der Dienst nichts aus.
 - [ ] Rücksicherung einmal ausgeführt, in ein **leeres Probe-Volume**, nie in das echte. Datum: ________
@@ -510,7 +511,7 @@ Schule“ mit der ersten gespeicherten Schule, „Sicherungen“ mit `BACKUP_DIR
 - [ ] Einstellungen › Anfragen von Schulen › **Datenschutz-Text ansehen** vollständig gelesen (Q-44), **bevor** die erste Schule angelegt, `BACKUP_DIR`
       gesetzt oder die Anfragen eingeschaltet werden. Der Verweis steht dort auch ohne `DATA_KEY` und ohne zweiten Faktor.
 - [ ] `DATA_KEY` im Stack gesetzt und getrennt verwahrt (`server/README.md`, „Verschlüsselung der Rückmeldungen“)
-- [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
+- [ ] Zweiter Faktor oder eigenes Konto (Abschnitt 24) eingerichtet, Wiederherstellungscodes gesichert
 - [ ] Häkchen setzen, **Anfragen einschalten** › `/schule/` zeigt oben den Knopf „Für deine Schule anfragen“, die Startseite den Link, `/datenschutz/` nennt die Anfrage
 - [ ] Startseite, Abschnitt „Für dein ganzes Kollegium.“: Preis, Grenzen und Mindestbetrag stimmen mit Einstellungen › Rechnungen überein (AK-227)
 - [ ] Startseite am Telefon und am Rechner (Safari), eine halbe Minute lesen und dabei scrollen › unten kommt die Karte „Frontstage für dein ganzes
@@ -528,3 +529,29 @@ Schule“ mit der ersten gespeicherten Schule, „Sicherungen“ mit `BACKUP_DIR
 Laufend: „Zu erledigen“ ansehen. Anfragen löscht der Dienst selbst; angenommene Schulen ohne Bestellung, übrige Rechnungsempfänger und Belege nach
 Ablauf der Aufbewahrung löscht der Betreiber von Hand. Ebenso im **Postfach**: Mails zu Anfragen, aus denen keine Bestellung wurde, sechs Monate nach
 dem letzten Kontakt löschen, auch aus „Gesendet“ und dem Papierkorb. Die Datenschutzseite sagt das zu, der Dienst kennt das Postfach nicht.
+
+## 24. Konten und Rollen in der Verwaltung (AK-221 bis AK-226)
+
+Im echten Dienst, nach dem Ausrollen. Das erste Konto lässt sich nicht zurücknehmen: Danach gilt das gemeinsame Passwort nicht mehr.
+
+- [ ] Sicherung von heute vorhanden, `DATA_KEY` gesetzt und getrennt verwahrt
+- [ ] Nach dem Ausrollen, noch ohne Konto: Das bisherige Passwort gilt weiter
+- [ ] Einstellungen › erstes Konto anlegen, QR-Code mit einer echten Authenticator-App scannen, Wiederherstellungscodes sichern (AK-221)
+- [ ] Abmelden › das alte Passwort allein geht nicht mehr › Anmelden mit E-Mail-Adresse, Passwort und Code geht (AK-222)
+- [ ] Zweiten Inhaber einladen, damit sich niemand aussperrt
+- [ ] Mitarbeit einladen (Probe mit `example.com`), den Link in einem anderen Browser über die öffentliche Adresse annehmen; ihn danach erneut öffnen
+      › „Dieser Link gilt nicht“ (AK-224)
+- [ ] Als Mitarbeit: keine Einstellungen, kein Löschen; `/admin/settings` direkt aufgerufen wird abgelehnt (AK-223)
+- [ ] Als Inhaber die Probe sperren, während sie angemeldet ist › ihr nächster Klick führt zur Anmeldung (AK-225)
+- [ ] Container neu starten › die eigene Anmeldung bleibt bestehen
+- [ ] Notfallbefehl einmal ausprobieren (`server/README.md`, „Verwaltung: Konten“) und den Link nutzen; danach gilt nur das neue Telefon (AK-226)
+- [ ] Das Zugriffslog des Containers enthält keinen Einladungslink
+- [ ] In Cloudflare eine Begrenzung für `/admin/login` eingerichtet (`server/README.md`, „Verwaltung: Konten“); danach einmal normal anmelden
+- [ ] Im Mobilfunk mit richtigem Passwort dreimal einen falschen Code eingeben › am angemeldeten Rechner erscheint „Jemand kennt vermutlich dein Passwort“ ›
+      „Das war ich“ (AK-222). Erscheint nach sechs falschen Codes auch im WLAN eine Sperre, stimmt `TRUSTED_PROXIES` nicht
+- [ ] Probekonto löschen
+
+**Bevor jemand außerhalb des bisherigen Kreises ein Konto bekommt:** Datenschutzseite prüfen. Dort steht, dass Rückmeldungen nur „wir, die Entwickler von
+Frontstage“ lesen. Außerdem klären, ob es eine Verpflichtung auf Vertraulichkeit braucht.
+
+Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jahr die Liste der Konten durchsehen.

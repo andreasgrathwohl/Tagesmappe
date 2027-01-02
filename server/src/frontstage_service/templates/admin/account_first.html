@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_account.html" as account %}
+{% block title %}{{ "Fehler: " if errors }}Erstes Konto anlegen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/settings">Einstellungen</a></p>
+<h1>Erstes Konto anlegen</h1>
+{% if not has_key %}
+<p>Konten lassen sich noch nicht anlegen: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen Schlüssel könnte der Dienst
+  Namen und Adressen nur unverschlüsselt speichern. Setz <code>DATA_KEY</code> in der Umgebung des Dienstes und starte ihn neu.</p>
+<p>Bis dahin meldest du dich an wie bisher.</p>
+{% else %}
+{% if expired %}
+<p class="notice warn" role="status">Das hat zu lange gedauert. Fang bitte noch einmal an. Hast du den QR-Code schon gescannt, lösch den Eintrag in der App.</p>
+{% endif %}
+{{ fields.summary(errors) }}
+<p>Mit deinem eigenen Konto kannst du andere zur Verwaltung einladen. Du wirst Inhaber und darfst alles.</p>
+<p>{% if needs_code %}Im nächsten Schritt verbindest du dein Telefon neu. Den alten Eintrag „Verwaltung“ in der Authenticator-App kannst du danach löschen.
+  {%- else %}Der zweite Faktor wird dabei gleich eingerichtet: Halte dein Telefon mit einer Authenticator-App bereit.{% endif %}</p>
+<p>Das bisherige Passwort gilt danach nicht mehr. Alle, die gerade damit angemeldet sind, werden abgemeldet.</p>
+<form class="stack" method="post" action="/admin/settings/accounts/first" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <fieldset>
+    <legend>Dein Konto</legend>
+    {{ fields.input("name", values, errors, required=true, autocomplete="name") }}
+    {{ fields.input("login_email", values, errors, type="email", required=true, autocomplete="username", hint="Damit meldest du dich an.") }}
+    {{ account.new_password(errors) }}
+  </fieldset>
+  <fieldset>
+    <legend>Bisheriger Zugang</legend>
+    {{ fields.input("password", {}, errors, type="password", autocomplete="current-password", required=true, label="Bisheriges Passwort") }}
+    {% if needs_code %}{{ account.code(errors) }}{% endif %}
+  </fieldset>
+  <p class="button-row"><button type="submit" class="primary">Weiter</button>
+    <a href="/admin/settings">Abbrechen</a></p>
+</form>
+{% endif %}
+{% endblock %}

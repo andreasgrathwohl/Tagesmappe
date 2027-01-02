@@ -1,9 +1,7 @@
 """Seite „Einstellungen“ der Verwaltung: zweiten Faktor einrichten, ausschalten, Codes erneuern (FR-18.7)."""
 
-import base64
 from typing import Annotated
 
-import segno
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
@@ -17,10 +15,11 @@ from ..deps import (
 )
 from ..legal import ALL_SECTIONS, legal_text
 from ..school_requests.repository import SchoolRequestRepository
-from ..second_factor import SecondFactor, new_secret, provisioning_uri
-from .auth import AdminSessionDep, is_setup_recent, renew_sessions
+from ..second_factor import SecondFactor, new_secret, secret_from_text, secret_to_text
+from .auth import OwnerSessionDep, is_setup_recent, renew_sessions
 from .csrf import csrf_token, require_csrf
 from .routes_auth import NO_STORE, AttemptRejected, check_code, check_password
+from .setup import shown_secret
 from .templating import templates
 
 SETTINGS_PATH = "/admin/settings"
@@ -52,7 +51,7 @@ def _setup_secret(request: Request, cipher: ContentCipher) -> bytes | None:
     if not isinstance(sealed, str) or not is_setup_recent(request):
         return None
     try:
-        return base64.b32decode(cipher.decrypt_text(sealed, _SETUP_CONTEXT))
+        return secret_from_text(cipher.decrypt_text(sealed, _SETUP_CONTEXT))
     except (DecryptionError, ValueError):
         return None
 
@@ -61,15 +60,9 @@ def _setup_context(request: Request, cipher: ContentCipher) -> dict[str, str]:
     secret = _setup_secret(request, cipher)
     if secret is None:
         secret = new_secret()
-        text = base64.b32encode(secret).decode("ascii")
-        request.session["setup_secret"] = cipher.encrypt_text(text, _SETUP_CONTEXT)
+        request.session["setup_secret"] = cipher.encrypt_text(secret_to_text(secret), _SETUP_CONTEXT)
         request.session["setup_at"] = request.app.state.clock().isoformat()
-    text = base64.b32encode(secret).decode("ascii")
-    return {
-        # Immer dunkel auf weiß, sonst lesen ihn manche Kameras im dunklen Modus nicht
-        "qr_code": segno.make(provisioning_uri(secret), micro=False).svg_data_uri(scale=5, light="white"),
-        "secret_text": " ".join(text[i : i + 4] for i in range(0, len(text), 4)),
-    }
+    return shown_secret(secret)
 
 
 def _page(
@@ -95,6 +88,7 @@ def _page(
         "nav": "settings",
         "has_key": cipher is not None,
         "enabled": enabled,
+        "has_accounts": factor.has_accounts(),
         "error_at": f"{action}-{rejected.field}" if rejected else "",
         "error": rejected.message if rejected else "",
         "recovery_codes": recovery_codes,
@@ -122,7 +116,7 @@ def _back() -> Response:
 @router.get("", response_class=HTMLResponse)
 def settings_page(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     schools: SchoolRepositoryDep,
     requests: SchoolRequestRepositoryDep,
@@ -135,7 +129,7 @@ def settings_page(
 
 
 @router.get("/requests/privacy", response_class=HTMLResponse)
-def privacy_preview(request: Request, _: AdminSessionDep, settings: SettingsDep) -> Response:
+def privacy_preview(request: Request, _: OwnerSessionDep, settings: SettingsDep) -> Response:
     """Der ganze Datenschutz-Text mit allen Abschnitten, auch solange nichts davon eingeschaltet ist."""
     context = {
         "csrf_token": csrf_token(request),
@@ -150,7 +144,7 @@ def privacy_preview(request: Request, _: AdminSessionDep, settings: SettingsDep)
 @router.post("/requests/open", dependencies=[Depends(require_csrf)])
 def open_requests(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     schools: SchoolRepositoryDep,
     requests: SchoolRequestRepositoryDep,
@@ -169,7 +163,7 @@ def open_requests(
 
 
 @router.post("/requests/close", dependencies=[Depends(require_csrf)])
-def close_requests(_: AdminSessionDep, requests: SchoolRequestRepositoryDep) -> Response:
+def close_requests(_: OwnerSessionDep, requests: SchoolRequestRepositoryDep) -> Response:
     """Auch ohne zweiten Faktor: Ausschalten geht immer."""
     if requests is None or not requests.is_open():
         return RedirectResponse(REQUESTS_SECTION, status_code=303)
@@ -177,13 +171,13 @@ def close_requests(_: AdminSessionDep, requests: SchoolRequestRepositoryDep) -> 
     return RedirectResponse(f"{SETTINGS_PATH}?saved=requests_off", status_code=303)
 
 
-# --- Zweiter Faktor ---
+# --- Zweiter Faktor zum gemeinsamen Passwort; mit Konten ohne Wirkung ---
 
 
 @router.post("/second-factor/enable", dependencies=[Depends(require_csrf)])
 def enable_second_factor(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     requests: SchoolRequestRepositoryDep,
     code: Annotated[str, Form()] = "",
@@ -210,12 +204,12 @@ def enable_second_factor(
 @router.post("/second-factor/recovery-codes", dependencies=[Depends(require_csrf)])
 def renew_recovery_codes(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     factor: SecondFactorDep,
     requests: SchoolRequestRepositoryDep,
     code: Annotated[str, Form()] = "",
 ) -> Response:
-    if not factor.is_enabled():
+    if factor.has_accounts() or not factor.is_enabled():
         return _back()
     try:
         check_code(request, lambda: factor.verify(code))
@@ -227,14 +221,14 @@ def renew_recovery_codes(
 @router.post("/second-factor/disable", dependencies=[Depends(require_csrf)])
 def disable_second_factor(
     request: Request,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     settings: SettingsDep,
     factor: SecondFactorDep,
     requests: SchoolRequestRepositoryDep,
     password: Annotated[str, Form()] = "",
     code: Annotated[str, Form()] = "",
 ) -> Response:
-    if not factor.is_enabled():
+    if factor.has_accounts() or not factor.is_enabled():
         return _back()
     try:
         # Passwort zuerst: Ein falsches soll keinen Code verbrauchen

@@ -13,7 +13,7 @@
   {% if same_parties %}
   <div class="notice warn"><p>Einen Rechnungsempfänger mit diesem Namen gibt es schon:
     {% for other in same_parties %}<a href="/admin/billing/{{ other.id }}/edit">{{ other.content.name }}</a>{{ ", " if not loop.last else "." }}
-    {% endfor %} Es entsteht ein zweiter; du kannst der Schule danach den vorhandenen zuordnen und den neuen löschen.</p></div>
+    {% endfor %} Es entsteht ein zweiter; du kannst der Schule danach den vorhandenen zuordnen{{ " und den neuen löschen" if may_manage else ". Den neuen löscht ein Inhaber" }}.</p></div>
   {% endif %}
   {% if same_requests %}
   <div class="notice warn"><p>Für diesen Namen gibt es noch {{ "eine Anfrage" if same_requests|length == 1 else same_requests|length ~ " Anfragen" }}:

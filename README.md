@@ -77,7 +77,7 @@ Stand.
   und ein Freigabepaket für Schulen unter `/schule/` (`server/`, ADR-0015).
 - **Für Schulen**: Der Betreiber verwaltet Schulen und Lizenzen auf der Verwaltungsseite (FR-18.5) und stellt dort
   Rechnungen aus, vom Angebot bis zum Storno (FR-18.8, ADR-0034). Schulen können über die Website unverbindlich anfragen, sobald der
-  Betreiber das Formular einschaltet (FR-18.9). Später folgt, wenn Apple zustimmt, eine eigene App mit Zugangscodes, die jede Schule selbst verwaltet (ADR-0033). Zu kaufen gibt es das noch nicht.
+  Betreiber das Formular einschaltet (FR-18.9). Mehrere Personen arbeiten dort mit eigenen Konten und zwei Rollen (FR-18.10). Später folgt, wenn Apple zustimmt, eine eigene App mit Zugangscodes, die jede Schule selbst verwaltet (ADR-0033). Zu kaufen gibt es das noch nicht.
 
 ## Dokumente
 

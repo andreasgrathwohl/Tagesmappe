@@ -19,6 +19,7 @@ MAX_SEATS = 1000
 _LIMITS = {
     "contact_email": MAX_EMAIL,
     "email": MAX_EMAIL,
+    "login_email": MAX_EMAIL,
     "note": MAX_NOTE,
     # E-Mail zu einer Rechnung
     "recipient": MAX_EMAIL,

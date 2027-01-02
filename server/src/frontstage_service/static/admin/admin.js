@@ -12,7 +12,9 @@
   document.addEventListener("htmx:sendError", () =>
     show("Keine Verbindung zum Server. Prüf deine Verbindung und versuch es noch einmal."));
   document.addEventListener("htmx:responseError", (event) =>
-    show(event.detail.xhr.status === 403
+    show(event.detail.xhr.getResponseHeader("X-Denied")
+      ? "Das darf nur ein Inhaber. Geändert wurde nichts."
+      : event.detail.xhr.status === 403
       ? "Deine Sitzung ist abgelaufen. Lade die Seite neu und melde dich an."
       : "Das hat nicht geklappt. Lade die Seite neu und versuch es noch einmal."));
 })();
@@ -25,4 +27,20 @@
   form.addEventListener("input", () => { changed = true; });
   form.addEventListener("submit", () => { changed = false; });
   window.addEventListener("beforeunload", (event) => { if (changed) event.preventDefault(); });
+})();
+
+// Kopiert einen angezeigten Link; ohne JavaScript bleibt der Knopf verborgen und man markiert ihn selbst.
+(() => {
+  const button = document.querySelector("button[data-copy]");
+  if (!button || !navigator.clipboard) return;
+  const status = document.getElementById("copy-status");
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
+      status.textContent = "Kopiert.";
+    } catch {
+      status.textContent = "Das hat nicht geklappt. Markier den Link und kopier ihn selbst.";
+    }
+  });
 })();

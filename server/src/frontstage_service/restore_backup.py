@@ -1,7 +1,8 @@
 """Sicherung zurückspielen: ``python -m frontstage_service.restore_backup <datei> <zielordner>``.
 
 Braucht nur ``DATA_KEY``. Im Zielordner darf noch keine Datenbank liegen; bei jedem Fehler bleibt dort nichts
-zurück. Das Anfrageformular für Schulen ist danach immer ausgeschaltet.
+zurück. Das Anfrageformular für Schulen ist danach immer ausgeschaltet, Konten der Mitarbeit sind gesperrt und
+offene Einladungen gelöscht.
 
 ``--last-number RE-2027-0012`` (mehrfach möglich; RE, ST, AN) hebt den Nummernkreis des Jahres auf mindestens
 diese Nummer, wenn nach der Sicherung noch Belege ausgestellt wurden; gesenkt wird er nie.
@@ -15,11 +16,13 @@ import sqlite3
 import sys
 import tempfile
 from contextlib import closing, suppress
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .backup import BackupError, check_database
 from .crypto import BACKUP_CONTEXT, MAGIC, ContentCipher, DecryptionError
 from .db import DATABASE_NAME
+from .repository import _to_iso
 from .settings import SettingsError, read_data_key
 
 _USAGE = (
@@ -42,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     source, folder, numbers = parsed
     try:
-        sequences, has_requests = _restore(source, folder, numbers)
+        sequences, has_requests, accounts = _restore(source, folder, numbers)
     except (BackupError, SettingsError) as error:
         print(error, file=sys.stderr)
         return 1
@@ -58,6 +61,17 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "Das Anfrageformular für Schulen ist ausgeschaltet. Erst das Gelöschte nachholen, dann bei Bedarf"
             " unter Einstellungen neu einschalten."
+        )
+    if accounts is None:
+        print("In dieser Sicherung gibt es keine Konten. Es gilt das Passwort aus ADMIN_PASSWORD_HASH.")
+    else:
+        owners, staff = accounts
+        print(
+            f"Konten: {owners} Inhaber, {staff} Mitarbeit. Wer nach der Sicherung gesperrt oder herabgestuft"
+            " wurde, steht wieder drin wie vorher. Darum sind alle Konten der Mitarbeit gesperrt, offene"
+            " Einladungen gelöscht und alle abgemeldet. Prüf unter Einstellungen, Konten zuerst die Inhaber,"
+            " dann entsperre die Mitarbeit. Es gelten wieder die Passwörter, Telefone und"
+            " Wiederherstellungscodes von damals: Erneuere deine Codes unter Mein Konto."
         )
     if not sequences:
         print("In der Datenbank ist noch keine Nummer vergeben.")
@@ -86,8 +100,10 @@ def _parse(arguments: list[str]) -> tuple[Path, Path, list[Number]] | None:
     return Path(paths[0]), Path(paths[1]), numbers
 
 
-def _restore(source: Path, folder: Path, numbers: list[Number]) -> tuple[list[Number], bool]:
-    """Gibt die Nummernkreise zurück und ob die Datenbank schon das Anfrageformular kennt."""
+def _restore(
+    source: Path, folder: Path, numbers: list[Number]
+) -> tuple[list[Number], bool, tuple[int, int] | None]:
+    """Nummernkreise, ob es das Anfrageformular schon gibt, Zahl der Inhaber und der Mitarbeit."""
     key = read_data_key(os.environ)
     if key is None:
         raise SettingsError("DATA_KEY fehlt: ohne den Schlüssel lässt sich die Sicherung nicht öffnen.")
@@ -101,8 +117,9 @@ def _restore(source: Path, folder: Path, numbers: list[Number]) -> tuple[list[Nu
         check_database(copy)
         sequences = _raise_numbers(copy, numbers)
         has_requests = _close_requests(copy)
+        accounts = _secure_accounts(copy)
         _place(copy.read_bytes(), target)
-    return sequences, has_requests
+    return sequences, has_requests, accounts
 
 
 def _raise_numbers(database: Path, numbers: list[Number]) -> list[Number]:
@@ -136,6 +153,31 @@ def _close_requests(database: Path) -> bool:
             return found is not None
     except sqlite3.Error as error:
         raise BackupError("Das Anfrageformular in der Sicherung lässt sich nicht ausschalten.") from error
+
+
+def _secure_accounts(database: Path) -> tuple[int, int] | None:
+    """Sperrt die Mitarbeit, löscht offene Links und beendet alle Sitzungen; ``None`` ohne Konten.
+
+    Wer seit der Sicherung gesperrt oder gelöscht wurde, soll nicht unbemerkt wieder hineinkommen. Inhaber
+    bleiben offen, sonst käme niemand mehr hinein.
+    """
+    try:
+        with closing(sqlite3.connect(database)) as connection, connection:
+            table = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'admins'"
+            if not connection.execute(table).fetchone():
+                return None
+            connection.execute("DELETE FROM admin_links")
+            connection.execute("UPDATE admins SET session_key = lower(hex(randomblob(16)))")
+            connection.execute(
+                "UPDATE admins SET blocked_at = coalesce(blocked_at, ?) WHERE role <> 'owner'",
+                (_to_iso(datetime.now(UTC)),),
+            )
+            owners, total = connection.execute(
+                "SELECT total(role = 'owner'), count(*) FROM admins"
+            ).fetchone()
+            return (int(owners), total - int(owners)) if total else None
+    except sqlite3.Error as error:
+        raise BackupError("Die Konten der Sicherung lassen sich nicht sperren.") from error
 
 
 def _require_empty(target: Path) -> None:

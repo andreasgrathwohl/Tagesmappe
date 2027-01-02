@@ -636,7 +636,7 @@ def test_migration_from_version_5_keeps_all_data(tmp_path, clock):
             )
     query = "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
     with closing(database.connect(old)) as migrated, closing(database.connect(new)) as fresh:
-        assert migrated.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert migrated.execute("PRAGMA user_version").fetchone()[0] == 7
         assert [tuple(r) for r in migrated.execute(query)] == [tuple(r) for r in fresh.execute(query)]
         rows["schools"]["request_contact_on"] = None
         for table, row in rows.items():

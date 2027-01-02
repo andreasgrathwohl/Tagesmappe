@@ -1,4 +1,7 @@
-"""Zweiter Faktor der Verwaltung (FR-18.7): TOTP nach RFC 6238 und Wiederherstellungscodes.
+"""Zweiter Faktor: TOTP nach RFC 6238 und Wiederherstellungscodes (FR-18.7).
+
+``SecondFactor`` gehört zur Anmeldung mit dem gemeinsamen Passwort, solange es keine Konten gibt. Die
+Funktionen davor benutzen auch die Konten (admins/repository.py).
 
 Das Geheimnis liegt verschlüsselt in ``second_factor`` (höchstens eine Zeile; es gibt sie nur, wenn der Faktor
 eingeschaltet ist), die Wiederherstellungscodes nur als HMAC. Nichts davon gehört in Logs oder Meldungen.
@@ -39,13 +42,49 @@ def _totp(secret: bytes) -> TOTP:
     return TOTP(secret, DIGITS, SHA1(), STEP_SECONDS)  # noqa: S303
 
 
-def provisioning_uri(secret: bytes) -> str:
-    """Inhalt des QR-Codes; enthält das Geheimnis."""
-    return _totp(secret).get_provisioning_uri("Verwaltung", "Frontstage")
+def provisioning_uri(secret: bytes, account: str = "Verwaltung") -> str:
+    """Inhalt des QR-Codes; enthält das Geheimnis. ``account`` steht in der App neben „Frontstage“."""
+    return _totp(secret).get_provisioning_uri(account, "Frontstage")
 
 
 def _without_spaces(code: str) -> str:
     return "".join(code.split())
+
+
+def secret_to_text(secret: bytes) -> str:
+    return base64.b32encode(secret).decode("ascii")
+
+
+def secret_from_text(text: str) -> bytes:
+    """Wirft ``ValueError`` bei einem unbrauchbaren Text."""
+    return base64.b32decode(text)
+
+
+def matching_step(secret: bytes, code: str, now: datetime) -> int | None:
+    """Zeitschritt, zu dem der Code passt. Vergleicht immer alle, damit die Dauer nichts verrät."""
+    given = _without_spaces(code)
+    if len(given) != DIGITS or not (given.isascii() and given.isdigit()):
+        return None
+    totp = _totp(secret)
+    current = int(now.timestamp()) // STEP_SECONDS
+    found = None
+    for step in range(current - DRIFT_STEPS, current + DRIFT_STEPS + 1):
+        if hmac.compare_digest(totp.generate(step * STEP_SECONDS), given.encode()):
+            found = step
+    return found
+
+
+def new_recovery_codes() -> list[str]:
+    codes: set[str] = set()
+    while len(codes) < RECOVERY_CODE_COUNT:
+        raw = "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(RECOVERY_CODE_LENGTH))
+        codes.add(f"{raw[:4]}-{raw[4:]}")
+    return list(codes)
+
+
+def recovery_digest(session_secret: str, code: str) -> str:
+    normalized = _without_spaces(code).replace("-", "").upper()
+    return hmac.new(session_secret.encode(), normalized.encode(), "sha256").hexdigest()
 
 
 class SecondFactor:
@@ -64,7 +103,7 @@ class SecondFactor:
         self._db = connection
         self._clock = clock
         self._cipher = cipher
-        self._key = session_secret.encode()
+        self._session_secret = session_secret
 
     @contextmanager
     def _transaction(self) -> Iterator[None]:
@@ -76,8 +115,13 @@ class SecondFactor:
             raise
         self._db.execute("COMMIT")
 
+    def has_accounts(self) -> bool:
+        """Dann gilt dieser Faktor nicht mehr: Jedes Konto hat seinen eigenen."""
+        return self._db.execute("SELECT 1 FROM admins LIMIT 1").fetchone() is not None
+
     def is_enabled(self) -> bool:
-        return self._db.execute("SELECT 1 FROM second_factor").fetchone() is not None
+        """Auch wahr, sobald es Konten gibt: Ein Konto ohne zweiten Faktor entsteht nie."""
+        return self._db.execute("SELECT 1 FROM second_factor").fetchone() is not None or self.has_accounts()
 
     def enable(self, secret: bytes, code: str) -> list[str] | None:
         """Schaltet ein und gibt die zehn Wiederherstellungscodes zurück, die nur hier lesbar sind.
@@ -86,10 +130,10 @@ class SecondFactor:
         """
         if self._cipher is None:
             return None
-        step = self._matching_step(secret, code)
+        step = matching_step(secret, code, self._clock())
         if step is None:
             return None
-        sealed = self._cipher.encrypt_text(base64.b32encode(secret).decode("ascii"), SECOND_FACTOR_CONTEXT)
+        sealed = self._cipher.encrypt_text(secret_to_text(secret), SECOND_FACTOR_CONTEXT)
         with self._transaction():
             if self.is_enabled():
                 return None
@@ -117,27 +161,14 @@ class SecondFactor:
             self._db.execute("DELETE FROM second_factor")
             self._db.execute("DELETE FROM recovery_codes")
 
-    def _matching_step(self, secret: bytes, code: str) -> int | None:
-        """Zeitschritt, zu dem der Code passt. Vergleicht immer alle, damit die Dauer nichts verrät."""
-        given = _without_spaces(code)
-        if len(given) != DIGITS or not (given.isascii() and given.isdigit()):
-            return None
-        totp = _totp(secret)
-        current = int(self._clock().timestamp()) // STEP_SECONDS
-        found = None
-        for step in range(current - DRIFT_STEPS, current + DRIFT_STEPS + 1):
-            if hmac.compare_digest(totp.generate(step * STEP_SECONDS), given.encode()):
-                found = step
-        return found
-
     def _use_totp(self, sealed: str, code: str) -> bool:
         try:
-            secret = base64.b32decode(self._cipher.decrypt_text(sealed, SECOND_FACTOR_CONTEXT))
+            secret = secret_from_text(self._cipher.decrypt_text(sealed, SECOND_FACTOR_CONTEXT))
         except (DecryptionError, ValueError):
             # Beschädigter Wert: Einmalcodes gehen nicht mehr, Wiederherstellungscodes schon
             logger.error("Das Geheimnis des zweiten Faktors ist beschädigt.")
             return False
-        step = self._matching_step(secret, code)
+        step = matching_step(secret, code, self._clock())
         if step is None:
             return False
         # Bedingung und Änderung in einer Anweisung: Von zwei gleichzeitigen Anfragen kommt nur eine durch.
@@ -147,25 +178,19 @@ class SecondFactor:
         )
         return cursor.rowcount == 1
 
-    def _digest(self, code: str) -> str:
-        normalized = _without_spaces(code).replace("-", "").upper()
-        return hmac.new(self._key, normalized.encode(), "sha256").hexdigest()
-
     def _use_recovery_code(self, code: str) -> bool:
         cursor = self._db.execute(
             "UPDATE recovery_codes SET used_at = ? WHERE digest = ? AND used_at IS NULL"
             " AND EXISTS (SELECT 1 FROM second_factor)",
-            (_to_iso(self._clock()), self._digest(code)),
+            (_to_iso(self._clock()), recovery_digest(self._session_secret, code)),
         )
         return cursor.rowcount == 1
 
     def _replace_recovery_codes(self) -> list[str]:
-        codes: set[str] = set()
-        while len(codes) < RECOVERY_CODE_COUNT:
-            raw = "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(RECOVERY_CODE_LENGTH))
-            codes.add(f"{raw[:4]}-{raw[4:]}")
+        codes = new_recovery_codes()
         self._db.execute("DELETE FROM recovery_codes")
         self._db.executemany(
-            "INSERT INTO recovery_codes (digest) VALUES (?)", [(self._digest(code),) for code in codes]
+            "INSERT INTO recovery_codes (digest) VALUES (?)",
+            [(recovery_digest(self._session_secret, code),) for code in codes],
         )
-        return list(codes)
+        return codes

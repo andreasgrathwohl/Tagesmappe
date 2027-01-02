@@ -35,7 +35,7 @@ from ..schools.models import (
     license_state,
 )
 from ..schools.repository import SchoolRepository
-from .auth import AdminSessionDep
+from .auth import AdminSessionDep, OwnerSessionDep
 from .csrf import csrf_token, require_csrf
 from .order_view import order_rows
 from .routes_feedback import NO_STORE, _uuid_or_404
@@ -541,7 +541,7 @@ def _school_delete(
 def delete_confirmation(
     request: Request,
     school_id: str,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     schools: SchoolsDep,
     invoices: InvoiceRepositoryDep,
     requests: SchoolRequestRepositoryDep,
@@ -556,7 +556,7 @@ def delete_confirmation(
 def delete_school(
     request: Request,
     school_id: str,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     schools: SchoolsDep,
     invoices: InvoiceRepositoryDep,
     requests: SchoolRequestRepositoryDep,
@@ -751,7 +751,7 @@ def _billing_delete(
 
 @router.get("/billing/{party_id}/delete", response_class=HTMLResponse)
 def billing_delete_confirmation(
-    request: Request, party_id: str, _: AdminSessionDep, schools: BillingDep
+    request: Request, party_id: str, _: OwnerSessionDep, schools: BillingDep
 ) -> Response:
     """Bestätigungsseite; löscht selbst nie."""
     return _billing_delete(request, schools, _party_or_404(schools, party_id))
@@ -759,7 +759,7 @@ def billing_delete_confirmation(
 
 @router.post("/billing/{party_id}/delete", dependencies=[Depends(require_csrf)])
 def delete_billing_party(
-    request: Request, party_id: str, _: AdminSessionDep, schools: BillingDep
+    request: Request, party_id: str, _: OwnerSessionDep, schools: BillingDep
 ) -> Response:
     party = _party_or_404(schools, party_id)
     try:

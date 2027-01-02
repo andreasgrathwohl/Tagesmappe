@@ -13,7 +13,7 @@ from ..deps import AttachmentStoreDep, RepositoryDep
 from ..models import FeedbackFilter, FeedbackKind, FeedbackRecord, FeedbackStatus
 from ..repository import BERLIN, MAX_NOTE_LENGTH, FeedbackRepository
 from ..schools.models import german_day
-from .auth import AdminSessionDep
+from .auth import AdminSessionDep, OwnerSessionDep
 from .csrf import csrf_token, require_csrf
 from .export import to_csv, to_json
 from .filters import parse_filter
@@ -305,7 +305,7 @@ def update_feedback(
 def delete_confirmation(
     request: Request,
     feedback_id: str,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     repository: RepositoryDep,
     back: str | None = None,
 ) -> Response:
@@ -324,7 +324,7 @@ def delete_confirmation(
 @router.post("/feedback/{feedback_id}/delete", dependencies=[Depends(require_csrf)])
 def delete_feedback(
     feedback_id: str,
-    _: AdminSessionDep,
+    _: OwnerSessionDep,
     repository: RepositoryDep,
     store: AttachmentStoreDep,
     back: Annotated[str, Form()] = "",

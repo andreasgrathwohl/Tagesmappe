@@ -1,0 +1,28 @@
+{# Bausteine für Zugänge: QR-Code zum Scannen, Wiederherstellungscodes, neues Passwort. #}
+{% import "admin/_fields.html" as fields %}
+{% macro scan_steps(qr_code, secret_text) %}
+  <ol class="steps">
+    <li>Öffne die Authenticator-App und scanne diesen QR-Code:
+      <p><img class="qr" src="{{ qr_code }}" alt="QR-Code für die Authenticator-App"></p>
+      <p>Geht das nicht, tipp diesen Schlüssel ab: <code id="setup-secret">{{ secret_text }}</code></p>
+    </li>
+    <li>Gib den Code ein, den die App jetzt anzeigt.</li>
+  </ol>
+{% endmacro %}
+{% macro recovery_list(recovery_codes) %}
+  <p>Schreib sie auf oder drucke sie aus und bewahre sie getrennt von deinem Telefon auf. Jeder Code gilt einmal und
+    ersetzt den Code aus der App, wenn du dein Telefon nicht zur Hand hast. Frühere Wiederherstellungscodes gelten nicht mehr.</p>
+  <ul class="codes">
+    {% for code in recovery_codes %}
+    <li><code>{{ code }}</code></li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+{% macro new_password(errors) %}
+  {{ fields.input("new_password", {}, errors, type="password", autocomplete="new-password", required=true, hint="Mindestens 12 Zeichen. Am besten ein paar Wörter hintereinander oder eins aus deinem Passwortmanager.") }}
+  {{ fields.input("repeat_password", {}, errors, type="password", autocomplete="new-password", required=true) }}
+{% endmacro %}
+{% macro code(errors, digits_only=false, autofocus=false) %}
+  {{ fields.input("code", {}, errors, autocomplete="one-time-code", inputmode="numeric" if digits_only else "text", required=true, class="code-input", autofocus=autofocus,
+     hint="Sechs Ziffern aus der App." if digits_only else "Sechs Ziffern aus deiner Authenticator-App oder ein Wiederherstellungscode.") }}
+{% endmacro %}

@@ -1,6 +1,6 @@
 # Verfahrensbeschreibung: Rechnungen an Schulen
 
-Stand: 2027-01-01, erste Fassung nach dem Bau (FR-18.8, ADR-0034). Sie beschreibt, wie Rechnungen entstehen, geschützt und aufbewahrt werden, damit der
+Stand: 2027-01-02, mit eigenen Konten für die Verwaltung (FR-18.8, FR-18.10, ADR-0034, ADR-0036). Sie beschreibt, wie Rechnungen entstehen, geschützt und aufbewahrt werden, damit der
 Betreiber den Ablauf einer Prüferin oder einem Prüfer erklären kann. Sie ist keine Steuerberatung und von niemandem fachlich geprüft; offene Punkte
 stehen am Ende. Ändert sich der Ablauf im Dienst, wird sie im selben Durchgang angepasst. Die Git-Historie dieser Datei zeigt die früheren Fassungen.
 
@@ -60,7 +60,9 @@ Ob die Formate stimmen, prüfen offizielle Werkzeuge an erfundenen Musterbelegen
 - Die Datenbank selbst weist jedes Ändern, Ersetzen und vorzeitige Löschen von Rechnungen und Zahlungen ab, auch wenn das Programm einen Fehler hätte.
 - Das **Protokoll** wächst nur und lässt sich auch nach Ablauf der Fristen nicht löschen. Es nennt Zeitpunkt, Vorgang und Nummer oder Kennung für:
   Angebot, Annehmen, Ablehnen und Zurücknehmen, Ausstellen, Storno, Zahlung, Versand, geänderte Einstellungen und das Löschen von Belegen und ihren
-  Aufträgen nach Ablauf der Frist. Namen, Beträge und die früheren Werte einer Einstellung stehen nicht darin. Die letzten Änderungen an den Einstellungen
+  Aufträgen nach Ablauf der Frist. Dazu kommen Änderungen an den
+  Konten der Verwaltung. Seit es Konten gibt, hält jeder Eintrag fest, welches Konto gehandelt hat, als Kennung; die Seite zeigt den Namen dazu, nach dem
+  Löschen des Kontos „gelöschtes Konto“. Namen, Beträge und die früheren Werte einer Einstellung stehen nicht darin. Die letzten Änderungen an den Einstellungen
   zeigt die Seite der Einstellungen zu Rechnungen. Eine E-Mail, die sicher nicht hinausging, steht ebenfalls nicht darin.
 - **Ohne Eintrag gelöscht** werden ein Entwurf, der nie angeboten oder angenommen war, und eine Schule ohne Rechnung. Mit der Schule verschwinden auch ihre
   angebotenen und angenommenen Aufträge samt Angebots-PDF. Frühere Einträge dazu, etwa zum Angebot, bleiben im Protokoll stehen.
@@ -69,12 +71,20 @@ Ob die Formate stimmen, prüfen offizielle Werkzeuge an erfundenen Musterbelegen
 
 ## 6. Zugriff
 
-Zugang zur Verwaltung hat allein der Betreiber, mit Passwort und, solange der zweite Faktor eingeschaltet ist, einem Einmalcode aus einer
-Authenticator-App. Eine Sitzung endet nach acht Stunden.
+Jede Person hat ein eigenes Konto mit E-Mail-Adresse, Passwort und einem Einmalcode aus einer Authenticator-App; der Code ist Pflicht. Eine Sitzung endet
+nach acht Stunden. Es gibt zwei Rollen:
 
-**Der zweite Faktor soll eingeschaltet bleiben.** Er lässt sich mit Passwort und Code in den Einstellungen und auf dem Server ausschalten. Danach ist
-nur das Anlegen von Schulen, Rechnungsempfängern und Aufträgen gesperrt. Gibt es schon Schulen, gehen Ansehen, Ausstellen, Stornieren und Löschen dann
-mit dem Passwort allein.
+| Rolle | Darf |
+|---|---|
+| Inhaber | alles, auch Konten, Einstellungen zu Rechnungen und das Löschen nach Ablauf der Frist |
+| Mitarbeit | Aufträge, Rechnungen, Stornos, Zahlungen, Versand und Ausfuhr; keine Einstellungen, kein Löschen |
+
+Ein Inhaber lädt ein, sperrt und löscht Konten. Eine Sperre wirkt sofort. Wird ein Konto gelöscht, lässt sich der Name zu älteren Einträgen nicht mehr
+anzeigen; wer früher Rechnungen bearbeitet hat, wird deshalb besser gesperrt als gelöscht.
+
+**Bis das erste Konto angelegt ist,** gilt ein gemeinsames Passwort des Betreibers mit abschaltbarem zweiten Faktor. Ohne ihn ist nur das Anlegen von
+Schulen, Rechnungsempfängern und Aufträgen gesperrt; Ansehen, Ausstellen, Stornieren und Löschen gehen dann mit dem Passwort allein. Einträge aus dieser
+Zeit nennen keine Person.
 
 Namen, Anschriften, Positionen und Dateien liegen verschlüsselt in der Datenbank; lesbar sind dort Kennungen, Nummern, Datumsangaben, Beträge und
 Zustände. Der Schlüssel (`DATA_KEY`) steht nicht in der Datenbank. Geht er verloren, sind auch alle Belege verloren. Die Verschlüsselung schützt
@@ -94,7 +104,8 @@ Datenbankdatei und Sicherungen, nicht den laufenden Server: Wer Zugriff auf den 
     außerhalb des Dienstes ablegen,
   - trägt Zahlungen zu den vorhandenen Rechnungen anhand des Kontoauszugs nach, ebenso Versandvermerke,
   - prüft, ob eine Rechnung storniert war, deren Stornorechnung jetzt fehlt: Sie erscheint wieder als gültig,
-  - löscht erneut, was seit der Sicherung gelöscht oder abgelehnt wurde. Das Anfrageformular für Schulen ist danach ausgeschaltet.
+  - löscht erneut, was seit der Sicherung gelöscht oder abgelehnt wurde. Das Anfrageformular für Schulen ist danach ausgeschaltet,
+  - prüft die Inhaber und entsperrt die Mitarbeit einzeln: Ihre Konten sind nach der Rücksicherung gesperrt.
 
 ## 8. Aufbewahrung und Löschen
 

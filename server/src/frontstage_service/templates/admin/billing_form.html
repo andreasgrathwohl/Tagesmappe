@@ -79,8 +79,8 @@
     {{ billing_fields("Anlegen und zuordnen", "secondary" if parties else "primary") }}
   </form>
   {% else %}
-  <p>Das geht erst, wenn der zweite Faktor eingerichtet ist.
-    <a href="{{ settings_path }}">Zweiten Faktor einrichten</a></p>
+  <p>Das geht erst mit zweitem Faktor. Der zweite Faktor wird mit deinem eigenen Konto gleich eingerichtet.
+    <a href="/admin/settings/accounts/first">Erstes Konto anlegen</a></p>
   {% endif %}
 </section>
 {% endif %}

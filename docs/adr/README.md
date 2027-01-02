@@ -113,3 +113,6 @@ Ergänzt 2027-01-01: ADR-0034 (Rechnungen im eigenen Dienst, `Amends: ADR-0015`)
 
 Ergänzt 2027-01-01: ADR-0035 (Jahresabo und Monatsabo neben dem Einmalkauf) ist `one-way` und **`accepted`**: Angebote und Preise von Andreas am
 2027-01-01 angenommen; die Regeln zu Quelle, Ablauf und gescheiterter Abbuchung sind delegiert. Die Freigabe oben gilt fort.
+
+Ergänzt 2027-01-02: ADR-0036 (Konten und Rollen in der Verwaltung, `Amends: ADR-0015`) ist `two-way` und **`accepted`**: Grundzüge von Andreas am
+2027-01-02 freigegeben, Einzelheiten delegiert. Die Freigabe oben gilt fort.

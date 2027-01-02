@@ -1,0 +1,62 @@
+{% extends "admin/base.html" %}
+{% set base = "/admin/settings/accounts/" ~ account.id %}
+{% block title %}{{ account.name }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/settings/accounts">Konten</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ account.name }}</h1>
+    <p class="lead"><span class="state state-{{ account.state_key }}">{{ account.state }}</span> <span>{{ account.role }}</span></p>
+  </div>
+  {% if account.state_key == "blocked" and not is_own %}
+  <form method="post" action="{{ base }}/unblock">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="primary">Konto entsperren</button>
+  </form>
+  {% endif %}
+</div>
+{% if message %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
+{% endif %}
+<section class="panel" aria-labelledby="h-facts">
+  <div class="panel-head"><h2 id="h-facts">Angaben</h2></div>
+  <dl class="facts">
+    <div><dt>E-Mail</dt><dd>{{ account.email }}</dd></div>
+    <div><dt>Rolle</dt><dd>{{ account.role }}<br><span class="muted">{{ role_hint }}</span></dd></div>
+    <div><dt>Letzte Anmeldung</dt><dd>{{ account.last_login }}</dd></div>
+    <div><dt>Angelegt</dt><dd>{{ created }}</dd></div>
+  </dl>
+</section>
+{% if reset_until %}
+<section class="panel" aria-labelledby="h-reset">
+  <div class="panel-head"><h2 id="h-reset">Offener Link zum Zurücksetzen</h2></div>
+  <ul class="rows-list">
+    <li><p class="what">Gilt bis {{ reset_until }}. <span>Wer ihn hat, kann dieses Konto übernehmen.</span></p>
+      <form method="post" action="{{ base }}/reset/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary">Link zurückziehen</button>
+      </form></li>
+  </ul>
+</section>
+{% endif %}
+<section class="panel" aria-labelledby="h-manage">
+  <div class="panel-head"><h2 id="h-manage">Konto verwalten</h2></div>
+  {% if is_own %}
+  <p>Das ist dein eigenes Konto. Passwort und Telefon änderst du unter <a href="/admin/account">Mein Konto</a>. Rolle ändern, sperren
+    oder löschen kann es nur ein anderer Inhaber.</p>
+  {% else %}
+  <ul class="rows-list">
+    <li><p class="what"><strong>Rolle ändern</strong> <span>{{ account.name }} wird {{ other_role }}.</span></p>
+      <a class="button" href="{{ base }}/role">Rolle ändern …</a></li>
+    {% if account.state_key == "active" %}
+    <li><p class="what"><strong>Zugang zurücksetzen</strong> <span>Wenn Passwort oder Telefon verloren sind: Du erstellst einen Link für beides.</span></p>
+      <a class="button" href="{{ base }}/reset">Zugang zurücksetzen …</a></li>
+    <li><p class="what"><strong>Sperren</strong> <span>Die Person wird sofort abgemeldet. Du kannst sie jederzeit entsperren.</span></p>
+      <a class="button" href="{{ base }}/block">Konto sperren …</a></li>
+    {% endif %}
+    <li><p class="what"><strong>Löschen</strong> <span>Endgültig. Für eine neue Anmeldung brauchte die Person eine neue Einladung.</span></p>
+      <a class="button danger-button" href="{{ base }}/delete">Konto löschen …</a></li>
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

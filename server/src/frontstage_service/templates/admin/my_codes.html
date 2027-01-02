@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_account.html" as account %}
+{% block title %}{{ "Fehler: " if errors }}Wiederherstellungscodes erneuern{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/account">Mein Konto</a></p>
+<h1>Wiederherstellungscodes erneuern</h1>
+{{ fields.summary(errors) }}
+<p>Du bekommst zehn neue Codes. Alle bisherigen gelten dann nicht mehr.</p>
+<form class="stack" method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ account.code(errors) }}
+  <p class="button-row"><button type="submit" class="primary">Neue Codes erzeugen</button>
+    <a href="/admin/account">Abbrechen</a></p>
+</form>
+{% endblock %}

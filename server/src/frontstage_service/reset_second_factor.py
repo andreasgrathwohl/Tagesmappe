@@ -1,7 +1,8 @@
 """Zweiten Faktor am Server ausschalten: ``python -m frontstage_service.reset_second_factor``.
 
 Für den Fall, dass App und Wiederherstellungscodes verloren sind. Braucht nur ``DATA_DIR``: Auch mit fehlendem
-oder falschem ``DATA_KEY`` muss das Zurücksetzen gehen.
+oder falschem ``DATA_KEY`` muss das Zurücksetzen gehen. Sobald es Konten gibt, hilft stattdessen
+``reset_admin_access``.
 """
 
 import os
@@ -22,6 +23,13 @@ def main() -> int:
     try:
         connection = open_connection(data_dir)
         try:
+            if _has_accounts(connection):
+                print(
+                    "Es gibt Konten, jedes hat seinen eigenen zweiten Faktor. Setz den Zugang eines Inhabers"
+                    " zurück mit: python -m frontstage_service.reset_admin_access",
+                    file=sys.stderr,
+                )
+                return 1
             connection.execute("BEGIN IMMEDIATE")
             connection.execute("DELETE FROM second_factor")
             connection.execute("DELETE FROM recovery_codes")
@@ -33,6 +41,12 @@ def main() -> int:
         return 1
     print("Zweiter Faktor ausgeschaltet.")
     return 0
+
+
+def _has_accounts(connection: sqlite3.Connection) -> bool:
+    """Auch an einer Datenbank, die der Dienst noch nicht auf den neuen Stand gebracht hat."""
+    table = connection.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'admins'")
+    return bool(table.fetchone() and connection.execute("SELECT 1 FROM admins LIMIT 1").fetchone())
 
 
 if __name__ == "__main__":
