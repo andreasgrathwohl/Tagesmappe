@@ -664,16 +664,10 @@ Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe 
 **Tor:** Punkte 1 bis 4 bestanden, und vor dem Verteilen an die externe Gruppe:
 
 - [ ] Q-120 beantwortet (App-Datenschutz im App Store)
-- [ ] Texte, die mit YouTube nicht mehr ganz stimmen, vom Auftraggeber freigegeben und geändert (Vorschlag jeweils nach dem Pfeil):
-  - Datenschutzseite, „Videos aus dem Internet“: „Andere Links öffnet dein Browser.“ → „Links zu YouTube siehe unten, alle anderen öffnet dein Browser.“
-  - Datenschutzseite, „Die App“: „keine Werbung und keine Dienste, die dein Verhalten auswerten“ → anfügen: „Ausnahme: der Player von YouTube, wenn du ihn erlaubst (siehe unten).“
-  - Datenschutzseite, „Kurz gesagt“: „keine Werbung“ → „keine Werbung von uns“
-  - Store-Text (`store-texte.md`): „keine Werbung, kein Tracking“ → „keine Werbung von uns“; „kein Tracking“ erst nach Q-120
-  - Datenblatt für Schulen, Satz „Keine Werbung, keine Auswertung des Verhaltens …“ → „… durch uns“, Ausnahme YouTube nennen
-  - Datenblatt für Schulen, Tabelle „Was das Gerät verlässt“ → neue Zeile „Videolink abspielen: IP-Adresse an den Anbieter; YouTube nur nach Erlaubnis, an Google“
-  - Hilfeartikel „Wo deine Daten liegen“ (`help.privacy.body`) → neuer Satz „Spielst du YouTube ab, gehen Daten an Google; die App fragt vorher.“ (der Artikel hat schon 249 von 250 Wörtern, also an anderer Stelle kürzen)
-  - Blatt „Ausschnitte“ (`video.clips.hint`) und derselbe Satz im Hilfeartikel „Videos und Links“ (`help.videos.body`): „Die Videodatei bleibt unverändert“ → „Das Video bleibt
-    unverändert“, denn bei YouTube gibt es keine Datei
+- [x] Texte, die mit YouTube nicht mehr ganz stimmten, am 2027-01-02 freigegeben und geändert: Datenschutzseite (drei Sätze), Datenblatt für Schulen (Satz und Zeile in
+      „Was das Gerät verlässt“, PDF neu gebaut), Store-Text, Hilfe „Wo deine Daten liegen“ und „Videos und Links“, Hinweis im Blatt „Ausschnitte“
+- [ ] Store-Text: „kein Tracking“ nach der Antwort auf Q-120 prüfen
+- [ ] Datenblatt für Schulen: Version in der Kopfzeile auf die Fassung mit YouTube setzen und PDF neu bauen
 - [ ] Testhinweise, Anleitung auf der Website und Store-Text um YouTube ergänzt
 - [ ] Verteilen nach `docs/release/README.md`, Abschnitt 6, Variable zurücksetzen
 - [ ] Ergebnis in `docs/research/2027-01-02-youtube-regeln.md` und in die Sitzungsnotiz

@@ -52,7 +52,8 @@ Monaten.“ Neu:
 > Bei uns kommt nur an, was du selbst als Rückmeldung abschickst, und, wenn du in der App zustimmst, einmal in der Woche eine
 > Zählung, welche Funktionen du benutzt. Beides löschen wir nach zwölf Monaten.
 
-**„Die App“, zweiter Absatz.** Bisher: „Die App enthält keine Werbung und keine Dienste, die dein Verhalten auswerten.“ Neu:
+**„Die App“, zweiter Absatz.** Bisher: „Die App enthält keine Werbung und keine Dienste, die dein Verhalten auswerten.“ (Der Satz danach,
+„Ausnahme: der Player von YouTube …“, bleibt.) Neu:
 
 > Die App enthält keine Werbung und keine Auswertungsdienste anderer Firmen. Wenn du zustimmst, zählt sie für uns, welche Funktionen
 > du benutzt; mehr dazu unter „Nutzungsdaten aus der App“.
