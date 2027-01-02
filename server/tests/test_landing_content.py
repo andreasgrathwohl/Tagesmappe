@@ -18,6 +18,8 @@ PAGES = [
 ALLOWED_CLASSES = {"7a", "8a", "8b", "9c", "6c"}
 # Einziger erlaubter externer Verweis neben mailto: der App-Store-Platzhalter (Entscheidung 4 des Teilplans).
 ALLOWED_EXTERNAL_HOSTS = {"apps.apple.com"}
+# Nur auf der Datenschutzseite und nur als Link: YouTube verlangt beide Verweise (FR-26).
+ALLOWED_PRIVACY_LINKS = {"https://www.youtube.com/t/terms", "https://www.google.com/policies/privacy"}
 TEXT_ATTRS = {"aria-label", "alt", "title"}
 URL_ATTRS = {"href", "src", "srcset", "poster", "data", "action"}
 
@@ -108,7 +110,8 @@ def test_no_external_resources():
                         continue
                     is_link = tag == "a" and name == "href"
                     host = urlparse(url).hostname
-                    assert is_link and host in ALLOWED_EXTERNAL_HOSTS, (
+                    is_privacy_link = page.parent.name == "datenschutz" and url in ALLOWED_PRIVACY_LINKS
+                    assert is_link and (host in ALLOWED_EXTERNAL_HOSTS or is_privacy_link), (
                         f"{page.relative_to(LANDING)}: externe Ressource {url}"
                     )
     for css in LANDING.rglob("*.css"):
