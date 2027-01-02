@@ -51,4 +51,13 @@ extension AppEnvironment {
       from: today(), now: TimeOfDay(now(), calendar: .current), timetable: timetable, nonTeachingPeriods: periods,
       changes: changes)
   }
+
+  /// Material der Stunden des eingestellten Zeitraums (FR-3.8); leer ohne Stundenplan oder bei einem Lesefehler.
+  func upcomingMaterial() -> [MaterialReference] {
+    guard let timetable = try? store.timetable() else { return [] }
+    return storage.material(
+      for: PrefetchPlanner.lessonKeys(
+        today: today(), timetable: timetable, nonTeachingPeriods: (try? store.nonTeachingPeriods()) ?? [],
+        changes: (try? store.scheduleChanges()) ?? [], horizon: storage.preloadHorizon))
+  }
 }

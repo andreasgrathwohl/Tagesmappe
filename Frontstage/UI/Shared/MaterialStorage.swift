@@ -27,6 +27,14 @@ import FrontstageCore
     today: CalendarDay, timetable: Timetable, nonTeachingPeriods: [NonTeachingPeriod],
     changes: [ScheduleChange]) async
 
+  // Vorladen (FR-3.8)
+  var preloadHorizon: PreloadHorizon { get set }
+  var isPreloading: Bool { get }
+  func material(for keys: [LessonKey]) -> [MaterialReference]
+  func preload(_ references: [MaterialReference]) async
+  func refreshPreloadStates(for references: [MaterialReference])
+  func preloadSummary(for references: [MaterialReference]) -> PreloadSummary
+
   // Direkt aus OneDrive (FR-3.5, ADR-0022)
   /// Angemeldet: „Material hinzufügen“ bietet „Aus OneDrive“ an (UI-25).
   var isMicrosoftSignedIn: Bool { get }

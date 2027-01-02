@@ -106,6 +106,23 @@ actor FakeRenditionGraph: PresentationRenditionFetching {
     #expect(service.hasCachedRendition(for: Self.presentation()))
   }
 
+  @Test("Vorladen: fehlend, aktuell, nach neuem eTag ohne Erfolg veraltet (FR-3.8)")
+  func slidesState() async throws {
+    let graph = FakeRenditionGraph()
+    let (service, _) = try make(graph, RenditionConditions())
+    let reference = Self.presentation()
+    #expect(service.slides(of: reference) == .missing)
+    #expect(service.checkedAt(reference) == nil)
+    await service.prefetch([reference])
+    #expect(service.slides(of: reference) == .current)
+    #expect(service.checkedAt(reference) == Self.fetchedAt)
+    await graph.setETag("\"{A1},2\"")
+    // Kein PDF: Die neue Fassung wird verworfen, die alte gilt als veraltet.
+    await graph.setPDF(Data("Fehlerseite".utf8))
+    await service.prefetch([reference])
+    #expect(service.slides(of: reference) == .outdated)
+  }
+
   @Test("Geändert (anderer eTag): Fassung wird neu geholt")
   func changedFetchesAgain() async throws {
     let graph = FakeRenditionGraph()

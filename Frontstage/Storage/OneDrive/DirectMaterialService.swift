@@ -53,7 +53,7 @@ struct DirectMaterialCache: Sendable {
     }
   }
 
-  /// Entfernt Videos, die vor `limit` geladen wurden: Sie sind groß, und nach zwei Wochen ist die Stunde gehalten.
+  /// Entfernt Videos, die vor `limit` geladen wurden: Sie sind groß, und nach drei Wochen ist die Stunde gehalten.
   func removeVideos(fetchedBefore limit: Date) {
     let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
     for json in files where json.pathExtension == "json" {
@@ -113,11 +113,13 @@ struct DirectMaterialCache: Sendable {
   private var remoteETags: [OneDriveIdentifiers: String] = [:]
   /// Dateien, die Graph zuletzt nicht mehr fand (404): „nicht verfügbar“, Neu verknüpfen wird angeboten.
   private var missing: Set<OneDriveIdentifiers> = []
+  /// Wann der eTag zuletzt mit OneDrive verglichen wurde (Sitzung, FR-3.8).
+  private var checked: [OneDriveIdentifiers: Date] = [:]
   /// Videos, die gerade laden: Wer dasselbe Video öffnet, während es bereitgehalten wird, wartet auf dieses Laden.
   private var videoDownloads: [OneDriveIdentifiers: Task<URL, any Error>] = [:]
 
-  /// So lange bleiben geladene Videos im Zwischenspeicher.
-  static let videoLifetime: TimeInterval = 14 * 24 * 60 * 60
+  /// So lange bleiben geladene Videos im Zwischenspeicher; länger als der weiteste Zeitraum (`PreloadHorizon`).
+  static let videoLifetime: TimeInterval = 21 * 24 * 60 * 60
 
   init(
     client: any DirectOneDriveAccessing, cache: DirectMaterialCache = DirectMaterialCache(),
@@ -140,6 +142,11 @@ struct DirectMaterialCache: Sendable {
     guard let ids = OneDriveIdentifiers(reference), let entry = cache.entry(for: ids) else { return .none }
     if let remote = remoteETags[ids], remote != entry.eTag { return .stale }
     return .current
+  }
+
+  /// Letzter Vergleich mit OneDrive; `nil` = seit dem Start der App keiner.
+  func checkedAt(_ reference: MaterialReference) -> Date? {
+    OneDriveIdentifiers(reference).flatMap { checked[$0] }
   }
 
   func availability(of reference: MaterialReference) -> MaterialAvailability {
@@ -173,6 +180,7 @@ struct DirectMaterialCache: Sendable {
         missing.remove(ids)
         let eTag = remote.eTag ?? ""
         remoteETags[ids] = eTag
+        checked[ids] = Date()
         let updated = DirectOneDrive.updated(reference, name: remote.name, parentPath: remote.parentPath)
         if let cached = cache.entry(for: ids), !eTag.isEmpty, cached.eTag == eTag {
           return Fetched(url: cached.url, updated: updated)
@@ -223,8 +231,10 @@ struct DirectMaterialCache: Sendable {
 
   /// Hält PDFs, Bilder und Videos bereit (heute, nächster Unterrichtstag, beim Zuordnen). Videos kommen zuletzt, damit
   /// ein großes Video die Arbeitsblätter nicht aufhält, und nur ohne Mobilfunk. Liefert Paare (alt, neu) für
-  /// Verweise, deren Datei in OneDrive umbenannt oder verschoben wurde.
-  func prefetch(_ references: [MaterialReference]) async -> [(old: MaterialReference, new: MaterialReference)] {
+  /// Verweise, deren Datei in OneDrive umbenannt oder verschoben wurde. `onItem` läuft nach jeder Datei (Fortschritt).
+  func prefetch(
+    _ references: [MaterialReference], onItem: (MaterialReference) -> Void = { _ in }
+  ) async -> [(old: MaterialReference, new: MaterialReference)] {
     guard isSignedIn(), isOnline() else { return [] }
     var updates: [(old: MaterialReference, new: MaterialReference)] = []
     var seen: Set<String> = []
@@ -235,6 +245,7 @@ struct DirectMaterialCache: Sendable {
       if let fetched = await localFile(for: reference, allowsExpensive: false), let new = fetched.updated {
         updates.append((reference, new))
       }
+      onItem(reference)
     }
     return updates
   }
@@ -253,5 +264,6 @@ struct DirectMaterialCache: Sendable {
     cache.removeAll()
     remoteETags = [:]
     missing = []
+    checked = [:]
   }
 }

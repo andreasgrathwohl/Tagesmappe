@@ -96,7 +96,7 @@ Person (Q-13).
 | Arbeitsform | wie die Klasse gerade arbeitet: Einzelarbeit, Partnerarbeit oder Gruppenarbeit | Fach | `WorkMode` (`individual`, `pairs`, `groups`) |
 | Vorlage (Tafelhintergrund) | Seite oder Ausschnitt aus Material oder Ablage als Hintergrund einer Tafelseite | Material (bleibt unverändert in der Ablage) | `BoardBackground.image`, erzeugt von `TemplateRenderer` |
 | Standbild | eingefrorenes Bild der Tablet-Kamera als Hintergrund einer Tafelseite | Material | `BoardBackground.image`, erzeugt von `CameraFeed` |
-| Bereithalten | Material der kommenden Unterrichtsstunden vorab auf das Gerät laden | Kopieren (es entsteht keine zweite Datei) | `prefetch` |
+| Bereithalten | Material der kommenden Unterrichtsstunden vorab auf das Gerät laden; in der Oberfläche „Vorladen“ (FR-3.8) | Kopieren (es entsteht keine zweite Datei) | `prefetch`, `preload` |
 | Neu verknüpfen | einen Verweis, der nicht mehr auflöst, auf die Datei in der Ablage zurückführen | Zuordnen | `relink` |
 | Timer | eine Zeitspanne für eine Arbeitsphase, die der Klassenbildschirm herunterzählt | Uhrzeit | `PhaseTimer` |
 | Abdecken | einen Teil der Tafelseite für die Klasse verdecken und schrittweise freigeben | Löschen | `BoardCover` |
@@ -375,6 +375,21 @@ Am Mac öffnet ⌘K eine Suche über Material, Klassen und Stundenthemen, die zu
 Im Mockup zu UI-29 gezeigt, aber nicht Teil des ersten Baus.
 
 Geändert 2026-12-30: Aufgegangen in FR-23.4, dem Schnellzugriff am Mac. Die Nummer bleibt stehen.
+
+### FR-3.8 — Material vorladen, Zeitraum wählbar [MVP]
+
+Die App lädt das Material der kommenden Stunden von selbst auf das Gerät, damit es sich ohne Internet zeigen lässt. Wie weit im Voraus, stellt die
+Lehrkraft je Gerät ein: nächster Unterrichtstag, 7 Tage (Vorgabe) oder 14 Tage. Der nächste Unterrichtstag ist immer dabei, auch nach Ferien. Vom
+Nutzer am 2027-01-02: „Dokumente schon vorladen als Einstellung“, „7 Tage als Vorgabe“.
+
+- **Woche vorladen:** Ein Knopf in Vorbereiten lädt die angezeigte Woche ab heute, auch wenn sie hinter dem Zeitraum liegt, und nennt den Stand
+  („10 von 12 geladen“, „Alles geladen, geprüft um 14:05“).
+- **Immer die neueste Version:** Die App vergleicht von selbst mit OneDrive und lädt geänderte Dateien nach: beim Aktivwerden, mit neuem Netz, alle
+  15 Minuten im Vordergrund, auf Knopfdruck und vor jedem Öffnen. Bei freigegebenen Ordnern meldet der Anbieter der Ablage, ob es einen neueren
+  Stand gibt; die App kann das dort nicht selbst abfragen.
+- **Was geladen wird:** PDFs, Bilder, Videos (nie über Mobilfunk) und die Folien-Fassung von Präsentationen, diese auch schon beim Zuordnen. Word-,
+  Excel- und andere Dateien direkt aus OneDrive öffnen außerhalb der App und brauchen Internet; die App nennt ihre Zahl.
+- **Was fehlt,** steht mit Namen in Einrichten › Ablage.
 
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
@@ -1992,8 +2007,8 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 
 ## Lieferstufen
 
-- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 127). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 129). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2638,6 +2653,10 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-227 (FR-19.5): Aufbau: Dienst mit ausgeschalteten, dann mit eingeschalteten Anfragen; die Staffel ändern; die Datenbank sperren. Handlung: jeweils die Startseite öffnen. Ergebnis: Ausgeschaltet fehlen Abschnitt und Karte, der übrige Inhalt ist gleich; eingeschaltet steht „ab 4,90 € netto je Lehrkraft und Schuljahr“ mit dem Preis der ersten zehn Lehrkräfte, „ab der 61.“ und dem Mindestbetrag; nach der Änderung stimmen Betrag und Grenzen; bei einem einzigen Preis fehlt das „ab“; ohne lesbare Staffel fehlt nur der Preis, ohne Datenbank der ganze Abschnitt. Tests: `test_start_page_links_the_form_only_while_open`, `test_start_page_explains_the_offer_for_schools`, `test_start_page_price_follows_the_settings`, `test_start_page_without_readable_prices`, `test_start_page_works_without_database`, `test_start_page_without_data_key`.
 - AK-228 (FR-19.5): Aufbau: Startseite mit eingeschalteten Anfragen im Browser, 320, 390, 820 und 1440 px breit, hell und dunkel. Handlung: eine Minute warten, ohne zu scrollen; scrollen; zum Abschnitt, zu „Testen“ und zum Fuß gehen; mit der Tabulatortaste durch die Seite gehen; mit Escape und nach dem Neuladen mit dem Knopf schließen; JavaScript abschalten. Ergebnis: Die Karte kommt erst nach 30 Sekunden und einer Bildschirmhöhe, fehlt an den drei Stellen, verdeckt nie das Element mit Fokus, bleibt nach dem Schließen weg; im Browser ist nichts gespeichert, es gibt keinen Aufruf fremder Server und kein Querscrollen; ohne JavaScript ist sie nicht zu sehen. Tests: `test_note_for_schools_waits_for_the_script`, `test_script_stores_and_sends_nothing`; das Verhalten im Browser von Hand (Prüfliste, Abschnitt 23).
 - AK-229 (FR-19.5): Aufbau: `werbung/flyer-schulen-a5.pdf`, auf A5 gedruckt. Handlung: lesen, den QR-Code mit dem Telefon scannen. Ergebnis: Der Code öffnet `/schule/`; auf dem Blatt stehen kein Preis und keine Zulassung, aber dass die Fassung für Schulen in Vorbereitung ist.
+- AK-230 (FR-3.8, NFR-1): Aufbau: bei Microsoft angemeldet; in den nächsten 7 Tagen ein PDF, ein Bild und eine Präsentation, direkt aus OneDrive gewählt. Handlung: App mit WLAN öffnen, in Einrichten › Ablage auf „Alles geladen“ warten, Flugmodus, alle drei öffnen. Ergebnis: Alle drei erscheinen in der Anzeige.
+- AK-231 (FR-3.8): Aufbau: wie AK-230, alles geladen. Handlung: das PDF am Rechner ändern und speichern; am iPad zur App zurückkehren. Ergebnis: Ohne weiteren Tipp lädt die neue Version; nach Flugmodus öffnet sie. Bleibt die App vorne, geschieht das spätestens nach 15 Minuten.
+- AK-232 (FR-3.8): Aufbau: Material in der übernächsten Woche, Zeitraum 7 Tage. Handlung: in Vorbereiten dorthin blättern, „Woche vorladen“. Ergebnis: Der Stand zählt hoch bis „Alles geladen, geprüft um …“; ein Word-Dokument direkt aus OneDrive steht als „Nur mit Internet: 1“ und zählt nicht mit.
+- AK-233 (FR-3.8): Aufbau: eine Datei in OneDrive gelöscht, Zeitraum auf 14 Tage gestellt. Handlung: Einrichten › Ablage ansehen, App beenden und neu öffnen. Ergebnis: Die Datei steht dort mit Namen und „nicht verfügbar“; der Zeitraum ist noch 14 Tage, auf dem zweiten Gerät unverändert.
 
 ## Changes
 
@@ -2826,6 +2845,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - 2027-01-02: FR-19.5 new [MVP], AK-227 bis AK-229 new — Abschnitt mit Preis, Hinweiskarte und Flyer für Schulen (Freigabe von Andreas, Einzelheiten delegiert); Abdeckung angepasst; Lieferstufen (128, mit FR-18.10). Verworfen: Pop-up, fester Preis im Text, Merken des Schließens im Browser
 - 2027-01-02: Q-44 changed — Datenschutzerklärung von Andreas durchgesehen; Impressum und Suchmaschinen offen
 - 2027-01-02: FR-18.10, AK-221, AK-222, AK-225, AK-226, RISK-31 changed — Befunde einer unabhängigen Sicherheitsprüfung: offene Links, Aussperren durch falsche Codes, beschädigter Inhaber, gleichzeitige Änderungen; erstes Konto als einziger Schritt beim Einrichten
+- 2027-01-02: FR-3.8 new [MVP], AK-230 bis AK-233 new, Glossar Bereithalten, NFR-1 (Abdeckung) changed — Material vorladen mit Zeitraum, Knopf und Abgleich (Idee 4S36REKB, Freigabe von Andreas; Einzelheiten delegiert, Plan 40); Lieferstufen (129, nachgezählt). Verworfen: eigener dauerhafter Speicher (zweite Kopie außerhalb der Ablage), Laden im Hintergrund (kein zugesagter Zeitpunkt), Word und Excel vorladen (öffnen in einer anderen App, dort nur als Kopie)
 
 ## Anhang A — Abdeckung
 
@@ -2866,6 +2886,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-3.5 | AK-100, AK-101, AK-102, AK-103, AK-104, AK-143 |
 | FR-3.6 | AK-112, AK-113 |
 | FR-3.7 | – (in FR-23.4) |
+| FR-3.8 | AK-230 bis AK-233 |
 | FR-4 | AK-10 |
 | FR-4.1 | AK-110, AK-113, AK-153 |
 | FR-4.2 | AK-111, AK-117 |
@@ -2986,7 +3007,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |
 | FR-9 | AK-16 |
-| NFR-1 | AK-17 |
+| NFR-1 | AK-17, AK-230 |
 | NFR-2 | AK-18 |
 | NFR-3 | AK-19 |
 | NFR-4 | AK-20 |
