@@ -6,7 +6,7 @@
     Fragt die Werte aus dem Apple-Developer-Konto, App Store Connect und Microsoft Entra ab, prueft ihr Format,
     zeigt eine Vorschau und setzt sie nach Bestaetigung mit der GitHub CLI:
       Repository-Variablen:           FRONTSTAGE_BUNDLE_ID, FRONTSTAGE_TEAM_ID, CLOUDKIT_CONTAINER_ID, APP_GROUP_ID
-      Secrets im Environment release: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, MSAL_CLIENT_ID,
+      Secrets im Environment release: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, MSAL_CLIENT_ID, YOUTUBE_API_KEY,
                                       FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY,
                                       SIGNING_CERT_P12_BASE64, SIGNING_CERT_PASSWORD (optional)
     Fehlt das Environment "release", legt das Skript es an (nur Tags v* duerfen es nutzen).
@@ -217,10 +217,13 @@ while ($true) {
 Add-Entry 'ASC_KEY_P8_BASE64' 'secret' $p8Base64
 
 Write-Host ""
-Write-Host "Optional (ohne sie baut release.yml mit Platzhaltern, OneDrive bzw. Rueckmeldedienst eingeschraenkt):"
+Write-Host "Optional (ohne sie baut release.yml mit Platzhaltern, OneDrive, YouTube bzw. Rueckmeldedienst eingeschraenkt):"
 $msal = Read-CheckedValue -Prompt "Microsoft-App-Kennung (MSAL Client ID)" `
     -Pattern '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' -FormatHint "UUID aus Microsoft Entra"
 Add-Entry 'MSAL_CLIENT_ID' 'secret' $msal
+$youTubeKey = Read-CheckedValue -Prompt "API-Schluessel fuer YouTube (YOUTUBE_API_KEY, Eingabe verdeckt)" -Pattern '^[A-Za-z0-9_-]+$' `
+    -FormatHint "nur Buchstaben, Ziffern, - und _ (Google Cloud Console)" -Secret
+Add-Entry 'YOUTUBE_API_KEY' 'secret' $youTubeKey
 $mail = Read-CheckedValue -Prompt "Adresse fuer Rueckmeldungen (FEEDBACK_EMAIL)" -Pattern '^[^@\s]+@[^@\s]+\.[^@\s]+$' -FormatHint "E-Mail-Adresse"
 Add-Entry 'FEEDBACK_EMAIL' 'secret' $mail
 $url = Read-CheckedValue -Prompt "Adresse des Rueckmeldedienstes (FEEDBACK_URL)" -Pattern '^https://[^\s/]+(/[^\s]*)?$' -FormatHint "https://..."
@@ -359,7 +362,7 @@ foreach ($i in $toSet) {
 }
 # Klartext nicht laenger als noetig halten
 foreach ($i in $items) { $i.Value = $null }
-$p8Base64 = $null; $appKey = $null; $p12Base64 = $null; $p12Password = $null
+$p8Base64 = $null; $youTubeKey = $null; $appKey = $null; $p12Base64 = $null; $p12Password = $null
 
 # ---------------------------------------------------------------------------------------------------------------
 Write-Step 6 "Kontrolle"
