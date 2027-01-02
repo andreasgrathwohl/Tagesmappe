@@ -4,6 +4,9 @@ public struct YouTubeTimeline: Equatable, Sendable {
   /// So weit darf die erste Meldung nach einem Sprung vom Ziel entfernt sein: Der Player landet auf einem
   /// Schlüsselbild davor.
   private static let jumpTolerance = 3.0
+  /// Liegt ein Sprungziel so dicht vor dem Ende, darf schon die erste Meldung dahinter liegen. Kleiner als der
+  /// kürzeste Ausschnitt (1 s), damit ein Sprung an dessen Anfang nicht darunter fällt.
+  private static let endMargin = 0.5
 
   private let duration: Double
   /// Ziel eines Sprungs, den der Player noch nicht bestätigt hat.
@@ -40,7 +43,7 @@ public struct YouTubeTimeline: Equatable, Sendable {
       guard abs(seconds - target) <= Self.jumpTolerance else { return false }
       // Bei kurzen Ausschnitten liegt die alte Stelle auch nah am Ziel, aber schon hinter dem Ende. Das darf nur
       // gelten, wenn der Sprung selbst ans Ende ging oder der Bereich bis zum Ende des Videos reicht.
-      if seconds >= range.end, target < range.end, range.end < duration { return false }
+      if seconds >= range.end, target < range.end - Self.endMargin, range.end < duration { return false }
       awaitedTarget = nil
     }
     currentTime = range.clamped(seconds)

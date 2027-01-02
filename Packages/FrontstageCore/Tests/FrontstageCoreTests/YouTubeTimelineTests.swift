@@ -60,6 +60,26 @@ struct YouTubeTimelineTests {
     #expect(timeline.currentTime == 20)
   }
 
+  @Test("Ein Sprung kurz vor das Ende wird auch durch eine Meldung dahinter bestätigt")
+  func jumpJustBeforeEnd() {
+    var timeline = YouTubeTimeline(duration: 300)
+    timeline.select(clip)
+    timeline.jump(to: 19.95)
+    let past = timeline.report(20.05)
+    #expect(past)
+    #expect(timeline.currentTime == 20)
+  }
+
+  @Test("Auch beim kürzesten Ausschnitt zählt die alte Stelle nicht")
+  func shortestClip() {
+    var timeline = YouTubeTimeline(duration: 300)
+    timeline.select(VideoRange(start: 10, end: 11))
+    timeline.jump(to: 10)
+    let stale = timeline.report(12)
+    #expect(!stale)
+    #expect(timeline.currentTime == 10)
+  }
+
   @Test("Kurze Sprünge im Ausschnitt zurück und vor", arguments: [28.0, 29, 31, 32])
   func shortJumps(target: Double) {
     var timeline = YouTubeTimeline(duration: 300)
