@@ -180,15 +180,15 @@ import Testing
     #expect(try store.links(for: mi8b).first?.solution == reference("AB Bruchrechnen – Lösung.pdf"))
   }
 
-  @Test("FR-25.1: Ausschnitte setzen, geordnet lesen und wieder entfernen")
+  @Test("FR-25.1: Ausschnitte setzen, in der gesetzten Reihenfolge lesen und wieder entfernen")
   func setVideoClipsStoresAndClears() throws {
     let (store, di8b) = try fixtureBStore()
     let link = try store.assign(reference("Experiment.mp4"), to: di8b)
     let late = VideoClip(title: "Auswertung", start: 90, end: 120)
     let early = VideoClip(title: "Aufbau", start: 5, end: 20)
     try store.setVideoClips([late, early], forLinkID: link.id)
-    #expect(try store.link(id: link.id)?.videoClips == [early, late])
-    #expect(try store.materialLinkItem(id: link.id)?.videoClips == [early, late])
+    #expect(try store.link(id: link.id)?.videoClips == [late, early])
+    #expect(try store.materialLinkItem(id: link.id)?.videoClips == [late, early])
     try store.setVideoClips([], forLinkID: link.id)
     #expect(try store.link(id: link.id)?.content.videoClips == nil)
   }
