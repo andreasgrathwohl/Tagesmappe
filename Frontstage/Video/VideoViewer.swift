@@ -13,7 +13,6 @@ struct VideoViewer: View {
   @Environment(StorageService.self) private var storage
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.openURL) private var openURL
   @Environment(\.themeStyle) private var style
   /// In der Regieansicht (UI-52) läuft das Video im Bild der Klasse, ohne eigene Leiste.
   @Environment(\.controlRoomMetrics) private var controlRoomMetrics
@@ -144,7 +143,10 @@ struct VideoViewer: View {
 
   @ViewBuilder private var browserButton: some View {
     if let webURL {
-      Button("webLink.openInBrowser", systemImage: "safari") { openURL(webURL) }
+      Button("webLink.openInBrowser", systemImage: "safari") {
+        // Nicht über `@Environment(\.openURL)`, siehe `DayView`.
+        Task { _ = await SystemDocumentHandOff().openWebAddress(webURL) }
+      }
     }
   }
 

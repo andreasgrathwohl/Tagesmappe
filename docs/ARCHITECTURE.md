@@ -136,7 +136,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   dass ein Fenster steht und die Rechenzeit zur Ruhe kommt; sonst ist der Lauf rot.
 - **Umgebungswerte mit Aktionen sind vergleichbar** (`ShowSectionAction` für `showSetup` und `showPreparation`), keine
   nackten Closures: SwiftUI hält eine Closure bei jedem Durchreichen für geändert. Liest eine Ansicht mit
-  `NavigationStack` sie, kann sie sich am Mac endlos neu aufbauen. Das gilt auch für Aktionen des Systems wie `openURL`: `DayView` öffnet
+  `NavigationStack` sie, kann sie sich am Mac endlos neu aufbauen. Das gilt auch für Aktionen des Systems wie `openURL`: `DayView` und `VideoViewer` öffnen
   Adressen deshalb über `SystemDocumentHandOff` (Lauf 53322669539).
 - **Signieren und Hochladen** (`release.yml`, je Plattform ein Job, `release-ipad` und `release-mac`, gleichzeitig): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
   beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
