@@ -12,7 +12,6 @@ from uuid import UUID
 from fastapi import Request
 from fastapi.responses import Response
 
-from ..admins.repository import AdminRepository
 from ..audit import AuditEntry
 from ..backup import backup_is_fresh
 from ..invoices.models import (
@@ -42,7 +41,7 @@ from ..schools.models import (
     license_state,
 )
 from ..schools.repository import SchoolRepository
-from .auth import is_owner
+from .auth import is_owner, open_admins
 from .routes_feedback import NO_STORE
 
 ORDERS_PATH = "/admin/orders"
@@ -226,14 +225,17 @@ def german_moment(when: datetime) -> str:
 
 
 def log_rows(
-    admins: AdminRepository | None, entries: Iterable[AuditEntry], text: Callable[[AuditEntry], str]
+    request: Request, entries: Iterable[AuditEntry], text: Callable[[AuditEntry], str]
 ) -> list[tuple[str, str, str]]:
     """Zeitpunkt, Vorgang und Person; das Protokoll kennt nur Kennungen, der Name kommt aus dem Konto.
 
     Ohne Person bleiben Einträge aus der Zeit vor den Konten und Befehle am Server.
     """
     entries = list(entries)
-    names = admins.names() if admins and any(entry.actor for entry in entries) else {}
+    names: dict[str, str] = {}
+    if any(entry.actor for entry in entries):
+        with open_admins(request) as admins:
+            names = admins.names()
     return [
         (
             german_moment(entry.at),

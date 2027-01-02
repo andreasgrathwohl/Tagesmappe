@@ -66,6 +66,7 @@ from .order_view import (
     german_moment,
     granted_codes,
     invoice_state,
+    log_rows,
     order_document,
     order_title,
     owner_only,
@@ -600,10 +601,11 @@ def _invoice_page(
         order_title=order_title(order) if order else "",
         order_reopened=cancelled and order is not None and order.status == OrderStatus.confirmed,
         school=school,
-        log=[
-            (german_moment(entry.at), ACTIONS.get(entry.action, entry.action))
-            for entry in invoices.list_log(LOG_ENTRIES, subject=invoice.number)
-        ],
+        log=log_rows(
+            request,
+            invoices.list_log(LOG_ENTRIES, subject=invoice.number),
+            lambda entry: ACTIONS.get(entry.action, entry.action),
+        ),
         deletable=_is_expired(invoices, invoice, today) and is_owner(request),
         latest=latest,
         sent=sent[-1] if sent else None,

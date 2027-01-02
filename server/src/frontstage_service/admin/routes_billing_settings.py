@@ -33,6 +33,7 @@ from .order_view import (
     TAX_MODES,
     backup_problem,
     german_moment,
+    log_rows,
     order_title,
 )
 from .routes_orders import InvoicesDep
@@ -134,10 +135,7 @@ def billing_settings(
         backup_problem=backup_problem(request),
         backup_configured=request.app.state.settings.backup_dir is not None,
         revenue=[(year, invoices.external_revenue(year)) for year in (today.year, today.year - 1)],
-        log=[
-            (german_moment(entry.at), _log_text(entry))
-            for entry in invoices.list_log(LOG_ENTRIES, actions=ACTIONS)
-        ],
+        log=log_rows(request, invoices.list_log(LOG_ENTRIES, actions=ACTIONS), _log_text),
     )
 
 

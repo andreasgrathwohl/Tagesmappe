@@ -113,7 +113,7 @@
 <section class="panel" aria-labelledby="h-log">
   <div class="panel-head"><h2 id="h-log">Letzte Änderungen</h2></div>
   <ul class="rows-list payments">
-    {% for when, what in log %}<li><span>{{ what }}</span> <span class="muted">{{ when }}</span></li>{% endfor %}
+    {% for when, what, who in log %}<li><span>{{ what }}</span> <span class="muted">{{ when }}{{ " · " ~ who if who }}</span></li>{% endfor %}
   </ul>
 </section>
 {% endif %}

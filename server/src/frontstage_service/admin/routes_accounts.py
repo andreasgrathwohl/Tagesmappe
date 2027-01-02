@@ -240,7 +240,7 @@ def account_list(
         ],
         message=SAVED.get(saved, ""),
         log=log_rows(
-            admins,
+            request,
             admins.log_entries(LOG_ENTRIES, ACTIONS),
             lambda entry: ACTIONS[entry.action].format(names.get(entry.subject, "gelöschtes Konto")),
         ),
