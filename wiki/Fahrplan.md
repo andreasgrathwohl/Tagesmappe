@@ -75,7 +75,7 @@ Smartboard aus der letzten Reihe lesen). Offen sind noch:
 - Schrittweise aufdecken in Präsentationen statt Animationen (FR-6.8)
 - Schulversion mit Schullizenz (FR-13.2, ADR-0033 `proposed`): Schulportal (FR-13.3), Funktionen freigeben (FR-13.4), Schul-App (FR-13.5); erst nach der Antwort von Apple (Q-114)
 - Klassenliste ins nächste Schuljahr mitnehmen (FR-22.8; Gruppentische und U-Form sind mit FR-22.10 geliefert)
-- YouTube und Videolinks (FR-26), Websites (FR-27) und „Zeigen“ für Fotos, Dateien und Links (FR-28), in dieser Reihenfolge; offen vor YouTube: Q-108
+- YouTube-Player (FR-26; Links und Videolinks sind mit FR-26.1 gebaut), Websites (FR-27) und „Zeigen“ für Fotos, Dateien und Links (FR-28), in dieser Reihenfolge; offen vor YouTube: Q-108 (Google-Schlüssel)
 
 ## Nicht geplant
 

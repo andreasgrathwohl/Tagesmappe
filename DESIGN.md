@@ -36,6 +36,7 @@ Prüfungen dagegen laufen mit dem projektlokalen Skill `apple-design`.
 
 ### UI-1 — Das App-Icon zeigt die heutige Stunde, die zur großen Fläche wird
 
+- 2027-01-02: UI-55 new — Links an der Stunde (FR-26.1, delegiert); UI-49: „Material hinzufügen“ ist immer ein Menü
 - 2027-01-01: Q-39 ergänzt — Kaufangebot mit drei Angeboten (ADR-0035)
 - category: app-icon
 - Constrained by: ADR-0001
@@ -2275,6 +2276,29 @@ aus dem, was die Startseite schon hat; neue Farben oder Schriften gibt es nicht.
 **Kosten:** Die Startseite wird um einen Abschnitt länger, und der Verweis auf das Formular steht dort zweimal (hier und bei den Daten).
 
 **Revisit if:** Die Fassung für Schulen ist fertig, oder über die Karte kommt niemand zur Anfrage.
+
+---
+
+### UI-55 — Links: im selben Menü wie Dateien, die Kachel sagt, was dahinter liegt
+
+- category: bedienverhalten
+- Constrained by: ADR-0030, FR-26.1, UI-46, UI-49
+
+**Entscheidung:** Delegiert, 2027-01-02. „Material hinzufügen“ ist immer ein Menü: Aus OneDrive (nur angemeldet), Aus Dateien, Link einfügen. Das Blatt hat
+zwei Felder, Adresse und Name, und sagt beim Eintippen, was ein Tipp auf die Kachel tun wird. Ein Link steht als Kachel ohne Vorschaubild zwischen den
+Dateien; Symbol und Fußzeile nennen die Art (Film, YouTube, Weltkugel). „Link bearbeiten“ steht im Menü der Kachel. Lässt sich ein Videolink nicht
+abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie von selbst.
+
+**Kontext:** Die Lehrkraft denkt in Material, nicht in Datei oder Adresse.
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigener Knopf „Link“ neben „Material hinzufügen“: ein Tipp weniger. Aber ein weiterer Knopf an jeder Stunde.
+- Titel und Vorschaubild der Seite laden: hübscher. Aber das Einfügen verriete fremden Servern die Vorbereitung.
+- Browser von selbst öffnen wie bei fremden Dateiformaten: ein Tipp weniger. Aber die Klasse sähe womöglich eine ungeprüfte Seite.
+
+**Konsequenzen mit Kosten:** Ohne Microsoft-Anmeldung braucht das Hinzufügen einer Datei einen Tipp mehr als bisher.
+
+**Revisit if:** FR-27 oder FR-28 gebaut wird.
 
 ---
 

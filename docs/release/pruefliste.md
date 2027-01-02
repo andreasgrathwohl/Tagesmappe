@@ -555,3 +555,15 @@ Im echten Dienst, nach dem Ausrollen. Das erste Konto lässt sich nicht zurückn
 Frontstage“ lesen. Außerdem klären, ob es eine Verpflichtung auf Vertraulichkeit braucht.
 
 Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jahr die Liste der Konten durchsehen.
+
+## 25. Links und Videos aus dem Internet (AK-230 bis AK-232)
+
+- [ ] **Vor der Auslieferung:** CloudKit-Schema nach Production übertragen (neue Datensatzart `CD_WebLinkRecord`, Schema V8). Sonst gleichen sich Links über
+      iCloud nicht ab
+- [ ] **Mit der Auslieferung:** Anleitung auf der Website ergänzen (`server/guide/heute.html`: Link einfügen, Videolinks), Testhinweise, Store-Text
+- [ ] [iPad] Link auf ein MP4 einfügen › Smartboard nur das Bild, Ausschnitt setzen und antippen (AK-231)
+- [ ] [iPad] Dasselbe mit einem HLS-Stream (`.m3u8`) › Bildformat stimmt, Springen trifft die Stelle (AK-231)
+- [ ] [Mac] YouTube-Link und Website einfügen › öffnen im Browser; am iPad dieselbe Reihenfolge (AK-230)
+- [ ] [iPad] Flugmodus › Videolink öffnen › Hinweis auf die Verbindung, kein Browser von selbst (AK-232)
+- [ ] [iPad] **Einfügen** übernimmt eine in Safari kopierte Adresse
+- [ ] [iPad] Im Schulnetz ausprobieren, welche Anbieter gesperrt sind

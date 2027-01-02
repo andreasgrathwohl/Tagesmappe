@@ -75,7 +75,7 @@ flowchart TB
 
 Drei Dinge, die das Bild festhält: Keine Oberfläche spricht ein Fremdsystem direkt an – dazwischen
 liegt immer ein Baustein. Nutzerdaten liegen auf keinem Server des Produkts (NFR-2); nach außen gehen nur
-Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) und, nur beim Übernehmen der Ferien, die OpenHolidays API
+Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) sowie nur beim Übernehmen der Ferien die OpenHolidays API und nur beim Abspielen eines Videolinks dessen Anbieter (FR-26.1)
 (ADR-0023); die Anbindung an Schulmanager ist abgeschaltet (ADR-0016) – dazu eine Rückmeldung, die
 die Lehrkraft ausdrücklich an den Rückmeldedienst des Betreibers sendet (ADR-0015), ersatzweise über ihr
 Mail-Programm (ADR-0014). Ordnerfreigaben und
@@ -298,6 +298,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | unterrichtsfreier Zeitraum | von, bis, Bezeichnung, Herkunft (`originRaw`: fehlend = von Hand, `imported` = übernommen) | FR-7, FR-7.1; gemäß ADR-0023 ersetzt erneutes Übernehmen nur übernommene |
 | Abweichung | Datum, Schlüssel der Unterrichtsstunde, Art (Ausfall, Vertretungsstunde), bei Vertretungsstunde: Stunde, Klasse, Fach | FR-8, FR-9, FR-2.2 |
 | Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung, optional Ausschnitte eines Videos (JSON) | FR-3, FR-3.1, FR-6.3, FR-25.1; gemäß ADR-0030 |
+| Link | Schlüssel der Unterrichtsstunde, Position (gemeinsam mit den Zuordnungen), Adresse, Name, optional Ausschnitte (JSON), Änderungszeit | FR-26.1; gemäß ADR-0030 E3 eigene Datensatzart, die ältere Versionen übergehen; die Art wird aus der Adresse bestimmt, nie gespeichert |
 | Materialverweis | Ordnerfreigabe, Pfad darin, ggf. OneDrive-Kennung, Anzeigename, Dateiart | gemäß ADR-0003 |
 | Stiftnotiz | Verweis auf die Zuordnung, Seite (bei Bildern 1), Zeichnungsdaten, Seitengröße beim Zeichnen | **nur Ersatz** gemäß ADR-0011, wenn der Ordner des Dokuments nicht beschreibbar ist oder das Schreiben der Notiz-Datei beim Schließen scheitert; sonst liegen Stiftnotizen neben dem Dokument (Area anzeige) |
 | Stundenangaben | Schlüssel der Unterrichtsstunde, Thema, Bereitlegen, Hausaufgabe | FR-11.1; höchstens ein Datensatz je Unterrichtsstunde |
@@ -677,7 +678,7 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
   neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
   Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. V3 trägt die Herkunft
-  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030), V7 den verschlüsselten Inhalt an allen Modellen (ADR-0032); jede
+  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030), V7 den verschlüsselten Inhalt an allen Modellen (ADR-0032), V8 die Links (`WebLinkRecord`, FR-26.1); jede
   Version ist eingefroren, sobald die nächste kommt. Offen bleibt Q-55: ob ein Gerät mit V1 über iCloud Werte
   nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
@@ -1158,6 +1159,10 @@ Gemäß FR-25, FR-25.1 und ADR-0030.
   Zweitbildschirms.
 - `SecondScreenState` kennt Material oder Video, nie beides, und hält das Video an, sobald die Klasse es nicht mehr sieht.
 - Ob ein Format läuft, prüft die App je Datei (`isPlayable` und eine Bildspur).
+- **Links** (FR-26.1): Der Player liest über `VideoSource`, entweder eine Datei (`ScopedFile`) oder eine Adresse (`RemoteVideo`). Ein Stream nennt
+  keine Bildspur; sein Format kommt aus `presentationSize`. `VideoLoadFailure` trennt Netzfehler, unbekanntes Format und Live-Übertragung.
+- In der Oberfläche ist ein Link ein `MaterialLinkItem` mit `webLink` und einem Platzhalter als Verweis; Reihenfolge, Schieben und Kopieren laufen über
+  `LessonOrdered` für beide Datensatzarten. Die Ablage wird für Links nie gefragt (`MaterialLinkItem.files`).
 
 Am Gerät zu prüfen: Einzelbilder am iPad bei großen Videos, Ton über AirPlay.
 
@@ -1415,3 +1420,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: dienst changed — Abschnitt „Konten und Rollen“ (FR-18.10, ADR-0036): Paket `admins/`, Migration 7, Sitzung je Konto, Rollen je Adresse, Einladungslinks, Notfallbefehl, Rücksicherung
 - 2027-01-02: dienst changed — Startseite mit Abschnitt, Preis und Hinweiskarte für Schulen (FR-19.5)
 - 2027-01-02: dienst changed — Konten nach der Sicherheitsprüfung: Begrenzung der Codes je Absender und je Konto, `failed_codes`, Warten auf Argon2, offene Links enden mit neuem Zugang, Adressen mit ungültiger Kennung zeigen die 404-Seite
+- 2027-01-02: daten, anzeige changed — Links als eigene Datensatzart, Schema V8, Videos aus dem Internet (FR-26.1, ADR-0030 E3)
