@@ -15,20 +15,27 @@ extension EnvironmentValues {
 /// Nur das Bild des Videos, ohne Bedienelemente, eingepasst auf Schwarz.
 ///
 /// `isPrimary`: Diese Fläche bekommt die `AVPlayerLayer` (flüssig, volle Auflösung). Das ist das Smartboard, ohne
-/// Smartboard die Anzeige am Gerät; alle übrigen Flächen zeichnen Einzelbilder desselben Players.
+/// Smartboard die Anzeige am Gerät; alle übrigen Flächen zeichnen Einzelbilder desselben Players. Bei YouTube gilt
+/// `isPrimary` für den Player selbst (`YouTubeSurface`); über diese Fläche darf dann nichts gelegt werden.
 struct VideoSurface: View {
   let model: any VideoPlayback
   let isPrimary: Bool
+  /// Verkleinertes Bild des Smartboards, nicht die Anzeige am Gerät; nur bei YouTube ein Unterschied.
+  var isPreview = false
 
   var body: some View {
-    ZStack {
-      Color.black
-      // Swift-Hinweis: `as?` fragt, welche Klasse hinter `any` steckt. Jeder Player zeichnet sein Bild selbst;
-      // bei einem unbekannten bleibt die Fläche schwarz.
-      if let own = model as? VideoPlaybackModel { ownVideo(own) }
+    // Swift-Hinweis: `as?` fragt, welche Klasse hinter `any` steckt. Jeder Player zeichnet sein Bild selbst;
+    // bei einem unbekannten bleibt die Fläche schwarz.
+    if let youTube = model as? YouTubePlaybackModel {
+      YouTubeSurface(model: youTube, isPrimary: isPrimary, isPreview: isPreview)
+    } else {
+      ZStack {
+        Color.black
+        if let own = model as? VideoPlaybackModel { ownVideo(own) }
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
     }
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
   }
 
   /// Bild einer Datei oder Adresse aus dem `AVPlayer`.

@@ -44,16 +44,53 @@ struct PhaseTimerOverlay: View {
 
   private func digits(at date: Date, size: CGFloat, expiredSize: CGFloat) -> some View {
     VStack(alignment: .trailing, spacing: 0) {
-      if session.timer.isExpired(at: date) {
-        Text("timer.expired")
-          .font(.system(size: expiredSize, weight: .semibold, design: .rounded))
-      }
-      Text(verbatim: PhaseTimer.format(session.timer.remaining(at: date) ?? 0))
-        .font(.system(size: size, weight: .bold, design: .rounded))
-        .monospacedDigit()
-        .contentTransition(.identity)
+      PhaseTimerTexts(timer: session.timer, date: date, size: size, expiredSize: expiredSize)
     }
     .lineLimit(1)
     .fixedSize()
+  }
+}
+
+/// Restzeit in einem eigenen Streifen unter einem YouTube-Video, rechtsbündig (FR-26): Über dem Player darf nichts
+/// liegen. Größe der Ziffern wie auf der Karte über Material.
+struct PhaseTimerStrip: View {
+  /// Maßstab des ganzen Bildschirms (`ClassScreenMetrics`).
+  let unit: CGFloat
+
+  @Environment(LessonSessionState.self) private var session
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 1)) { context in
+      // „Zeit ist um“ steht neben den Ziffern: So bleibt die Höhe gleich, und das Video springt beim Ablauf nicht.
+      HStack(alignment: .firstTextBaseline, spacing: 16 * unit) {
+        PhaseTimerTexts(timer: session.timer, date: context.date, size: 60 * unit, expiredSize: 24 * unit)
+      }
+      .lineLimit(1)
+      .fixedSize()
+      .foregroundStyle(.white)
+      .padding(.horizontal, 38 * unit)
+      .frame(maxWidth: .infinity, alignment: .trailing)
+      .frame(height: 84 * unit)
+    }
+    .background(Color.black)
+  }
+}
+
+/// „Zeit ist um“ (nur nach dem Ablauf) und die Ziffern; die Anordnung bestimmt der Stapel darum.
+private struct PhaseTimerTexts: View {
+  let timer: PhaseTimer
+  let date: Date
+  let size: CGFloat
+  let expiredSize: CGFloat
+
+  var body: some View {
+    if timer.isExpired(at: date) {
+      Text("timer.expired")
+        .font(.system(size: expiredSize, weight: .semibold, design: .rounded))
+    }
+    Text(verbatim: PhaseTimer.format(timer.remaining(at: date) ?? 0))
+      .font(.system(size: size, weight: .bold, design: .rounded))
+      .monospacedDigit()
+      .contentTransition(.identity)
   }
 }

@@ -13,7 +13,7 @@ struct SecondScreenRootView: View {
   var body: some View {
     ZStack {
       content
-      if state.content != .dark {
+      if state.content != .dark, !showsYouTube {
         ClassScreenOverlay(isProminent: showsClassScreen)
       }
     }
@@ -56,13 +56,18 @@ struct SecondScreenRootView: View {
     }
   }
 
+  /// Ein YouTube-Video ist zu sehen. Darüber darf nichts liegen; der Timer steht dann darunter (`YouTubeClassView`).
+  private var showsYouTube: Bool { state.content == .material && state.video is YouTubePlaybackModel }
+
   @ViewBuilder private var content: some View {
     switch state.content {
     case .classScreen:
       ClassScreenView()
     case .material:
       // Ohne Material nie eine leere Fläche: dann der Klassenbildschirm.
-      if let video = state.video {
+      if let youTube = state.video as? YouTubePlaybackModel {
+        YouTubeClassView(model: youTube, isOutput: isOutput)
+      } else if let video = state.video {
         VideoSurface(model: video, isPrimary: isOutput)
       } else if let material = state.material {
         PDFDisplayView(
@@ -77,6 +82,29 @@ struct SecondScreenRootView: View {
       SeatingPlanScreenView(display: state.seatingDisplay)
     case .dark:
       Color.black
+    }
+  }
+}
+
+/// YouTube-Video für die Klasse (FR-26): Läuft ein Timer, wird der Player kleiner, und die Restzeit steht in einem
+/// Streifen darunter. Der Timer gehört zum Kauf (FR-13), das Video nicht.
+private struct YouTubeClassView: View {
+  let model: YouTubePlaybackModel
+  let isOutput: Bool
+
+  @Environment(Unlock.self) private var unlock
+  @Environment(LessonSessionState.self) private var session
+
+  var body: some View {
+    GeometryReader { proxy in
+      // Swift-Hinweis: Im `VStack` teilen sich beide den Platz; anders als im `ZStack` können sie sich nicht überdecken.
+      VStack(spacing: 0) {
+        VideoSurface(model: model, isPrimary: isOutput, isPreview: !isOutput)
+        if unlock.isUnlocked, session.timer.state != .idle {
+          PhaseTimerStrip(
+            unit: CGFloat(ClassScreenMetrics.unit(width: Double(proxy.size.width), height: Double(proxy.size.height))))
+        }
+      }
     }
   }
 }

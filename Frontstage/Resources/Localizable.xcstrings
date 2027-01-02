@@ -17731,6 +17731,36 @@
           }
         }
       }
+    },
+    "youTube.atSmartboard" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video läuft am Smartboard"
+          }
+        }
+      }
+    },
+    "youTube.preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube-Video"
+          }
+        }
+      }
+    },
+    "youTube.tooSmall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach das Fenster größer, dann erscheint das Video"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
