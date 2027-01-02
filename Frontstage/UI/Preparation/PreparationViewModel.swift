@@ -24,6 +24,8 @@ struct PreparationDay: Identifiable, Hashable {
   /// Hat die Woche keine einzige Stunde (Ferien, leerer Plan): die erste Stunde danach, für „Unterricht wieder ab …“
   /// (UI-28.10); sonst `nil`.
   private(set) var nextLessonAfterWeek: Lesson?
+  /// Material der angezeigten Woche ab heute, für „Woche vorladen“ (FR-3.8). Vergangene Stunden und Ausfälle fehlen.
+  private(set) var weekMaterial: [MaterialReference] = []
   /// Die gerade zum Bearbeiten gewählte Stunde (Stundenangaben, Zuordnungen).
   var selection: LessonKey? {
     didSet { isAutomaticSelection = false }
@@ -113,6 +115,24 @@ struct PreparationDay: Identifiable, Hashable {
     days = result
     weekAssessments = (try? environment.store.plannedAssessments(inWeekOf: weekStart)) ?? []
     nextLessonAfterWeek = nextLessonIfWeekIsEmpty(result)
+    weekMaterial = environment.storage.material(for: remainingLessonKeys(in: result))
+    environment.storage.refreshPreloadStates(for: weekMaterial)
+  }
+
+  private func remainingLessonKeys(in days: [PreparationDay]) -> [LessonKey] {
+    let today = environment.today()
+    return days.filter { $0.date >= today }.flatMap { day -> [LessonKey] in
+      guard case .rows(let rows) = day.content else { return [] }
+      return rows.compactMap { row in
+        guard case .lesson(let lesson) = row, !lesson.lesson.isCancelled else { return nil }
+        return lesson.lesson.key
+      }
+    }
+  }
+
+  /// „Woche vorladen“: lädt Fehlendes und vergleicht Vorhandenes mit der Ablage.
+  func preloadWeek() async {
+    await environment.storage.preload(weekMaterial)
   }
 
   /// Nur wenn kein Tag der Woche Zeilen hat; gesucht wird ab dem Sonntag der Woche. Ein Lesefehler ergibt `nil`.

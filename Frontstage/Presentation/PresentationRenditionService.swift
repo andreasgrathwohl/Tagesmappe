@@ -61,6 +61,10 @@ extension GraphClient: PresentationRenditionFetching {}
   private let parseStructure: @Sendable (Data) throws -> PresentationStructure
   /// Laufende Abfragen je Ort: Öffnen und Bereithalten zugleich holen die Fassung nur einmal.
   private var running: [String: Task<RenditionResult, Never>] = [:]
+  /// Fassungen, zu denen OneDrive zuletzt einen neueren Stand meldete (Sitzung).
+  private var outdated: Set<OneDriveIdentifiers> = []
+  /// Wann der eTag zuletzt mit OneDrive verglichen wurde (Sitzung, FR-3.8).
+  private var checked: [OneDriveIdentifiers: Date] = [:]
   private static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.example.frontstage", category: "PresentationRendition")
 
@@ -103,12 +107,24 @@ extension GraphClient: PresentationRenditionFetching {}
     return store.entry(for: ids) != nil
   }
 
+  /// Stand der Folien-Fassung für das Vorladen (FR-3.8); ohne gespeicherte Kennungen `.missing`.
+  func slides(of reference: MaterialReference) -> PreloadSlides {
+    guard hasCachedRendition(for: reference), let ids = OneDriveIdentifiers(reference) else { return .missing }
+    return outdated.contains(ids) ? .outdated : .current
+  }
+
+  /// Letzter Vergleich mit OneDrive; `nil` = seit dem Start der App keiner.
+  func checkedAt(_ reference: MaterialReference) -> Date? {
+    OneDriveIdentifiers(reference).flatMap { checked[$0] }
+  }
+
   /// Bereithalten (FR-5, NFR-1): holt die Fassungen der Präsentationen dieser Verweise, falls nötig. Ergebnisse
-  /// werden verworfen; ein Fehler hält die übrigen nicht auf.
-  func prefetch(_ references: [MaterialReference]) async {
+  /// werden verworfen; ein Fehler hält die übrigen nicht auf. `onItem` läuft nach jeder Präsentation (Fortschritt).
+  func prefetch(_ references: [MaterialReference], onItem: (MaterialReference) -> Void = { _ in }) async {
     guard isSignedIn(), isOnline() else { return }
     for reference in references where PresentationRendition.isSupported(fileExtension: reference.fileExtension) {
       _ = await rendition(for: reference)
+      onItem(reference)
     }
   }
 
@@ -143,6 +159,8 @@ extension GraphClient: PresentationRenditionFetching {}
       Self.logger.error("eTag der Präsentation nicht abrufbar")
       return Self.fallback(cached, otherwise: .failed)
     }
+    checked[ids] = now()
+    if let cached, cached.eTag != eTag { outdated.insert(ids) } else { outdated.remove(ids) }
     var renditionETag = eTag
     if let cached, cached.eTag == eTag {
       // Fehlte die Struktur beim letzten Holen, jetzt nachholen (derselbe Stand, gleicher eTag).
@@ -158,6 +176,7 @@ extension GraphClient: PresentationRenditionFetching {}
         return .fresh(cached.url, structure: nil)
       case .changed(let newer):
         // Die gespeicherte Fassung ist überholt: Fassung und Struktur des neuen Stands holen.
+        outdated.insert(ids)
         renditionETag = newer
       }
     }
@@ -218,6 +237,7 @@ extension GraphClient: PresentationRenditionFetching {}
       let entry = try await Task.detached {
         try cache.save(data, eTag: eTag, fetchedAt: fetchedAt, structure: structure, for: ids)
       }.value
+      outdated.remove(ids)
       return .fresh(entry.url, structure: entry.structure)
     } catch {
       Self.logger.error("Fassung der Präsentation nicht speicherbar")

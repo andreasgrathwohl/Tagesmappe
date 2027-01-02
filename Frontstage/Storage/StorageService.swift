@@ -46,6 +46,21 @@ enum OpenOutcome {
   /// Gesetzt nach einer Cloud-Übergabe; Teilplan 04 fragt beim Zurückkehren `offerOpenWithoutAutoSave(now:)`.
   private(set) var lastCloudHandOver: (reference: MaterialReference, at: ContinuousClock.Instant)?
 
+  /// Wie weit im Voraus vorgeladen wird (FR-3.8); gilt für dieses Gerät.
+  var preloadHorizon: PreloadHorizon {
+    didSet { UserDefaults.standard.set(preloadHorizon.rawValue, forKey: Self.horizonKey) }
+  }
+  private static let horizonKey = "preload.horizon"
+  /// Läuft gerade ein Vorladen?
+  private(set) var isPreloading = false
+  /// Zuletzt eingelesener Zustand je Ort (Schlüssel `MaterialReference.locationKey`).
+  private var preloadStates: [String: PreloadSummary.Item] = [:]
+  @ObservationIgnored private var queuedPreload: [MaterialReference] = []
+  @ObservationIgnored private var preloadRun: Task<Void, Never>?
+  @ObservationIgnored private var downloadWatch: Task<Void, Never>?
+  /// Wann Material aus freigegebenen Ordnern zuletzt geprüft wurde (Sitzung).
+  @ObservationIgnored private var folderChecks: [String: Date] = [:]
+
   @ObservationIgnored private let grantStore: FolderGrantStore
   @ObservationIgnored private let references: any MaterialReferenceStore
   @ObservationIgnored private let resolver: MaterialResolver
@@ -96,6 +111,7 @@ enum OpenOutcome {
     handOff: any DocumentHandingOff, uriForm: OfficeURIForm, preparationLimit: Duration, handOverLimit: Duration,
     pollInterval: Duration = .seconds(2), downloadLimit: Duration = .seconds(120)
   ) {
+    self.preloadHorizon = PreloadHorizon(storedRaw: UserDefaults.standard.string(forKey: Self.horizonKey))
     self.grantStore = grants
     self.grants = grants.grants
     self.references = references
@@ -205,6 +221,7 @@ enum OpenOutcome {
     directMaterial?.signedOut()
     let prefix = DirectOneDrive.grantName.precomposedStringWithCanonicalMapping.lowercased() + "\u{1F}"
     availability = availability.filter { !$0.key.hasPrefix(prefix) }
+    preloadStates = [:]
   }
 
   var isOnline: Bool { network.isOnline }
@@ -454,40 +471,159 @@ enum OpenOutcome {
 
   // MARK: Bereithalten
 
-  /// Hält Dateien von heute und vom nächsten Unterrichtstag bereit (NFR-1) und holt fehlende
-  /// OneDrive-Kennungen der Office-Dateien (FR-5.1), damit das Öffnen später nicht suchen muss.
+  /// Material dieser Stunden samt Lösungen, ohne Doppelte, in der Reihenfolge der Stunden. Ein Lesefehler ergibt
+  /// nichts; das Bereithalten läuft beim nächsten Anlass erneut.
+  func material(for keys: [LessonKey]) -> [MaterialReference] {
+    guard let links = try? references.linkedReferences(for: keys) else { return [] }
+    return PrefetchPlanner.references(for: keys, links: links)
+  }
+
+  /// Hält das Material des eingestellten Zeitraums bereit (NFR-1, FR-3.8).
   func prepareForTeaching(
     today: CalendarDay, timetable: Timetable, nonTeachingPeriods: [NonTeachingPeriod], changes: [ScheduleChange]
   ) async {
-    let keys = PrefetchPlanner.lessonKeys(
-      today: today, timetable: timetable, nonTeachingPeriods: nonTeachingPeriods, changes: changes)
-    // Ein Lesefehler bricht das Bereithalten nur ab; es läuft beim nächsten Anlass erneut.
-    guard let links = try? references.linkedReferences(for: keys) else { return }
-    let planned = PrefetchPlanner.references(for: keys, links: links)
-    await prefetcher.prefetch(planned)
-    // Direkt gewählte PDFs, Bilder und Videos über Graph (FR-3.5); der Prefetcher überspringt sie (keine Freigabe).
-    if let directMaterial { applyUpdates(await directMaterial.prefetch(planned)) }
-    refreshAvailability(for: planned)
+    await preload(
+      material(
+        for: PrefetchPlanner.lessonKeys(
+          today: today, timetable: timetable, nonTeachingPeriods: nonTeachingPeriods, changes: changes,
+          horizon: preloadHorizon)))
+  }
 
-    guard account.isSignedIn, network.isOnline else { return }
-    var identified = planned
-    for (index, reference) in planned.enumerated()
+  /// Lädt diese Materialien vor und vergleicht Vorhandenes mit der Ablage (FR-3.8). Es läuft immer nur ein Durchgang:
+  /// Kommt währenddessen ein Auftrag dazu (Aktivwerden, neues Netz, Knopf), hängt er sich hinten an, und alle
+  /// Aufrufer warten auf das Ende.
+  ///
+  /// Swift-Hinweis: Zwischen der letzten Prüfung von `queuedPreload` und `preloadRun = nil` steht kein `await`. Auf
+  /// dem Hauptakteur kann deshalb kein Auftrag dazwischenkommen und liegen bleiben.
+  func preload(_ references: [MaterialReference]) async {
+    guard !references.isEmpty else { return }
+    queuedPreload += references
+    if let preloadRun {
+      await preloadRun.value
+      return
+    }
+    let run = Task {
+      isPreloading = true
+      while !queuedPreload.isEmpty {
+        let batch = Self.unique(queuedPreload)
+        queuedPreload = []
+        await runPreload(batch)
+      }
+      isPreloading = false
+      preloadRun = nil
+    }
+    preloadRun = run
+    await run.value
+  }
+
+  private func runPreload(_ references: [MaterialReference]) async {
+    downloadWatch?.cancel()
+    refreshPreloadStates(for: references)
+    await prefetcher.prefetch(references)
+    var current = references
+    // Direkt gewählte PDFs, Bilder und Videos über Graph (FR-3.5); der Prefetcher überspringt sie (keine Freigabe).
+    if let directMaterial {
+      let updates = await directMaterial.prefetch(references) { refreshPreloadStates(for: [$0]) }
+      applyUpdates(updates)
+      for update in updates {
+        preloadStates[update.old.locationKey] = nil
+        current = current.map { $0.locationKey == update.old.locationKey ? update.new : $0 }
+      }
+    }
+    if network.isOnline {
+      // Bei freigegebenen Ordnern meldet der Anbieter selbst, ob ein neuerer Stand vorliegt.
+      for reference in current where !reference.isDirectOneDrive { folderChecks[reference.locationKey] = Date() }
+    }
+    current = await prepareOfficeFiles(current)
+    refreshPreloadStates(for: current)
+    watchDownloads(of: current)
+  }
+
+  /// Holt fehlende OneDrive-Kennungen der Office-Dateien (FR-5.1), damit das Öffnen später nicht suchen muss, und die
+  /// Folien-Fassungen der Präsentationen (FR-6.4). Liefert die Verweise mit den gefundenen Kennungen.
+  private func prepareOfficeFiles(_ references: [MaterialReference]) async -> [MaterialReference] {
+    guard account.isSignedIn, network.isOnline else { return references }
+    var identified = references
+    for (index, reference) in references.enumerated()
     where OfficeApp(fileExtension: reference.fileExtension) != nil && (reference.oneDriveItemID ?? "").isEmpty
       && hasOneDriveLocation(reference)
     {
       if let item = await fetchItem(for: reference) { identified[index] = storeIdentifiers(of: item, in: reference) }
     }
-    // Folien-Fassungen der Präsentationen gleich mit bereithalten (FR-6.4), nur mit Kennungen: Ohne sie suchte der
-    // Dienst erneut (zweite Frist für denselben Fehlschlag).
-    await prefetcher.prefetchRenditions(
-      identified.filter { OneDriveIdentifiers($0) != nil && presentationOpensInApp($0) }, using: presentationRenditions)
+    // Nur mit Kennungen: Ohne sie suchte der Dienst erneut (zweite Frist für denselben Fehlschlag).
+    await presentationRenditions?.prefetch(
+      identified.filter { OneDriveIdentifiers($0) != nil && presentationOpensInApp($0) }
+    ) { refreshPreloadStates(for: [$0]) }
+    return identified
   }
 
-  /// Beim Zuordnen sofort bereithalten.
+  /// Dateien aus freigegebenen Ordnern lädt das System nebenher, ohne sich zu melden: Der Stand wird deshalb eine
+  /// Weile nachgelesen, damit die Anzeige nicht bei „wird geladen“ stehen bleibt.
+  private func watchDownloads(of references: [MaterialReference]) {
+    let waiting = references.filter { !$0.isDirectOneDrive && isDownloading($0) }
+    guard network.isOnline, !waiting.isEmpty else { return }
+    downloadWatch = Task { [weak self, pollInterval, downloadLimit] in
+      let end = ContinuousClock.now.advanced(by: downloadLimit)
+      while ContinuousClock.now < end {
+        guard (try? await Task.sleep(for: pollInterval)) != nil, let self else { return }
+        self.refreshPreloadStates(for: waiting)
+        if !waiting.contains(where: { self.isDownloading($0) }) { return }
+      }
+    }
+  }
+
+  private func isDownloading(_ reference: MaterialReference) -> Bool {
+    if case .downloading? = availability[reference.locationKey] { return true }
+    return false
+  }
+
+  /// Liest Zustand und Zeitpunkt des letzten Vergleichs neu ein, ohne etwas zu laden.
+  func refreshPreloadStates(for references: [MaterialReference]) {
+    for reference in references {
+      let slides = slideState(of: reference)
+      let item = PreloadSummary.Item(
+        reference: reference,
+        state: .of(reference, availability: updateAvailability(of: reference), slides: slides),
+        checkedAt: lastCheck(of: reference, slides: slides))
+      if preloadStates[reference.locationKey] != item { preloadStates[reference.locationKey] = item }
+    }
+  }
+
+  /// Überblick für die Oberfläche; noch nicht Eingelesenes gilt als fehlend.
+  func preloadSummary(for references: [MaterialReference]) -> PreloadSummary {
+    PreloadSummary(
+      items: references.map {
+        preloadStates[$0.locationKey] ?? PreloadSummary.Item(reference: $0, state: .missing, checkedAt: nil)
+      })
+  }
+
+  private func slideState(of reference: MaterialReference) -> PreloadSlides {
+    guard let presentationRenditions, reference.fileKind == .presentation,
+      PresentationRendition.isSupported(fileExtension: reference.fileExtension),
+      account.isSignedIn, hasOneDriveLocation(reference)
+    else { return .notUsed }
+    return presentationRenditions.slides(of: reference)
+  }
+
+  private func lastCheck(of reference: MaterialReference, slides: PreloadSlides) -> Date? {
+    if slides != .notUsed { return presentationRenditions?.checkedAt(reference) }
+    if reference.isDirectOneDrive { return directMaterial?.checkedAt(reference) }
+    return folderChecks[reference.locationKey]
+  }
+
+  private static func unique(_ references: [MaterialReference]) -> [MaterialReference] {
+    var seen = Set<String>()
+    return references.filter { seen.insert($0.locationKey).inserted }
+  }
+
+  /// Beim Zuordnen sofort bereithalten. Auf die Folien-Fassung einer Präsentation wartet der Aufrufer nicht: Die
+  /// Umwandlung bei Microsoft dauert, und das Blatt „Material hinzufügen“ soll so lange nicht stehen bleiben.
   func didAssign(_ references: [MaterialReference]) async {
     await prefetcher.prefetch(references)
     if let directMaterial { applyUpdates(await directMaterial.prefetch(references)) }
-    refreshAvailability(for: references)
+    refreshPreloadStates(for: references)
+    let presentations = references.filter { $0.fileKind == .presentation }
+    if !presentations.isEmpty { Task { await preload(presentations) } }
   }
 
   // MARK: Öffnen – Ablauf

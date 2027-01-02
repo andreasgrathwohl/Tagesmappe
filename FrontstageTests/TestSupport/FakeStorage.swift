@@ -117,6 +117,21 @@ import FrontstageCore
     preparedDays.append(today)
   }
 
+  // MARK: Vorladen (FR-3.8)
+
+  var preloadHorizon = PreloadHorizon.standard
+  var isPreloading = false
+  /// Zuordnungen für `material(for:)`, von Tests gesetzt.
+  var materialByKey: [LessonKey: [MaterialReference]] = [:]
+  private(set) var preloaded: [[MaterialReference]] = []
+
+  func material(for keys: [LessonKey]) -> [MaterialReference] { keys.flatMap { materialByKey[$0] ?? [] } }
+  func preload(_ references: [MaterialReference]) async { preloaded.append(references) }
+  func refreshPreloadStates(for references: [MaterialReference]) {}
+  func preloadSummary(for references: [MaterialReference]) -> PreloadSummary {
+    PreloadSummary(items: references.map { .init(reference: $0, state: .missing, checkedAt: nil) })
+  }
+
   // MARK: Direkt aus OneDrive (FR-3.5)
 
   var isMicrosoftSignedIn = false

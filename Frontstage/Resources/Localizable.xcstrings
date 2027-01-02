@@ -6862,7 +6862,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Vorbereiten** planst du die Woche. Wähle oben die Woche. Am iPad stehen die Stunden links als Liste, am Mac als Wochenraster mit dem Material-Regal daneben.\n\n## Material zuordnen\nWähle bei einer Stunde **Material hinzufügen** und dann die Datei oder **Link einfügen**. Am Mac ziehst du sie auch direkt aus dem Regal auf die Karte der Stunde. Die Reihenfolge ändern kannst du durch Verschieben.\n\n## Schneller vorbereiten\n- **Für andere Klasse übernehmen** kopiert die Zuordnung, zum Beispiel von 8a für 8b.\n- **In die nächste Stunde** schiebt Material in die nächste Stunde derselben Klasse und desselben Fachs.\n- Für eine **Vertretungsstunde** wählst du Datum, Stunde, Klasse und Fach.\n- Steht im Jahresplan ein Thema, schlägt Frontstage es vor. **Als Thema übernehmen** trägt es ein.\n\n> Zuordnen kopiert nie eine Datei. Das Material bleibt in der Ablage."
+            "value" : "In **Vorbereiten** planst du die Woche. Wähle oben die Woche. Am iPad stehen die Stunden links als Liste, am Mac als Wochenraster mit dem Material-Regal daneben.\n\n## Material zuordnen\nWähle bei einer Stunde **Material hinzufügen** und dann die Datei oder **Link einfügen**. Am Mac ziehst du sie auch direkt aus dem Regal auf die Karte der Stunde. Die Reihenfolge ändern kannst du durch Verschieben.\n\n## Schneller vorbereiten\n- **Für andere Klasse übernehmen** kopiert die Zuordnung, zum Beispiel von 8a für 8b.\n- **In die nächste Stunde** schiebt Material in die nächste Stunde derselben Klasse und desselben Fachs.\n- Für eine **Vertretungsstunde** wählst du Datum, Stunde, Klasse und Fach.\n- Steht im Jahresplan ein Thema, schlägt Frontstage es vor. **Als Thema übernehmen** trägt es ein.\n\n## Ohne Internet zeigen\n**Woche vorladen** lädt das Material der angezeigten Woche auf das Gerät. Die nächsten 7 Tage lädt Frontstage von selbst und vergleicht dabei, ob es eine neuere Version gibt. Den Zeitraum änderst du unter **Einrichten** › **Ablage**.\n\n> Zuordnen kopiert nie eine Datei. Das Material bleibt in der Ablage."
           }
         }
       }
@@ -7258,7 +7258,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und wähle **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Direkt aus OneDrive\nBist du unter **Einrichten** bei **Microsoft** angemeldet, wählst du Material über **Material hinzufügen** › **Aus OneDrive** direkt aus deinem OneDrive, ohne Ordnerfreigabe und auf jedem Gerät. Die Anmeldung gilt auch für AutoSpeichern.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
+            "value" : "Dein Material bleibt dort, wo es liegt, zum Beispiel in OneDrive, iCloud Drive oder Google Drive. **Zuordnen** kopiert nie eine Datei.\n\n## Ordner freigeben\nFrontstage liest nur Ordner, die du freigegeben hast. Öffne **Einrichten**, dort die **Ablage**, und wähle **Ordner freigeben**. Wähle den Ordner mit deinem Material und gib ihm einen Namen.\n\nDie Freigabe gilt nur für dieses Gerät. Auf einem zweiten Gerät gibst du den passenden Ordner noch einmal frei. Frontstage zeigt dir unter **Auf diesem Gerät noch nicht freigegeben**, welche Ordner fehlen.\n\n## Direkt aus OneDrive\nBist du unter **Einrichten** bei **Microsoft** angemeldet, wählst du Material über **Material hinzufügen** › **Aus OneDrive** direkt aus deinem OneDrive, ohne Ordnerfreigabe und auf jedem Gerät. Die Anmeldung gilt auch für AutoSpeichern.\n\n## Material vorladen\nUnter **Material vorladen** stellst du ein, wie weit im Voraus Frontstage lädt, und siehst, was noch fehlt. Word- und Excel-Dateien direkt aus OneDrive brauchen zum Öffnen Internet.\n\n> Liegt eine Datei außerhalb der freigegebenen Ordner, meldet Frontstage das und bietet **Ordner freigeben** an."
           }
         }
       }
@@ -17518,6 +17518,216 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nach unten"
+          }
+        }
+      }
+    },
+    "preload.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Material vorladen"
+          }
+        }
+      }
+    },
+    "preload.horizon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Voraus laden"
+          }
+        }
+      }
+    },
+    "preload.horizon.nextTeachingDay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Unterrichtstag"
+          }
+        }
+      }
+    },
+    "preload.horizon.week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 Tage"
+          }
+        }
+      }
+    },
+    "preload.horizon.twoWeeks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14 Tage"
+          }
+        }
+      }
+    },
+    "preload.now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt laden"
+          }
+        }
+      }
+    },
+    "preload.week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche vorladen"
+          }
+        }
+      }
+    },
+    "preload.week.help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lädt das Material dieser Woche und vergleicht es mit der Ablage"
+          }
+        }
+      }
+    },
+    "preload.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgeladenes Material lässt sich ohne Internet zeigen. Frontstage vergleicht von selbst, ob es eine neuere Version gibt, und lädt sie nach. Videos lädt es nicht über Mobilfunk. Word- und Excel-Dateien direkt aus OneDrive brauchen Internet. Wird der Speicher knapp, kann das Gerät Vorgeladenes löschen. Gilt für dieses Gerät."
+          }
+        }
+      }
+    },
+    "preload.status.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Material zugeordnet"
+          }
+        }
+      }
+    },
+    "preload.status.nothingToLoad" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zum Vorladen"
+          }
+        }
+      }
+    },
+    "preload.status.running %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geprüft und geladen: %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "preload.status.partial %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld geladen"
+          }
+        }
+      }
+    },
+    "preload.status.ready" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles geladen"
+          }
+        }
+      }
+    },
+    "preload.status.checked %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles geladen, geprüft um %@"
+          }
+        }
+      }
+    },
+    "preload.status.offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Internet. Der Rest lädt, sobald du wieder verbunden bist."
+          }
+        }
+      }
+    },
+    "preload.status.outdated %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuere Version noch nicht geladen: %lld"
+          }
+        }
+      }
+    },
+    "preload.status.needsNetwork %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur mit Internet: %lld"
+          }
+        }
+      }
+    },
+    "preload.reason.missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht geladen"
+          }
+        }
+      }
+    },
+    "preload.reason.outdated" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neuere Version fehlt"
+          }
+        }
+      }
+    },
+    "preload.reason.unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht verfügbar"
           }
         }
       }

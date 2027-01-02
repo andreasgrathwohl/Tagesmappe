@@ -130,4 +130,63 @@ private struct SilentDownloader: FileDownloading {
     #expect(sut.directMaterial?.cache.entry(for: OneDriveIdentifiers(pdf)!) == nil)
     #expect(store.replaced.isEmpty)
   }
+
+  // MARK: Vorladen (FR-3.8)
+
+  @Test("Vorladen: fehlend, geladen und geprüft, dann neuere Version nachgeladen (AK-230, AK-231)")
+  func preloadComparesVersions() async throws {
+    let id = drive.addFile("Englisch/Vokabeltest 8b.pdf", data: Data("v1".utf8))
+    let pdf = reference(id, "Englisch/Vokabeltest 8b.pdf")
+    let sut = makeService()
+    sut.refreshPreloadStates(for: [pdf])
+    #expect(sut.preloadSummary(for: [pdf]).ready == 0)
+    await sut.preload([pdf])
+    #expect(sut.preloadSummary(for: [pdf]).isComplete)
+    #expect(sut.preloadSummary(for: [pdf]).checkedAt != nil)
+    #expect(!sut.isPreloading)
+    await sut.preload([pdf])
+    #expect(drive.contentCalls == 1)
+    drive.setData(Data("v2".utf8), itemID: id)
+    await sut.preload([pdf])
+    #expect(drive.contentCalls == 2)
+    let file = try #require(sut.readableFile(for: pdf))
+    #expect(try Data(contentsOf: file.url) == Data("v2".utf8))
+    file.close()
+  }
+
+  @Test("Neuere Version gesehen, Laden gescheitert: veraltet statt geladen")
+  func preloadReportsOutdated() async throws {
+    let id = drive.addFile("Vokabeltest 8b.pdf", data: Data("v1".utf8))
+    let pdf = reference(id, "Vokabeltest 8b.pdf")
+    let sut = makeService()
+    await sut.preload([pdf])
+    drive.setData(Data("v2".utf8), itemID: id)
+    drive.contentFailure = URLError(.networkConnectionLost)
+    await sut.preload([pdf])
+    // Online heißt „wird geladen“, also fehlend; nie „bereit“.
+    #expect(sut.preloadSummary(for: [pdf]).ready == 0)
+    #expect(sut.preloadSummary(for: [pdf]).open.count == 1)
+  }
+
+  @Test("Zwei Aufträge zugleich: beide fertig, jede Datei einmal geladen")
+  func concurrentPreloadsShareOneRun() async throws {
+    let first = drive.addFile("a.pdf"), second = drive.addFile("b.pdf")
+    let a = reference(first, "a.pdf"), b = reference(second, "b.pdf")
+    let sut = makeService()
+    async let one: Void = sut.preload([a])
+    async let two: Void = sut.preload([a, b])
+    _ = await (one, two)
+    #expect(sut.preloadSummary(for: [a, b]).isComplete)
+    #expect(drive.contentCalls == 2)
+  }
+
+  @Test("Word direkt aus OneDrive zählt als „nur mit Netz“")
+  func documentNeedsNetwork() async throws {
+    let id = drive.addFile("Arbeitsblatt.docx")
+    let sut = makeService()
+    let word = reference(id, "Arbeitsblatt.docx")
+    await sut.preload([word])
+    #expect(sut.preloadSummary(for: [word]).needsNetwork == 1)
+    #expect(sut.preloadSummary(for: [word]).total == 0)
+  }
 }

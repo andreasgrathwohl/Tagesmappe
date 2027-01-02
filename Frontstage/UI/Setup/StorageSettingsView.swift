@@ -48,6 +48,7 @@ struct StorageSettingsView: View {
       grantsSection
       if !model.missingOnThisDevice.isEmpty { missingSection }
       if model.isConfigured { microsoftSection }
+      if let environment { PreloadSettingsSection(environment: environment) }
       #if os(iOS)
         // Nur am iPad: Am Mac wird nicht gezeichnet.
         if model.isConfigured, model.signedInUsername != nil, let saver = environment?.inkAutoSaver {

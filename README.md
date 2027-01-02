@@ -27,6 +27,8 @@ Stand.
   Material öffnen im selben Bild, darunter Stifte oder Timer, Sitzplan und Arbeitsform.
 - **Stundenplan** von Hand anlegen; A/B-Wochen, Ferien und Feiertage (je Bundesland übernehmen),
   Ausfall und Vertretungen.
+- **Vorladen**: Material der nächsten 7 Tage (einstellbar) liegt schon auf dem Gerät und lässt sich ohne
+  Internet zeigen; Frontstage vergleicht von selbst, ob es eine neuere Version gibt.
 - **Im Unterricht**: Tagesansicht, ein Tipp öffnet das Material. Mit Microsoft 365 öffnen
   OneDrive-Dateien mit AutoSpeichern, Notizen und Zeichnungen landen sofort in der Ablage. PDFs und
   Bilder zeigt die App selbst, mit Stift; diese Stiftnotizen gelten je Unterrichtsstunde und lassen

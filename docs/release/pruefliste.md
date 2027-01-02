@@ -561,6 +561,17 @@ Frontstage“ lesen. Außerdem klären, ob es eine Verpflichtung auf Vertraulich
 
 Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jahr die Liste der Konten durchsehen.
 
+## 25. Material vorladen (AK-230 bis AK-233)
+
+- [ ] [beide] Einrichten › Ablage › **Material vorladen** steht auf „7 Tage“; der Stand wird „Alles geladen, geprüft um …“
+- [ ] [iPad] Danach Flugmodus › PDF, Bild und Präsentation der nächsten 7 Tage öffnen in der Anzeige (AK-230)
+- [ ] [beide] Ein PDF in OneDrive ändern › zur App zurückkehren › neue Version ohne weiteren Tipp, auch im Flugmodus (AK-231)
+- [ ] [beide] App vorne lassen, Datei ändern › nach spätestens 15 Minuten ist die neue Version da
+- [ ] [beide] Vorbereiten › übernächste Woche › **Woche vorladen** › der Stand zählt hoch (AK-232)
+- [ ] [beide] Zeitraum auf 14 Tage › App beenden und öffnen › steht noch; anderes Gerät unverändert (AK-233)
+- [ ] [beide] Dasselbe mit einer Datei aus einem **freigegebenen OneDrive-Ordner**: Lädt sie vor, und kommt eine geänderte Version an? Hier
+      verlässt sich die App auf das, was die OneDrive-App dem System meldet; am Gerät noch nicht belegt
+
 ## 26. Links und Videos aus dem Internet (AK-234 bis AK-236)
 
 - [ ] **Vor der Auslieferung:** CloudKit-Schema nach Production übertragen (neue Datensatzart `CD_WebLinkRecord`, Schema V8). Sonst gleichen sich Links über

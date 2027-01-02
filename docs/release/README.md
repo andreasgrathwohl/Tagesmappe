@@ -395,7 +395,7 @@ den Typ `DeviceSignal`.
 (42 Felder). Zeigt **Deploy Schema Changes…** bei einer späteren Übertragung mehr als die erwarteten Felder: nicht übertragen, erst klären.
 
 **Mit v0.1.16 dazugekommen (Schemaversion 8, FR-26.1, noch nicht übertragen, wartet auf die Freigabe von Andreas):** ein neuer Typ
-`CD_WebLinkRecord`. Erst danach den Tag setzen.
+`CD_WebLinkRecord` mit 17 Feldern; an den übrigen Typen ändert sich nichts. Erst danach den Tag setzen.
 
 ### Ohne Mac: Import in der Konsole (empfohlen, ohne Token)
 
