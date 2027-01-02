@@ -707,10 +707,89 @@ def test_start_page_links_the_form_only_while_open(client, requests):
     assert PATH not in client.get("/").text and "data-if" not in client.get("/").text
     requests.set_open(True)
     page = client.get("/").text
-    assert page.count(LINK) == 1 and "data-if" not in page
+    assert page.count(LINK) == page.count(BUTTON) == 1
+    assert "data-if" not in page and "{{" not in page
     # Das übrige Angebot bleibt gleich
     requests.set_open(False)
-    assert client.get("/").text == page.replace(LINK, "")
+    rest = page.replace(LINK, "")
+    for part in (r'<section [^>]*id="kollegium".*?</section>', r'<aside class="school-note".*?</aside>'):
+        rest, count = re.subn(part, "", rest, flags=re.S)
+        assert count == 1
+    assert client.get("/").text.split() == rest.split()
+
+
+def school_section(client) -> str:
+    """Sichtbarer Text des Abschnitts für Schulen auf der Startseite."""
+    section = re.search(r'<section [^>]*id="kollegium".*?</section>', client.get("/").text, re.S).group(0)
+    return " ".join(re.sub(r"<[^>]+>", " ", section).replace("\u00a0", " ").split())
+
+
+def test_start_page_explains_the_offer_for_schools(opened):
+    text = school_section(opened)
+    assert "Für dein ganzes Kollegium." in text
+    assert "Die Fassung für Schulen ist in Vorbereitung." in text
+    assert "Die Anfrage ist unverbindlich." in text
+    assert "ab 4,90 € netto je Lehrkraft und Schuljahr" in text
+    assert "Die ersten 10 Lehrkräfte kosten je 9,90 €, ab der 61. sind es je 4,90 €." in text
+    assert "Der Mindestbetrag je Rechnung ist 99,00 € netto." in text
+
+
+@pytest.mark.parametrize(
+    ("tiers", "minimum", "present", "absent"),
+    [
+        (
+            ((25, "7.35"), (None, "3")),
+            "0",
+            ["ab 3,00 € netto", "Die ersten 25 Lehrkräfte kosten je 7,35 €, ab der 26. sind es je 3,00 €."],
+            "Mindest",
+        ),
+        (
+            ((1, "20"), (None, "3")),
+            "50",
+            ["Die erste Lehrkraft kostet 20,00 €, ab der 2. sind es je 3,00 €.", "ist 50,00 €"],
+            "je 20",
+        ),
+        # Gleich teure Stufen zählen zusammen
+        (((10, "9"), (30, "5"), (None, "5")), "0", ["ab der 11. sind es je 5,00 €."], "31."),
+        (
+            ((10, "9"), (30, "5"), (None, "6")),
+            "0",
+            ["ab 5,00 €", "von der 11. bis zur 30. sind es je 5,00 €."],
+            "ab der",
+        ),
+        (((10, "5"), (None, "9")), "0", ["ab 5,00 €", "Das gilt für die ersten 10 Lehrkräfte."], "ab der"),
+        (((1, "5"), (None, "9")), "0", ["Das gilt für die erste Lehrkraft."], "ersten"),
+        # Ein Preis für alle: kein „ab“
+        (((None, "5"),), "0", ["5,00 € netto je Lehrkraft"], "ab 5,00"),
+    ],
+)
+def test_start_page_price_follows_the_settings(opened, settings, clock, tiers, minimum, present, absent):
+    with closing(open_connection(settings.data_dir)) as connection:
+        InvoiceRepository(connection, clock, ContentCipher(KEY)).set_pricing(
+            [PriceTier(up_to, Decimal(price)) for up_to, price in tiers], Decimal(minimum)
+        )
+    text = school_section(opened)
+    for part in present:
+        assert part in text
+    assert absent not in text
+
+
+def test_start_page_without_readable_prices(opened, monkeypatch):
+    def broken(_):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(InvoiceRepository, "get_pricing", broken)
+    text = school_section(opened)
+    assert "Für deine Schule anfragen" in text
+    assert "€" not in text and "{{" not in text
+
+
+def test_note_for_schools_waits_for_the_script(opened):
+    page = opened.get("/").text
+    note = re.search(r'<aside class="school-note".*?</aside>', page, re.S).group(0)
+    # Ohne Skript bleibt sie unsichtbar, und ihr Ziel ist der Abschnitt auf derselben Seite
+    assert re.match(r"<aside [^>]* hidden>", note)
+    assert 'href="#kollegium"' in note and 'aria-label="Hinweis schließen"' in note
 
 
 def test_start_page_works_without_database(opened, monkeypatch):

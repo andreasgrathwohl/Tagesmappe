@@ -1364,6 +1364,27 @@ Ergänzt 2027-01-02 (FR-18.9): Dann steht außerdem oben auf der Seite der Knopf
 Abschnitt „Deine Daten bleiben bei dir.“ mit denselben Worten auf das Formular. Ausgeschaltet fehlt beides, ebenso auf der Startseite, wenn die
 Datenbank nicht antwortet. Die Verwaltung des Betreibers ist auf der Website nicht verlinkt.
 
+### FR-19.5 — Angebot für Schulen auf der Startseite [MVP]
+
+Wer Frontstage nicht kennt, erfährt auf der Startseite, dass es auch für ein ganzes Kollegium gedacht ist, was es kostet und wie eine Schule
+anfragt. Alles hier gilt nur, solange die Anfragen eingeschaltet sind (FR-18.9); sonst bleibt die Startseite, wie sie war. Freigabe von Andreas am
+2027-01-02 („Passt so“), Einzelheiten delegiert.
+
+- **Abschnitt „Für dein ganzes Kollegium.“** nach den Preisen: Die Fassung für Schulen ist in Vorbereitung, Klassenbildschirm, Timer und Tafel
+  sollen für alle dabei sein, eine Rechnung statt vieler Käufe, unverbindliche Anfrage, Knopf zum Formular. Dass die Schule ihre Codes selbst
+  verwaltet (FR-13.3), steht dort nicht, weil es das noch nicht gibt.
+- **Preis** aus der Staffel der Einstellungen, derselben wie über dem Formular: groß der niedrigste, darunter, was die ersten Lehrkräfte kosten, ab
+  der wievielten der niedrigste gilt, und der Mindestbetrag je Rechnung, mit Verweis auf alle Preise. Ist die Staffel nicht lesbar, steht der
+  Abschnitt ohne Preis da; antwortet die Datenbank nicht, fehlt er ganz, und die Seite lädt trotzdem.
+- **Hinweiskarte** am unteren Rand mit Verweis auf den Abschnitt: frühestens nach 30 Sekunden sichtbarer Seite und einer Bildschirmhöhe Scrollen.
+  Sie fehlt, solange der Abschnitt, „Testen“ oder der Fuß im Bild ist. Sie nimmt keinen Fokus, verdeckt keinen Link mit Tastaturfokus,
+  belegt höchstens ein Viertel der Höhe, schließt mit Knopf und Escape und kommt bis zum nächsten Laden nicht wieder. Gespeichert wird dafür
+  nichts, auch nicht im Browser (FR-19.1). Ohne JavaScript erscheint sie nicht.
+- **Flyer für Schulleitungen** (A5) mit QR-Code zu `/schule/`, ohne Preise. Verteilt wird er erst, wenn die Anfragen eingeschaltet sind.
+
+Verworfen: Pop-up über der Seite (unterbricht beim Lesen); fester Preis im Text (wird mit der nächsten Staffel falsch); „ab 4,90 €“ ohne Zusatz
+(gilt erst ab der 61. Lehrkraft); Merken des Schließens im Browser (widerspricht der Datenschutzseite).
+
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
 Die Lehrkraft erfasst ihre Arbeitszeit in einem eigenen Bereich „Arbeitszeit“, am Tablet und am Mac, und sieht sie
@@ -1961,7 +1982,7 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 127). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 127). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2347,7 +2368,7 @@ muss der Betreiber.
 - Q-40: Was passiert, wenn eine Lehrkraft eine Akzentfarbe wählt, die einer Signalfarbe gleicht (Rot wie „Entfällt“, Orange wie „nicht verfügbar“, Gelb wie „jetzt, gezeigt“)? Bis zur Antwort: zulässig, Signale bleiben über Symbol und Wort unterscheidbar (DESIGN.md, „Zustände nicht allein am Farbton“); ein Hinweis in der Vorschau wäre möglich.
 - Q-42: An welche E-Mail-Adresse gehen Rückmeldungen (FR-17.3), wer liest sie, und wie lange werden sie aufbewahrt (Datenschutzerklärung, RISK-11)? Bis zur Antwort: Die Adresse kommt aus der Build-Einstellung `FEEDBACK_EMAIL` (in CI aus einem Secret); im Repo steht nur der Platzhalter `feedback@example.com`, und ohne echte Adresse bietet die App nur Teilen und „Text kopieren“ (ADR-0014).
 - ~~Q-43~~: Unter welcher Domain und bei welchem Hoster laufen Rückmeldedienst und Startseite (FR-18, FR-19), und wer betreibt den Reverse-Proxy mit TLS? Bis zur Antwort: Platzhalter `frontstage.example.com`; die App bekommt die Adresse über `FEEDBACK_URL` aus einem CI-Secret. → answered 2026-11-16: `teach.grathwohl.dev` auf dem eigenen Server des Betreibers, als git-verwalteter Dockhand-Stack (Compose `server/deploy/docker-compose.yml`, Branch main), öffentlich nur über einen Cloudflare Tunnel (TLS bei Cloudflare, keine offenen Ports); `NOINDEX` bis Q-44. → changed 2026-12-02: Hauptadresse `frontstage.grathwohl.dev` (Wunsch von Andreas), `teach.grathwohl.dev` zeigt übergangsweise auf denselben Tunnel. → changed 2026-12-02: DNS-Eintrag `teach.grathwohl.dev` entfernt (Wunsch von Andreas); einzige Adresse ist `frontstage.grathwohl.dev`.
-- Q-44: Wie lauten Impressum und Datenschutzerklärung (FR-19.1) – Anbieter, Anschrift, Verantwortlicher, Hoster als Auftragsverarbeiter? Bis zur Antwort: als Platzhalter erkennbare Texte, vor dem ersten öffentlichen Aufruf von einem Menschen zu ersetzen. Stand 2026-12-02: Texte ausformuliert; offen bleiben (a) die Anbieterangaben, die Andreas als Variablen des Stacks setzt (`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`), und (b) seine Durchsicht der Texte – besonders der Aussagen zu Cloudflare (Data Privacy Framework), zum selbst betriebenen Server und zur Streitbeilegung. Ergänzt 2027-01-01 (FR-18.9): Dazu kommen die Abschnitte zu Schulanfragen, Bestellungen und Sicherungen. Er liest sie in der Vorschau der Einstellungen (auch ohne `DATA_KEY` erreichbar), und zwar vor der ersten Schule, vor `BACKUP_DIR` und vor dem Einschalten des Formulars: Der Abschnitt zu Bestellungen steht öffentlich, sobald eine Schule gespeichert ist, der zu Sicherungen, sobald `DATA_KEY` und `BACKUP_DIR` gesetzt sind.
+- Q-44: Wie lauten Impressum und Datenschutzerklärung (FR-19.1) – Anbieter, Anschrift, Verantwortlicher, Hoster als Auftragsverarbeiter? Bis zur Antwort: als Platzhalter erkennbare Texte, vor dem ersten öffentlichen Aufruf von einem Menschen zu ersetzen. Stand 2026-12-02: Texte ausformuliert; offen bleiben (a) die Anbieterangaben, die Andreas als Variablen des Stacks setzt (`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`), und (b) seine Durchsicht der Texte – besonders der Aussagen zu Cloudflare (Data Privacy Framework), zum selbst betriebenen Server und zur Streitbeilegung. Ergänzt 2027-01-01 (FR-18.9): Dazu kommen die Abschnitte zu Schulanfragen, Bestellungen und Sicherungen. Er liest sie in der Vorschau der Einstellungen (auch ohne `DATA_KEY` erreichbar), und zwar vor der ersten Schule, vor `BACKUP_DIR` und vor dem Einschalten des Formulars: Der Abschnitt zu Bestellungen steht öffentlich, sobald eine Schule gespeichert ist, der zu Sicherungen, sobald `DATA_KEY` und `BACKUP_DIR` gesetzt sind. Ergänzt 2027-01-02: Andreas hat die Datenschutzerklärung durchgesehen („Datenschutz passt so weit“). Offen sind noch das Impressum und die Freigabe für Suchmaschinen (`NOINDEX`).
 - Q-45: Reichen zwölf Monate Aufbewahrung für Rückmeldungen (FR-18.2), oder kürzer (z. B. sechs Monate nach „erledigt“)? Bis zur Antwort: zwölf Monate ab Eingang, einstellbar über `RETENTION_DAYS` (Vorgabe 365).
 - Q-50: Läuft der A/B-Rhythmus (FR-1.1) in den Ferien weiter, oder zählen nur Unterrichtswochen bzw. beginnt er nach den Ferien neu? Bis zur Antwort: kalendarisch durchgehend, korrigierbar über die Bezugswoche; ein Schalter „Ferienwochen zählen nicht“ wäre die naheliegende Erweiterung. Aus dem Review vom 2026-12-03.
 - Q-51: Ist die Arbeitszeit (FR-20) zahlungswürdiger als Klassenbildschirm, Timer und Arbeitsform – gehört sie in den Einmalkauf (FR-13)? Bis zur Antwort: kostenlos wie bisher; entschieden wird mit den Rückmeldungen aus dem Pilot. Aus dem Review vom 2026-12-03.
@@ -2598,6 +2619,9 @@ muss der Betreiber.
 - AK-224 (FR-18.10): Aufbau: Ein Inhaber. Handlung: Jemanden einladen, den Link annehmen, ihn erneut, gleichzeitig und nach 48 Stunden öffnen; eine vergebene Adresse in anderer Schreibweise einladen. Ergebnis: Ein Link ergibt ein Konto; ungültig, abgelaufen und benutzt sehen gleich aus; die vergebene Adresse wird abgelehnt; der Link steht weder im Zugriffslog noch lesbar in der Datenbank. Tests: `test_invitation_from_link_to_login`, `test_every_dead_link_looks_the_same`, `test_link_used_twice_at_once_makes_one_account`, `test_link_expires_after_48_hours`, `test_address_is_unique_in_any_spelling`, `test_access_log_never_shows_a_token`, `test_nothing_readable_is_stored`.
 - AK-225 (FR-18.10): Aufbau: Zwei Inhaber und eine Mitarbeit, alle angemeldet. Handlung: Sperren, Rolle ändern, löschen, zurücksetzen; beide Inhaber stufen sich gleichzeitig herab; in „Mein Konto“ Passwort und Telefon wechseln. Ergebnis: Die Sitzung der betroffenen Person endet mit ihrer nächsten Anfrage; ein Inhaber bleibt immer; wichtige Schritte verlangen das eigene Passwort; beim Zurücksetzen gilt der alte Zugang bis zum Abschluss. Tests: `test_blocking_ends_the_session_in_the_middle_of_work`, `test_two_owners_cannot_demote_each_other`, `test_last_owner_stays`, `test_serious_changes_need_the_own_password`, `test_reset_keeps_the_old_access_until_it_is_finished`, `test_changing_the_own_password`, `test_new_phone_with_a_recovery_code`.
 - AK-226 (FR-18.10): Aufbau: Konten mit Rechnungen und einer Sicherung. Handlung: Eine Rechnung ausstellen und ihr Konto löschen; den Notfallbefehl aufrufen; die Sicherung zurückspielen. Ergebnis: Der Verlauf nennt die Person, später „gelöschtes Konto“; der Befehl gibt einen Link für genau einen Inhaber aus; nach der Rücksicherung ist die Mitarbeit gesperrt, und kein offener Link gilt. Tests: `test_invoice_history_names_the_person`, `test_settings_history_names_the_person`, `test_emergency_link_for_the_only_owner`, `test_emergency_link_asks_which_owner`, `test_old_command_points_to_the_new_one`, `test_restore_blocks_staff_and_open_links`.
+- AK-227 (FR-19.5): Aufbau: Dienst mit ausgeschalteten, dann mit eingeschalteten Anfragen; die Staffel ändern; die Datenbank sperren. Handlung: jeweils die Startseite öffnen. Ergebnis: Ausgeschaltet fehlen Abschnitt und Karte, der übrige Inhalt ist gleich; eingeschaltet steht „ab 4,90 € netto je Lehrkraft und Schuljahr“ mit dem Preis der ersten zehn Lehrkräfte, „ab der 61.“ und dem Mindestbetrag; nach der Änderung stimmen Betrag und Grenzen; bei einem einzigen Preis fehlt das „ab“; ohne lesbare Staffel fehlt nur der Preis, ohne Datenbank der ganze Abschnitt. Tests: `test_start_page_links_the_form_only_while_open`, `test_start_page_explains_the_offer_for_schools`, `test_start_page_price_follows_the_settings`, `test_start_page_without_readable_prices`, `test_start_page_works_without_database`, `test_start_page_without_data_key`.
+- AK-228 (FR-19.5): Aufbau: Startseite mit eingeschalteten Anfragen im Browser, 320, 390, 820 und 1440 px breit, hell und dunkel. Handlung: eine Minute warten, ohne zu scrollen; scrollen; zum Abschnitt, zu „Testen“ und zum Fuß gehen; mit der Tabulatortaste durch die Seite gehen; mit Escape und nach dem Neuladen mit dem Knopf schließen; JavaScript abschalten. Ergebnis: Die Karte kommt erst nach 30 Sekunden und einer Bildschirmhöhe, fehlt an den drei Stellen, verdeckt nie das Element mit Fokus, bleibt nach dem Schließen weg; im Browser ist nichts gespeichert, es gibt keinen Aufruf fremder Server und kein Querscrollen; ohne JavaScript ist sie nicht zu sehen. Tests: `test_note_for_schools_waits_for_the_script`, `test_script_stores_and_sends_nothing`; das Verhalten im Browser von Hand (Prüfliste, Abschnitt 23).
+- AK-229 (FR-19.5): Aufbau: `werbung/flyer-schulen-a5.pdf`, auf A5 gedruckt. Handlung: lesen, den QR-Code mit dem Telefon scannen. Ergebnis: Der Code öffnet `/schule/`; auf dem Blatt stehen kein Preis und keine Zulassung, aber dass die Fassung für Schulen in Vorbereitung ist.
 
 ## Changes
 
@@ -2783,6 +2807,8 @@ muss der Betreiber.
 - 2027-01-01: FR-18.9, FR-18.2, FR-19.1, RISK-29, RISK-30, Q-44, AK-214 bis AK-218, AK-220 changed — Endprüfung: 20 Sendeversuche je Minute und Absender (einer allein konnte das Formular blockieren); Abschnitt zu Bestellungen erst mit gespeicherten Daten statt schon mit `DATA_KEY`; Rücksicherung schaltet das Formular aus; Vorschau ohne `DATA_KEY`; Mails im Postfach; Aufräumen in einzelnen Schritten
 - 2027-01-02: FR-19.4 changed — Knopf auf `/schule/` und Verweis auf der Startseite zur Schulanfrage, solange sie eingeschaltet ist (Andreas: „Ich finde aber keine Navigation auf der Website zur Anfrage“). Verworfen: Verweis auf die Verwaltung (nutzt Besuchern nichts)
 - 2027-01-02: FR-18.10 new [MVP], AK-221 bis AK-226, RISK-31 new, Glossar Konto (Verwaltung), Inhaber, Mitarbeit new, FR-18.1, FR-18.7, Nutzerschaft changed — eigene Konten mit zwei Rollen für die Verwaltung (Plan 36, ADR-0036; Freigabe Andreas 2027-01-02, Einzelheiten delegiert). Verworfen: freie Rechte je Person, Faktor freiwillig, Passwörter vergeben, Mailversand
+- 2027-01-02: FR-19.5 new [MVP], AK-227 bis AK-229 new — Abschnitt mit Preis, Hinweiskarte und Flyer für Schulen (Freigabe von Andreas, Einzelheiten delegiert); Abdeckung angepasst; Lieferstufen (147). Verworfen: Pop-up, fester Preis im Text, Merken des Schließens im Browser
+- 2027-01-02: Q-44 changed — Datenschutzerklärung von Andreas durchgesehen; Impressum und Suchmaschinen offen
 
 ## Anhang A — Abdeckung
 
@@ -2805,7 +2831,7 @@ muss der Betreiber.
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.5 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
-Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.4 (Rückmeldedienst, Verwaltung, Startseite, Anleitung und Freigabepaket liegen außerhalb der App).
+Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.5 (Rückmeldedienst, Verwaltung, Startseite, Anleitung, Freigabepaket und Angebot für Schulen liegen außerhalb der App).
 
 | Anforderung | Abnahmekriterium |
 |---|---|
@@ -2897,6 +2923,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-19.2 | AK-125 |
 | FR-19.3 | AK-126 |
 | FR-19.4 | AK-194 |
+| FR-19.5 | AK-227 bis AK-229 |
 | FR-20 | AK-70 |
 | FR-20.1 | AK-70, AK-71, AK-145, AK-146 |
 | FR-20.2 | AK-72 |

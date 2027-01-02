@@ -46,13 +46,16 @@ Beschlossen am 2027-01-01. Alle drei schalten dasselbe frei. Das Jahresabo koste
 entspricht zweieinhalb Jahren Abo und ist für alle da, die kein Abo möchten. Ein Einstiegspreis mit festem Ende ist ehrlich, ein
 dauerhafter „Rabatt“ nicht.
 
-Schulen kaufen nicht im App Store, sondern per Jahreslizenz mit Staffelpreis; Preise und Ablauf stehen im PRD.
+Schulen kaufen nicht im App Store, sondern per Jahreslizenz mit Staffelpreis; Preise und Ablauf stehen im PRD. Die Startseite nennt den niedrigsten
+Preis der Staffel, solange die Anfragen eingeschaltet sind (FR-19.5). Auf Papier steht kein Preis, weil die Staffel sich ändern kann. Dass die Fassung
+für Schulen in Vorbereitung ist, gehört immer dazu.
 
 ## Werbematerial
 
 | Datei | Wofür |
 |---|---|
 | `werbung/flyer-a5.pdf` | Lehrerzimmer, Fortbildung, Mailanhang |
+| `werbung/flyer-schulen-a5.pdf` | Schulleitungen und Schulträger, QR-Code zu `/schule/`. **Erst verteilen, wenn die Anfragen eingeschaltet sind** (`pruefliste.md`, Abschnitt 23), sonst gibt es dort noch kein Formular |
 | `werbung/plakat-a3.pdf` | Aushang |
 | `werbung/social/*.png` | Instagram und Mastodon (4:5), Vorschau beim Teilen eines Links (1200 × 630) |
 | `werbung/app-store/*.png` | Store-Bilder für iPad 13", iPhone und Mac, dazu Kopfzeile und Bild für die Suchergebnisse |

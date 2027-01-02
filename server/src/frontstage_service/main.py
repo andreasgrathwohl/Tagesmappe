@@ -44,8 +44,8 @@ from .backup_runner import BackupRunner
 from .crypto import ContentCipher
 from .db import connect, open_connection, truncate_wal
 from .deps import SchoolRepositoryDep, SchoolRequestRepositoryDep
-from .invoices.repository import DamagedOrder
-from .landing_page import render_landing_index, valid_testflight_url
+from .invoices.repository import DamagedOrder, InvoiceRepository
+from .landing_page import fill_school_price, render_landing_index, school_price, valid_testflight_url
 from .legal import active_sections, legal_page, select_sections
 from .ratelimit import SlidingWindowLimiter
 from .repository import FeedbackRepository
@@ -407,26 +407,37 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             "TESTFLIGHT_URL hat nicht die Form https://testflight.apple.com/join/… und wird ignoriert"
         )
 
-    def index_sections() -> frozenset[str]:
-        """Nicht über ``Depends``: Ohne Datenbank fehlt der Startseite nur der Verweis auf die Anfrage."""
+    def index_state() -> tuple[frozenset[str], str]:
+        """Geltende Abschnitte und Preis für Schulen.
+
+        Nicht über ``Depends``: Ohne Datenbank fehlt der Startseite nur, was von Schulanfragen spricht, und
+        ohne lesbare Staffel nur der Preis.
+        """
         if cipher is None:
-            return frozenset()
+            return frozenset(), ""
         try:
             probe = open_connection(settings.data_dir)
             try:
-                is_open = SchoolRequestRepository(probe, clock, cipher).is_open()
+                if not SchoolRequestRepository(probe, clock, cipher).is_open():
+                    return frozenset(), ""
+                try:
+                    price = school_price(*InvoiceRepository(probe, clock, cipher).get_pricing())
+                except sqlite3.Error:
+                    price = ""
             finally:
                 probe.close()
         except sqlite3.Error:
-            return frozenset()
-        return frozenset({"requests"}) if is_open else frozenset()
+            return frozenset(), ""
+        return frozenset({"requests"}), price
 
     def serve_index() -> HTMLResponse:
         # Fassung mit oder ohne TestFlight-Link wählen (landing_page.py); die Datei selbst trägt beide.
         source = (settings.landing_dir / "index.html").read_text(encoding="utf-8")
         # Zuerst TestFlight: select_sections entfernte dessen Kommentarpaare, beide Fassungen blieben stehen
         page = render_landing_index(source, settings.testflight_url)
-        return HTMLResponse(select_sections(page, index_sections()), headers=no_cache)
+        sections, price = index_state()
+        page = fill_school_price(select_sections(page, sections), price)
+        return HTMLResponse(page, headers=no_cache)
 
     app.add_api_route("/", serve_index, methods=["GET", "HEAD"], include_in_schema=False)
 

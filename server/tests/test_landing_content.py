@@ -221,6 +221,21 @@ def test_index_has_meta_and_icon():
     assert "Frontstage – Dein Unterricht, vorbereitet" in (LANDING / "index.html").read_text(encoding="utf-8")
 
 
+def test_script_stores_and_sends_nothing():
+    # Die Datenschutzseite sagt zu, dass die Startseite nichts im Browser speichert
+    source = (LANDING / "assets" / "site.js").read_text(encoding="utf-8")
+    for word in (
+        "localStorage",
+        "sessionStorage",
+        "cookie",
+        "indexedDB",
+        "fetch(",
+        "XMLHttpRequest",
+        "sendBeacon",
+    ):
+        assert word not in source, f"site.js: {word}"
+
+
 def test_required_sections():
     page = LANDING / "index.html"
     ids = {a.get("id") for _, a in parse(page).tags if a.get("id")}
