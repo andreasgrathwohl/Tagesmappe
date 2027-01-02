@@ -22,6 +22,7 @@ Vor jedem Release, der an andere geht: die [Prüfliste](pruefliste.md) am Gerät
 | `ASC_ISSUER_ID` | Secret im Environment `release` | App Store Connect, API-Schlüssel (Schritt 3) | UUID |
 | `ASC_KEY_P8_BASE64` | Secret im Environment `release` | die `.p8`-Datei, das Skript kodiert sie | – |
 | `MSAL_CLIENT_ID` | Secret im Environment `release` | Microsoft Entra (Schritt 5) | UUID |
+| `YOUTUBE_API_KEY` | Secret im Environment `release`, erst mit dem YouTube-Player (FR-26) gebraucht | [Google Cloud Console](https://console.cloud.google.com/apis/credentials), Projekt „Frontstage“ › Schlüssel „Frontstage App (YouTube)“; beschränkt auf die YouTube Data API v3 und die Bundle-ID | – |
 | `FEEDBACK_EMAIL`, `FEEDBACK_URL`, `FEEDBACK_APP_KEY` | Secrets im Environment `release` | Rückmeldedienst (ADR-0015, Q-42); `FEEDBACK_URL` = `https://frontstage.grathwohl.dev` | – |
 | `SIGNING_CERT_P12_BASE64`, `SIGNING_CERT_PASSWORD` | Secrets im Environment `release`, optional | Signierzertifikat (Abschnitt „Festes Signierzertifikat“) | – |
 | `CLOUDKIT_MANAGEMENT_TOKEN` | Secret im Environment `cloudkit-schema`, optional | CloudKit Console, Management Token (Abschnitt 7, nur für den Workflow) | – |
