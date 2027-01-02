@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, Request
 
@@ -70,6 +71,11 @@ def get_school_request_repository(request: Request) -> Iterator[SchoolRequestRep
         connection.close()
 
 
+def _actor(request: Request) -> UUID | None:
+    admin = current_admin(request)
+    return admin.id if admin else None
+
+
 def get_invoice_repository(request: Request) -> Iterator[InvoiceRepository | None]:
     """``None`` ohne ``DATA_KEY``: Rechnungen werden nie unverschlüsselt gespeichert."""
     cipher = request.app.state.cipher
@@ -78,8 +84,7 @@ def get_invoice_repository(request: Request) -> Iterator[InvoiceRepository | Non
         return
     connection = open_connection(request.app.state.settings.data_dir)
     try:
-        admin = current_admin(request)
-        yield InvoiceRepository(connection, request.app.state.clock, cipher, admin.id if admin else None)
+        yield InvoiceRepository(connection, request.app.state.clock, cipher, lambda: _actor(request))
     finally:
         connection.close()
 

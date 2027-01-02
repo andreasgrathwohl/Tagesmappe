@@ -228,7 +228,8 @@ class InvoiceRepository:
     """Gehört genau einer Verbindung. Nie zwischen Anfragen teilen.
 
     Unbekannte Kennungen werfen ``LookupError``, außer bei ``get_…``. Was die Datenbank selbst verbietet,
-    kommt als ``sqlite3.IntegrityError`` an. ``actor`` ist das handelnde Konto für das Protokoll.
+    kommt als ``sqlite3.IntegrityError`` an. ``actor`` nennt das
+    handelnde Konto; gefragt wird erst beim Protokollieren.
     """
 
     def __init__(
@@ -236,7 +237,7 @@ class InvoiceRepository:
         connection: sqlite3.Connection,
         clock: Callable[[], datetime],
         cipher: ContentCipher,
-        actor: UUID | None = None,
+        actor: Callable[[], UUID | None] = lambda: None,
     ) -> None:
         self._db = connection
         self._clock = clock
@@ -273,7 +274,7 @@ class InvoiceRepository:
 
     def log(self, action: str, subject: str) -> None:
         """``subject`` ist eine Nummer oder Kennung, nie ein Name, Betrag oder eine Adresse."""
-        write_log(self._db, self._clock(), action, subject, self._actor)
+        write_log(self._db, self._clock(), action, subject, self._actor())
 
     def list_log(
         self, limit: int, *, subject: str | None = None, actions: Collection[str] | None = None

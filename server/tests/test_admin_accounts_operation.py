@@ -50,7 +50,7 @@ def test_invoice_history_names_the_person(client, clock, owner, boss):
     school = SchoolRepository(state.connection, clock, state.cipher).create_school(
         SchoolContent(name="Musterschule")
     )
-    invoice = issued(InvoiceRepository(state.connection, clock, state.cipher, person.id), school)
+    invoice = issued(InvoiceRepository(state.connection, clock, state.cipher, lambda: person.id), school)
     path = f"/admin/invoices/{invoice.id}"
     assert "Uhr · Erika Muster" in boss.get(path).text
     admins_of(client.app).delete(person.id, owner.id)
@@ -60,7 +60,7 @@ def test_invoice_history_names_the_person(client, clock, owner, boss):
 
 def test_settings_history_names_the_person(client, clock, owner, boss):
     state = client.app.state
-    InvoiceRepository(state.connection, clock, state.cipher, owner.id).set_due_days(30)
+    InvoiceRepository(state.connection, clock, state.cipher, lambda: owner.id).set_due_days(30)
     assert "Uhr · Max Mustermann" in boss.get("/admin/settings/billing").text
     dump = "\n".join(
         tuple(map(str, row)).__str__() for row in state.connection.execute("SELECT * FROM audit_log")
