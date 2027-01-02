@@ -712,7 +712,7 @@ def test_start_page_links_the_form_only_while_open(client, requests):
     # Das übrige Angebot bleibt gleich
     requests.set_open(False)
     rest = page.replace(LINK, "")
-    for part in (r'<section [^>]*id="kollegium".*?</section>',):
+    for part in (r'<section [^>]*id="kollegium".*?</section>', r'<aside class="school-note".*?</aside>'):
         rest, count = re.subn(part, "", rest, flags=re.S)
         assert count == 1
     assert client.get("/").text.split() == rest.split()
@@ -782,6 +782,14 @@ def test_start_page_without_readable_prices(opened, monkeypatch):
     text = school_section(opened)
     assert "Für deine Schule anfragen" in text
     assert "€" not in text and "{{" not in text
+
+
+def test_note_for_schools_waits_for_the_script(opened):
+    page = opened.get("/").text
+    note = re.search(r'<aside class="school-note".*?</aside>', page, re.S).group(0)
+    # Ohne Skript bleibt sie unsichtbar, und ihr Ziel ist der Abschnitt auf derselben Seite
+    assert re.match(r"<aside [^>]* hidden>", note)
+    assert 'href="#kollegium"' in note and 'aria-label="Hinweis schließen"' in note
 
 
 def test_start_page_works_without_database(opened, monkeypatch):
