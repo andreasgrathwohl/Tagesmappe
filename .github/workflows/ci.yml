@@ -23,6 +23,17 @@ on:
         description: "Nur iPad (App-Tests, ohne Mac)"
         type: boolean
         default: false
+      bilder_mac:
+        description: "Bilder vom Mac (rund 8 min; bei „Nur Mac“ immer)"
+        type: boolean
+        default: false
+      rechner:
+        # Apple-Chip (2027-01-02): Die iPad-Tests brauchten auf Intel 44 bis 70 min. Ist kein Apple-Rechner frei (so am
+        # 2026-12-29 über Stunden bei `xcode-27`), den Lauf abbrechen und mit „Intel“ neu starten. Der Mac-Job läuft immer auf Intel.
+        description: "Rechner für die iPad-Jobs"
+        type: choice
+        options: ["Apple-Chip", "Intel"]
+        default: "Apple-Chip"
       fotos:
         # Standard aus (2026-12-31): Im Lauf 52855262166 gingen 49 von 94 min in Bilder von iPad und iPhone, die Tests selbst
         # brauchten 13. Bilder nur, wenn sich dort etwas Sichtbares geändert hat. Nur iPhone: `nur_iphone`.
@@ -44,8 +55,8 @@ on:
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
-  # Intel-Rechner statt `xcode-27`: Dort war am 2026-12-29 über Stunden kein Rechner frei. Das Image hat Xcode 26, daher
-  # fehlt hier der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`); den übersetzt der iPad-Bau in release.yml.
+  # Mac auf Intel statt `xcode-27`: Dort war am 2026-12-29 über Stunden kein Rechner frei. Beide Images (Intel, Apple-Chip) haben
+  # Xcode 26, daher fehlt hier der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`); den übersetzt der iPad-Bau in release.yml.
   mac:
     name: Kern und Mac
     if: ${{ !inputs.nur_iphone && !inputs.nur_ipad }}
@@ -78,16 +89,10 @@ jobs:
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
         # Alle Compilerfehler zeigen wie beim iPad-Bau (2026-12-15: ein Lauf zeigte nur die Fehler eines Stapels).
         run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-macOS -configuration Debug -destination 'generic/platform=macOS' -derivedDataPath DerivedDataMac -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
-      - name: Screenshots (macOS)
-        # Nur Ansicht für die Abnahme. Nutzt den Bau aus "Build macOS" (DerivedDataMac), kein zweiter Bau.
-        # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
-        if: success() && steps.mac.outcome == 'success' && !inputs.werbebilder
-        continue-on-error: true
-        # 14 min: Im Lauf 53165046073 fehlten mit 10 min die letzten dunklen Bilder.
-        timeout-minutes: 14
+      - name: Fenster-Werkzeug (macOS)
+        # Für die Bilder und den Wächter „Stunde öffnen“.
+        if: ${{ !inputs.werbebilder }}
         run: |
-          APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
-          mkdir -p Screenshots
           # Fenster-Nummer zu einer PID (CoreGraphics; ohne Freigabe fehlen nur die Fenstertitel, nicht Nummer und Größe).
           cat > "$RUNNER_TEMP/windowid.swift" <<'SWIFT'
           import CoreGraphics
@@ -106,6 +111,17 @@ jobs:
           SWIFT
           # Einmal übersetzen statt bei jedem Abfragen neu zu interpretieren: Die Schleife unten fragt bis zu 20-mal.
           swiftc -O -o "$RUNNER_TEMP/windowid" "$RUNNER_TEMP/windowid.swift"
+      - name: Screenshots (macOS)
+        # Nur Ansicht für die Abnahme. Nutzt den Bau aus "Build macOS" (DerivedDataMac), kein zweiter Bau.
+        # Unsicher: Fensteraufnahme braucht eine angemeldete Sitzung und ggf. die Bildschirmaufnahme-Freigabe des Runners.
+        # Nur auf Wunsch (2027-01-02): 48 Bilder kosten 8 min, der ganze Lauf soll höchstens 20 dauern.
+        if: success() && steps.mac.outcome == 'success' && !inputs.werbebilder && (inputs.nur_mac || inputs.bilder_mac)
+        continue-on-error: true
+        # 14 min: Im Lauf 53165046073 fehlten mit 10 min die letzten dunklen Bilder.
+        timeout-minutes: 14
+        run: |
+          APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
+          mkdir -p Screenshots
           FAILED=0
           for MODE in light dark; do
             if [ "$MODE" = "dark" ]; then defaults write -g AppleInterfaceStyle Dark; else defaults delete -g AppleInterfaceStyle > /dev/null 2>&1 || true; fi
@@ -313,7 +329,7 @@ jobs:
   ipad:
     name: iPad
     if: ${{ !inputs.nur_mac }}
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.rechner == 'Intel' && 'macos-26-intel' || 'macos-26' }}
     # Obergrenze, kein Verbrauch: App-Tests 75, Bilder nur auf Wunsch (iPad 45, iPhone 25 min), dazu Vorbereitung und
     # Diagnose.
     timeout-minutes: 155
@@ -528,7 +544,7 @@ jobs:
         # Im vollen Lauf bauen die App-Tests mit.
         if: ${{ inputs.nur_iphone || inputs.werbebilder }}
         timeout-minutes: 45
-        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+        run: xcodebuild build -project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData -IDEBuildingContinueBuildingAfterErrors=YES ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
       - name: Werbebilder (iPad simulator)
         # Beispielschule im Querformat (`-FrontstageShowcase`, `-FrontstageLandscapeCanvas`); „board…“ ist allein das Bild
         # des Smartboards. Die Bilder sind hochkant mit leerem unteren Teil und werden danach zugeschnitten.
@@ -690,7 +706,7 @@ jobs:
     # Eigener Job neben `ipad` (2027-01-02): baut die App noch einmal, dafür warten die UI-Tests nicht auf die App-Tests.
     name: iPad-Bedientests
     if: ${{ !inputs.nur_mac && !inputs.nur_iphone && !inputs.werbebilder }}
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.rechner == 'Intel' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 90
     steps:
       - *checkout
