@@ -2474,7 +2474,8 @@ bevor er umzieht. Werbung lässt sich am Smartboard nicht überspringen.
 - category: bedienverhalten
 - Constrained by: FR-26, UI-45
 
-**Entscheidung:** Delegiert, 2027-01-02; den Wortlaut der Frage hat der Auftraggeber freigegeben. Vor dem ersten YouTube-Video steht die Frage dort, wo das Video erscheinen wird, nur am Gerät:
+**Entscheidung:** Delegiert, 2027-01-02; den Wortlaut der Frage hat der Auftraggeber freigegeben, die Form mit den zwei gleichen Knöpfen am selben Tag an den
+Mac-Bildern aus dem CI-Lauf bestätigt (dort ohne den Link zu unserer Datenschutzerklärung, den nur der signierte Bau zeigt). Vor dem ersten YouTube-Video steht die Frage dort, wo das Video erscheinen wird, nur am Gerät:
 Überschrift, zwei Absätze, drei Links, darunter „In YouTube öffnen“ und „Erlauben“, gleich groß und gleich gestaltet, immer ohne Scrollen zu sehen. Nimmt die
 Lehrkraft die Erlaubnis zurück, während ein Video offen ist, steht dort wieder die Frage. Unter „Einrichten“ zeigt ein Abschnitt „YouTube“ den Stand, das
 Zurücknehmen und die Links; erteilen lässt sich die Erlaubnis nur bei der Frage.
@@ -2555,6 +2556,7 @@ Zurücknehmen und die Links; erteilen lässt sich die Erlaubnis nur bei der Frag
 
 - 2027-01-02: UI-62 changed — UI-62.9: Player hält an, wenn App oder Fenster am Mac verschwinden (FR-26, Schlussprüfung, delegiert)
 - 2027-01-02: UI-62 new, UI-63 new, UI-46 und UI-56 ergänzt — YouTube-Player mit Tasten darunter, Timer als Streifen, Frage an der Stelle des Videos (FR-26, delegiert; Vorlage mit den Bildern steht aus)
+- 2027-01-02: UI-63 changed — Form der Frage an den Mac-Bildern vom Auftraggeber bestätigt, Inhalt unverändert
 - 2027-01-02: UI-57 new — Vorbereitung verschieben: Karte auf Karte, Tauschen, Rückgängig (FR-8.1; Idee aus den Rückmeldungen, Form delegiert, Plan 41)
 - 2027-01-02: UI-60 new, UI-38 changed — Klassenliste als Tabelle (FR-22.1; zwei Rückmeldungen aus TestFlight, Form delegiert)
 - 2027-01-02: UI-61 new, UI-29.2 changed — zweiter Bildschirm am Mac frei bis zum Unterricht, Menübefehl und Einstellung (FR-11.11; Auftrag von Andreas, Form delegiert)
