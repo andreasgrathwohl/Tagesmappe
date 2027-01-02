@@ -20,11 +20,13 @@ from starlette.middleware.sessions import SessionMiddleware
 from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
 from .admin.errors import admin_http_exception
+from .admin.routes_account import router as admin_account_router
 from .admin.routes_accounts import router as admin_accounts_router
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_billing_settings import router as admin_billing_settings_router
 from .admin.routes_deliveries import router as admin_deliveries_router
 from .admin.routes_feedback import router as admin_feedback_router
+from .admin.routes_invite import router as admin_invite_router
 from .admin.routes_invoices import router as admin_invoices_router
 from .admin.routes_orders import damaged_order_page
 from .admin.routes_orders import router as admin_orders_router
@@ -34,6 +36,7 @@ from .admin.routes_schools import router as admin_schools_router
 from .admin.routes_settings import router as admin_settings_router
 from .admin.routes_usage import router as admin_usage_router
 from .admin.templating import STATIC_DIR
+from .admins.repository import AdminRepository
 from .api import router as feedback_router
 from .attachments import AttachmentStore
 from .backup import BackupError, last_backup, write_backup
@@ -128,6 +131,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         for limiter in (
             state.limiter,
             state.login_limiter,
+            state.invite_limiter,
             state.usage_limiter,
             state.school_request_limiter,
             state.school_request_attempt_limiter,
@@ -157,6 +161,10 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
         if expired := requests.delete_expired(berlin_today(clock())):
             logger.info("%d abgelaufene Schulanfragen gelöscht", expired)
 
+    def purge_links() -> None:
+        if cipher is not None:  # ohne Schlüssel gibt es keine Konten
+            AdminRepository(connection, clock, cipher, settings.session_secret).delete_expired_links()
+
     def purge() -> None:
         # Ein Fehlschlag (etwa gesperrte Datenbank, weil das Aufräumkommando gleichzeitig läuft) hält weder
         # die übrigen Schritte noch den Start oder die tägliche Schleife auf.
@@ -165,6 +173,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
                 ("Rückmeldungen", purge_feedback),
                 ("Nutzungsdaten", lambda: UsageRepository(connection, clock).purge(clock())),
                 ("Schulanfragen", purge_requests),
+                ("Einladungen", purge_links),
                 ("WAL", lambda: truncate_wal(connection)),  # Gelöschtes auch aus dem WAL entfernen
                 ("Adressen der Absender", sweep_limiters),
             ]
@@ -289,6 +298,8 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.session_generation = secrets.token_hex(16)
     # Anmeldung: 5 Fehlversuche je Adresse sperren 10 Minuten (AK-62)
     app.state.login_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
+    # Seiten zu einer Einladung: jeder Aufruf, großzügig und nur je Absender
+    app.state.invite_limiter = SlidingWindowLimiter([(60, timedelta(minutes=10))], clock)
     # Codes des zweiten Faktors: 5 Fehlversuche je Konto über alle Absender sperren 10 Minuten ("*" gilt für
     # das gemeinsame Passwort). Hierher kommt nur, wer das Passwort kennt; je Absender gezählt könnte er
     # mit vielen Adressen durchprobieren.
@@ -323,6 +334,8 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)
     app.include_router(admin_accounts_router)
+    app.include_router(admin_account_router)
+    app.include_router(admin_invite_router)
     app.include_router(admin_billing_settings_router)
     app.mount("/admin/static", StaticFiles(directory=STATIC_DIR), name="admin-static")
 

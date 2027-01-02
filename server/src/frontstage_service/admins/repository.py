@@ -195,7 +195,7 @@ class AdminRepository:
                 raise LinkInvalid
             self._db.execute("DELETE FROM admin_links WHERE id = ?", (str(link.id),))
             if link.kind is LinkKind.invite:
-                if self.find_by_email(link.email):
+                if not link.email or self.find_by_email(link.email):
                     raise LinkInvalid
                 admin_id, codes = self._insert(name, link.email, link.role, password_hash, secret, step)
                 self._log("invitation_accepted", admin_id, admin_id)

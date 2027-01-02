@@ -1,1 +1,66 @@
 {% extends "admin/base.html" %}
+{% set base = "/admin/settings/accounts" %}
+{% block title %}Konten{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/settings">Einstellungen</a></p>
+<div class="page-head">
+  <div>
+    <h1>Konten</h1>
+    <p class="lead">Wer sich an der Verwaltung anmelden darf.</p>
+  </div>
+  <a class="button primary" href="{{ base }}/invite">Person einladen</a>
+</div>
+{% if message %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
+{% endif %}
+<div class="table-wrap">
+<table class="data stacked" role="table">
+  <caption class="visually-hidden">Konten, Inhaber zuerst</caption>
+  <thead role="rowgroup">
+    <tr role="row">
+      <th role="columnheader" scope="col">Name</th>
+      <th role="columnheader" scope="col">E-Mail</th>
+      <th role="columnheader" scope="col">Rolle</th>
+      <th role="columnheader" scope="col">Stand</th>
+      <th role="columnheader" scope="col">Letzte Anmeldung</th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {% for row in accounts %}
+    <tr role="row">
+      <td role="cell" class="wrap"><a href="{{ base }}/{{ row.id }}">{{ row.name }}</a>{{ " (du)" if row.is_own }}</td>
+      <td role="cell" class="wrap">{{ row.email }}</td>
+      <td role="cell">{{ row.role }}</td>
+      <td role="cell"><span class="state state-{{ row.state_key }}">{{ row.state }}</span></td>
+      <td role="cell"><span class="narrow-only sub">Letzte Anmeldung</span>{{ row.last_login }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if invitations %}
+<section class="panel section" aria-labelledby="h-invitations">
+  <div class="panel-head"><h2 id="h-invitations">Offene Einladungen</h2></div>
+  <ul class="rows-list">
+    {% for row in invitations %}
+    <li><p class="what"><strong>{{ row.email }}</strong> <span>{{ row.role }}, Link gilt bis {{ row.expires }}</span></p>
+      <form method="post" action="{{ base }}/invitations/{{ row.id }}/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary">Zurückziehen<span class="visually-hidden">: {{ row.email }}</span></button>
+      </form></li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Ist der Link verloren gegangen, zieh die Einladung zurück und lade die Person neu ein.</p>
+</section>
+{% endif %}
+
+{% if log %}
+<section class="panel section" aria-labelledby="h-log">
+  <div class="panel-head"><h2 id="h-log">Letzte Änderungen</h2></div>
+  <ul class="rows-list payments">
+    {% for when, what, who in log %}<li><span>{{ what }}</span> <span class="muted">{{ when }}{{ " · " ~ who if who }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

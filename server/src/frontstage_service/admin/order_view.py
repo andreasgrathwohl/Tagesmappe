@@ -3,7 +3,7 @@
 Liest nur; die Routen entscheiden, was geschieht.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from enum import StrEnum
@@ -12,6 +12,8 @@ from uuid import UUID
 from fastapi import Request
 from fastapi.responses import Response
 
+from ..admins.repository import AdminRepository
+from ..audit import AuditEntry
 from ..backup import backup_is_fresh
 from ..invoices.models import (
     Invoice,
@@ -221,6 +223,25 @@ def render_problem(what: str, document: InvoiceDocument) -> Problem:
 def german_moment(when: datetime) -> str:
     local = when.astimezone(BERLIN)
     return f"{german_day(local)}, {local:%H:%M} Uhr"
+
+
+def log_rows(
+    admins: AdminRepository | None, entries: Iterable[AuditEntry], text: Callable[[AuditEntry], str]
+) -> list[tuple[str, str, str]]:
+    """Zeitpunkt, Vorgang und Person; das Protokoll kennt nur Kennungen, der Name kommt aus dem Konto.
+
+    Ohne Person bleiben Einträge aus der Zeit vor den Konten und Befehle am Server.
+    """
+    entries = list(entries)
+    names = admins.names() if admins and any(entry.actor for entry in entries) else {}
+    return [
+        (
+            german_moment(entry.at),
+            text(entry),
+            names.get(entry.actor, "gelöschtes Konto") if entry.actor else "",
+        )
+        for entry in entries
+    ]
 
 
 def invoice_state(invoice: Invoice, today: date) -> str:

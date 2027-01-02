@@ -8,7 +8,7 @@
   {{ account.scan_steps(qr_code, secret_text) }}
   <form method="post" action="{{ action }}" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    {{ account.code(errors, digits_only=true) }}
+    {{ account.code(errors, digits_only=true, autofocus=errors) }}
     <p class="button-row"><button type="submit" class="primary">{{ button }}</button>
       {% if cancel %}<a href="{{ cancel }}">Abbrechen</a>{% endif %}</p>
   </form>

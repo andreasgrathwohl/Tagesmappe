@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% import "admin/_account.html" as account %}
+{% block title %}{{ "Fehler: " if errors }}Telefon wechseln{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/account">Mein Konto</a></p>
+<h1>Telefon wechseln</h1>
+{% if expired %}
+<p class="notice warn" role="status">Das hat zu lange gedauert. Fang bitte noch einmal an. Hast du den QR-Code schon gescannt, lösch den Eintrag in der App.</p>
+{% endif %}
+{{ fields.summary(errors) }}
+<p>Bestätige erst, dass du es bist. Hast du das alte Telefon nicht mehr, nimm einen Wiederherstellungscode. Danach scannst du mit dem neuen Telefon einen QR-Code.</p>
+<form class="stack" method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {# Damit der Passwortmanager weiß, zu welchem Konto das Passwort gehört #}
+  <input type="email" autocomplete="username" value="{{ me.email }}" readonly hidden>
+  {{ fields.input("password", {}, errors, type="password", autocomplete="current-password", required=true) }}
+  {{ account.code(errors) }}
+  <p class="button-row"><button type="submit" class="primary">Weiter</button>
+    <a href="/admin/account">Abbrechen</a></p>
+</form>
+{% endblock %}

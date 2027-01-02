@@ -28,3 +28,19 @@
   form.addEventListener("submit", () => { changed = false; });
   window.addEventListener("beforeunload", (event) => { if (changed) event.preventDefault(); });
 })();
+
+// Kopiert einen angezeigten Link; ohne JavaScript bleibt der Knopf verborgen und man markiert ihn selbst.
+(() => {
+  const button = document.querySelector("button[data-copy]");
+  if (!button || !navigator.clipboard) return;
+  const status = document.getElementById("copy-status");
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
+      status.textContent = "Kopiert.";
+    } catch {
+      status.textContent = "Das hat nicht geklappt. Markier den Link und kopier ihn selbst.";
+    }
+  });
+})();

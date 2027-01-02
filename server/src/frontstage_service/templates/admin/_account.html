@@ -22,7 +22,7 @@
   {{ fields.input("new_password", {}, errors, type="password", autocomplete="new-password", required=true, hint="Mindestens 12 Zeichen. Am besten ein paar Wörter hintereinander oder eins aus deinem Passwortmanager.") }}
   {{ fields.input("repeat_password", {}, errors, type="password", autocomplete="new-password", required=true) }}
 {% endmacro %}
-{% macro code(errors, digits_only=false) %}
-  {{ fields.input("code", {}, errors, autocomplete="one-time-code", inputmode="numeric" if digits_only else "text", required=true, class="code-input",
+{% macro code(errors, digits_only=false, autofocus=false) %}
+  {{ fields.input("code", {}, errors, autocomplete="one-time-code", inputmode="numeric" if digits_only else "text", required=true, class="code-input", autofocus=autofocus,
      hint="Sechs Ziffern aus der App." if digits_only else "Sechs Ziffern aus deiner Authenticator-App oder ein Wiederherstellungscode.") }}
 {% endmacro %}

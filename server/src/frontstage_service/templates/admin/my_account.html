@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}Mein Konto{% endblock %}
+{% block content %}
+<h1>Mein Konto</h1>
+{% if message %}
+<p class="notice" role="status" tabindex="-1" autofocus>{{ message }}</p>
+{% endif %}
+<section class="panel" aria-labelledby="h-facts">
+  <div class="panel-head"><h2 id="h-facts">Angaben</h2></div>
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ me.name }}</dd></div>
+    <div><dt>E-Mail</dt><dd>{{ me.email or "nicht lesbar" }}</dd></div>
+    <div><dt>Rolle</dt><dd>{{ role }}<br><span class="muted">{{ role_hint }}</span></dd></div>
+    {% if last_login %}<div><dt>Angemeldet seit</dt><dd>{{ last_login }}</dd></div>{% endif %}
+  </dl>
+</section>
+<section class="panel" aria-labelledby="h-access">
+  <div class="panel-head"><h2 id="h-access">Zugang</h2></div>
+  <ul class="rows-list">
+    <li><p class="what"><strong>Passwort</strong> <span>Beim Ändern werden deine anderen Geräte abgemeldet.</span></p>
+      <a class="button" href="/admin/account/password">Passwort ändern</a></li>
+    <li><p class="what"><strong>Wiederherstellungscodes</strong> <span>Ersetzen den Code aus der App, wenn dein Telefon fehlt.</span></p>
+      <a class="button" href="/admin/account/recovery-codes">Codes erneuern</a></li>
+    <li><p class="what"><strong>Neues Telefon</strong> <span>Verbindet die Authenticator-App auf einem anderen Gerät.</span></p>
+      <a class="button" href="/admin/account/phone">Telefon wechseln</a></li>
+  </ul>
+</section>
+{% endblock %}

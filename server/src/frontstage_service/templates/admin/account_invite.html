@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% import "admin/_fields.html" as fields %}
+{% block title %}{{ "Fehler: " if errors }}Person einladen{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a class="back" href="/admin/settings/accounts">Konten</a></p>
+<h1>Person einladen</h1>
+{{ fields.summary(errors) }}
+<p>Du bekommst einen Link und schickst ihn der Person selbst. Name, Passwort und Telefon richtet sie damit selbst ein.</p>
+<form class="stack" method="post" action="/admin/settings/accounts/invite" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ fields.input("login_email", values, errors, type="email", required=true, hint="Damit meldet sich die Person an.") }}
+  {{ fields.select("role", values, errors, roles, required=true) }}
+  <ul class="names muted">{% for hint in role_hints.values() %}<li>{{ hint }}</li>{% endfor %}</ul>
+  <div class="form-field"></div>
+  {{ fields.input("password", {}, errors, type="password", autocomplete="current-password", required=true, hint="Zur Sicherheit, weil du damit Zugang gibst.") }}
+  <p class="button-row"><button type="submit" class="primary">Link erstellen</button>
+    <a href="/admin/settings/accounts">Abbrechen</a></p>
+</form>
+{% endblock %}
