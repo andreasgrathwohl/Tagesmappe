@@ -17,8 +17,8 @@
 # FEEDBACK_EMAIL, FEEDBACK_URL, FEEDBACK_APP_KEY (ohne sie Warnung und Platzhalter); SIGNING_CERT_P12_BASE64 und
 # SIGNING_CERT_PASSWORD (optional: festes Signierzertifikat statt eines neuen je Lauf).
 #
-# Jobs: `tests` (macOS, ohne Secrets), `release-ipad` und `release-mac` (bauen, signieren, hochladen) laufen gleichzeitig
-# (seit 2026-12-31; vorher warteten die beiden auf die Tests, 20 bis 25 min länger). Erst wenn `tests` grün und die Plattform
+# Jobs: `tests` und `tests-ui` (macOS, ohne Secrets), `release-ipad` und `release-mac` (bauen, signieren, hochladen) laufen gleichzeitig
+# (seit 2026-12-31; vorher warteten die beiden auf die Tests, 20 bis 25 min länger). Erst wenn beide Testjobs grün und die Plattform
 # hochgeladen ist, folgt `distribute-…`; ohne grüne Tests bekommt kein externer Tester den Build. Je Plattform `distribute-…` (Linux: den neuen Build der externen TestFlight-Gruppe hinzufügen und zur
 # Beta-Prüfung einreichen, scripts/testflight_distribute.py). Das Verteilen wartet auf Apples Verarbeitung und soll dafür
 # keine macOS-Minuten kosten; sein Fehlschlag macht den Release nicht rot (`continue-on-error`) und lässt sich einzeln
@@ -68,7 +68,8 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - &project
         run: xcodegen generate
-      - name: Pick iPad simulator
+      - &picksim
+        name: Pick iPad simulator
         id: sim
         run: |
           # Nur major.minor des SDK; Laufzeit-Schlüssel enden auf iOS-26-0 oder iOS-26-0-1 (Patch-Laufzeit)
@@ -107,13 +108,36 @@ jobs:
         # 75 min, Bau ohne Index und Simulatorstart mit Grenze und zweitem Versuch wie in ci.yml.
         timeout-minutes: 75
         run: |
-          bash scripts/test-ipad.sh "${{ steps.sim.outputs.udid }}"
+          bash scripts/test-ipad.sh "${{ steps.sim.outputs.udid }}" app
       - name: Testergebnis hochladen
         # Erste Diagnosequelle bei roten App-Tests (CLAUDE.md). Dieser Job kennt keine Secrets.
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: TestResults
+          path: TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 3
+  tests-ui:
+    # UI-Tests neben den App-Tests statt danach, wie in ci.yml (2027-01-02). Gleiche Sperre vor dem Verteilen wie `tests`.
+    name: Bedientests
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - *checkout
+      - *toolversions
+      - *xcodegen
+      - *project
+      - *picksim
+      - name: UI tests (iPad simulator)
+        timeout-minutes: 75
+        run: |
+          bash scripts/test-ipad.sh "${{ steps.sim.outputs.udid }}" ui
+      - name: Testergebnis hochladen
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: TestResults-UI
           path: TestResults.xcresult
           if-no-files-found: ignore
           retention-days: 3
@@ -448,8 +472,8 @@ jobs:
     # (`!cancelled()`), aber nur, wenn der Upload gelang und die Tests grün sind. `TESTFLIGHT_DISTRIBUTE=false` (Repository-Variable) schaltet
     # beide ab.
     name: TestFlight verteilen (iPad)
-    needs: [tests, release-ipad]
-    if: ${{ !cancelled() && needs.tests.result == 'success' && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-ipad.outputs.uploaded == 'true' }}
+    needs: [tests, tests-ui, release-ipad]
+    if: ${{ !cancelled() && needs.tests.result == 'success' && needs.tests-ui.result == 'success' && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-ipad.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
@@ -521,8 +545,8 @@ jobs:
 
   distribute-mac:
     name: TestFlight verteilen (Mac)
-    needs: [tests, release-mac]
-    if: ${{ !cancelled() && needs.tests.result == 'success' && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-mac.outputs.uploaded == 'true' }}
+    needs: [tests, tests-ui, release-mac]
+    if: ${{ !cancelled() && needs.tests.result == 'success' && needs.tests-ui.result == 'success' && vars.TESTFLIGHT_DISTRIBUTE != 'false' && needs.release-mac.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release

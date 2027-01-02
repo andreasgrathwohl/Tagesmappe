@@ -322,7 +322,8 @@ jobs:
       - *toolversions
       - *xcodegen
       - *project
-      - name: Pick iPad simulator
+      - &picksim
+        name: Pick iPad simulator
         if: ${{ !inputs.nur_mac && !inputs.nur_iphone }}
         id: sim
         run: |
@@ -366,9 +367,10 @@ jobs:
         # 52721095032 hing der Start eine Stunde, der Bau begann nie; seitdem hat er eine Grenze (boot-simulator.sh).
         # Die meiste Zeit braucht der Bau (18 bis 28 min), deshalb kein Index für Xcode (INDEX_STORE).
         timeout-minutes: 75
+        # Die UI-Tests laufen gleichzeitig im Job `ipad-ui` (2027-01-02); sie brauchten 12 bis 15 der 44 bis 52 min.
         run: |
           UDID="${{ steps.sim.outputs.udid }}"
-          bash scripts/test-ipad.sh "$UDID"
+          bash scripts/test-ipad.sh "$UDID" app
       - name: Foto-Skript
         if: ${{ inputs.nur_iphone || inputs.werbebilder || inputs.fotos != 'keine' }}
         # Beide Fotoschritte nutzen es, auch der kurze Lauf ohne iPad.
@@ -660,7 +662,8 @@ jobs:
           path: Screenshots
           if-no-files-found: ignore
           overwrite: true
-      - name: Collect crash diagnostics
+      - &diagnostics
+        name: Collect crash diagnostics
         if: failure() && steps.sim.outputs.udid != ''
         # Antwortet der Simulator nicht mehr, wartet `simctl spawn` ohne Ende (Lauf 52721095032: über 10 min). Der Upload
         # danach läuft trotzdem.
@@ -680,6 +683,31 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TestResults
+          path: |
+            TestResults.xcresult
+            Diagnostics
+  ipad-ui:
+    # Eigener Job neben `ipad` (2027-01-02): baut die App noch einmal, dafür warten die UI-Tests nicht auf die App-Tests.
+    name: iPad-Bedientests
+    if: ${{ !inputs.nur_mac && !inputs.nur_iphone && !inputs.werbebilder }}
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - *checkout
+      - *toolversions
+      - *xcodegen
+      - *project
+      - *picksim
+      - name: UI tests (iPad simulator)
+        timeout-minutes: 75
+        run: |
+          bash scripts/test-ipad.sh "${{ steps.sim.outputs.udid }}" ui
+      - *diagnostics
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestResults-UI
           path: |
             TestResults.xcresult
             Diagnostics

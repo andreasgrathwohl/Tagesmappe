@@ -210,7 +210,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Der Workflow **Release** (`.github/workflows/release.yml`) läuft an. Drei Jobs starten gleichzeitig: **Tests**
+Der Workflow **Release** (`.github/workflows/release.yml`) läuft an. Vier Jobs starten gleichzeitig: **Tests** und **Bedientests**
 (Kern und App, rund 45 Minuten, ohne Secrets), **iPad bauen und hochladen** und **Mac bauen und hochladen**. An die externe
 Gruppe geht der Build erst, wenn die Tests grün sind. **Schlagen sie fehl, liegt der ungeprüfte Build trotzdem in App Store
 Connect**, und die interne Gruppe *Team* bekommt ihn. Dann den Build dort unter *TestFlight* ablaufen lassen, Ursache beheben,
