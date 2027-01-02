@@ -58,6 +58,7 @@ Person (Q-13).
 | Unterrichtsstunde | ein konkreter Stundenplan-Eintrag an einem bestimmten Datum, z. B. „Di 17.11., 2. Stunde, 8b“ — Material wird Unterrichtsstunden zugeordnet | Stundenplan-Eintrag | `Lesson` |
 | Schlüssel der Unterrichtsstunde | woran eine Unterrichtsstunde wiedererkannt wird (ADR-0005) | Stundenplan-Eintrag | `LessonKey` |
 | Stundenangaben | Thema, „Bereitlegen“ und Hausaufgabe einer Unterrichtsstunde (FR-11.1) | Stundenplan-Eintrag | `LessonInfo` |
+| Vorbereitung | alles, was an einer Unterrichtsstunde für sie bereitliegt: Material, Links, Stundenangaben, Stiftnotizen und Tafelbilder (FR-8.1) | Vor- und Nachbereitung (Tätigkeit der Arbeitszeit, FR-20) | `hasPreparation`, `PreparationMove` |
 | Klasse | die Klasse, wie ihr Name im Stundenplan steht, normalisiert verglichen; kein eigener Datensatz (ADR-0005) | Jahrgang | `SchoolClass` |
 | Fach | das Unterrichtsfach eines Stundenplan-Eintrags | Arbeitsform | `Subject` |
 | Abweichung | was für ein bestimmtes Datum vom Stundenplan abweicht: Ausfall oder Vertretungsstunde | Stundenplan-Eintrag (gilt jede Woche) | `ScheduleChange` |
@@ -362,7 +363,7 @@ Am Mac zeigt Vorbereiten die Woche als Wochenraster: Tage als Spalten, Stunden a
 Karte mit Klasse, Fach, Thema und der Zahl ihrer Materialien. Stunden ohne Material sind sichtbar markiert,
 unterrichtsfreie Zeiträume (FR-7) liegen als Fläche im Raster, und ein Fuß nennt, wie viele Stunden der Woche
 vorbereitet sind. Rechts steht das Materialregal mit Dateien aus OneDrive (FR-3.5) und den freigegebenen Ordnern; die
-Lehrkraft zieht Material daraus auf eine Karte, ebenso eine Datei aus dem Finder (wie bisher, ADR-0003). Zuordnen
+Lehrkraft zieht Material daraus auf eine Karte, ebenso eine Datei aus dem Finder (ADR-0003, FR-3.9). Zuordnen
 kopiert nie (FR-3.4). Ein Klick auf eine Karte öffnet die Unterrichtsstunde zum Bearbeiten wie bisher. Am iPad bleibt
 Vorbereiten unverändert. Wunsch von Andreas am 2026-12-13 nach drei gerenderten Richtungen („C als Startbildschirm, B
 für Vorbereiten, A für die laufende Stunde“ – „passt so“), Gestaltung UI-29.
@@ -392,6 +393,20 @@ Nutzer am 2027-01-02: „Dokumente schon vorladen als Einstellung“, „7 Tage 
 - **Was geladen wird:** PDFs, Bilder, Videos (nie über Mobilfunk) und die Folien-Fassung von Präsentationen, diese auch schon beim Zuordnen. Word-,
   Excel- und andere Dateien direkt aus OneDrive öffnen außerhalb der App und brauchen Internet; die App nennt ihre Zahl.
 - **Was fehlt,** steht mit Namen in Einrichten › Ablage.
+
+### FR-3.9 — Mac: Dateien aus dem Finder wie aus dem Materialregal verknüpfen [MVP]
+
+Zieht die Lehrkraft eine Datei aus dem Finder auf eine Stunde und liegt sie im eigenen OneDrive, entsteht derselbe Verweis wie aus dem Materialregal
+(FR-3.5): Er gilt ohne Ordnerfreigabe auf jedem Gerät. Vom Nutzer (Rückmeldung BPKXSJ9R): „Beim hinzufügen von material per drag&drop aus dem finder soll
+es so verknüpft werden wie wenn es aus dem materialregal kommt.“ Einzelheiten delegiert, 2027-01-02:
+
+- **Nie raten:** Ordner, Name, Art des Kontos sowie Größe oder Änderungszeit müssen zum Eintrag in OneDrive passen. Sonst, ohne Anmeldung, ohne Netz oder
+  nach 10 Sekunden gilt der Weg über die Ordnerfreigabe (ADR-0003) mit seinen Meldungen.
+- **Überall gleich:** Ziehen aufs Wochenraster und in die Einzelheiten der Stunde, „Aus Dateien“, Lösung und Neu verknüpfen. Beim Neu verknüpfen bleibt
+  ein Verweis über eine Freigabe einer, solange sie die neue Datei enthält; nur so wandern die Notizen mit.
+- **Schon verknüpft:** Steht die Datei bereits über die Freigabe an der Stunde, bleibt es bei dieser Zuordnung. Bestehende Zuordnungen stellt die App
+  nicht um.
+- **Nicht erfasst:** freigegebene Bibliotheken und Ordner anderer sowie Dateien, die OneDrive noch nicht hochgeladen hat.
 
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
@@ -576,6 +591,20 @@ Die Lehrkraft markiert eine Unterrichtsstunde als Ausfall. Ihr Material lässt s
 die nächste Unterrichtsstunde derselben Klasse verschieben (Q-5).
 
 Ergänzt 2026-12-16 (Review-Behebung, delegiert): „Ausfall aufheben“ gibt es nur für von Hand markierte Ausfälle.
+
+### FR-8.1 — Vorbereitung auf eine andere Stunde verschieben [MVP]
+
+Die Lehrkraft verschiebt die ganze Vorbereitung einer Unterrichtsstunde auf eine andere, am Mac durch Ziehen der Karte im Wochenraster. Der Stundenplan
+ändert sich dabei nicht. Vom Nutzer (Rückmeldung 7HJN6A6Z): „Stunden mit drag and drop verschieben.“ Einzelheiten delegiert, 2027-01-02:
+
+- **Was mitgeht:** Dateien und Links in ihrer Reihenfolge, Lösung, Ausschnitte, Stiftnotizen, Stundenangaben und Tafelbilder. Ausfall und Jahresplan
+  bleiben, wo sie sind.
+- **Zielstunde schon vorbereitet:** Beide Vorbereitungen tauschen. Nichts wird überschrieben oder vermischt.
+- **Andere Klasse oder anderes Fach:** erlaubt, die Lehrkraft hat das Ziel selbst gewählt. Der Hinweis danach nennt beide Stunden. Eine ausgefallene
+  Zielstunde nimmt nichts an.
+- **Rückgängig:** über den Hinweis, am Mac auch mit ⌘Z. Was seitdem dazukam oder geändert wurde, bleibt stehen.
+- **Ohne Ziehen:** „Vorbereitung verschieben …“ im Kontextmenü, in den Einzelheiten der Stunde und für VoiceOver. Zur Wahl stehen die Stunden derselben
+  Klasse von der Vorwoche bis vier Wochen danach und die übrigen Stunden der angezeigten Woche. Am iPad ist das der einzige Weg.
 
 ### FR-9 — Vertretungsstunde anlegen [MVP]
 
@@ -2032,8 +2061,8 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 
 ## Lieferstufen
 
-- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 129). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-3.9, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8, FR-8.1,
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 133). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2691,6 +2720,11 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-237 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05) und „Messung“ (0:20). Handlung: „Messung“ nach oben, „Fertig“, neu öffnen; einen Ausschnitt ab 0:10 hinzufügen; am zweiten Gerät öffnen. Ergebnis: Die Knöpfe stehen als „Messung“, „Aufbau“, der neue dahinter, auf beiden Geräten gleich. Tests: `storing`, `adding`.
 - AK-238 (FR-25.2): Aufbau: iPad mit Smartboard, Ton auf „iPad“ gestellt. Handlung: MP4 öffnen, in der Zeile unter den Tasten das Apple TV wählen, abspielen. Ergebnis: Die Warnung steht schon vor dem Abspielen; nach der Wahl steht dort der Name des Ausgangs, und der Ton kommt im Raum. Test: `missesRoom`.
 - AK-239 (FR-25.2): Aufbau: Mac mit Beamer. Handlung: den Ton zwischen Mac und Beamer umstellen, das Video stumm schalten, den Beamer trennen. Ergebnis: Die Zeile folgt binnen zwei Sekunden; stumm oder ohne Beamer warnt sie nicht.
+- AK-240 (FR-3.9): Aufbau: Mac, bei Microsoft angemeldet, OneDrive synchronisiert, `Übungen/Brüche 8b.pdf` liegt in OneDrive, kein freigegebener Ordner. Handlung: die Datei aus dem Finder auf die Karte der 8b ziehen; auf einer zweiten Stunde dieselbe Datei aus dem Materialregal; am iPad öffnen. Ergebnis: kein Hinweis auf eine fehlende Freigabe; beide Zuordnungen verhalten sich gleich; am iPad öffnet sie ohne Ordnerfreigabe; in OneDrive ist keine Kopie entstanden. Tests: `PickedOneDriveFileTests`, `finderFileBecomesDirectReference`.
+- AK-241 (FR-3.9): Handlung: eine Datei aus einem freigegebenen Ordner außerhalb von OneDrive ziehen; eine OneDrive-Datei ohne Netz; eine, die OneDrive noch nicht hochgeladen hat; eine aus einer freigegebenen Bibliothek. Ergebnis: wie vor der Änderung – Verweis über die Freigabe oder der Hinweis „in keinem freigegebenen Ordner“; nie ein Verweis auf eine andere Datei. Test: `finderFileFallsBack`.
+- AK-242 (FR-8.1): Aufbau: Di 8b mit Arbeitsblatt (mit Stiftnotiz und Lösung), Link, Thema und Tafelbild; Do 8b leer. Handlung: am Mac die Karte vom Di auf den Do ziehen, im Hinweis „Rückgängig“, noch einmal ziehen, ⌘Z. Ergebnis: Am Do steht alles in gleicher Reihenfolge, Notiz inbegriffen, der Di ist leer; danach jeweils wieder wie zuvor; der Stundenplan ist unverändert. Tests: `DataStorePreparationMoveTests`.
+- AK-243 (FR-8.1): Aufbau: wie AK-242, dazu Mi 9c Mathe mit eigenem Material und Thema, Fr 8b als Ausfall. Handlung: Di auf Mi ziehen, rückgängig; Di auf Fr ziehen. Ergebnis: Di und Mi tauschen vollständig und wieder zurück; am Fr kommt ein Hinweis, und nichts ändert sich.
+- AK-244 (FR-8.1): Handlung: am iPad eine Stunde gedrückt halten, „Vorbereitung verschieben …“, eine Stunde der nächsten Woche wählen; am Mac dasselbe mit VoiceOver über die Aktionen der Karte. Ergebnis: Vorbereitete Stunden sind in der Liste als Tausch gekennzeichnet; die Vorbereitung steht an der gewählten Stunde, VoiceOver sagt es an.
 
 ## Changes
 
@@ -2882,6 +2916,8 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - 2027-01-02: FR-3.8 new [MVP], AK-230 bis AK-233 new, Glossar Bereithalten, NFR-1 (Abdeckung) changed — Material vorladen mit Zeitraum, Knopf und Abgleich (Idee 4S36REKB, Freigabe von Andreas; Einzelheiten delegiert, Plan 40); Lieferstufen (129, nachgezählt). Verworfen: eigener dauerhafter Speicher (zweite Kopie außerhalb der Ablage), Laden im Hintergrund (kein zugesagter Zeitpunkt), Word und Excel vorladen (öffnen in einer anderen App, dort nur als Kopie)
 - 2027-01-02: FR-26.1 new [MVP], AK-234 bis AK-236 new, FR-26, NFR-2, RISK-24, Q-108 changed, Glossar Link new — Links an der Stunde, Videolinks und Streams (Auftrag von Andreas, Einzelheiten delegiert, Plan 38); Lieferstufen (130 mit FR-3.8, gezählt an den Überschriften). Verworfen: Art des Links speichern, Titel der Seite beim Einfügen abrufen, Videos herunterladen
 - 2027-01-02: FR-25.2 new [MVP], FR-25.1 changed, AK-237 bis AK-239, Glossar Tonausgabe new — Tonausgabe am Video und eigene Reihenfolge der Ausschnitte (Auftrag von Andreas, Einzelheiten delegiert); Lieferstufen (131, gezählt an den Überschriften). Verworfen: Abspielen sperren, solange der Ton am Gerät bliebe (an der Kopfhörerbuchse oder ohne Anlage im Raum falsch); Ausgang selbst umschalten (am iPad lässt das System das nicht zu); Reihenfolge als eigenes Feld (`VideoClip` ist verschachtelt, ADR-0020)
+- 2027-01-02: FR-3.9 new [MVP], FR-3.6 changed, AK-240, AK-241 new — Finder-Dateien aus OneDrive wie aus dem Materialregal (Rückmeldung BPKXSJ9R, Einzelheiten delegiert, Plan 41). Verworfen: Suche nach dem Namen in ganz OneDrive (kann die falsche Datei treffen), bestehende Zuordnungen umstellen
+- 2027-01-02: FR-8.1 new [MVP], AK-242 bis AK-244, Glossar Vorbereitung new — Vorbereitung verschieben oder tauschen (Idee 7HJN6A6Z, Einzelheiten delegiert, Plan 41); Lieferstufen (133, gezählt an den Überschriften). Verworfen: am belegten Ziel zusammenlegen (nicht rückgängig zu machen) oder überschreiben (Verlust)
 
 ## Anhang A — Abdeckung
 
@@ -2889,7 +2925,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
 | 1 Einrichten (Verschlüsselung) | FR-29, FR-29.1 |
-| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
+| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-3.9, FR-8, FR-8.1, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
 | 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-25.2, FR-26, FR-26.1, FR-27, FR-28 |
@@ -2923,6 +2959,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-3.6 | AK-112, AK-113 |
 | FR-3.7 | – (in FR-23.4) |
 | FR-3.8 | AK-230 bis AK-233 |
+| FR-3.9 | AK-240, AK-241 |
 | FR-4 | AK-10 |
 | FR-4.1 | AK-110, AK-113, AK-153 |
 | FR-4.2 | AK-111, AK-117 |
@@ -3044,6 +3081,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |
+| FR-8.1 | AK-242, AK-243, AK-244 |
 | FR-9 | AK-16 |
 | NFR-1 | AK-17, AK-230 |
 | NFR-2 | AK-18 |

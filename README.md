@@ -21,7 +21,8 @@ Stand.
 
 - **Vorbereiten** am Mac oder iPad: Material den Unterrichtsstunden der Woche oder des nächsten Tages
   zuordnen – mehrere Dateien je Stunde, Übernehmen für Parallelklassen, Weiterschieben bei Ausfall. Am Mac als
-  Wochenraster, Material per Ziehen aus dem Materialregal; „Heute“ startet dort mit einer Übersicht und zeigt die
+  Wochenraster, Material per Ziehen aus dem Materialregal oder dem Finder, die Vorbereitung einer Stunde per Ziehen
+  auf eine andere; „Heute“ startet dort mit einer Übersicht und zeigt die
   laufende Stunde als Stundenbühne und in der Menüleiste. Am iPad zeigt die Stunde ebenfalls die Stundenbühne,
   mit verbundenem Apple TV die Regieansicht: groß, was die Klasse sieht; Tafel und
   Material öffnen im selben Bild, darunter Stifte oder Timer, Sitzplan und Arbeitsform.

@@ -249,7 +249,10 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das
   **Materialregal** (`MaterialShelf`) mit OneDrive und den freigegebenen Ordnern samt Unterordnern. Material wird auf
   eine Karte gezogen (eigener Datentyp `com.frontstage.material-reference`, nur im macOS-Ziel deklariert) oder über das
-  Kontextmenü zugeordnet.
+  Kontextmenü zugeordnet. Auch die Karten selbst lassen sich ziehen (`MaterialDrop.lesson`, FR-8.1); dafür haben sie einen eigenen
+  `PrimitiveButtonStyle`, weil ein gewöhnlicher Knopf am Mac den Mausdruck für sich nimmt.
+- **Vorbereitung verschieben** (`PreparationMoveModel`, FR-8.1, UI-57): Ziehen, Kontextmenü, Einzelheiten und VoiceOver gehen durch `move(from:to:)`.
+  Das Modell sichert vorher offene Textfelder und hält den letzten Schritt für den Hinweis; ⌘Z läuft über `PreparationMoveUndoCenter`.
 - **Regieansicht** (`ControlRoom`, FR-11.8): am iPad bei verbundenem Zweitbildschirm mit eigenem Bild; ersetzt
   Zeitstrahl, Bühne und Leisten (`UI/ControlRoom/`, UI-52). `DayView` hält den Zustand und meldet die Ansicht als Preference
   (`ControlRoomCoverKey`); `RootView` zeichnet sie über der ganzen Oberfläche, damit weder Leiste noch Seitenleiste Platz nimmt. Die Aufteilung rechnet `ControlRoomMetrics` im Kern-Paket allein aus der
@@ -687,6 +690,16 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   `dirtySince` und `lastLocalChangeAt` liegt; eine Datei mit Zukunftsdatum schlägt deshalb eine ausstehende lokale Änderung. Zeigt der Pilot
   falsch gehende Uhren, ist das ein Grund, Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufzugreifen.
 
+### Vorbereitung verschieben (FR-8.1)
+
+`DataStore.movePreparation(from:to:)` ändert nur Schlüssel und Position: Dateien und Links in gemeinsamer Reihenfolge (`LessonOrdered`), Tafelseiten und
+Stundenangaben, in **einem** Speichervorgang. Lösung, Ausschnitte und Stiftnotizen hängen an der Zuordnung. Ob verschoben, getauscht oder abgelehnt wird,
+entscheidet `PreparationMoveRule` im Kern. Das Ergebnis `PreparationMove` enthält nur Werte und genügt `undoPreparationMove(_:)`; zurück geht, was noch am Ziel
+steht. Kein neues Feld, keine neue Schemaversion.
+
+Notiz-Dateien neben dem Dokument (ADR-0011) tragen den Schlüssel der Stunde im Namen. Liegt dieselbe Datei an beiden Stunden, wandern sie beim Tauschen über einen
+Zwischenschlüssel (laufende Nummer + 1000), sonst mischte der erste Umzug die Striche beider Stunden.
+
 ## Area: ablage
 
 - area-status: detailed
@@ -747,6 +760,10 @@ Material, ob es auf dem Gerät liegt.
 - **Drei Wege zu einer Datei:** Freigabe, Freigabe mit OneDrive-Kennung, direkt aus OneDrive. Die Oberflächen sehen
   nur `StorageService`; der verzweigt bei direkten Verweisen in `DirectMaterialService` (Bereithalten, Zustand,
   Webadresse) und in `GraphPenNoteFiles` (Stiftnotizen). Entschieden wird im Kern (`DirectOneDrive`).
+- **Dateien aus dem Finder** (FR-3.9): `StorageService.assignableReference(forPickedFile:)` zerlegt den Pfad hinter `CloudStorage/OneDrive-…`
+  (`PickedOneDriveFile` im Kern), liest den Ordner über Graph und nimmt den Eintrag nur bei gleichem Namen, passender Kontoart (`driveType`) und
+  gleicher Größe oder Änderungszeit (`fileSystemInfo`). Sonst und nach 10 Sekunden gilt `reference(forPickedFile:)` über die Freigabe. Am iPad
+  passen die Pfade nie; dort bleibt es beim bisherigen Weg.
 - **Auswahl:** eigenes Blatt (UI-25, `OneDrivePickerModel`) über Graph `children` und `search` mit `Files.Read`.
   Ordner werden über ihren Pfad ab der Wurzel angesprochen, damit Lösung (FR-6.3) und Neu verknüpfen im Ordner des
   Blatts beginnen; die Suche liefert nur Dateien. Ob die Zustimmung zu `Files.ReadWrite` fehlt, prüft das Blatt still
@@ -1437,3 +1454,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: ablage changed — „Bereithalten“ mit Zeitraum, einem Durchgang, regelmäßigem Abgleich und Stand (FR-3.8, Plan 40)
 - 2027-01-02: daten, anzeige changed — Links als eigene Datensatzart, Schema V8, Videos aus dem Internet (FR-26.1, ADR-0030 E3)
 - 2027-01-02: anzeige changed — Tonausgabe am Video (`AudioOutput`), Reihenfolge der Ausschnitte aus der Liste (FR-25.1, FR-25.2)
+- 2027-01-02: ablage, plattform, daten changed — Finder-Dateien als direkter OneDrive-Verweis (FR-3.9), Vorbereitung verschieben (FR-8.1, Plan 41)

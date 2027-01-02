@@ -583,3 +583,17 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 - [ ] [iPad] Flugmodus › Videolink öffnen › Hinweis auf die Verbindung, kein Browser von selbst (AK-236)
 - [ ] [iPad] **Einfügen** übernimmt eine in Safari kopierte Adresse
 - [ ] [iPad] Im Schulnetz ausprobieren, welche Anbieter gesperrt sind
+
+## 27. Finder-Dateien und Vorbereitung verschieben (AK-240 bis AK-244)
+
+- [ ] [Mac] Angemeldet, ohne Ordnerfreigabe: PDF aus dem OneDrive-Ordner im Finder auf eine Karte ziehen › kein Hinweis, Datei öffnet; am iPad auch (AK-240)
+- [ ] [Mac] Dasselbe mit Umlauten im Ordnernamen, mit einer PowerPoint-Datei und mit einer Datei, die nur in der Cloud liegt (Wolkensymbol)
+- [ ] [Mac] Mit dem **privaten** und mit dem **Schulkonto** je einmal. Wie der Ordner unter `~/Library/CloudStorage` heißt, ist nur aus Berichten bekannt
+- [ ] [Mac] Ohne Netz und mit einer Datei außerhalb von OneDrive › wie bisher (AK-241)
+- [ ] [Mac] **Karte ziehen:** startet der Ziehvorgang, und öffnet ein einfacher Klick weiter die Stunde? Auch Kontextmenü, Leertaste und Return prüfen. Ob ein
+      Knopf sich am Mac ziehen lässt, hängt vom System ab
+- [ ] [Mac] Di auf Do ziehen › Rückgängig im Hinweis, noch einmal, ⌘Z (AK-242); auf eine vorbereitete Stunde › Tausch; auf einen Ausfall › Hinweis (AK-243)
+- [ ] [Mac] Material aus dem Regal und aus dem Finder lässt sich weiter auf Karten ziehen
+- [ ] [beide] Stiftnotizen neben dem Dokument stehen nach Verschieben und Tausch an der richtigen Stunde, auch wenn dieselbe Datei an beiden hängt
+- [ ] [iPad] Gedrückt halten › **Vorbereitung verschieben …** › Stunde der nächsten Woche (AK-244)
+- [ ] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/`) und Testhinweise ergänzen

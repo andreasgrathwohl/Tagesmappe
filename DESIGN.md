@@ -2327,6 +2327,30 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
 
 **Revisit if:** FR-27 oder FR-28 gebaut wird.
 
+### UI-57 — Vorbereitung verschieben: Karte auf Karte, Belegtes tauscht, Rückgängig statt Rückfrage
+
+- category: bedienverhalten
+- Constrained by: FR-8.1, UI-19, UI-26, UI-29.3
+
+**Entscheidung:** Delegiert, 2027-01-02. Am Mac zieht man die Karte einer Stunde auf eine andere; beim Ziehen hängt „8b · Englisch“ am Zeiger, das Ziel zeigt
+wie bei Material die Auswahlfarbe und „Hier ablegen“. Danach steht unten für 6 Sekunden, was geschehen ist, mit „Rückgängig“ (Form wie UI-19). Ist das Ziel
+schon vorbereitet, tauschen beide Stunden. „Vorbereitung verschieben …“ steht im Kontextmenü, in den Einzelheiten der Stunde und in den VoiceOver-Aktionen der
+Karte und öffnet eine Liste der Zielstunden; was dort tauschen würde, ist gekennzeichnet. Sucht die App eine Finder-Datei in OneDrive (FR-3.9), dreht
+sich auf der Karte solange das kleine Ladezeichen.
+
+**Kontext:** Umgeplant wird oft mehrmals hintereinander. Eine Rückfrage je Schritt wäre im Weg, ein stiller Verlust nicht hinnehmbar.
+
+**Verworfen, jeweils mit Vorzug:**
+- Am belegten Ziel zusammenlegen: nichts muss zurückwandern. Aber zwei Themen und zwei Tafelbilder ließen sich nicht mehr trennen.
+- Vor jedem Verschieben fragen: niemand verschiebt aus Versehen. Aber der Schritt ist ohnehin umkehrbar.
+- Am Ziel schon beim Ziehen „Tauschen“ statt „Hier ablegen“: klarer vorab. Aber die Karte weiß vor dem Ablegen nicht, was gezogen wird.
+- Ziehen in der Liste am iPad: gleiche Geste wie am Mac. Aber gedrückt halten öffnet dort schon das Kontextmenü, und die Zielwoche ist selten ganz zu sehen.
+
+**Konsequenzen mit Kosten:** Die Karten haben einen eigenen Knopfstil und dunkeln beim Drücken nicht mehr ab. Nach 6 Sekunden führt am iPad nur noch ein zweites
+Verschieben zurück.
+
+**Revisit if:** das iPad ein Wochenraster bekommt.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -2389,6 +2413,7 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
 
 ## Changes
 
+- 2027-01-02: UI-57 new — Vorbereitung verschieben: Karte auf Karte, Tauschen, Rückgängig (FR-8.1; Idee aus den Rückmeldungen, Form delegiert, Plan 41)
 - 2027-01-02: UI-55 new — Vorladen: Zeile in der Woche, Fuß am Mac, Abschnitt in Einrichten › Ablage (FR-3.8; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)
 - 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)
