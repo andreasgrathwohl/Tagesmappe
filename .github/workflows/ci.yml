@@ -55,11 +55,11 @@ on:
         default: false
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  # Zwei Jobs gleichzeitig (2026-12-29): Mac und iPad warten nicht aufeinander und bremsen sich nicht.
+  # Vier Jobs gleichzeitig (Mac, Kern, iPad, UI-Tests): Sie warten nicht aufeinander und bremsen sich nicht. GitHub erlaubt fünf.
   # Mac auf Intel statt `xcode-27`: Dort war am 2026-12-29 über Stunden kein Rechner frei. Beide Images (Intel, Apple-Chip) haben
   # Xcode 26, daher fehlt hier der iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`); den übersetzt der iPad-Bau in release.yml.
   mac:
-    name: Kern und Mac
+    name: Mac
     if: ${{ !inputs.nur_iphone && !inputs.nur_ipad }}
     runs-on: macos-26-intel
     timeout-minutes: 60
@@ -82,9 +82,6 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - &project
         run: xcodegen generate
-      - name: Core tests
-        if: ${{ !inputs.werbebilder }}
-        run: swift test --package-path Packages/FrontstageCore
       - name: Build macOS
         id: mac
         # Debug mit festem DerivedData-Pfad: Der Schritt "Screenshots (macOS)" startet diesen Bau, statt ein zweites Mal zu bauen.
@@ -336,6 +333,17 @@ jobs:
           path: Screenshots
           if-no-files-found: ignore
           overwrite: true
+  core:
+    # Eigener Job (2027-01-02): Vor dem Mac-Bau kosteten die Kern-Tests dort 3 bis 6 min, der Mac-Job lag damit bei 21 (Lauf 53337284354).
+    name: Kern
+    if: ${{ !inputs.nur_iphone && !inputs.nur_ipad && !inputs.werbebilder }}
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *toolversions
+      - name: Core tests
+        run: swift test --package-path Packages/FrontstageCore
   ipad:
     name: iPad
     if: ${{ !inputs.nur_mac }}
