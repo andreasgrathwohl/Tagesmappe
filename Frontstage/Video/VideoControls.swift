@@ -1,12 +1,14 @@
 import FrontstageCore
 import SwiftUI
 
-/// Bedienung unter dem Video (UI-46): oben die Ausschnitte als Knöpfe, darunter Regler und Tasten.
+/// Bedienung unter dem Video (UI-46): oben die Ausschnitte als Knöpfe, darunter Regler, Tasten und die Tonausgabe (FR-25.2).
 struct VideoControls: View {
   let model: VideoPlaybackModel
   let clips: [VideoClip]
   /// Leertaste und Pfeile gelten nur, solange kein Blatt mit Textfeldern offen ist.
   let hasShortcuts: Bool
+
+  private var screen: SecondScreenState { .shared }
 
   var body: some View {
     VStack(spacing: DayViewLayout.tileSpacing) {
@@ -28,6 +30,7 @@ struct VideoControls: View {
           systemImage: model.isMuted ? "speaker.slash" : "speaker.wave.2"
         ) { model.toggleMute() }
       }
+      AudioOutputRow(isShownToClass: screen.isConnected || screen.isMirroring, isMuted: model.isMuted)
     }
     .frame(maxWidth: 900)
     .frame(maxWidth: .infinity)

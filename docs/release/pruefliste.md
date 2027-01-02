@@ -388,7 +388,7 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [Mac] VoiceOver an › ⌘K › ↓ sagt die gewählte Zeile an
 - [ ] [Mac] Kleinstes und sehr breites Fenster › Übersicht, Bühne, Arbeitszeit ohne Abgeschnittenes (AK-153)
 
-## 17. Videos (AK-162 bis AK-165)
+## 17. Videos (AK-162 bis AK-165, AK-237 bis AK-239)
 
 - [ ] [iPad] Smartboard verbunden › MP4 öffnen › läuft erst nach **Abspielen**, Smartboard nur das Bild, flüssig, Ton im Raum › „Dunkel“ ›
       Ton weg (AK-162)
@@ -397,6 +397,11 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [iPad] Ausschnitt antippen › hält am Ende an › **Abspielen** beginnt vorn (AK-164)
 - [ ] [Mac] Ausschnitte in Vorbereiten setzen › für die Parallelklasse übernehmen › am iPad vorhanden (AK-165)
 - [ ] [Mac] Video am Beamer › Leertaste und Pfeiltasten; im Namensfeld eines Ausschnitts schreibt die Leertaste ein Leerzeichen
+- [ ] [iPad] **Am echten Smartboard, zuerst:** Bildschirmsynchronisierung › Video öffnen › steht unter den Tasten das Apple TV, und kommt der Ton im Raum?
+      Auf „iPad“ umstellen › Warnung › über das Zeichen zurück (AK-238)
+- [ ] [iPad] Dasselbe mit Kabel (HDMI) und mit einem Bluetooth-Lautsprecher › Name stimmt, keine Warnung
+- [ ] [Mac] Ton zwischen Mac und Beamer umstellen › Zeile folgt; stumm oder ohne Beamer keine Warnung (AK-239)
+- [ ] [beide] Ausschnitte ziehen und über die Pfeile umsortieren › **Fertig** › Reihenfolge am anderen Gerät gleich (AK-237)
 
 ## 18. Start auf anderem Gerät melden (AK-166)
 
@@ -556,14 +561,14 @@ Frontstage“ lesen. Außerdem klären, ob es eine Verpflichtung auf Vertraulich
 
 Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jahr die Liste der Konten durchsehen.
 
-## 25. Links und Videos aus dem Internet (AK-230 bis AK-232)
+## 26. Links und Videos aus dem Internet (AK-234 bis AK-236)
 
 - [ ] **Vor der Auslieferung:** CloudKit-Schema nach Production übertragen (neue Datensatzart `CD_WebLinkRecord`, Schema V8). Sonst gleichen sich Links über
       iCloud nicht ab
 - [ ] **Mit der Auslieferung:** Anleitung auf der Website ergänzen (`server/guide/heute.html`: Link einfügen, Videolinks), Testhinweise, Store-Text
-- [ ] [iPad] Link auf ein MP4 einfügen › Smartboard nur das Bild, Ausschnitt setzen und antippen (AK-231)
-- [ ] [iPad] Dasselbe mit einem HLS-Stream (`.m3u8`) › Bildformat stimmt, Springen trifft die Stelle (AK-231)
-- [ ] [Mac] YouTube-Link und Website einfügen › öffnen im Browser; am iPad dieselbe Reihenfolge (AK-230)
-- [ ] [iPad] Flugmodus › Videolink öffnen › Hinweis auf die Verbindung, kein Browser von selbst (AK-232)
+- [ ] [iPad] Link auf ein MP4 einfügen › Smartboard nur das Bild, Ausschnitt setzen und antippen (AK-235)
+- [ ] [iPad] Dasselbe mit einem HLS-Stream (`.m3u8`) › Bildformat stimmt, Springen trifft die Stelle (AK-235)
+- [ ] [Mac] YouTube-Link und Website einfügen › öffnen im Browser; am iPad dieselbe Reihenfolge (AK-234)
+- [ ] [iPad] Flugmodus › Videolink öffnen › Hinweis auf die Verbindung, kein Browser von selbst (AK-236)
 - [ ] [iPad] **Einfügen** übernimmt eine in Safari kopierte Adresse
 - [ ] [iPad] Im Schulnetz ausprobieren, welche Anbieter gesperrt sind

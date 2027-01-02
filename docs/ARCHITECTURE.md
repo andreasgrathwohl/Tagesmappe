@@ -1147,7 +1147,7 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
 
 ### Videos
 
-Gemäß FR-25, FR-25.1 und ADR-0030.
+Gemäß FR-25, FR-25.1, FR-25.2 und ADR-0030.
 
 - `VideoPlaybackModel` hält je geöffnetem Video einen `AVPlayer`, den Zustand und den Dateizugriff (`ScopedFile`). Smartboard, Anzeige
   und Vorschau zeigen denselben Player, deshalb laufen Bild und Ton nie auseinander.
@@ -1155,6 +1155,11 @@ Gemäß FR-25, FR-25.1 und ADR-0030.
   Smartboard, ohne Smartboard die Anzeige am Gerät (`VideoSurface`); alle übrigen Flächen zeichnen Einzelbilder aus
   `AVPlayerItemVideoOutput` (`VideoFrameSource`, höchstens 25 je Sekunde und 1280 Punkt).
 - Ausschnitte enden über `forwardPlaybackEndTime`. Abgespielt wird erst, wenn der Sprung zum Anfang fertig ist.
+- Die Reihenfolge der Ausschnitte ist die Reihenfolge in der gespeicherten Liste (`VideoClips`), ohne eigenes Feld. Eine App vor v0.1.16 ordnet beim
+  Sichern wieder nach der Zeit.
+- **Tonausgabe** (FR-25.2): `AudioOutput` liest am iPad `AVAudioSession.currentRoute` und hört auf `routeChangeNotification`, am Mac liest es den
+  Standardausgang über Core Audio, alle zwei Sekunden. Die Art des Tons (`.playback`) setzt die App schon beim Laden, sonst nennt das System vor dem
+  Abspielen den falschen Ausgang. Namen von Ausgängen stehen nie in Logs.
 - `allowsExternalPlayback` ist aus: Sonst schickte das System das Video selbst per AirPlay und ersetzte den Inhalt des
   Zweitbildschirms.
 - `SecondScreenState` kennt Material oder Video, nie beides, und hält das Video an, sobald die Klasse es nicht mehr sieht.
@@ -1421,3 +1426,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: dienst changed — Startseite mit Abschnitt, Preis und Hinweiskarte für Schulen (FR-19.5)
 - 2027-01-02: dienst changed — Konten nach der Sicherheitsprüfung: Begrenzung der Codes je Absender und je Konto, `failed_codes`, Warten auf Argon2, offene Links enden mit neuem Zugang, Adressen mit ungültiger Kennung zeigen die 404-Seite
 - 2027-01-02: daten, anzeige changed — Links als eigene Datensatzart, Schema V8, Videos aus dem Internet (FR-26.1, ADR-0030 E3)
+- 2027-01-02: anzeige changed — Tonausgabe am Video (`AudioOutput`), Reihenfolge der Ausschnitte aus der Liste (FR-25.1, FR-25.2)

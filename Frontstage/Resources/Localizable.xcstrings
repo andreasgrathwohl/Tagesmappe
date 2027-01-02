@@ -6642,7 +6642,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle in **Heute** ein Material. Frontstage öffnet es in der App, die für diesen Dateityp zuständig ist, zum Beispiel Word für ein Dokument.\n\n## Präsentationen\nPräsentationen aus OneDrive zeigt Frontstage selbst, so wie PowerPoint sie darstellt. Dafür brauchst du ein Microsoft-Konto; die Folien lädt Frontstage beim Bereithalten vorab. Möchtest du die Präsentation bearbeiten, halte die Kachel gedrückt und wähle **In PowerPoint öffnen**. Ohne Netz und ohne geladene Folien öffnet sie wie gewohnt in PowerPoint.\n\n## Videos\nVideos spielt Frontstage selbst, zum Beispiel MP4 und MOV. Das Smartboard zeigt nur das Bild, die Tasten hast nur du. Willst du nur eine Stelle zeigen, öffne **Ausschnitte** und setze Anfang und Ende. In der Stunde genügt dann ein Tipp auf den Ausschnitt. Die Videodatei bleibt unverändert.\n\n## Links\nAuch eine Internetadresse kann Material sein: **Material hinzufügen** › **Link einfügen**. Führt sie direkt zu einem Video (MP4, MOV oder ein Stream mit .m3u8), spielt Frontstage es selbst ab, mit Ausschnitten und am Smartboard. YouTube und Websites öffnen im Browser. Videos aus dem Internet brauchen in der Stunde Netz; beim Abspielen erfährt der Anbieter wie bei jeder Website deine IP-Adresse.\n\n## AutoSpeichern bei OneDrive\nLiegt die Datei in OneDrive und du hast Microsoft 365, speichert PowerPoint deine Änderungen automatisch. Das nennt sich AutoSpeichern. Möchtest du das nicht, wähle **Ohne AutoSpeichern öffnen**.\n\n## Wenn Material nicht verfügbar ist\n- Die Datei kann in der Cloud liegen und noch nicht auf dem Gerät sein. Stelle sie in der Dateien-App bereit, am besten schon vor dem Unterricht.\n- Wurde die Datei verschoben oder umbenannt, wähle **Neu verknüpfen** und suche sie neu aus.\n- Liegt sie in keinem freigegebenen Ordner, hilft **Ordner freigeben**.\n\n> Notizen zu einer Stunde gehen beim Neu verknüpfen nicht verloren. Frontstage fragt, ob sie mitkommen sollen."
+            "value" : "Wähle in **Heute** ein Material. Frontstage öffnet es in der App, die für diesen Dateityp zuständig ist, zum Beispiel Word für ein Dokument.\n\n## Präsentationen\nPräsentationen aus OneDrive zeigt Frontstage selbst, so wie PowerPoint sie darstellt. Dafür brauchst du ein Microsoft-Konto; die Folien lädt Frontstage beim Bereithalten vorab. Möchtest du die Präsentation bearbeiten, halte die Kachel gedrückt und wähle **In PowerPoint öffnen**. Ohne Netz und ohne geladene Folien öffnet sie wie gewohnt in PowerPoint.\n\n## Videos und Links\nVideos spielt Frontstage selbst, ganz oder in Ausschnitten. Auch eine Internetadresse kann Material sein. Mehr dazu unter **Videos und Links**.\n\n## AutoSpeichern bei OneDrive\nLiegt die Datei in OneDrive und du hast Microsoft 365, speichert PowerPoint deine Änderungen automatisch. Das nennt sich AutoSpeichern. Möchtest du das nicht, wähle **Ohne AutoSpeichern öffnen**.\n\n## Wenn Material nicht verfügbar ist\n- Die Datei kann in der Cloud liegen und noch nicht auf dem Gerät sein. Stelle sie in der Dateien-App bereit, am besten schon vor dem Unterricht.\n- Wurde die Datei verschoben oder umbenannt, wähle **Neu verknüpfen** und suche sie neu aus.\n- Liegt sie in keinem freigegebenen Ordner, hilft **Ordner freigeben**.\n\n> Notizen zu einer Stunde gehen beim Neu verknüpfen nicht verloren. Frontstage fragt, ob sie mitkommen sollen."
           }
         }
       }
@@ -17378,6 +17378,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im Browser öffnen"
+          }
+        }
+      }
+    },
+    "help.videos.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videos und Links"
+          }
+        }
+      }
+    },
+    "help.videos.summary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage spielt Videos selbst ab, ganz oder in Ausschnitten, auch über einen Link."
+          }
+        }
+      }
+    },
+    "help.videos.keywords" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video, Film, Ausschnitt, Ton, Lautsprecher, Link, Stream, YouTube"
+          }
+        }
+      }
+    },
+    "help.videos.body" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videos spielt Frontstage selbst, zum Beispiel MP4 und MOV. Das Smartboard zeigt nur das Bild, die Tasten hast nur du. Es läuft erst los, wenn du **Abspielen** wählst.\n\n## Nur eine Stelle zeigen\n1. Öffne das Video und wähle **Ausschnitte**.\n2. Such die Stelle und wähle **Ausschnitt hinzufügen**.\n3. Setze Anfang und Ende, gib ihm einen Namen.\n\nIn der Stunde genügt ein Tipp auf den Ausschnitt. Die Reihenfolge bestimmst du: ziehen oder die Pfeile neben dem Ausschnitt antippen. Die Videodatei bleibt unverändert.\n\n## Wo der Ton herauskommt\nUnter den Tasten steht, wo der Ton läuft. Sieht die Klasse das Bild und der Ton bliebe an deinem Gerät, steht dort eine Warnung. Tippe auf das Symbol daneben und wähle den Raum, zum Beispiel das Apple TV. Am besten probierst du es vor der Stunde einmal aus.\n\n## Links\nAuch eine Internetadresse kann Material sein: **Material hinzufügen** › **Link einfügen**. Führt sie direkt zu einem Video (MP4, MOV oder ein Stream mit .m3u8), spielt Frontstage es selbst ab, mit Ausschnitten und am Smartboard. YouTube und Websites öffnen im Browser.\n\n> Videos aus dem Internet brauchen in der Stunde Netz. Beim Abspielen erfährt der Anbieter wie bei jeder Website deine IP-Adresse."
+          }
+        }
+      }
+    },
+    "video.audio.output %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton: %@"
+          }
+        }
+      }
+    },
+    "video.audio.builtIn.iPad" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton: dieses iPad"
+          }
+        }
+      }
+    },
+    "video.audio.builtIn.mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton: dieser Mac"
+          }
+        }
+      }
+    },
+    "video.audio.unknown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton: kein Ausgang gefunden"
+          }
+        }
+      }
+    },
+    "video.audio.missesRoom.iPad" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ton bleibt am iPad, nicht am Smartboard."
+          }
+        }
+      }
+    },
+    "video.audio.missesRoom.mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ton bleibt am Mac, nicht am Smartboard."
+          }
+        }
+      }
+    },
+    "video.audio.choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonausgabe wählen"
+          }
+        }
+      }
+    },
+    "video.clip.move" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge ändern"
+          }
+        }
+      }
+    },
+    "video.clip.moveUp" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach oben"
+          }
+        }
+      }
+    },
+    "video.clip.moveDown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach unten"
           }
         }
       }

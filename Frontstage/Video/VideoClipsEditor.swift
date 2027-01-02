@@ -162,6 +162,9 @@ private struct VideoClipsEditor: View {
         ForEach($drafts) { $clip in
           row($clip, model)
         }
+        // Swift-Hinweis: Ziehen ordnet am Mac mit der Maus, am iPad nach langem Drücken; die Pfeile im Menü der Zeile
+        // tun dasselbe ohne Ziehen.
+        .onMove { drafts.move(fromOffsets: $0, toOffset: $1) }
         Button("video.clip.add", systemImage: "plus") { add(model) }
           .frame(minHeight: DayViewLayout.rowHeight)
       } footer: {
@@ -204,6 +207,7 @@ private struct VideoClipsEditor: View {
         model.play(value)
       }
       .disabled(!isReachable)
+      if drafts.count > 1 { moveMenu(value.id) }
       VideoIconButton("video.clip.remove", systemImage: "trash") { remove(value.id) }
     }
     // Swift-Hinweis: Ohne eigenen Stil löste ein Tipp auf die Zeile einer `List` alle Knöpfe darin zugleich aus.
@@ -211,10 +215,37 @@ private struct VideoClipsEditor: View {
     .frame(minHeight: DayViewLayout.rowHeight)
   }
 
+  private func moveMenu(_ id: UUID) -> some View {
+    let index = drafts.firstIndex { $0.id == id } ?? 0
+    return Menu {
+      Button("video.clip.moveUp", systemImage: "arrow.up") { move(id, by: -1) }
+        .disabled(index == 0)
+      Button("video.clip.moveDown", systemImage: "arrow.down") { move(id, by: 1) }
+        .disabled(index == drafts.count - 1)
+    } label: {
+      Image(systemName: "arrow.up.arrow.down")
+        .font(.title2)
+        .foregroundStyle(style.accent)
+        .frame(minWidth: DayViewLayout.controlHeight, minHeight: DayViewLayout.controlHeight)
+        .contentShape(Rectangle())
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .accessibilityLabel(Text("video.clip.move"))
+    .help("video.clip.move")
+  }
+
+  private func move(_ id: UUID, by step: Int) {
+    guard let index = drafts.firstIndex(where: { $0.id == id }), drafts.indices.contains(index + step) else { return }
+    withAnimation { drafts.swapAt(index, index + step) }
+  }
+
   private func add(_ model: VideoPlaybackModel) {
     model.selectWhole()
     let clip = VideoClip.suggestion(at: model.currentTime, duration: model.duration)
-    drafts.append(clip)
+    drafts = VideoClips.adding(clip, to: drafts)
     selectedID = clip.id
   }
 

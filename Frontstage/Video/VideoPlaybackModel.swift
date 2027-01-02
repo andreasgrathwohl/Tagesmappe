@@ -117,6 +117,7 @@ import Observation
     }
     observePlayer(item)
     readAspectRatio()
+    prepareAudio()
     phase = .ready
   }
 
@@ -274,12 +275,19 @@ import Observation
     }
   }
 
-  private func activateAudio() {
+  /// Nur die Art des Tons, ohne ihn einzuschalten: So nennt das System schon vor dem Abspielen den richtigen Ausgang
+  /// (FR-25.2), und Musik aus einer anderen App läuft bis dahin weiter.
+  private func prepareAudio() {
     #if os(iOS)
       // .playback: Ton auch bei Stummschalter, wie beim Timer-Signal.
-      let session = AVAudioSession.sharedInstance()
-      try? session.setCategory(.playback, mode: .moviePlayback)
-      try? session.setActive(true)
+      try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+    #endif
+  }
+
+  private func activateAudio() {
+    prepareAudio()
+    #if os(iOS)
+      try? AVAudioSession.sharedInstance().setActive(true)
     #endif
   }
 

@@ -36,7 +36,8 @@ Prüfungen dagegen laufen mit dem projektlokalen Skill `apple-design`.
 
 ### UI-1 — Das App-Icon zeigt die heutige Stunde, die zur großen Fläche wird
 
-- 2027-01-02: UI-55 new — Links an der Stunde (FR-26.1, delegiert); UI-49: „Material hinzufügen“ ist immer ein Menü
+- 2027-01-02: UI-46 changed — Zeile für die Tonausgabe, eigene Reihenfolge der Ausschnitte (FR-25.1, FR-25.2, delegiert)
+- 2027-01-02: UI-56 new — Links an der Stunde (FR-26.1, delegiert); UI-49: „Material hinzufügen“ ist immer ein Menü
 - 2027-01-01: Q-39 ergänzt — Kaufangebot mit drei Angeboten (ADR-0035)
 - category: app-icon
 - Constrained by: ADR-0001
@@ -1997,7 +1998,7 @@ gleichwertige Antworten (OH Digitale Dienste, Rn. 58–60, 135–137).
 ### UI-46 — Video: Ausschnitte als Knöpfe, das Smartboard zeigt nur das Bild
 
 - category: bedienverhalten
-- Constrained by: ADR-0030, FR-25, FR-25.1
+- Constrained by: ADR-0030, FR-25, FR-25.1, FR-25.2
 
 **Entscheidung:** Grundriss von Andreas angenommen, Einzelheiten delegiert, 2026-12-30. Unter dem Video stehen drei Zeilen: die
 Ausschnitte als Kapseln („Ganzes Video“ zuerst, der gewählte gefüllt), der Regler mit Stand und Ende, darunter die Tasten mit
@@ -2007,12 +2008,19 @@ Zeiten zählen immer im ganzen Video. Am Mac: Leertaste und Pfeiltasten.
 Das Blatt „Ausschnitte“ spielt das Video nur am Gerät. „Anfang setzen“ und „Ende setzen“ gelten für den gewählten Ausschnitt; gespeichert
 wird erst mit „Fertig“, „Abbrechen“ fragt bei Änderungen nach. Es öffnet aus der Anzeige, aus dem Menü der Kachel und beim Vorbereiten.
 
+**Ergänzt 2027-01-02 (delegiert):**
+- **Ton:** eine vierte Zeile unter den Tasten, mittig: „Ton: Apple TV“ und daneben das Zeichen für die Auswahl. Bliebe der Ton am Gerät,
+  während die Klasse das Bild sieht, steht dort mit Warnzeichen „Der Ton bleibt am iPad, nicht am Smartboard.“ Kein Dialog, keine Sperre.
+- **Reihenfolge:** Zeilen im Blatt ziehen oder das Menü mit den Pfeilen („Nach oben“, „Nach unten“) nutzen; es erscheint ab zwei Ausschnitten.
+
 **Kontext:** Vor der Klasse zählt ein Tipp. Der Systemplayer kennt keine Ausschnitte und zeigte seine Bedienung mit.
 
 **Verworfen, jeweils mit Vorzug:**
 - Systemplayer (`VideoPlayer`): vertraut, nichts zu bauen. Aber ohne Ausschnitte.
 - Zwei Griffe am Regler: anschaulich. Aber in einem langen Video mit dem Finger nicht auf die Sekunde zu treffen.
 - Ausschnitte nacheinander von selbst abspielen: weniger Tipps. Aber die Lehrkraft redet meist dazwischen.
+- Ton nur bei einem Problem zeigen: ruhiger. Aber „kommt er im Raum an?“ will man vor der Stunde wissen, auch wenn es passt.
+- Nur ziehen, ohne Menü: eine Taste weniger. Aber mit VoiceOver und am iPad ohne Übung schwer zu finden.
 
 **Konsequenzen mit Kosten:** Mit Smartboard läuft das Bild am Gerät als Folge von Einzelbildern und kann ruckeln; am Smartboard ist es
 flüssig. Bild in Bild und Untertitelwahl gibt es nicht.
@@ -2279,7 +2287,7 @@ aus dem, was die Startseite schon hat; neue Farben oder Schriften gibt es nicht.
 
 ---
 
-### UI-55 — Links: im selben Menü wie Dateien, die Kachel sagt, was dahinter liegt
+### UI-56 — Links: im selben Menü wie Dateien, die Kachel sagt, was dahinter liegt
 
 - category: bedienverhalten
 - Constrained by: ADR-0030, FR-26.1, UI-46, UI-49

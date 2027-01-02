@@ -3,7 +3,7 @@ import Foundation
 /// Hilfethema (Glossar). Die Reihenfolge der Fälle ist die Reihenfolge im Hilfecenter und bei
 /// Gleichstand in der Suche.
 public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
-  case gettingStarted, dayView, openingMaterial, penNotes, secondScreen, classScreen, board,
+  case gettingStarted, dayView, openingMaterial, videos, penNotes, secondScreen, classScreen, board,
        preparation, coursePlan, gradingKey, seatingPlan, workTime, phone, timetable, bellSchedule, nonTeachingDays, schoolYears,
        schulmanager, storage, dataLocation, pairing, encryption, appearance, purchase, privacy, feedback
 
@@ -11,7 +11,7 @@ public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
   public var group: HelpGroup {
     switch self {
     case .gettingStarted: .start
-    case .dayView, .openingMaterial, .penNotes: .teaching
+    case .dayView, .openingMaterial, .videos, .penNotes: .teaching
     case .secondScreen, .classScreen, .board: .classroom
     case .preparation, .coursePlan, .gradingKey, .seatingPlan, .workTime, .phone: .planning
     case .timetable, .bellSchedule, .nonTeachingDays, .schoolYears, .schulmanager,
@@ -40,7 +40,8 @@ public enum HelpTopic: String, CaseIterable, Codable, Sendable, Hashable {
     switch self {
     case .gettingStarted: [.timetable, .storage, .dataLocation]
     case .dayView: [.openingMaterial, .secondScreen, .preparation]
-    case .openingMaterial: [.storage, .penNotes, .dayView]
+    case .openingMaterial: [.storage, .videos, .penNotes]
+    case .videos: [.openingMaterial, .secondScreen]
     case .penNotes: [.openingMaterial, .secondScreen]
     case .secondScreen: [.classScreen, .board, .dayView]
     case .classScreen: [.secondScreen, .purchase]

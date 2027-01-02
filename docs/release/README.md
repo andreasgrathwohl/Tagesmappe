@@ -394,6 +394,9 @@ den Typ `DeviceSignal`.
 `CD_sealedDrawing` in `CD_BoardPageRecord` und `CD_PenNoteRecord` und `CD_sealedBackgroundImage` in `CD_BoardPageRecord`, je als Bytes und Asset
 (42 Felder). Zeigt **Deploy Schema Changes…** bei einer späteren Übertragung mehr als die erwarteten Felder: nicht übertragen, erst klären.
 
+**Mit v0.1.16 dazugekommen (Schemaversion 8, FR-26.1, noch nicht übertragen, wartet auf die Freigabe von Andreas):** ein neuer Typ
+`CD_WebLinkRecord`. Erst danach den Tag setzen.
+
 ### Ohne Mac: Import in der Konsole (empfohlen, ohne Token)
 
 1. [CloudKit Console](https://icloud.developer.apple.com) → *CloudKit Database* → Container → Umgebung *Development* →

@@ -30,7 +30,7 @@ struct HelpTopicTests {
   @Test("Gruppen folgen der festgelegten Zuordnung (FR-17)")
   func groupAssignment() {
     #expect(HelpGroup.start.topics == [.gettingStarted])
-    #expect(HelpGroup.teaching.topics == [.dayView, .openingMaterial, .penNotes])
+    #expect(HelpGroup.teaching.topics == [.dayView, .openingMaterial, .videos, .penNotes])
     #expect(HelpGroup.about.topics == [.purchase, .privacy, .feedback])
     #expect(HelpGroup.planning.topics == [.preparation, .coursePlan, .gradingKey, .seatingPlan, .workTime, .phone])
     #expect(HelpTopic.gradingKey.related == [.coursePlan])

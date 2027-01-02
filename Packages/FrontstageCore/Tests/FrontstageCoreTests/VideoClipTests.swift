@@ -62,16 +62,26 @@ import Testing
     #expect(clip.settingEnd(500, duration: 200).end == 200)
   }
 
-  @Test("Speichern ordnet nach Anfang und wirft Unbrauchbares weg")
+  @Test("FR-25.1: Speichern behält die Reihenfolge der Lehrkraft und wirft Unbrauchbares weg")
   func storing() {
     let first = VideoClip(title: " A ", start: 5, end: 10)
     let second = VideoClip(title: "B", start: 50, end: 60)
     let broken = VideoClip(start: 20, end: 20)
     let restored = VideoClips.decode(VideoClips.encode([second, broken, first, second]))
-    #expect(restored.map(\.title) == ["A", "B"])
+    #expect(restored.map(\.title) == ["B", "A"])
     #expect(VideoClips.encode([broken]) == nil)
     #expect(VideoClips.decode(Data("kaputt".utf8)).isEmpty)
     #expect(VideoClips.decode(nil).isEmpty)
+  }
+
+  @Test("FR-25.1: Ein neuer Ausschnitt reiht sich nach der Zeit ein; nach eigenem Umsortieren kommt er ans Ende")
+  func adding() {
+    let early = VideoClip(title: "A", start: 5, end: 10)
+    let late = VideoClip(title: "C", start: 50, end: 60)
+    let new = VideoClip(title: "B", start: 20, end: 30)
+    #expect(VideoClips.adding(new, to: []).map(\.title) == ["B"])
+    #expect(VideoClips.adding(new, to: [early, late]).map(\.title) == ["A", "B", "C"])
+    #expect(VideoClips.adding(new, to: [late, early]).map(\.title) == ["C", "A", "B"])
   }
 
   @Test("ADR-0020: Zuordnung ohne Ausschnitte liest sich wie bisher")

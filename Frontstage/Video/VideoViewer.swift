@@ -196,7 +196,7 @@ struct VideoViewer: View {
           .help("video.clips.help")
       }
     }
-    ToolbarItem(placement: .sheetAction) { HelpButton(topic: .openingMaterial) }
+    ToolbarItem(placement: .sheetAction) { HelpButton(topic: .videos) }
   }
 
   // MARK: Ablauf

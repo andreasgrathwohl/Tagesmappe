@@ -89,6 +89,7 @@ Person (Q-13).
 | Lösung | eine zweite Datei aus der Ablage (PDF oder Bild), die an einer Zuordnung hängt und die nur die Lehrkraft in der Anzeige neben dem Material sieht – nie der Zweitbildschirm | Material (das sieht die Klasse) | `solution` (Verweis an `MaterialLink`), Spalte `SolutionPane` |
 | Ausschnitt | Teil eines Videos mit Anfang, Ende und optional einem Namen, an einer Zuordnung; die Videodatei bleibt unverändert | Kopie, geschnittenes Video | `VideoClip` (`videoClips` an `MaterialLink`) |
 | Link | eine Internetadresse, die wie Material an einer Unterrichtsstunde steht, mit optionalem Namen; was dahinter liegt (Video, YouTube, Website), erkennt die App an der Adresse | Verweis auf eine Datei (Zuordnung) | `WebLink`, gespeichert als `WebLinkRecord` |
+| Tonausgabe | wo der Ton eines Videos herauskommt: die Lautsprecher des Geräts oder ein angeschlossener Ausgang wie Apple TV, HDMI oder Bluetooth; gewählt wird sie im System (FR-25.2) | Lautstärke, Ton aus | `AudioOutput` |
 | Folie | eine Folie einer Präsentation (PowerPoint), erkannt an ihrer festen Kennung in der Datei, nicht an der Position | Seite (eines PDFs) | `Slide` (Kennung `slideID`) |
 | Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
 | Sprechernotiz | der Notiztext einer Folie aus der Präsentation; nur die Lehrkraft sieht ihn neben der Folie | Stiftnotiz | `SpeakerNote` |
@@ -1903,6 +1904,16 @@ Ausschnitt; an seinem Ende bleibt das Bild stehen. „Ganzes Video“ bleibt imm
 wandern beim Schieben und beim Übernehmen für die Parallelklasse mit, die Videodatei bleibt unverändert. Vom Nutzer: „Man will aber
 nur bestimmte Ausschnitte oder ganze Videos zeigen.“
 
+Geändert 2027-01-02: Die Reihenfolge der Ausschnitte bestimmt die Lehrkraft. Ein neuer reiht sich nach der Zeit ein; hat sie schon selbst
+sortiert, kommt er ans Ende. Von selbst nacheinander laufen sie nicht (UI-46).
+
+### FR-25.2 — Tonausgabe am Video [MVP]
+
+Unter den Tasten steht, wo der Ton des Videos herauskommt, mit dem Namen, den das System nennt. Sieht die Klasse das Bild und bliebe der Ton
+in den Lautsprechern von iPad oder Mac, warnt die Zeile schon vor dem Abspielen; das Abspielen hält sie nie auf. Ein Tipp öffnet die Auswahl
+des Systems (iPad) oder die Toneinstellungen (Mac). Bei anderen Ausgängen, auch der Kopfhörerbuchse und Bluetooth, nennt die App nur den
+Namen: Ob dort die Anlage des Raums hängt, kann sie nicht wissen. Vom Nutzer: „wird der Ton am iPad oder wo abgespielt?! iPad wäre schlecht“.
+
 ### FR-26 — YouTube und Videolinks zeigen [Later]
 
 Ein eingefügter Link steht wie Material an der Stunde. Führt er direkt auf eine Videodatei, gilt FR-25 samt Ausschnitten. YouTube läuft
@@ -2007,7 +2018,7 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 129). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 129). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2655,9 +2666,12 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-227 (FR-19.5): Aufbau: Dienst mit ausgeschalteten, dann mit eingeschalteten Anfragen; die Staffel ändern; die Datenbank sperren. Handlung: jeweils die Startseite öffnen. Ergebnis: Ausgeschaltet fehlen Abschnitt und Karte, der übrige Inhalt ist gleich; eingeschaltet steht „ab 4,90 € netto je Lehrkraft und Schuljahr“ mit dem Preis der ersten zehn Lehrkräfte, „ab der 61.“ und dem Mindestbetrag; nach der Änderung stimmen Betrag und Grenzen; bei einem einzigen Preis fehlt das „ab“; ohne lesbare Staffel fehlt nur der Preis, ohne Datenbank der ganze Abschnitt. Tests: `test_start_page_links_the_form_only_while_open`, `test_start_page_explains_the_offer_for_schools`, `test_start_page_price_follows_the_settings`, `test_start_page_without_readable_prices`, `test_start_page_works_without_database`, `test_start_page_without_data_key`.
 - AK-228 (FR-19.5): Aufbau: Startseite mit eingeschalteten Anfragen im Browser, 320, 390, 820 und 1440 px breit, hell und dunkel. Handlung: eine Minute warten, ohne zu scrollen; scrollen; zum Abschnitt, zu „Testen“ und zum Fuß gehen; mit der Tabulatortaste durch die Seite gehen; mit Escape und nach dem Neuladen mit dem Knopf schließen; JavaScript abschalten. Ergebnis: Die Karte kommt erst nach 30 Sekunden und einer Bildschirmhöhe, fehlt an den drei Stellen, verdeckt nie das Element mit Fokus, bleibt nach dem Schließen weg; im Browser ist nichts gespeichert, es gibt keinen Aufruf fremder Server und kein Querscrollen; ohne JavaScript ist sie nicht zu sehen. Tests: `test_note_for_schools_waits_for_the_script`, `test_script_stores_and_sends_nothing`; das Verhalten im Browser von Hand (Prüfliste, Abschnitt 23).
 - AK-229 (FR-19.5): Aufbau: `werbung/flyer-schulen-a5.pdf`, auf A5 gedruckt. Handlung: lesen, den QR-Code mit dem Telefon scannen. Ergebnis: Der Code öffnet `/schule/`; auf dem Blatt stehen kein Preis und keine Zulassung, aber dass die Fassung für Schulen in Vorbereitung ist.
-- AK-230 (FR-26.1): Aufbau: eine Stunde mit einem Arbeitsblatt. Handlung: je einen Link auf ein MP4, ein YouTube-Video und eine Website einfügen, den zweiten nach vorn ziehen, alles weiterreichen, am zweiten Gerät öffnen. Ergebnis: Reihenfolge, Namen und Ausschnitte stimmen auf beiden Geräten; dieselbe Adresse steht nur einmal an der Stunde; das MP4 öffnet in der Anzeige, die beiden anderen im Browser. Tests: `DataStoreWebLinkTests`, `opensLinks`.
-- AK-231 (FR-26.1): Aufbau: Smartboard verbunden, Link auf ein MP4 und auf einen HLS-Stream. Handlung: öffnen, abspielen, einen Ausschnitt setzen und antippen. Ergebnis: wie AK-162 und AK-164; das Smartboard zeigt nur das Bild, auch beim Stream im richtigen Format.
-- AK-232 (FR-26.1): Handlung: einen Videolink ohne Netz öffnen; eine Adresse, hinter der kein Video liegt; eine Live-Übertragung; „Blatt“, `ftp://example.com` und `https://name:wort@example.com` einfügen. Ergebnis: drei verschiedene Meldungen, jeweils mit „Im Browser öffnen“, und der Browser öffnet nie von selbst; die drei Eingaben lassen sich nicht sichern. Tests: `VideoSourceTests`, `WebLinkTests`.
+- AK-234 (FR-26.1): Aufbau: eine Stunde mit einem Arbeitsblatt. Handlung: je einen Link auf ein MP4, ein YouTube-Video und eine Website einfügen, den zweiten nach vorn ziehen, alles weiterreichen, am zweiten Gerät öffnen. Ergebnis: Reihenfolge, Namen und Ausschnitte stimmen auf beiden Geräten; dieselbe Adresse steht nur einmal an der Stunde; das MP4 öffnet in der Anzeige, die beiden anderen im Browser. Tests: `DataStoreWebLinkTests`, `opensLinks`.
+- AK-235 (FR-26.1): Aufbau: Smartboard verbunden, Link auf ein MP4 und auf einen HLS-Stream. Handlung: öffnen, abspielen, einen Ausschnitt setzen und antippen. Ergebnis: wie AK-162 und AK-164; das Smartboard zeigt nur das Bild, auch beim Stream im richtigen Format.
+- AK-236 (FR-26.1): Handlung: einen Videolink ohne Netz öffnen; eine Adresse, hinter der kein Video liegt; eine Live-Übertragung; „Blatt“, `ftp://example.com` und `https://name:wort@example.com` einfügen. Ergebnis: drei verschiedene Meldungen, jeweils mit „Im Browser öffnen“, und der Browser öffnet nie von selbst; die drei Eingaben lassen sich nicht sichern. Tests: `VideoSourceTests`, `WebLinkTests`.
+- AK-237 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05) und „Messung“ (0:20). Handlung: „Messung“ nach oben, „Fertig“, neu öffnen; einen Ausschnitt ab 0:10 hinzufügen; am zweiten Gerät öffnen. Ergebnis: Die Knöpfe stehen als „Messung“, „Aufbau“, der neue dahinter, auf beiden Geräten gleich. Tests: `storing`, `adding`.
+- AK-238 (FR-25.2): Aufbau: iPad mit Smartboard, Ton auf „iPad“ gestellt. Handlung: MP4 öffnen, in der Zeile unter den Tasten das Apple TV wählen, abspielen. Ergebnis: Die Warnung steht schon vor dem Abspielen; nach der Wahl steht dort der Name des Ausgangs, und der Ton kommt im Raum. Test: `missesRoom`.
+- AK-239 (FR-25.2): Aufbau: Mac mit Beamer. Handlung: den Ton zwischen Mac und Beamer umstellen, das Video stumm schalten, den Beamer trennen. Ergebnis: Die Zeile folgt binnen zwei Sekunden; stumm oder ohne Beamer warnt sie nicht.
 
 ## Changes
 
@@ -2846,7 +2860,8 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - 2027-01-02: FR-19.5 new [MVP], AK-227 bis AK-229 new — Abschnitt mit Preis, Hinweiskarte und Flyer für Schulen (Freigabe von Andreas, Einzelheiten delegiert); Abdeckung angepasst; Lieferstufen (128, mit FR-18.10). Verworfen: Pop-up, fester Preis im Text, Merken des Schließens im Browser
 - 2027-01-02: Q-44 changed — Datenschutzerklärung von Andreas durchgesehen; Impressum und Suchmaschinen offen
 - 2027-01-02: FR-18.10, AK-221, AK-222, AK-225, AK-226, RISK-31 changed — Befunde einer unabhängigen Sicherheitsprüfung: offene Links, Aussperren durch falsche Codes, beschädigter Inhaber, gleichzeitige Änderungen; erstes Konto als einziger Schritt beim Einrichten
-- 2027-01-02: FR-26.1 new [MVP], AK-230 bis AK-232 new, FR-26, NFR-2, RISK-24, Q-108 changed, Glossar Link new — Links an der Stunde, Videolinks und Streams (Auftrag von Andreas, Einzelheiten delegiert, Plan 38); Lieferstufen (129, gezählt an den Überschriften). Verworfen: Art des Links speichern, Titel der Seite beim Einfügen abrufen, Videos herunterladen
+- 2027-01-02: FR-26.1 new [MVP], AK-234 bis AK-236 new, FR-26, NFR-2, RISK-24, Q-108 changed, Glossar Link new — Links an der Stunde, Videolinks und Streams (Auftrag von Andreas, Einzelheiten delegiert, Plan 38); Lieferstufen (129, gezählt an den Überschriften). Verworfen: Art des Links speichern, Titel der Seite beim Einfügen abrufen, Videos herunterladen
+- 2027-01-02: FR-25.2 new [MVP], FR-25.1 changed, AK-237 bis AK-239, Glossar Tonausgabe new — Tonausgabe am Video und eigene Reihenfolge der Ausschnitte (Auftrag von Andreas, Einzelheiten delegiert); Lieferstufen (130, gezählt an den Überschriften). Verworfen: Abspielen sperren, solange der Ton am Gerät bliebe (an der Kopfhörerbuchse oder ohne Anlage im Raum falsch); Ausgang selbst umschalten (am iPad lässt das System das nicht zu); Reihenfolge als eigenes Feld (`VideoClip` ist verschachtelt, ADR-0020)
 
 ## Anhang A — Abdeckung
 
@@ -2857,7 +2872,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-26, FR-26.1, FR-27, FR-28 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-25.2, FR-26, FR-26.1, FR-27, FR-28 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -3002,8 +3017,9 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-24 | AK-160 |
 | FR-24.1 | AK-161 |
 | FR-25 | AK-162, AK-163 |
-| FR-25.1 | AK-164, AK-165 |
-| FR-26.1 | AK-230, AK-231, AK-232 |
+| FR-25.1 | AK-164, AK-165, AK-237 |
+| FR-25.2 | AK-238, AK-239 |
+| FR-26.1 | AK-234, AK-235, AK-236 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |
