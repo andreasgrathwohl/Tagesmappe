@@ -1687,7 +1687,7 @@ Klassenliste, Sitzregeln und Sitzpläne sind kostenlos, das Zeigen auf dem Zweit
 
 Im Bereich „Sitzpläne“ (UI-31) stehen die Klassen des Stundenplans im laufenden Schuljahr als Kacheln (UI-38), auch ohne
 Personen; die Kachel zeigt den Sitzplan der Klasse verkleinert und ohne Namen. Die Seite der Klasse beginnt mit dem
-Sitzplan, darunter stehen die Namen mehrspaltig. Je Klasse legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
+Sitzplan, darunter stehen die Personen als Tabelle (UI-60). Je Klasse legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
 wahlweise Geschlecht (`female`, `male`, keine Angabe; einziger Zweck ist der Wunsch „Junge/Mädchen gemischt“). Mehrere
 Namen lassen sich auf einmal einfügen, eine Zeile je Name; leere Zeilen und doppelte Zeilen der Eingabe entfallen.
 Höchstens 35 Personen je Klassenliste. Vor der ersten Namenseingabe erscheint einmal ein Hinweis: Die Namen liegen am
@@ -1708,6 +1708,14 @@ Klassen‘ stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne
 Geändert 2026-12-30 (Rückmeldungen aus TestFlight, UI-38, delegiert): Kacheln statt Zeilen, Sitzplan vor den Namen, Löschen
 einer Person auch im Blatt „Person bearbeiten“. Ursprünglicher Wortlaut (bleibt stehen): „Im Bereich ‚Sitzpläne‘ (UI-31)
 stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen.“
+
+Geändert 2027-01-02 (zwei Rückmeldungen aus TestFlight, UI-60, Einzelheiten delegiert): Name und Geschlecht ändert die Lehrkraft
+direkt in der Zeile, neue Personen trägt sie in der leeren Zeile am Ende ein, mit Return eine nach der anderen. Gesichert wird beim
+Verlassen des Felds. Ein leerer Name wird nicht gesichert, der bisherige kommt zurück; ein zu langer bleibt zum Kürzen stehen. Ein
+Name, den es schon gibt, lässt sich nicht neu eintragen; beim Umbenennen ist er erlaubt, und beide Zeilen weisen darauf hin (Q-77).
+Ändert ein anderes Gerät den Namen während der Eingabe, gilt das Getippte; eine dort gelöschte Person entsteht nicht neu. Eine ganze
+Liste kommt über „Mehrere Namen …“ dazu (einfügen oder Datei, FR-22.9). Löschen steht je Zeile unter „…“, mit Rückfrage; das Blatt
+„Person bearbeiten“ entfällt. Ursprünglicher Wortlaut (bleibt stehen): „darunter stehen die Namen mehrspaltig“.
 
 ### FR-22.2 — Raumaufbau aus Reihen und Tischen [MVP]
 
@@ -1799,6 +1807,11 @@ Ergänzt 2026-12-16 (Review-Behebung, delegiert): Löschen und Umbenennen einer 
 „Klassenliste löschen“ beenden die Anzeige auf dem Zweitbildschirm, wenn sie einen betroffenen Namen zeigt; eine
 andere Anzeige bleibt. Scheitert das Löschen einer Klassenliste, meldet die App das.
 
+Geändert 2027-01-02 (UI-60, delegiert): Das Geschlecht steht in der Klassenliste der Klassenseite (Bereich „Sitzpläne“, bis 2026-12-17
+„Einrichten › Klassen“), vorher in einem Blatt je Person, jetzt in jeder Zeile. Solange das Gerät gespiegelt wird, blendet die App
+es dort aus, weil die Klasse dann mitsieht. Sitzregeln stehen weiter nur im Editor; Tagesansicht, Blatt in der Stunde, Ausdruck und
+Zweitbildschirm zeigen beides nie (ADR-0021).
+
 ### FR-22.8 — Gruppentische, U-Form, Klassenliste ins nächste Schuljahr mitnehmen [Later]
 
 Geändert 2026-12-15: Gruppentische und U-Form sind mit FR-22.10 geliefert; hier bleibt das Mitnehmen einer Klassenliste
@@ -1867,6 +1880,9 @@ Ergänzt 2026-12-16 (Review-Behebung, delegiert): Zwei Personen aus der Datei ge
 Nachname gleich sind, nicht schon bei gleichem Anzeigenamen. Eine Textdatei, deren erste Zeile „Nachname, Vorname“
 ist (Komma mit Leerzeichen, keine Überschrift) und deren Zeilen höchstens ein solches Komma haben, wird als eine Spalte
 gelesen und zerlegt.
+
+Geändert 2027-01-02 (UI-60): Das Blatt „Namen hinzufügen“ öffnet der Knopf „Mehrere Namen …“ über der Klassenliste; das Plus in der
+Leiste führt in die leere Zeile der Tabelle.
 
 ### FR-23 — Schnellzugriff [MVP]
 
@@ -2313,7 +2329,7 @@ Mit dem Sitzplan (FR-22) speichert die App erstmals Personendaten Minderjährige
 Sitzregeln, abgeglichen über iCloud bzw. OneDrive (ADR-0021). Umgang gemäß ADR-0021: so wenig wie möglich (kein
 Nachname-Feld, kein Notizfeld, keine Begründung an Regeln), Hinweis vor der ersten Namenseingabe, Löschangebot nach dem
 Schuljahr, Namen nie in Protokollen, Geräteangaben, Widgets oder Rückmeldungen (kein Fensterfoto auf Oberflächen mit
-Namen), Regeln und Geschlecht nur im Editor. Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
+Namen), Regeln nur im Editor, Geschlecht nur in der Klassenliste und dort nie im gespiegelten Bild (FR-22.7). Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
 sichtbar sein (Q-19; für das Blatt „Sitzplan“ Q-72), und ein Sitzplan auf dem Smartboard kann fotografiert werden; beides
 liegt bei der Lehrkraft. Den Sitzplan zeigt der Zweitbildschirm erst nach Bestätigung im Dialog (ADR-0024). Ob
 eine Schule Namen auf privaten Geräten und am gewählten Datenort zulässt, regelt die Schule, nicht die App (RISK-15).
@@ -2618,7 +2634,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-117 (FR-11.9, FR-4.2): Aufbau: Mac mit zweitem Bildschirm per Kabel, Montag 10:12, 9c Englisch läuft. Handlung: die Stundenbühne öffnen, „Material“ wählen, dann „Dunkel“, dann den Bildschirm abziehen. Ergebnis: Der zweite Bildschirm zeigt erst den Klassenbildschirm von 9c, dann das erste Material, dann Schwarz, nie ein Bedienelement; die Stundenbühne zeigt dasselbe im Vorschaubild; nach dem Abziehen meldet sie „Kein Bildschirm verbunden“.
 - AK-118 (FR-11.8): Aufbau: iPad quer, Apple TV per Bildschirmsynchronisierung verbunden, 9c Englisch läuft mit `Vokabeln Unit 3.pdf`. Handlung: in der Regieansicht das Material antippen, mit dem Stift ein Wort unterstreichen, „Fertig“. Ergebnis: Das Material steht links groß in der Regieansicht statt bildschirmfüllend, rechts bleiben Restzeit, Timer und Arbeitsform; der Strich erscheint sofort auch am Apple TV; nach „Fertig“ steht dort wieder das Live-Bild und am Apple TV der Klassenbildschirm. Geändert 2026-12-31 (UI-49): Das Material öffnet bildschirmfüllend; der Strich erscheint sofort am Apple TV; nach „Fertig“ steht die Regieansicht wieder da. Geändert 2026-12-31 (UI-52): Das Material steht im Bild der Regieansicht; „Klasse“ statt „Fertig“ schließt es, und am Apple TV steht wieder der Klassenbildschirm.
 - AK-119 (FR-11.9): Aufbau: Mac, Apple TV per Bildschirmsynchronisierung gespiegelt. Handlung: die Stundenbühne öffnen, „So verbinden“ wählen, den Schritten folgen. Ergebnis: Die Stundenbühne meldet „Bildschirm wird gespiegelt“ statt Bedienung; nach „Als separaten Bildschirm verwenden“ zeigt das Apple TV den Klassenbildschirm von 9c und die Stundenbühne die Bedienung mit Vorschaubild.
-- AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Namen hinzufügen“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
+- AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Mehrere Namen …“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
 - AK-121 (FR-22.10, FR-22.3): Aufbau: Klasse 8b mit 12 Personen, Sitzregel „Max M.“ und „Tom B.“ nicht nebeneinander, Sitzplan mit einer bestehenden Belegung. Handlung: „Einrichten › Klassen“ › 8b › Sitzplan › „Aufbau“ › „Vorlage …“ › „U-Form“ mit Doppeltischen, 3 Tischen hinten und 3 je Seite › „Übernehmen“ (Rückfrage bestätigen); danach „Belegung“ › „Erzeugen“. Ergebnis: Das Blatt zeigte vorher die Zahl der Plätze und die Vorschau; nach der Rückfrage ist die Belegung leer; der Raum zeigt ein U aus zusammenhängenden Tischflächen mit senkrechten Seiten, die Öffnung zur Tafel; Max und Tom sitzen weder am selben Tisch noch übereinander oder nebeneinander an der Seite des U; ein anderer Sitzplan der Klasse mit altem Aufbau ist unverändert. Geändert 2026-12-17 (UI-31): Handlung beginnt im Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“.
 - AK-122 (FR-22.11): Aufbau: wie AK-121 nach „Erzeugen“; ein Drucker oder „Als PDF sichern“ im Druckdialog. Handlung: im Editor „Drucken …“; dann in der Stunde der 8b „Sitzplan“ › „Sicht der Klasse“ › „Drucken …“. Ergebnis: Der Druckdialog des Systems erscheint, die Vorschau ist nicht leer; eine Seite A4 quer, Schwarz auf Weiß, mit Klasse, Plan, Raum, Datum, Tafel, Tischflächen und Anzeigenamen; keine Sitzregeln, kein Geschlecht; aus dem Editor in Lehrersicht, aus dem Blatt in der gezeigten Sicht.
 - AK-123 (FR-22.6): Aufbau: wie AK-90, Zweitbildschirm verbunden. Handlung: im Blatt „Sitzplan“ „Am Smartboard zeigen“, im Dialog „Abbrechen“; noch einmal und „Zeigen“; dann in der Leiste (iPad) bzw. der Bedienung der Stundenbühne (Mac) „Klasse“ und wieder „Sitzplan“; danach den Bildschirm abstecken, während der Dialog offen ist. Ergebnis: Vor jedem Zeigen erscheint der Dialog mit Klasse und Sitzplan und dem Hinweis, dass die Klasse die Namen sieht; nach „Abbrechen“ zeigt der Zweitbildschirm unverändert den Klassenbildschirm; erst „Zeigen“ bringt den Sitzplan; das erneute Wählen fragt wieder; nach dem Abstecken erscheint nichts. Ohne verbundenen Bildschirm gibt es keinen Dialog und keinen Sitzplan. Ergänzt 2026-12-16: Bei gezeigtem Sitzplan die laufende Stunde enden lassen – der Zweitbildschirm zeigt den Klassenbildschirm; in eine Doppelstunde derselben Klasse ohne Pause bleibt der Plan stehen.
@@ -2642,7 +2658,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-145 (FR-20.1): Aufbau: iPhone, iPad und Mac mit demselben Datenort OneDrive, Frontstage überall offen. Handlung: am iPhone „Korrektur“ starten; am Mac „Ändern …“, Beginn 10 Minuten früher, Klasse 8b; am iPad „Stoppen“. Ergebnis: Jede Handlung erscheint innerhalb von 10 Sekunden auf den beiden anderen Geräten; am Ende steht genau ein Eintrag mit dem geänderten Beginn.
 - AK-146 (FR-20.1): Aufbau: wie AK-145, dieselbe Apple-ID, iPad gesperrt mit Widget „Arbeitszeit“. Handlung: am iPhone starten, eine Minute warten, stoppen; danach am iPad im Widget tippen. Ergebnis: Das Widget zieht ohne Öffnen der App nach; war es noch veraltet, ändert der Tipp das Ende vom iPhone nicht.
 - AK-147 (FR-14): Aufbau: iPhone mit Microsoft Authenticator, Frontstage neu installiert, Konto noch nicht verbunden. Handlung: Einrichten › Datenort › OneDrive. Ergebnis: Microsoft fragt genau einmal, kein Fehler, danach steht OneDrive als Datenort.
-- AK-148 (FR-22.1): Aufbau: Klasse 8b mit zwölf erfundenen Namen und zwei Sitzplänen, einer davon aktuell; Klasse 9c ohne Namen. Handlung: „Sitzpläne“ öffnen, 8b wählen, einen Namen antippen; am iPad quer und hochkant, am Mac in schmalem und breitem Fenster. Ergebnis: Die Kachel der 8b zeigt den aktuellen Sitzplan verkleinert und ohne Namen, die der 9c „Noch keine Namen“. Auf der Seite der 8b ist der Sitzplan ohne Scrollen zu sehen, darunter der zweite als Kachel und die Namen in mehreren Spalten; das Blatt der Person bietet „Person löschen“ mit Rückfrage.
+- AK-148 (FR-22.1): Aufbau: Klasse 8b mit zwölf erfundenen Namen und zwei Sitzplänen, einer davon aktuell; Klasse 9c ohne Namen. Handlung: „Sitzpläne“ öffnen, 8b wählen; am iPad quer und hochkant, am Mac in schmalem und breitem Fenster. Ergebnis: Die Kachel der 8b zeigt den aktuellen Sitzplan verkleinert und ohne Namen, die der 9c „Noch keine Namen“. Auf der Seite der 8b ist der Sitzplan ohne Scrollen zu sehen, darunter der zweite als Kachel und die Personen als Tabelle; „…“ in der Zeile bietet „Löschen“ mit Rückfrage. Geändert 2027-01-02: Tabelle statt Namen in Spalten und Blatt der Person (UI-60).
 - AK-149 (FR-15.2): Aufbau: Mac mit Jahresplan der 8b. Handlung: eine Woche öffnen, Thema und mehrzeilige Notizen eintragen, einen Leistungsnachweis anlegen; danach „Einrichten“ öffnen und das Fenster breit ziehen. Ergebnis: Kein Feld und keine Beschriftung ist abgeschnitten; „Einrichten“ zeigt gruppierte Zeilen in einer mittigen Spalte, der Grundton füllt das Fenster.
 - AK-150 (FR-23.4): Aufbau: Mac, Dienstag 8:40, 8b Englisch läuft mit `Vokabeln Unit 4.pdf`; Bereich „Jahresplan“. Handlung: ⌘K, dann ↩. Ergebnis: Die Palette erscheint mit der Schreibmarke im Suchfeld, das Material ist vorgewählt und öffnet sich in „Heute“; nach „Fertig“ steht die Bühne der 8b da.
 - AK-151 (FR-23.4): Aufbau: wie AK-150, keine Erfassung läuft. Handlung: ⌘K, „arbeitszeit“ tippen, mit ↓ eine Tätigkeit wählen, ↩. Ergebnis: Die Uhr läuft mit dieser Tätigkeit, die Palette ist zu. Ein zweites ⌘K bietet „stoppen“ an; Esc schließt ohne Wirkung.
@@ -2725,6 +2741,10 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-242 (FR-8.1): Aufbau: Di 8b mit Arbeitsblatt (mit Stiftnotiz und Lösung), Link, Thema und Tafelbild; Do 8b leer. Handlung: am Mac die Karte vom Di auf den Do ziehen, im Hinweis „Rückgängig“, noch einmal ziehen, ⌘Z. Ergebnis: Am Do steht alles in gleicher Reihenfolge, Notiz inbegriffen, der Di ist leer; danach jeweils wieder wie zuvor; der Stundenplan ist unverändert. Tests: `DataStorePreparationMoveTests`.
 - AK-243 (FR-8.1): Aufbau: wie AK-242, dazu Mi 9c Mathe mit eigenem Material und Thema, Fr 8b als Ausfall. Handlung: Di auf Mi ziehen, rückgängig; Di auf Fr ziehen. Ergebnis: Di und Mi tauschen vollständig und wieder zurück; am Fr kommt ein Hinweis, und nichts ändert sich.
 - AK-244 (FR-8.1): Handlung: am iPad eine Stunde gedrückt halten, „Vorbereitung verschieben …“, eine Stunde der nächsten Woche wählen; am Mac dasselbe mit VoiceOver über die Aktionen der Karte. Ergebnis: Vorbereitete Stunden sind in der Liste als Tausch gekennzeichnet; die Vorbereitung steht an der gewählten Stunde, VoiceOver sagt es an.
+- AK-250 (FR-22.1): Aufbau: Klasse 9c ohne Personen, Hinweis zum Datenschutz schon bestätigt. Handlung: am iPad und am Mac in die leere Zeile tippen, „Max M.“, Return, „Lena K.“, Return, noch einmal „Max M.“, Return; danach das Feld leeren und es verlassen. Ergebnis: zwei Personen in der Reihenfolge der Eingabe, ohne zwischendurch ein Feld anzutippen; beim dritten Namen sagt die Zeile, dass es ihn schon gibt, und behält ihn zum Ändern. Tests: `enterAppendsOneByOne`, `enterStopsAtLimit`.
+- AK-251 (FR-22.1): Aufbau: Klasse 8b mit 35 erfundenen Namen. Handlung: bei zehn Personen hintereinander das Geschlecht setzen; einen Namen ändern und mit Return, mit einem Tipp in ein anderes Feld und mit „Zurück“ verlassen; einen Namen leeren; einen auf 41 Zeichen verlängern; am iPad in einem halb so breiten Fenster und mit der größten Schrift wiederholen. Ergebnis: ein Tipp je Geschlecht (im schmalen Fenster ein Menü), kein Blatt, kein spürbares Warten; jede Änderung ist gesichert; der geleerte Name kommt mit Hinweis zurück, der zu lange bleibt mit „Noch nicht gesichert“ stehen. Statt der leeren Zeile steht, dass die Liste voll ist. Tests: `StudentNameEntryTests`, `unchangedIsNotWritten`, `failedSaveIsReported`.
+- AK-252 (FR-22.1): Aufbau: dieselbe Klasse auf zwei Geräten offen. Handlung: auf Gerät A einen Namen ändern, ohne das Feld zu verlassen; auf Gerät B dieselbe Person anders nennen und ihr Geschlecht setzen; A verlässt das Feld. Danach auf B eine Person löschen, deren Name auf A gerade geändert wird. Ergebnis: Es gilt der Name von A und das Geschlecht von B; die gelöschte Person kommt nicht wieder. Tests: `remoteChangeKeepsOwnInput`, `editsKeepRemoteChanges`, `editsDoNotReviveRemovedStudent`.
+- AK-253 (FR-22.7): Handlung: die Klassenseite öffnen und das iPad über AirPlay spiegeln, am Mac den Bildschirm synchronisieren; die Spiegelung beenden. Ergebnis: Solange gespiegelt wird, fehlt die Spalte „Geschlecht“, und ein Satz unter der Tabelle sagt warum; danach ist sie wieder da.
 
 ## Changes
 
@@ -2918,6 +2938,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - 2027-01-02: FR-25.2 new [MVP], FR-25.1 changed, AK-237 bis AK-239, Glossar Tonausgabe new — Tonausgabe am Video und eigene Reihenfolge der Ausschnitte (Auftrag von Andreas, Einzelheiten delegiert); Lieferstufen (131, gezählt an den Überschriften). Verworfen: Abspielen sperren, solange der Ton am Gerät bliebe (an der Kopfhörerbuchse oder ohne Anlage im Raum falsch); Ausgang selbst umschalten (am iPad lässt das System das nicht zu); Reihenfolge als eigenes Feld (`VideoClip` ist verschachtelt, ADR-0020)
 - 2027-01-02: FR-3.9 new [MVP], FR-3.6 changed, AK-240, AK-241 new — Finder-Dateien aus OneDrive wie aus dem Materialregal (Rückmeldung BPKXSJ9R, Einzelheiten delegiert, Plan 41). Verworfen: Suche nach dem Namen in ganz OneDrive (kann die falsche Datei treffen), bestehende Zuordnungen umstellen
 - 2027-01-02: FR-8.1 new [MVP], AK-242 bis AK-244, Glossar Vorbereitung new — Vorbereitung verschieben oder tauschen (Idee 7HJN6A6Z, Einzelheiten delegiert, Plan 41); Lieferstufen (133, gezählt an den Überschriften). Verworfen: am belegten Ziel zusammenlegen (nicht rückgängig zu machen) oder überschreiben (Verlust)
+- 2027-01-02: FR-22.1, FR-22.7, FR-22.9, RISK-18, AK-120, AK-148 changed, AK-250 bis AK-253 new — Klassenliste als Tabelle: in der Zeile ändern und hinzufügen (zwei Rückmeldungen aus TestFlight, UI-60, Einzelheiten delegiert, Plan 42); Lieferstufen unverändert. Verworfen: `Table` von SwiftUI (rollt für sich, zeigt schmal am iPad nur die erste Spalte), jeden Tastendruck sichern (jedes Mal Klassenliste und Sitzpläne neu lesen), doppelte Namen beim Umbenennen ablehnen (zwei Personen dürfen gleich heißen)
 
 ## Anhang A — Abdeckung
 
@@ -3056,13 +3077,13 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-21.3 | AK-87 |
 | FR-21.4 | AK-86 |
 | FR-22 | AK-88 |
-| FR-22.1 | AK-92, AK-148 |
+| FR-22.1 | AK-92, AK-148, AK-250 bis AK-252 |
 | FR-22.2 | AK-92 |
 | FR-22.3 | AK-88, AK-89, AK-121 |
 | FR-22.4 | AK-88, AK-93 |
 | FR-22.5 | AK-90, AK-124 |
 | FR-22.6 | AK-90, AK-123 |
-| FR-22.7 | AK-90, AK-91 |
+| FR-22.7 | AK-90, AK-91, AK-253 |
 | FR-22.8 | kein AK ([Later]) |
 | FR-22.9 | AK-120 |
 | FR-22.10 | AK-121 |

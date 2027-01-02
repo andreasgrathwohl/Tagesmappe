@@ -11222,7 +11222,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch keine Namen. Wähle „Namen hinzufügen“."
+            "value" : "Noch keine Namen. Trage unten den ersten ein, oder füge mit „Mehrere Namen …“ eine Liste ein."
           }
         }
       }
@@ -11243,16 +11243,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld von %2$lld Personen"
-          }
-        }
-      }
-    },
-    "seating.students.edit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Person bearbeiten"
           }
         }
       }
@@ -12311,7 +12301,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn im Bereich **Sitzpläne** an.\n\n## Klassenliste\nTrage die Namen der Klasse ein, eine Zeile je Name. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen, ohne Stunde **Sitzplan ansehen** bei der Klasse im Bereich **Sitzpläne**. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zu den bezahlten Funktionen. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn im Bereich **Sitzpläne** an.\n\n## Klassenliste\nTippe in der letzten Zeile einen Namen und drücke Return, dann den nächsten. **Mehrere Namen …** übernimmt eine Liste. Name und Geschlecht änderst du in der Zeile. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen, ohne Stunde **Sitzplan ansehen** bei der Klasse im Bereich **Sitzpläne**. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zu den bezahlten Funktionen. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
           }
         }
       }
@@ -13797,12 +13787,122 @@
         }
       }
     },
-    "seating.students.removeAction" : {
+    "seating.students.name" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Person löschen"
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "seating.students.newName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Person"
+          }
+        }
+      }
+    },
+    "seating.students.newPlaceholder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu: Vorname und Anfangsbuchstabe"
+          }
+        }
+      }
+    },
+    "seating.students.addMany" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Namen …"
+          }
+        }
+      }
+    },
+    "seating.students.genderOf %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschlecht von „%@“"
+          }
+        }
+      }
+    },
+    "seating.students.genderHidden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange dein Bildschirm gespiegelt wird, ist das Geschlecht ausgeblendet."
+          }
+        }
+      }
+    },
+    "seating.students.sharedName" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Namen gibt es in der Klasse mehrmals."
+          }
+        }
+      }
+    },
+    "seating.students.full %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Klassenliste ist voll: höchstens %lld Personen."
+          }
+        }
+      }
+    },
+    "seating.students.added %lld %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzugefügt. %1$lld von %2$lld Personen."
+          }
+        }
+      }
+    },
+    "seating.students.issue.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Namen geht es nicht, der bisherige bleibt. Löschen steht unter „…“."
+          }
+        }
+      }
+    },
+    "seating.students.issue.tooLong" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens 40 Zeichen. Noch nicht gesichert."
+          }
+        }
+      }
+    },
+    "seating.students.issue.alreadyListed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Namen gibt es schon. Ergänze zum Beispiel einen Buchstaben."
           }
         }
       }

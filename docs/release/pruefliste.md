@@ -76,11 +76,11 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [beide] Klasse öffnen › **Namen hinzufügen** (+) › Datenschutzhinweis erscheint einmal › **Verstanden**
 - [ ] [beide] **Mehrere Zeilen** eintippen (Return macht neue Zeile, schließt das Blatt nicht – Fehler aus v0.1.2)
       › **Hinzufügen** › Personen in Eingabereihenfolge, Leerzeilen und Doppelte ignoriert
-- [ ] [beide] Namen hinzufügen › **Aus Datei …** › Excel-Datei › Spalten Vorname/Nachname richtig vorgeschlagen,
+- [ ] [beide] **Mehrere Namen …** › **Aus Datei …** › Excel-Datei › Spalten Vorname/Nachname richtig vorgeschlagen,
       Vorschau „Max M.“ › **Übernehmen** › Zeilen im Eingabefeld › **Hinzufügen** › kein Geburtsdatum irgendwo
 - [ ] [beide] Dasselbe mit CSV und mit Textdatei
 - [ ] [beide] „Erste Zeile ist Überschrift“ und „Anzeigename“ umschalten › Vorschau ändert sich
-- [ ] [beide] Person › **Person bearbeiten** › Geschlecht › **Fertig**; Person per Kontextmenü löschen
+- [ ] [beide] Zeile der Person › Geschlecht wählen; „…“ in der Zeile › **Löschen** › Rückfrage (UI-60)
 
 ### Datenort und Koppeln (AK-43, AK-44)
 - [ ] [beide] Einrichten › Datenort › iCloud / OneDrive wechseln › Rückfrage „Datenort wechseln?“
@@ -321,7 +321,7 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [beide] Sitzpläne › jede Klasse ist eine Kachel, mit Sitzplan zeigt sie ihn verkleinert **ohne Namen** (AK-148)
 - [ ] [beide] Klasse öffnen › Sitzplan steht oben, ohne Scrollen sichtbar; Namen mehrspaltig darunter; iPad quer, hochkant
       und in Split View, Mac schmal und breit (AK-148)
-- [ ] [beide] Name antippen › **Person löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
+- [ ] [beide] „…“ in der Zeile einer Person › **Löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
 - [ ] [Mac] Einrichten und alle Unterseiten › gruppierte Zeilen in mittiger Spalte, nichts abgeschnitten, keine weißen Balken
 - [ ] [Mac] Jahresplan › Woche öffnen › Thema, mehrzeilige Notizen, Leistungsnachweis mit Notenschlüssel (AK-149)
 
@@ -596,3 +596,17 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 - [ ] [beide] Stiftnotizen neben dem Dokument stehen nach Verschieben und Tausch an der richtigen Stunde, auch wenn dieselbe Datei an beiden hängt
 - [ ] [iPad] Gedrückt halten › **Vorbereitung verschieben …** › Stunde der nächsten Woche (AK-244)
 - [ ] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/`) und Testhinweise ergänzen
+
+## 28. Klassenliste als Tabelle (AK-250 bis AK-253)
+
+- [ ] **Mit der Auslieferung:** Anleitung auf der Website anpassen (`server/guide/sitzplan.html`: in der Tabelle eintragen, „Mehrere Namen …“), Testhinweise
+- [ ] [beide] Leere Klasse › in die letzte Zeile tippen › fünf erfundene Namen, jeweils Return › der Fokus bleibt, am iPad klappt die Tastatur nicht weg (AK-250)
+- [ ] [iPad] Dasselbe bei 20 Personen › die leere Zeile bleibt über der Tastatur
+- [ ] [beide] Geschlecht bei zehn Personen hintereinander setzen › ein Tipp, kein Ruckeln (AK-251)
+- [ ] [beide] Namen ändern, dann „Zurück“, ohne Return › gesichert; am Mac Esc › verworfen
+- [ ] [Mac] Nur mit der Tastatur: Tab und Return durch die Namen, neue Person anlegen
+- [ ] [iPad] Halbes und schmales Fenster, Hochformat, größte Schrift › Menü statt Segmente, nichts abgeschnitten
+- [ ] [beide] Dieselbe Person auf zwei Geräten ändern (AK-252)
+- [ ] [beide] Spiegeln › die Spalte „Geschlecht“ verschwindet, danach ist sie wieder da (AK-253)
+- [ ] [beide] VoiceOver: Jede Zeile nennt Name und „Geschlecht von …“; nach Return „Hinzugefügt. 6 von 35 Personen.“
+- [ ] [beide] Frisches Gerät › vor dem ersten Namen erscheint der Hinweis zum Datenschutz, danach steht der Fokus in der leeren Zeile
