@@ -40,6 +40,8 @@ NEW_SENTENCE = (
     "Eine Fassung für Schulen ist in Vorbereitung. Hat deine Schule Interesse, stell eine unverbindliche "
     'Anfrage: <a href="/schule/anfrage/">Anfrage für Schulen</a>.'
 )
+BUTTON = '<a class="button" href="/schule/anfrage/">Für deine Schule anfragen</a>'
+LINK = '<a class="link-quiet" href="/schule/anfrage/">Für deine Schule anfragen</a>'
 REQUESTS_OPEN = "<p>Stellst du eine Anfrage für deine Schule, "
 REQUESTS_CLOSED = "<p>Hast du eine Anfrage für deine Schule gestellt, "
 REQUESTS_TEXT = (
@@ -695,8 +697,35 @@ def test_school_page_links_the_form(opened):
     page = opened.get("/schule/").text
     assert NEW_SENTENCE in page
     assert OLD_SENTENCE not in page
+    # Der Knopf steht vor den Unterlagen, nicht erst am Ende der Seite
+    assert BUTTON in page and page.index(BUTTON) < page.index('class="downloads"')
     assert "Abo oder Einmalkauf schließt jede Lehrkraft für sich im App Store ab." in page
     assert opened.get("/schule/frontstage-datenblatt.pdf").content.startswith(b"%PDF-")
+
+
+def test_start_page_links_the_form_only_while_open(client, requests):
+    assert PATH not in client.get("/").text and "data-if" not in client.get("/").text
+    requests.set_open(True)
+    page = client.get("/").text
+    assert page.count(LINK) == 1 and "data-if" not in page
+    # Das übrige Angebot bleibt gleich
+    requests.set_open(False)
+    assert client.get("/").text == page.replace(LINK, "")
+
+
+def test_start_page_works_without_database(opened, monkeypatch):
+    def broken(*_):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr("frontstage_service.main.open_connection", broken)
+    page = opened.get("/")
+    assert page.status_code == 200 and PATH not in page.text
+
+
+def test_start_page_without_data_key(settings):
+    with TestClient(create_app(replace(settings, data_key=None))) as bare:
+        page = bare.get("/")
+    assert page.status_code == 200 and PATH not in page.text and "data-if" not in page.text
 
 
 def test_privacy_page_covers_requests(opened):
@@ -797,7 +826,7 @@ def test_order_section_appears_with_the_first_record(client, settings, clock, ki
     assert SCHOOLS_TEXT in page and ORDER_SUMMARY in page and "Stand: Januar 2027" in page
 
 
-@pytest.mark.parametrize("path", ["/datenschutz/", "/schule/"])
+@pytest.mark.parametrize("path", ["/", "/datenschutz/", "/schule/"])
 def test_changing_pages_are_not_kept_by_caches(client, path):
     # Sonst zeigte ein Zwischenspeicher nach dem Umschalten noch den alten Text
     assert client.get(path).headers["cache-control"] == "no-cache"
@@ -873,7 +902,7 @@ def test_raw_files_are_not_served(client, page):
 
 
 def test_other_pages_do_not_change(client, requests):
-    paths = ("/", "/impressum/", "/anleitung/", "/schule/frontstage-vorlagen.docx")
+    paths = ("/impressum/", "/anleitung/", "/schule/frontstage-vorlagen.docx")
     before = [client.get(path).content for path in paths]
     requests.set_open(True)
     assert [client.get(path).content for path in paths] == before

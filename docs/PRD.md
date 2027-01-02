@@ -1328,6 +1328,10 @@ Vom Nutzer: „wie wir eine Zulassung bekommen … dass Lehrer diese auch einset
 Ergänzt 2027-01-01 (FR-18.9): Ist das Anfrageformular eingeschaltet, sagt die Seite statt „gibt es noch nicht“, dass eine Fassung für Schulen in
 Vorbereitung ist, und verweist auf die Anfrage.
 
+Ergänzt 2027-01-02 (FR-18.9): Dann steht außerdem oben auf der Seite der Knopf „Für deine Schule anfragen“, und die Startseite verweist im
+Abschnitt „Deine Daten bleiben bei dir.“ mit denselben Worten auf das Formular. Ausgeschaltet fehlt beides, ebenso auf der Startseite, wenn die
+Datenbank nicht antwortet. Die Verwaltung des Betreibers ist auf der Website nicht verlinkt.
+
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
 Die Lehrkraft erfasst ihre Arbeitszeit in einem eigenen Bereich „Arbeitszeit“, am Tablet und am Mac, und sieht sie
@@ -2731,6 +2735,7 @@ Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
 - 2027-01-01: FR-18.5, FR-18.7, FR-18.8, RISK-28, AK-205, AK-206, AK-209 changed — Beschreibung an den Code angeglichen: ein später endender Auftrag ersetzt die Zahl der Codes (Q-118), Löschen ohne Protokoll, ausgeschalteter zweiter Faktor, Verluste bei einer Rücksicherung; AK-206 ohne „Preisstaffel“, weil kein Test es belegt
 - 2027-01-01: FR-18.9 new [MVP], AK-214 bis AK-220, RISK-29, RISK-30 new, FR-18.2, FR-18.5 bis FR-18.7, FR-19.1, FR-19.4, NFR-2, Q-44, Q-82, Glossar Schulanfrage, Nutzerschaft changed — Anfragen von Schulen (Auftrag von Andreas, Einzelregeln delegiert); Nicht-Ziel „keine Selbstregistrierung“ für die Anfrage abgelöst; Lieferstufen (126). Verworfen: Konto für die Schule, automatische Bestätigung per E-Mail, angenommene Schulen ohne Bestellung automatisch löschen
 - 2027-01-01: FR-18.9, FR-18.2, FR-19.1, RISK-29, RISK-30, Q-44, AK-214 bis AK-218, AK-220 changed — Endprüfung: 20 Sendeversuche je Minute und Absender (einer allein konnte das Formular blockieren); Abschnitt zu Bestellungen erst mit gespeicherten Daten statt schon mit `DATA_KEY`; Rücksicherung schaltet das Formular aus; Vorschau ohne `DATA_KEY`; Mails im Postfach; Aufräumen in einzelnen Schritten
+- 2027-01-02: FR-19.4 changed — Knopf auf `/schule/` und Verweis auf der Startseite zur Schulanfrage, solange sie eingeschaltet ist (Andreas: „Ich finde aber keine Navigation auf der Website zur Anfrage“). Verworfen: Verweis auf die Verwaltung (nutzt Besuchern nichts)
 
 ## Anhang A — Abdeckung
 

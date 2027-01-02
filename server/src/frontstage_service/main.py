@@ -367,7 +367,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             has_order_data=schools is not None and schools.has_data(),
         )
 
-    # Beide ändern sich mit dem Bestand: Kein Zwischenspeicher zeigt ungefragt eine ältere Fassung
+    # Diese Seiten ändern sich mit dem Bestand: Kein Zwischenspeicher zeigt ungefragt eine ältere Fassung
     no_cache = {"Cache-Control": "no-cache"}
 
     def serve_privacy(requests: SchoolRequestRepositoryDep, schools: SchoolRepositoryDep) -> HTMLResponse:
@@ -391,10 +391,26 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
             "TESTFLIGHT_URL hat nicht die Form https://testflight.apple.com/join/… und wird ignoriert"
         )
 
+    def index_sections() -> frozenset[str]:
+        """Nicht über ``Depends``: Ohne Datenbank fehlt der Startseite nur der Verweis auf die Anfrage."""
+        if cipher is None:
+            return frozenset()
+        try:
+            probe = open_connection(settings.data_dir)
+            try:
+                is_open = SchoolRequestRepository(probe, clock, cipher).is_open()
+            finally:
+                probe.close()
+        except sqlite3.Error:
+            return frozenset()
+        return frozenset({"requests"}) if is_open else frozenset()
+
     def serve_index() -> HTMLResponse:
         # Fassung mit oder ohne TestFlight-Link wählen (landing_page.py); die Datei selbst trägt beide.
         source = (settings.landing_dir / "index.html").read_text(encoding="utf-8")
-        return HTMLResponse(render_landing_index(source, settings.testflight_url))
+        # Zuerst TestFlight: select_sections entfernte dessen Kommentarpaare, beide Fassungen blieben stehen
+        page = render_landing_index(source, settings.testflight_url)
+        return HTMLResponse(select_sections(page, index_sections()), headers=no_cache)
 
     app.add_api_route("/", serve_index, methods=["GET", "HEAD"], include_in_schema=False)
 
