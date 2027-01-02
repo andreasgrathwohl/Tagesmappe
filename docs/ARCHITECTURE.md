@@ -128,7 +128,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   allein wartet ohne Grenze; am 2026-12-30 kostete das einen Lauf von einer Stunde ohne Bau und Tests.
 - **App-Tests im iPad-Simulator** (`scripts/test-ipad.sh`, genutzt von `ci.yml` und `release.yml`): ohne Debugger (nur im
   erzeugten Schema auf dem CI-Rechner, in Xcode bleibt er) und mit getrenntem Bau. Gebaut wird vor dem Start des Simulators, weil
-  er den Rechner sonst bremst; App- und UI-Tests laufen in zwei Jobs gleichzeitig (`app`, `ui`), und die UI-Tests warten, bis die Last nachlässt. Kommt acht Minuten nach dem Bau keine
+  er den Rechner sonst bremst; App- und UI-Tests laufen in zwei Jobs gleichzeitig (`app`, `ui`), und die UI-Tests beginnen zwei Minuten nach dem Simulatorstart. Kommt acht Minuten nach dem Bau keine
   Testzeile, wird der Simulator zurückgesetzt und nur der Test einmal wiederholt; ein fehlgeschlagener Test nie.
 - **Runner** (`ci.yml`, `release.yml`): Die iPad-Tests laufen auf Apple-Chip (`macos-26`), der Mac-Bau auf Intel (`macos-26-intel`), beide mit Xcode 26;
   nur der iPad-Bau für TestFlight auf `xcode-27`. Ist kein Apple-Rechner frei: in `ci.yml` die Eingabe `rechner`, in `release.yml` die Variable `TEST_RUNNER`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26

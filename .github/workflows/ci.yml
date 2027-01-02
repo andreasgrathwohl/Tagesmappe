@@ -42,8 +42,9 @@ on:
         options: ["keine", "iPad hell", "iPad hell und dunkel", "alle (auch iPhone)"]
         default: "keine"
       foto_auswahl:
-        # Namen aus der Liste in „Screenshots (iPad simulator)“, z. B. `video videoClips`. Unbekannte Namen: Warnung.
-        description: "Nur diese iPad-Bilder (Namen mit Leerzeichen, leer = alle)"
+        # Namen aus den Listen in „Screenshots (iPad simulator)“ und „Screenshots (macOS)“, z. B. `video videoClips`. Unbekannte
+        # Namen: am iPad Warnung, am Mac kein Bild.
+        description: "Nur diese Bilder von iPad und Mac (Namen mit Leerzeichen, leer = alle)"
         type: string
         default: ""
       werbebilder:
@@ -119,6 +120,8 @@ jobs:
         continue-on-error: true
         # 14 min: Im Lauf 53165046073 fehlten mit 10 min die letzten dunklen Bilder.
         timeout-minutes: 14
+        env:
+          AUSWAHL: ${{ inputs.foto_auswahl }}
         run: |
           APP=DerivedDataMac/Build/Products/Debug/Frontstage.app
           mkdir -p Screenshots
@@ -128,7 +131,9 @@ jobs:
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
             # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
-            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass seatingTable setup stage stageScreen usageAsk video videoClips viewer encryptionNotice encryptionIntro encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer; do
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass seatingTable setup stage stageScreen usageAsk video videoClips viewer encryptionNotice encryptionIntro encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer youTubeConsent; do
+              # Leere Auswahl heißt alle Bilder, wie am iPad.
+              if [ -n "$AUSWAHL" ]; then case " $AUSWAHL " in *" $SECTION "*) ;; *) continue ;; esac; fi
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -178,6 +183,11 @@ jobs:
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageVideo pdf"
               fi
+              # "youTubeConsent" ist die Frage vor dem ersten YouTube-Video (FR-26), ohne Netz und Schlüssel.
+              if [ "$SECTION" = "youTubeConsent" ]; then
+                START_SECTION="dayView"
+                EXTRA_ARGS="-FrontstageYouTube consent"
+              fi
               if [ "$SECTION" = "stageScreen" ]; then
                 START_SECTION="dayView"
                 EXTRA_ARGS="-FrontstageOpenStage YES -FrontstageFakeSecondScreen YES"
@@ -214,7 +224,7 @@ jobs:
               fi
               sleep 2
               # Das Blatt der Nutzungsfrage und das Beispielvideo brauchen länger als das Fenster.
-              case "$SECTION" in usageAsk|purchaseOffer) sleep 5 ;; video*|viewer) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
+              case "$SECTION" in usageAsk|purchaseOffer) sleep 5 ;; video*|viewer|youTube*) sleep 20; grep "Video-Foto" "$RUNNER_TEMP/mac-app.log" | sed "s/^/$NAME: /" || true ;; esac
               if [ -n "$WID" ] && [ "$WID" != "0" ]; then
                 screencapture -x -o -l "$WID" "Screenshots/$NAME.png" || echo "::warning::$NAME: screencapture -l scheitert"
               else
@@ -439,7 +449,7 @@ jobs:
           FAILED=0
           MODES="light dark"
           if [ "$FOTOS" = "iPad hell" ]; then MODES="light"; fi
-          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass seatingTable setup quickAccess controlRoom controlRoomWide controlRoomMaterial controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer"
+          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass seatingTable setup quickAccess controlRoom controlRoomWide controlRoomMaterial controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer youTubeConsent"
           for WANTED in $AUSWAHL; do
             case " $SECTIONS " in *" $WANTED "*) ;; *) echo "::warning::Kein iPad-Bild mit dem Namen $WANTED" ;; esac
           done
@@ -499,6 +509,10 @@ jobs:
               elif [ "$SECTION" = "videoClips" ]; then
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageVideo editor"
+              elif [ "$SECTION" = "youTubeConsent" ]; then
+                # Frage vor dem ersten YouTube-Video (FR-26), ohne Netz und Schlüssel.
+                START_SECTION="dayView"
+                FAKE_ARGS="-FrontstageYouTube consent"
               elif [ "$SECTION" = "videoControlRoom" ]; then
                 START_SECTION="dayView"
                 FAKE_ARGS="-FrontstageVideo viewer -FrontstageFakeSecondScreen YES -FrontstageLandscapeCanvas YES"

@@ -58,21 +58,9 @@ echo "Bau fertig: $(date -u +%T)"
 
 bash "$HERE/boot-simulator.sh" "$UDID" || exit 1
 
-# Die UI-Tests warten je Schritt nur 10 s. Nach dem Start richtet sich der Simulator noch einige Minuten ein, deshalb erst
-# beginnen, wenn die Last des Rechners unter die Zahl seiner Kerne fällt, spätestens nach SETTLE_LIMIT Sekunden.
-if [ "$PART" != "app" ]; then
-  SETTLE_LIMIT="${SETTLE_LIMIT:-300}"
-  CORES=$(sysctl -n hw.ncpu)
-  SETTLE_START=$SECONDS
-  LOAD="?"
-  while [ $((SECONDS - SETTLE_START)) -lt "$SETTLE_LIMIT" ]; do
-    # Ausgabe: „{ 3.10 4.20 5.30 }“; die erste Zahl ist der Schnitt der letzten Minute, mit Komma oder Punkt.
-    LOAD=$(sysctl -n vm.loadavg | tr ',' '.' | awk '{ print int($2) }')
-    if [ "$LOAD" -lt "$CORES" ]; then break; fi
-    sleep 10
-  done
-  echo "Rechner zur Ruhe gekommen nach $((SECONDS - SETTLE_START)) s (Last $LOAD, Kerne $CORES)"
-fi
+# Die UI-Tests warten je Schritt nur 10 s, und der Simulator richtet sich nach dem Start noch ein. Feste Pause statt Warten
+# auf eine niedrige Last: Die lag auch nach 5 min noch bei 117 auf 3 Kernen, die Tests waren trotzdem grün (Lauf 53332434039).
+if [ "$PART" != "app" ]; then sleep "${SETTLE:-120}"; fi
 
 # Rückgabe: Ergebnis von xcodebuild, oder 124, wenn die Tests nicht anliefen.
 run_tests() {
