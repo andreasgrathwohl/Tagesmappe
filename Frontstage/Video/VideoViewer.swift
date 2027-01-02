@@ -282,12 +282,20 @@ struct VideoViewer: View {
     return secondScreen.video !== model
   }
 
+  private var place: VideoPlace {
+    #if os(iOS)
+      return controlRoomMetrics == nil ? .viewerWithBar : .controlRoom
+    #else
+      return .sheet
+    #endif
+  }
+
   private func startYouTube(_ url: URL) async {
     guard model == nil, let created = YouTubeAccess.shared.makeModel(linkID: linkID, url: url) else { return }
     model = created
     await created.load()
     guard created.phase == .ready else { return }
-    secondScreen.openVideo(created)
+    secondScreen.openVideo(created, at: place)
     secondScreen.setBoardLesson(item?.lessonKey)
   }
 

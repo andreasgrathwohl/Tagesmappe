@@ -74,6 +74,66 @@ import Testing
     #expect(!m.hidesPlayer(own))
   }
 
+  @Test(
+    "FR-26: „Dunkel“ endet beim Öffnen eines YouTube-Videos nur dort, wo man es nicht aufheben kann",
+    arguments: [
+      (.sheet, false, .material), (.sheet, true, .material),
+      (.viewerWithBar, false, .material), (.viewerWithBar, true, .dark),
+      (.controlRoom, false, .dark), (.controlRoom, true, .dark),
+    ] as [(VideoPlace, Bool, SecondScreenContent)])
+  func openingLeavesDark(place: VideoPlace, isConnected: Bool, expected: SecondScreenContent) {
+    let m = SecondScreenState()
+    if isConnected { m.displayConnected(aspectRatio: 16.0 / 9.0) }
+    m.toggleDark()
+    let video = FakeVideo(pausesWhenCovered: true)
+    m.openVideo(video, at: place)
+    #expect(m.content == expected)
+    #expect(m.hidesPlayer(video) == (expected == .dark))
+    #expect(!video.isPlaying)
+  }
+
+  @Test(
+    "FR-26: Eigene Videos lassen „Dunkel“ überall stehen",
+    arguments: [VideoPlace.sheet, .viewerWithBar, .controlRoom])
+  func ownVideoKeepsDark(place: VideoPlace) {
+    let m = SecondScreenState()
+    m.toggleDark()
+    m.openVideo(FakeVideo(pausesWhenCovered: false), at: place)
+    #expect(m.content == .dark)
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    m.toggleDark()
+    m.displayDisconnected()
+    #expect(m.content == .dark)
+  }
+
+  @Test(
+    "FR-26: Nach dem Abstecken bei „Dunkel“ ist das offene YouTube-Video wieder da, angehalten",
+    arguments: [
+      (.sheet, .material), (.viewerWithBar, .material), (.controlRoom, .dark),
+    ] as [(VideoPlace, SecondScreenContent)])
+  func unpluggingLeavesDark(place: VideoPlace, expected: SecondScreenContent) {
+    let m = SecondScreenState()
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    let video = FakeVideo(pausesWhenCovered: true)
+    m.openVideo(video, at: place)
+    video.play()
+    m.toggleDark()
+    #expect(m.content == .dark)
+    m.displayDisconnected()
+    #expect(m.content == expected && !video.isPlaying)
+  }
+
+  @Test("FR-26: Ohne Smartboard bleibt „Dunkel“ aus der Leiste der Anzeige, bis die Lehrkraft es aufhebt")
+  func darkFromBarStays() {
+    let m = SecondScreenState()
+    let video = FakeVideo(pausesWhenCovered: true)
+    m.openVideo(video, at: .viewerWithBar)
+    m.toggleDark()
+    #expect(m.hidesPlayer(video))
+    m.toggleDark()
+    #expect(m.content == .material && !m.hidesPlayer(video))
+  }
+
   @Test("FR-26: Ein Blatt hält den Player nur an, wenn er am Gerät steht; eigene Videos laufen weiter")
   func sheetPausesPlayerOnDevice() {
     let m = SecondScreenState()

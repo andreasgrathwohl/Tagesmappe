@@ -29,6 +29,16 @@ struct SeatingPlanRequest: Equatable {
   let title: String
 }
 
+/// Wo am Gerät das Video offen ist. Davon hängt ab, ob die Lehrkraft dort aus „Dunkel“ herauskommt.
+enum VideoPlace {
+  /// Regieansicht: „Dunkel“ ist dort eine eigene Taste.
+  case controlRoom
+  /// Anzeige am iPad mit der Smartboard-Leiste.
+  case viewerWithBar
+  /// Blatt am Mac: Es liegt über dem einzigen Knopf für „Dunkel“, und ohne Bildschirm gibt es den Knopf gar nicht.
+  case sheet
+}
+
 /// Gemeinsamer, flüchtiger Zustand beider Szenen (Hauptfenster und Zweitbildschirm).
 ///
 /// `@Observable` (Framework Observation) macht jede gespeicherte Eigenschaft beobachtbar: Liest eine
@@ -52,6 +62,8 @@ struct SeatingPlanRequest: Equatable {
   private(set) var material: MaterialPresentation?
   /// Das gezeigte Video, solange eines geöffnet ist (FR-25). Immer höchstens eines von `material` und `video`.
   private(set) var video: (any VideoPlayback)?
+  /// Wo `video` am Gerät offen ist; ohne Video bedeutungslos.
+  @ObservationIgnored private var videoPlace = VideoPlace.controlRoom
   /// Stunde, deren Tafel gezeigt werden kann; `nil` = keine Tafel verfügbar.
   private(set) var boardLessonKey: LessonKey?
   /// Der gezeigte Sitzplan, schon in der Sicht der Klasse; nur Aufbau und Anzeigenamen (FR-22.6, ADR-0021).
@@ -121,11 +133,28 @@ struct SeatingPlanRequest: Equatable {
   }
 
   /// Ein Video wird gezeigt (FR-25); es ersetzt offenes Material. Abspielen startet die Anzeige.
-  func openVideo(_ model: any VideoPlayback) {
+  ///
+  /// „Dunkel“ bleibt dabei, außer `place` ließe einen Player mit `pausesWhenCovered` sonst schwarz und ohne Ausweg stehen.
+  func openVideo(_ model: any VideoPlayback, at place: VideoPlace = .controlRoom) {
     if let video, video !== model { video.pause() }
     material = nil
     video = model
+    videoPlace = place
     state.materialOpened()
+    leaveDarkWithoutWayOut()
+  }
+
+  /// „Dunkel“ endet, wenn es einen Player mit `pausesWhenCovered` verbirgt und die Lehrkraft es dort nicht aufheben kann
+  /// (FR-26). Ohne Smartboard gilt das auch für die Anzeige am iPad: Dann gibt es nichts abzudunkeln. Eigene Videos
+  /// spielen trotz „Dunkel“ am Gerät.
+  private func leaveDarkWithoutWayOut() {
+    guard content == .dark, let video, video.pausesWhenCovered else { return }
+    switch videoPlace {
+    case .controlRoom: return
+    case .viewerWithBar: if isConnected { return }
+    case .sheet: break
+    }
+    select(.material)
   }
 
   /// Das Video wird geschlossen. Zeigt der Bildschirm inzwischen ein anderes Material, bleibt es, und das Ergebnis ist
@@ -293,5 +322,6 @@ struct SeatingPlanRequest: Equatable {
     if seatingDisplay != nil || content == .seatingPlan { closeSeatingPlan() }
     // Eine offene Anfrage gilt nicht für einen späteren Bildschirm (ADR-0024).
     if state.isSeatingPlanRequestPending { cancelSeatingPlanRequest() }
+    leaveDarkWithoutWayOut()
   }
 }
