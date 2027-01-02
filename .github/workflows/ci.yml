@@ -261,6 +261,8 @@ jobs:
           if [ "$CALM" != "1" ]; then
             echo "::error::Mac: Nach dem Öffnen einer Stunde kein Fenster, keine Ruhe oder App beendet."
             tail -40 "$RUNNER_TEMP/stage.log"
+            # Aufrufstapel der hängenden App: welche Ansicht sich endlos neu aufbaut (Lauf 53322669539 ließ nur raten).
+            sample "$PID" 3 -mayDie 2> /dev/null | grep -E "Frontstage|DYLD|Call graph" | head -120 || true
           fi
           kill -9 "$PID" 2> /dev/null || true
           wait "$PID" 2> /dev/null || true
