@@ -126,9 +126,9 @@
     }
 
     /// Bei „Dunkel“ ist auch hier das Bild schwarz. Die Fläche fängt Tippen und Stift ab: Niemand schreibt, was die
-    /// Klasse gerade nicht sieht.
+    /// Klasse gerade nicht sieht. Ein YouTube-Player ist dann schon weg (`VideoViewer`), sie liegt also nie über ihm.
     @ViewBuilder private func darkCover(_ metrics: ControlRoomMetrics) -> some View {
-      if stage.content != nil, secondScreen.content == .dark {
+      if stage.content != nil, secondScreen.content == .dark, !stage.isExemptFromDark {
         Color.black
           .contentShape(Rectangle())
           .onTapGesture {}
@@ -154,7 +154,12 @@
         ModeKey(.classScreen, isSelected: selectedMode == .classScreen, isLocked: !unlock.isUnlocked) { showClassScreen() }
         if !isCancelled {
           ModeKey(.board, isSelected: selectedMode == .board, isLocked: !unlock.isUnlocked) {
-            if unlock.isUnlocked { actions.openBoard(row.lesson.key) } else { showsOffer = true }
+            if unlock.isUnlocked {
+              actions.openBoard(row.lesson.key)
+            } else {
+              secondScreen.pauseCoveredPlayer()
+              showsOffer = true
+            }
           }
         }
         MaterialKey(row: row, openingIDs: openingIDs, isSelected: selectedMode == .material, actions: actions)
@@ -380,7 +385,10 @@
     }
 
     var body: some View {
-      Button { showsList = true } label: {
+      Button {
+        secondScreen.pauseCoveredPlayer()
+        showsList = true
+      } label: {
         ModeKeyLabel(
           mode: .material, isSelected: isSelected || showsList, isLocked: false,
           isLoading: row.materials.contains { openingIDs.contains($0.id) })

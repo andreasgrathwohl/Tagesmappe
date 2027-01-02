@@ -20,6 +20,7 @@ struct HelpButton: View {
   var body: some View {
     let title = HelpLibrary.shared.article(for: topic)?.title ?? ""
     Button {
+      SecondScreenState.shared.pauseCoveredPlayer()
       showsArticle = true
     } label: {
       Label("help.button", systemImage: "questionmark.circle")

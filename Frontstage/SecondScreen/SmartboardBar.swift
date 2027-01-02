@@ -22,6 +22,8 @@
     let isInDayView: Bool
     /// Öffnet in „Heute“ die Tafel der gewählten Stunde; `nil` = Tafel nur wählbar, wenn schon eine bereitsteht.
     let onOpenBoard: (() -> Void)?
+    /// Aus über einem YouTube-Video: Die Blase des Kurz-Tipps ragte über den Player (FR-26).
+    let showsTip: Bool
     @State private var showHowTo = false
     /// Kennung für den Bestätigungsdialog des Sitzplans (`seatingPlanConfirmation`, ADR-0024).
     @State private var seatingConfirmationHost = UUID()
@@ -41,9 +43,10 @@
     /// Kantenlänge eines Knopfs ohne Wort; zugleich Mindestbreite und -höhe mit Wort (≥ 44 pt, HIG).
     private static let buttonSize: CGFloat = 58
 
-    init(isInDayView: Bool = false, onOpenBoard: (() -> Void)? = nil) {
+    init(isInDayView: Bool = false, onOpenBoard: (() -> Void)? = nil, showsTip: Bool = true) {
       self.isInDayView = isInDayView
       self.onOpenBoard = onOpenBoard
+      self.showsTip = showsTip
     }
 
     var body: some View {
@@ -72,7 +75,7 @@
       // Die Kapsel ist so breit wie ihr Inhalt; die volle Breite gehört nur dem unsichtbaren Rahmen, der sie mittig hält.
       .frame(maxWidth: .infinity)
       .sheet(isPresented: $showHowTo) { ConnectHowToView() }
-      .popoverTip(SmartboardBarTip())
+      .popoverTip(showsTip ? SmartboardBarTip() : nil)
       .seatingPlanConfirmation(host: seatingConfirmationHost)
     }
 
@@ -291,6 +294,11 @@
       }
     }
 
+    private func openHowTo() {
+      state.pauseCoveredPlayer()
+      showHowTo = true
+    }
+
     private var separator: some View {
       Rectangle()
         .fill(.separator)
@@ -303,7 +311,7 @@
     @ViewBuilder private func howToButton(labeled: Bool) -> some View {
       if !state.isConnected {
         Button {
-          showHowTo = true
+          openHowTo()
         } label: {
           Group {
             if labeled {
@@ -357,7 +365,7 @@
           .labelStyle(.iconOnly)
           .foregroundStyle(.secondary)
         Button {
-          showHowTo = true
+          openHowTo()
         } label: {
           // Die Tippfläche eines Buttons ist sein Label: Rahmen und contentShape gehören deshalb
           // ins Label, damit die Fläche wirklich mindestens 44 pt hoch ist (accessibility.md › Control size).

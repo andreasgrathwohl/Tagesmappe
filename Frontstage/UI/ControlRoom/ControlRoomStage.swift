@@ -23,6 +23,11 @@ import SwiftUI
   var isLeft = false
   /// Zählt hoch, wenn die offene Tafel oder Anzeige schließen soll.
   private(set) var leaveRequest = 0
+  /// Inhalt, den „Dunkel“ gerade nicht abdeckt: Frage, Laden und Fehler eines YouTube-Videos stehen nur am Gerät, und
+  /// über dem Player darf nichts liegen (FR-26).
+  var exemptFromDark: Content?
+  /// Gilt nur für das, was wirklich offen ist; eine verspätete Meldung der vorigen Anzeige zählt nicht.
+  var isExemptFromDark: Bool { content != nil && exemptFromDark == content }
   @ObservationIgnored private var next: (@MainActor () -> Void)?
 
   init() {}
@@ -60,6 +65,7 @@ import SwiftUI
     next = nil
     content = nil
     hostKey = nil
+    exemptFromDark = nil
   }
 }
 

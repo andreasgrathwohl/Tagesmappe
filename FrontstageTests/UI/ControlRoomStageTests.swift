@@ -52,6 +52,23 @@ import Testing
     #expect(stage.hostKey == nil)
   }
 
+  @Test("FR-26: „Dunkel“ lässt nur das Bild frei, das darum gebeten hat, nicht das nächste")
+  func exemptFromDark() {
+    let stage = ControlRoomStage()
+    let link = UUID()
+    #expect(!stage.isExemptFromDark)
+    stage.show(.viewer(link), host: Self.key("8b"))
+    #expect(!stage.isExemptFromDark)
+    stage.exemptFromDark = .viewer(link)
+    #expect(stage.isExemptFromDark)
+    stage.show(.board(Self.key("8b")), host: Self.key("8b"))
+    stage.didClose(.viewer(link))
+    #expect(stage.content == .board(Self.key("8b")) && !stage.isExemptFromDark)
+    // Eine verspätete Meldung der alten Anzeige gilt nicht für die Tafel.
+    stage.exemptFromDark = .viewer(link)
+    #expect(!stage.isExemptFromDark)
+  }
+
   @Test("Denselben Inhalt noch einmal zu öffnen schließt ihn nicht")
   func sameContentStays() {
     let stage = ControlRoomStage()

@@ -365,6 +365,7 @@
 
     var body: some View {
       Button {
+        SecondScreenState.shared.pauseCoveredPlayer()
         if unlock.isUnlocked { showsTimer = true } else { showsOffer = true }
       } label: {
         if !unlock.isUnlocked {

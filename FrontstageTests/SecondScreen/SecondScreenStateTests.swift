@@ -52,6 +52,51 @@ import Testing
     #expect(!video.isPlaying)
   }
 
+  @Test("FR-26: Der Player ist nur verborgen, solange zu seinem offenen Video etwas anderes gewählt ist")
+  func hidesPlayer() {
+    let m = SecondScreenState()
+    let video = FakeVideo(pausesWhenCovered: true)
+    // Frage und Laden: Das Video ist noch nicht gemeldet, der Player steht sichtbar am Gerät.
+    #expect(!m.hidesPlayer(video) && !m.isAtSmartboard(video))
+    m.openVideo(video)
+    #expect(!m.hidesPlayer(video))
+    m.toggleDark()
+    #expect(m.hidesPlayer(video))
+    m.toggleDark()
+    m.select(.classScreen)
+    #expect(m.hidesPlayer(video))
+    m.closeVideo(video)
+    #expect(!m.hidesPlayer(video))
+
+    let own = FakeVideo(pausesWhenCovered: false)
+    m.openVideo(own)
+    m.toggleDark()
+    #expect(!m.hidesPlayer(own))
+  }
+
+  @Test("FR-26: Ein Blatt hält den Player nur an, wenn er am Gerät steht; eigene Videos laufen weiter")
+  func sheetPausesPlayerOnDevice() {
+    let m = SecondScreenState()
+    let video = FakeVideo(pausesWhenCovered: true)
+    m.openVideo(video)
+    video.play()
+    m.pauseCoveredPlayer()
+    #expect(!video.isPlaying)
+
+    m.displayConnected(aspectRatio: 16.0 / 9.0)
+    #expect(m.isAtSmartboard(video))
+    video.play()
+    m.pauseCoveredPlayer()
+    #expect(video.isPlaying)
+
+    m.displayDisconnected()
+    let own = FakeVideo(pausesWhenCovered: false)
+    m.openVideo(own)
+    own.play()
+    m.pauseCoveredPlayer()
+    #expect(own.isPlaying)
+  }
+
   @Test("FR-25: Das eigene Video läuft ohne Smartboard auch verdeckt weiter")
   func ownVideoKeepsPlayingWithoutDisplay() {
     let own = VideoPlaybackModel(linkID: UUID()) { throw StorageReadError.unresolvable }

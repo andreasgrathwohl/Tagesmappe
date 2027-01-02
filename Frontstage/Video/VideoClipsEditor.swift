@@ -9,6 +9,8 @@ struct VideoClipsTarget: Identifiable, Equatable {
   /// Adresse statt Datei (FR-26).
   let webURL: URL?
   var id: UUID { linkID }
+  /// Adresse, wenn es ein YouTube-Video ist.
+  var youTubeURL: URL? { webURL.flatMap { WebAddress.kind(of: $0) == .youTube ? $0 : nil } }
 
   init(_ item: MaterialLinkItem) {
     linkID = item.id
@@ -48,7 +50,7 @@ private struct VideoClipsEditor: View {
 
   var body: some View {
     NavigationStack {
-      content
+      pageContent
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("video.clips")
         #if os(iOS)
@@ -56,7 +58,11 @@ private struct VideoClipsEditor: View {
         #endif
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button("common.cancel") { if isDirty { asksDiscard = true } else { dismiss() } }
+            Button("common.cancel") {
+              guard isDirty else { return dismiss() }
+              pauseCoveredPlayer()
+              asksDiscard = true
+            }
               .confirmationDialog("video.clips.discard.title", isPresented: $asksDiscard, titleVisibility: .visible) {
                 Button("video.clips.discard", role: .destructive) { dismiss() }
                 Button("video.clips.discard.keep", role: .cancel) {}
@@ -74,8 +80,13 @@ private struct VideoClipsEditor: View {
     .task { await start() }
     .onDisappear { model?.close() }
     #if os(macOS)
-      .frame(minWidth: 640, minHeight: 620)
+      // YouTube höher: Der Player braucht mindestens 200 Punkt, sonst bliebe der Liste zu wenig.
+      .frame(minWidth: 640, minHeight: target.youTubeURL == nil ? 620 : 720)
     #endif
+  }
+
+  @ViewBuilder private var pageContent: some View {
+    if let url = target.youTubeURL { youTube(url) } else { content }
   }
 
   @ViewBuilder private var content: some View {
@@ -101,17 +112,87 @@ private struct VideoClipsEditor: View {
           Divider()
           clipList(model)
           #if os(macOS)
-            // Unter der Liste statt als Fußzeile: Die kürzt eine `List` am Mac auf eine Zeile.
-            Text("video.clips.hint")
-              .scaledFont(.detailMeta)
-              .foregroundStyle(style.text)
-              .fixedSize(horizontal: false, vertical: true)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(DayViewLayout.tilePadding)
+            hint
           #endif
         }
       }
     }
+  }
+
+  #if os(macOS)
+    /// Unter der Liste statt als Fußzeile: Die kürzt eine `List` am Mac auf eine Zeile.
+    private var hint: some View {
+      Text("video.clips.hint")
+        .scaledFont(.detailMeta)
+        .foregroundStyle(style.text)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DayViewLayout.tilePadding)
+    }
+  #endif
+
+  // MARK: YouTube
+
+  /// Aufbau wie in `VideoViewer`: Frage, dann Player; Laden und Abspielen im selben Zweig, damit die Fläche stehen bleibt.
+  @ViewBuilder private func youTube(_ url: URL) -> some View {
+    if YouTubeAccess.shared.isAvailable {
+      YouTubeConsentGate(url: url) {
+        ZStack { youTubeContent(url) }
+          .task { await startYouTube(url) }
+          .onDisappear {
+            model?.close()
+            model = nil
+          }
+      }
+    } else {
+      YouTubeFailureView(phase: .unavailable, url: url)
+    }
+  }
+
+  @ViewBuilder private func youTubeContent(_ url: URL) -> some View {
+    switch model?.phase {
+    case nil, .loading, .ready, .closed:
+      GeometryReader { proxy in
+        VStack(spacing: 0) {
+          Group {
+            if let model { VideoSurface(model: model, isPrimary: true) } else { Color.black }
+          }
+          .frame(maxWidth: .infinity)
+          .frame(height: Self.playerHeight(in: proxy.size.height))
+          if let model, model.phase == .ready {
+            playerControls(model)
+              .padding(.vertical, DayViewLayout.tilePadding)
+            Divider()
+            clipList(model)
+            #if os(macOS)
+              hint
+            #endif
+          } else {
+            ProgressView("video.loading")
+              .frame(maxWidth: .infinity, maxHeight: .infinity)
+          }
+        }
+      }
+    case .some(let failure):
+      YouTubeFailureView(phase: failure, url: url)
+    }
+  }
+
+  /// Mindestens 200 Punkt, sonst zeigt YouTube nichts. Nimmt die Tastatur beim Benennen den Platz, gehört er der Liste;
+  /// die Fläche hält das Video dann an und sagt, warum es fehlt.
+  private static func playerHeight(in available: CGFloat) -> CGFloat {
+    available < 520 ? 72 : min(280, max(200, available - 420))
+  }
+
+  private func startYouTube(_ url: URL) async {
+    guard model == nil, let created = YouTubeAccess.shared.makeModel(linkID: target.linkID, url: url) else { return }
+    model = created
+    await created.load()
+  }
+
+  /// Vor einer Meldung, die über dem Player erschiene; eigene Videos laufen weiter.
+  private func pauseCoveredPlayer() {
+    if let model, model.pausesWhenCovered { model.pause() }
   }
 
   // MARK: Video
@@ -121,32 +202,36 @@ private struct VideoClipsEditor: View {
       VideoSurface(model: model, isPrimary: true)
         .aspectRatio(model.aspectRatio, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: 280)
-      VStack(spacing: DayViewLayout.tileSpacing) {
-        VideoScrubber(model: model, bounds: VideoRange(start: 0, end: model.duration)) { time in
-          // Zum Suchen gilt das ganze Video, auch wenn eben ein Ausschnitt lief.
-          model.selectWhole()
-          model.seek(to: time)
-        }
-        HStack(spacing: DayViewLayout.sectionSpacing) {
-          VideoIconButton("video.back1", systemImage: "backward.frame") { step(-1) }
-          VideoPlayButton(model: model)
-          VideoIconButton("video.forward1", systemImage: "forward.frame") { step(1) }
-        }
-        HStack(spacing: DayViewLayout.tileSpacing) {
-          Button("video.clip.setStart", systemImage: "arrow.right.to.line") {
-            changeSelected { $0.settingStart(model.currentTime, duration: model.duration) }
-          }
-          Button("video.clip.setEnd", systemImage: "arrow.left.to.line") {
-            changeSelected { $0.settingEnd(model.currentTime, duration: model.duration) }
-          }
-        }
-        .buttonStyle(CapsuleActionButtonStyle())
-        .disabled(selectedID == nil)
-        .opacity(selectedID == nil ? 0.4 : 1)
-      }
-      .padding(.horizontal, DayViewLayout.tilePadding)
+      playerControls(model)
     }
     .padding(.bottom, DayViewLayout.tilePadding)
+  }
+
+  private func playerControls(_ model: any VideoPlayback) -> some View {
+    VStack(spacing: DayViewLayout.tileSpacing) {
+      VideoScrubber(model: model, bounds: VideoRange(start: 0, end: model.duration)) { time in
+        // Zum Suchen gilt das ganze Video, auch wenn eben ein Ausschnitt lief.
+        model.selectWhole()
+        model.seek(to: time)
+      }
+      HStack(spacing: DayViewLayout.sectionSpacing) {
+        VideoIconButton("video.back1", systemImage: "backward.frame") { step(-1) }
+        VideoPlayButton(model: model)
+        VideoIconButton("video.forward1", systemImage: "forward.frame") { step(1) }
+      }
+      HStack(spacing: DayViewLayout.tileSpacing) {
+        Button("video.clip.setStart", systemImage: "arrow.right.to.line") {
+          changeSelected { $0.settingStart(model.currentTime, duration: model.duration) }
+        }
+        Button("video.clip.setEnd", systemImage: "arrow.left.to.line") {
+          changeSelected { $0.settingEnd(model.currentTime, duration: model.duration) }
+        }
+      }
+      .buttonStyle(CapsuleActionButtonStyle())
+      .disabled(selectedID == nil)
+      .opacity(selectedID == nil ? 0.4 : 1)
+    }
+    .padding(.horizontal, DayViewLayout.tilePadding)
   }
 
   private func step(_ seconds: Double) {
@@ -264,7 +349,8 @@ private struct VideoClipsEditor: View {
   // MARK: Ablauf
 
   private func start() async {
-    guard model == nil else { return }
+    // Den Player von YouTube legt erst `startYouTube` an, nach der Erlaubnis.
+    guard model == nil, target.youTubeURL == nil else { return }
     let storage = storage
     let reference = target.reference
     let webURL = target.webURL
@@ -287,6 +373,7 @@ private struct VideoClipsEditor: View {
       onChange()
       dismiss()
     } catch {
+      pauseCoveredPlayer()
       saveFailed = true
     }
   }

@@ -145,6 +145,22 @@ struct SeatingPlanRequest: Equatable {
     if isConnected || video.pausesWhenCovered { video.pause() }
   }
 
+  /// Das Bild dieses Videos steht am Smartboard, nicht am Gerät.
+  func isAtSmartboard(_ model: any VideoPlayback) -> Bool { isConnected && video === model }
+
+  /// Das Video ist offen, gewählt ist aber etwas anderes (Tafel, Klassenbildschirm, „Dunkel“). Ein Player mit
+  /// `pausesWhenCovered` steht dann nirgends, und seine Tasten sind gesperrt: Sonst liefe er ungesehen.
+  func hidesPlayer(_ model: any VideoPlayback) -> Bool {
+    model.pausesWhenCovered && video === model && content != .material
+  }
+
+  /// Gleich legt sich ein Blatt oder Popover über das Gerät. Steht dort ein Player mit `pausesWhenCovered`, hält er an
+  /// (FR-26); am Smartboard ist er weiter zu sehen und läuft.
+  func pauseCoveredPlayer() {
+    guard !isConnected, let video, video.pausesWhenCovered else { return }
+    video.pause()
+  }
+
   /// Dasselbe Material in neuer Fassung (z. B. Präsentation nach dem Übernehmen, FR-6.6): ersetzt Dokument, Seite und
   /// Notizen, ohne die Auswahl des Bildschirms zu ändern (Tafel oder „Dunkel“ bleiben). Ohne offenes Material
   /// wirkungslos.

@@ -12,6 +12,8 @@ import Observation
   let storage: any MaterialStorage
   /// Setzt Teilplan 06; `false` (Vorgabe): PDF und Bild werden wie jedes Material übergeben.
   var viewerAvailable: Bool = false
+  /// Der Bau hat einen Schlüssel für YouTube (FR-26); `false`: YouTube-Links öffnen im Browser. Setzt `ScopedAppContent`.
+  var youTubeAvailable = false
   /// Setzt Teilplan 06; Vorgabe `NoPenNoteFileRelocation()`.
   var penNotes: any PenNoteFileRelocating = NoPenNoteFileRelocation()
   /// Notiz-Dateien neben dem Material, auch neben direkt gewähltem aus OneDrive (ADR-0022). Setzt `ScopedAppContent`.
@@ -42,6 +44,11 @@ import Observation
 }
 
 extension AppEnvironment {
+  /// Die App spielt dieses Material als Video ab: Datei, Adresse oder mit Schlüssel YouTube.
+  func playsVideo(_ item: MaterialLinkItem) -> Bool {
+    item.reference.fileKind == .video && (item.webLink?.kind != .youTube || youTubeAvailable)
+  }
+
   /// Laufende, sonst nächste stattfindende Unterrichtsstunde (UI-35); `nil` ohne Stundenplan oder bei einem Lesefehler.
   func currentOrNextLesson() -> Lesson? {
     guard let timetable = try? store.timetable(), let periods = try? store.nonTeachingPeriods(),

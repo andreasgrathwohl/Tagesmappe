@@ -5,6 +5,9 @@ import SwiftUI
 /// `MaterialViewer`, weil Stiftnotizen, Lösung und Blättern für Videos nicht gelten.
 ///
 /// Das Video startet nie von selbst: Die Lehrkraft öffnet es in Ruhe und beginnt, wenn die Klasse bereit ist.
+///
+/// YouTube (FR-26) hat einen eigenen Aufbau (`youTube(_:)`): zuerst die Frage nach der Erlaubnis, und über dem Player liegt
+/// nie etwas, auch keine Tasten.
 struct VideoViewer: View {
   let linkID: UUID
   let switchTo: (UUID) -> Void
@@ -13,11 +16,13 @@ struct VideoViewer: View {
   @Environment(StorageService.self) private var storage
   @Environment(AppEnvironment.self) private var environment
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.openURL) private var openURL
   @Environment(\.themeStyle) private var style
   /// In der Regieansicht (UI-52) läuft das Video im Bild der Klasse, ohne eigene Leiste.
   @Environment(\.controlRoomMetrics) private var controlRoomMetrics
   @Environment(ControlRoomStage.self) private var controlRoom: ControlRoomStage?
+  #if os(iOS)
+    @Environment(\.scenePhase) private var scenePhase
+  #endif
 
   @State private var model: (any VideoPlayback)?
   @State private var title = ""
@@ -38,6 +43,8 @@ struct VideoViewer: View {
   private var clips: [VideoClip] { item?.videoClips ?? [] }
   /// Adresse des Videos; `nil` bei einer Datei (FR-26).
   private var webURL: URL? { item?.webLink?.url }
+  /// Adresse, wenn es ein YouTube-Video ist.
+  private var youTubeURL: URL? { item?.webLink?.kind == .youTube ? webURL : nil }
 
   var body: some View {
     Group {
@@ -59,14 +66,25 @@ struct VideoViewer: View {
       // Das Format kann nur eine andere App: gleich dort öffnen, ohne dass jemand tippen muss.
       // Ein Link öffnet den Browser nur auf Wunsch: Was dort zu sehen ist, weiß die App nicht.
       if phase == .notPlayable, webURL == nil { openElsewhere() }
+      // Fehler kommen bei YouTube oft erst beim Abspielen: Die Klasse sieht dann sofort wieder ihren Bildschirm.
+      if youTubeURL != nil, phase == .unavailable || phase == .embeddingBlocked { releaseSmartboard() }
     }
+    .onChange(of: needsPictureWhenDark, initial: true) { _, isNeeded in
+      controlRoom?.exemptFromDark = isNeeded ? ControlRoomStage.Content.viewer(linkID) : nil
+    }
+    #if os(iOS)
+      .onChange(of: scenePhase) { _, phase in
+        // Im Hintergrund sieht den Player niemand mehr.
+        if phase == .background, let model, model.pausesWhenCovered { model.pause() }
+      }
+    #endif
     .onDisappear { close() }
   }
 
   /// Vollbild oder Blatt mit eigener Leiste.
   private var standalone: some View {
     NavigationStack {
-      content
+      pageContent
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(title)
         #if os(iOS)
@@ -77,11 +95,18 @@ struct VideoViewer: View {
     }
   }
 
+  @ViewBuilder private var pageContent: some View {
+    if let youTubeURL { youTube(youTubeURL) } else { content }
+  }
+
   #if os(iOS)
-    /// Video im Bild der Regieansicht, die Bedienung unten darüber; in der Zeile darunter Ausschnitte und Timer.
+    /// Video im Bild der Regieansicht, die Bedienung unten darüber (bei YouTube unter dem Bild); in der Zeile darunter
+    /// Ausschnitte und Timer.
     private func controlRoomContent(_ metrics: ControlRoomMetrics) -> some View {
       ControlRoomSlots(metrics: metrics) {
-        if let model, model.phase == .ready {
+        if let youTubeURL {
+          youTube(youTubeURL)
+        } else if let model, model.phase == .ready {
           surface(model)
             .overlay(alignment: .bottom) {
               VideoControls(model: model, clips: clips, hasShortcuts: clipsTarget == nil)
@@ -144,7 +169,11 @@ struct VideoViewer: View {
 
   @ViewBuilder private var browserButton: some View {
     if let webURL {
-      Button("webLink.openInBrowser", systemImage: "safari") { openURL(webURL) }
+      Button("webLink.openInBrowser", systemImage: "safari") {
+        // Nicht über `@Environment(\.openURL)`: Die Aktion kann SwiftUI nicht vergleichen, und diese Ansicht liegt über
+        // einem `NavigationStack` (siehe `ShowSectionAction`).
+        Task { _ = await SystemDocumentHandOff().openWebAddress(webURL) }
+      }
     }
   }
 
@@ -181,6 +210,87 @@ struct VideoViewer: View {
       .accessibilityHidden(true)
   }
 
+  // MARK: YouTube
+
+  /// Frage, dann Player. Das Modell entsteht erst in `startYouTube`, also nach „Erlauben“. Wird die Erlaubnis in einem
+  /// anderen Fenster zurückgenommen, steht wieder die Frage da, und `onDisappear` schließt den Player.
+  @ViewBuilder private func youTube(_ url: URL) -> some View {
+    if YouTubeAccess.shared.isAvailable {
+      YouTubeConsentGate(url: url) {
+        // Swift-Hinweis: Der `ZStack` bleibt beim Wechsel zwischen Player und Meldung derselbe. Hingen `task` und
+        // `onDisappear` an den Zweigen darin, liefen sie bei jedem Wechsel.
+        ZStack { youTubeContent(url) }
+          .task { await startYouTube(url) }
+          .onDisappear {
+            close()
+            model = nil
+          }
+      }
+    } else {
+      YouTubeFailureView(phase: .unavailable, url: url)
+    }
+  }
+
+  /// Laden und Abspielen sind derselbe Zweig: So bleibt die Fläche stehen und der Player in seinem Fenster, sonst meldete
+  /// er sich beim Laden womöglich nie.
+  @ViewBuilder private func youTubeContent(_ url: URL) -> some View {
+    switch model?.phase {
+    case nil, .loading, .ready, .closed:
+      VStack(spacing: 0) {
+        youTubePicture
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if let model, model.phase == .ready {
+          youTubeControls(model)
+        } else {
+          ProgressView("video.loading")
+            .padding(DayViewLayout.tilePadding)
+        }
+      }
+    case .some(let failure):
+      YouTubeFailureView(phase: failure, url: url)
+    }
+  }
+
+  /// Der Player; am Gerät, bis das Video am Smartboard steht. Ist etwas anderes gewählt, steht hier Schwarz statt des
+  /// Players, denn verdecken dürfte ihn nichts (auch nicht „Dunkel“ in der Regieansicht).
+  @ViewBuilder private var youTubePicture: some View {
+    if let model, !secondScreen.hidesPlayer(model) {
+      VideoSurface(model: model, isPrimary: !secondScreen.isAtSmartboard(model))
+    } else {
+      Color.black
+    }
+  }
+
+  private func youTubeControls(_ model: any VideoPlayback) -> some View {
+    let isHidden = secondScreen.hidesPlayer(model)
+    return VStack(spacing: 0) {
+      VideoControls(model: model, clips: clips, hasShortcuts: clipsTarget == nil && !isHidden)
+        .disabled(isHidden)
+        .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
+        .padding(.vertical, DayViewLayout.tilePadding)
+        .background(style.background)
+      #if os(iOS)
+        if controlRoomMetrics == nil { SmartboardBar(showsTip: false) }
+      #endif
+    }
+  }
+
+  /// Frage, Laden und Fehler stehen nur am Gerät und müssen dort auch bei „Dunkel“ zu sehen sein.
+  private var needsPictureWhenDark: Bool {
+    guard youTubeURL != nil else { return false }
+    guard let model else { return true }
+    return secondScreen.video !== model
+  }
+
+  private func startYouTube(_ url: URL) async {
+    guard model == nil, let created = YouTubeAccess.shared.makeModel(linkID: linkID, url: url) else { return }
+    model = created
+    await created.load()
+    guard created.phase == .ready else { return }
+    secondScreen.openVideo(created)
+    secondScreen.setBoardLesson(item?.lessonKey)
+  }
+
   // MARK: Leiste
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -209,7 +319,9 @@ struct VideoViewer: View {
     guard let found = try? dataStore.materialLinkItem(id: linkID) else { return }
     title = found.reference.displayName
     item = found
-    siblings = ViewerSibling.load(for: found, dataStore: dataStore, storage: environment.storage)
+    siblings = ViewerSibling.load(for: found, dataStore: dataStore, environment: environment)
+    // Den Player legt erst `startYouTube` an, nach der Erlaubnis.
+    if found.webLink?.kind == .youTube { return }
     let key = found.lessonKey
     let storage = storage
     let created = VideoPlaybackModel(linkID: linkID) {
@@ -268,7 +380,12 @@ struct VideoViewer: View {
   /// Zuerst den Bildschirm freigeben, dann Ton und Datei. Ein zweiter Aufruf tut nichts.
   private func close() {
     guard let model else { return }
-    if secondScreen.closeVideo(model) { secondScreen.setBoardLesson(nil) }
+    releaseSmartboard()
     model.close()
+  }
+
+  private func releaseSmartboard() {
+    guard let model else { return }
+    if secondScreen.closeVideo(model) { secondScreen.setBoardLesson(nil) }
   }
 }

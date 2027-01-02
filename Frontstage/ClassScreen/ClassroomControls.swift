@@ -61,6 +61,7 @@ struct ClassroomControls: View {
       }
     } else {
       Button {
+        SecondScreenState.shared.pauseCoveredPlayer()
         showOffer = true
       } label: {
         // Wie die Timer-Knöpfe: am iPad mindestens 44 × 44 pt Trefferfläche (HIG-iPad 3).
