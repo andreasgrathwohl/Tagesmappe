@@ -574,8 +574,7 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 
 ## 26. Links und Videos aus dem Internet (AK-234 bis AK-236)
 
-- [ ] **Vor der Auslieferung:** CloudKit-Schema nach Production übertragen (neue Datensatzart `CD_WebLinkRecord`, Schema V8). Sonst gleichen sich Links über
-      iCloud nicht ab
+- [x] **Vor der Auslieferung:** CloudKit-Schema nach Production übertragen (`CD_WebLinkRecord`, Schema V8), erledigt 2027-01-02
 - [ ] **Mit der Auslieferung:** Anleitung auf der Website ergänzen (`server/guide/heute.html`: Link einfügen, Videolinks), Testhinweise, Store-Text
 - [ ] [iPad] Link auf ein MP4 einfügen › Smartboard nur das Bild, Ausschnitt setzen und antippen (AK-235)
 - [ ] [iPad] Dasselbe mit einem HLS-Stream (`.m3u8`) › Bildformat stimmt, Springen trifft die Stelle (AK-235)
