@@ -1813,6 +1813,8 @@ ersten beiden Ebenen keinen.
 
 **Revisit if:** Lehrkräfte suchen die Namensliste, oder die Miniaturen ähneln sich zu sehr, um beim Finden zu helfen.
 
+*Geändert 2027-01-02 (delegiert):* Die Namen stehen als Tabelle statt in Spalten, „Person löschen“ unter „…“ der Zeile (UI-60).
+
 ### UI-39 — Formulare am Mac: gruppiert wie am iPad, Seiten mit begrenzter Breite
 
 - category: 8
@@ -2327,6 +2329,41 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
 
 **Revisit if:** FR-27 oder FR-28 gebaut wird.
 
+### UI-60 — Klassenliste: eine Tabelle, in der man direkt schreibt
+
+- category: bedienverhalten
+- Constrained by: UI-9, UI-10, UI-11, UI-15, UI-38, FR-22.1, FR-22.7, ADR-0021
+
+**Entscheidung:** Delegiert, 2027-01-02, nach zwei Rückmeldungen aus TestFlight. Löst in UI-38 die Namen in Spalten und das Blatt der Person ab; der
+Sitzplan bleibt davor.
+
+- **Zeile:** Name als Textfeld auf getönter Fläche (Ecken 10 pt, beim Tippen mit Rahmen in Akzent), daneben das Geschlecht, am Ende „…“ mit „Löschen“ und
+  Rückfrage. Haarlinien zwischen den Zeilen, Überschriften „Name“ und „Geschlecht“, höchstens 720 pt breit.
+- **Geschlecht:** drei Segmente „Weiblich“, „Männlich“, „Keine Angabe“, ein Tipp je Person. Passen sie nicht neben den Namen, wird daraus ein Menü, in sehr
+  schmalen Fenstern und bei Bedienungshilfen-Schriftgrößen unter dem Namen.
+- **Hinzufügen:** Die letzte Zeile ist leer. Return übernimmt den Namen und lässt den Fokus dort; Return ohne Text beendet die Eingabe. In einer Namenszeile führt
+  Return zum nächsten Namen. Das Plus in der Leiste springt in die leere Zeile, „Mehrere Namen …“ über der Tabelle öffnet das Blatt für Listen und Dateien.
+- **Sichern** beim Verlassen des Felds, ohne Knopf. Esc am Mac verwirft. Hinweise stehen unter der Zeile, um die es geht, nie in einem Dialog.
+- **Gespiegelt** fehlt die Spalte „Geschlecht“, ein Satz darunter sagt warum.
+
+**Kontext:** Bisher vier Schritte je Person (antippen, Menü, wählen, „Fertig“), bei 30 Personen 120. HIG: Menschen dürfen eine Tabelle bearbeiten, wo es sinnvoll
+ist; Spalten tragen Überschriften; Segmente eignen sich für wenige, eng verwandte Angaben zu einem Gegenstand (`lists-and-tables.md`, `segmented-controls.md`).
+
+**Verworfen, jeweils mit Vorzug:**
+- `Table` des Systems: am Mac vertraut, Spalten sortierbar. Aber sie rollt für sich in der Seite, und schmal zeigt sie am iPad nur die erste Spalte.
+- Kürzel „w | m | –“: passt in jede Breite. Aber erklärungsbedürftig, und VoiceOver läse Buchstaben.
+- Leere Zeile oben: ohne Rollen zu sehen. Aber neue Namen erschienen dann weit weg am Ende; das Plus führt ebenso schnell hin.
+- Papierkorb statt „…“: ein Tipp weniger. Aber 30 rote Symbole untereinander, gleich neben dem Geschlecht.
+- Mehrere auswählen und Geschlecht gemeinsam setzen: bei gleichen Angaben schneller. Aber ein Modus mehr für etwas, das jetzt einen Tipp kostet.
+
+**Konsequenzen mit Kosten:**
+- Die Liste ist länger als in Spalten: 30 Personen sind am iPad rund zwei Bildschirmhöhen.
+- Das Geschlecht steht auf dieser Seite jetzt dauerhaft neben dem Namen; wer der Lehrkraft über die Schulter sieht, liest es mit.
+- Segmente wachsen nicht mit der Schriftgröße des Systems; erst die Bedienungshilfen-Größen wechseln zum Menü.
+- Fokus nach Return, Tastatur und VoiceOver am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte wollen sortieren oder die Reihenfolge ändern, oder das Geschlecht soll auf Wunsch ausgeblendet sein.
+
 ---
 
 ## Wiederkehrende Fallen
@@ -2389,6 +2426,7 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
 
 ## Changes
 
+- 2027-01-02: UI-60 new, UI-38 changed — Klassenliste als Tabelle (FR-22.1; zwei Rückmeldungen aus TestFlight, Form delegiert)
 - 2027-01-02: UI-55 new — Vorladen: Zeile in der Woche, Fuß am Mac, Abschnitt in Einrichten › Ablage (FR-3.8; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)
 - 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)

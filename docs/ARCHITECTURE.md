@@ -360,6 +360,11 @@ Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei
 - **Übersicht und Klassenseite** (FR-22.1, UI-38): `ClassListModel.plans` hält je Klasse den Sitzplan für `SeatingMiniature`
   (`leadingPlan`: aktuell, sonst der erste) und liest ihn bei jedem `reload()` neu. Die Vorschau auf der Klassenseite ist
   dasselbe `SeatingGridView` mit `scrolls: false`.
+- **Klassenliste als Tabelle** (FR-22.1, UI-60): `StudentTable` mit eigenen Zeilen in der rollenden Seite, kein `Table`. Was ein
+  Feld beim Verlassen tut und was bei einer Änderung vom anderen Gerät gilt, entscheidet `StudentNameDraft` im Kern; neue Namen, einzeln
+  oder als Liste, zerlegt `StudentNameBatch`. `ClassListModel.rename` und `setGender` lesen die Person vor dem Schreiben frisch,
+  schreiben nur bei einer Änderung und legen nie eine neue an. Gründe für Abgelehntes (`StudentEntryIssue`) zeigt die Zeile, nach dem
+  Blatt „Namen hinzufügen“ die Seite. Ob gespiegelt wird, meldet am iPad `ScreenCaptureReader`, am Mac `SecondScreenState`.
 - **Drucken** (FR-22.11): `SeatingPrintout` (`Frontstage/UI/Seating/`) zeichnet den Sitzplan (eine Seite A4 quer, Schwarz
   auf Weiß, ohne Regeln und Geschlecht); „Drucken …“ im Editor (Lehrersicht) und im Blatt der Stunde (gezeigte Sicht)
   öffnet den Druckdialog des Systems. macOS braucht dafür die Berechtigung `com.apple.security.print`.
@@ -1437,3 +1442,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: ablage changed — „Bereithalten“ mit Zeitraum, einem Durchgang, regelmäßigem Abgleich und Stand (FR-3.8, Plan 40)
 - 2027-01-02: daten, anzeige changed — Links als eigene Datensatzart, Schema V8, Videos aus dem Internet (FR-26.1, ADR-0030 E3)
 - 2027-01-02: anzeige changed — Tonausgabe am Video (`AudioOutput`), Reihenfolge der Ausschnitte aus der Liste (FR-25.1, FR-25.2)
+- 2027-01-02: daten changed — Klassenliste als Tabelle (`StudentTable`, `StudentNameDraft`, `StudentNameBatch`), ohne Änderung am Datenformat (FR-22.1, Plan 42)
