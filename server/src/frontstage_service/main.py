@@ -20,6 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .admin.auth import SESSION_LIFETIME
 from .admin.body_limit import AdminBodyLimitMiddleware
 from .admin.errors import admin_http_exception
+from .admin.routes_accounts import router as admin_accounts_router
 from .admin.routes_auth import router as admin_auth_router
 from .admin.routes_billing_settings import router as admin_billing_settings_router
 from .admin.routes_deliveries import router as admin_deliveries_router
@@ -288,8 +289,9 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.state.session_generation = secrets.token_hex(16)
     # Anmeldung: 5 Fehlversuche je Adresse sperren 10 Minuten (AK-62)
     app.state.login_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
-    # Codes des zweiten Faktors: 5 Fehlversuche über alle Absender (Schlüssel "*") sperren 10 Minuten. Hierher
-    # kommt nur, wer das Passwort kennt; je Adresse gezählt könnte er mit vielen Adressen durchprobieren.
+    # Codes des zweiten Faktors: 5 Fehlversuche je Konto über alle Absender sperren 10 Minuten ("*" gilt für
+    # das gemeinsame Passwort). Hierher kommt nur, wer das Passwort kennt; je Absender gezählt könnte er
+    # mit vielen Adressen durchprobieren.
     app.state.second_factor_limiter = SlidingWindowLimiter([(5, timedelta(minutes=10))], clock)
     # Höchstens zwei Passwortprüfungen gleichzeitig (Speicher, siehe admin/routes_auth.py).
     app.state.login_slots = threading.BoundedSemaphore(2)
@@ -320,6 +322,7 @@ def create_app(settings: Settings, *, clock: Callable[[], datetime] = utc_now) -
     app.include_router(admin_feedback_router)
     app.include_router(admin_usage_router)
     app.include_router(admin_settings_router)
+    app.include_router(admin_accounts_router)
     app.include_router(admin_billing_settings_router)
     app.mount("/admin/static", StaticFiles(directory=STATIC_DIR), name="admin-static")
 

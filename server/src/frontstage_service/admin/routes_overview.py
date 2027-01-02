@@ -252,6 +252,7 @@ def overview(
         "next_end": _next_end(listed, today),
         "may_create_first": schools is not None and factor_enabled and not schools.has_schools(),
         "factor_missing": not factor_enabled,
+        "has_accounts": factor.has_accounts(),
         "settings_path": SETTINGS_PATH,
     }
     return templates.TemplateResponse(request, "admin/overview.html", context, headers=NO_STORE)

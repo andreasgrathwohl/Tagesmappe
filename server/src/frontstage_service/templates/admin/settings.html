@@ -1,4 +1,5 @@
 {% extends "admin/base.html" %}
+{% import "admin/_account.html" as account %}
 {% block title %}{{ "Fehler: " if error }}Einstellungen{% endblock %}
 {# Codefeld samt Meldung; ``digits_only`` nur beim Einrichten, sonst gelten auch Wiederherstellungscodes. #}
 {% macro code_field(action, digits_only=false) %}
@@ -14,17 +15,26 @@
 {% endmacro %}
 {% block content %}
 <h1>Einstellungen</h1>
+{% if not recovery_codes %}
+<section class="panel" aria-labelledby="h-accounts">
+  <div class="panel-head"><h2 id="h-accounts">Konten</h2>
+    {% if has_accounts %}<a href="/admin/settings/accounts">Konten verwalten</a>{% endif %}</div>
+  {% if has_accounts %}
+  <p>Wer sich an der Verwaltung anmelden darf und was die Person darf.</p>
+  {% elif has_key %}
+  <p>Noch melden sich alle mit demselben Passwort an. Leg dein eigenes Konto an, dann kannst du andere einladen.</p>
+  <p><a class="button" href="/admin/settings/accounts/first">Erstes Konto anlegen</a></p>
+  {% else %}
+  <p>Eigene Konten für mehrere Personen lassen sich noch nicht anlegen: Auf dem Server fehlt <code>DATA_KEY</code>.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% if not has_accounts %}
 <section aria-labelledby="h-factor" class="panel">
   <div class="panel-head"><h2 id="h-factor">Zweiter Faktor</h2></div>
   {% if recovery_codes %}
   <p class="notice" role="status">Deine neuen Wiederherstellungscodes. Sie erscheinen nur dieses eine Mal.</p>
-  <p>Schreib sie auf oder drucke sie aus und bewahre sie getrennt von deinem Telefon auf. Jeder Code gilt einmal und
-    ersetzt den Code aus der App, wenn du dein Telefon nicht zur Hand hast. Frühere Wiederherstellungscodes gelten nicht mehr.</p>
-  <ul class="codes">
-    {% for code in recovery_codes %}
-    <li><code>{{ code }}</code></li>
-    {% endfor %}
-  </ul>
+  {{ account.recovery_list(recovery_codes) }}
   <p><a class="button primary" href="/admin/settings">Ich habe die Codes gesichert</a></p>
   {% elif not has_key %}
   <p>Der zweite Faktor lässt sich noch nicht einrichten: Auf dem Server fehlt <code>DATA_KEY</code>. Ohne diesen
@@ -62,13 +72,7 @@
   {% else %}
   <p>Der zweite Faktor ist ausgeschaltet. Richte ihn ein, dann brauchst du beim Anmelden zusätzlich zum Passwort einen
     Code aus einer Authenticator-App auf deinem Telefon.</p>
-  <ol class="steps">
-    <li>Öffne die Authenticator-App und scanne diesen QR-Code:
-      <p><img class="qr" src="{{ qr_code }}" alt="QR-Code für die Authenticator-App"></p>
-      <p>Geht das nicht, tipp diesen Schlüssel ab: <code id="setup-secret">{{ secret_text }}</code></p>
-    </li>
-    <li>Gib den Code ein, den die App jetzt anzeigt.</li>
-  </ol>
+  {{ account.scan_steps(qr_code, secret_text) }}
   <form class="stack" method="post" action="/admin/settings/second-factor/enable">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {{ code_field("enable", digits_only=true) }}
@@ -77,6 +81,7 @@
   <p class="muted">Beim Einschalten werden alle anderen Sitzungen abgemeldet.</p>
   {% endif %}
 </section>
+{% endif %}
 {% if not recovery_codes %}
 <section class="panel" aria-labelledby="h-requests">
   <div class="panel-head"><h2 id="h-requests">Anfragen von Schulen</h2>

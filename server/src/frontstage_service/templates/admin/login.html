@@ -9,11 +9,16 @@
   <form method="post" action="/admin/login">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="next" value="{{ next }}">
+    {% if has_accounts %}
+    <label for="email">E-Mail-Adresse</label>
+    <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required
+           value="{{ email }}"{{ " autofocus" if not error }}{% if error %} aria-describedby="login-error"{% endif %}>
+    {% endif %}
     <label for="password">Passwort</label>
     {% if error %}
     <p class="error field-error" id="login-error" role="alert">{{ error }}</p>
     {% endif %}
-    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus
+    <input id="password" name="password" type="password" autocomplete="current-password" required{{ " autofocus" if error or not has_accounts }}
            {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
     <button type="submit" class="primary">Anmelden</button>
   </form>

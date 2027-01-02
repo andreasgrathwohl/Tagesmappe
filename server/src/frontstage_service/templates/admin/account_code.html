@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% import "admin/_account.html" as account %}
+{% block title %}{{ "Fehler: " if errors }}Telefon verbinden{% endblock %}
+{% block content %}
+<section class="panel {{ "confirm" if logged_in else "login" }}">
+  <h1>Telefon verbinden</h1>
+  <p>Zum Anmelden brauchst du neben dem Passwort einen Code aus einer Authenticator-App auf deinem Telefon.</p>
+  {{ account.scan_steps(qr_code, secret_text) }}
+  <form method="post" action="{{ action }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ account.code(errors, digits_only=true) }}
+    <p class="button-row"><button type="submit" class="primary">{{ button }}</button>
+      {% if cancel %}<a href="{{ cancel }}">Abbrechen</a>{% endif %}</p>
+  </form>
+</section>
+{% endblock %}

@@ -42,9 +42,9 @@ def _totp(secret: bytes) -> TOTP:
     return TOTP(secret, DIGITS, SHA1(), STEP_SECONDS)  # noqa: S303
 
 
-def provisioning_uri(secret: bytes) -> str:
-    """Inhalt des QR-Codes; enthält das Geheimnis."""
-    return _totp(secret).get_provisioning_uri("Verwaltung", "Frontstage")
+def provisioning_uri(secret: bytes, account: str = "Verwaltung") -> str:
+    """Inhalt des QR-Codes; enthält das Geheimnis. ``account`` steht in der App neben „Frontstage“."""
+    return _totp(secret).get_provisioning_uri(account, "Frontstage")
 
 
 def _without_spaces(code: str) -> str:
