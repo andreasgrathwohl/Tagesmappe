@@ -2807,7 +2807,7 @@ muss der Betreiber.
 - 2027-01-01: FR-18.9, FR-18.2, FR-19.1, RISK-29, RISK-30, Q-44, AK-214 bis AK-218, AK-220 changed — Endprüfung: 20 Sendeversuche je Minute und Absender (einer allein konnte das Formular blockieren); Abschnitt zu Bestellungen erst mit gespeicherten Daten statt schon mit `DATA_KEY`; Rücksicherung schaltet das Formular aus; Vorschau ohne `DATA_KEY`; Mails im Postfach; Aufräumen in einzelnen Schritten
 - 2027-01-02: FR-19.4 changed — Knopf auf `/schule/` und Verweis auf der Startseite zur Schulanfrage, solange sie eingeschaltet ist (Andreas: „Ich finde aber keine Navigation auf der Website zur Anfrage“). Verworfen: Verweis auf die Verwaltung (nutzt Besuchern nichts)
 - 2027-01-02: FR-18.10 new [MVP], AK-221 bis AK-226, RISK-31 new, Glossar Konto (Verwaltung), Inhaber, Mitarbeit new, FR-18.1, FR-18.7, Nutzerschaft changed — eigene Konten mit zwei Rollen für die Verwaltung (Plan 36, ADR-0036; Freigabe Andreas 2027-01-02, Einzelheiten delegiert). Verworfen: freie Rechte je Person, Faktor freiwillig, Passwörter vergeben, Mailversand
-- 2027-01-02: FR-19.5 new [MVP], AK-227 bis AK-229 new — Abschnitt mit Preis, Hinweiskarte und Flyer für Schulen (Freigabe von Andreas, Einzelheiten delegiert); Abdeckung angepasst; Lieferstufen (147). Verworfen: Pop-up, fester Preis im Text, Merken des Schließens im Browser
+- 2027-01-02: FR-19.5 new [MVP], AK-227 bis AK-229 new — Abschnitt mit Preis, Hinweiskarte und Flyer für Schulen (Freigabe von Andreas, Einzelheiten delegiert); Abdeckung angepasst; Lieferstufen (128, mit FR-18.10). Verworfen: Pop-up, fester Preis im Text, Merken des Schließens im Browser
 - 2027-01-02: Q-44 changed — Datenschutzerklärung von Andreas durchgesehen; Impressum und Suchmaschinen offen
 
 ## Anhang A — Abdeckung
