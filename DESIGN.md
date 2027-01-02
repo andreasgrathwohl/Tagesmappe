@@ -1406,6 +1406,7 @@ Mac-Laufs.
   Ja beantwortet): Ist ein Zweitbildschirm verbunden (FR-11.9), steht oben in der Glasspalte seine Bedienung wie im
   Mockup – Vorschaubild mit grünem Punkt, Klassenbildschirm, Material, Tafel, Dunkel, Timer, Arbeitsform; ohne
   Bildschirm nur eine Zeile „Kein Bildschirm verbunden“. Die runde Leiste des iPads (UI-30.2) gibt es am Mac nicht.
+  Geändert 2027-01-02: Bleibt der Bildschirm frei, steht dort „Zweiter Bildschirm ist frei“ (UI-61).
 - **UI-29.3 Wochenraster (Richtung B).** Vorbereiten zeigt am Mac Mo–Fr als Spalten und die Stunden als Zeilen (FR-3.6).
   Karten weiß mit Haarlinie, Radius 12, links ein 4 pt breiter Streifen in der Farbe des Fachs; die Farbe wird aus dem
   Fachnamen fest einer von sechs Tönen zugeordnet, nicht gespeichert. Ohne Material: gestrichelter Rand und „Material
@@ -2368,7 +2369,8 @@ Sitzplan bleibt davor.
 - **Hinzufügen:** Die letzte Zeile ist leer. Return übernimmt den Namen und lässt den Fokus dort; Return ohne Text beendet die Eingabe. In einer Namenszeile führt
   Return zum nächsten Namen. Das Plus in der Leiste springt in die leere Zeile, „Mehrere Namen …“ über der Tabelle öffnet das Blatt für Listen und Dateien.
 - **Sichern** beim Verlassen des Felds, ohne Knopf. Esc am Mac verwirft. Hinweise stehen unter der Zeile, um die es geht, nie in einem Dialog.
-- **Gespiegelt** fehlt die Spalte „Geschlecht“, ein Satz darunter sagt warum.
+- **„Geschlecht zeigen“** (Andreas, 2027-01-02): Schalter über der Tabelle, beim Öffnen der Seite aus und nicht gemerkt. Ohne ihn stehen nur Namen da.
+- **Gespiegelt** fehlt die Spalte „Geschlecht“ auch bei eingeschaltetem Schalter, ein Satz darunter sagt warum.
 
 **Kontext:** Bisher vier Schritte je Person (antippen, Menü, wählen, „Fertig“), bei 30 Personen 120. HIG: Menschen dürfen eine Tabelle bearbeiten, wo es sinnvoll
 ist; Spalten tragen Überschriften; Segmente eignen sich für wenige, eng verwandte Angaben zu einem Gegenstand (`lists-and-tables.md`, `segmented-controls.md`).
@@ -2382,11 +2384,40 @@ ist; Spalten tragen Überschriften; Segmente eignen sich für wenige, eng verwan
 
 **Konsequenzen mit Kosten:**
 - Die Liste ist länger als in Spalten: 30 Personen sind am iPad rund zwei Bildschirmhöhen.
-- Das Geschlecht steht auf dieser Seite jetzt dauerhaft neben dem Namen; wer der Lehrkraft über die Schulter sieht, liest es mit.
+- Ein Tipp mehr, bevor sich das Geschlecht setzen lässt. Dauerhaft sichtbar hat Andreas verworfen: Wer der Lehrkraft über die Schulter sieht, läse es mit.
 - Segmente wachsen nicht mit der Schriftgröße des Systems; erst die Bedienungshilfen-Größen wechseln zum Menü.
 - Fokus nach Return, Tastatur und VoiceOver am Gerät bestätigen (UI-2).
 
-**Revisit if:** Lehrkräfte wollen sortieren oder die Reihenfolge ändern, oder das Geschlecht soll auf Wunsch ausgeblendet sein.
+**Revisit if:** Lehrkräfte wollen sortieren oder die Reihenfolge ändern.
+
+### UI-61 — Mac: Der zweite Bildschirm gehört der Lehrkraft, bis Unterricht ist
+
+- category: bedienverhalten
+- Constrained by: UI-15, UI-26, UI-29.2, UI-40, FR-11.11
+
+**Entscheidung:** Delegiert, 2027-01-02 (Auftrag von Andreas). Gebaut aus vorhandenen Bausteinen.
+
+- **Einrichten › „Zweiter Bildschirm“** (nur Mac): Auswahl „Klassenbildschirm zeigen“ mit „Nur im Unterricht“ (Vorgabe), „Immer“, „Nur auf Knopfdruck“. Darunter
+  ein Satz mit den Zeiten und dem Kürzel.
+- **Menü „Darstellung“**, unter dem Schnellzugriff: „Klassenbildschirm zeigen“ oder „Klassenbildschirm ausblenden“, ⇧⌘K. Ohne zweiten Bildschirm ausgegraut.
+- **Stundenbühne:** Ist der Bildschirm frei, steht in der Glasspalte „Zweiter Bildschirm ist frei“ mit dem Knopf „Klassenbildschirm zeigen“. Trägt er den
+  Klassenbildschirm, steht unter der Bedienung „Klassenbildschirm ausblenden“.
+- **Schnellzugriff:** „Klassenbildschirm zeigen“ steht auch bei freiem Bildschirm in der Palette.
+- **Kein Dialog,** weder beim Verbinden noch beim Wechsel.
+
+**Kontext:** An der Dockingstation verdeckte der Klassenbildschirm den zweiten Monitor, sobald Frontstage lief, und ließ sich nicht wegnehmen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Beim Verbinden fragen: nie falsch geraten. Aber im Klassenraum steht die Frage vor dem Unterricht im Weg, am Schreibtisch käme sie jeden Tag.
+- Nur die Einstellung: am einfachsten. Aber wer denselben Mac im Unterricht und am Schreibtisch nutzt, müsste sie täglich zweimal ändern.
+- Dockingstation und Smartboard am Gerät unterscheiden: träfe auch in der Freistunde zu. Aber jeder Raum hat einen anderen Beamer, und die App müsste sie lernen.
+
+**Konsequenzen mit Kosten:**
+- Wer den Stundenplan nicht eingetragen hat, sieht den Klassenbildschirm erst auf Knopfdruck. Bisher erschien er immer.
+- In einer Vertretung ohne Eintrag und beim Ausprobieren im leeren Raum ist ein Griff nötig.
+- Am Schreibtisch in der Schule erscheint er vor der nächsten Stunde trotzdem; ⇧⌘K nimmt ihn für diese Unterrichtszeit weg.
+
+**Revisit if:** Lehrkräfte blenden ihn vor dem Unterricht regelmäßig aus oder suchen ihn im Klassenraum.
 
 ---
 
@@ -2452,6 +2483,7 @@ ist; Spalten tragen Überschriften; Segmente eignen sich für wenige, eng verwan
 
 - 2027-01-02: UI-57 new — Vorbereitung verschieben: Karte auf Karte, Tauschen, Rückgängig (FR-8.1; Idee aus den Rückmeldungen, Form delegiert, Plan 41)
 - 2027-01-02: UI-60 new, UI-38 changed — Klassenliste als Tabelle (FR-22.1; zwei Rückmeldungen aus TestFlight, Form delegiert)
+- 2027-01-02: UI-61 new, UI-29.2 changed — zweiter Bildschirm am Mac frei bis zum Unterricht, Menübefehl und Einstellung (FR-11.11; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-55 new — Vorladen: Zeile in der Woche, Fuß am Mac, Abschnitt in Einrichten › Ablage (FR-3.8; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)
 - 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)

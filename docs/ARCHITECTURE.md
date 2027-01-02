@@ -1160,6 +1160,10 @@ Grundlage ist Apples Entwicklerdoku „Presenting content on a connected display
   AppKit-Fenster über der Menüleiste an und zeigt darin dieselbe Ansicht wie die Szene am iPad (`NSHostingView`).
   Externer geht vor eingebautem Bildschirm, gespiegelte nie (FR-11.9). Spiegelung erkennt die App über
   `CGDisplayIsInMirrorSet` (`SecondScreenState.isMirroring`).
+- Das Fenster am Mac besteht nur, solange der Klassenbildschirm zu sehen sein soll (FR-11.11). Das entscheidet `ClassScreenPresence` im Kern-Paket aus
+  Einstellung (`UserDefaults`, je Mac), Wahl von Hand und Unterrichtszeit. Der Controller wertet bei jeder Änderung der Bildschirme, nach der Bindung des
+  Datenspeichers und alle 30 Sekunden aus, den Timer gibt es nur bei vorhandenem zweiten Bildschirm. Bleibt der Bildschirm frei, gilt er als nicht verbunden
+  (`isConnected` falsch, `isStandby` wahr): Material öffnet dann nur am Mac, und der Sitzplan lässt sich nicht zeigen.
 
 Nicht belegt und am Gerät zu prüfen: das Verhalten über AirPlay im Schulnetz (Verzögerung beim
 Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wechsel.

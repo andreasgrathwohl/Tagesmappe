@@ -1,17 +1,21 @@
 Danke fürs Testen! Probiere vor allem aus, wie sich Frontstage an deinem echten Schultag anfühlt: Stundenplan anlegen, in Heute und Vorbereiten arbeiten, einen Sitzplan erstellen.
 
-Neu in 0.1.15:
-- Einrichten › Kauf › Angebote ansehen: Klassenbildschirm und Tafel gibt es später als Jahresabo, Monatsabo oder Einmalkauf. In dieser Testfassung ist alles frei, du musst nichts kaufen. Steht dort, dass die Angebote nicht erreichbar sind, ist das im Test in Ordnung. Sag uns gern, ob die Angebote verständlich sind.
-- Arbeitszeit: Die Legende unter Verlauf läuft nicht mehr in das Diagramm daneben.
+Neu in 0.1.16:
+- Ohne Internet zeigen: Frontstage lädt das Material der nächsten 7 Tage von selbst und prüft, ob es eine neuere Version gibt. In Vorbereiten holt „Woche vorladen“ die ganze Woche sofort. Den Zeitraum änderst du unter Einrichten › Ablage. Bitte ausprobieren: WLAN aus, dann eine Präsentation öffnen.
+- Vorbereitung verschieben: Am Mac ziehst du die Karte einer Stunde auf eine andere. Ist dort schon etwas vorbereitet, tauschen beide. Am iPad hältst du die Stunde gedrückt und wählst „Vorbereitung verschieben …“. Bitte am Mac prüfen: Lässt sich die Karte ziehen, und öffnet ein Klick weiter die Stunde?
+- Mac: Ziehst du eine Datei aus deinem OneDrive-Ordner im Finder auf eine Stunde, wird sie wie aus dem Materialregal verknüpft und öffnet auch am iPad.
+- Klassenliste als Tabelle: Namen änderst du direkt in der Zeile. Neue tippst du unten ein und drückst Return. Eine ganze Liste fügst du über „Mehrere Namen …“ ein. Das Geschlecht erscheint erst mit „Geschlecht zeigen“.
+- Mac mit zweitem Bildschirm: Der Klassenbildschirm erscheint nur noch rund um den Unterricht von selbst (15 Minuten vorher bis 10 Minuten danach). Sonst bleibt der Bildschirm frei zum Arbeiten. Mit ⇧⌘K zeigst oder verbirgst du ihn, unter Einrichten › Zweiter Bildschirm änderst du das.
+- Links als Material: „Material hinzufügen“ › „Link einfügen“. Führt der Link direkt zu einem Video (MP4, MOV oder M3U8), spielt Frontstage es selbst ab, auch am Smartboard. YouTube und Websites öffnen im Browser.
+- Ton bei Videos: Unter jedem Video steht, wo der Ton herauskommt. Bitte am Smartboard ausprobieren: Kommt er im Raum an, und stimmt die Anzeige?
+- Ausschnitte eines Videos bringst du in eine eigene Reihenfolge.
+
+Aktualisiere bitte alle deine Geräte auf diese Version.
 
 Seit den letzten Versionen:
-- Verschlüsselung: Unter Einrichten kannst du am iPad oder Mac deine Daten verschlüsseln. Dann sind sie überall nur mit deinem Schlüssel lesbar, auch in iCloud und OneDrive. Aktualisiere vorher alle deine Geräte auf diese Version. Bewahre den Wiederherstellungscode gut auf: Ohne Code und ohne eines deiner Geräte sind die Daten verloren, auch wir können sie nicht retten. Ausschalten lässt sich die Verschlüsselung nicht.
-- Dein Unterrichtsmaterial, deine Striche in Präsentationen und Dateien, die du teilst, bleiben lesbar. Ältere Notizen neben dem Material werden erst verschlüsselt, wenn du wieder in ihnen schreibst.
-- iPad, Regieansicht mit verbundenem Smartboard: ein großes Bild von dem, was die Klasse sieht. Tafel und Material öffnen genau dort, und du schreibst direkt hinein. Darunter liegen Stifte, Radierer und Zurück, dazu Timer, Sitzplan und Arbeitsform.
-- Andere Bereiche erreichst du aus der Regieansicht über Heute oben links.
-- iPad, Heute: große Tasten. Ohne Smartboard füllen Tafel und Material den Bildschirm.
-- Klassenbildschirm: Timer und Schrift wachsen mit dem Bildschirm, dazu „+1 Min.“.
-- Wechselst du am iPad die App, soll das Smartboard weiter das Klassenbild zeigen und nicht deine Bedienung. Probiere das bitte an deinem Smartboard aus.
+- Verschlüsselung: Unter Einrichten kannst du am iPad oder Mac deine Daten verschlüsseln. Bewahre den Wiederherstellungscode gut auf: Ohne Code und ohne eines deiner Geräte sind die Daten verloren, auch wir können sie nicht retten. Ausschalten lässt sich die Verschlüsselung nicht.
+- iPad, Regieansicht mit verbundenem Smartboard: ein großes Bild von dem, was die Klasse sieht. Tafel und Material öffnen genau dort, und du schreibst direkt hinein.
+- Einrichten › Kauf: In dieser Testfassung ist alles frei, du musst nichts kaufen.
 
 Wie die einzelnen Bereiche funktionieren, steht unter https://frontstage.grathwohl.dev/anleitung/
 Rückmeldungen schickst du direkt aus der App: Fragezeichen im Hilfecenter, dann Rückmeldung geben (auch mit Bildschirmfoto).

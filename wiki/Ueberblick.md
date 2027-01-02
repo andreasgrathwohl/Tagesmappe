@@ -88,7 +88,8 @@ Dingen – den Klassenbildschirm (Klasse, Fach, Uhrzeit, Thema, Timer, Arbeitsfo
 Material, die Tafel, den Sitzplan oder nichts (dunkel). Umgeschaltet wird am iPad, das immer zeigt, was die Klasse
 gerade sieht. Was an die Tafel geschrieben wird, bleibt als Tafelbild bei der Unterrichtsstunde.
 Hängt an einem Arbeitsblatt eine Lösung, zeigt das iPad sie neben dem Blatt; aufs Smartboard kommt sie nie,
-und wird das iPad-Bild nur gespiegelt, blendet die App sie aus.
+und wird das iPad-Bild nur gespiegelt, blendet die App sie aus. Am Mac erscheint der Klassenbildschirm nur rund um den
+Unterricht von selbst; sonst bleibt der zweite Bildschirm frei zum Arbeiten (UI-61).
 
 ## Hilfe und Rückmeldung
 

@@ -667,7 +667,7 @@ Kabel –, und zeigt den Stand am Tablet an. Mit dem Verbinden erscheint der Kla
 weiteren Handgriff. Ist kein Bildschirm verbunden, führt „So verbinden“ in wenigen Schritten zur
 Bildschirmsynchronisierung des Systems und nennt die Kabelverbindung als Weg, der ohne Handgriff und
 ohne Schulnetz steht. Das Produkt startet die Verbindung nicht selbst – das lässt das System nicht zu
-(Q-28).
+(Q-28). Geändert 2027-01-02: Ohne weiteren Handgriff gilt am Mac nur zur Unterrichtszeit (FR-11.11).
 
 ### FR-11.7 — Klassenbildschirm folgt dem Verlauf der Stunde [MVP]
 
@@ -702,12 +702,23 @@ Timer, Arbeitsform und Dunkel (FR-11.2 bis FR-11.4). Bedient wird aus der Stunde
 Geändert 2026-12-13 (AirPlay als Hauptweg, Andreas: „im Grunde will ich AirPlay als Zweitbildschirm haben und diesen
 bespielen“): Spiegelt der Mac per AirPlay, sagt die Stundenbühne das und führt mit „So verbinden“ zu „Als separaten
 Bildschirm verwenden“; Kabel bleibt der Weg ohne Schulnetz (wie FR-11.6). Das Produkt startet AirPlay nicht selbst (Q-28).
+Geändert 2027-01-02: Wann der Klassenbildschirm von selbst erscheint, regelt FR-11.11.
 
 ### FR-11.10 — Beim Wechsel zwischen Apps sieht die Klasse keine Bedienung [MVP]
 
 Wechselt die Lehrkraft am iPad zu einer anderen App oder zurück, sieht die Klasse in der Zeit, in der das System das iPad
 spiegelt, von Frontstage nur das, was der Zweitbildschirm zuletzt zeigte – nie „Heute“, Namen oder das Vorschaubild. Was
 andere Apps und das System zeigen, kann das Produkt nicht verdecken.
+
+### FR-11.11 — Mac: zweiter Bildschirm frei zum Arbeiten [MVP]
+
+Am Mac erscheint der Klassenbildschirm von selbst nur zur Unterrichtszeit: ab 15 Minuten vor einer Unterrichtsstunde bis
+10 Minuten nach ihrem Ende. Ausgefallene Stunden und Stunden ohne Uhrzeit zählen nicht. Sonst bleibt der zweite Bildschirm
+frei, etwa an einer Dockingstation am Schreibtisch. In Einrichten wählt die Lehrkraft je Mac „Nur im Unterricht“ (Vorgabe),
+„Immer“ oder „Nur auf Knopfdruck“. Von Hand zeigt und verbirgt sie ihn jederzeit, auch ohne geöffnete Unterrichtsstunde;
+das gilt, bis die Einstellung von selbst dasselbe ergäbe oder der Bildschirm getrennt wird. Sieht die Klasse gerade
+Material, Tafel oder Sitzplan, endet die Anzeige nicht von selbst. Anlass (Andreas, 2027-01-02): An der Dockingstation
+belegte der Klassenbildschirm den zweiten Monitor auch außerhalb des Unterrichts.
 
 ### FR-12 — Tafel [MVP]
 
@@ -1812,6 +1823,10 @@ Geändert 2027-01-02 (UI-60, delegiert): Das Geschlecht steht in der Klassenlist
 es dort aus, weil die Klasse dann mitsieht. Sitzregeln stehen weiter nur im Editor; Tagesansicht, Blatt in der Stunde, Ausdruck und
 Zweitbildschirm zeigen beides nie (ADR-0021).
 
+Entschieden 2027-01-02 (Andreas): Das Geschlecht steht nicht dauerhaft in den Zeilen. Der Schalter „Geschlecht zeigen“ über der
+Klassenliste blendet die Spalte ein; beim Öffnen der Seite ist er aus, gemerkt wird er nicht. Verworfen: immer sichtbar (ein Tipp
+weniger, aber jeder Blick über die Schulter liest mit).
+
 ### FR-22.8 — Gruppentische, U-Form, Klassenliste ins nächste Schuljahr mitnehmen [Later]
 
 Geändert 2026-12-15: Gruppentische und U-Form sind mit FR-22.10 geliefert; hier bleibt das Mitnehmen einer Klassenliste
@@ -2078,7 +2093,7 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-3.9, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8, FR-8.1,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 133). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.11, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 134). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2329,7 +2344,7 @@ Mit dem Sitzplan (FR-22) speichert die App erstmals Personendaten Minderjährige
 Sitzregeln, abgeglichen über iCloud bzw. OneDrive (ADR-0021). Umgang gemäß ADR-0021: so wenig wie möglich (kein
 Nachname-Feld, kein Notizfeld, keine Begründung an Regeln), Hinweis vor der ersten Namenseingabe, Löschangebot nach dem
 Schuljahr, Namen nie in Protokollen, Geräteangaben, Widgets oder Rückmeldungen (kein Fensterfoto auf Oberflächen mit
-Namen), Regeln nur im Editor, Geschlecht nur in der Klassenliste und dort nie im gespiegelten Bild (FR-22.7). Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
+Namen), Regeln nur im Editor, Geschlecht nur in der Klassenliste nach „Geschlecht zeigen“ und dort nie im gespiegelten Bild (FR-22.7). Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
 sichtbar sein (Q-19; für das Blatt „Sitzplan“ Q-72), und ein Sitzplan auf dem Smartboard kann fotografiert werden; beides
 liegt bei der Lehrkraft. Den Sitzplan zeigt der Zweitbildschirm erst nach Bestätigung im Dialog (ADR-0024). Ob
 eine Schule Namen auf privaten Geräten und am gewählten Datenort zulässt, regelt die Schule, nicht die App (RISK-15).
@@ -2742,9 +2757,12 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-243 (FR-8.1): Aufbau: wie AK-242, dazu Mi 9c Mathe mit eigenem Material und Thema, Fr 8b als Ausfall. Handlung: Di auf Mi ziehen, rückgängig; Di auf Fr ziehen. Ergebnis: Di und Mi tauschen vollständig und wieder zurück; am Fr kommt ein Hinweis, und nichts ändert sich.
 - AK-244 (FR-8.1): Handlung: am iPad eine Stunde gedrückt halten, „Vorbereitung verschieben …“, eine Stunde der nächsten Woche wählen; am Mac dasselbe mit VoiceOver über die Aktionen der Karte. Ergebnis: Vorbereitete Stunden sind in der Liste als Tausch gekennzeichnet; die Vorbereitung steht an der gewählten Stunde, VoiceOver sagt es an.
 - AK-250 (FR-22.1): Aufbau: Klasse 9c ohne Personen, Hinweis zum Datenschutz schon bestätigt. Handlung: am iPad und am Mac in die leere Zeile tippen, „Max M.“, Return, „Lena K.“, Return, noch einmal „Max M.“, Return; danach das Feld leeren und es verlassen. Ergebnis: zwei Personen in der Reihenfolge der Eingabe, ohne zwischendurch ein Feld anzutippen; beim dritten Namen sagt die Zeile, dass es ihn schon gibt, und behält ihn zum Ändern. Tests: `enterAppendsOneByOne`, `enterStopsAtLimit`.
-- AK-251 (FR-22.1): Aufbau: Klasse 8b mit 35 erfundenen Namen. Handlung: bei zehn Personen hintereinander das Geschlecht setzen; einen Namen ändern und mit Return, mit einem Tipp in ein anderes Feld und mit „Zurück“ verlassen; einen Namen leeren; einen auf 41 Zeichen verlängern; am iPad in einem halb so breiten Fenster und mit der größten Schrift wiederholen. Ergebnis: ein Tipp je Geschlecht (im schmalen Fenster ein Menü), kein Blatt, kein spürbares Warten; jede Änderung ist gesichert; der geleerte Name kommt mit Hinweis zurück, der zu lange bleibt mit „Noch nicht gesichert“ stehen. Statt der leeren Zeile steht, dass die Liste voll ist. Tests: `StudentNameEntryTests`, `unchangedIsNotWritten`, `failedSaveIsReported`.
+- AK-251 (FR-22.1): Aufbau: Klasse 8b mit 35 erfundenen Namen. Handlung: „Geschlecht zeigen“ einschalten und bei zehn Personen hintereinander das Geschlecht setzen; einen Namen ändern und mit Return, mit einem Tipp in ein anderes Feld und mit „Zurück“ verlassen; einen Namen leeren; einen auf 41 Zeichen verlängern; am iPad in einem halb so breiten Fenster und mit der größten Schrift wiederholen. Ergebnis: ein Tipp je Geschlecht (im schmalen Fenster ein Menü), kein Blatt, kein spürbares Warten; jede Änderung ist gesichert; der geleerte Name kommt mit Hinweis zurück, der zu lange bleibt mit „Noch nicht gesichert“ stehen. Statt der leeren Zeile steht, dass die Liste voll ist. Tests: `StudentNameEntryTests`, `unchangedIsNotWritten`, `failedSaveIsReported`.
 - AK-252 (FR-22.1): Aufbau: dieselbe Klasse auf zwei Geräten offen. Handlung: auf Gerät A einen Namen ändern, ohne das Feld zu verlassen; auf Gerät B dieselbe Person anders nennen und ihr Geschlecht setzen; A verlässt das Feld. Danach auf B eine Person löschen, deren Name auf A gerade geändert wird. Ergebnis: Es gilt der Name von A und das Geschlecht von B; die gelöschte Person kommt nicht wieder. Tests: `remoteChangeKeepsOwnInput`, `editsKeepRemoteChanges`, `editsDoNotReviveRemovedStudent`.
-- AK-253 (FR-22.7): Handlung: die Klassenseite öffnen und das iPad über AirPlay spiegeln, am Mac den Bildschirm synchronisieren; die Spiegelung beenden. Ergebnis: Solange gespiegelt wird, fehlt die Spalte „Geschlecht“, und ein Satz unter der Tabelle sagt warum; danach ist sie wieder da.
+- AK-253 (FR-22.7): Handlung: die Klassenseite öffnen, „Geschlecht zeigen“ einschalten und das iPad über AirPlay spiegeln, am Mac den Bildschirm synchronisieren; die Spiegelung beenden; die Seite verlassen und wieder öffnen. Ergebnis: Beim Öffnen stehen nur Namen da. Solange gespiegelt wird, fehlt die Spalte „Geschlecht“, und ein Satz unter der Tabelle sagt warum; danach ist sie wieder da.
+- AK-254 (FR-11.11): Aufbau: Mac an der Dockingstation mit zweitem Monitor, Einstellung „Nur im Unterricht“, Montag 9c Englisch 10:00 bis 10:45, danach nichts. Handlung: Frontstage um 9:30 öffnen und bis 11:00 offen lassen. Ergebnis: Bis 9:45 zeigt der zweite Monitor den Schreibtisch, dann den Klassenbildschirm mit „Gleich:“, ab 10:55 wieder den Schreibtisch. An einem freien Tag und bei Ausfall der Stunde bleibt er frei. Tests: `ClassScreenPresenceTests`.
+- AK-255 (FR-11.11): Aufbau: wie AK-254, 14:00 Uhr. Handlung: ⇧⌘K drücken, noch einmal drücken; danach in der Unterrichtszeit ein PDF am zweiten Monitor öffnen und die Stunde um 15 Minuten überziehen, dann „Klassenbildschirm ausblenden“. Ergebnis: Der Klassenbildschirm erscheint und verschwindet; das PDF bleibt nach 10:55 stehen und geht erst mit „Ausblenden“ weg.
+- AK-256 (FR-11.11): Handlung: in Einrichten › „Zweiter Bildschirm“ erst „Immer“, dann „Nur auf Knopfdruck“ wählen, jeweils außerhalb des Unterrichts; Frontstage neu starten. Ergebnis: Bei „Immer“ erscheint der Klassenbildschirm sofort, bei „Nur auf Knopfdruck“ verschwindet er und bleibt auch im Unterricht weg, bis ihn die Lehrkraft zeigt; die Wahl übersteht den Neustart.
 
 ## Changes
 
@@ -2939,6 +2957,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - 2027-01-02: FR-3.9 new [MVP], FR-3.6 changed, AK-240, AK-241 new — Finder-Dateien aus OneDrive wie aus dem Materialregal (Rückmeldung BPKXSJ9R, Einzelheiten delegiert, Plan 41). Verworfen: Suche nach dem Namen in ganz OneDrive (kann die falsche Datei treffen), bestehende Zuordnungen umstellen
 - 2027-01-02: FR-8.1 new [MVP], AK-242 bis AK-244, Glossar Vorbereitung new — Vorbereitung verschieben oder tauschen (Idee 7HJN6A6Z, Einzelheiten delegiert, Plan 41); Lieferstufen (133, gezählt an den Überschriften). Verworfen: am belegten Ziel zusammenlegen (nicht rückgängig zu machen) oder überschreiben (Verlust)
 - 2027-01-02: FR-22.1, FR-22.7, FR-22.9, RISK-18, AK-120, AK-148 changed, AK-250 bis AK-253 new — Klassenliste als Tabelle: in der Zeile ändern und hinzufügen (zwei Rückmeldungen aus TestFlight, UI-60, Einzelheiten delegiert, Plan 42); Lieferstufen unverändert. Verworfen: `Table` von SwiftUI (rollt für sich, zeigt schmal am iPad nur die erste Spalte), jeden Tastendruck sichern (jedes Mal Klassenliste und Sitzpläne neu lesen), doppelte Namen beim Umbenennen ablehnen (zwei Personen dürfen gleich heißen)
+- 2027-01-02: FR-11.11 new [MVP], FR-11.6, FR-11.9 changed, AK-254 bis AK-256 new — zweiter Bildschirm am Mac bleibt außerhalb des Unterrichts frei, mit Einstellung und Knopf (Auftrag von Andreas, Form delegiert, UI-61); Lieferstufen (134). Verworfen: bei jedem Verbinden fragen (die Frage käme im Klassenraum im falschen Moment und an der Dockingstation jeden Tag), nur eine Einstellung (müsste zweimal am Tag umgestellt werden)
 
 ## Anhang A — Abdeckung
 
@@ -2949,7 +2968,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 | 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-3.9, FR-8, FR-8.1, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-25.2, FR-26, FR-26.1, FR-27, FR-28 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.11, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-25.2, FR-26, FR-26.1, FR-27, FR-28 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -3012,6 +3031,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-11.8 | AK-116, AK-118, AK-182, AK-186, AK-188, AK-190, AK-191, AK-192, AK-193 |
 | FR-11.9 | AK-117, AK-119 |
 | FR-11.10 | AK-187 |
+| FR-11.11 | AK-254, AK-255, AK-256 |
 | FR-12.5 | AK-37 |
 | FR-12.6 | AK-38 |
 | FR-12.7 | AK-39 |

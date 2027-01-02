@@ -80,7 +80,7 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
       Vorschau „Max M.“ › **Übernehmen** › Zeilen im Eingabefeld › **Hinzufügen** › kein Geburtsdatum irgendwo
 - [ ] [beide] Dasselbe mit CSV und mit Textdatei
 - [ ] [beide] „Erste Zeile ist Überschrift“ und „Anzeigename“ umschalten › Vorschau ändert sich
-- [ ] [beide] Zeile der Person › Geschlecht wählen; „…“ in der Zeile › **Löschen** › Rückfrage (UI-60)
+- [ ] [beide] **Geschlecht zeigen** › in der Zeile der Person wählen; „…“ in der Zeile › **Löschen** › Rückfrage (UI-60)
 
 ### Datenort und Koppeln (AK-43, AK-44)
 - [ ] [beide] Einrichten › Datenort › iCloud / OneDrive wechseln › Rückfrage „Datenort wechseln?“
@@ -595,13 +595,14 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 - [ ] [Mac] Material aus dem Regal und aus dem Finder lässt sich weiter auf Karten ziehen
 - [ ] [beide] Stiftnotizen neben dem Dokument stehen nach Verschieben und Tausch an der richtigen Stunde, auch wenn dieselbe Datei an beiden hängt
 - [ ] [iPad] Gedrückt halten › **Vorbereitung verschieben …** › Stunde der nächsten Woche (AK-244)
-- [ ] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/`) und Testhinweise ergänzen
+- [x] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/`) und Testhinweise ergänzen
 
 ## 28. Klassenliste als Tabelle (AK-250 bis AK-253)
 
-- [ ] **Mit der Auslieferung:** Anleitung auf der Website anpassen (`server/guide/sitzplan.html`: in der Tabelle eintragen, „Mehrere Namen …“), Testhinweise
+- [x] **Mit der Auslieferung:** Anleitung auf der Website anpassen (`server/guide/sitzplan.html`: in der Tabelle eintragen, „Mehrere Namen …“), Testhinweise
 - [ ] [beide] Leere Klasse › in die letzte Zeile tippen › fünf erfundene Namen, jeweils Return › der Fokus bleibt, am iPad klappt die Tastatur nicht weg (AK-250)
 - [ ] [iPad] Dasselbe bei 20 Personen › die leere Zeile bleibt über der Tastatur
+- [ ] [beide] Seite öffnen › nur Namen; **Geschlecht zeigen** › Spalte erscheint; Seite neu öffnen › wieder nur Namen
 - [ ] [beide] Geschlecht bei zehn Personen hintereinander setzen › ein Tipp, kein Ruckeln (AK-251)
 - [ ] [beide] Namen ändern, dann „Zurück“, ohne Return › gesichert; am Mac Esc › verworfen
 - [ ] [Mac] Nur mit der Tastatur: Tab und Return durch die Namen, neue Person anlegen
@@ -610,3 +611,15 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 - [ ] [beide] Spiegeln › die Spalte „Geschlecht“ verschwindet, danach ist sie wieder da (AK-253)
 - [ ] [beide] VoiceOver: Jede Zeile nennt Name und „Geschlecht von …“; nach Return „Hinzugefügt. 6 von 35 Personen.“
 - [ ] [beide] Frisches Gerät › vor dem ersten Namen erscheint der Hinweis zum Datenschutz, danach steht der Fokus in der leeren Zeile
+
+## 29. Zweiter Bildschirm am Mac (AK-254 bis AK-256)
+
+- [x] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/smartboard.html`) und Testhinweise ergänzen
+- [ ] [Mac] An der Dockingstation ohne Unterricht › Frontstage starten › der zweite Monitor bleibt frei, kein Aufblitzen (AK-254)
+- [ ] [Mac] Darstellung › **Klassenbildschirm zeigen** (⇧⌘K) › erscheint; noch einmal › weg; auch bei geschlossenem Hauptfenster (AK-255)
+- [ ] [Mac] Stundenbühne einer Stunde › „Zweiter Bildschirm ist frei“ › **Klassenbildschirm zeigen** › Bedienung mit Vorschaubild › **Klassenbildschirm ausblenden**
+- [ ] [Mac] Echte Stunde: erscheint 15 Minuten vorher, bleibt in der Pause, geht 10 Minuten nach der letzten Stunde weg (AK-254)
+- [ ] [Mac] PDF offen, Stunde überziehen › bleibt stehen (AK-255)
+- [ ] [Mac] Einrichten › **Zweiter Bildschirm** › alle drei Möglichkeiten; Neustart (AK-256)
+- [ ] [Mac] Ruhezustand und Aufwachen an der Dockingstation › Stand wie vorher nach Einstellung
+- [ ] [Mac] Im Klassenraum per AirPlay und per Kabel › wie bisher ohne Handgriff (AK-117, AK-119)
