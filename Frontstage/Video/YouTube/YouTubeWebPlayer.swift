@@ -75,7 +75,13 @@ import WebKit
   }
 
   func send(_ command: YouTubeCommand) {
-    webView?.evaluateJavaScript(command.script, completionHandler: nil)
+    guard let webView else { return }
+    webView.evaluateJavaScript(command.script, completionHandler: nil)
+    guard command == .pause else { return }
+    // Beides nötig: Das Skript ist der Weg, den YouTube vorsieht, und hält den Stand des Players richtig. Dass es auch eine
+    // Werbung anhält, ist nicht belegt, und ohne Fenster liefe ihr Ton weiter. Deshalb hält WebKit dazu jedes Medium der
+    // Seite an. Es sperrt nichts (anders als `setAllMediaPlaybackSuspended`): `playVideo()` startet danach wieder.
+    webView.pauseAllMediaPlayback(completionHandler: nil)
   }
 
   func close() {
