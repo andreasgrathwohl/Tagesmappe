@@ -578,7 +578,50 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 - [ ] **Mit der Auslieferung:** Anleitung auf der Website ergänzen (`server/guide/heute.html`: Link einfügen, Videolinks), Testhinweise, Store-Text
 - [ ] [iPad] Link auf ein MP4 einfügen › Smartboard nur das Bild, Ausschnitt setzen und antippen (AK-235)
 - [ ] [iPad] Dasselbe mit einem HLS-Stream (`.m3u8`) › Bildformat stimmt, Springen trifft die Stelle (AK-235)
-- [ ] [Mac] YouTube-Link und Website einfügen › öffnen im Browser; am iPad dieselbe Reihenfolge (AK-234)
+- [ ] [Mac] YouTube-Link und Website einfügen › öffnen im Browser; am iPad dieselbe Reihenfolge (AK-234). In Fassungen mit dem YouTube-Player
+      (Abschnitt 30) nur die Website
 - [ ] [iPad] Flugmodus › Videolink öffnen › Hinweis auf die Verbindung, kein Browser von selbst (AK-236)
 - [ ] [iPad] **Einfügen** übernimmt eine in Safari kopierte Adresse
 - [ ] [iPad] Im Schulnetz ausprobieren, welche Anbieter gesperrt sind
+
+## 30. YouTube-Player (AK-257 bis AK-266)
+
+Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe *Team*; an die externe Gruppe erst, wenn das Tor unten bestanden ist.
+
+**Vor dem Tag**
+
+- [ ] `YOUTUBE_API_KEY` ist im Environment `release` hinterlegt; im Lauf steht keine Warnung, dass er fehlt
+- [ ] Ein voller Lauf von `ci.yml` ist grün, Bilder angesehen (UI-62, UI-63)
+- [ ] Repository-Variable `TESTFLIGHT_DISTRIBUTE=false` gesetzt, mit dem Auftraggeber abgesprochen (`docs/release/README.md`, Abschnitt 6)
+- [ ] Absatz „YouTube“ steht online auf der Datenschutzseite, beide Links gehen
+
+**Abnahme am iPad mit Smartboard im Schulnetz und am Mac mit zweitem Bildschirm**
+
+- [ ] **1.** [beide] YouTube-Link öffnen › Frage nur am Gerät › **Erlauben** › **Abspielen** startet am Smartboard, kein Fehler 153 (AK-257, AK-258)
+- [ ] **2.** [iPad] Zwei Ausschnitte nacheinander, den zweiten, während der erste läuft › Beginn und Ende stimmen; kommt erneut Werbung? (AK-259)
+- [ ] **3.** [beide] Ton kommt am Smartboard, die Zeile zur Tonausgabe stimmt (AK-258)
+- [ ] **4.** [iPad] Werbung: wie oft, wie lang, stört das fehlende „Überspringen“? (AK-264) Notiert: ________
+- [ ] **5.** [beide] „Dunkel“, Tafel, Abstecken › Ton sofort aus, auch während einer Werbung; Anstecken › an derselben Stelle, angehalten (AK-260)
+- [ ] **6.** [iPad] Timer läuft › Restzeit unter dem Video, nichts davor (AK-262)
+- [ ] **7.** [iPad] Keine Aufforderung „Melde dich an“ im Player. Kommt sie im Schulnetz, hilft ein dauerhafter Speicher; das ändert den Datenschutztext
+- [ ] [beide] Zuerst „Dunkel“, dann ein YouTube-Video öffnen › nirgends eine schwarze Fläche ohne Ausweg (AK-261)
+- [ ] [beide] Ohne Smartboard: Titelmenü und Menüs der Leiste öffnen, während das Video läuft › liegen sie lange über dem Player? (UI-62.6)
+- [ ] [beide] Gelöschtes, privates, gesperrtes und Live-Video › je ein passender Satz und „In YouTube öffnen“; Smartboard ohne Fehlerbild (AK-263)
+- [ ] [iPad] Im Schulnetz und, wenn es sperrt, mit der IT klären, welche Adressen fehlen. Sicher nötig: `youtube.com`, `youtube-nocookie.com`,
+      `googleapis.com`; Bilder und Videodaten kommen vermutlich von weiteren Adressen. Gefunden: ________
+- [ ] [beide] Blatt „Ausschnitte“ bei laufendem Video › Video dahinter hält an; am iPad mit Tastatur bleibt die Liste bedienbar (AK-265)
+- [ ] [beide] Einrichten › YouTube › **Erlaubnis zurücknehmen** bei offenem Video im zweiten Fenster › die Frage steht wieder da (AK-257)
+- [ ] [iPad] VoiceOver und große Schrift: Frage, Tasten und Fehlertexte; Tasten im Player sind erreichbar
+- [ ] [iPad] Während das Video am Gerät läuft, zum Home-Bildschirm › Ton aus
+
+**Tor:** Punkte 1, 2, 3 und 5 bestanden, und vor dem Verteilen an die externe Gruppe:
+
+- [ ] Q-120 beantwortet (App-Datenschutz im App Store)
+- [ ] Texte, die mit YouTube nicht mehr ganz stimmen, vom Auftraggeber freigegeben: Datenschutzseite („keine Werbung“, „Andere Links öffnet dein Browser“), Store-Text
+      („keine Werbung, kein Tracking“), Datenblatt für Schulen, Hilfeartikel „Datenschutz“
+- [ ] Testhinweise, Anleitung auf der Website und Store-Text um YouTube ergänzt
+- [ ] Verteilen nach `docs/release/README.md`, Abschnitt 6, Variable zurücksetzen
+- [ ] Ergebnis in `docs/research/2027-01-02-youtube-regeln.md` und in die Sitzungsnotiz
+
+Nicht bestanden: nicht verteilen, Ursache beheben. Spielt das Smartboard gar nicht ab, bleibt als Rückfall der Player am Gerät mit Bildschirmsynchronisierung; das ist
+dann neu zu entscheiden.

@@ -482,6 +482,9 @@ Für alle drei: Zweck **App-Funktionalität** (Apple zählt Kundensupport dazu),
 
 Eingetragen und veröffentlicht am 2027-01-01 (Freigabe durch Andreas).
 
+YouTube (FR-26) ist gebaut, aber noch nicht verteilt. Ob es die Angaben ändert, ist offen (Q-120, Befund in
+[2027-01-02-youtube-regeln.md](../research/2027-01-02-youtube-regeln.md)); vor einer Fassung mit dem Player an Externe zu klären.
+
 Nutzungsdaten (FR-24) sind gebaut, aber ausgeschaltet und deshalb hier **nicht** anzugeben. Was sich mit der Freischaltung ändert, steht
 in [nutzungsdaten-texte.md](nutzungsdaten-texte.md).
 
