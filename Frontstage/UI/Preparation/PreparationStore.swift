@@ -56,6 +56,10 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   func copyMaterialLinks(from source: LessonKey, to target: LessonKey) throws -> Int
   func moveLinks(in key: LessonKey, fromOffsets: IndexSet, toOffset: Int) throws
   func moveAllLinksToNextLesson(from key: LessonKey) throws -> LessonKey?
+  // Ganze Vorbereitung verschieben (FR-8.1)
+  func hasPreparation(_ key: LessonKey) throws -> Bool
+  func movePreparation(from source: LessonKey, to target: LessonKey) throws -> PreparationMoveResult
+  func undoPreparationMove(_ move: PreparationMove) throws -> PreparationMoveUndo
   func folderGrantNames() throws -> Set<String>
   func lessonInfo(for key: LessonKey) throws -> LessonInfo
   func setLessonInfo(_ info: LessonInfo, for key: LessonKey) throws

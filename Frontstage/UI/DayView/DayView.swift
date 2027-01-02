@@ -1318,7 +1318,7 @@ struct DayView: View {
   private func relink(_ row: MaterialRow, to url: URL) async {
     let new: MaterialReference
     do throws(AssignError) {
-      new = try model.actions.relink(row.item, fileURL: url)
+      new = try await model.actions.relink(row.item, fileURL: url)
     } catch {
       switch error {
       case .saveFailed: notice = .relinkSaveFailed

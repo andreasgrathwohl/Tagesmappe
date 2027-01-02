@@ -189,4 +189,54 @@ private struct SilentDownloader: FileDownloading {
     #expect(sut.preloadSummary(for: [word]).needsNetwork == 1)
     #expect(sut.preloadSummary(for: [word]).total == 0)
   }
+
+  // MARK: Dateien aus dem Finder (FR-3.9)
+
+  /// Legt die Datei dort an, wo OneDrive sie am Mac synchronisiert.
+  private func localFile(_ path: String, data: Data, root: String = "OneDrive-Personal") throws -> URL {
+    let url = cacheDirectory.appending(path: "Library/CloudStorage/\(root)/\(path)", directoryHint: .notDirectory)
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try data.write(to: url)
+    return url
+  }
+
+  @Test("FR-3.9: Datei aus dem OneDrive-Ordner ergibt denselben Verweis wie aus dem Regal, auch mit Umlauten")
+  func finderFileBecomesDirectReference() async throws {
+    let data = Data("PDF".utf8)
+    let id = drive.addFile("Übungen/Brüche 8b.pdf", data: data)
+    let url = try localFile("U\u{0308}bungen/Bru\u{0308}che 8b.pdf", data: data)
+    let service = makeService()
+    let shelf = try #require(try await drive.children(atRootPath: "Übungen")?.first?.directReference)
+    let picked = try #require(await service.assignableReference(forPickedFile: url))
+    #expect(picked == shelf)
+    #expect(picked.oneDriveItemID == id)
+    #expect(service.possibleLocationKeys(forFile: url) == [shelf.locationKey])
+  }
+
+  @Test("FR-3.9: Abgemeldet, offline, anderer Inhalt, anderes Konto, nicht hochgeladen oder Fehler: kein OneDrive-Verweis")
+  func finderFileFallsBack() async throws {
+    let data = Data("PDF".utf8)
+    drive.addFile("Englisch/Blatt.pdf", data: data)
+    let url = try localFile("Englisch/Blatt.pdf", data: data)
+    #expect(await makeService(signedIn: false).assignableReference(forPickedFile: url) == nil)
+    #expect(await makeService(online: false).assignableReference(forPickedFile: url) == nil)
+    let changed = try localFile("Englisch/Blatt.pdf", data: Data("andere Fassung".utf8), root: "OneDrive-Persönlich")
+    #expect(await makeService().assignableReference(forPickedFile: changed) == nil)
+    let school = try localFile("Englisch/Blatt.pdf", data: data, root: "OneDrive-Musterschule")
+    #expect(await makeService().assignableReference(forPickedFile: school) == nil)
+    let fresh = try localFile("Englisch/Neu.pdf", data: data)
+    #expect(await makeService().assignableReference(forPickedFile: fresh) == nil)
+    drive.failure = URLError(.timedOut)
+    #expect(await makeService().assignableReference(forPickedFile: url) == nil)
+  }
+
+  @Test("FR-3.9: Andere Größe online, aber gleiche Änderungszeit (SharePoint): derselbe Verweis")
+  func finderFileMatchesByDate() async throws {
+    drive.driveType = "business"
+    let id = drive.addFile("Folien.pptx", data: Data("von SharePoint ergänzt".utf8))
+    let url = try localFile("Folien.pptx", data: Data("lokal".utf8), root: "OneDrive-Musterschule")
+    let modified = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+    drive.setModified(modified, itemID: id)
+    #expect(await makeService().assignableReference(forPickedFile: url)?.oneDriveItemID == id)
+  }
 }

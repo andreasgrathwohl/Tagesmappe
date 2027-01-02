@@ -2183,6 +2183,106 @@
         }
       }
     },
+    "preparation.move" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorbereitung verschieben …"
+          }
+        }
+      }
+    },
+    "preparation.move.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorbereitung verschieben"
+          }
+        }
+      }
+    },
+    "preparation.move.explanation %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: Material, Thema, Notizen und Tafelbilder wandern zur gewählten Stunde. Ist dort schon etwas vorbereitet, tauschen beide Stunden."
+          }
+        }
+      }
+    },
+    "preparation.move.others" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Stunden dieser Woche"
+          }
+        }
+      }
+    },
+    "preparation.move.swaps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon vorbereitet, wird getauscht"
+          }
+        }
+      }
+    },
+    "preparation.move.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine andere Stunde gefunden"
+          }
+        }
+      }
+    },
+    "preparation.move.nothing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An dieser Stunde ist noch nichts vorbereitet."
+          }
+        }
+      }
+    },
+    "preparation.move.targetCancelled" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Stunde fällt aus oder steht nicht mehr im Stundenplan. Wähle eine andere."
+          }
+        }
+      }
+    },
+    "preparation.moved %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorbereitung verschoben von %1$@ nach %2$@"
+          }
+        }
+      }
+    },
+    "preparation.swapped %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorbereitung getauscht: %1$@ und %2$@"
+          }
+        }
+      }
+    },
     "preparation.nextWeek" : {
       "localizations" : {
         "de" : {
@@ -6862,7 +6962,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In **Vorbereiten** planst du die Woche. Wähle oben die Woche. Am iPad stehen die Stunden links als Liste, am Mac als Wochenraster mit dem Material-Regal daneben.\n\n## Material zuordnen\nWähle bei einer Stunde **Material hinzufügen** und dann die Datei oder **Link einfügen**. Am Mac ziehst du sie auch direkt aus dem Regal auf die Karte der Stunde. Die Reihenfolge ändern kannst du durch Verschieben.\n\n## Schneller vorbereiten\n- **Für andere Klasse übernehmen** kopiert die Zuordnung, zum Beispiel von 8a für 8b.\n- **In die nächste Stunde** schiebt Material in die nächste Stunde derselben Klasse und desselben Fachs.\n- Für eine **Vertretungsstunde** wählst du Datum, Stunde, Klasse und Fach.\n- Steht im Jahresplan ein Thema, schlägt Frontstage es vor. **Als Thema übernehmen** trägt es ein.\n\n## Ohne Internet zeigen\n**Woche vorladen** lädt das Material der angezeigten Woche auf das Gerät. Die nächsten 7 Tage lädt Frontstage von selbst und vergleicht dabei, ob es eine neuere Version gibt. Den Zeitraum änderst du unter **Einrichten** › **Ablage**.\n\n> Zuordnen kopiert nie eine Datei. Das Material bleibt in der Ablage."
+            "value" : "In **Vorbereiten** planst du die Woche. Wähle oben die Woche. Am iPad stehen die Stunden links als Liste, am Mac als Wochenraster mit dem Material-Regal daneben.\n\n## Material zuordnen\nWähle bei einer Stunde **Material hinzufügen** und dann die Datei oder **Link einfügen**. Am Mac ziehst du sie auch aus dem Regal oder aus dem Finder auf die Karte der Stunde. Die Reihenfolge ändern kannst du durch Verschieben.\n\n## Schneller vorbereiten\n- **Für andere Klasse übernehmen** kopiert die Zuordnung, zum Beispiel von 8a für 8b.\n- **In die nächste Stunde** schiebt Material in die nächste Stunde derselben Klasse und desselben Fachs.\n- **Vorbereitung verschieben …** im Kontextmenü bringt alles auf eine andere Stunde. Am Mac ziehst du dafür die Karte. Ist das Ziel schon vorbereitet, tauschen beide.\n- Für eine **Vertretungsstunde** wählst du Datum, Stunde, Klasse und Fach.\n- Steht im Jahresplan ein Thema, schlägt Frontstage es vor. **Als Thema übernehmen** trägt es ein.\n\n## Ohne Internet zeigen\n**Woche vorladen** lädt das Material der angezeigten Woche auf das Gerät. Die nächsten 7 Tage lädt Frontstage von selbst und vergleicht dabei, ob es eine neuere Version gibt. Den Zeitraum änderst du unter **Einrichten** › **Ablage**.\n\n> Zuordnen kopiert nie eine Datei. Das Material bleibt in der Ablage."
           }
         }
       }
@@ -17617,7 +17717,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Material zugeordnet"
+            "value" : "Keine Dateien zugeordnet"
           }
         }
       }

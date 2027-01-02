@@ -473,11 +473,14 @@ enum MaterialShelfNotice: Equatable {
     }
 
     private func usageText(forFile url: URL) -> Text? {
-      storageService?.reference(forPickedFile: url).flatMap(usageText(for:))
+      usageText(at: storageService?.possibleLocationKeys(forFile: url) ?? [])
     }
 
-    private func usageText(for reference: MaterialReference) -> Text? {
-      guard let summary = MaterialUsage.summary(usage[reference.locationKey] ?? []) else { return nil }
+    private func usageText(for reference: MaterialReference) -> Text? { usageText(at: [reference.locationKey]) }
+
+    /// Eine Datei kann über die Freigabe und direkt aus OneDrive zugeordnet sein (FR-3.9).
+    private func usageText(at locations: [String]) -> Text? {
+      guard let summary = MaterialUsage.summary(locations.flatMap { usage[$0] ?? [] }) else { return nil }
       let names = summary.names.joined(separator: ", ")
       return summary.more > 0 ? Text("shelf.usage.more \(names) \(summary.more)") : Text("shelf.usage \(names)")
     }

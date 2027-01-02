@@ -122,7 +122,11 @@ struct LessonDetailView: View {
     }
     // Speichern beim Verlassen der Stunde und beim Verlassen der App (nur bei echter Änderung und
     // nur, solange die Stunde noch existiert).
-    .onDisappear { saveIfPresent() }
+    .onAppear { model.moves.editorOpened(for: key) { [editor] in editor.save() } }
+    .onDisappear {
+      model.moves.editorClosed(for: key)
+      saveIfPresent()
+    }
     .onChange(of: scenePhase) { _, phase in
       if phase == .background { saveIfPresent() }
     }
@@ -347,6 +351,12 @@ struct LessonDetailView: View {
         model.reload()
       }
       .disabled(!hasMaterial)
+      .frame(minHeight: DayViewLayout.rowHeight)
+      Button("preparation.move", systemImage: "calendar") {
+        // Gerade getippter Text zählt mit, auch wenn sonst nichts vorbereitet ist.
+        editor.save()
+        model.moves.request = PreparationMoveModel.Request(source: key)
+      }
       .frame(minHeight: DayViewLayout.rowHeight)
       Toggle("lesson.cancel", isOn: cancelBinding(row))
         .frame(minHeight: DayViewLayout.rowHeight)

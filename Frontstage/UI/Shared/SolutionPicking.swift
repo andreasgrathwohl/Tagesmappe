@@ -91,11 +91,13 @@ struct SolutionPicking: ViewModifier {
             guard let current = importTarget else { return }
             importTarget = nil
             guard case .success(let url) = result else { return }
-            guard let reference = environment.storage.reference(forPickedFile: url) else {
-              failure = .outsideGrants
-              return
+            Task {
+              guard let reference = await environment.storage.assignableReference(forPickedFile: url) else {
+                failure = .outsideGrants
+                return
+              }
+              save(reference, for: current)
             }
-            save(reference, for: current)
           }
       }
       .background {
