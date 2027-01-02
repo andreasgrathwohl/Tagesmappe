@@ -1112,6 +1112,138 @@ figure {
   }
 }
 
+/* ---------- Für Schulen: Preis und Knopf links, drei Aussagen rechts; nur bei eingeschalteten Anfragen ---------- */
+
+.station .text > .school-price {
+  margin-top: clamp(32px, 3.4vw, 48px);
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.school-price strong {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--time);
+  font-size: clamp(3.25rem, 1.6rem + 5vw, 5.5rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  white-space: nowrap;
+}
+
+.station .text > .school-price + p {
+  margin-top: 12px;
+}
+
+.st-school .text > .actions {
+  margin-top: clamp(28px, 3vw, 40px);
+}
+
+@media (min-width: 1000px) {
+  .st-school .wrap {
+    grid-template-columns: 5fr 7fr;
+    align-items: start;
+  }
+}
+
+/* Die kleine Karte dazu am unteren Rand; wann sie erscheint, entscheidet site.js */
+.school-note {
+  --mark: var(--now);
+  --focus: var(--now);
+  position: fixed;
+  right: var(--margin);
+  bottom: 16px;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  width: min(24rem, 100% - 2 * var(--margin));
+  padding: 12px 8px 8px 20px;
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--dark-ink) 12%, var(--stage));
+  color: var(--dark-ink);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.3s ease, transform 0.6s var(--ease), visibility 0s 0.3s;
+}
+
+.school-note[hidden] {
+  display: none;
+}
+
+.school-note.is-shown {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.school-note p {
+  align-self: center;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.school-note a {
+  grid-row: 2;
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--step-small);
+}
+
+.school-note button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.school-note button:hover {
+  background: color-mix(in srgb, var(--dark-ink) 16%, transparent);
+}
+
+.school-note button:focus-visible {
+  border-radius: 999px;
+  outline-offset: -3px;
+}
+
+/* Telefon quer: alles in einer Zeile, damit die Karte flach bleibt */
+@media (max-height: 480px) and (min-width: 560px) {
+  .school-note {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    width: min(38rem, 100% - 2 * var(--margin));
+    padding-block: 8px;
+  }
+
+  .school-note a {
+    grid-row: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-note {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media print {
+  .school-note {
+    display: none;
+  }
+}
+
 /* ---------- Daten: vier Aussagen in großer Schrift ---------- */
 
 .facts {

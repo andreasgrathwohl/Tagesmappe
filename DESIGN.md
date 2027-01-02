@@ -2251,6 +2251,33 @@ Widerspruch zwischen ihnen.
 
 ---
 
+### UI-54 — Startseite: Angebot für Schulen als eigener Abschnitt und kleine Karte
+
+- category: layout
+- Constrained by: UI-10, FR-19.5, FR-19.1
+
+**Entscheidung:** Freigabe von Andreas vom 2027-01-02 („Passt so“) für Abschnitt, Karte statt Pop-up und Flyer; Ausführung delegiert. Alles entsteht
+aus dem, was die Startseite schon hat; neue Farben oder Schriften gibt es nicht.
+
+- **UI-54.1 Abschnitt.** Zwischen Preisen und Daten, auf hellem Blaugrün, damit er sich vom Petrol davor und der Nacht danach abhebt. Links Überschrift,
+  Stand, Preis und die einzige gelbe Kapsel, rechts drei Aussagen wie bei den Daten. Der Preis steht groß in der Farbe der Uhrzeiten; was ihn
+  einschränkt, steht direkt darunter und nicht in einer Fußnote.
+- **UI-54.2 Karte.** Unten rechts, am Telefon über die Breite, quer in einer Zeile. Fläche ist aufgehelltes Petrol mit Schatten, wie die Auswahlknöpfe der
+  Station „Smartboard“: So ist sie auf jeder Fläche der Seite zu erkennen. Der Verweis ist unterstrichen und keine gelbe Kapsel, weil die im Kopf
+  schon steht. Eine Frage, ein Verweis, ein Kreuz; kein Bild, kein Preis.
+- **UI-54.3 Zurückhaltung.** Sie steigt einmal kurz auf, bei reduzierter Bewegung steht sie sofort da. Passt sie nicht in ein Viertel der Höhe (sehr
+  große Schrift), erscheint sie nicht. Mit der Tabulatortaste kommt sie direkt nach dem Abschnitt, bei dem sie erschienen ist.
+- **UI-54.4 Flyer.** Aufbau wie der vorhandene A5-Flyer, aber auf hellem Blaugrün statt Petrol, damit beide im Stapel zu unterscheiden sind. Er spricht
+  niemanden direkt an, weil Schulleitungen sonst mit „Sie“ angeschrieben werden.
+
+**Verworfen:** Pop-up (unterbricht); gelbe Karte (Gelb heißt „Jetzt“ und Handlung); Karte in Papierton (verschwindet auf hellen Flächen).
+
+**Kosten:** Die Startseite wird um einen Abschnitt länger, und der Verweis auf das Formular steht dort zweimal (hier und bei den Daten).
+
+**Revisit if:** Die Fassung für Schulen ist fertig, oder über die Karte kommt niemand zur Anfrage.
+
+---
+
 ## Wiederkehrende Fallen
 
 - **Eine Farbe, die zwei Dinge bedeutet, bedeutet keines.**
@@ -2311,6 +2338,7 @@ Widerspruch zwischen ihnen.
 
 ## Changes
 
+- 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)
 - 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)
 - 2027-01-01: UI-53 changed — Seiten zu Aufträgen und Rechnungen ergänzt (FR-18.8, delegiert); Verweis des Schulportals berichtigt (FR-13.3 statt FR-18.8)
 - 2027-01-01: UI-53 new, Q-47 beantwortet — Verwaltungsseite übernimmt die Gestaltung der App (Auftrag von Andreas, delegiert)
