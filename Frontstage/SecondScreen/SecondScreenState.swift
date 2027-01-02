@@ -39,6 +39,14 @@ enum VideoPlace {
   case sheet
 }
 
+/// Was die Lehrkraft vom Bildschirm genommen hat.
+enum PlayerHiding {
+  /// Die ganze App: am iPad in den Hintergrund, am Mac ausgeblendet (⌘H). Dort verschwindet das Fenster am Smartboard mit.
+  case app
+  /// Nur das Fenster am Mac (minimiert); das Smartboard bleibt, wie es ist.
+  case window
+}
+
 /// Gemeinsamer, flüchtiger Zustand beider Szenen (Hauptfenster und Zweitbildschirm).
 ///
 /// `@Observable` (Framework Observation) macht jede gespeicherte Eigenschaft beobachtbar: Liest eine
@@ -188,6 +196,14 @@ enum VideoPlace {
   func pauseCoveredPlayer() {
     guard !isConnected, let video, video.pausesWhenCovered else { return }
     video.pause()
+  }
+
+  /// App oder Fenster sind nicht mehr zu sehen: Ein Player mit `pausesWhenCovered` hält an (FR-26). Steht er am
+  /// Smartboard, sieht ihn die Klasse trotz minimierten Fensters weiter. Im Blatt „Ausschnitte“ steht er immer am Gerät.
+  func pauseUnseenPlayer(_ model: any VideoPlayback, hidden: PlayerHiding) {
+    guard model.pausesWhenCovered else { return }
+    if hidden == .window, isAtSmartboard(model) { return }
+    model.pause()
   }
 
   /// Dasselbe Material in neuer Fassung (z. B. Präsentation nach dem Übernehmen, FR-6.6): ersetzt Dokument, Seite und

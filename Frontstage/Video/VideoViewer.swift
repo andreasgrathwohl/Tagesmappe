@@ -20,9 +20,6 @@ struct VideoViewer: View {
   /// In der Regieansicht (UI-52) läuft das Video im Bild der Klasse, ohne eigene Leiste.
   @Environment(\.controlRoomMetrics) private var controlRoomMetrics
   @Environment(ControlRoomStage.self) private var controlRoom: ControlRoomStage?
-  #if os(iOS)
-    @Environment(\.scenePhase) private var scenePhase
-  #endif
 
   @State private var model: (any VideoPlayback)?
   @State private var title = ""
@@ -72,12 +69,7 @@ struct VideoViewer: View {
     .onChange(of: needsPictureWhenDark, initial: true) { _, isNeeded in
       controlRoom?.exemptFromDark = isNeeded ? ControlRoomStage.Content.viewer(linkID) : nil
     }
-    #if os(iOS)
-      .onChange(of: scenePhase) { _, phase in
-        // Im Hintergrund sieht den Player niemand mehr.
-        if phase == .background, let model, model.pausesWhenCovered { model.pause() }
-      }
-    #endif
+    .pausesUnseenPlayer(model)
     .onDisappear { close() }
   }
 

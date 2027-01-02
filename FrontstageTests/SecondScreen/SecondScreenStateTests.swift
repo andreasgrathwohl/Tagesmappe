@@ -157,6 +157,32 @@ import Testing
     #expect(own.isPlaying)
   }
 
+  @Test(
+    "FR-26: App ausgeblendet hält den Player immer an, ein minimiertes Fenster nur am Gerät",
+    arguments: [
+      (.app, false, false), (.app, true, false), (.window, false, false), (.window, true, true),
+    ] as [(PlayerHiding, Bool, Bool)])
+  func hidingPausesPlayer(hidden: PlayerHiding, isConnected: Bool, keepsPlaying: Bool) {
+    let m = SecondScreenState()
+    if isConnected { m.displayConnected(aspectRatio: 16.0 / 9.0) }
+    let video = FakeVideo(pausesWhenCovered: true)
+    m.openVideo(video)
+    video.play()
+    m.pauseUnseenPlayer(video, hidden: hidden)
+    #expect(video.isPlaying == keepsPlaying)
+
+    // Der Player im Blatt „Ausschnitte“ ist am Smartboard nie gemeldet, steht also immer am Gerät.
+    let clipsPlayer = FakeVideo(pausesWhenCovered: true)
+    clipsPlayer.play()
+    m.pauseUnseenPlayer(clipsPlayer, hidden: hidden)
+    #expect(!clipsPlayer.isPlaying)
+
+    let own = FakeVideo(pausesWhenCovered: false)
+    own.play()
+    m.pauseUnseenPlayer(own, hidden: hidden)
+    #expect(own.isPlaying)
+  }
+
   @Test("FR-25: Das eigene Video läuft ohne Smartboard auch verdeckt weiter")
   func ownVideoKeepsPlayingWithoutDisplay() {
     let own = VideoPlaybackModel(linkID: UUID()) { throw StorageReadError.unresolvable }

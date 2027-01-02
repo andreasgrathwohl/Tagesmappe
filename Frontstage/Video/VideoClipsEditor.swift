@@ -78,6 +78,7 @@ private struct VideoClipsEditor: View {
       Button("dayView.ok", role: .cancel) {}
     }
     .task { await start() }
+    .pausesUnseenPlayer(model)
     .onDisappear { model?.close() }
     #if os(macOS)
       // YouTube höher: Der Player braucht mindestens 200 Punkt, sonst bliebe der Liste zu wenig.
