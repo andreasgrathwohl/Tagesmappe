@@ -42,9 +42,10 @@ jobs:
     # Eigener Job mit eigenem Zeitlimit (2026-12-29): Zusammen mit dem Bau brauchte v0.1.4 58 von 60 min. Nach einem
     # Fehler beim Signieren oder Hochladen laufen mit „Re-run failed jobs“ die Tests nicht noch einmal.
     name: Tests
-    # Intel-Rechner (2026-12-29): Für `xcode-27` war über Stunden kein Rechner frei. Das Image hat Xcode 26; der
+    # Apple-Chip wie in ci.yml (2027-01-02): 13 und 19 min im Lauf 53332434039, auf Intel bis 75. Ist keiner frei (2026-12-29 bei
+    # `xcode-27` über Stunden), die Repository-Variable TEST_RUNNER auf `macos-26-intel` setzen. Das Image hat Xcode 26; der
     # iOS-27-Weg des Zweitbildschirms (`#if compiler(>=6.4)`) wird erst im Job `release-ipad` übersetzt.
-    runs-on: macos-26-intel
+    runs-on: ${{ vars.TEST_RUNNER || 'macos-26' }}
     # 100 statt 80 min (2026-12-30): v0.1.9 brauchte schon 56, und der Bau auf Intel schwankt stark.
     timeout-minutes: 100
     steps:
@@ -121,7 +122,7 @@ jobs:
   tests-ui:
     # UI-Tests neben den App-Tests statt danach, wie in ci.yml (2027-01-02). Gleiche Sperre vor dem Verteilen wie `tests`.
     name: Bedientests
-    runs-on: macos-26-intel
+    runs-on: ${{ vars.TEST_RUNNER || 'macos-26' }}
     timeout-minutes: 90
     steps:
       - *checkout

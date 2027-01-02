@@ -119,7 +119,7 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Export für App Store Connect setzt Xcode sie aus dem Verteilungsprofil auf `production`. Am Mac überschreibt eine
   nicht versionierte `Config/Local.xcconfig` die Platzhalter (eingebunden über `Config/LocalOverrides.xcconfig` auf
   Zielebene, `#include?`).
-- **Testen vor dem Verteilen** (`release.yml`, Jobs `tests` und `tests-ui`, Intel-Runner `macos-26-intel`, ohne Secrets): Kerntests und App-Tests im
+- **Testen vor dem Verteilen** (`release.yml`, Jobs `tests` und `tests-ui`, Apple-Chip-Runner `macos-26`, ohne Secrets): Kerntests und App-Tests im
   iPad-Simulator, daneben die UI-Tests (seit dem Review 2026-12-03; vorher nur in `ci.yml`). Eigener Job mit eigenem Zeitlimit, weil Tests und
   Bau zusammen an die 60 Minuten eines Jobs stießen (v0.1.4: 58). Er läuft gleichzeitig mit
   `release-ipad` und `release-mac` (seit 2026-12-31, vorher davor); nur wenn beide Testjobs grün sind, starten `distribute-ipad` und `distribute-mac`.
@@ -130,8 +130,8 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   erzeugten Schema auf dem CI-Rechner, in Xcode bleibt er) und mit getrenntem Bau. Gebaut wird vor dem Start des Simulators, weil
   er den Rechner sonst bremst; App- und UI-Tests laufen in zwei Jobs gleichzeitig (`app`, `ui`), und die UI-Tests warten, bis die Last nachlässt. Kommt acht Minuten nach dem Bau keine
   Testzeile, wird der Simulator zurückgesetzt und nur der Test einmal wiederholt; ein fehlgeschlagener Test nie.
-- **Runner** (`ci.yml`, `release.yml`): Tests und Mac-Bau laufen auf Intel (`macos-26-intel`, Xcode 26), nur der iPad-Bau
-  auf `xcode-27`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
+- **Runner** (`ci.yml`, `release.yml`): Die iPad-Tests laufen auf Apple-Chip (`macos-26`), der Mac-Bau auf Intel (`macos-26-intel`), beide mit Xcode 26;
+  nur der iPad-Bau für TestFlight auf `xcode-27`. Ist kein Apple-Rechner frei: in `ci.yml` die Eingabe `rechner`, in `release.yml` die Variable `TEST_RUNNER`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
   gebaut fehlte er in der App ohne Fehlermeldung. `ci.yml` prüft ihn deshalb nicht mit.
 - **Wächter „Stunde öffnen (macOS)“** (`ci.yml`): startet den Mac-Bau mit Beispieldaten, öffnet eine Stunde und verlangt,
   dass ein Fenster steht und die Rechenzeit zur Ruhe kommt; sonst ist der Lauf rot.
@@ -1467,4 +1467,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: anzeige changed — Tonausgabe am Video (`AudioOutput`), Reihenfolge der Ausschnitte aus der Liste (FR-25.1, FR-25.2)
 - 2027-01-02: ablage, plattform, daten changed — Finder-Dateien als direkter OneDrive-Verweis (FR-3.9), Vorbereitung verschieben (FR-8.1, Plan 41)
 - 2027-01-02: daten changed — Klassenliste als Tabelle (`StudentTable`, `StudentNameDraft`, `StudentNameBatch`), ohne Änderung am Datenformat (FR-22.1, Plan 42)
-- 2027-01-02: plattform changed — iPad-Tests bauen vor dem Start des Simulators, UI-Tests in eigenem Job (`tests-ui`, `ipad-ui`)
+- 2027-01-02: plattform changed — iPad-Tests bauen vor dem Start des Simulators, UI-Tests in eigenem Job (`tests-ui`, `ipad-ui`), beide auf Apple-Chip; Mac-Bilder in `ci.yml` nur auf Wunsch

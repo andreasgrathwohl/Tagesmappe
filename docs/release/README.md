@@ -211,12 +211,12 @@ git push origin v0.1.0
 ```
 
 Der Workflow **Release** (`.github/workflows/release.yml`) läuft an. Vier Jobs starten gleichzeitig: **Tests** und **Bedientests**
-(Kern und App, rund 45 Minuten, ohne Secrets), **iPad bauen und hochladen** und **Mac bauen und hochladen**. An die externe
+(Kern und App, zusammen rund 20 Minuten, ohne Secrets), **iPad bauen und hochladen** und **Mac bauen und hochladen**. An die externe
 Gruppe geht der Build erst, wenn die Tests grün sind. **Schlagen sie fehl, liegt der ungeprüfte Build trotzdem in App Store
 Connect**, und die interne Gruppe *Team* bekommt ihn. Dann den Build dort unter *TestFlight* ablaufen lassen, Ursache beheben,
 neuer Tag. War nur der Rechner schuld, genügt *Re-run failed jobs*: Es wird nicht neu gebaut, danach wird verteilt. Jeder Bau-Job prüft alle Werte (fehlt einer, bricht er nach Sekunden mit deutscher
 Meldung ab), setzt Version `0.1.0` aus dem Tag, erzeugt das Xcode-Projekt, archiviert und lädt seine App hoch. Der
-iPad-Bau braucht einen `xcode-27`-Rechner, alles andere läuft auf Intel; der Mac wartet nicht auf das iPad. Ein Tag startet **nur** diesen Workflow (`ci.yml` läuft nur noch von
+iPad-Bau braucht einen `xcode-27`-Rechner, die Tests laufen auf Apple-Chip (`macos-26`; Ausweg über die Repository-Variable `TEST_RUNNER` = `macos-26-intel`), der Mac-Bau auf Intel; der Mac wartet nicht auf das iPad. Ein Tag startet **nur** diesen Workflow (`ci.yml` läuft nur noch von
 Hand). Jede neue Version: neuer Tag (`v0.1.1`, …).
 
 **Build-Nummer** = Laufnummer × 10 + Versuch (`run_number * 10 + run_attempt`), z. B. Lauf 7 → 71, dessen
