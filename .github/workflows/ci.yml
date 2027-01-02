@@ -112,7 +112,7 @@ jobs:
             # "stage" ist keine Sektion, sondern "Heute" mit geöffneter Stundenbühne (UI-29.2); "stageScreen" dasselbe mit
             # vorgetäuschtem Zweitbildschirm (Bedienung in der Glasspalte, Teilplan 26).
             # "quickAccess" und "quickSearch": Schnellzugriff über „Heute“, leer und mit Treffern (UI-40).
-            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass setup stage stageScreen usageAsk video videoClips viewer encryptionNotice encryptionIntro encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer; do
+            for SECTION in dayView quickAccess quickSearch preparation coursePlan workTime clockPaused seatingPlans seatingClass seatingTable setup stage stageScreen usageAsk video videoClips viewer encryptionNotice encryptionIntro encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer; do
               NAME="mac-$MODE-$SECTION"
               START_SECTION="$SECTION"
               EXTRA_ARGS=""
@@ -124,6 +124,11 @@ jobs:
               if [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 EXTRA_ARGS="-FrontstageOpenClass YES"
+              fi
+              # "seatingTable" ist dieselbe Seite, gerollt bis zum Ende der Klassenliste (UI-60).
+              if [ "$SECTION" = "seatingTable" ]; then
+                START_SECTION="seatingPlans"
+                EXTRA_ARGS="-FrontstageOpenClass YES -FrontstageClassTable YES"
               fi
               # "clockPaused" ist die Arbeitszeit mit pausierter Uhr (UI-44).
               if [ "$SECTION" = "clockPaused" ]; then
@@ -414,7 +419,7 @@ jobs:
           FAILED=0
           MODES="light dark"
           if [ "$FOTOS" = "iPad hell" ]; then MODES="light"; fi
-          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass setup quickAccess controlRoom controlRoomWide controlRoomMaterial controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer"
+          SECTIONS="dayView preparation coursePlan workTime clockRunning clockPaused seatingPlans seatingClass seatingTable setup quickAccess controlRoom controlRoomWide controlRoomMaterial controlRoomLocked boardWriting viewerWriting inkSave usageAsk usagePreview video videoClips videoControlRoom encryptionNotice encryptionCode encryptionConfirm encryptionOn encryptionMissing purchaseOffer"
           for WANTED in $AUSWAHL; do
             case " $SECTIONS " in *" $WANTED "*) ;; *) echo "::warning::Kein iPad-Bild mit dem Namen $WANTED" ;; esac
           done
@@ -452,6 +457,10 @@ jobs:
               elif [ "$SECTION" = "seatingClass" ]; then
                 START_SECTION="seatingPlans"
                 FAKE_ARGS="-FrontstageOpenClass YES"
+              elif [ "$SECTION" = "seatingTable" ]; then
+                # Klassenseite, gerollt bis zum Ende der Klassenliste (UI-60).
+                START_SECTION="seatingPlans"
+                FAKE_ARGS="-FrontstageOpenClass YES -FrontstageClassTable YES"
               elif [ "$SECTION" = "clockRunning" ] || [ "$SECTION" = "clockPaused" ]; then
                 # Uhr der Arbeitszeit, läuft nach einer Pause oder steht in einer (UI-44).
                 START_SECTION="workTime"
