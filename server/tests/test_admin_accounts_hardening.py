@@ -200,7 +200,7 @@ def test_wrong_codes_after_the_right_password_are_shown(client, clock, admins, o
     wrong_codes(evil, 1)
     for path in ("/admin/", "/admin/account"):
         page = text_of(boss.get(path))
-        assert WARNING in page and "3-mal" in page and 'href="/admin/account/password"' in page
+        assert WARNING in page and "3 Mal" in page and 'href="/admin/account/password"' in page
     # Auch nach der nächsten Anmeldung, sonst sähe ihn nur, wer gerade angemeldet war
     later = log_in(client.app, clock, owner)
     assert WARNING in later.get("/admin/").text
