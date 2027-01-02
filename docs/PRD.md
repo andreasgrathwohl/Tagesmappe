@@ -37,7 +37,7 @@ iPad in der Präsentation schreibt und zeichnet.
 | Lehrkraft vor dem Laden | auf der Startseite sehen, wie die App einen Schultag erleichtert | FR-19 |
 | Lehrkraft, die ihre Arbeitszeit kennen will | mit einem Tipp erfassen, an iPad, Mac oder iPhone, und sehen, wie viel, wofür und wann sie arbeitet | FR-20 |
 | Betreiber (Entwickler) | Rückmeldungen lesen, bearbeiten und fristgerecht löschen | FR-18, FR-18.1, FR-18.2 |
-| Betreiber (Verkauf an Schulen) | Schulen, Lizenzen, Rechnungen und Anfragen an einem Ort führen | FR-18.5 bis FR-18.9 |
+| Betreiber (Verkauf an Schulen) | Schulen, Lizenzen, Rechnungen und Anfragen an einem Ort führen, auch zu mehreren mit eigenen Konten | FR-18.5 bis FR-18.10 |
 | Schule, die für ihr Kollegium kauft | per Rechnung bestellen, Zugangscodes selbst verwalten, Funktionen freigeben | FR-13.2 bis FR-13.5 |
 | Schule, die sich interessiert | ohne Konto unverbindlich anfragen und die Preise sehen | FR-18.9 |
 
@@ -134,6 +134,9 @@ Person (Q-13).
 | Bildschirmfoto | Bild in einer Rückmeldung: Aufnahme des App-Fensters oder Foto aus der Mediathek, wahlweise mit Zeichnung und geschwärzten Stellen | Standbild (Tafel), Stiftnotiz | `FeedbackAttachment` (Zeichnung `markup`, Schwärzung `redactions`) |
 | Rückmeldedienst | der Dienst der Entwickler, der Rückmeldungen aus der App entgegennimmt und aufbewahrt; läuft als Container beim Betreiber | Datenort (dort liegen die App-Daten der Lehrkraft) | `FeedbackService` (Paket `frontstage_service`, Ordner `server/`) |
 | Verwaltungsseite | die passwortgeschützte Webseite des Rückmeldedienstes, auf der die Entwickler Rückmeldungen lesen, bearbeiten, ausführen und löschen; mit FR-18.5 auch Schulen und Lizenzen führen | Einrichten (in der App); Schulportal | `admin` |
+| Konto (Verwaltung) | Zugang einer Person zur Verwaltungsseite: Name, E-Mail-Adresse, Passwort, eigener zweiter Faktor und genau eine Rolle (FR-18.10) | Lehrkraft und Schule (haben dort keins) | `Admin` |
+| Inhaber | Rolle eines Kontos der Verwaltung, die alles darf, auch Konten, Einstellungen und Löschen | Betreiber (wer den Dienst führt) | `Role.owner` |
+| Mitarbeit | Rolle eines Kontos der Verwaltung für die tägliche Arbeit, ohne Konten, Einstellungen und Löschen | Lehrkraft; Schulverwaltung | `Role.staff` |
 | Schule | Kunde, dessen Lehrkräfte die Schul-App nutzen | Klasse; Schulträger (kann Rechnungsempfänger sein) | `School` |
 | Rechnungsempfänger | wer die Rechnung bekommt: die Schule selbst oder ihr Schulträger | Schule | `BillingParty` |
 | Schulanfrage | unverbindliche Anfrage einer Schule über das Formular der Website, ohne Konto (FR-18.9) | Auftrag (legt der Betreiber an); Rückmeldung (aus der App) | `SchoolRequest` |
@@ -1039,6 +1042,9 @@ Berlin. Fehlen zu einer Rückmeldung Bilder, sagt ihre Ansicht „n von m Bilder
 Ergänzt 2027-01-01: Startseite der Verwaltung wird die Übersicht (FR-18.6), die Rückmeldungen bekommen eine eigene Seite. Zum Passwort kommt ein
 zweiter Faktor (FR-18.7).
 
+Ergänzt 2027-01-02 (FR-18.10): Mit Konten meldet sich jede Person mit E-Mail-Adresse, Passwort und Code an. Ein Neustart beendet die Sitzungen dann nicht
+mehr; die 8 Stunden bleiben. Löschen dürfen nur Inhaber.
+
 ### FR-18.2 — Aufbewahrung und Löschen [MVP]
 
 Rückmeldungen werden zwölf Monate nach Eingang automatisch gelöscht, samt Bildern; die Frist ist einstellbar (Q-45).
@@ -1120,6 +1126,9 @@ Rechnungen lassen sich mit dem Passwort allein ansehen, ausstellen, stornieren u
 
 Ergänzt 2027-01-01 (FR-18.9): Ohne zweiten Faktor lässt sich das Anfrageformular nicht einschalten und keine Anfrage annehmen. Wird der
 Faktor später ausgeschaltet, bleibt das Formular offen, und die Einstellungen sagen das.
+
+Ergänzt 2027-01-02 (FR-18.10): Das gilt nur, solange es kein Konto gibt. Danach hat jedes Konto seinen eigenen Faktor; er lässt sich ersetzen, aber nicht
+ausschalten, und falsche Codes sperren nur das eine Konto.
 
 ### FR-18.8 — Rechnungen [MVP]
 
@@ -1249,6 +1258,29 @@ Verworfen: Konto für die Schule (Zugang gibt es erst mit dem Schulportal, FR-13
 öffentlich, bevor ihn jemand gelesen hat); CSRF-Token aus einer Sitzung (bräuchte ein Cookie); Schalter als Umgebungsvariable (braucht einen neuen
 Stack-Lauf, und der Betreiber soll den Rechtstext vorher lesen); angenommene Schulen ohne Bestellung automatisch löschen (von Hand Ergänztes
 ginge verloren).
+
+### FR-18.10 — Konten und Rollen für die Verwaltung [MVP]
+
+Mehrere Personen arbeiten in der Verwaltung, jede mit eigenem Konto: E-Mail-Adresse, Passwort (12 bis 128 Zeichen) und zweiter Faktor, der Pflicht ist.
+Freigegeben von Andreas am 2027-01-02 („Passt so“), Einzelheiten delegiert (ADR-0036).
+
+- **Rollen:** Ein Inhaber darf alles. Mitarbeit darf alles außer Konten, Einstellungen und Löschen; Anfragen ablehnen, Rechnungen ausstellen und stornieren
+  gehören dazu. Der Dienst prüft das bei jeder Anfrage, die Seiten blenden es zusätzlich aus.
+- **Umstieg:** Ohne Konto bleibt alles wie bisher. Das erste Konto legt an, wer das bisherige Passwort und, falls eingerichtet, den bisherigen Code hat. Es
+  wird Inhaber; danach gelten das gemeinsame Passwort und der alte Faktor nicht mehr. Gebraucht wird `DATA_KEY`.
+- **Einladung:** Ein Inhaber bekommt einen Link und verschickt ihn selbst. Er gilt 48 Stunden und einmal; Aufrufen verbraucht ihn nicht. Die eingeladene Person
+  gibt Namen und Passwort an und verbindet ihr Telefon. Das Konto entsteht erst mit dem richtigen Code.
+- **Ändern:** Rolle ändern, sperren, entsperren, Zugang zurücksetzen (neuer Link), löschen. Sperren, Löschen und Rollenwechsel beenden die Sitzungen der
+  Person sofort. Mindestens ein nicht gesperrter Inhaber bleibt immer; das eigene Konto ändert niemand an dieser Stelle. Einladen, Zurücksetzen, Rolle
+  ändern und Löschen verlangen das eigene Passwort.
+- **Mein Konto:** Passwort ändern, Telefon wechseln, Wiederherstellungscodes erneuern.
+- **Verlauf:** Rechnungen, Einstellungen und Konten zeigen, wer etwas getan hat. Gespeichert wird nur die Kennung; nach dem Löschen steht dort
+  „gelöschtes Konto“. Anmeldungen werden nicht protokolliert, nur die letzte steht am Konto.
+- **Notfall:** Kommt kein Inhaber mehr hinein, erzeugt ein Befehl am Server einen Link zum Zurücksetzen. Nach einer Rücksicherung ist die Mitarbeit gesperrt, und
+  offene Links sind gelöscht.
+
+Verworfen: freie Rechte je Person (Aufwand ohne Bedarf); Faktor freiwillig (es geht um Kundendaten und Rechnungen); Passwörter vergeben (der Inhaber
+kennte sie); Mailversand der Einladung und „Passwort vergessen“ ohne Inhaber (ein übernommenes Postfach wäre ein Zugang); weitere Rollen.
 
 ### FR-19 — Startseite [MVP]
 
@@ -1929,7 +1961,7 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.9 (geprüfte Zahl: 126). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 127). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2275,6 +2307,14 @@ Die Datenschutzseite sagt Löschung spätestens sechs Monate nach dem letzten Ko
 ohne Bestellung und für verwaiste Rechnungsempfänger nur der Betreiber, ebenso für die Mails im Postfach (Prüfliste, Abschnitt 23). Umgang: Die Übersicht meldet Schulen und Empfänger; wer sie lange nicht ansieht, bricht die
 Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
 
+### RISK-31 — Ein fremder oder verlorener Zugang zur Verwaltung
+
+Jedes weitere Konto ist ein weiterer Weg zu Kundendaten und Rechnungen. Wer einen Einladungslink zuerst öffnet, bekommt das Konto; die Adresse steht
+außerdem bei Cloudflare, durch dessen Tunnel sie läuft. Umgang: Der Link gilt kurz und einmal, der zweite Faktor ist Pflicht, wichtige Schritte verlangen das
+Passwort, und die Liste der Konten zeigt, wer angenommen hat. Umgekehrt sperrt sich ein einziger Inhaber leicht aus: Ein zweiter Inhaber ist empfohlen, sonst
+hilft nur der Befehl am Server. Eine Rücksicherung bringt alte Passwörter und einen seither gesperrten Inhaber zurück; der Befehl weist darauf hin, prüfen
+muss der Betreiber.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -2552,6 +2592,12 @@ Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
 - AK-218 (FR-18.9, FR-18.6): Aufbau: Eine Anfrage und eine angenommene Schule ohne Bestellung. Handlung: Die Uhr bis 30 Tage vor Ablauf, auf den letzten Tag und darüber hinaus stellen; „Heute Kontakt gehabt“ drücken; Aufträge in den verschiedenen Ständen anlegen; das Löschen der Rückmeldungen scheitern lassen. Ergebnis: Die Anfrage ist am Tag nach Ablauf der sechs Monate gelöscht, auch aus dem WAL und auch dann, wenn ein anderer Schritt des Aufräumens scheitert; die Schule bleibt und steht in „Zu erledigen“; ein Kontakt verschiebt die Frist; nur angenommener Auftrag, Beleg oder Lizenz beendet den Hinweis. Tests: `test_expires_the_day_after_six_months`, `test_contact_postpones_deletion_of_this_request_only`, `test_daily_run_deletes_expired_requests_also_from_the_wal`, `test_purge_command_deletes_expired_requests`, `test_daily_run_deletes_requests_although_another_step_fails`, `test_purge_command_goes_on_after_an_error_and_reports_it`, `test_notice_on_the_border_days`, `test_contact_with_an_accepted_school_moves_the_notice`, `test_only_a_real_order_ends_the_notice`, `test_an_issued_document_counts_as_order`.
 - AK-219 (FR-18.9, FR-18.5): Aufbau: Angenommene Schulen ohne Bestellung mit Rechnungsempfänger. Handlung: Eine Schule löschen, mit und ohne Häkchen; dasselbe mit einem geteilten und mit einem älteren Empfänger. Ergebnis: Das Mitlöschen wird nur angeboten, wenn der Empfänger zu keiner anderen Schule gehört, bei einem älteren ohne Häkchen; ein zurückgebliebener steht in „Zu erledigen“, bis er gelöscht oder zugeordnet ist. Tests: `test_deleting_offers_the_billing_party`, `test_party_stays_without_tick`, `test_shared_party_is_not_offered_and_survives`, `test_older_party_is_offered_without_tick_and_without_origin`, `test_leftover_party_is_a_task_until_it_is_gone`, `test_leftovers_need_the_form_and_never_include_used_parties`.
 - AK-220 (FR-18.9, FR-19.1): Aufbau: Dienst in allen Kombinationen aus Formular an oder aus, gespeicherten Angaben, `DATA_KEY` und `BACKUP_DIR`. Handlung: Die Datenschutzseite aufrufen; die erste Schule anlegen. Ergebnis: Sie zeigt genau die Abschnitte der laufenden Funktionen; `DATA_KEY` ohne gespeicherte Daten ändert nichts, mit der ersten Schule erscheint der Abschnitt zu Bestellungen, und die Seiten davor weisen darauf hin; Angaben aus Anfragen ohne Bestellung halten den Abschnitt auch nach dem Ausschalten; von Hand angelegte Schulen nicht. Tests: `test_sections_follow_what_runs`, `test_data_key_alone_changes_nothing_in_public`, `test_order_section_appears_with_the_first_record`, `test_first_school_points_to_the_privacy_text`, `test_changing_pages_are_not_kept_by_caches`, `test_every_combination_is_true`, `test_privacy_page_covers_requests`, `test_section_stays_while_requests_are_stored`, `test_section_stays_for_accepted_schools_without_order`, `test_schools_entered_by_hand_do_not_show_the_section`.
+- AK-221 (FR-18.10): Aufbau: Dienst ohne Konto, einmal mit und einmal ohne zweiten Faktor und `DATA_KEY`. Handlung: Das erste Konto anlegen; danach mit dem alten Passwort anmelden. Ergebnis: Es entsteht genau ein Inhaber, auch bei zwei gleichzeitigen Versuchen; altes Passwort, alter Faktor und alte Sitzungen gelten nicht mehr. Ohne `DATA_KEY` erklärt die Seite, was fehlt, und ändert nichts. Tests: `test_switch_from_the_shared_password`, `test_switch_needs_the_old_code_when_there_is_one`, `test_switch_without_data_key_explains_and_changes_nothing`, `test_two_first_accounts_at_once_give_one`, `test_old_session_ends_when_someone_else_switches`.
+- AK-222 (FR-18.10): Aufbau: Zwei Konten, eines gesperrt. Handlung: Mit richtigen und falschen Angaben anmelden, Codes wiederholen, abmelden, den Dienst neu starten. Ergebnis: Immer wird der Code verlangt, jeder gilt einmal; unbekannte und gesperrte Adressen führen zur selben Meldung wie ein falsches Passwort; falsche Codes sperren nur das eine Konto; Abmelden beendet nur die eigenen Sitzungen, ein Neustart keine. Tests: `test_login_always_asks_for_the_code`, `test_one_message_and_one_check_for_everything`, `test_wrong_codes_lock_only_this_account`, `test_same_code_in_two_browsers_at_once`, `test_logout_ends_all_sessions_of_this_person`, `test_session_survives_a_restart`.
+- AK-223 (FR-18.10): Aufbau: Ein Konto je Rolle. Handlung: Als Mitarbeit jede Seite für Inhaber direkt aufrufen und absenden. Ergebnis: Der Dienst lehnt ab, mit einer Seite in Alltagssprache; die Seiten zeigen keinen Weg dorthin. Jede Adresse der Verwaltung ist einer Rolle zugeordnet. Tests: `test_every_route_is_classified`, `test_deleting_and_settings_are_for_owners`, `test_staff_is_refused_on_every_owner_route`, `test_staff_sees_no_way_to_settings_or_deleting`.
+- AK-224 (FR-18.10): Aufbau: Ein Inhaber. Handlung: Jemanden einladen, den Link annehmen, ihn erneut, gleichzeitig und nach 48 Stunden öffnen; eine vergebene Adresse in anderer Schreibweise einladen. Ergebnis: Ein Link ergibt ein Konto; ungültig, abgelaufen und benutzt sehen gleich aus; die vergebene Adresse wird abgelehnt; der Link steht weder im Zugriffslog noch lesbar in der Datenbank. Tests: `test_invitation_from_link_to_login`, `test_every_dead_link_looks_the_same`, `test_link_used_twice_at_once_makes_one_account`, `test_link_expires_after_48_hours`, `test_address_is_unique_in_any_spelling`, `test_access_log_never_shows_a_token`, `test_nothing_readable_is_stored`.
+- AK-225 (FR-18.10): Aufbau: Zwei Inhaber und eine Mitarbeit, alle angemeldet. Handlung: Sperren, Rolle ändern, löschen, zurücksetzen; beide Inhaber stufen sich gleichzeitig herab; in „Mein Konto“ Passwort und Telefon wechseln. Ergebnis: Die Sitzung der betroffenen Person endet mit ihrer nächsten Anfrage; ein Inhaber bleibt immer; wichtige Schritte verlangen das eigene Passwort; beim Zurücksetzen gilt der alte Zugang bis zum Abschluss. Tests: `test_blocking_ends_the_session_in_the_middle_of_work`, `test_two_owners_cannot_demote_each_other`, `test_last_owner_stays`, `test_serious_changes_need_the_own_password`, `test_reset_keeps_the_old_access_until_it_is_finished`, `test_changing_the_own_password`, `test_new_phone_with_a_recovery_code`.
+- AK-226 (FR-18.10): Aufbau: Konten mit Rechnungen und einer Sicherung. Handlung: Eine Rechnung ausstellen und ihr Konto löschen; den Notfallbefehl aufrufen; die Sicherung zurückspielen. Ergebnis: Der Verlauf nennt die Person, später „gelöschtes Konto“; der Befehl gibt einen Link für genau einen Inhaber aus; nach der Rücksicherung ist die Mitarbeit gesperrt, und kein offener Link gilt. Tests: `test_invoice_history_names_the_person`, `test_settings_history_names_the_person`, `test_emergency_link_for_the_only_owner`, `test_emergency_link_asks_which_owner`, `test_old_command_points_to_the_new_one`, `test_restore_blocks_staff_and_open_links`.
 
 ## Changes
 
@@ -2736,6 +2782,7 @@ Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
 - 2027-01-01: FR-18.9 new [MVP], AK-214 bis AK-220, RISK-29, RISK-30 new, FR-18.2, FR-18.5 bis FR-18.7, FR-19.1, FR-19.4, NFR-2, Q-44, Q-82, Glossar Schulanfrage, Nutzerschaft changed — Anfragen von Schulen (Auftrag von Andreas, Einzelregeln delegiert); Nicht-Ziel „keine Selbstregistrierung“ für die Anfrage abgelöst; Lieferstufen (126). Verworfen: Konto für die Schule, automatische Bestätigung per E-Mail, angenommene Schulen ohne Bestellung automatisch löschen
 - 2027-01-01: FR-18.9, FR-18.2, FR-19.1, RISK-29, RISK-30, Q-44, AK-214 bis AK-218, AK-220 changed — Endprüfung: 20 Sendeversuche je Minute und Absender (einer allein konnte das Formular blockieren); Abschnitt zu Bestellungen erst mit gespeicherten Daten statt schon mit `DATA_KEY`; Rücksicherung schaltet das Formular aus; Vorschau ohne `DATA_KEY`; Mails im Postfach; Aufräumen in einzelnen Schritten
 - 2027-01-02: FR-19.4 changed — Knopf auf `/schule/` und Verweis auf der Startseite zur Schulanfrage, solange sie eingeschaltet ist (Andreas: „Ich finde aber keine Navigation auf der Website zur Anfrage“). Verworfen: Verweis auf die Verwaltung (nutzt Besuchern nichts)
+- 2027-01-02: FR-18.10 new [MVP], AK-221 bis AK-226, RISK-31 new, Glossar Konto (Verwaltung), Inhaber, Mitarbeit new, FR-18.1, FR-18.7, Nutzerschaft changed — eigene Konten mit zwei Rollen für die Verwaltung (Plan 36, ADR-0036; Freigabe Andreas 2027-01-02, Einzelheiten delegiert). Verworfen: freie Rechte je Person, Faktor freiwillig, Passwörter vergeben, Mailversand
 
 ## Anhang A — Abdeckung
 
@@ -2844,6 +2891,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-18.7 | AK-198 |
 | FR-18.8 | AK-205 bis AK-213 |
 | FR-18.9 | AK-214 bis AK-220 |
+| FR-18.10 | AK-221 bis AK-226 |
 | FR-19 | AK-64 |
 | FR-19.1 | AK-65, AK-220 |
 | FR-19.2 | AK-125 |

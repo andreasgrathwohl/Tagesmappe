@@ -30,7 +30,7 @@ Platzhalter (`example.com`).
 |---|---|---|---|
 | `APP_KEY` | ja | – | Schlüssel der App, mindestens 32 Zeichen |
 | `SESSION_SECRET` | ja | – | Geheimnis des Sitzungs-Cookies, mindestens 32 Zeichen |
-| `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des Verwaltungspassworts |
+| `ADMIN_PASSWORD_HASH` | ja | – | Argon2-Hash des gemeinsamen Verwaltungspassworts; gilt nur, solange es kein Konto gibt (siehe Verwaltung: Konten) |
 | `DATA_KEY` | empfohlen, für Schulen Pflicht | leer | 32 Byte als base64; verschlüsselt Texte, Bilder und Schuldaten (siehe Verschlüsselung) |
 | `BACKUP_DIR` | für Rechnungen Pflicht | leer | Ordner für die tägliche verschlüsselte Sicherung; leer = aus (siehe Sicherung) |
 | `SMTP_HOST` | nein | leer | Mailserver zum Verschicken der Rechnungen, etwa `mail.example.com`; leer = aus (siehe Rechnungen verschicken) |
@@ -65,7 +65,7 @@ heruntergeladene Ausfuhr ist Klartext.
 
 **Zu beachten:**
 
-- **Verlust des Schlüssels heißt: Rückmeldungen, Schulen, Rechnungsempfänger, Aufträge, Rechnungen, alle Sicherungen und das
+- **Verlust des Schlüssels heißt: Rückmeldungen, Schulen, Rechnungsempfänger, Aufträge, Rechnungen, die Konten der Verwaltung, alle Sicherungen und das
   Geheimnis des zweiten Faktors sind nicht mehr lesbar.** Es gibt keinen zweiten Weg.
 - Ohne `DATA_KEY` läuft der Dienst unverschlüsselt und warnt beim Start. Sobald etwas verschlüsselt ist, startet er
   ohne den Schlüssel oder mit einem anderen nicht mehr und verändert nichts.
@@ -74,7 +74,8 @@ heruntergeladene Ausfuhr ist Klartext.
   `attachments-backup`) löschen.
 - Keine ältere Fassung des Dienstes über einen verschlüsselten Bestand starten: Sie zeigt Geheimtext, und eine dort
   gespeicherte Notiz macht die Rückmeldung für die neue Fassung unlesbar. Eine Fassung ohne Schulverwaltung fragt
-  außerdem nicht nach dem zweiten Faktor: Dann reicht wieder das Passwort.
+  außerdem nicht nach dem zweiten Faktor: Dann reicht wieder das Passwort. Eine Fassung ohne Konten fragt wieder nach dem gemeinsamen Passwort,
+  ohne zweiten Faktor und auch von Personen, die inzwischen gesperrt sind.
 - Geschützt sind das Volume und seine Sicherungen, nicht ein Server im Betrieb: Wer die Variablen des Stacks lesen
   kann, hat auch den Schlüssel.
 
@@ -83,7 +84,7 @@ heruntergeladene Ausfuhr ist Klartext.
 Unter `/admin/schools` verwaltet der Betreiber Schulen, Rechnungsempfänger und Lizenzen (FR-18.5). Zwei Dinge müssen vorher eingerichtet sein:
 
 1. `DATA_KEY` (Abschnitt Verschlüsselung).
-2. Der zweite Faktor unter „Einstellungen“.
+2. Der zweite Faktor unter „Einstellungen“, oder ein eigenes Konto (siehe Verwaltung: Konten).
 
 Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kennungen, Zahl der Codes und Datumsangaben.
 
@@ -159,20 +160,49 @@ Container also im Arbeitsspeicher; bei `mem_limit: 512m` reicht das für einige 
 - Je Rückmeldung bis 10 000 Zeichen und 5 Bilder (je 8 MB, zusammen 25 MB, je höchstens 16 Mio. Bildpunkte);
   höchstens zwei Anfragen kodieren gleichzeitig Bilder.
 
+## Verwaltung: Konten
+
+Mehrere Personen melden sich mit E-Mail-Adresse, Passwort und Code an (FR-18.10). Ohne Konto bleibt alles wie bisher: ein gemeinsames Passwort.
+
+**Umstieg:** `DATA_KEY` setzen (Abschnitt Verschlüsselung), „Einstellungen“ öffnen und das erste Konto anlegen. Nötig sind das bisherige Passwort und, falls
+eingerichtet, der bisherige Code. Danach gilt das gemeinsame Passwort nicht mehr. `ADMIN_PASSWORD_HASH` trotzdem gesetzt lassen: Ohne ihn startet der Dienst
+nicht, und mit einer leeren Datenbank gilt er wieder.
+
+**Rollen:** Inhaber dürfen alles. Mitarbeit darf alles außer Konten, Einstellungen und Löschen.
+
+**Einladen:** „Einstellungen → Konten“. Der Link erscheint einmal, gilt 48 Stunden und nur für ein Konto. Der Dienst verschickt ihn nicht; gib ihn nur der Person
+selbst. Ob sie ihn angenommen hat, steht in der Liste.
+
+**Telefon oder Passwort verloren:** Mit einem Wiederherstellungscode anmelden und unter „Mein Konto“ das Telefon wechseln, oder ein Inhaber setzt den Zugang zurück.
+Lege einen zweiten Inhaber an, damit das immer geht.
+
+**Notfall, kein Inhaber kommt mehr hinein:**
+
+```
+docker exec frontstage-service python -m frontstage_service.reset_admin_access
+```
+
+Das Kommando entsperrt den Inhaber und gibt einen Link zum Zurücksetzen aus, ohne die Adresse des Dienstes davor. Bei mehreren Inhabern
+`--email name@example.com` anhängen. Wer die Ausgabe sieht, kann den Zugang übernehmen.
+
 ## Verwaltung: Sitzungen
 
 Die Anmeldung gilt 8 Stunden (serverseitig geprüft); 5 Fehlversuche je Absender sperren 10 Minuten. Abmelden,
 ein neuer `ADMIN_PASSWORD_HASH` und jeder Neustart des Dienstes (auch ein Update) beenden alle Sitzungen.
+Mit Konten beendet Abmelden nur die eigenen Sitzungen, auf allen Geräten, und ein Neustart keine.
 Die Formulare nehmen höchstens 128 KB und keine Dateien an.
 
 ## Verwaltung: zweiter Faktor
+
+Dieser Abschnitt gilt, solange es kein Konto gibt. Mit Konten hat jede Person ihren eigenen Faktor.
 
 Einrichten: „Einstellungen“ öffnen, QR-Code mit einer Authenticator-App scannen, den angezeigten Code eingeben. Danach erscheinen **einmalig** zehn
 Wiederherstellungscodes; jeder gilt einmal statt des Codes aus der App. Getrennt vom Telefon aufbewahren.
 
 - Telefon und Wiederherstellungscodes verloren: `docker exec frontstage-service python -m frontstage_service.reset_second_factor` schaltet den
   zweiten Faktor aus. Danach den Container neu starten, sonst bleiben offene Sitzungen gültig, und den Faktor neu einrichten.
-- Ein neues `SESSION_SECRET` macht alle Wiederherstellungscodes ungültig; der Code aus der App gilt weiter. Danach unter „Einstellungen“ neue erzeugen.
+- Ein neues `SESSION_SECRET` macht alle Wiederherstellungscodes ungültig; der Code aus der App gilt weiter. Danach unter „Einstellungen“ neue erzeugen,
+  mit Konten jede Person unter „Mein Konto“.
 - Fünf falsche Codes sperren die Codeeingabe zehn Minuten, für alle Absender zusammen. Häuft sich das, kennt jemand das Passwort: Passwort wechseln.
 
 ## Reverse-Proxy (Caddy)
@@ -310,6 +340,10 @@ Versandvermerke und Protokolleinträge. Zahlungen nach dem Kontoauszug nachtrage
 abgelehnte Anfragen erneut ablehnen. Abgelaufenes löscht der Dienst beim Start selbst. **Das Anfrageformular für Schulen ist nach dem Zurückspielen immer
 ausgeschaltet;** das Kommando sagt das. Bei Bedarf unter „Einstellungen → Anfragen von Schulen“ neu einschalten.
 
+**Konten der Verwaltung:** Passwörter, Telefone und Rollen sind auf dem Stand der Sicherung. Das Kommando sperrt alle Konten der Mitarbeit, löscht offene Links
+und beendet alle Sitzungen. Danach die Inhaber prüfen (jemand könnte seither gesperrt, herabgestuft oder gelöscht worden sein), die Mitarbeit einzeln
+entsperren und Wiederherstellungscodes erneuern. Enthält die Sicherung noch keine Konten, gilt wieder das gemeinsame Passwort.
+
 **Wurden nach der Sicherung noch Belege ausgestellt,** beim Zurückspielen je Reihe die höchste vergebene Nummer
 angeben; sie steht auf den versendeten PDF (Rechnung `RE`, Storno `ST`, Angebot `AN`):
 
@@ -341,7 +375,7 @@ Datenschutzseite sagt Löschung nach zwölf Monaten bzw. auf Wunsch sofort aus u
 täglichen Sicherungen 30 Tage, an denen gesichert wurde. In einem Abzug von Hand bleibt Gelöschtes, bis der Abzug gelöscht
 ist. Nach dem Zurückspielen eines Abzugs auf Anfrage gelöschte Rückmeldungen, abgelehnte Anfragen sowie gelöschte Schulen
 und Rechnungsempfänger erneut löschen und prüfen, ob das Anfrageformular aus sein soll: Anders als `restore_backup` schaltet
-das bloße Kopieren es nicht aus.
+das bloße Kopieren es nicht aus. Ebenso sperrt es keine Konten und löscht keine offenen Links: unter „Einstellungen → Konten“ von Hand nachholen.
 
 ## Update
 
@@ -373,7 +407,7 @@ löscht es nicht. Scheitert ein Schritt, laufen die übrigen trotzdem; das Komma
 
 ## Offene Punkte
 
-Zu Risiken und offenen Fragen siehe RISK-12 (Betrieb und Sicherheitsupdates), RISK-28 (Rechnungen), Q-43 bis Q-45, Q-82 und Q-116 im PRD
+Zu Risiken und offenen Fragen siehe RISK-12 (Betrieb und Sicherheitsupdates), RISK-28 (Rechnungen), RISK-31 (Konten), Q-43 bis Q-45, Q-82 und Q-116 im PRD
 (`docs/PRD.md`).
 
 ## Entwicklung

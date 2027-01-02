@@ -892,6 +892,7 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
 - `/admin`: serverseitig gerendert (Jinja2), Teilaktualisierungen mit htmx, keine Fremd-Skripte. Anmeldung mit
   Passwort gegen `ADMIN_PASSWORD_HASH`; Sitzung als signiertes Cookie (`Secure`, `HttpOnly`, `SameSite=Lax`,
   acht Stunden, auch serverseitig geprüft); Abmelden, ein neues Passwort und jeder Neustart beenden alle Sitzungen.
+  Das gilt, solange es kein Konto gibt; danach siehe „Konten und Rollen“.
   Jede ändernde Anfrage trägt ein CSRF-Token; fünf Fehlversuche je Absender sperren zehn Minuten. Verwaltungsanfragen
   höchstens 128 KiB mit `Content-Length`, ohne Multipart (413 bzw. 415).
 - Liste mit Filtern (Art, Bearbeitungsstand, Zeitraum als Kalendertage in Berlin; Daten außerhalb 2000–2999 werden
@@ -917,7 +918,28 @@ Gemäß ADR-0029 (FR-18.3, FR-18.4, FR-24).
 - Zweiter Faktor (`second_factor.py`): TOTP aus `cryptography`, je Zeitschritt einmal gültig; zehn Wiederherstellungscodes als HMAC mit
   `SESSION_SECRET`. Nach dem Passwort gibt es nur einen Zwischenstand, der nach fünf Minuten verfällt und nichts öffnet. Fünf Fehlversuche in
   zehn Minuten sperren die Codeeingabe für alle Absender. Ein- und Ausschalten beendet alle anderen Sitzungen. Zurücksetzen geht nur im Container
-  (`python -m frontstage_service.reset_second_factor`).
+  (`python -m frontstage_service.reset_second_factor`). Mit dem ersten Konto entfällt dieser gemeinsame Faktor.
+
+### Konten und Rollen
+
+Gebaut nach FR-18.10, gemäß ADR-0036. Ohne Zeile in `admins` arbeitet die Anmeldung wie oben beschrieben.
+
+- **Paket `admins/`:** `models.py` (Konto, `Role`) und `repository.py` (Konten, Codes, Links; jede Änderung in einer Transaktion,
+  darin auch die Prüfung auf den letzten Inhaber). Seiten: `admin/routes_accounts.py` (Inhaber), `routes_invite.py` (ohne Anmeldung), `routes_account.py`
+  („Mein Konto“), Regeln für Passwörter in `setup.py`. TOTP-Rechnung und Codes kommen aus `second_factor.py`.
+- **Daten (Migration 7, nur additiv):** `admins`, `admin_recovery_codes`, `admin_links`, Spalte `audit_log.actor`. Name, Adresse und Geheimnis liegen
+  verschlüsselt, gebunden an die Kennung des Kontos; `sealing.py` prüft sie beim Start mit.
+- **Sitzung:** Das Cookie trägt Kennung und `session_key`, jede Anfrage liest das Konto einmal. Sperren, Löschen, Rollenwechsel, neues Passwort und
+  Abmelden setzen einen neuen Schlüssel. Acht Stunden gelten weiter, ein Neustart beendet nichts.
+- **Anmelden:** unbekannte und gesperrte Adressen kosten dieselbe Argon2-Prüfung wie echte und führen zur selben Meldung. Die Sperre nach falschen Codes
+  gilt je Konto.
+- **Rechte:** zwei Abhängigkeiten, für alle Angemeldeten und für Inhaber. `tests/test_admin_roles.py` geht über alle Adressen unter `/admin`; eine ohne
+  Einstufung lässt den Test scheitern.
+- **Links:** In der Datenbank steht nur der SHA-256 des Tokens. `/admin/invite/<token>` merkt sich ihn in der Sitzung und leitet auf `/admin/invite` um;
+  verbraucht wird er erst mit dem bestätigten Code. Der Entwurf dazwischen liegt verschlüsselt in der Sitzung, höchstens 30 Minuten. Das Image startet ohne
+  Zugriffslog, und `access_log.py` kürzt die Adresse, falls es jemand einschaltet. Abgelaufene Links räumt der Dienst täglich weg.
+- **Rückwege:** `reset_admin_access` erzeugt am Server einen Link für einen Inhaber und entsperrt ihn. `restore_backup` löscht Links, sperrt die Mitarbeit
+  und erneuert alle `session_key`.
 
 ### Schulanfragen
 
@@ -1381,3 +1403,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-01: dienst changed — Abschnitt „Rechnungen“ vom Plan zum gebauten Stand (FR-18.8, ADR-0034): Aufträge, Ausstellen, Trigger, Versand, Ausfuhr; eigene verschlüsselte Sicherung mit Rücksicherung; „Schulportal und Schul-App (geplant)“ steht jetzt für sich
 - 2027-01-01: dienst changed — Endprüfung der Rechnungen: Spalte `granted`, Liste der Zahlungen, `fonttools` deklariert, PDF und Sicherung im Image geprüft
 - 2027-01-01: dienst changed — Schulanfragen (FR-18.9): öffentliches Formular, Paket `school_requests/`, Migration 6, bedingte Abschnitte der Datenschutzseite; nach der Endprüfung: Grenze für alle Sendeversuche, Abschnitt zu Bestellungen erst mit gespeicherten Daten, Rücksicherung schaltet das Formular aus, Aufräumen in einzeln abgesicherten Schritten
+- 2027-01-02: dienst changed — Abschnitt „Konten und Rollen“ (FR-18.10, ADR-0036): Paket `admins/`, Migration 7, Sitzung je Konto, Rollen je Adresse, Einladungslinks, Notfallbefehl, Rücksicherung

@@ -104,7 +104,7 @@ Eltern oder Verwaltung; einzige Ausnahme sind die Anzeigenamen für den Sitzplan
 
 Schulen sollen Frontstage später für ihr Kollegium kaufen können: per Rechnung, mit Zugangscodes, die sie selbst verwalten, und einer eigenen
 App (FR-13.2, ADR-0033). Ob Apple das annimmt, ist angefragt. Gebaut ist die Verwaltung beim Betreiber: Schulen und Lizenzen
-(FR-18.5) und Rechnungen (FR-18.8). Eine echte Rechnung gibt es erst, wenn Steuerart und Gewerbe geklärt sind (Q-116). Unterrichtsdaten sieht die Schule nie.
+(FR-18.5) und Rechnungen (FR-18.8), auf Wunsch mit eigenen Konten für mehrere Personen (FR-18.10). Eine echte Rechnung gibt es erst, wenn Steuerart und Gewerbe geklärt sind (Q-116). Unterrichtsdaten sieht die Schule nie.
 
 ## Grundsätze
 
