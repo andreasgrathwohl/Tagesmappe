@@ -1406,6 +1406,7 @@ Mac-Laufs.
   Ja beantwortet): Ist ein Zweitbildschirm verbunden (FR-11.9), steht oben in der Glasspalte seine Bedienung wie im
   Mockup – Vorschaubild mit grünem Punkt, Klassenbildschirm, Material, Tafel, Dunkel, Timer, Arbeitsform; ohne
   Bildschirm nur eine Zeile „Kein Bildschirm verbunden“. Die runde Leiste des iPads (UI-30.2) gibt es am Mac nicht.
+  Geändert 2027-01-02: Bleibt der Bildschirm frei, steht dort „Zweiter Bildschirm ist frei“ (UI-61).
 - **UI-29.3 Wochenraster (Richtung B).** Vorbereiten zeigt am Mac Mo–Fr als Spalten und die Stunden als Zeilen (FR-3.6).
   Karten weiß mit Haarlinie, Radius 12, links ein 4 pt breiter Streifen in der Farbe des Fachs; die Farbe wird aus dem
   Fachnamen fest einer von sechs Tönen zugeordnet, nicht gespeichert. Ohne Material: gestrichelter Rand und „Material
@@ -1812,6 +1813,8 @@ ersten beiden Ebenen keinen.
 - Am Gerät bestätigen (UI-2).
 
 **Revisit if:** Lehrkräfte suchen die Namensliste, oder die Miniaturen ähneln sich zu sehr, um beim Finden zu helfen.
+
+*Geändert 2027-01-02 (delegiert):* Die Namen stehen als Tabelle statt in Spalten, „Person löschen“ unter „…“ der Zeile (UI-60).
 
 ### UI-39 — Formulare am Mac: gruppiert wie am iPad, Seiten mit begrenzter Breite
 
@@ -2331,6 +2334,95 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
 
 **Revisit if:** FR-27 oder FR-28 gebaut wird.
 
+### UI-57 — Vorbereitung verschieben: Karte auf Karte, Belegtes tauscht, Rückgängig statt Rückfrage
+
+- category: bedienverhalten
+- Constrained by: FR-8.1, UI-19, UI-26, UI-29.3
+
+**Entscheidung:** Delegiert, 2027-01-02. Am Mac zieht man die Karte einer Stunde auf eine andere; beim Ziehen hängt „8b · Englisch“ am Zeiger, das Ziel zeigt
+wie bei Material die Auswahlfarbe und „Hier ablegen“. Danach steht unten für 6 Sekunden, was geschehen ist, mit „Rückgängig“ (Form wie UI-19). Ist das Ziel
+schon vorbereitet, tauschen beide Stunden. „Vorbereitung verschieben …“ steht im Kontextmenü, in den Einzelheiten der Stunde und in den VoiceOver-Aktionen der
+Karte und öffnet eine Liste der Zielstunden; was dort tauschen würde, ist gekennzeichnet. Sucht die App eine Finder-Datei in OneDrive (FR-3.9), dreht
+sich auf der Karte solange das kleine Ladezeichen.
+
+**Kontext:** Umgeplant wird oft mehrmals hintereinander. Eine Rückfrage je Schritt wäre im Weg, ein stiller Verlust nicht hinnehmbar.
+
+**Verworfen, jeweils mit Vorzug:**
+- Am belegten Ziel zusammenlegen: nichts muss zurückwandern. Aber zwei Themen und zwei Tafelbilder ließen sich nicht mehr trennen.
+- Vor jedem Verschieben fragen: niemand verschiebt aus Versehen. Aber der Schritt ist ohnehin umkehrbar.
+- Am Ziel schon beim Ziehen „Tauschen“ statt „Hier ablegen“: klarer vorab. Aber die Karte weiß vor dem Ablegen nicht, was gezogen wird.
+- Ziehen in der Liste am iPad: gleiche Geste wie am Mac. Aber gedrückt halten öffnet dort schon das Kontextmenü, und die Zielwoche ist selten ganz zu sehen.
+
+**Konsequenzen mit Kosten:** Die Karten haben einen eigenen Knopfstil und dunkeln beim Drücken nicht mehr ab. Nach 6 Sekunden führt am iPad nur noch ein zweites
+Verschieben zurück.
+
+**Revisit if:** das iPad ein Wochenraster bekommt.
+
+### UI-60 — Klassenliste: eine Tabelle, in der man direkt schreibt
+
+- category: bedienverhalten
+- Constrained by: UI-9, UI-10, UI-11, UI-15, UI-38, FR-22.1, FR-22.7, ADR-0021
+
+**Entscheidung:** Delegiert, 2027-01-02, nach zwei Rückmeldungen aus TestFlight. Löst in UI-38 die Namen in Spalten und das Blatt der Person ab; der
+Sitzplan bleibt davor.
+
+- **Zeile:** Name als Textfeld auf getönter Fläche (Ecken 10 pt, beim Tippen mit Rahmen in Akzent), daneben das Geschlecht, am Ende „…“ mit „Löschen“ und
+  Rückfrage. Haarlinien zwischen den Zeilen, Überschriften „Name“ und „Geschlecht“, höchstens 720 pt breit.
+- **Geschlecht:** drei Segmente „Weiblich“, „Männlich“, „Keine Angabe“, ein Tipp je Person. Passen sie nicht neben den Namen, wird daraus ein Menü, in sehr
+  schmalen Fenstern und bei Bedienungshilfen-Schriftgrößen unter dem Namen.
+- **Hinzufügen:** Die letzte Zeile ist leer. Return übernimmt den Namen und lässt den Fokus dort; Return ohne Text beendet die Eingabe. In einer Namenszeile führt
+  Return zum nächsten Namen. Das Plus in der Leiste springt in die leere Zeile, „Mehrere Namen …“ über der Tabelle öffnet das Blatt für Listen und Dateien.
+- **Sichern** beim Verlassen des Felds, ohne Knopf. Esc am Mac verwirft. Hinweise stehen unter der Zeile, um die es geht, nie in einem Dialog.
+- **„Geschlecht zeigen“** (Andreas, 2027-01-02): Schalter über der Tabelle, beim Öffnen der Seite aus und nicht gemerkt. Ohne ihn stehen nur Namen da.
+- **Gespiegelt** fehlt die Spalte „Geschlecht“ auch bei eingeschaltetem Schalter, ein Satz darunter sagt warum.
+
+**Kontext:** Bisher vier Schritte je Person (antippen, Menü, wählen, „Fertig“), bei 30 Personen 120. HIG: Menschen dürfen eine Tabelle bearbeiten, wo es sinnvoll
+ist; Spalten tragen Überschriften; Segmente eignen sich für wenige, eng verwandte Angaben zu einem Gegenstand (`lists-and-tables.md`, `segmented-controls.md`).
+
+**Verworfen, jeweils mit Vorzug:**
+- `Table` des Systems: am Mac vertraut, Spalten sortierbar. Aber sie rollt für sich in der Seite, und schmal zeigt sie am iPad nur die erste Spalte.
+- Kürzel „w | m | –“: passt in jede Breite. Aber erklärungsbedürftig, und VoiceOver läse Buchstaben.
+- Leere Zeile oben: ohne Rollen zu sehen. Aber neue Namen erschienen dann weit weg am Ende; das Plus führt ebenso schnell hin.
+- Papierkorb statt „…“: ein Tipp weniger. Aber 30 rote Symbole untereinander, gleich neben dem Geschlecht.
+- Mehrere auswählen und Geschlecht gemeinsam setzen: bei gleichen Angaben schneller. Aber ein Modus mehr für etwas, das jetzt einen Tipp kostet.
+
+**Konsequenzen mit Kosten:**
+- Die Liste ist länger als in Spalten: 30 Personen sind am iPad rund zwei Bildschirmhöhen.
+- Ein Tipp mehr, bevor sich das Geschlecht setzen lässt. Dauerhaft sichtbar hat Andreas verworfen: Wer der Lehrkraft über die Schulter sieht, läse es mit.
+- Segmente wachsen nicht mit der Schriftgröße des Systems; erst die Bedienungshilfen-Größen wechseln zum Menü.
+- Fokus nach Return, Tastatur und VoiceOver am Gerät bestätigen (UI-2).
+
+**Revisit if:** Lehrkräfte wollen sortieren oder die Reihenfolge ändern.
+
+### UI-61 — Mac: Der zweite Bildschirm gehört der Lehrkraft, bis Unterricht ist
+
+- category: bedienverhalten
+- Constrained by: UI-15, UI-26, UI-29.2, UI-40, FR-11.11
+
+**Entscheidung:** Delegiert, 2027-01-02 (Auftrag von Andreas). Gebaut aus vorhandenen Bausteinen.
+
+- **Einrichten › „Zweiter Bildschirm“** (nur Mac): Auswahl „Klassenbildschirm zeigen“ mit „Nur im Unterricht“ (Vorgabe), „Immer“, „Nur auf Knopfdruck“. Darunter
+  ein Satz mit den Zeiten und dem Kürzel.
+- **Menü „Darstellung“**, unter dem Schnellzugriff: „Klassenbildschirm zeigen“ oder „Klassenbildschirm ausblenden“, ⇧⌘K. Ohne zweiten Bildschirm ausgegraut.
+- **Stundenbühne:** Ist der Bildschirm frei, steht in der Glasspalte „Zweiter Bildschirm ist frei“ mit dem Knopf „Klassenbildschirm zeigen“. Trägt er den
+  Klassenbildschirm, steht unter der Bedienung „Klassenbildschirm ausblenden“.
+- **Schnellzugriff:** „Klassenbildschirm zeigen“ steht auch bei freiem Bildschirm in der Palette.
+- **Kein Dialog,** weder beim Verbinden noch beim Wechsel.
+
+**Kontext:** An der Dockingstation verdeckte der Klassenbildschirm den zweiten Monitor, sobald Frontstage lief, und ließ sich nicht wegnehmen.
+
+**Verworfen, jeweils mit Vorzug:**
+- Beim Verbinden fragen: nie falsch geraten. Aber im Klassenraum steht die Frage vor dem Unterricht im Weg, am Schreibtisch käme sie jeden Tag.
+- Nur die Einstellung: am einfachsten. Aber wer denselben Mac im Unterricht und am Schreibtisch nutzt, müsste sie täglich zweimal ändern.
+- Dockingstation und Smartboard am Gerät unterscheiden: träfe auch in der Freistunde zu. Aber jeder Raum hat einen anderen Beamer, und die App müsste sie lernen.
+
+**Konsequenzen mit Kosten:**
+- Wer den Stundenplan nicht eingetragen hat, sieht den Klassenbildschirm erst auf Knopfdruck. Bisher erschien er immer.
+- In einer Vertretung ohne Eintrag und beim Ausprobieren im leeren Raum ist ein Griff nötig.
+- Am Schreibtisch in der Schule erscheint er vor der nächsten Stunde trotzdem; ⇧⌘K nimmt ihn für diese Unterrichtszeit weg.
+
+**Revisit if:** Lehrkräfte blenden ihn vor dem Unterricht regelmäßig aus oder suchen ihn im Klassenraum.
+
 ---
 
 ### UI-62 — YouTube: nichts über dem Player, die Tasten stehen darunter
@@ -2463,6 +2555,9 @@ Zurücknehmen und die Links; erteilen lässt sich die Erlaubnis nur bei der Frag
 
 - 2027-01-02: UI-62 changed — UI-62.9: Player hält an, wenn App oder Fenster am Mac verschwinden (FR-26, Schlussprüfung, delegiert)
 - 2027-01-02: UI-62 new, UI-63 new, UI-46 und UI-56 ergänzt — YouTube-Player mit Tasten darunter, Timer als Streifen, Frage an der Stelle des Videos (FR-26, delegiert; Vorlage mit den Bildern steht aus)
+- 2027-01-02: UI-57 new — Vorbereitung verschieben: Karte auf Karte, Tauschen, Rückgängig (FR-8.1; Idee aus den Rückmeldungen, Form delegiert, Plan 41)
+- 2027-01-02: UI-60 new, UI-38 changed — Klassenliste als Tabelle (FR-22.1; zwei Rückmeldungen aus TestFlight, Form delegiert)
+- 2027-01-02: UI-61 new, UI-29.2 changed — zweiter Bildschirm am Mac frei bis zum Unterricht, Menübefehl und Einstellung (FR-11.11; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-55 new — Vorladen: Zeile in der Woche, Fuß am Mac, Abschnitt in Einrichten › Ablage (FR-3.8; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)
 - 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)

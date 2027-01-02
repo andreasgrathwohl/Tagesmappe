@@ -56,6 +56,9 @@ struct SetupView: View {
             scoped { AppearanceSettingsScreen() }
           }
         }
+        #if os(macOS)
+          SecondScreenSettingsSection()
+        #endif
         PurchaseSettingsSection()
         UsageSettingsSection()
         YouTubeSettingsSection()

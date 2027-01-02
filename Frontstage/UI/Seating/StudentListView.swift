@@ -2,9 +2,8 @@ import FrontstageCore
 import SwiftUI
 
 /// Seite einer Klasse (FR-22.1, UI-38): oben ihr Sitzplan groß und mit Namen, darunter weitere Sitzpläne als Kacheln,
-/// zuletzt die Personen in ihrer Reihenfolge, mehrspaltig. „Namen hinzufügen“ (eine Zeile je Name), Bearbeiten und
-/// Löschen im Blatt. Vor der ersten Namenseingabe auf diesem Gerät erscheint einmal der Datenschutz-Hinweis
-/// (ADR-0021, E3).
+/// zuletzt die Personen als Tabelle (`StudentTable`, UI-60). Ganze Listen kommen über „Mehrere Namen …“ dazu. Vor der
+/// ersten Namenseingabe auf diesem Gerät erscheint einmal der Datenschutz-Hinweis (ADR-0021, E3).
 struct StudentListView: View {
   @Bindable var model: ClassListModel
   let store: any SeatingStore
@@ -12,7 +11,10 @@ struct StudentListView: View {
 
   @State private var showsNotice = false
   @State private var showsAdd = false
-  @State private var editing: Student?
+  /// Wohin es nach dem Datenschutz-Hinweis weitergeht.
+  @State private var entryAfterNotice = NameEntry.row
+  /// Feld der Tabelle, in dem getippt wird.
+  @FocusState private var focusedField: StudentField?
   @State private var planToRemove: SeatingPlan?
   /// Geöffneter Editor. Der Zustand liegt hier und nicht in einem `NavigationLink` am Knopf: „Als aktuellen Sitzplan
   /// nutzen“ oder Umbenennen im Editor ordnet diese Seite um, und mit dem Link verschwände womöglich auch sein Ziel.
@@ -23,11 +25,14 @@ struct StudentListView: View {
   /// wiederherstellen (FR-22.1).
   @State private var studentToRemove: Student?
   @Environment(\.themeStyle) private var theme
-  /// Mindestbreite eines Namens; wächst mit der Schriftgröße des Systems.
-  @ScaledMetric(relativeTo: .body) private var nameWidth: CGFloat = 160
+
+  private enum NameEntry { case row, sheet }
 
   private var students: [Student] {
-    _ = model.current  // nach `reload()` neu lesen
+    // Nach `reload()` und nach jeder Änderung neu lesen. Swift-Hinweis: Beides, weil `@Observable` ein Zuweisen ohne
+    // Unterschied verschweigen darf, und die Übersicht kennt von der Klasse nur die Zahl der Personen.
+    _ = model.current
+    _ = store.revision
     return model.students(of: summary.classYear)
   }
 
@@ -40,22 +45,28 @@ struct StudentListView: View {
     // Einmal je Auswertung lesen: Beides kommt aus dem Speicher und wird unten mehrfach gebraucht.
     let students = self.students
     let plans = self.plans
-    return ScrollView {
-      VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
-        // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11); so bleibt er nach dem Schließen eines
-        // Blatts sichtbar.
-        if let key = model.errorKey {
-          InlineErrorLabel(Text(LocalizedStringKey(key)))
+    return ScrollViewReader { proxy in
+      ScrollView {
+        VStack(alignment: .leading, spacing: DayViewLayout.sectionSpacing) {
+          // Fehler oben und in Textfarbe, Signalfarbe nur im Symbol (UI-11); so bleibt er nach dem Schließen eines
+          // Blatts sichtbar.
+          if let key = model.errorKey {
+            InlineErrorLabel(Text(LocalizedStringKey(key)))
+          }
+          if !students.isEmpty || !plans.isEmpty {
+            planSection(plans, students: students)
+          }
+          nameSection(students, scroll: proxy)
         }
-        if !students.isEmpty || !plans.isEmpty {
-          planSection(plans, students: students)
-        }
-        nameSection(students)
+        .foregroundStyle(theme.text)
+        .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
+        .padding(.vertical, DayViewLayout.detailVerticalPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .foregroundStyle(theme.text)
-      .padding(.horizontal, DayViewLayout.detailHorizontalPadding)
-      .padding(.vertical, DayViewLayout.detailVerticalPadding)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      #if DEBUG
+        // Nur für die Bildschirmfotos im CI-Lauf: das Ende der Tabelle statt des Sitzplans.
+        .defaultScrollAnchor(DebugLaunch.showsClassTable ? .bottom : nil)
+      #endif
     }
     .navigationDestination(item: $openEditor) { target in
       SeatingEditorScreen(store: store, classYear: summary.classYear, planID: target.planID)
@@ -64,14 +75,14 @@ struct StudentListView: View {
     .navigationTitle(Text(verbatim: summary.displayClass))
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
-        Button("seating.students.add", systemImage: "plus") { startAdding() }
+        Button("seating.students.add", systemImage: "plus") { startAdding(.row) }
           .help(Text("seating.students.add"))
           .disabled(students.count >= SeatingGenerator.studentLimit)
       }
       ToolbarItem { HelpButton(topic: .seatingPlan) }
     }
     // Erst wenn der Hinweis zu ist, öffnet das nächste Blatt (HIG: nie zwei Blätter auf einmal).
-    .sheet(isPresented: $showsNotice, onDismiss: { if !model.needsPrivacyNotice { showsAdd = true } }) {
+    .sheet(isPresented: $showsNotice, onDismiss: { if !model.needsPrivacyNotice { startAdding(entryAfterNotice) } }) {
       SeatingPrivacyNotice {
         model.acknowledgePrivacyNotice()
         showsNotice = false
@@ -81,9 +92,6 @@ struct StudentListView: View {
       AddStudentsSheet { text in
         _ = model.addStudents(fromText: text, to: summary.classYear)
       }
-    }
-    .sheet(item: $editing) { student in
-      StudentEditSheet(model: model, classYear: summary.classYear, student: student) { removeStudent(student) }
     }
     // Wie `SeatingPlanButton` in der Stunde; `Unlock` und `SecondScreenState` erbt das Blatt aus der Umgebung des
     // Fensters (`secondScreenEnvironment()` in `FrontstageApp`).
@@ -246,37 +254,37 @@ struct StudentListView: View {
 
   // MARK: - Personen
 
-  private func nameSection(_ students: [Student]) -> some View {
+  private func nameSection(_ students: [Student], scroll: ScrollViewProxy) -> some View {
     VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
-      SeatingSectionTitle(Text("seating.students.count \(students.count) \(SeatingGenerator.studentLimit)"))
-      if students.isEmpty {
-        Text("seating.students.empty")
-        Button("seating.students.add", systemImage: "plus") { startAdding() }
-          .buttonStyle(CapsuleActionButtonStyle())
-      }
-      LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: nameWidth), spacing: 8, alignment: .top)], alignment: .leading, spacing: 8
-      ) {
-        ForEach(students) { student in
-          Button {
-            editing = student
-          } label: {
-            Text(verbatim: student.displayName)
-              .foregroundStyle(theme.text)
-              .multilineTextAlignment(.leading)
-              .padding(.horizontal, 12)
-              .padding(.vertical, 6)
-              .frame(maxWidth: .infinity, minHeight: DayViewLayout.rowHeight, alignment: .leading)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(TileButtonStyle())
-          // Löschen steht sichtbar im Blatt; hier der kurze Weg für Maus, Trackpad und langes Drücken.
-          .contextMenu {
-            Button("seating.students.remove", systemImage: "trash", role: .destructive) { studentToRemove = student }
-          }
+      // Nebeneinander, bei großer Schrift oder schmaler Breite untereinander.
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline) {
+          studentCount(students)
+          Spacer()
+          addManyButton(students)
+        }
+        VStack(alignment: .leading, spacing: DayViewLayout.tileSpacing) {
+          studentCount(students)
+          addManyButton(students)
         }
       }
+      .frame(maxWidth: StudentTable.maxWidth, alignment: .leading)
+      if students.isEmpty { Text("seating.students.empty") }
+      StudentTable(
+        model: model, classYear: summary.classYear, students: students, focus: $focusedField, scroll: scroll,
+        onNeedsNotice: { startAdding(.row) }, onRemove: { studentToRemove = $0 })
     }
+  }
+
+  private func studentCount(_ students: [Student]) -> some View {
+    SeatingSectionTitle(Text("seating.students.count \(students.count) \(SeatingGenerator.studentLimit)"))
+  }
+
+  /// Der Weg für eine ganze Klasse: Liste einfügen oder Datei (FR-22.9).
+  private func addManyButton(_ students: [Student]) -> some View {
+    Button("seating.students.addMany", systemImage: "list.bullet.clipboard") { startAdding(.sheet) }
+      .buttonStyle(CapsuleActionButtonStyle())
+      .disabled(students.count >= SeatingGenerator.studentLimit)
   }
 
   private var isConfirmingPlanRemoval: Binding<Bool> {
@@ -306,12 +314,16 @@ struct StudentListView: View {
     SecondScreenState.shared.closeSeatingPlan(ifShowingAnyOf: [student.displayName])
   }
 
-  private func startAdding() {
+  private func startAdding(_ entry: NameEntry) {
     model.clearError()
-    if model.needsPrivacyNotice {
+    guard !model.needsPrivacyNotice else {
+      entryAfterNotice = entry
       showsNotice = true
-    } else {
-      showsAdd = true
+      return
+    }
+    switch entry {
+    case .row: focusedField = .newStudent
+    case .sheet: showsAdd = true
     }
   }
 }
@@ -459,97 +471,5 @@ private struct AddStudentsSheet: View {
     guard !names.isEmpty else { return }
     let current = text.trimmingCharacters(in: .whitespacesAndNewlines)
     text = ((current.isEmpty ? [] : [current]) + names).joined(separator: "\n")
-  }
-}
-
-/// Name und wahlweise Geschlecht einer Person. Kein Notizfeld, kein Freitext (ADR-0021).
-private struct StudentEditSheet: View {
-  let model: ClassListModel
-  let classYear: ClassYear
-  let student: Student
-  let onRemove: () -> Void
-  @State private var name: String
-  @State private var gender: Gender?
-  @State private var isConfirmingRemoval = false
-  @Environment(\.dismiss) private var dismiss
-
-  init(model: ClassListModel, classYear: ClassYear, student: Student, onRemove: @escaping () -> Void) {
-    self.model = model
-    self.classYear = classYear
-    self.student = student
-    self.onRemove = onRemove
-    _name = State(initialValue: student.displayName)
-    _gender = State(initialValue: student.gender)
-  }
-
-  var body: some View {
-    NavigationStack {
-      Form {
-        Section {
-          TextField("seating.students.namePlaceholder", text: $name)
-            #if os(iOS)
-              .textInputAutocapitalization(.words)
-            #endif
-            .autocorrectionDisabled()
-        } footer: {
-          // Scheitert das Speichern, bleibt das Blatt offen und sagt hier, warum.
-          if let key = model.errorKey {
-            Text(LocalizedStringKey(key))
-          } else {
-            Text("seating.students.nameFooter")
-          }
-        }
-        Section {
-          Picker("seating.students.gender", selection: $gender) {
-            Text("seating.gender.none").tag(Gender?.none)
-            Text("seating.gender.female").tag(Gender?.some(.female))
-            Text("seating.gender.male").tag(Gender?.some(.male))
-          }
-        } footer: {
-          Text("seating.students.genderFooter")
-        }
-        Section {
-          Button("seating.students.removeAction", systemImage: "trash", role: .destructive) {
-            isConfirmingRemoval = true
-          }
-          // Eine Person lässt sich nicht wiederherstellen; ihre Sitzregeln gehen mit (FR-22.1).
-          .confirmationDialog(
-            Text("seating.students.removeConfirm"), isPresented: $isConfirmingRemoval, titleVisibility: .visible
-          ) {
-            Button("seating.students.remove", role: .destructive) {
-              dismiss()
-              onRemove()
-            }
-          } message: {
-            Text("seating.students.removeMessage \(student.displayName)")
-          }
-        }
-      }
-      .formStyle(.grouped)
-      .navigationTitle(Text("seating.students.edit"))
-      .onAppear { model.clearError() }
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("seating.cancel") { dismiss() }
-        }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("seating.done") {
-            if model.rename(student.id, to: name, in: classYear) {
-              if gender != student.gender { model.setGender(gender, for: student.id, in: classYear) }
-              // Ein umbenannter Name steht nicht weiter am Zweitbildschirm (ADR-0021).
-              if Student.normalizedName(name) != student.displayName {
-                SecondScreenState.shared.closeSeatingPlan(ifShowingAnyOf: [student.displayName])
-              }
-              dismiss()
-            }
-          }
-          .disabled(Student.normalizedName(name) == nil)
-        }
-      }
-    }
-    #if os(macOS)
-      .frame(minWidth: 420, idealWidth: 480, minHeight: 360, idealHeight: 440)
-    #endif
-    .containsPersonalData()
   }
 }

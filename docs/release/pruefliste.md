@@ -76,11 +76,11 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [beide] Klasse öffnen › **Namen hinzufügen** (+) › Datenschutzhinweis erscheint einmal › **Verstanden**
 - [ ] [beide] **Mehrere Zeilen** eintippen (Return macht neue Zeile, schließt das Blatt nicht – Fehler aus v0.1.2)
       › **Hinzufügen** › Personen in Eingabereihenfolge, Leerzeilen und Doppelte ignoriert
-- [ ] [beide] Namen hinzufügen › **Aus Datei …** › Excel-Datei › Spalten Vorname/Nachname richtig vorgeschlagen,
+- [ ] [beide] **Mehrere Namen …** › **Aus Datei …** › Excel-Datei › Spalten Vorname/Nachname richtig vorgeschlagen,
       Vorschau „Max M.“ › **Übernehmen** › Zeilen im Eingabefeld › **Hinzufügen** › kein Geburtsdatum irgendwo
 - [ ] [beide] Dasselbe mit CSV und mit Textdatei
 - [ ] [beide] „Erste Zeile ist Überschrift“ und „Anzeigename“ umschalten › Vorschau ändert sich
-- [ ] [beide] Person › **Person bearbeiten** › Geschlecht › **Fertig**; Person per Kontextmenü löschen
+- [ ] [beide] **Geschlecht zeigen** › in der Zeile der Person wählen; „…“ in der Zeile › **Löschen** › Rückfrage (UI-60)
 
 ### Datenort und Koppeln (AK-43, AK-44)
 - [ ] [beide] Einrichten › Datenort › iCloud / OneDrive wechseln › Rückfrage „Datenort wechseln?“
@@ -321,7 +321,7 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [beide] Sitzpläne › jede Klasse ist eine Kachel, mit Sitzplan zeigt sie ihn verkleinert **ohne Namen** (AK-148)
 - [ ] [beide] Klasse öffnen › Sitzplan steht oben, ohne Scrollen sichtbar; Namen mehrspaltig darunter; iPad quer, hochkant
       und in Split View, Mac schmal und breit (AK-148)
-- [ ] [beide] Name antippen › **Person löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
+- [ ] [beide] „…“ in der Zeile einer Person › **Löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
 - [ ] [Mac] Einrichten und alle Unterseiten › gruppierte Zeilen in mittiger Spalte, nichts abgeschnitten, keine weißen Balken
 - [ ] [Mac] Jahresplan › Woche öffnen › Thema, mehrzeilige Notizen, Leistungsnachweis mit Notenschlüssel (AK-149)
 
@@ -584,6 +584,47 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 - [ ] [iPad] **Einfügen** übernimmt eine in Safari kopierte Adresse
 - [ ] [iPad] Im Schulnetz ausprobieren, welche Anbieter gesperrt sind
 
+## 27. Finder-Dateien und Vorbereitung verschieben (AK-240 bis AK-244)
+
+- [ ] [Mac] Angemeldet, ohne Ordnerfreigabe: PDF aus dem OneDrive-Ordner im Finder auf eine Karte ziehen › kein Hinweis, Datei öffnet; am iPad auch (AK-240)
+- [ ] [Mac] Dasselbe mit Umlauten im Ordnernamen, mit einer PowerPoint-Datei und mit einer Datei, die nur in der Cloud liegt (Wolkensymbol)
+- [ ] [Mac] Mit dem **privaten** und mit dem **Schulkonto** je einmal. Wie der Ordner unter `~/Library/CloudStorage` heißt, ist nur aus Berichten bekannt
+- [ ] [Mac] Ohne Netz und mit einer Datei außerhalb von OneDrive › wie bisher (AK-241)
+- [ ] [Mac] **Karte ziehen:** startet der Ziehvorgang, und öffnet ein einfacher Klick weiter die Stunde? Auch Kontextmenü, Leertaste und Return prüfen. Ob ein
+      Knopf sich am Mac ziehen lässt, hängt vom System ab
+- [ ] [Mac] Di auf Do ziehen › Rückgängig im Hinweis, noch einmal, ⌘Z (AK-242); auf eine vorbereitete Stunde › Tausch; auf einen Ausfall › Hinweis (AK-243)
+- [ ] [Mac] Material aus dem Regal und aus dem Finder lässt sich weiter auf Karten ziehen
+- [ ] [beide] Stiftnotizen neben dem Dokument stehen nach Verschieben und Tausch an der richtigen Stunde, auch wenn dieselbe Datei an beiden hängt
+- [ ] [iPad] Gedrückt halten › **Vorbereitung verschieben …** › Stunde der nächsten Woche (AK-244)
+- [x] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/`) und Testhinweise ergänzen
+
+## 28. Klassenliste als Tabelle (AK-250 bis AK-253)
+
+- [x] **Mit der Auslieferung:** Anleitung auf der Website anpassen (`server/guide/sitzplan.html`: in der Tabelle eintragen, „Mehrere Namen …“), Testhinweise
+- [ ] [beide] Leere Klasse › in die letzte Zeile tippen › fünf erfundene Namen, jeweils Return › der Fokus bleibt, am iPad klappt die Tastatur nicht weg (AK-250)
+- [ ] [iPad] Dasselbe bei 20 Personen › die leere Zeile bleibt über der Tastatur
+- [ ] [beide] Seite öffnen › nur Namen; **Geschlecht zeigen** › Spalte erscheint; Seite neu öffnen › wieder nur Namen
+- [ ] [beide] Geschlecht bei zehn Personen hintereinander setzen › ein Tipp, kein Ruckeln (AK-251)
+- [ ] [beide] Namen ändern, dann „Zurück“, ohne Return › gesichert; am Mac Esc › verworfen
+- [ ] [Mac] Nur mit der Tastatur: Tab und Return durch die Namen, neue Person anlegen
+- [ ] [iPad] Halbes und schmales Fenster, Hochformat, größte Schrift › Menü statt Segmente, nichts abgeschnitten
+- [ ] [beide] Dieselbe Person auf zwei Geräten ändern (AK-252)
+- [ ] [beide] Spiegeln › die Spalte „Geschlecht“ verschwindet, danach ist sie wieder da (AK-253)
+- [ ] [beide] VoiceOver: Jede Zeile nennt Name und „Geschlecht von …“; nach Return „Hinzugefügt. 6 von 35 Personen.“
+- [ ] [beide] Frisches Gerät › vor dem ersten Namen erscheint der Hinweis zum Datenschutz, danach steht der Fokus in der leeren Zeile
+
+## 29. Zweiter Bildschirm am Mac (AK-254 bis AK-256)
+
+- [x] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/smartboard.html`) und Testhinweise ergänzen
+- [ ] [Mac] An der Dockingstation ohne Unterricht › Frontstage starten › der zweite Monitor bleibt frei, kein Aufblitzen (AK-254)
+- [ ] [Mac] Darstellung › **Klassenbildschirm zeigen** (⇧⌘K) › erscheint; noch einmal › weg; auch bei geschlossenem Hauptfenster (AK-255)
+- [ ] [Mac] Stundenbühne einer Stunde › „Zweiter Bildschirm ist frei“ › **Klassenbildschirm zeigen** › Bedienung mit Vorschaubild › **Klassenbildschirm ausblenden**
+- [ ] [Mac] Echte Stunde: erscheint 15 Minuten vorher, bleibt in der Pause, geht 10 Minuten nach der letzten Stunde weg (AK-254)
+- [ ] [Mac] PDF offen, Stunde überziehen › bleibt stehen (AK-255)
+- [ ] [Mac] Einrichten › **Zweiter Bildschirm** › alle drei Möglichkeiten; Neustart (AK-256)
+- [ ] [Mac] Ruhezustand und Aufwachen an der Dockingstation › Stand wie vorher nach Einstellung
+- [ ] [Mac] Im Klassenraum per AirPlay und per Kabel › wie bisher ohne Handgriff (AK-117, AK-119)
+
 ## 30. YouTube-Player (AK-257 bis AK-266)
 
 Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe *Team*; an die externe Gruppe erst, wenn das Tor unten bestanden ist.
@@ -614,7 +655,7 @@ Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe 
 - [ ] [beide] Blatt „Ausschnitte“ bei laufendem Video › Video dahinter hält an; am iPad mit Tastatur bleibt die Liste bedienbar (AK-265)
 - [ ] [beide] Einrichten › YouTube › **Erlaubnis zurücknehmen** bei offenem Video im zweiten Fenster › die Frage steht wieder da (AK-257)
 - [ ] [iPad] VoiceOver und große Schrift: Frage, Tasten und Fehlertexte; Tasten im Player sind erreichbar
-- [ ] [iPad] Während das Video am Gerät läuft, zum Home-Bildschirm › Ton aus
+- [ ] [iPad] Während das Video am Gerät läuft, zum Home-Bildschirm › Ton aus; dasselbe im Blatt „Ausschnitte“
 - [ ] [Mac] Während das Video läuft: ⌘H › Ton aus, mit und ohne zweiten Bildschirm. Ohne zweiten Bildschirm das Fenster minimieren › Ton aus; ebenso im Blatt
       „Ausschnitte“. Mit zweitem Bildschirm minimieren › das Video läuft dort weiter (AK-260)
 - [ ] [Mac] Erst mit der Fassung, die FR-11.11 enthält: außerhalb des Unterrichts, zweiter Bildschirm verbunden, die Frage zu YouTube oder „Dunkel“ steht an › die App
@@ -630,7 +671,7 @@ Nur für die erste Fassung mit dem Player. Sie geht zuerst allein an die Gruppe 
   - Store-Text (`store-texte.md`): „keine Werbung, kein Tracking“ → „keine Werbung von uns“; „kein Tracking“ erst nach Q-120
   - Datenblatt für Schulen, Satz „Keine Werbung, keine Auswertung des Verhaltens …“ → „… durch uns“, Ausnahme YouTube nennen
   - Datenblatt für Schulen, Tabelle „Was das Gerät verlässt“ → neue Zeile „Videolink abspielen: IP-Adresse an den Anbieter; YouTube nur nach Erlaubnis, an Google“
-  - Hilfeartikel „Wo deine Daten liegen“ (`help.privacy.body`) → neuer Satz „Spielst du YouTube ab, gehen Daten an Google; die App fragt vorher.“
+  - Hilfeartikel „Wo deine Daten liegen“ (`help.privacy.body`) → neuer Satz „Spielst du YouTube ab, gehen Daten an Google; die App fragt vorher.“ (der Artikel hat schon 249 von 250 Wörtern, also an anderer Stelle kürzen)
   - Blatt „Ausschnitte“ (`video.clips.hint`) und derselbe Satz im Hilfeartikel „Videos und Links“ (`help.videos.body`): „Die Videodatei bleibt unverändert“ → „Das Video bleibt
     unverändert“, denn bei YouTube gibt es keine Datei
 - [ ] Testhinweise, Anleitung auf der Website und Store-Text um YouTube ergänzt

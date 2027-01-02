@@ -194,19 +194,16 @@ enum OpenOutcome {
   }
 
   /// Ersetzt den Ort an allen Zuordnungen mit dem alten Ort (ADR-0003); Zuordnungen und Stiftnotizen bleiben.
-  func relink(_ old: MaterialReference, toPickedFile url: URL) -> RelinkResult {
-    guard let new = resolver.reference(forPickedFile: url) else { return .outsideGrants }
-    // Bei einem Speicherfehler bleibt der alte Ort bestehen.
-    guard (try? references.replaceReferences(atLocation: old.locationKey, with: new)) != nil else {
-      return .saveFailed
-    }
-    availability[old.locationKey] = nil
-    refreshAvailability(for: [new])
-    return .relinked(new)
+  /// Zuerst auf demselben Weg wie bisher (Freigabe oder OneDrive): Nur dann lassen sich Notizen mitnehmen (ADR-0011).
+  func relink(_ old: MaterialReference, toPickedFile url: URL) async -> RelinkResult {
+    if !old.isDirectOneDrive, let granted = reference(forPickedFile: url) { return relink(old, to: granted) }
+    guard let new = await assignableReference(forPickedFile: url) else { return .outsideGrants }
+    return relink(old, to: new)
   }
 
   /// Neu verknüpfen auf einen direkt aus OneDrive gewählten Verweis (FR-3.5); sonst wie `relink(_:toPickedFile:)`.
   func relink(_ old: MaterialReference, to new: MaterialReference) -> RelinkResult {
+    // Bei einem Speicherfehler bleibt der alte Ort bestehen.
     guard (try? references.replaceReferences(atLocation: old.locationKey, with: new)) != nil else {
       return .saveFailed
     }

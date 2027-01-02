@@ -31,6 +31,12 @@ extension DataStore {
   /// Normalisiert und schreibt. Zwei Geräte können je einen Datensatz angelegt haben: Der älteste
   /// wird beschrieben (das Zusammenführen räumt die übrigen auf), sonst entsteht ein neuer.
   func setLessonInfo(_ info: LessonInfo, for key: LessonKey) throws {
+    try writeLessonInfo(info, for: key)
+    try saveAndBump()
+  }
+
+  /// Wie `setLessonInfo`, ohne zu speichern (Teil eines größeren Schritts, FR-8.1).
+  func writeLessonInfo(_ info: LessonInfo, for key: LessonKey) throws {
     let record: LessonInfoRecord
     if let existing = try infoRecords(for: key).first {
       record = existing
@@ -40,7 +46,6 @@ extension DataStore {
       record.content.lessonKeyText = key.storageText
     }
     record.apply(info, now: .now)
-    try saveAndBump()
   }
 
   // MARK: - Tafelseiten (FR-12.1, FR-12.2)

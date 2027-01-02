@@ -41,4 +41,24 @@ import Testing
     #expect(try actions.relink(item, to: new) == new)
     #expect(storage.directRelinks.map { $0.new } == [new])
   }
+
+  @Test("FR-3.9: Datei aus dem Finder ergibt denselben Verweis wie die aus dem Regal; ein zweites Mal bleibt es bei einer")
+  func finderFileEqualsShelfReference() async throws {
+    let sheet = direct("item-1", "Vokabeltest 8b.pdf")
+    let url = URL(filePath: "/CloudStorage/OneDrive-Personal/Englisch/Vokabeltest 8b.pdf")
+    storage.oneDriveReferences[url] = sheet
+    #expect(await MaterialDrop.assign([.file(url)], to: key, actions: actions) == nil)
+    #expect(await MaterialDrop.assign([.reference(sheet)], to: key, actions: actions) == nil)
+    #expect(try data.materialLinkItems(for: key).map(\.reference) == [sheet])
+  }
+
+  @Test("FR-3.9: Steht die Datei schon über die Freigabe an der Stunde, bleibt diese Zuordnung")
+  func grantedLinkStays() async throws {
+    let url = URL(filePath: "/Unterricht/Vokabeltest 8b.pdf")
+    let first = try await actions.assign(fileURLs: [url], to: key)
+    storage.oneDriveReferences[url] = direct("item-1", "Vokabeltest 8b.pdf")
+    let second = try await actions.assign(fileURLs: [url], to: key)
+    #expect(first.map(\.id) == second.map(\.id))
+    #expect(try data.materialLinkItems(for: key).count == 1)
+  }
 }

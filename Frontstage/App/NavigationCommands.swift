@@ -23,7 +23,8 @@
     @Entry var weekNavigation: TimeNavigation?
   }
 
-  /// Einträge im Menü „Darstellung“ (UI-26): zuerst der Schnellzugriff (⌘K, UI-40), dann die sechs Bereiche mit ⌘1
+  /// Einträge im Menü „Darstellung“ (UI-26): zuerst der Schnellzugriff (⌘K, UI-40) und „Klassenbildschirm
+  /// zeigen“ (⇧⌘K, UI-61), dann die sechs Bereiche mit ⌘1
   /// bis ⌘6 in der Reihenfolge von `AppSection.allCases` (Sitzpläne ⌘5, Einrichten ⌘6; UI-31), darunter Heute (⌘T) und
   /// Blättern (⌘←, ⌘→). Höchstens neun Bereiche passen auf die Zifferntasten. Nicht greifende Befehle sind ausgegraut, nicht versteckt (HIG Menüs).
   ///
@@ -54,6 +55,7 @@
         Button("app.section.quickAccess") { quickAccess?.toggle() }
           .keyboardShortcut("k", modifiers: .command)
           .disabled(quickAccess == nil)
+        ClassScreenMenuItem(secondScreen: .shared)
         Divider()
         ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, candidate in
           // Ein `Toggle` zeigt im Menü den Haken am gewählten Bereich.
@@ -78,6 +80,24 @@
           .disabled(navigation == nil)
         Divider()
       }
+    }
+  }
+
+  /// „Klassenbildschirm zeigen“ oder „ausblenden“ (FR-11.11), auch ohne offene Stunde und ohne Hauptfenster.
+  ///
+  /// Swift-Hinweis: eigene Ansicht statt Knopf im `Commands`-Block – ihr `body` beobachtet `SecondScreenState`
+  /// zuverlässig, sodass Wortlaut und Sperre dem Bildschirm folgen (wie `WorkTimeMenuItems`).
+  private struct ClassScreenMenuItem: View {
+    let secondScreen: SecondScreenState
+
+    private var title: LocalizedStringKey { secondScreen.isConnected ? "secondScreen.hide" : "quickAccess.classScreen" }
+
+    var body: some View {
+      Button(title) {
+        MacExternalDisplayController.shared.setShown(!secondScreen.isConnected)
+      }
+      .keyboardShortcut("k", modifiers: [.command, .shift])
+      .disabled(!secondScreen.isConnected && !secondScreen.isStandby)
     }
   }
 #endif

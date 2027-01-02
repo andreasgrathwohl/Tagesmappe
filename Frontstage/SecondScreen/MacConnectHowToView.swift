@@ -25,7 +25,7 @@
         section("secondScreen.howTo.cable") {
           Text("secondScreen.howTo.mac.cableText")
         }
-        Text("secondScreen.howTo.autoDetect")
+        Text("secondScreen.howTo.mac.autoDetect")
           .foregroundStyle(.secondary)
       }
       // Swift-Hinweis: `fixedSize(horizontal: false, vertical: true)` lässt Text bei fester Breite in die Höhe

@@ -22,7 +22,7 @@ Tagesbegleiter für Lehrkräfte (iPad und Mac; am iPhone nur die Arbeitszeit, AD
     `scripts/swift-test.ps1` prüfen; der nächste fällige Lauf bestätigt sie auf macOS mit.
   - Nur Bilder nötig, nachdem ein voller Lauf grün war: `ci.yml` mit `nur_mac` oder `nur_iphone` statt voll.
     Fiel nur der iPad-Rechner aus und der Mac-Teil desselben Stands ist grün: `nur_ipad`.
-  - Bilder von iPad und iPhone sind standardmäßig aus (Eingabe `fotos`); nur anfordern, wenn sich dort etwas Sichtbares
+  - Ein Lauf soll höchstens 20 Minuten dauern. Bilder von Mac (`bilder_mac`), iPad und iPhone (`fotos`) sind standardmäßig aus; nur anfordern, wenn sich dort etwas Sichtbares
     geändert hat, und mit `foto_auswahl` auf die betroffenen Ansichten beschränken.
   - Neue Bilder für Website, Store und Werbung: `ci.yml` mit `werbebilder` (Mac und iPad, ohne Tests, Beispielschule aus `DebugShowcase.swift`),
     danach `server/tools/build_pictures.py`.

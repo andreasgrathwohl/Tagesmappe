@@ -105,7 +105,6 @@ struct DayView: View {
   @Environment(TimetableSourceCoordinator.self) private var coordinator
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.showSetup) private var showSetup
-  @Environment(\.openURL) private var openURL
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -1230,7 +1229,9 @@ struct DayView: View {
       start(reference, row: row, anchor: anchor)
     case .browse(let url):
       noteOpened(row)
-      openURL(url)
+      // Nicht über `@Environment(\.openURL)`: SwiftUI kann diese Aktion nicht vergleichen. Läse `DayView` sie, hinge der Mac
+      // beim Öffnen einer Stunde in einer Endlosschleife (Lauf 53322669539; gleicher Grund wie `ShowSectionAction`).
+      Task { _ = await SystemDocumentHandOff().openWebAddress(url) }
     }
   }
 
@@ -1318,7 +1319,7 @@ struct DayView: View {
   private func relink(_ row: MaterialRow, to url: URL) async {
     let new: MaterialReference
     do throws(AssignError) {
-      new = try model.actions.relink(row.item, fileURL: url)
+      new = try await model.actions.relink(row.item, fileURL: url)
     } catch {
       switch error {
       case .saveFailed: notice = .relinkSaveFailed

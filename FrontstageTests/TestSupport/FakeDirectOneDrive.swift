@@ -13,6 +13,7 @@ final class FakeDirectOneDrive: DirectOneDriveAccessing, @unchecked Sendable {
     var isFolder: Bool
     var data: Data
     var eTag: String
+    var modified: Date?
   }
 
   static let driveID = "drive-1"
@@ -22,6 +23,8 @@ final class FakeDirectOneDrive: DirectOneDriveAccessing, @unchecked Sendable {
   private var items: [String: Item] = [FakeDirectOneDrive.rootID: Item(
     id: FakeDirectOneDrive.rootID, name: "root", parentID: nil, isFolder: true, data: Data(), eTag: "r")]
   private var counter = 0
+  /// Art des Laufwerks (`parentReference.driveType`).
+  var driveType = "personal"
   /// Wird statt jeder Antwort geworfen, solange gesetzt.
   var failure: (any Error)?
   /// Wird nur beim Laden eines Inhalts geworfen.
@@ -48,6 +51,9 @@ final class FakeDirectOneDrive: DirectOneDriveAccessing, @unchecked Sendable {
       items[itemID]?.eTag = nextTag()
     }
   }
+
+  /// Änderungszeit, wie sie Graph in `fileSystemInfo` meldet (FR-3.9).
+  func setModified(_ date: Date?, itemID: String) { locked { items[itemID]?.modified = date } }
 
   /// Verschiebt und benennt um (wie in OneDrive); die Kennung bleibt.
   func move(itemID: String, toFolderPath folder: String, name: String) {
@@ -215,6 +221,7 @@ final class FakeDirectOneDrive: DirectOneDriveAccessing, @unchecked Sendable {
     return OneDriveEntry(
       id: item.id, name: item.name, isFolder: item.isFolder, childCount: nil, size: item.data.count,
       eTag: item.isFolder ? nil : item.eTag, webUrl: "https://onedrive.example.com/\(item.id)",
-      parentDriveID: Self.driveID, parentID: item.parentID, parentPath: parentPath)
+      parentDriveID: Self.driveID, parentID: item.parentID, parentPath: parentPath,
+      parentDriveType: driveType, modified: item.modified)
   }
 }

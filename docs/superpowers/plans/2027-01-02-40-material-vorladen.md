@@ -30,4 +30,4 @@ automatisch vergleichen, ob es die neuste Version ist.“
 - [x] Auslöser in `RootView`, auch alle 15 Minuten
 - [x] Oberfläche: Zeile am iPad, Fußleiste am Mac, Abschnitt in Einrichten › Ablage
 - [x] Hilfe, PRD, Architektur, DESIGN, Prüfliste, Sitzungsnotiz
-- [ ] Ein CI-Lauf auf macOS
+- [x] Ein CI-Lauf auf macOS (53314628249, grün; PR #128)

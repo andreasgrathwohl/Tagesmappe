@@ -73,15 +73,15 @@ import Testing
     let item = try await linked()
     let rejected = URL(filePath: "/Fremd/Neu.pdf")
     storage.rejectURLs = [rejected]
-    #expect(throws: AssignError.outsideGrantedFolders) { try actions.relink(item, fileURL: rejected) }
+    await #expect(throws: AssignError.outsideGrantedFolders) { try await actions.relink(item, fileURL: rejected) }
   }
 
   @Test("Neuverknüpfen: Speichern gescheitert wird gemeldet, Verweis bleibt")
   func relinkSaveFailedIsReported() async throws {
     let item = try await linked()
     storage.relinkResultOverride = .saveFailed
-    #expect(throws: AssignError.saveFailed) {
-      try actions.relink(item, fileURL: URL(filePath: "/Unterricht/Neu.pdf"))
+    await #expect(throws: AssignError.saveFailed) {
+      try await actions.relink(item, fileURL: URL(filePath: "/Unterricht/Neu.pdf"))
     }
     #expect(try data.materialLinkItems(for: key).map(\.reference) == [item.reference])
   }
@@ -90,7 +90,7 @@ import Testing
   func relinkOffersToCarryNotes() async throws {
     let item = try await linked()
     penNotes.notesCountResult = 2
-    let new = try actions.relink(item, fileURL: URL(filePath: "/Unterricht/Neu.pdf"))
+    let new = try await actions.relink(item, fileURL: URL(filePath: "/Unterricht/Neu.pdf"))
     #expect(await actions.notesToCarry(from: item.reference) == 2)
     try await actions.carryNotes(from: item.reference, to: new)
     #expect(penNotes.movedNotes.map(\.1) == [new])

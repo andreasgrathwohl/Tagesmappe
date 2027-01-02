@@ -8,6 +8,8 @@
   /// Zweitbildschirm am Mac: ein randloses, nicht bedienbares Fenster füllt den externen Bildschirm und zeigt
   /// dieselbe Oberfläche wie die Szene des Zweitbildschirms am iPad (`ExternalDisplaySceneDelegate`).
   ///
+  /// Ob das Fenster gerade zu sehen ist oder der Bildschirm frei bleibt, entscheidet `ClassScreenPresence` (FR-11.11).
+  ///
   /// Swift-Hinweis: Am Mac gibt es keine eigene Szene für einen externen Bildschirm. Das Fenster wird deshalb in
   /// AppKit angelegt; `NSHostingView` bettet die SwiftUI-Ansicht ein (Gegenstück zu `UIHostingController`).
   @MainActor final class MacExternalDisplayController {
@@ -29,6 +31,18 @@
     /// Zuletzt bekannter Bedienbildschirm; gilt weiter, solange kein Hauptfenster da ist (App im Hintergrund), damit
     /// das Fenster nicht auf den Bildschirm der Lehrkraft springt.
     private var lastControlID: UInt32?
+    /// Zeigen oder frei lassen: Einstellung, Wahl von Hand und Unterrichtszeit.
+    private var presence = ClassScreenPresence(timing: MacExternalDisplayController.storedTiming)
+    /// Prüft die Unterrichtszeit, solange ein zweiter Bildschirm da ist.
+    private var ticker: Timer?
+
+    /// Schlüssel der Einstellung „Klassenbildschirm zeigen“; gilt für diesen Mac.
+    static let timingKey = "secondScreen.classScreenTiming"
+    static let defaultTiming = ClassScreenTiming.duringLessons
+
+    private static var storedTiming: ClassScreenTiming {
+      UserDefaults.standard.string(forKey: timingKey).flatMap(ClassScreenTiming.init(rawValue:)) ?? defaultTiming
+    }
 
     private init() {}
 
@@ -47,6 +61,19 @@
         }
         observers.append(token)
       }
+      update()
+    }
+
+    /// Wertet neu aus, etwa nach geänderter Einstellung oder mit neuem Datenspeicher. Vor `start()` wirkungslos.
+    func refresh() {
+      guard !observers.isEmpty else { return }
+      update()
+    }
+
+    /// „Klassenbildschirm zeigen“ und „ausblenden“ (FR-11.11). Vor `start()` wirkungslos.
+    func setShown(_ shown: Bool) {
+      guard !observers.isEmpty else { return }
+      presence.choose(shown: shown)
       update()
     }
 
@@ -79,18 +106,58 @@
       switch status {
       case .external(let chosen):
         SecondScreenState.shared.setMirroring(false)
-        if let screen = screenByID[chosen.id] {
+        startTicker()
+        presence.timing = Self.storedTiming
+        presence.update(isTeachingTime: isTeachingTime(), hasOpenContent: hasOpenContent)
+        if presence.isShown, let screen = screenByID[chosen.id] {
+          SecondScreenState.shared.setStandby(false)
           show(on: screen, candidate: chosen)
         } else {
           hide()
+          SecondScreenState.shared.setStandby(true)
         }
       case .mirroring:
         // Kein Fenster: Auf einem gespiegelten Bildschirm sähe die Klasse sonst die Bedienung (FR-11.9).
-        hide()
+        displayRemoved()
         SecondScreenState.shared.setMirroring(true)
       case .none:
-        hide()
+        displayRemoved()
         SecondScreenState.shared.setMirroring(false)
+      }
+    }
+
+    /// Kein eigener Bildschirm mehr: Fenster, Wahl von Hand und Zeitprüfung enden.
+    private func displayRemoved() {
+      hide()
+      ticker?.invalidate()
+      ticker = nil
+      presence.displayRemoved()
+      SecondScreenState.shared.setStandby(false)
+    }
+
+    /// Alle 30 Sekunden; so wirken auch ein geänderter Stundenplan und ein eingetragener Ausfall ohne weiteren Anstoß.
+    private func startTicker() {
+      guard ticker == nil else { return }
+      let timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+        // Wie bei den Beobachtern: Der Timer läuft auf dem Haupt-Thread, hier erfährt es der Compiler.
+        MainActor.assumeIsolated { self?.update() }
+      }
+      // Spielraum, damit das System mehrere Timer zusammenlegen kann (spart Strom).
+      timer.tolerance = 5
+      ticker = timer
+    }
+
+    /// Den Stundenplan nur lesen, wenn die Einstellung ihn braucht.
+    private func isTeachingTime() -> Bool {
+      guard presence.timing == .duringLessons, let store = ClassroomServices.shared.store else { return false }
+      return RunningLesson.isTeachingTime(in: store, at: .now)
+    }
+
+    /// Die Klasse sieht gerade etwas, das die Lehrkraft geöffnet hat.
+    private var hasOpenContent: Bool {
+      switch SecondScreenState.shared.content {
+      case .material, .board, .seatingPlan: true
+      case .classScreen, .dark: false
       }
     }
 

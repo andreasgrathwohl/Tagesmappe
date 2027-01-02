@@ -1,6 +1,9 @@
 #!/bin/bash
-# App- und UI-Tests im iPad-Simulator. Aufruf: bash scripts/test-ipad.sh <UDID>
-# Genutzt von ci.yml und release.yml, damit beide gleich testen.
+# App- und UI-Tests im iPad-Simulator. Aufruf: bash scripts/test-ipad.sh <UDID> [alle|app|ui]
+# Genutzt von ci.yml und release.yml, damit beide gleich testen. Dort laufen `app` und `ui` in zwei Jobs gleichzeitig.
+#
+# Erst bauen, dann den Simulator starten (2027-01-02): Ein frisch gestarteter Simulator beschäftigt den Rechner noch lange.
+# Mit ihm dauerte das Übersetzen der App 13 und 16 min (Läufe 53314628249, 53165046073), ohne ihn 3 (Lauf 53206132730).
 #
 # Warum: Im Lauf 52818914742 (2026-12-30) war der Bau nach 30 Minuten fertig, danach kam 45 Minuten lang nichts, bis der
 # Schritt abbrach. xcodebuild startet die App für den Debugger angehalten ("wait_for_debugger" = 1); er verband sich nie,
@@ -10,7 +13,14 @@
 #      nur der Test einmal wiederholt. Ein fehlgeschlagener Test wird nie wiederholt.
 # START_LIMIT (Sekunden) ist nur für Probeläufe des Skripts gedacht.
 set -u
-UDID="${1:?Aufruf: test-ipad.sh <UDID>}"
+UDID="${1:?Aufruf: test-ipad.sh <UDID> [alle|app|ui]}"
+PART="${2:-alle}"
+case "$PART" in
+  alle) ONLY=(-only-testing:FrontstageTests -only-testing:FrontstageUITests) ;;
+  app) ONLY=(-only-testing:FrontstageTests) ;;
+  ui) ONLY=(-only-testing:FrontstageUITests) ;;
+  *) echo "::error::Unbekannter Teil „$PART“ (alle, app oder ui)"; exit 1 ;;
+esac
 START_LIMIT="${START_LIMIT:-480}"
 SCHEME_FILE="Frontstage.xcodeproj/xcshareddata/xcschemes/Frontstage-iOS.xcscheme"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -40,19 +50,36 @@ PY
 COMMON=(-project Frontstage.xcodeproj -scheme Frontstage-iOS -destination "platform=iOS Simulator,id=$UDID"
   -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO)
 
-bash "$HERE/boot-simulator.sh" "$UDID" || exit 1
-
 # IDEBuildingContinueBuildingAfterErrors: alle Compilerfehler eines Laufs zeigen, nicht nur den ersten Stapel
 # (v0.1.1 brauchte zwei Läufe für zwei Fehler in verschiedenen Stapeln).
-xcodebuild build-for-testing "${COMMON[@]}" -IDEBuildingContinueBuildingAfterErrors=YES || exit 1
+echo "Bau beginnt: $(date -u +%T)"
+xcodebuild build-for-testing "${COMMON[@]}" "${ONLY[@]}" -IDEBuildingContinueBuildingAfterErrors=YES || exit 1
 echo "Bau fertig: $(date -u +%T)"
+
+bash "$HERE/boot-simulator.sh" "$UDID" || exit 1
+
+# Die UI-Tests warten je Schritt nur 10 s. Nach dem Start richtet sich der Simulator noch einige Minuten ein, deshalb erst
+# beginnen, wenn die Last des Rechners unter die Zahl seiner Kerne fällt, spätestens nach SETTLE_LIMIT Sekunden.
+if [ "$PART" != "app" ]; then
+  SETTLE_LIMIT="${SETTLE_LIMIT:-300}"
+  CORES=$(sysctl -n hw.ncpu)
+  SETTLE_START=$SECONDS
+  LOAD="?"
+  while [ $((SECONDS - SETTLE_START)) -lt "$SETTLE_LIMIT" ]; do
+    # Ausgabe: „{ 3.10 4.20 5.30 }“; die erste Zahl ist der Schnitt der letzten Minute, mit Komma oder Punkt.
+    LOAD=$(sysctl -n vm.loadavg | tr ',' '.' | awk '{ print int($2) }')
+    if [ "$LOAD" -lt "$CORES" ]; then break; fi
+    sleep 10
+  done
+  echo "Rechner zur Ruhe gekommen nach $((SECONDS - SETTLE_START)) s (Last $LOAD, Kerne $CORES)"
+fi
 
 # Rückgabe: Ergebnis von xcodebuild, oder 124, wenn die Tests nicht anliefen.
 run_tests() {
   local pid start status
   : > "$LOG"
   rm -rf TestResults.xcresult
-  xcodebuild test-without-building "${COMMON[@]}" -resultBundlePath TestResults.xcresult \
+  xcodebuild test-without-building "${COMMON[@]}" "${ONLY[@]}" -resultBundlePath TestResults.xcresult \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
     -maximum-test-execution-time-allowance 300 > >(tee "$LOG") 2>&1 &
   pid=$!
@@ -91,4 +118,5 @@ if [ "$STATUS" -eq 124 ]; then
     echo "::error::Die Tests laufen auch im zweiten Versuch nicht an. Kein Test ist fehlgeschlagen; siehe Diagnostics/start-*.sample.txt."
   fi
 fi
+echo "Tests fertig: $(date -u +%T)"
 exit "$STATUS"

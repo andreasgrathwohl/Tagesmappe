@@ -14,6 +14,11 @@ import FrontstageCore
   private(set) var plansByList: [ClassYear: [SeatingPlan]] = [:]
   /// Anzahl der Aufrufe von `saveSeatingPlan`.
   private(set) var savedPlanCount = 0
+  /// Anzahl der gelungenen Aufrufe von `saveStudent`.
+  private(set) var savedStudentCount = 0
+  /// Lässt `saveStudent` scheitern wie ein volles oder gesperrtes Gerät.
+  var failsToSaveStudents = false
+  private struct SaveFailure: Error {}
 
   private func bump() { revision += 1 }
 
@@ -33,6 +38,7 @@ import FrontstageCore
 
   func saveStudent(_ student: Student, classYear: ClassYear, displayClass: String) throws {
     guard let name = Student.normalizedName(student.displayName) else { throw SeatingStoreError.invalidName }
+    if failsToSaveStudents { throw SaveFailure() }
     var cleaned = student
     cleaned.displayName = name
     var list = studentsByList[classYear] ?? []
@@ -46,6 +52,7 @@ import FrontstageCore
     }
     studentsByList[classYear] = list
     if displayClasses[classYear] == nil { displayClasses[classYear] = displayClass }
+    savedStudentCount += 1
     bump()
   }
 
