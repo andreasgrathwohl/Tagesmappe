@@ -28,6 +28,8 @@ struct StudentTable: View {
   let onRemove: @MainActor (Student) -> Void
 
   @State private var width: CGFloat = 0
+  /// Schalter „Geschlecht zeigen“. Wird nicht gemerkt: Wer die Seite öffnet, sieht zuerst nur Namen (ADR-0021).
+  @State private var wantsGender = false
   #if os(iOS)
     /// `nil`, bis das System es gemeldet hat; so lange bleibt das Geschlecht verborgen.
     @State private var isCaptured: Bool?
@@ -41,9 +43,15 @@ struct StudentTable: View {
 
   var body: some View {
     let layout = self.layout
-    let showsGender = isMirrored == false
+    let showsGender = wantsGender && isMirrored == false
     let sharing = Student.idsSharingName(in: students)
     VStack(alignment: .leading, spacing: 0) {
+      if !students.isEmpty {
+        Toggle("seating.students.showGender", isOn: $wantsGender)
+          .frame(minHeight: DayViewLayout.controlHeight)
+          .padding(.bottom, 4)
+          .accessibilityIdentifier("seating.showGender")
+      }
       if layout == .columns, !students.isEmpty { header(showsGender: showsGender) }
       ForEach(students) { student in
         StudentRow(
@@ -61,7 +69,7 @@ struct StudentTable: View {
         Text("seating.students.nameFooter")
         if showsGender {
           Text("seating.students.genderFooter")
-        } else if isMirrored == true {
+        } else if wantsGender, isMirrored == true {
           Text("seating.students.genderHidden")
         }
       }
@@ -70,6 +78,10 @@ struct StudentTable: View {
     }
     .frame(maxWidth: Self.maxWidth, alignment: .leading)
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    #if DEBUG
+      // Nur für die Bildschirmfotos im CI-Lauf: die Tabelle mit allen Spalten.
+      .onAppear { if DebugLaunch.showsClassTable { wantsGender = true } }
+    #endif
     #if os(iOS)
       .background { ScreenCaptureReader(isCaptured: $isCaptured) }
     #endif
