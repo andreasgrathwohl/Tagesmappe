@@ -32,6 +32,7 @@ ASSETS = SERVER / "landing" / "assets"
 TARGET = SERVER.parent / "werbung"
 SITE = "https://frontstage.grathwohl.dev/"
 SITE_TEXT = "frontstage.grathwohl.dev"
+SCHOOL_PATH = "schule/"
 # Kennzeichnung im Store: Bezahltes muss im Bild als solches erkennbar sein (App Review Guideline 2.3.2).
 PAID = "Mit Abo oder Einmalkauf"
 
@@ -146,10 +147,11 @@ h1 { position: absolute; left: calc(var(--u) * 7); top: calc(var(--u) * 7); font
 """
 
 
-def foot() -> str:
+def foot(path: str = "", qr: str = "qr") -> str:
     return (
         '<div class="foot"><div><p class="brand"><img src="icon.svg" alt=""><span>Frontstage</span></p>'
-        f'<p>Für iPad und Mac<br>{SITE_TEXT}</p></div><img class="qr" src="qr.svg" alt=""></div>'
+        f"<p>Für iPad und Mac<br>{SITE_TEXT}{'/' if path else ''}{path}</p></div>"
+        f'<img class="qr" src="{qr}.svg" alt=""></div>'
     )
 
 
@@ -290,6 +292,26 @@ MOTIFS = [
         css=PRINT_CSS,
         pdf=True,
     ),
+    # Für Schulleitungen. Kein Preis auf Papier: Die Staffel steht auf der Website und kann sich ändern.
+    Motif(
+        "flyer-schulen-a5",
+        (148, 210),
+        "<h1>Für das ganze<br>Kollegium.</h1>"
+        '<p class="lead">Frontstage legt Lehrkräften zu jeder Stunde das passende Material bereit. Ein Tipp am iPad, und die '
+        "Klasse sieht es am Smartboard.</p>"
+        + device("board", "board-arbeitsblatt", at(50, 43, 49))
+        + device("pad", "ipad-tag", at(42, 7, 53))
+        + '<div class="facts" style="top: calc(var(--u) * 87.4)">'
+        "<p><strong>Eine Rechnung</strong>Jahreslizenz statt einzelner Käufe. Staffelpreise auf der Website.</p>"
+        "<p><strong>Wenig Daten</strong>Schülerinnen und Schüler haben kein Konto. Für Noten gibt es kein Feld.</p>"
+        "<p><strong>Zum Prüfen</strong>Datenblatt und Vorlagen für die Genehmigung auf der Website.</p></div>"
+        '<p class="status">Fassung für Schulen in Vorbereitung. Anfragen sind unverbindlich.</p>'
+        + foot(SCHOOL_PATH, "qr-schule"),
+        tone="tint",
+        css=PRINT_CSS
+        + ".lead { width: calc(var(--u) * 86); } .status { position: absolute; left: calc(var(--u) * 7); top: calc(var(--u) * 110.2); font-size: calc(var(--u) * 2.6); font-weight: 700; }",
+        pdf=True,
+    ),
     Motif(
         "plakat-a3",
         (297, 420),
@@ -364,7 +386,8 @@ def main(folder: Path, names: list[str]) -> None:
             crop(folder, picture).save(work / f"{picture.target}.png")
         shutil.copy(ASSETS / "icon.svg", work)
         shutil.copy(ASSETS / "fonts" / "BricolageGrotesque.woff2", work / "Page.woff2")
-        segno.make(SITE, error="m").save(work / "qr.svg", border=0, dark="#0d2327")
+        for file, address in (("qr", SITE), ("qr-schule", SITE + SCHOOL_PATH)):
+            segno.make(address, error="m").save(work / f"{file}.svg", border=0, dark="#0d2327")
         # Vier Fenster zugleich: schnell, ohne den Rechner zu belegen.
         with ThreadPoolExecutor(4) as pool:
             for line in pool.map(lambda motif: render(motif, work, browser), motifs):
