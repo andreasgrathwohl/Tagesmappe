@@ -44,7 +44,7 @@ extension DirectOneDriveAccessing {
 /// Papierkorb.
 struct DirectOneDriveClient: DirectOneDriveAccessing {
   private static let base = "https://graph.microsoft.com/v1.0"
-  static let select = "$select=id,name,size,eTag,webUrl,folder,file,parentReference"
+  static let select = "$select=id,name,size,eTag,webUrl,folder,file,parentReference,fileSystemInfo"
   /// Höchstens so viele Seiten je Ordner (je 200 Einträge); schützt vor endlosen Folgelinks.
   private static let maxPages = 25
 

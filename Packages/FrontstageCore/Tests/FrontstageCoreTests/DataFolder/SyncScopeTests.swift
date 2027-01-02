@@ -29,7 +29,7 @@ struct SyncScopeTests {
 
   @Test func workTimeScopeCoversExactlyTheAgreedModels() {
     let excluded = Set(SyncModel.allCases).subtracting(SyncScope.workTime.models)
-    #expect(excluded == [.materialLink, .penNote, .lessonInfo, .boardPage, .student, .seatingRule, .seatingPlan])
+    #expect(excluded == [.materialLink, .penNote, .lessonInfo, .boardPage, .student, .seatingRule, .seatingPlan, .webLink])
     #expect(SyncScope.full.models == Set(SyncModel.allCases))
   }
 

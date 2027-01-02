@@ -2,6 +2,33 @@ import Foundation
 import FrontstageCore
 import Observation
 
+/// Warum eine Eingabe in der Klassenliste nicht oder nicht ganz übernommen wurde (UI-60). Die Tabelle zeigt es in der
+/// Zeile, um die es geht.
+enum StudentEntryIssue: Equatable {
+  case empty, tooLong, alreadyListed, limit, notSaved
+
+  /// Text in der Zeile der Tabelle (`Localizable.xcstrings`).
+  var rowKey: String {
+    switch self {
+    case .empty: "seating.students.issue.empty"
+    case .tooLong: "seating.students.issue.tooLong"
+    case .alreadyListed: "seating.students.issue.alreadyListed"
+    case .limit: "seating.error.limit"
+    case .notSaved: "seating.error.save"
+    }
+  }
+
+  /// Text oben auf der Seite, nach der Eingabe im Blatt: Dort ging es um mehrere Zeilen.
+  var pageKey: String {
+    switch self {
+    case .empty, .tooLong: "seating.error.name"
+    case .alreadyListed: "seating.error.alreadyListed"
+    case .limit: "seating.error.limit"
+    case .notSaved: "seating.error.save"
+    }
+  }
+}
+
 /// Logik der Klassenübersicht im Bereich „Sitzpläne“ (FR-22.1, FR-22.7, UI-31): Klassen des Stundenplans im
 /// laufenden Schuljahr, ihre Klassenlisten und das Löschangebot für vergangene Schuljahre.
 ///
@@ -78,71 +105,65 @@ import Observation
     (try? store.students(of: classYear)) ?? []
   }
 
-  /// Eine Zeile je Name; leere Zeilen und Doppelte in der Eingabe entfallen, zu lange Namen auch (Meldung
-  /// `seating.error.name`). Namen, die schon in der Klassenliste stehen, entfallen ebenfalls, mit Hinweis
-  /// (`seating.error.alreadyListed`): Dieselbe Datei zweimal übernommen verdoppelt sonst die ganze Klasse. Bei 35
-  /// Personen ist Schluss (Meldung `seating.error.limit`). Liefert die Zahl der Übernommenen.
-  @discardableResult func addStudents(fromText text: String, to classYear: ClassYear) -> Int {
-    errorKey = nil
-    let existing = students(of: classYear)
-    // Vorhandene Namen gleich normalisiert wie die Eingabe (Kern: `Student.normalizedName`).
-    let listed = Set(existing.map { Student.normalizedName($0.displayName) ?? $0.displayName })
-    var seen = Set<String>()
-    var names: [String] = []
-    var hadInvalid = false
-    var hadListed = false
-    for line in text.components(separatedBy: .newlines) {
-      let trimmed = line.trimmingCharacters(in: .whitespaces)
-      guard !trimmed.isEmpty else { continue }
-      guard let name = Student.normalizedName(trimmed) else {
-        hadInvalid = true
-        continue
-      }
-      if listed.contains(name) {
-        hadListed = true
-        continue
-      }
-      if seen.insert(name).inserted { names.append(name) }
-    }
-    var nextPosition = (existing.map(\.position).max() ?? -1) + 1
+  /// Ergebnis einer Eingabe neuer Namen: Zahl der Übernommenen und, wenn etwas entfiel, der Grund.
+  struct EntryResult: Equatable {
     var added = 0
-    for name in names {
+    var issue: StudentEntryIssue?
+  }
+
+  /// Eingabe im Blatt „Namen hinzufügen“: wie `enter(_:in:)`, die Meldung steht danach oben auf der Seite (`errorKey`).
+  @discardableResult func addStudents(fromText text: String, to classYear: ClassYear) -> Int {
+    let result = enter(text, in: classYear)
+    errorKey = result.issue?.pageKey
+    return result.added
+  }
+
+  /// Nimmt neue Namen auf, eine Zeile je Name; die leere Zeile der Tabelle (UI-60) gibt genau einen, eine eingefügte
+  /// Liste mehrere. Leere Zeilen und Doppelte in der Eingabe entfallen, zu lange Namen auch (`tooLong`). Namen, die
+  /// schon in der Klassenliste stehen, entfallen ebenfalls, mit Hinweis (`alreadyListed`): Dieselbe Datei zweimal
+  /// übernommen verdoppelt sonst die ganze Klasse. Bei 35 Personen ist Schluss (`limit`).
+  func enter(_ text: String, in classYear: ClassYear) -> EntryResult {
+    var result = EntryResult()
+    // Ohne lesbare Liste wären Doppelte nicht zu erkennen: nichts aufnehmen, der Text bleibt beim Aufrufer.
+    guard let existing = try? store.students(of: classYear) else {
+      result.issue = .notSaved
+      return result
+    }
+    let batch = StudentNameBatch(text: text, listed: existing.map(\.displayName))
+    var nextPosition = (existing.map(\.position).max() ?? -1) + 1
+    for name in batch.names {
       do {
         try store.saveStudent(
           Student(displayName: name, position: nextPosition), classYear: classYear,
           displayClass: displayClass(of: classYear))
         nextPosition += 1
-        added += 1
+        result.added += 1
       } catch SeatingStoreError.studentLimitReached(limit: _) {
-        errorKey = "seating.error.limit"
+        result.issue = .limit
         break
       } catch {
-        errorKey = "seating.error.save"
+        result.issue = .notSaved
         break
       }
     }
-    if errorKey == nil, hadInvalid { errorKey = "seating.error.name" }
-    if errorKey == nil, hadListed { errorKey = "seating.error.alreadyListed" }
+    if result.issue == nil, batch.hasTooLong { result.issue = .tooLong }
+    if result.issue == nil, batch.hasListed { result.issue = .alreadyListed }
     reload()
-    return added
+    return result
   }
 
-  /// `false` bei leerem oder zu langem Namen (Meldung `seating.error.name`).
-  @discardableResult func rename(_ id: UUID, to name: String, in classYear: ClassYear) -> Bool {
-    errorKey = nil
+  /// Ändert den Anzeigenamen; `nil`, wenn er gesichert oder unverändert ist. Steht die Person nicht mehr in der Liste
+  /// (am anderen Gerät gelöscht), passiert nichts: Ein noch offenes Feld legt sie nicht neu an.
+  func rename(_ id: UUID, to name: String, in classYear: ClassYear) -> StudentEntryIssue? {
     guard let clean = Student.normalizedName(name) else {
-      errorKey = "seating.error.name"
-      return false
+      return name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .empty : .tooLong
     }
-    guard var student = students(of: classYear).first(where: { $0.id == id }) else { return false }
-    student.displayName = clean
-    return save(student, in: classYear)
+    return update(id, in: classYear) { $0.displayName = clean }
   }
 
-  func setGender(_ gender: Gender?, for id: UUID, in classYear: ClassYear) {
-    guard var student = students(of: classYear).first(where: { $0.id == id }) else { return }
-    student.gender = gender
-    save(student, in: classYear)
+  /// Setzt das Geschlecht; `nil` als Angabe heißt „keine Angabe“. Rückgabe wie `rename`.
+  func setGender(_ gender: Gender?, for id: UUID, in classYear: ClassYear) -> StudentEntryIssue? {
+    update(id, in: classYear) { $0.gender = gender }
   }
 
   func remove(_ id: UUID) {
@@ -168,14 +189,21 @@ import Observation
     (current + expired).first { $0.classYear == classYear }?.displayClass ?? classYear.schoolClass.normalized
   }
 
-  @discardableResult private func save(_ student: Student, in classYear: ClassYear) -> Bool {
+  /// Liest die Person frisch und schreibt nur bei einer echten Änderung; so bleibt stehen, was ein anderes Gerät
+  /// inzwischen an ihren übrigen Angaben geändert hat.
+  private func update(
+    _ id: UUID, in classYear: ClassYear, change: (inout Student) -> Void
+  ) -> StudentEntryIssue? {
     do {
+      guard let stored = try store.students(of: classYear).first(where: { $0.id == id }) else { return nil }
+      var student = stored
+      change(&student)
+      guard student != stored else { return nil }
       try store.saveStudent(student, classYear: classYear, displayClass: displayClass(of: classYear))
-      reload()
-      return true
     } catch {
-      errorKey = "seating.error.save"
-      return false
+      return .notSaved
     }
+    reload()
+    return nil
   }
 }

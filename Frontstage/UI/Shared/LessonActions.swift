@@ -48,9 +48,9 @@ enum AssignError: Error, Equatable {
       livePenNotes: { environment.penNotes })
   }
 
-  /// Je URL ein Verweis, hinten angehängt; bricht bei der ersten ungültigen URL ab, ohne vorher
-  /// Angelegtes zurückzunehmen. Danach `storage.didAssign` (Bereithalten, Teilplan 03) für alles,
-  /// was angelegt wurde.
+  /// Je URL ein Verweis (OneDrive wie aus dem Regal, sonst über die Freigabe; FR-3.9), hinten angehängt;
+  /// bricht bei der ersten ungültigen URL ab, ohne vorher Angelegtes zurückzunehmen.
+  /// Danach `storage.didAssign` (Bereithalten, Teilplan 03) für alles, was angelegt wurde.
   ///
   /// Swift-Hinweis: `throws(AssignError)` ist ein typisierter Fehler; der Aufrufer kennt den
   /// genauen Typ, und `catch` braucht kein Casting.
@@ -59,11 +59,18 @@ enum AssignError: Error, Equatable {
     var created: [MaterialLinkItem] = []
     var failure: AssignError?
     for url in fileURLs {
-      guard let reference = storage.reference(forPickedFile: url) else {
+      guard let reference = await storage.assignableReference(forPickedFile: url) else {
         failure = .outsideGrantedFolders
         break
       }
       do {
+        // Dieselbe Datei steht schon über die Ordnerfreigabe an der Stunde: Diese Zuordnung (mit Lösung, Notizen) bleibt.
+        if reference.isDirectOneDrive, let granted = storage.reference(forPickedFile: url)?.locationKey,
+          let same = try store.materialLinkItems(for: key).first(where: { $0.reference.locationKey == granted })
+        {
+          created.append(same)
+          continue
+        }
         created.append(try store.assignItem(reference, to: key, at: nil))
       } catch {
         Self.logger.error("Zuordnen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
@@ -100,6 +107,25 @@ enum AssignError: Error, Equatable {
     return created
   }
 
+  /// Hängt einen Link an die Stunde (FR-26).
+  func addLink(_ link: WebLink, to key: LessonKey) throws(AssignError) {
+    do {
+      _ = try store.addWebLinkItem(link, to: key)
+    } catch {
+      Self.logger.error("Link anlegen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
+      throw .saveFailed
+    }
+  }
+
+  func updateLink(_ link: WebLink, id: UUID) throws(AssignError) {
+    do {
+      try store.updateWebLink(link, id: id)
+    } catch {
+      Self.logger.error("Link ändern gescheitert: \(LogSafeError.describe(error), privacy: .public)")
+      throw .saveFailed
+    }
+  }
+
   /// Neu verknüpfen auf einen in der OneDrive-Auswahl gewählten Verweis (FR-3.5); sonst wie `relink(_:fileURL:)`.
   @discardableResult
   func relink(_ item: MaterialLinkItem, to reference: MaterialReference) throws(AssignError) -> MaterialReference {
@@ -122,8 +148,8 @@ enum AssignError: Error, Equatable {
   /// Neu verknüpfen (ADR-0003): ersetzt den Ort an allen Zuordnungen mit demselben alten Ort
   /// (`StorageService.relink`). Liefert den neuen Verweis.
   @discardableResult
-  func relink(_ item: MaterialLinkItem, fileURL: URL) throws(AssignError) -> MaterialReference {
-    switch storage.relink(item.reference, toPickedFile: fileURL) {
+  func relink(_ item: MaterialLinkItem, fileURL: URL) async throws(AssignError) -> MaterialReference {
+    switch await storage.relink(item.reference, toPickedFile: fileURL) {
     case .relinked(let new): return new
     case .outsideGrants: throw .outsideGrantedFolders
     case .saveFailed: throw .saveFailed
@@ -197,7 +223,8 @@ extension LessonActions {
       // Vorher lesen: Nach dem Schieben ist der alte Schlüssel weg.
       let before = try store.materialLinkItem(id: linkID)
       guard let target = try store.moveLinkToNextLesson(id: linkID) else { return nil }
-      if let before, let old = before.lessonKey {
+      // Links haben keine Notiz-Datei, die mitziehen müsste.
+      if let before, before.webLink == nil, let old = before.lessonKey {
         penNotes.linksMoved([PenNoteMove(reference: before.reference, from: old, to: target)])
       }
       return target
@@ -214,7 +241,8 @@ extension LessonActions {
     do {
       let items = try store.materialLinkItems(for: key)
       guard let target = try store.moveAllLinksToNextLesson(from: key) else { return nil }
-      penNotes.linksMoved(items.map { PenNoteMove(reference: $0.reference, from: key, to: target) })
+      penNotes.linksMoved(
+        MaterialLinkItem.files(items).map { PenNoteMove(reference: $0, from: key, to: target) })
       return target
     } catch {
       Self.logger.error("Weiterreichen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
@@ -228,7 +256,7 @@ extension LessonActions {
     do {
       let before = try store.materialLinkItem(id: linkID)
       try store.moveLink(id: linkID, to: key)
-      if let before, let old = before.lessonKey, old != key {
+      if let before, before.webLink == nil, let old = before.lessonKey, old != key {
         penNotes.linksMoved([PenNoteMove(reference: before.reference, from: old, to: key)])
       }
     } catch {

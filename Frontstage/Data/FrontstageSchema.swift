@@ -8,8 +8,8 @@ import SwiftData
 /// auf und beschreibt, wie SwiftData beim Öffnen eines älteren Speichers auf die neue Version hebt.
 /// Ohne Plan gilt jede Änderung am Modell als unversioniert.
 ///
-/// Stand: Version 7 (verschlüsselter Inhalt; Version 6: Ausschnitte am Video; Version 5: Tischangaben am Sitzplan; Version 4: Klassenliste, Sitzregel und Sitzplan, FR-22, ADR-0021).
-/// Version 1 bis 6 sind eingefroren (`FrontstageSchemaV1.swift` bis `FrontstageSchemaV6.swift`): je alle Modelltypen
+/// Stand: Version 8 (Links an der Stunde; Version 7: verschlüsselter Inhalt; Version 6: Ausschnitte am Video; Version 5: Tischangaben am Sitzplan; Version 4: Klassenliste, Sitzregel und Sitzplan, FR-22, ADR-0021).
+/// Version 1 bis 7 sind eingefroren (`FrontstageSchemaV1.swift` bis `FrontstageSchemaV7.swift`): je alle Modelltypen
 /// der Version (15, ab Version 4 18) als verschachtelte Kopien. Ob unveränderte Typen in zwei Versionen dieselbe Klasse sein dürfen, ließ sich nicht
 /// belegen (Context7: /websites/developer_apple_swiftdata, /vanab/swiftdata-agent-skill — kein eindeutiger Beleg;
 /// sicherer Weg gewählt).
@@ -140,17 +140,36 @@ enum FrontstageSchemaV6: VersionedSchema {
 
 /// Version 7: Jeder Datensatz trägt `sealedContent`, die Anhänge dazu `sealedDrawing` und `sealedBackgroundImage`
 /// (NFR-5, ADR-0031). Die früheren Felder bleiben im Schema und sind nach der Umstellung leer.
+/// Eingefroren in `FrontstageSchemaV7.swift`.
 enum FrontstageSchemaV7: VersionedSchema {
   static var versionIdentifier: Schema.Version { Schema.Version(7, 0, 0) }
+
+  /// Die eingefrorenen Kopien aus `FrontstageSchemaV7.swift`, nicht die Typen der App.
+  static var models: [any PersistentModel.Type] {
+    [
+      Self.TimetableRecord.self, Self.TimetableEntryRecord.self, Self.NonTeachingPeriodRecord.self,
+      Self.ScheduleChangeRecord.self, Self.MaterialLinkRecord.self, Self.PenNoteRecord.self,
+      Self.LessonInfoRecord.self, Self.BoardPageRecord.self, Self.SchoolYearRecord.self,
+      Self.CoursePlanRecord.self, Self.PlanWeekRecord.self, Self.AssessmentRecord.self,
+      Self.ThemeRecord.self, Self.WorkTimeEntryRecord.self, Self.WorkTimeSettingsRecord.self,
+      Self.StudentRecord.self, Self.SeatingRuleRecord.self, Self.SeatingPlanRecord.self,
+    ]
+  }
+}
+
+/// Version 8: neues Modell `WebLinkRecord` ohne Beziehungen – Links an der Stunde (FR-26, ADR-0030 E3).
+enum FrontstageSchemaV8: VersionedSchema {
+  static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
 
   static var models: [any PersistentModel.Type] { ModelContainerFactory.modelTypes }
 }
 
-/// Migrationsplan der App: V1 → V2 → V3 → V4 → V5 → V6 → V7, jede Stufe leichtgewichtig (nur neue optionale Felder bzw. neue Modelle).
+/// Migrationsplan der App: V1 → V2 → V3 → V4 → V5 → V6 → V7 → V8, jede Stufe leichtgewichtig (nur neue optionale Felder bzw. neue Modelle).
 enum FrontstageMigrationPlan: SchemaMigrationPlan {
   static var schemas: [any VersionedSchema.Type] {
     [FrontstageSchemaV1.self, FrontstageSchemaV2.self, FrontstageSchemaV3.self, FrontstageSchemaV4.self,
       FrontstageSchemaV5.self, FrontstageSchemaV6.self, FrontstageSchemaV7.self,
+      FrontstageSchemaV8.self,
     ]
   }
 
@@ -162,6 +181,7 @@ enum FrontstageMigrationPlan: SchemaMigrationPlan {
       .lightweight(fromVersion: FrontstageSchemaV4.self, toVersion: FrontstageSchemaV5.self),
       .lightweight(fromVersion: FrontstageSchemaV5.self, toVersion: FrontstageSchemaV6.self),
       .lightweight(fromVersion: FrontstageSchemaV6.self, toVersion: FrontstageSchemaV7.self),
+      .lightweight(fromVersion: FrontstageSchemaV7.self, toVersion: FrontstageSchemaV8.self),
     ]
   }
 }
@@ -169,5 +189,5 @@ enum FrontstageMigrationPlan: SchemaMigrationPlan {
 /// Aktuelle Schemaversion als Zahl für das Buch des Datenordners (`SyncLedger.schemaVersion`, Q-53).
 enum FrontstageSchema {
   /// Bei jeder neuen Version erhöhen (Schritt 4 oben).
-  static let currentVersionNumber = 7
+  static let currentVersionNumber = 8
 }

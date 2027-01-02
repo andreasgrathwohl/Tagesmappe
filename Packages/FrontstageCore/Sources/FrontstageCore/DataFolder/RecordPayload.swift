@@ -232,6 +232,7 @@ public enum RecordPayload: Hashable, Sendable {
   case student(StudentPayload)
   case seatingRule(SeatingRulePayload)
   case seatingPlan(SeatingPlanPayload)
+  case webLink(WebLinkPayload)
 
   public var model: SyncModel {
     switch self {
@@ -253,6 +254,7 @@ public enum RecordPayload: Hashable, Sendable {
     case .student: .student
     case .seatingRule: .seatingRule
     case .seatingPlan: .seatingPlan
+    case .webLink: .webLink
     }
   }
 
@@ -305,6 +307,7 @@ extension RecordPayload: Encodable {
     case .student(let value): try value.encode(to: encoder)
     case .seatingRule(let value): try value.encode(to: encoder)
     case .seatingPlan(let value): try value.encode(to: encoder)
+    case .webLink(let value): try value.encode(to: encoder)
     }
   }
 
@@ -329,6 +332,7 @@ extension RecordPayload: Encodable {
     case .student: self = .student(try StudentPayload(from: decoder))
     case .seatingRule: self = .seatingRule(try SeatingRulePayload(from: decoder))
     case .seatingPlan: self = .seatingPlan(try SeatingPlanPayload(from: decoder))
+    case .webLink: self = .webLink(try WebLinkPayload(from: decoder))
     }
   }
 }

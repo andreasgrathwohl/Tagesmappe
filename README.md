@@ -21,7 +21,8 @@ Stand.
 
 - **Vorbereiten** am Mac oder iPad: Material den Unterrichtsstunden der Woche oder des nächsten Tages
   zuordnen – mehrere Dateien je Stunde, Übernehmen für Parallelklassen, Weiterschieben bei Ausfall. Am Mac als
-  Wochenraster, Material per Ziehen aus dem Materialregal; „Heute“ startet dort mit einer Übersicht und zeigt die
+  Wochenraster, Material per Ziehen aus dem Materialregal oder dem Finder, die Vorbereitung einer Stunde per Ziehen
+  auf eine andere; „Heute“ startet dort mit einer Übersicht und zeigt die
   laufende Stunde als Stundenbühne und in der Menüleiste. Am iPad zeigt die Stunde ebenfalls die Stundenbühne,
   mit verbundenem Apple TV die Regieansicht: groß, was die Klasse sieht; Tafel und
   Material öffnen im selben Bild, darunter Stifte oder Timer, Sitzplan und Arbeitsform.
@@ -37,7 +38,7 @@ Stand.
   iPad daneben, die Klasse nie. PowerPoint-Präsentationen aus OneDrive zeigt die App ebenfalls selbst, immer im
   aktuellen Stand, mit Stift und Sprechernotizen nur für die Lehrkraft; neue Striche speichert sie nach
   einmaliger Zustimmung beim Schließen von selbst als PowerPoint-Freihand in die Präsentation.
-  Videos spielt sie ganz oder in vorbereiteten Ausschnitten; das Smartboard zeigt nur das Bild.
+  Videos spielt sie ganz oder in vorbereiteten Ausschnitten; das Smartboard zeigt nur das Bild, und die App sagt, wo der Ton herauskommt.
 - **Schnellzugriff**: am iPad ein Eintrag am Ende der Leiste, am Mac eine Palette über dem Fenster (beides ⌘K) mit der laufenden oder nächsten Stunde, angeheftetem und
   zuletzt geöffnetem Material, den Klassen und einer Suche; alles öffnet in „Heute“. Auf der Stundenbühne steht
   das Material der letzten Stunde der Klasse gleich mit dabei.
@@ -50,7 +51,7 @@ Stand.
 - **Notenschlüssel**: zu jeder Klassenarbeit aus Höchstpunktzahl und Schema (IHK, linear, Bestehensgrenze, Oberstufe,
   eigene Grenzen) die Tabelle „Note ab Punkten“ – als ganze Noten, Tendenzen, Zwischennoten oder Kommanoten, mit
   „Punkte → Note“. Ein Notenspiegel zählt nur Anzahlen ohne Namen und wird nie gespeichert.
-- **Sitzplan**: im eigenen Bereich „Sitzpläne“ je Klasse eine Klassenliste mit Anzeigenamen und mehrere Sitzpläne auf einem Raster aus Tischen; Vorlagen für Reihen, U-Form und Gruppentische legen den Raum
+- **Sitzplan**: im eigenen Bereich „Sitzpläne“ je Klasse eine Klassenliste mit Anzeigenamen als Tabelle zum Hineinschreiben und mehrere Sitzpläne auf einem Raster aus Tischen; Vorlagen für Reihen, U-Form und Gruppentische legen den Raum
   in wenigen Tipps an, auf iPad und Mac, und der Sitzplan lässt sich drucken;
   Sitzregeln (vorne, Einzelplatz, nicht nebeneinander, fester Platz) hält jeder erzeugte Sitzplan ein, Wünsche so gut
   wie möglich. In der Stunde ein Tipp zum Nachsehen, ohne Stunde „Sitzplan ansehen“, auch aus Sicht der Klasse, und auf Wunsch, nach Bestätigung, am Smartboard. Kein

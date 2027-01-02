@@ -57,5 +57,9 @@ import Observation
     SecondScreenState.shared.setBoardLesson(nil)
     board = BoardSession(store: BoardStore(store: newStore), secondScreen: .shared)
     store = newStore
+    #if os(macOS)
+      // Erst mit dem Stundenplan steht fest, ob gerade Unterricht ist (FR-11.11).
+      MacExternalDisplayController.shared.refresh()
+    #endif
   }
 }

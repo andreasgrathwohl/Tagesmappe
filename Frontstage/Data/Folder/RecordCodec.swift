@@ -84,6 +84,7 @@ enum RecordCodecError: Error, Equatable {
     ids.formUnion(try fetchIDs(StudentRecord.self, \.id, in: context))
     ids.formUnion(try fetchIDs(SeatingRuleRecord.self, \.id, in: context))
     ids.formUnion(try fetchIDs(SeatingPlanRecord.self, \.id, in: context))
+    ids.formUnion(try fetchIDs(WebLinkRecord.self, \.id, in: context))
     return ids
   }
 
@@ -223,6 +224,11 @@ enum RecordCodecError: Error, Equatable {
       let record = try existing(SeatingPlanRecord.self, #Predicate<SeatingPlanRecord> { $0.id == id }, in: context)
         ?? insert(SeatingPlanRecord(), id: id, in: context)
       record.replaceContent(value)
+
+    case .webLink(let value):
+      let record = try existing(WebLinkRecord.self, #Predicate<WebLinkRecord> { $0.id == id }, in: context)
+        ?? insert(WebLinkRecord(), id: id, in: context)
+      record.replaceContent(value)
     }
   }
 
@@ -266,6 +272,8 @@ enum RecordCodecError: Error, Equatable {
       if let record = try existing(SeatingRuleRecord.self, #Predicate<SeatingRuleRecord> { $0.id == id }, in: context) { context.delete(record) }
     case .seatingPlan:
       if let record = try existing(SeatingPlanRecord.self, #Predicate<SeatingPlanRecord> { $0.id == id }, in: context) { context.delete(record) }
+    case .webLink:
+      if let record = try existing(WebLinkRecord.self, #Predicate<WebLinkRecord> { $0.id == id }, in: context) { context.delete(record) }
     }
   }
 

@@ -57,7 +57,8 @@ Notenspiegel zählt nur, wie oft jede Note vorkommt – ohne Namen, und gespeich
 
 Im eigenen Bereich „Sitzpläne“ legt die Lehrkraft je Klasse und Schuljahr eine Klassenliste mit Anzeigenamen wie
 „Max M.“ an und dazu Sitzpläne auf einem Raster aus Tischen. Jede Klasse erscheint als Kachel mit einer Vorschau ihres
-Sitzplans ohne Namen; auf ihrer Seite steht der Sitzplan zuerst (UI-38). Eine Vorlage („Reihen“, „U-Form“, „U mit Tischen im U“,
+Sitzplans ohne Namen; auf ihrer Seite steht der Sitzplan zuerst (UI-38), darunter die
+Klassenliste als Tabelle, in der man Namen und Geschlecht direkt ändert und neue Personen einträgt (UI-60). Eine Vorlage („Reihen“, „U-Form“, „U mit Tischen im U“,
 „Gruppen“) legt den Raum in wenigen Tipps an, auf iPad und Mac; Tische zählen als Einheit, an den Seiten eines U sitzen
 auch die Plätze darüber und darunter „neben“ einander. Sitzregeln (vorne, Einzelplatz, nicht nebeneinander,
 fester Platz) hält jeder erzeugte Sitzplan ein; Wünsche wie „Junge/Mädchen gemischt“ so gut wie möglich. Passen die
@@ -87,7 +88,8 @@ Dingen – den Klassenbildschirm (Klasse, Fach, Uhrzeit, Thema, Timer, Arbeitsfo
 Material, die Tafel, den Sitzplan oder nichts (dunkel). Umgeschaltet wird am iPad, das immer zeigt, was die Klasse
 gerade sieht. Was an die Tafel geschrieben wird, bleibt als Tafelbild bei der Unterrichtsstunde.
 Hängt an einem Arbeitsblatt eine Lösung, zeigt das iPad sie neben dem Blatt; aufs Smartboard kommt sie nie,
-und wird das iPad-Bild nur gespiegelt, blendet die App sie aus.
+und wird das iPad-Bild nur gespiegelt, blendet die App sie aus. Am Mac erscheint der Klassenbildschirm nur rund um den
+Unterricht von selbst; sonst bleibt der zweite Bildschirm frei zum Arbeiten (UI-61).
 
 ## Hilfe und Rückmeldung
 

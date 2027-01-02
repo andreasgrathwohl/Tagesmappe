@@ -193,23 +193,23 @@ import OSLog
       let orphans = try store.orphanedLinkItems(on: day)
 
       if let period = try store.nonTeachingPeriods().first(where: { $0.contains(day) }) {
-        storage.refreshAvailability(for: orphans.map(\.reference))
+        storage.refreshAvailability(for: MaterialLinkItem.files(orphans))
         return (.nonTeachingDay(title: period.title), orphans)
       }
 
       let lessons = try store.lessons(on: day)
       guard !lessons.isEmpty else {
-        storage.refreshAvailability(for: orphans.map(\.reference))
+        storage.refreshAvailability(for: MaterialLinkItem.files(orphans))
         return (.noLessons, orphans)
       }
 
       let bell = try store.timetable()?.bellSchedule.periods ?? [:]
       var itemsByLesson: [String: [MaterialLinkItem]] = [:]
-      var references = orphans.map(\.reference)
+      var references = MaterialLinkItem.files(orphans)
       for lesson in lessons {
         let items = try store.materialLinkItems(for: lesson.key)
         itemsByLesson[lesson.key.storageText] = items
-        references += items.map(\.reference)
+        references += MaterialLinkItem.files(items)
         // Lösungen (FR-6.3) ebenso, damit die Anzeige ihren Stand kennt.
         references += items.compactMap(\.solution)
       }
@@ -255,6 +255,9 @@ import OSLog
 
   /// Was ein Tipp auf die Zeile auslöst.
   func openAction(for row: MaterialRow) -> MaterialOpenAction {
+    if let link = row.item.webLink {
+      return link.kind == .video && environment.viewerAvailable ? .viewer(row.item) : .browse(link.url)
+    }
     if case .unavailable? = row.availability { return .unavailable(row.item.reference) }
     if environment.viewerAvailable && row.item.reference.fileKind.opensInApp {
       return .viewer(row.item)

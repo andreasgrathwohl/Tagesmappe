@@ -213,7 +213,7 @@
         model: model, query: text,
         commands: QuickAccessRows.Commands(
           running: center.running?.activity, paused: center.paused?.activity, startable: center.startableActivities,
-          hasSecondScreen: secondScreen.isConnected))
+          hasSecondScreen: secondScreen.isConnected || secondScreen.isStandby))
     }
 
     private func panel(
@@ -390,7 +390,13 @@
         text = String(localized: "quickAccess.workTime.start")
         isFieldFocused = true
       case .classScreen:
-        if unlock.isUnlocked { secondScreen.select(.classScreen) } else { presenter.showsOffer = true }
+        if unlock.isUnlocked {
+          secondScreen.select(.classScreen)
+          // Bleibt der Bildschirm gerade frei (FR-11.11), holt der Befehl den Klassenbildschirm hervor.
+          if secondScreen.isStandby { MacExternalDisplayController.shared.setShown(true) }
+        } else {
+          presenter.showsOffer = true
+        }
         close()
       }
     }

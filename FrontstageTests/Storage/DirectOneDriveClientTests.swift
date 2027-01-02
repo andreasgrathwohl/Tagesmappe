@@ -5,7 +5,7 @@ import Testing
 @testable import Frontstage
 
 @Suite struct DirectOneDriveClientTests {
-  private static let select = "$select=id,name,size,eTag,webUrl,folder,file,parentReference"
+  private static let select = "$select=id,name,size,eTag,webUrl,folder,file,parentReference,fileSystemInfo"
 
   private static func page(_ names: [String], next: String? = nil) -> String {
     let items = names.map {

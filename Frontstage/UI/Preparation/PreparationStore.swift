@@ -1,7 +1,7 @@
 import Foundation
 import FrontstageCore
 
-/// Wertabbild einer Zuordnung (`MaterialLinkRecord`) für die Oberfläche: Die View-Modelle halten
+/// Wertabbild einer Zuordnung (`MaterialLinkRecord`) oder eines Links (`WebLinkRecord`) für die Oberfläche: Die View-Modelle halten
 /// Werte statt SwiftData-Objekten und bleiben so ohne SwiftData-Import testbar.
 struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   let id: UUID
@@ -13,6 +13,9 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   var solution: MaterialReference? = nil
   /// Ausschnitte eines Videos (FR-25.1).
   var videoClips: [VideoClip] = []
+  /// Link statt Datei (FR-26). `reference` ist dann nur ein Platzhalter mit Name und Art, damit Reihenfolge, Kacheln und
+  /// Listen keinen zweiten Weg brauchen; eine Datei gibt es dazu nicht.
+  var webLink: WebLink? = nil
 }
 
 /// Schmale Sicht auf die Daten für Tagesansicht, Vorbereiten und Einrichten.
@@ -53,6 +56,10 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   func copyMaterialLinks(from source: LessonKey, to target: LessonKey) throws -> Int
   func moveLinks(in key: LessonKey, fromOffsets: IndexSet, toOffset: Int) throws
   func moveAllLinksToNextLesson(from key: LessonKey) throws -> LessonKey?
+  // Ganze Vorbereitung verschieben (FR-8.1)
+  func hasPreparation(_ key: LessonKey) throws -> Bool
+  func movePreparation(from source: LessonKey, to target: LessonKey) throws -> PreparationMoveResult
+  func undoPreparationMove(_ move: PreparationMove) throws -> PreparationMoveUndo
   func folderGrantNames() throws -> Set<String>
   func lessonInfo(for key: LessonKey) throws -> LessonInfo
   func setLessonInfo(_ info: LessonInfo, for key: LessonKey) throws
@@ -69,6 +76,9 @@ struct MaterialLinkItem: Identifiable, Hashable, Sendable {
   func orphanedLinkItems(on day: CalendarDay) throws -> [MaterialLinkItem]
   func materialLinkItem(id: UUID) throws -> MaterialLinkItem?
   func assignItem(_ reference: MaterialReference, to key: LessonKey, at index: Int?) throws -> MaterialLinkItem
+  /// Link an die Stunde hängen (FR-26); steht die Adresse schon dort, der vorhandene.
+  func addWebLinkItem(_ link: WebLink, to key: LessonKey) throws -> MaterialLinkItem
+  func updateWebLink(_ link: WebLink, id: UUID) throws
   func moveLinkToNextLesson(id: UUID) throws -> LessonKey?
   func moveLink(id: UUID, to key: LessonKey) throws
   func removeLink(id: UUID) throws
@@ -93,24 +103,56 @@ extension MaterialLinkItem {
       id: record.id, lessonKey: record.lessonKey, position: record.content.position, reference: record.reference,
       solution: record.solution, videoClips: record.videoClips)
   }
+
+  init(_ record: WebLinkRecord) {
+    let link = record.link
+    self.init(
+      id: record.id, lessonKey: record.lessonKey, position: record.content.position,
+      reference: MaterialReference(
+        folderGrantName: "", relativePath: "weblink/\(record.id.uuidString)",
+        displayName: link?.displayName ?? record.content.title, fileKind: link?.kind == .video ? .video : .other),
+      videoClips: record.videoClips, webLink: link)
+  }
+
+  /// Swift-Hinweis: `any LessonOrdered` kann beides sein; `as?` fragt nach dem wirklichen Typ.
+  init?(_ item: any LessonOrdered) {
+    if let record = item as? MaterialLinkRecord {
+      self.init(record)
+    } else if let record = item as? WebLinkRecord {
+      self.init(record)
+    } else {
+      return nil
+    }
+  }
 }
 
 extension DataStore: PreparationStore {
   func materialLinkItems(for key: LessonKey) throws -> [MaterialLinkItem] {
-    try links(for: key).map { MaterialLinkItem($0) }
+    try lessonItems(for: key).compactMap { MaterialLinkItem($0) }
   }
 
   func materialLinkItems(from: CalendarDay, through: CalendarDay) throws -> [MaterialLinkItem] {
-    try links(from: from, through: through).map { MaterialLinkItem($0) }
+    try lessonItems(from: from, through: through).compactMap { MaterialLinkItem($0) }
   }
 
   func orphanedLinkItems(on day: CalendarDay) throws -> [MaterialLinkItem] {
-    try orphanedLinks(on: day).map { MaterialLinkItem($0) }
+    var items: [any LessonOrdered] = try orphanedLinks(on: day)
+    for link in try orphanedWebLinks(on: day) { items.append(link) }
+    return items.sorted { Self.lessonOrder($0, $1) }.compactMap { MaterialLinkItem($0) }
   }
 
   /// Unbekannte id → `nil`.
   func materialLinkItem(id: UUID) throws -> MaterialLinkItem? {
-    try link(id: id).map { MaterialLinkItem($0) }
+    try lessonItem(id: id).flatMap { MaterialLinkItem($0) }
+  }
+
+  private func lessonItem(id: UUID) throws -> (any LessonOrdered)? {
+    if let record = try link(id: id) { return record }
+    return try webLink(id: id)
+  }
+
+  func addWebLinkItem(_ link: WebLink, to key: LessonKey) throws -> MaterialLinkItem {
+    MaterialLinkItem(try addWebLink(link, to: key))
   }
 
   func assignItem(_ reference: MaterialReference, to key: LessonKey, at index: Int?) throws -> MaterialLinkItem {
@@ -119,19 +161,23 @@ extension DataStore: PreparationStore {
 
   /// Unbekannte id → `nil`, nichts geändert.
   func moveLinkToNextLesson(id: UUID) throws -> LessonKey? {
-    guard let record = try link(id: id) else { return nil }
+    guard let record = try lessonItem(id: id) else { return nil }
     return try moveLinkToNextLesson(record)
   }
 
   /// Unbekannte id → nichts geändert.
   func moveLink(id: UUID, to key: LessonKey) throws {
-    guard let record = try link(id: id) else { return }
+    guard let record = try lessonItem(id: id) else { return }
     try moveLink(record, to: key)
   }
 
   /// Unbekannte id → nichts geändert.
   func removeLink(id: UUID) throws {
-    guard let record = try link(id: id) else { return }
-    try removeLink(record)
+    if let record = try link(id: id) {
+      try removeLink(record)
+    } else if let record = try webLink(id: id) {
+      modelContext.delete(record)
+      try saveAndBump()
+    }
   }
 }

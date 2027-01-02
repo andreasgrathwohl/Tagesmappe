@@ -76,11 +76,11 @@ Beispiele nutzen nur erfundene Daten (Klassen `8b`, `9c`, Namen wie „Max M.“
 - [ ] [beide] Klasse öffnen › **Namen hinzufügen** (+) › Datenschutzhinweis erscheint einmal › **Verstanden**
 - [ ] [beide] **Mehrere Zeilen** eintippen (Return macht neue Zeile, schließt das Blatt nicht – Fehler aus v0.1.2)
       › **Hinzufügen** › Personen in Eingabereihenfolge, Leerzeilen und Doppelte ignoriert
-- [ ] [beide] Namen hinzufügen › **Aus Datei …** › Excel-Datei › Spalten Vorname/Nachname richtig vorgeschlagen,
+- [ ] [beide] **Mehrere Namen …** › **Aus Datei …** › Excel-Datei › Spalten Vorname/Nachname richtig vorgeschlagen,
       Vorschau „Max M.“ › **Übernehmen** › Zeilen im Eingabefeld › **Hinzufügen** › kein Geburtsdatum irgendwo
 - [ ] [beide] Dasselbe mit CSV und mit Textdatei
 - [ ] [beide] „Erste Zeile ist Überschrift“ und „Anzeigename“ umschalten › Vorschau ändert sich
-- [ ] [beide] Person › **Person bearbeiten** › Geschlecht › **Fertig**; Person per Kontextmenü löschen
+- [ ] [beide] **Geschlecht zeigen** › in der Zeile der Person wählen; „…“ in der Zeile › **Löschen** › Rückfrage (UI-60)
 
 ### Datenort und Koppeln (AK-43, AK-44)
 - [ ] [beide] Einrichten › Datenort › iCloud / OneDrive wechseln › Rückfrage „Datenort wechseln?“
@@ -321,7 +321,7 @@ Ohne Bildschirm nur die ersten zwei Punkte prüfen.
 - [ ] [beide] Sitzpläne › jede Klasse ist eine Kachel, mit Sitzplan zeigt sie ihn verkleinert **ohne Namen** (AK-148)
 - [ ] [beide] Klasse öffnen › Sitzplan steht oben, ohne Scrollen sichtbar; Namen mehrspaltig darunter; iPad quer, hochkant
       und in Split View, Mac schmal und breit (AK-148)
-- [ ] [beide] Name antippen › **Person löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
+- [ ] [beide] „…“ in der Zeile einer Person › **Löschen** › Rückfrage; „…“ am Sitzplan › **Löschen** › Rückfrage
 - [ ] [Mac] Einrichten und alle Unterseiten › gruppierte Zeilen in mittiger Spalte, nichts abgeschnitten, keine weißen Balken
 - [ ] [Mac] Jahresplan › Woche öffnen › Thema, mehrzeilige Notizen, Leistungsnachweis mit Notenschlüssel (AK-149)
 
@@ -388,7 +388,7 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [Mac] VoiceOver an › ⌘K › ↓ sagt die gewählte Zeile an
 - [ ] [Mac] Kleinstes und sehr breites Fenster › Übersicht, Bühne, Arbeitszeit ohne Abgeschnittenes (AK-153)
 
-## 17. Videos (AK-162 bis AK-165)
+## 17. Videos (AK-162 bis AK-165, AK-237 bis AK-239)
 
 - [ ] [iPad] Smartboard verbunden › MP4 öffnen › läuft erst nach **Abspielen**, Smartboard nur das Bild, flüssig, Ton im Raum › „Dunkel“ ›
       Ton weg (AK-162)
@@ -397,6 +397,11 @@ Rückmeldedienst-Server (AK-61–63, `uv run pytest` in `server/`), Startseite (
 - [ ] [iPad] Ausschnitt antippen › hält am Ende an › **Abspielen** beginnt vorn (AK-164)
 - [ ] [Mac] Ausschnitte in Vorbereiten setzen › für die Parallelklasse übernehmen › am iPad vorhanden (AK-165)
 - [ ] [Mac] Video am Beamer › Leertaste und Pfeiltasten; im Namensfeld eines Ausschnitts schreibt die Leertaste ein Leerzeichen
+- [ ] [iPad] **Am echten Smartboard, zuerst:** Bildschirmsynchronisierung › Video öffnen › steht unter den Tasten das Apple TV, und kommt der Ton im Raum?
+      Auf „iPad“ umstellen › Warnung › über das Zeichen zurück (AK-238)
+- [ ] [iPad] Dasselbe mit Kabel (HDMI) und mit einem Bluetooth-Lautsprecher › Name stimmt, keine Warnung
+- [ ] [Mac] Ton zwischen Mac und Beamer umstellen › Zeile folgt; stumm oder ohne Beamer keine Warnung (AK-239)
+- [ ] [beide] Ausschnitte ziehen und über die Pfeile umsortieren › **Fertig** › Reihenfolge am anderen Gerät gleich (AK-237)
 
 ## 18. Start auf anderem Gerät melden (AK-166)
 
@@ -566,3 +571,55 @@ Laufend: Wer nicht mehr mitarbeitet, wird am selben Tag gesperrt. Zweimal im Jah
 - [ ] [beide] Zeitraum auf 14 Tage › App beenden und öffnen › steht noch; anderes Gerät unverändert (AK-233)
 - [ ] [beide] Dasselbe mit einer Datei aus einem **freigegebenen OneDrive-Ordner**: Lädt sie vor, und kommt eine geänderte Version an? Hier
       verlässt sich die App auf das, was die OneDrive-App dem System meldet; am Gerät noch nicht belegt
+
+## 26. Links und Videos aus dem Internet (AK-234 bis AK-236)
+
+- [x] **Vor der Auslieferung:** CloudKit-Schema nach Production übertragen (`CD_WebLinkRecord`, Schema V8), erledigt 2027-01-02
+- [ ] **Mit der Auslieferung:** Anleitung auf der Website ergänzen (`server/guide/heute.html`: Link einfügen, Videolinks), Testhinweise, Store-Text
+- [ ] [iPad] Link auf ein MP4 einfügen › Smartboard nur das Bild, Ausschnitt setzen und antippen (AK-235)
+- [ ] [iPad] Dasselbe mit einem HLS-Stream (`.m3u8`) › Bildformat stimmt, Springen trifft die Stelle (AK-235)
+- [ ] [Mac] YouTube-Link und Website einfügen › öffnen im Browser; am iPad dieselbe Reihenfolge (AK-234)
+- [ ] [iPad] Flugmodus › Videolink öffnen › Hinweis auf die Verbindung, kein Browser von selbst (AK-236)
+- [ ] [iPad] **Einfügen** übernimmt eine in Safari kopierte Adresse
+- [ ] [iPad] Im Schulnetz ausprobieren, welche Anbieter gesperrt sind
+
+## 27. Finder-Dateien und Vorbereitung verschieben (AK-240 bis AK-244)
+
+- [ ] [Mac] Angemeldet, ohne Ordnerfreigabe: PDF aus dem OneDrive-Ordner im Finder auf eine Karte ziehen › kein Hinweis, Datei öffnet; am iPad auch (AK-240)
+- [ ] [Mac] Dasselbe mit Umlauten im Ordnernamen, mit einer PowerPoint-Datei und mit einer Datei, die nur in der Cloud liegt (Wolkensymbol)
+- [ ] [Mac] Mit dem **privaten** und mit dem **Schulkonto** je einmal. Wie der Ordner unter `~/Library/CloudStorage` heißt, ist nur aus Berichten bekannt
+- [ ] [Mac] Ohne Netz und mit einer Datei außerhalb von OneDrive › wie bisher (AK-241)
+- [ ] [Mac] **Karte ziehen:** startet der Ziehvorgang, und öffnet ein einfacher Klick weiter die Stunde? Auch Kontextmenü, Leertaste und Return prüfen. Ob ein
+      Knopf sich am Mac ziehen lässt, hängt vom System ab
+- [ ] [Mac] Di auf Do ziehen › Rückgängig im Hinweis, noch einmal, ⌘Z (AK-242); auf eine vorbereitete Stunde › Tausch; auf einen Ausfall › Hinweis (AK-243)
+- [ ] [Mac] Material aus dem Regal und aus dem Finder lässt sich weiter auf Karten ziehen
+- [ ] [beide] Stiftnotizen neben dem Dokument stehen nach Verschieben und Tausch an der richtigen Stunde, auch wenn dieselbe Datei an beiden hängt
+- [ ] [iPad] Gedrückt halten › **Vorbereitung verschieben …** › Stunde der nächsten Woche (AK-244)
+- [x] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/`) und Testhinweise ergänzen
+
+## 28. Klassenliste als Tabelle (AK-250 bis AK-253)
+
+- [x] **Mit der Auslieferung:** Anleitung auf der Website anpassen (`server/guide/sitzplan.html`: in der Tabelle eintragen, „Mehrere Namen …“), Testhinweise
+- [ ] [beide] Leere Klasse › in die letzte Zeile tippen › fünf erfundene Namen, jeweils Return › der Fokus bleibt, am iPad klappt die Tastatur nicht weg (AK-250)
+- [ ] [iPad] Dasselbe bei 20 Personen › die leere Zeile bleibt über der Tastatur
+- [ ] [beide] Seite öffnen › nur Namen; **Geschlecht zeigen** › Spalte erscheint; Seite neu öffnen › wieder nur Namen
+- [ ] [beide] Geschlecht bei zehn Personen hintereinander setzen › ein Tipp, kein Ruckeln (AK-251)
+- [ ] [beide] Namen ändern, dann „Zurück“, ohne Return › gesichert; am Mac Esc › verworfen
+- [ ] [Mac] Nur mit der Tastatur: Tab und Return durch die Namen, neue Person anlegen
+- [ ] [iPad] Halbes und schmales Fenster, Hochformat, größte Schrift › Menü statt Segmente, nichts abgeschnitten
+- [ ] [beide] Dieselbe Person auf zwei Geräten ändern (AK-252)
+- [ ] [beide] Spiegeln › die Spalte „Geschlecht“ verschwindet, danach ist sie wieder da (AK-253)
+- [ ] [beide] VoiceOver: Jede Zeile nennt Name und „Geschlecht von …“; nach Return „Hinzugefügt. 6 von 35 Personen.“
+- [ ] [beide] Frisches Gerät › vor dem ersten Namen erscheint der Hinweis zum Datenschutz, danach steht der Fokus in der leeren Zeile
+
+## 29. Zweiter Bildschirm am Mac (AK-254 bis AK-256)
+
+- [x] **Mit der Auslieferung:** Anleitung auf der Website (`server/guide/smartboard.html`) und Testhinweise ergänzen
+- [ ] [Mac] An der Dockingstation ohne Unterricht › Frontstage starten › der zweite Monitor bleibt frei, kein Aufblitzen (AK-254)
+- [ ] [Mac] Darstellung › **Klassenbildschirm zeigen** (⇧⌘K) › erscheint; noch einmal › weg; auch bei geschlossenem Hauptfenster (AK-255)
+- [ ] [Mac] Stundenbühne einer Stunde › „Zweiter Bildschirm ist frei“ › **Klassenbildschirm zeigen** › Bedienung mit Vorschaubild › **Klassenbildschirm ausblenden**
+- [ ] [Mac] Echte Stunde: erscheint 15 Minuten vorher, bleibt in der Pause, geht 10 Minuten nach der letzten Stunde weg (AK-254)
+- [ ] [Mac] PDF offen, Stunde überziehen › bleibt stehen (AK-255)
+- [ ] [Mac] Einrichten › **Zweiter Bildschirm** › alle drei Möglichkeiten; Neustart (AK-256)
+- [ ] [Mac] Ruhezustand und Aufwachen an der Dockingstation › Stand wie vorher nach Einstellung
+- [ ] [Mac] Im Klassenraum per AirPlay und per Kabel › wie bisher ohne Handgriff (AK-117, AK-119)

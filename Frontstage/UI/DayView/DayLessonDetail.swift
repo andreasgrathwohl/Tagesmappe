@@ -23,6 +23,8 @@ struct DayRowActions {
   var editClips: (MaterialRow) -> Void
   /// Material zur Stunde hinzufügen (UI-49), aus OneDrive oder aus Dateien.
   var addMaterial: (LessonKey, MaterialAddingSource) -> Void = { _, _ in }
+  /// Adresse und Name eines Links ändern (FR-26).
+  var editLink: (MaterialRow) -> Void = { _ in }
 }
 
 extension EnvironmentValues {

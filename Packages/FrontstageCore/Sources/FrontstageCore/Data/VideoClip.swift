@@ -91,7 +91,7 @@ public struct VideoRange: Hashable, Sendable {
 
 /// Ausschnitte einer Zuordnung: ordnen und speichern.
 public enum VideoClips {
-  /// Nach Anfang geordnet, Namen ohne Leerraum am Rand; unbrauchbare Zeiten und doppelte Kennungen entfallen.
+  /// Reihenfolge bleibt, wie die Lehrkraft sie gesetzt hat; Namen ohne Leerraum am Rand; unbrauchbare Zeiten und doppelte Kennungen entfallen.
   public static func normalized(_ clips: [VideoClip]) -> [VideoClip] {
     var seen: Set<UUID> = []
     return clips.compactMap { clip -> VideoClip? in
@@ -102,7 +102,15 @@ public enum VideoClips {
       tidy.title = clip.title.trimmingCharacters(in: .whitespacesAndNewlines)
       return tidy
     }
-    .sorted { ($0.start, $0.end, $0.id.uuidString) < ($1.start, $1.end, $1.id.uuidString) }
+  }
+
+  /// Reiht einen neuen Ausschnitt nach der Zeit ein. Hat die Lehrkraft selbst sortiert, kommt er ans Ende.
+  public static func adding(_ clip: VideoClip, to clips: [VideoClip]) -> [VideoClip] {
+    let isByTime = zip(clips, clips.dropFirst()).allSatisfy { $0.start <= $1.start }
+    guard isByTime, let index = clips.firstIndex(where: { $0.start > clip.start }) else { return clips + [clip] }
+    var result = clips
+    result.insert(clip, at: index)
+    return result
   }
 
   /// JSON für die Datenbank; `nil` ohne Ausschnitte.

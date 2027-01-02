@@ -11,9 +11,11 @@ import FrontstageCore
   func addGrant(folderURL: URL, name: String) async throws -> FolderGrant
   func removeGrant(id: UUID)
   func reference(forPickedFile url: URL) -> MaterialReference?
+  /// Wie `reference(forPickedFile:)`, aber zuerst als OneDrive-Verweis wie aus dem Materialregal (FR-3.9).
+  func assignableReference(forPickedFile url: URL) async -> MaterialReference?
   /// Lösung im Ordner des Blatts vorschlagen (FR-6.3).
   func suggestedSolution(for sheet: MaterialReference) -> MaterialReference?
-  func relink(_ old: MaterialReference, toPickedFile url: URL) -> RelinkResult
+  func relink(_ old: MaterialReference, toPickedFile url: URL) async -> RelinkResult
   func refreshAvailability(for references: [MaterialReference])
   func open(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome
   func openWithoutAutoSave(_ reference: MaterialReference, anchor: HandOffAnchor) async -> OpenOutcome

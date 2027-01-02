@@ -15,10 +15,15 @@ public struct OneDriveEntry: Hashable, Sendable, Identifiable {
   public var parentID: String?
   /// `parentReference.path`, z. B. `/drive/root:/Englisch`; fehlt bei Suchtreffern mitunter.
   public var parentPath: String?
+  /// Art des Laufwerks: `personal`, `business` oder `documentLibrary` (FR-3.9).
+  public var parentDriveType: String?
+  /// Änderungszeit, wie sie das hochladende Gerät gemeldet hat (`fileSystemInfo`); entspricht der Zeit der lokalen Datei.
+  public var modified: Date?
 
   public init(
     id: String, name: String, isFolder: Bool, childCount: Int?, size: Int?, eTag: String?, webUrl: String?,
-    parentDriveID: String?, parentID: String?, parentPath: String?
+    parentDriveID: String?, parentID: String?, parentPath: String?, parentDriveType: String? = nil,
+    modified: Date? = nil
   ) {
     self.id = id
     self.name = name
@@ -30,6 +35,8 @@ public struct OneDriveEntry: Hashable, Sendable, Identifiable {
     self.parentDriveID = parentDriveID
     self.parentID = parentID
     self.parentPath = parentPath
+    self.parentDriveType = parentDriveType
+    self.modified = modified
   }
 
   /// Dateiart aus der Endung; Ordner sind `.other`.
@@ -46,7 +53,7 @@ public struct OneDriveEntry: Hashable, Sendable, Identifiable {
 
 extension OneDriveEntry: Decodable {
   private enum CodingKeys: String, CodingKey {
-    case id, name, folder, size, eTag, webUrl, parentReference
+    case id, name, folder, size, eTag, webUrl, parentReference, fileSystemInfo
   }
 
   private struct Folder: Decodable { let childCount: Int? }
@@ -55,6 +62,15 @@ extension OneDriveEntry: Decodable {
     let driveId: String?
     let id: String?
     let path: String?
+    let driveType: String?
+  }
+
+  private struct FileSystemInfo: Decodable { let lastModifiedDateTime: String? }
+
+  /// Graph liefert ISO 8601 mit oder ohne Sekundenbruchteile.
+  private static func date(_ text: String) -> Date? {
+    (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(text))
+      ?? (try? Date.ISO8601FormatStyle().parse(text))
   }
 
   /// Swift-Hinweis: Ein eigener `init(from:)` in einer Erweiterung lässt den mitgliedweisen Initialisierer der
@@ -71,7 +87,9 @@ extension OneDriveEntry: Decodable {
       size: try container.decodeIfPresent(Int.self, forKey: .size),
       eTag: try container.decodeIfPresent(String.self, forKey: .eTag),
       webUrl: try container.decodeIfPresent(String.self, forKey: .webUrl),
-      parentDriveID: parent?.driveId, parentID: parent?.id, parentPath: parent?.path)
+      parentDriveID: parent?.driveId, parentID: parent?.id, parentPath: parent?.path, parentDriveType: parent?.driveType,
+      modified: try container.decodeIfPresent(FileSystemInfo.self, forKey: .fileSystemInfo)?.lastModifiedDateTime
+        .flatMap(Self.date))
   }
 }
 

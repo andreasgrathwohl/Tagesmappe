@@ -69,6 +69,23 @@ import Testing
     #expect(storage.refreshedReferences.contains(solution))
   }
 
+  @Test("FR-26: Ein Videolink öffnet in der Anzeige, YouTube und Websites im Browser; die Ablage wird nicht gefragt")
+  func opensLinks() throws {
+    try Fixtures.seed(data, [Fixtures.entry(.tuesday, 2, "8b", "Mathe")])
+    let key = Fixtures.key(.tue17, "8b", "Mathe")
+    for address in ["example.com/versuch.mp4", "youtu.be/abcdefghijk", "example.com"] {
+      _ = try data.addWebLinkItem(WebLink(url: try #require(WebAddress.url(from: address))), to: key)
+    }
+    let environment = Fixtures.environment(store: data, storage: storage, today: Fixtures.tue17)
+    environment.viewerAvailable = true
+    let vm = DayViewModel(environment: environment)
+    let materials = try lessonRow(vm, 2).materials
+    #expect(vm.openAction(for: materials[0]) == .viewer(materials[0].item))
+    #expect(vm.openAction(for: materials[1]) == .browse(URL(string: "https://youtu.be/abcdefghijk")!))
+    #expect(vm.openAction(for: materials[2]) == .browse(URL(string: "https://example.com")!))
+    #expect(storage.refreshedReferences.isEmpty)
+  }
+
   @Test("AK-42: Tagesansicht zeigt die Zeit an der 2. Stunde")
   func showsBellScheduleTime() throws {
     try Fixtures.seed(data, [Fixtures.entry(.tuesday, 2, "8b", "Englisch")])

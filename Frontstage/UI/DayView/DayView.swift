@@ -1194,9 +1194,12 @@ struct DayView: View {
         Task { handle(await environment.storage.openInPowerPoint(reference, anchor: anchor), reference) }
       },
       editClips: { row in
-        clipsTarget = VideoClipsTarget(linkID: row.id, reference: row.item.reference, clips: row.item.videoClips)
+        clipsTarget = VideoClipsTarget(row.item)
       },
-      addMaterial: { key, source in addingTarget = MaterialAddingTarget(key: key, source: source) })
+      addMaterial: { key, source in addingTarget = MaterialAddingTarget(key: key, source: source) },
+      editLink: { row in
+        if let key = row.item.lessonKey { addingTarget = MaterialAddingTarget(key: key, source: .editLink(row.item)) }
+      })
   }
 
   private func beginRelink(_ row: MaterialRow) {
@@ -1224,6 +1227,11 @@ struct DayView: View {
       presentViewer(item.id)
     case .open(let reference):
       start(reference, row: row, anchor: anchor)
+    case .browse(let url):
+      noteOpened(row)
+      // Nicht über `@Environment(\.openURL)`: SwiftUI kann diese Aktion nicht vergleichen. Läse `DayView` sie, hinge der Mac
+      // beim Öffnen einer Stunde in einer Endlosschleife (Lauf 53322669539; gleicher Grund wie `ShowSectionAction`).
+      Task { _ = await SystemDocumentHandOff().openWebAddress(url) }
     }
   }
 
@@ -1311,7 +1319,7 @@ struct DayView: View {
   private func relink(_ row: MaterialRow, to url: URL) async {
     let new: MaterialReference
     do throws(AssignError) {
-      new = try model.actions.relink(row.item, fileURL: url)
+      new = try await model.actions.relink(row.item, fileURL: url)
     } catch {
       switch error {
       case .saveFailed: notice = .relinkSaveFailed

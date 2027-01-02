@@ -20,8 +20,7 @@ struct VideoViewer: View {
 
   @State private var model: VideoPlaybackModel?
   @State private var title = ""
-  @State private var reference: MaterialReference?
-  @State private var clips: [VideoClip] = []
+  @State private var item: MaterialLinkItem?
   @State private var siblings: [ViewerSibling] = []
   @State private var clipsTarget: VideoClipsTarget?
   /// Übergabe an eine andere App, wenn das System das Format nicht abspielt.
@@ -35,6 +34,9 @@ struct VideoViewer: View {
   }
 
   private var secondScreen: SecondScreenState { .shared }
+  private var clips: [VideoClip] { item?.videoClips ?? [] }
+  /// Adresse des Videos; `nil` bei einer Datei (FR-26).
+  private var webURL: URL? { item?.webLink?.url }
 
   var body: some View {
     Group {
@@ -54,7 +56,8 @@ struct VideoViewer: View {
     .task { await start() }
     .onChange(of: model?.phase) { _, phase in
       // Das Format kann nur eine andere App: gleich dort öffnen, ohne dass jemand tippen muss.
-      if phase == .notPlayable { openElsewhere() }
+      // Ein Link öffnet den Browser nur auf Wunsch: Was dort zu sehen ist, weiß die App nicht.
+      if phase == .notPlayable, webURL == nil { openElsewhere() }
     }
     .onDisappear { close() }
   }
@@ -109,12 +112,41 @@ struct VideoViewer: View {
       ContentUnavailableView {
         Label("viewer.unavailable", systemImage: "film")
       } description: {
-        Text("video.unavailable.message")
+        Text(webURL == nil ? LocalizedStringKey("video.unavailable.message") : LocalizedStringKey("webLink.unavailable.message"))
+      } actions: {
+        browserButton
+      }
+    case .live:
+      ContentUnavailableView {
+        Label("webLink.live", systemImage: "dot.radiowaves.left.and.right")
+      } description: {
+        Text("webLink.live.message")
+      } actions: {
+        browserButton
       }
     case .notPlayable:
-      notPlayable
+      if webURL == nil { notPlayable } else { linkNotPlayable }
     case .ready:
       if let model { ready(model) }
+    }
+  }
+
+  private var linkNotPlayable: some View {
+    ContentUnavailableView {
+      Label("video.notPlayable", systemImage: "film")
+    } description: {
+      Text("webLink.notPlayable.message")
+    } actions: {
+      browserButton
+    }
+  }
+
+  @ViewBuilder private var browserButton: some View {
+    if let webURL {
+      Button("webLink.openInBrowser", systemImage: "safari") {
+        // Nicht über `@Environment(\.openURL)`, siehe `DayView`.
+        Task { _ = await SystemDocumentHandOff().openWebAddress(webURL) }
+      }
     }
   }
 
@@ -166,7 +198,7 @@ struct VideoViewer: View {
           .help("video.clips.help")
       }
     }
-    ToolbarItem(placement: .sheetAction) { HelpButton(topic: .openingMaterial) }
+    ToolbarItem(placement: .sheetAction) { HelpButton(topic: .videos) }
   }
 
   // MARK: Ablauf
@@ -176,16 +208,16 @@ struct VideoViewer: View {
     #if DEBUG
       DebugLaunch.traceVideo("Anzeige erschienen")
     #endif
-    guard let link = try? dataStore.link(id: linkID) else { return }
-    let source = link.reference
-    title = link.content.displayName
-    reference = source
-    clips = link.videoClips
-    siblings = ViewerSibling.load(
-      for: link, dataStore: dataStore, storage: environment.storage)
-    let key = LessonKey(storageText: link.content.lessonKeyText)
+    guard let found = try? dataStore.materialLinkItem(id: linkID) else { return }
+    title = found.reference.displayName
+    item = found
+    siblings = ViewerSibling.load(for: found, dataStore: dataStore, storage: environment.storage)
+    let key = found.lessonKey
     let storage = storage
-    let created = VideoPlaybackModel(linkID: linkID) { try await storage.openVideoFile(for: source) }
+    let created = VideoPlaybackModel(linkID: linkID) {
+      if let link = found.webLink { return RemoteVideo(url: link.url) }
+      return try await storage.openVideoFile(for: found.reference)
+    }
     model = created
     await created.load()
     #if DEBUG
@@ -200,20 +232,20 @@ struct VideoViewer: View {
   }
 
   private func editClips() {
-    guard let reference else { return }
+    guard let item else { return }
     // Das Blatt spielt das Video selbst ab; beides zugleich gäbe doppelten Ton.
     model?.pause()
-    clipsTarget = VideoClipsTarget(linkID: linkID, reference: reference, clips: clips)
+    clipsTarget = VideoClipsTarget(item)
   }
 
   private func reloadClips() {
-    clips = (try? dataStore.link(id: linkID))?.videoClips ?? []
+    if let found = try? dataStore.materialLinkItem(id: linkID) { item = found }
     // Der gewählte Ausschnitt kann geändert oder entfernt sein.
     model?.selectWhole()
   }
 
   private func openElsewhere() {
-    guard let reference, !isHandingOff else { return }
+    guard let reference = item?.reference, webURL == nil, !isHandingOff else { return }
     isHandingOff = true
     handOffFailed = false
     let target = anchor

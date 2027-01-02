@@ -33,6 +33,7 @@ private final class BundleToken {}
     context.insert(StudentRecord())
     context.insert(SeatingRuleRecord())
     context.insert(SeatingPlanRecord())
+    context.insert(WebLinkRecord())
     try context.save()
     #expect(try context.fetchCount(FetchDescriptor<SchoolYearRecord>()) == 1)
     #expect(try context.fetchCount(FetchDescriptor<CoursePlanRecord>()) == 1)
@@ -52,6 +53,7 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<StudentRecord>()) == 1)
     #expect(try context.fetchCount(FetchDescriptor<SeatingRuleRecord>()) == 1)
     #expect(try context.fetchCount(FetchDescriptor<SeatingPlanRecord>()) == 1)
+    #expect(try context.fetchCount(FetchDescriptor<WebLinkRecord>()) == 1)
   }
 
   @Test("Zuordnung löschen löscht ihre Stiftnotizen mit (Area anzeige, Stiftnotizen)")
@@ -87,11 +89,11 @@ private final class BundleToken {}
     #expect(try context.fetchCount(FetchDescriptor<TimetableEntryRecord>()) == 0)
   }
 
-  @Test("Container öffnet mit Versionsplan, der Plan kennt sieben Versionen")
+  @Test("Container öffnet mit Versionsplan, der Plan kennt acht Versionen")
   func containerOpensWithMigrationPlan() throws {
     _ = try ModelContainerFactory.makeInMemoryContainer()
-    #expect(FrontstageMigrationPlan.schemas.count == 7)
-    #expect(FrontstageMigrationPlan.stages.count == 6)
+    #expect(FrontstageMigrationPlan.schemas.count == 8)
+    #expect(FrontstageMigrationPlan.stages.count == 7)
   }
 
   @Test("Bestehender Speicher ohne Version öffnet mit dem Versionsplan und behält seine Daten")
@@ -120,23 +122,24 @@ private final class BundleToken {}
 
   @Test("Das aktuelle versionierte Schema nennt alle Modelle der Fabrik")
   func versionedSchemaListsAllModels() {
-    let versioned = Set(FrontstageSchemaV7.models.map { ObjectIdentifier($0) })
+    let versioned = Set(FrontstageSchemaV8.models.map { ObjectIdentifier($0) })
     let all = Set(ModelContainerFactory.modelTypes.map { ObjectIdentifier($0) })
     #expect(versioned == all)
     #expect(!versioned.isEmpty)
-    // V1 bis V6 nennen eingefrorene Kopien: 15 bzw. 18 Typen, aber keinen Typ der App und keinen einer anderen Version.
+    // V1 bis V7 nennen eingefrorene Kopien: 15 bzw. 18 Typen, aber keinen Typ der App und keinen einer anderen Version.
     let frozen1 = Set(FrontstageSchemaV1.models.map { ObjectIdentifier($0) })
     let frozen2 = Set(FrontstageSchemaV2.models.map { ObjectIdentifier($0) })
     let frozen3 = Set(FrontstageSchemaV3.models.map { ObjectIdentifier($0) })
     let frozen4 = Set(FrontstageSchemaV4.models.map { ObjectIdentifier($0) })
     let frozen5 = Set(FrontstageSchemaV5.models.map { ObjectIdentifier($0) })
     let frozen6 = Set(FrontstageSchemaV6.models.map { ObjectIdentifier($0) })
+    let frozen7 = Set(FrontstageSchemaV7.models.map { ObjectIdentifier($0) })
     #expect(frozen1.count == 15)
     #expect(frozen2.count == 15)
     #expect(frozen3.count == 15)
     #expect(frozen4.count == 18)
     #expect(frozen5.count == 18)
-    #expect(all.count == 18)
+    #expect(all.count == 19)
     #expect(frozen1.isDisjoint(with: all))
     #expect(frozen2.isDisjoint(with: all))
     #expect(frozen3.isDisjoint(with: all))
@@ -150,12 +153,15 @@ private final class BundleToken {}
     #expect(frozen6.count == 18)
     #expect(frozen6.isDisjoint(with: all))
     #expect(frozen6.isDisjoint(with: frozen5))
+    #expect(frozen7.count == 18)
+    #expect(frozen7.isDisjoint(with: all))
+    #expect(frozen7.isDisjoint(with: frozen6))
   }
 
-  @Test("Die aktuelle Schemaversion ist 7")
-  func testSchemaVersionIs7() {
-    #expect(FrontstageSchema.currentVersionNumber == 7)
-    #expect(FrontstageSchemaV7.versionIdentifier == Schema.Version(7, 0, 0))
+  @Test("Die aktuelle Schemaversion ist 8")
+  func testSchemaVersionIs8() {
+    #expect(FrontstageSchema.currentVersionNumber == 8)
+    #expect(FrontstageSchemaV8.versionIdentifier == Schema.Version(8, 0, 0))
   }
 
   @Test("Speicher der Version 1 wird auf Version 2 gehoben und behält den Leistungsnachweis")
@@ -376,6 +382,40 @@ private final class BundleToken {}
     let note = try #require(link.penNotes?.first)
     #expect(note.content.pageIndex == 2)
     #expect(note.drawing == Data([1, 2, 3]))
+  }
+
+  @Test("Speicher der Version 7 wird auf Version 8 gehoben, behält verschlüsselten Inhalt und kennt Links")
+  func storeOfVersion7MigratesToVersion8() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "frontstage-schema-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "v7.store", directoryHint: .notDirectory)
+
+    do {
+      let schema = Schema(versionedSchema: FrontstageSchemaV7.self)
+      let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+      let old = try ModelContainer(for: schema, configurations: [configuration])
+      let context = ModelContext(old)
+      let link = FrontstageSchemaV7.MaterialLinkRecord()
+      link.sealedContent = Data([1, 2, 3])
+      context.insert(link)
+      let note = FrontstageSchemaV7.PenNoteRecord()
+      note.sealedDrawing = Data([4, 5])
+      context.insert(note)
+      note.materialLink = link
+      try context.save()
+    }
+
+    let reopened = try ModelContainerFactory.makeOneDriveContainer(url: url)
+    let context = ModelContext(reopened)
+    let link = try #require(try context.fetch(FetchDescriptor<MaterialLinkRecord>()).first)
+    #expect(link.sealedContent == Data([1, 2, 3]))
+    #expect(link.penNotes?.first?.sealedDrawing == Data([4, 5]))
+    #expect(try context.fetchCount(FetchDescriptor<WebLinkRecord>()) == 0)
+    context.insert(WebLinkRecord())
+    try context.save()
+    #expect(try context.fetchCount(FetchDescriptor<WebLinkRecord>()) == 1)
   }
 
   @Test("Datenschutz: Eine Person der Klassenliste hat nur Name, Geschlecht und Reihenfolge (ADR-0021)")

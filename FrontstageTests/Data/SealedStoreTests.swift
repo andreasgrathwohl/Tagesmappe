@@ -20,7 +20,7 @@ import Testing
     return Dictionary(uniqueKeysWithValues: try records.map { ($0.id, try RecordCodec.state(of: $0).payloadHash) })
   }
 
-  @Test("Alle achtzehn Arten: nach der Umstellung nichts Lesbares, Inhalt unverändert, zweiter Lauf ohne Arbeit")
+  @Test("Alle neunzehn Arten: nach der Umstellung nichts Lesbares, Inhalt unverändert, zweiter Lauf ohne Arbeit")
   func sealsEveryModel() throws {
     let vault = TestVault.plain
     let store = try populated(vault)

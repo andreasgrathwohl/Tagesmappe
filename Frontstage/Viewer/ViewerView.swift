@@ -24,7 +24,7 @@ struct ViewerView: View {
 
   var body: some View {
     let shown = switchedLinkID ?? linkID
-    if (try? dataStore.link(id: shown))?.reference.fileKind == .video {
+    if (try? dataStore.materialLinkItem(id: shown))?.reference.fileKind == .video {
       VideoViewer(linkID: shown) { switchedLinkID = $0 }
         .id(shown)
     } else {
@@ -811,7 +811,7 @@ private struct MaterialViewer: View {
     sheetReference = link.reference
     loadSolution(link.solution)
     siblings = ViewerSibling.load(
-      for: link, dataStore: dataStore, storage: environment.storage)
+      for: MaterialLinkItem(link), dataStore: dataStore, storage: environment.storage)
     let files = environment.penNoteFiles ?? StoragePenNoteFiles(storage: storage)
     let notes = PenNoteStore(link: link, files: files, fallback: dataStore)
     let environment = environment
@@ -933,16 +933,15 @@ struct ViewerSibling: Identifiable, Hashable {
 
   /// Material derselben Stunde für das Titelmenü; nur, was die App selbst zeigt.
   @MainActor static func load(
-    for link: MaterialLinkRecord, dataStore: DataStore, storage: any MaterialStorage
+    for item: MaterialLinkItem, dataStore: DataStore, storage: any MaterialStorage
   ) -> [ViewerSibling] {
-    guard let key = LessonKey(storageText: link.content.lessonKeyText),
-      let links = try? dataStore.links(for: key)
+    guard let key = item.lessonKey, let items = try? dataStore.materialLinkItems(for: key)
     else { return [] }
-    let shown = links.filter { other in
-      other.id == link.id || other.reference.fileKind.opensInApp || storage.presentationOpensInApp(other.reference)
+    let shown = items.filter { other in
+      other.id == item.id || other.reference.fileKind.opensInApp || storage.presentationOpensInApp(other.reference)
     }
     guard shown.count > 1 else { return [] }
-    return shown.map { ViewerSibling(id: $0.id, name: $0.displayName, kind: $0.reference.fileKind) }
+    return shown.map { ViewerSibling(id: $0.id, name: $0.reference.displayName, kind: $0.reference.fileKind) }
   }
 }
 

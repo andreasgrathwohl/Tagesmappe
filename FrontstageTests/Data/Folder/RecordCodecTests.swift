@@ -11,7 +11,7 @@ import Testing
 
   private func makeContext() throws -> ModelContext { try makeStore().modelContext }
 
-  /// Füllt einen Store mit je einem Datensatz aller achtzehn Modelle (alle Felder gesetzt).
+  /// Füllt einen Store mit je einem Datensatz aller neunzehn Modelle (alle Felder gesetzt).
   @discardableResult
   func populate(_ context: ModelContext) -> (timetable: TimetableRecord, link: MaterialLinkRecord) {
     let timetable = TimetableRecord(
@@ -186,6 +186,17 @@ import Testing
     seatingPlan.updatedAt = later
     context.insert(seatingPlan)
 
+    let webLink = WebLinkRecord()
+    webLink.createdAt = date
+    webLink.content.lessonKeyText = link.content.lessonKeyText
+    webLink.content.dayText = link.content.dayText
+    webLink.content.position = 1
+    webLink.content.urlText = "https://example.com/versuch.mp4"
+    webLink.content.title = "Versuch"
+    webLink.content.videoClips = [VideoClip(title: "Aufbau", start: 5, end: 12)]
+    webLink.updatedAt = later
+    context.insert(webLink)
+
     return (timetable, link)
   }
 
@@ -203,7 +214,7 @@ import Testing
     Dictionary(uniqueKeysWithValues: try records.map { ($0.id, try RecordCodec.state(of: $0).payloadHash) })
   }
 
-  @Test("FR-14/FR-15: Jedes der achtzehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
+  @Test("FR-14/FR-15: Jedes der neunzehn Modelle hin und zurück ergibt dieselbe Prüfsumme")
   func roundTripKeepsHashForEveryModel() throws {
     let source = try makeContext()
     populate(source)
@@ -532,7 +543,7 @@ import Testing
     try context.save()
     let exported = try RecordCodec.exportAll(from: context)
     #expect(try RecordCodec.liveIDs(in: context) == Set(exported.map(\.id)))
-    #expect(exported.count == 18)
+    #expect(exported.count == 19)
   }
 
   @Test("export(_:) liefert nur die genannten Datensätze")

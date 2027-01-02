@@ -280,7 +280,7 @@
           } label: {
             QuickAccessTileLabel(
               title: material.item.reference.displayName,
-              subtitle: MaterialTile.fileTypeLabel(material.item.reference))
+              subtitle: material.item.typeLabel)
           }
           .buttonStyle(TileButtonStyle())
           // Das erste Material ist das, mit dem die Stunde beginnt – betont wie auf der Bühne (UI-30.1).

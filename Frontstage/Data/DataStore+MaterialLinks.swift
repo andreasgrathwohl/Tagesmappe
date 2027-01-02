@@ -85,8 +85,14 @@ extension DataStore {
 
   /// Ersetzt die Ausschnitte eines Videos; unbekannte id → nichts geändert.
   func setVideoClips(_ clips: [VideoClip], forLinkID id: UUID) throws {
-    guard let record = try link(id: id) else { return }
-    record.setVideoClips(clips)
+    if let record = try webLink(id: id) {
+      record.setVideoClips(clips)
+      record.updatedAt = .now
+    } else if let record = try link(id: id) {
+      record.setVideoClips(clips)
+    } else {
+      return
+    }
     try saveAndBump()
   }
 
@@ -101,20 +107,14 @@ extension DataStore {
   func assign(_ reference: MaterialReference, to key: LessonKey, at index: Int? = nil) throws
     -> MaterialLinkRecord
   {
-    var existing = try links(for: key)
-    if let same = existing.first(where: { Self.isSameFile($0.reference, reference) }) {
+    if let same = try links(for: key).first(where: { Self.isSameFile($0.reference, reference) }) {
       return same
     }
     let record = MaterialLinkRecord()
     modelContext.insert(record)
     record.setLessonKey(key)
     record.setReference(reference)
-    if let index {
-      existing.insert(record, at: min(max(index, 0), existing.count))
-      renumber(existing)
-    } else {
-      record.content.position = (existing.map(\.content.position).max() ?? -1) + 1
-    }
+    try place(record, in: key, at: index)
     try saveAndBump()
     return record
   }
@@ -126,7 +126,7 @@ extension DataStore {
 
   /// Semantik wie SwiftUI `onMove`: toOffset zählt vor dem Entfernen. Danach Positionen 0…n-1.
   func moveLinks(in key: LessonKey, fromOffsets: IndexSet, toOffset: Int) throws {
-    let ordered = try links(for: key)
+    let ordered = try lessonItems(for: key)
     let moved = fromOffsets.filter { ordered.indices.contains($0) }.sorted().map { ordered[$0] }
     guard !moved.isEmpty else { return }
     // Bewegte Einträge zählen beim Ziel nur mit, wenn sie davor lagen (wie bei `onMove`).
@@ -160,13 +160,28 @@ extension DataStore {
   /// Dateien (fileIdentity), die das Ziel schon hat, werden übersprungen. Liefert die Zahl der neuen Zuordnungen.
   @discardableResult
   func copyMaterialLinks(from source: LessonKey, to target: LessonKey) throws -> Int {
-    let sourceLinks = try links(for: source)
+    let sourceItems = try lessonItems(for: source)
     let targetLinks = try links(for: target)
     var identities = Set(targetLinks.map { $0.reference.fileIdentity })
     var locations = Set(targetLinks.map { $0.reference.locationKey })
-    var position = (targetLinks.map(\.content.position).max() ?? -1) + 1
+    var addresses = Set(try webLinks(for: target).map(\.content.urlText))
+    var position = try nextPosition(in: target)
     var created = 0
-    for link in sourceLinks {
+    for item in sourceItems {
+      if let web = item as? WebLinkRecord {
+        guard addresses.insert(web.content.urlText).inserted else { continue }
+        let copy = WebLinkRecord()
+        modelContext.insert(copy)
+        copy.setLessonKey(target)
+        copy.content.urlText = web.content.urlText
+        copy.content.title = web.content.title
+        copy.content.videoClips = web.content.videoClips
+        copy.content.position = position
+        position += 1
+        created += 1
+        continue
+      }
+      guard let link = item as? MaterialLinkRecord else { continue }
       let reference = link.reference
       // Dieselbe Datei wie bei `assign`: gleiche Kennung oder gleicher Ort.
       guard !identities.contains(reference.fileIdentity), !locations.contains(reference.locationKey) else { continue }
@@ -191,11 +206,11 @@ extension DataStore {
   /// FR-3.3: ändert nur den Schlüssel; Stiftnotizen bleiben an der Zuordnung. nil → nichts geändert. Danach wird zusammengeführt;
   /// ein Fehler dabei wird nur protokolliert, die Verschiebung bleibt gespeichert.
   @discardableResult
-  func moveLinkToNextLesson(_ link: MaterialLinkRecord) throws -> LessonKey? {
+  func moveLinkToNextLesson(_ link: any LessonOrdered) throws -> LessonKey? {
     guard let key = link.lessonKey, let target = try nextLesson(after: key) else { return nil }
     let position = try nextPosition(in: target)
     link.setLessonKey(target)
-    link.content.position = position
+    link.lessonPosition = position
     try saveAndBump()
     mergeDuplicatesLoggingFailure()
     return target
@@ -205,11 +220,11 @@ extension DataStore {
   @discardableResult
   func moveAllLinksToNextLesson(from key: LessonKey) throws -> LessonKey? {
     guard let target = try nextLesson(after: key) else { return nil }
-    let moving = try links(for: key)
+    let moving = try lessonItems(for: key)
     var position = try nextPosition(in: target)
-    for link in moving {
-      link.setLessonKey(target)
-      link.content.position = position
+    for item in moving {
+      item.setLessonKey(target)
+      item.lessonPosition = position
       position += 1
     }
     if !moving.isEmpty {
@@ -220,10 +235,10 @@ extension DataStore {
   }
 
   /// FR-7: Zuordnung „ohne Stunde“ an eine gewählte Unterrichtsstunde hängen; ändert nur Schlüssel, Tag, Position.
-  func moveLink(_ link: MaterialLinkRecord, to key: LessonKey) throws {
+  func moveLink(_ link: any LessonOrdered, to key: LessonKey) throws {
     let position = try nextPosition(in: key)
     link.setLessonKey(key)
-    link.content.position = position
+    link.lessonPosition = position
     try saveAndBump()
   }
 
@@ -317,14 +332,5 @@ extension DataStore {
     if left != right { return left < right }
     if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
     return lhs.id.uuidString < rhs.id.uuidString
-  }
-
-  private func renumber(_ ordered: [MaterialLinkRecord]) {
-    for (index, link) in ordered.enumerated() { link.content.position = index }
-  }
-
-  /// Position hinter der letzten Zuordnung der Stunde.
-  private func nextPosition(in key: LessonKey) throws -> Int {
-    (try links(for: key).map(\.content.position).max() ?? -1) + 1
   }
 }

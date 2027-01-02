@@ -134,6 +134,9 @@
     /// Klassenseite in „Sitzpläne“ öffnen (`-FrontstageOpenClass YES`); ausgewertet von `ClassListView`.
     static var openClass: Bool { UserDefaults.standard.bool(forKey: "FrontstageOpenClass") }
 
+    /// Dort das Ende der Tabelle zeigen (`-FrontstageClassTable YES`, UI-60); ausgewertet von `StudentListView`.
+    static var showsClassTable: Bool { UserDefaults.standard.bool(forKey: "FrontstageClassTable") }
+
     #if os(iOS)
       static var phoneTab: PhoneTab? {
         UserDefaults.standard.string(forKey: "FrontstagePhoneTab").flatMap(PhoneTab.init(rawValue:))
@@ -266,9 +269,13 @@
         "Mira K.", "Juri S.", "Tilda B.", "Enno R.", "Nele T.", "Kai W.", "Milo F.", "Ronja H.", "Bela M.",
         "Smilla D.", "Piet L.", "Jorin A.",
       ]
+      // Einige ohne Angabe: So zeigen die Fotos der Tabelle alle drei Fälle.
+      let genders: [Gender?] = [
+        .female, .male, .female, .male, .female, nil, .male, .female, .male, .female, .male, nil,
+      ]
       var students: [Student] = []
       for (index, name) in names.enumerated() {
-        let student = Student(displayName: name, position: index)
+        let student = Student(displayName: name, gender: genders[index], position: index)
         try store.saveStudent(student, classYear: classYear, displayClass: "8b")
         students.append(student)
       }

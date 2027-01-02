@@ -46,6 +46,9 @@ struct SeatingPlanRequest: Equatable {
   /// Der Bildschirm ist nur gespiegelt (Mac, AirPlay ohne „Als separaten Bildschirm verwenden“): Die Bühne hat
   /// keinen eigenen Bildschirm. Nur ohne Verbindung bedeutsam.
   private(set) var isMirroring = false
+  /// Am Mac ist ein Bildschirm da, trägt aber gerade keinen Klassenbildschirm und bleibt frei zum Arbeiten (FR-11.11).
+  /// `isConnected` ist dann `false`.
+  private(set) var isStandby = false
   /// Bildformat (Breite/Höhe) des verbundenen Bildschirms, Vorgabe 16:9.
   private(set) var screenAspectRatio: Double = 16.0 / 9.0
   /// Das gezeigte Material, solange eines geöffnet ist.
@@ -263,6 +266,11 @@ struct SeatingPlanRequest: Equatable {
   /// Ansichten nicht ohne Grund neu zeichnen.
   func setMirroring(_ mirroring: Bool) {
     if isMirroring != mirroring { isMirroring = mirroring }
+  }
+
+  /// Meldet, ob ein vorhandener Bildschirm frei bleibt (Mac, FR-11.11). Schreibt wie `setMirroring(_:)` nur bei Änderung.
+  func setStandby(_ standby: Bool) {
+    if isStandby != standby { isStandby = standby }
   }
 
   /// Der Bildschirm wurde getrennt; Zustand und Zeichnungen bleiben für das Wiederverbinden erhalten.

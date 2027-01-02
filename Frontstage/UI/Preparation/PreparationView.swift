@@ -28,6 +28,9 @@ enum PreparationNotice: Equatable {
   case noNextLesson
   case blockedBySource
   case copied(Int)
+  /// Verschieben (FR-8.1): an der Stunde ist nichts vorbereitet bzw. die Zielstunde findet nicht statt.
+  case nothingToMove
+  case moveTargetCancelled
 
   var message: Text {
     switch self {
@@ -36,6 +39,8 @@ enum PreparationNotice: Equatable {
     case .noNextLesson: Text("preparation.noNextLesson")
     case .blockedBySource: Text("preparation.blockedBySource")
     case .copied(let count): Text("preparation.copied \(count)")
+    case .nothingToMove: Text("preparation.move.nothing")
+    case .moveTargetCancelled: Text("preparation.move.targetCancelled")
     }
   }
 
@@ -168,6 +173,7 @@ struct PreparationView: View {
       .onChange(of: horizontalSizeClass) { preselect() }
     #endif
     .preparationNotice($notice)
+    .preparationMoving(model.moves, week: WeekGridModel.assignTargets(in: model.days), notice: $notice)
     .sheet(isPresented: $showSubstitute) {
       SubstituteLessonSheet(model: model)
     }
@@ -364,6 +370,9 @@ struct PreparationView: View {
         if model.actions.passOnAll(from: key) == nil { notice = .noNextLesson }
         model.reload()
       }
+    }
+    if model.moves.canMove(lesson) {
+      Button("preparation.move", systemImage: "calendar") { model.moves.request = PreparationMoveModel.Request(source: key) }
     }
     Divider()
     Button("preparation.substitute", systemImage: "plus") { showSubstitute = true }

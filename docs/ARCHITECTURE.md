@@ -75,7 +75,7 @@ flowchart TB
 
 Drei Dinge, die das Bild festhält: Keine Oberfläche spricht ein Fremdsystem direkt an – dazwischen
 liegt immer ein Baustein. Nutzerdaten liegen auf keinem Server des Produkts (NFR-2); nach außen gehen nur
-Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) und, nur beim Übernehmen der Ferien, die OpenHolidays API
+Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) sowie nur beim Übernehmen der Ferien die OpenHolidays API und nur beim Abspielen eines Videolinks dessen Anbieter (FR-26.1)
 (ADR-0023); die Anbindung an Schulmanager ist abgeschaltet (ADR-0016) – dazu eine Rückmeldung, die
 die Lehrkraft ausdrücklich an den Rückmeldedienst des Betreibers sendet (ADR-0015), ersatzweise über ihr
 Mail-Programm (ADR-0014). Ordnerfreigaben und
@@ -119,24 +119,26 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
   Export für App Store Connect setzt Xcode sie aus dem Verteilungsprofil auf `production`. Am Mac überschreibt eine
   nicht versionierte `Config/Local.xcconfig` die Platzhalter (eingebunden über `Config/LocalOverrides.xcconfig` auf
   Zielebene, `#include?`).
-- **Testen vor dem Verteilen** (`release.yml`, Job `tests`, Intel-Runner `macos-26-intel`, ohne Secrets): Kerntests und App-Tests im
-  iPad-Simulator (seit dem Review 2026-12-03; vorher nur in `ci.yml`). Eigener Job mit eigenem Zeitlimit, weil Tests und
+- **Testen vor dem Verteilen** (`release.yml`, Jobs `tests` und `tests-ui`, Apple-Chip-Runner `macos-26`, ohne Secrets): Kerntests und App-Tests im
+  iPad-Simulator, daneben die UI-Tests (seit dem Review 2026-12-03; vorher nur in `ci.yml`). Eigener Job mit eigenem Zeitlimit, weil Tests und
   Bau zusammen an die 60 Minuten eines Jobs stießen (v0.1.4: 58). Er läuft gleichzeitig mit
-  `release-ipad` und `release-mac` (seit 2026-12-31, vorher davor); nur wenn er grün ist, starten `distribute-ipad` und `distribute-mac`.
+  `release-ipad` und `release-mac` (seit 2026-12-31, vorher davor); nur wenn beide Testjobs grün sind, starten `distribute-ipad` und `distribute-mac`.
 - **Simulatorstart** (`scripts/boot-simulator.sh`, genutzt von `ci.yml` und `release.yml`): höchstens 10 Minuten je Versuch,
   danach einmal zurücksetzen und neu starten, dann Abbruch mit einer Meldung, die den Simulator nennt. `simctl bootstatus`
   allein wartet ohne Grenze; am 2026-12-30 kostete das einen Lauf von einer Stunde ohne Bau und Tests.
 - **App-Tests im iPad-Simulator** (`scripts/test-ipad.sh`, genutzt von `ci.yml` und `release.yml`): ohne Debugger (nur im
-  erzeugten Schema auf dem CI-Rechner, in Xcode bleibt er) und mit getrenntem Bau. Kommt acht Minuten nach dem Bau keine
+  erzeugten Schema auf dem CI-Rechner, in Xcode bleibt er) und mit getrenntem Bau. Gebaut wird vor dem Start des Simulators, weil
+  er den Rechner sonst bremst; App- und UI-Tests laufen in zwei Jobs gleichzeitig (`app`, `ui`), und die UI-Tests warten, bis die Last nachlässt. Kommt acht Minuten nach dem Bau keine
   Testzeile, wird der Simulator zurückgesetzt und nur der Test einmal wiederholt; ein fehlgeschlagener Test nie.
-- **Runner** (`ci.yml`, `release.yml`): Tests und Mac-Bau laufen auf Intel (`macos-26-intel`, Xcode 26), nur der iPad-Bau
-  auf `xcode-27`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
+- **Runner** (`ci.yml`, `release.yml`): Die iPad-Tests laufen auf Apple-Chip (`macos-26`), der Mac-Bau auf Intel (`macos-26-intel`), beide mit Xcode 26;
+  nur der iPad-Bau für TestFlight auf `xcode-27`. Ist kein Apple-Rechner frei: in `ci.yml` die Eingabe `rechner`, in `release.yml` die Variable `TEST_RUNNER`. Den Weg des Zweitbildschirms ab iOS 27 (`#if compiler(>=6.4)`) übersetzt allein Xcode 27; mit Xcode 26
   gebaut fehlte er in der App ohne Fehlermeldung. `ci.yml` prüft ihn deshalb nicht mit.
 - **Wächter „Stunde öffnen (macOS)“** (`ci.yml`): startet den Mac-Bau mit Beispieldaten, öffnet eine Stunde und verlangt,
   dass ein Fenster steht und die Rechenzeit zur Ruhe kommt; sonst ist der Lauf rot.
 - **Umgebungswerte mit Aktionen sind vergleichbar** (`ShowSectionAction` für `showSetup` und `showPreparation`), keine
   nackten Closures: SwiftUI hält eine Closure bei jedem Durchreichen für geändert. Liest eine Ansicht mit
-  `NavigationStack` sie, kann sie sich am Mac endlos neu aufbauen.
+  `NavigationStack` sie, kann sie sich am Mac endlos neu aufbauen. Das gilt auch für Aktionen des Systems wie `openURL`: `DayView` und `VideoViewer` öffnen
+  Adressen deshalb über `SystemDocumentHandOff` (Lauf 53322669539).
 - **Signieren und Hochladen** (`release.yml`, je Plattform ein Job, `release-ipad` und `release-mac`, gleichzeitig): Werte prüfen, Version aus dem Tag bzw. Pflicht-Eingabe
   beim Handstart (`MARKETING_VERSION`), Build-Nummer `run_number * 10 + run_attempt` (`CURRENT_PROJECT_VERSION`,
   eindeutig auch bei Wiederholung), XcodeGen (Version und Prüfsumme festgeschrieben), dann je Plattform
@@ -249,7 +251,10 @@ Gemäß ADR-0025 läuft das Ziel `Frontstage-iOS` auch auf dem iPhone (iOS 26), 
 - **Wochenraster** (`WeekGrid`, `UI/MacPreparation/`, FR-3.6): Tage als Spalten, Stunden als Zeilen. Rechts das
   **Materialregal** (`MaterialShelf`) mit OneDrive und den freigegebenen Ordnern samt Unterordnern. Material wird auf
   eine Karte gezogen (eigener Datentyp `com.frontstage.material-reference`, nur im macOS-Ziel deklariert) oder über das
-  Kontextmenü zugeordnet.
+  Kontextmenü zugeordnet. Auch die Karten selbst lassen sich ziehen (`MaterialDrop.lesson`, FR-8.1); dafür haben sie einen eigenen
+  `PrimitiveButtonStyle`, weil ein gewöhnlicher Knopf am Mac den Mausdruck für sich nimmt.
+- **Vorbereitung verschieben** (`PreparationMoveModel`, FR-8.1, UI-57): Ziehen, Kontextmenü, Einzelheiten und VoiceOver gehen durch `move(from:to:)`.
+  Das Modell sichert vorher offene Textfelder und hält den letzten Schritt für den Hinweis; ⌘Z läuft über `PreparationMoveUndoCenter`.
 - **Regieansicht** (`ControlRoom`, FR-11.8): am iPad bei verbundenem Zweitbildschirm mit eigenem Bild; ersetzt
   Zeitstrahl, Bühne und Leisten (`UI/ControlRoom/`, UI-52). `DayView` hält den Zustand und meldet die Ansicht als Preference
   (`ControlRoomCoverKey`); `RootView` zeichnet sie über der ganzen Oberfläche, damit weder Leiste noch Seitenleiste Platz nimmt. Die Aufteilung rechnet `ControlRoomMetrics` im Kern-Paket allein aus der
@@ -298,6 +303,7 @@ Vorgabewert, alle Beziehungen sind optional, und kein Modell nutzt Eindeutigkeit
 | unterrichtsfreier Zeitraum | von, bis, Bezeichnung, Herkunft (`originRaw`: fehlend = von Hand, `imported` = übernommen) | FR-7, FR-7.1; gemäß ADR-0023 ersetzt erneutes Übernehmen nur übernommene |
 | Abweichung | Datum, Schlüssel der Unterrichtsstunde, Art (Ausfall, Vertretungsstunde), bei Vertretungsstunde: Stunde, Klasse, Fach | FR-8, FR-9, FR-2.2 |
 | Zuordnung | Schlüssel der Unterrichtsstunde, Position, Verweis auf das Material, optional Verweis auf eine Lösung, optional Ausschnitte eines Videos (JSON) | FR-3, FR-3.1, FR-6.3, FR-25.1; gemäß ADR-0030 |
+| Link | Schlüssel der Unterrichtsstunde, Position (gemeinsam mit den Zuordnungen), Adresse, Name, optional Ausschnitte (JSON), Änderungszeit | FR-26.1; gemäß ADR-0030 E3 eigene Datensatzart, die ältere Versionen übergehen; die Art wird aus der Adresse bestimmt, nie gespeichert |
 | Materialverweis | Ordnerfreigabe, Pfad darin, ggf. OneDrive-Kennung, Anzeigename, Dateiart | gemäß ADR-0003 |
 | Stiftnotiz | Verweis auf die Zuordnung, Seite (bei Bildern 1), Zeichnungsdaten, Seitengröße beim Zeichnen | **nur Ersatz** gemäß ADR-0011, wenn der Ordner des Dokuments nicht beschreibbar ist oder das Schreiben der Notiz-Datei beim Schließen scheitert; sonst liegen Stiftnotizen neben dem Dokument (Area anzeige) |
 | Stundenangaben | Schlüssel der Unterrichtsstunde, Thema, Bereitlegen, Hausaufgabe | FR-11.1; höchstens ein Datensatz je Unterrichtsstunde |
@@ -359,6 +365,11 @@ Kern-Paket (`Seating/`), mit Tests unter Windows; die App speichert nur die drei
 - **Übersicht und Klassenseite** (FR-22.1, UI-38): `ClassListModel.plans` hält je Klasse den Sitzplan für `SeatingMiniature`
   (`leadingPlan`: aktuell, sonst der erste) und liest ihn bei jedem `reload()` neu. Die Vorschau auf der Klassenseite ist
   dasselbe `SeatingGridView` mit `scrolls: false`.
+- **Klassenliste als Tabelle** (FR-22.1, UI-60): `StudentTable` mit eigenen Zeilen in der rollenden Seite, kein `Table`. Was ein
+  Feld beim Verlassen tut und was bei einer Änderung vom anderen Gerät gilt, entscheidet `StudentNameDraft` im Kern; neue Namen, einzeln
+  oder als Liste, zerlegt `StudentNameBatch`. `ClassListModel.rename` und `setGender` lesen die Person vor dem Schreiben frisch,
+  schreiben nur bei einer Änderung und legen nie eine neue an. Gründe für Abgelehntes (`StudentEntryIssue`) zeigt die Zeile, nach dem
+  Blatt „Namen hinzufügen“ die Seite. Ob gespiegelt wird, meldet am iPad `ScreenCaptureReader`, am Mac `SecondScreenState`.
 - **Drucken** (FR-22.11): `SeatingPrintout` (`Frontstage/UI/Seating/`) zeichnet den Sitzplan (eine Seite A4 quer, Schwarz
   auf Weiß, ohne Regeln und Geschlecht); „Drucken …“ im Editor (Lehrersicht) und im Blatt der Stunde (gezeigte Sicht)
   öffnet den Druckdialog des Systems. macOS braucht dafür die Berechtigung `com.apple.security.print`.
@@ -677,7 +688,7 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   einer ausstehenden lokalen Änderung (ein erneutes Lesen der Datei scheiterte daran, dass `IncomingResolver` nur
   neuere Dateien übernimmt). Umsetzung: Teilplan 20, Task 4. Die erste neue Schemaversion V2 trägt die fünf
   Notenschlüssel-Felder (FR-21.2); V1 ist ab dann eingefroren und wird nicht mehr geändert. V3 trägt die Herkunft
-  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030), V7 den verschlüsselten Inhalt an allen Modellen (ADR-0032); jede
+  am unterrichtsfreien Zeitraum (FR-7.1, ADR-0023), V4 die drei Modelle des Sitzplans (FR-22, ADR-0021), V5 die Tischangaben und „vorne“ am Sitzplan (FR-22.10), V6 die Ausschnitte an der Zuordnung (FR-25.1, ADR-0030), V7 den verschlüsselten Inhalt an allen Modellen (ADR-0032), V8 die Links (`WebLinkRecord`, FR-26.1); jede
   Version ist eingefroren, sobald die nächste kommt. Offen bleibt Q-55: ob ein Gerät mit V1 über iCloud Werte
   nachlädt, die ein neueres Gerät vorher in noch unbekannte Felder geschrieben hat.
 - **Das Kappen schützt nur beim Lesen fremder Dateien.** Ein Gerät mit falscher Uhr (zum Beispiel ein Jahr voraus) hat
@@ -685,6 +696,16 @@ Grenzen dieser Mechanismen, bekannt und bis zur Erfahrung aus dem Pilot hingenom
   Datensätzen und überschreibt sie bei der nächsten eigenen Änderung. Gekappt wird außerdem auf `now`, das nie vor
   `dirtySince` und `lastLocalChangeAt` liegt; eine Datei mit Zukunftsdatum schlägt deshalb eine ausstehende lokale Änderung. Zeigt der Pilot
   falsch gehende Uhren, ist das ein Grund, Option 3 aus ADR-0020 (Versionsnummer je Datensatz) wieder aufzugreifen.
+
+### Vorbereitung verschieben (FR-8.1)
+
+`DataStore.movePreparation(from:to:)` ändert nur Schlüssel und Position: Dateien und Links in gemeinsamer Reihenfolge (`LessonOrdered`), Tafelseiten und
+Stundenangaben, in **einem** Speichervorgang. Lösung, Ausschnitte und Stiftnotizen hängen an der Zuordnung. Ob verschoben, getauscht oder abgelehnt wird,
+entscheidet `PreparationMoveRule` im Kern. Das Ergebnis `PreparationMove` enthält nur Werte und genügt `undoPreparationMove(_:)`; zurück geht, was noch am Ziel
+steht. Kein neues Feld, keine neue Schemaversion.
+
+Notiz-Dateien neben dem Dokument (ADR-0011) tragen den Schlüssel der Stunde im Namen. Liegt dieselbe Datei an beiden Stunden, wandern sie beim Tauschen über einen
+Zwischenschlüssel (laufende Nummer + 1000), sonst mischte der erste Umzug die Striche beider Stunden.
 
 ## Area: ablage
 
@@ -746,6 +767,10 @@ Material, ob es auf dem Gerät liegt.
 - **Drei Wege zu einer Datei:** Freigabe, Freigabe mit OneDrive-Kennung, direkt aus OneDrive. Die Oberflächen sehen
   nur `StorageService`; der verzweigt bei direkten Verweisen in `DirectMaterialService` (Bereithalten, Zustand,
   Webadresse) und in `GraphPenNoteFiles` (Stiftnotizen). Entschieden wird im Kern (`DirectOneDrive`).
+- **Dateien aus dem Finder** (FR-3.9): `StorageService.assignableReference(forPickedFile:)` zerlegt den Pfad hinter `CloudStorage/OneDrive-…`
+  (`PickedOneDriveFile` im Kern), liest den Ordner über Graph und nimmt den Eintrag nur bei gleichem Namen, passender Kontoart (`driveType`) und
+  gleicher Größe oder Änderungszeit (`fileSystemInfo`). Sonst und nach 10 Sekunden gilt `reference(forPickedFile:)` über die Freigabe. Am iPad
+  passen die Pfade nie; dort bleibt es beim bisherigen Weg.
 - **Auswahl:** eigenes Blatt (UI-25, `OneDrivePickerModel`) über Graph `children` und `search` mit `Files.Read`.
   Ordner werden über ihren Pfad ab der Wurzel angesprochen, damit Lösung (FR-6.3) und Neu verknüpfen im Ordner des
   Blatts beginnen; die Suche liefert nur Dateien. Ob die Zustimmung zu `Files.ReadWrite` fehlt, prüft das Blatt still
@@ -1137,6 +1162,10 @@ Grundlage ist Apples Entwicklerdoku „Presenting content on a connected display
   AppKit-Fenster über der Menüleiste an und zeigt darin dieselbe Ansicht wie die Szene am iPad (`NSHostingView`).
   Externer geht vor eingebautem Bildschirm, gespiegelte nie (FR-11.9). Spiegelung erkennt die App über
   `CGDisplayIsInMirrorSet` (`SecondScreenState.isMirroring`).
+- Das Fenster am Mac besteht nur, solange der Klassenbildschirm zu sehen sein soll (FR-11.11). Das entscheidet `ClassScreenPresence` im Kern-Paket aus
+  Einstellung (`UserDefaults`, je Mac), Wahl von Hand und Unterrichtszeit. Der Controller wertet bei jeder Änderung der Bildschirme, nach der Bindung des
+  Datenspeichers und alle 30 Sekunden aus, den Timer gibt es nur bei vorhandenem zweiten Bildschirm. Bleibt der Bildschirm frei, gilt er als nicht verbunden
+  (`isConnected` falsch, `isStandby` wahr): Material öffnet dann nur am Mac, und der Sitzplan lässt sich nicht zeigen.
 
 Nicht belegt und am Gerät zu prüfen: das Verhalten über AirPlay im Schulnetz (Verzögerung beim
 Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wechsel.
@@ -1155,7 +1184,7 @@ Schreiben), und der Übergang zwischen eigener Szene und Spiegelung beim App-Wec
 
 ### Videos
 
-Gemäß FR-25, FR-25.1 und ADR-0030.
+Gemäß FR-25, FR-25.1, FR-25.2 und ADR-0030.
 
 - `VideoPlaybackModel` hält je geöffnetem Video einen `AVPlayer`, den Zustand und den Dateizugriff (`ScopedFile`). Smartboard, Anzeige
   und Vorschau zeigen denselben Player, deshalb laufen Bild und Ton nie auseinander.
@@ -1163,10 +1192,19 @@ Gemäß FR-25, FR-25.1 und ADR-0030.
   Smartboard, ohne Smartboard die Anzeige am Gerät (`VideoSurface`); alle übrigen Flächen zeichnen Einzelbilder aus
   `AVPlayerItemVideoOutput` (`VideoFrameSource`, höchstens 25 je Sekunde und 1280 Punkt).
 - Ausschnitte enden über `forwardPlaybackEndTime`. Abgespielt wird erst, wenn der Sprung zum Anfang fertig ist.
+- Die Reihenfolge der Ausschnitte ist die Reihenfolge in der gespeicherten Liste (`VideoClips`), ohne eigenes Feld. Eine App vor v0.1.16 ordnet beim
+  Sichern wieder nach der Zeit.
+- **Tonausgabe** (FR-25.2): `AudioOutput` liest am iPad `AVAudioSession.currentRoute` und hört auf `routeChangeNotification`, am Mac liest es den
+  Standardausgang über Core Audio, alle zwei Sekunden. Die Art des Tons (`.playback`) setzt die App schon beim Laden, sonst nennt das System vor dem
+  Abspielen den falschen Ausgang. Namen von Ausgängen stehen nie in Logs.
 - `allowsExternalPlayback` ist aus: Sonst schickte das System das Video selbst per AirPlay und ersetzte den Inhalt des
   Zweitbildschirms.
 - `SecondScreenState` kennt Material oder Video, nie beides, und hält das Video an, sobald die Klasse es nicht mehr sieht.
 - Ob ein Format läuft, prüft die App je Datei (`isPlayable` und eine Bildspur).
+- **Links** (FR-26.1): Der Player liest über `VideoSource`, entweder eine Datei (`ScopedFile`) oder eine Adresse (`RemoteVideo`). Ein Stream nennt
+  keine Bildspur; sein Format kommt aus `presentationSize`. `VideoLoadFailure` trennt Netzfehler, unbekanntes Format und Live-Übertragung.
+- In der Oberfläche ist ein Link ein `MaterialLinkItem` mit `webLink` und einem Platzhalter als Verweis; Reihenfolge, Schieben und Kopieren laufen über
+  `LessonOrdered` für beide Datensatzarten. Die Ablage wird für Links nie gefragt (`MaterialLinkItem.files`).
 
 Am Gerät zu prüfen: Einzelbilder am iPad bei großen Videos, Ton über AirPlay.
 
@@ -1425,3 +1463,8 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: dienst changed — Startseite mit Abschnitt, Preis und Hinweiskarte für Schulen (FR-19.5)
 - 2027-01-02: dienst changed — Konten nach der Sicherheitsprüfung: Begrenzung der Codes je Absender und je Konto, `failed_codes`, Warten auf Argon2, offene Links enden mit neuem Zugang, Adressen mit ungültiger Kennung zeigen die 404-Seite
 - 2027-01-02: ablage changed — „Bereithalten“ mit Zeitraum, einem Durchgang, regelmäßigem Abgleich und Stand (FR-3.8, Plan 40)
+- 2027-01-02: daten, anzeige changed — Links als eigene Datensatzart, Schema V8, Videos aus dem Internet (FR-26.1, ADR-0030 E3)
+- 2027-01-02: anzeige changed — Tonausgabe am Video (`AudioOutput`), Reihenfolge der Ausschnitte aus der Liste (FR-25.1, FR-25.2)
+- 2027-01-02: ablage, plattform, daten changed — Finder-Dateien als direkter OneDrive-Verweis (FR-3.9), Vorbereitung verschieben (FR-8.1, Plan 41)
+- 2027-01-02: daten changed — Klassenliste als Tabelle (`StudentTable`, `StudentNameDraft`, `StudentNameBatch`), ohne Änderung am Datenformat (FR-22.1, Plan 42)
+- 2027-01-02: plattform changed — iPad-Tests bauen vor dem Start des Simulators, UI-Tests in eigenem Job (`tests-ui`, `ipad-ui`), beide auf Apple-Chip; Mac-Bilder in `ci.yml` nur auf Wunsch

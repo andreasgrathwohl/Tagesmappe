@@ -6,6 +6,10 @@ import UniformTypeIdentifiers
 enum MaterialAddingSource: Hashable {
   case oneDrive
   case files
+  /// Neuer Link (FR-26).
+  case link
+  /// Vorhandenen Link ändern: derselbe Ablauf und dasselbe Blatt.
+  case editLink(MaterialLinkItem)
 }
 
 /// Ziel des Ablaufs „Material hinzufügen“ in „Heute“ (UI-49): die Stunde und die Quelle.
@@ -15,7 +19,7 @@ struct MaterialAddingTarget: Identifiable, Equatable {
   var id: String { key.storageText }
 }
 
-/// Ablauf „Material hinzufügen“ (FR-3): Auswahl in OneDrive oder in Dateien, danach Zuordnen wie in „Vorbereiten“.
+/// Ablauf „Material hinzufügen“ (FR-3, FR-26): Auswahl in OneDrive oder in Dateien oder ein Link, danach Zuordnen wie in „Vorbereiten“.
 ///
 /// Swift-Hinweis: Dateiauswahl und Blatt hängen an je einem eigenen unsichtbaren Knoten, weil sich mehrere
 /// Präsentationen am selben Knoten stören (wie `SolutionPicking`).
@@ -29,6 +33,7 @@ private struct MaterialAdding: ViewModifier {
   /// ruft. Leerte das den Zielwert, ginge die Auswahl verloren.
   @State private var isImporting = false
   @State private var oneDriveTarget: MaterialAddingTarget?
+  @State private var linkTarget: WebLinkTarget?
   @State private var notice: PreparationNotice?
 
   func body(content: Content) -> some View {
@@ -41,6 +46,8 @@ private struct MaterialAdding: ViewModifier {
           filesTarget = new
           isImporting = true
         case .oneDrive: oneDriveTarget = new
+        case .link: linkTarget = WebLinkTarget(key: new.key, item: nil)
+        case .editLink(let item): linkTarget = WebLinkTarget(key: new.key, item: item)
         }
       }
       .background {
@@ -60,6 +67,12 @@ private struct MaterialAdding: ViewModifier {
             OneDrivePickerSheet(kinds: nil) { reference in
               Task { await assign(reference, to: current.key) }
             }
+          }
+      }
+      .background {
+        Color.clear
+          .sheet(item: $linkTarget) { current in
+            WebLinkSheet(target: current, actions: actions, onChange: onChange)
           }
       }
       .background { Color.clear.preparationNotice($notice) }
@@ -94,12 +107,25 @@ extension View {
   }
 }
 
-/// Kachel „Material hinzufügen“ in der Form der Material-Kacheln. Mit Microsoft-Anmeldung fragt ein Menü nach der Quelle
-/// (UI-25), sonst öffnet sie gleich die Dateiauswahl.
-struct AddMaterialTile: View {
+/// Einträge des Menüs „Material hinzufügen“ (UI-25, FR-26); OneDrive nur mit Microsoft-Anmeldung.
+struct MaterialSourceButtons: View {
   let onAdd: (MaterialAddingSource) -> Void
 
   @Environment(AppEnvironment.self) private var environment
+
+  var body: some View {
+    if environment.storage.isMicrosoftSignedIn, environment.storage.directOneDrive != nil {
+      Button("oneDrivePicker.fromOneDrive", systemImage: "cloud") { onAdd(.oneDrive) }
+    }
+    Button("oneDrivePicker.fromFiles", systemImage: "folder") { onAdd(.files) }
+    Button("webLink.add", systemImage: "link") { onAdd(.link) }
+  }
+}
+
+/// Kachel „Material hinzufügen“ in der Form der Material-Kacheln; ein Menü fragt nach der Quelle.
+struct AddMaterialTile: View {
+  let onAdd: (MaterialAddingSource) -> Void
+
   @Environment(\.themeStyle) private var style
   @Environment(\.isMaterialListRow) private var isListRow
   @ScaledMetric(relativeTo: .title3) private var height = DayViewLayout.tileHeight
@@ -109,18 +135,12 @@ struct AddMaterialTile: View {
   }
 
   var body: some View {
-    if environment.storage.isMicrosoftSignedIn, environment.storage.directOneDrive != nil {
-      Menu {
-        Button("oneDrivePicker.fromOneDrive", systemImage: "cloud") { onAdd(.oneDrive) }
-        Button("oneDrivePicker.fromFiles", systemImage: "folder") { onAdd(.files) }
-      } label: {
-        label
-      }
-      .buttonStyle(.plain)
-    } else {
-      Button { onAdd(.files) } label: { label }
-        .buttonStyle(.plain)
+    Menu {
+      MaterialSourceButtons(onAdd: onAdd)
+    } label: {
+      label
     }
+    .buttonStyle(.plain)
   }
 
   /// Nur Umriss statt Tönung: Hier liegt noch nichts, was sich öffnen ließe.

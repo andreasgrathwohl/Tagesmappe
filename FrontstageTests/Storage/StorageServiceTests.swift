@@ -254,7 +254,7 @@ private struct NoopDownloader: FileDownloading {
     let old = reference("Arbeitsblatt Vokabeln.pdf", kind: .pdf)
     let picked = folder.appending(path: "8b/Arbeitsblatt Vokabeln neu.pdf", directoryHint: .notDirectory)
 
-    let result = service.relink(old, toPickedFile: picked)
+    let result = await service.relink(old, toPickedFile: picked)
 
     let expected = MaterialReference(
       folderGrantName: "Unterricht", relativePath: "8b/Arbeitsblatt Vokabeln neu.pdf",
@@ -271,7 +271,7 @@ private struct NoopDownloader: FileDownloading {
     let outside = root.appending(path: "Fremd.pdf", directoryHint: .notDirectory)
     try Data("x".utf8).write(to: outside)
 
-    let result = service.relink(reference("Arbeitsblatt Vokabeln.pdf", kind: .pdf), toPickedFile: outside)
+    let result = await service.relink(reference("Arbeitsblatt Vokabeln.pdf", kind: .pdf), toPickedFile: outside)
 
     #expect(result == .outsideGrants)
     #expect(store.replaced.isEmpty)
@@ -283,7 +283,7 @@ private struct NoopDownloader: FileDownloading {
     store.failsToReplace = true
     let picked = folder.appending(path: "8b/Arbeitsblatt Vokabeln neu.pdf", directoryHint: .notDirectory)
 
-    let result = service.relink(reference("Arbeitsblatt Vokabeln.pdf", kind: .pdf), toPickedFile: picked)
+    let result = await service.relink(reference("Arbeitsblatt Vokabeln.pdf", kind: .pdf), toPickedFile: picked)
 
     #expect(result == .saveFailed)
   }

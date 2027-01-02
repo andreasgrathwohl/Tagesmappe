@@ -33,11 +33,15 @@ struct PreparationDay: Identifiable, Hashable {
   /// Die Auswahl stammt aus `preselect`, nicht von der Lehrkraft.
   @ObservationIgnored private var isAutomaticSelection = false
   let actions: LessonActions
+  /// Vorbereitung auf eine andere Stunde verschieben (FR-8.1).
+  let moves: PreparationMoveModel
 
   init(environment: AppEnvironment) {
     self.environment = environment
     self.weekStart = environment.today().mondayOfWeek
-    self.actions = LessonActions(environment: environment)
+    let actions = LessonActions(environment: environment)
+    self.actions = actions
+    self.moves = PreparationMoveModel(actions: actions)
     reload()
   }
 

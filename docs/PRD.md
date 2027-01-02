@@ -58,6 +58,7 @@ Person (Q-13).
 | Unterrichtsstunde | ein konkreter Stundenplan-Eintrag an einem bestimmten Datum, z. B. „Di 17.11., 2. Stunde, 8b“ — Material wird Unterrichtsstunden zugeordnet | Stundenplan-Eintrag | `Lesson` |
 | Schlüssel der Unterrichtsstunde | woran eine Unterrichtsstunde wiedererkannt wird (ADR-0005) | Stundenplan-Eintrag | `LessonKey` |
 | Stundenangaben | Thema, „Bereitlegen“ und Hausaufgabe einer Unterrichtsstunde (FR-11.1) | Stundenplan-Eintrag | `LessonInfo` |
+| Vorbereitung | alles, was an einer Unterrichtsstunde für sie bereitliegt: Material, Links, Stundenangaben, Stiftnotizen und Tafelbilder (FR-8.1) | Vor- und Nachbereitung (Tätigkeit der Arbeitszeit, FR-20) | `hasPreparation`, `PreparationMove` |
 | Klasse | die Klasse, wie ihr Name im Stundenplan steht, normalisiert verglichen; kein eigener Datensatz (ADR-0005) | Jahrgang | `SchoolClass` |
 | Fach | das Unterrichtsfach eines Stundenplan-Eintrags | Arbeitsform | `Subject` |
 | Abweichung | was für ein bestimmtes Datum vom Stundenplan abweicht: Ausfall oder Vertretungsstunde | Stundenplan-Eintrag (gilt jede Woche) | `ScheduleChange` |
@@ -88,6 +89,8 @@ Person (Q-13).
 | Notiz-PDF | lesbare Fassung eines Dokuments mit den Stiftnotizen einer Unterrichtsstunde, neben dem Dokument | Material (das Original bleibt unverändert) | `PenNotePDF` |
 | Lösung | eine zweite Datei aus der Ablage (PDF oder Bild), die an einer Zuordnung hängt und die nur die Lehrkraft in der Anzeige neben dem Material sieht – nie der Zweitbildschirm | Material (das sieht die Klasse) | `solution` (Verweis an `MaterialLink`), Spalte `SolutionPane` |
 | Ausschnitt | Teil eines Videos mit Anfang, Ende und optional einem Namen, an einer Zuordnung; die Videodatei bleibt unverändert | Kopie, geschnittenes Video | `VideoClip` (`videoClips` an `MaterialLink`) |
+| Link | eine Internetadresse, die wie Material an einer Unterrichtsstunde steht, mit optionalem Namen; was dahinter liegt (Video, YouTube, Website), erkennt die App an der Adresse | Verweis auf eine Datei (Zuordnung) | `WebLink`, gespeichert als `WebLinkRecord` |
+| Tonausgabe | wo der Ton eines Videos herauskommt: die Lautsprecher des Geräts oder ein angeschlossener Ausgang wie Apple TV, HDMI oder Bluetooth; gewählt wird sie im System (FR-25.2) | Lautstärke, Ton aus | `AudioOutput` |
 | Folie | eine Folie einer Präsentation (PowerPoint), erkannt an ihrer festen Kennung in der Datei, nicht an der Position | Seite (eines PDFs) | `Slide` (Kennung `slideID`) |
 | Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
 | Sprechernotiz | der Notiztext einer Folie aus der Präsentation; nur die Lehrkraft sieht ihn neben der Folie | Stiftnotiz | `SpeakerNote` |
@@ -360,7 +363,7 @@ Am Mac zeigt Vorbereiten die Woche als Wochenraster: Tage als Spalten, Stunden a
 Karte mit Klasse, Fach, Thema und der Zahl ihrer Materialien. Stunden ohne Material sind sichtbar markiert,
 unterrichtsfreie Zeiträume (FR-7) liegen als Fläche im Raster, und ein Fuß nennt, wie viele Stunden der Woche
 vorbereitet sind. Rechts steht das Materialregal mit Dateien aus OneDrive (FR-3.5) und den freigegebenen Ordnern; die
-Lehrkraft zieht Material daraus auf eine Karte, ebenso eine Datei aus dem Finder (wie bisher, ADR-0003). Zuordnen
+Lehrkraft zieht Material daraus auf eine Karte, ebenso eine Datei aus dem Finder (ADR-0003, FR-3.9). Zuordnen
 kopiert nie (FR-3.4). Ein Klick auf eine Karte öffnet die Unterrichtsstunde zum Bearbeiten wie bisher. Am iPad bleibt
 Vorbereiten unverändert. Wunsch von Andreas am 2026-12-13 nach drei gerenderten Richtungen („C als Startbildschirm, B
 für Vorbereiten, A für die laufende Stunde“ – „passt so“), Gestaltung UI-29.
@@ -390,6 +393,20 @@ Nutzer am 2027-01-02: „Dokumente schon vorladen als Einstellung“, „7 Tage 
 - **Was geladen wird:** PDFs, Bilder, Videos (nie über Mobilfunk) und die Folien-Fassung von Präsentationen, diese auch schon beim Zuordnen. Word-,
   Excel- und andere Dateien direkt aus OneDrive öffnen außerhalb der App und brauchen Internet; die App nennt ihre Zahl.
 - **Was fehlt,** steht mit Namen in Einrichten › Ablage.
+
+### FR-3.9 — Mac: Dateien aus dem Finder wie aus dem Materialregal verknüpfen [MVP]
+
+Zieht die Lehrkraft eine Datei aus dem Finder auf eine Stunde und liegt sie im eigenen OneDrive, entsteht derselbe Verweis wie aus dem Materialregal
+(FR-3.5): Er gilt ohne Ordnerfreigabe auf jedem Gerät. Vom Nutzer (Rückmeldung BPKXSJ9R): „Beim hinzufügen von material per drag&drop aus dem finder soll
+es so verknüpft werden wie wenn es aus dem materialregal kommt.“ Einzelheiten delegiert, 2027-01-02:
+
+- **Nie raten:** Ordner, Name, Art des Kontos sowie Größe oder Änderungszeit müssen zum Eintrag in OneDrive passen. Sonst, ohne Anmeldung, ohne Netz oder
+  nach 10 Sekunden gilt der Weg über die Ordnerfreigabe (ADR-0003) mit seinen Meldungen.
+- **Überall gleich:** Ziehen aufs Wochenraster und in die Einzelheiten der Stunde, „Aus Dateien“, Lösung und Neu verknüpfen. Beim Neu verknüpfen bleibt
+  ein Verweis über eine Freigabe einer, solange sie die neue Datei enthält; nur so wandern die Notizen mit.
+- **Schon verknüpft:** Steht die Datei bereits über die Freigabe an der Stunde, bleibt es bei dieser Zuordnung. Bestehende Zuordnungen stellt die App
+  nicht um.
+- **Nicht erfasst:** freigegebene Bibliotheken und Ordner anderer sowie Dateien, die OneDrive noch nicht hochgeladen hat.
 
 ### FR-4 — Tagesansicht mit Fokus auf den Tag [MVP]
 
@@ -575,6 +592,20 @@ die nächste Unterrichtsstunde derselben Klasse verschieben (Q-5).
 
 Ergänzt 2026-12-16 (Review-Behebung, delegiert): „Ausfall aufheben“ gibt es nur für von Hand markierte Ausfälle.
 
+### FR-8.1 — Vorbereitung auf eine andere Stunde verschieben [MVP]
+
+Die Lehrkraft verschiebt die ganze Vorbereitung einer Unterrichtsstunde auf eine andere, am Mac durch Ziehen der Karte im Wochenraster. Der Stundenplan
+ändert sich dabei nicht. Vom Nutzer (Rückmeldung 7HJN6A6Z): „Stunden mit drag and drop verschieben.“ Einzelheiten delegiert, 2027-01-02:
+
+- **Was mitgeht:** Dateien und Links in ihrer Reihenfolge, Lösung, Ausschnitte, Stiftnotizen, Stundenangaben und Tafelbilder. Ausfall und Jahresplan
+  bleiben, wo sie sind.
+- **Zielstunde schon vorbereitet:** Beide Vorbereitungen tauschen. Nichts wird überschrieben oder vermischt.
+- **Andere Klasse oder anderes Fach:** erlaubt, die Lehrkraft hat das Ziel selbst gewählt. Der Hinweis danach nennt beide Stunden. Eine ausgefallene
+  Zielstunde nimmt nichts an.
+- **Rückgängig:** über den Hinweis, am Mac auch mit ⌘Z. Was seitdem dazukam oder geändert wurde, bleibt stehen.
+- **Ohne Ziehen:** „Vorbereitung verschieben …“ im Kontextmenü, in den Einzelheiten der Stunde und für VoiceOver. Zur Wahl stehen die Stunden derselben
+  Klasse von der Vorwoche bis vier Wochen danach und die übrigen Stunden der angezeigten Woche. Am iPad ist das der einzige Weg.
+
 ### FR-9 — Vertretungsstunde anlegen [MVP]
 
 Die Lehrkraft legt eine Vertretungsstunde frei an (Datum, Stunde, Klasse, Fach) und kann ihr Material
@@ -636,7 +667,7 @@ Kabel –, und zeigt den Stand am Tablet an. Mit dem Verbinden erscheint der Kla
 weiteren Handgriff. Ist kein Bildschirm verbunden, führt „So verbinden“ in wenigen Schritten zur
 Bildschirmsynchronisierung des Systems und nennt die Kabelverbindung als Weg, der ohne Handgriff und
 ohne Schulnetz steht. Das Produkt startet die Verbindung nicht selbst – das lässt das System nicht zu
-(Q-28).
+(Q-28). Geändert 2027-01-02: Ohne weiteren Handgriff gilt am Mac nur zur Unterrichtszeit (FR-11.11).
 
 ### FR-11.7 — Klassenbildschirm folgt dem Verlauf der Stunde [MVP]
 
@@ -671,12 +702,23 @@ Timer, Arbeitsform und Dunkel (FR-11.2 bis FR-11.4). Bedient wird aus der Stunde
 Geändert 2026-12-13 (AirPlay als Hauptweg, Andreas: „im Grunde will ich AirPlay als Zweitbildschirm haben und diesen
 bespielen“): Spiegelt der Mac per AirPlay, sagt die Stundenbühne das und führt mit „So verbinden“ zu „Als separaten
 Bildschirm verwenden“; Kabel bleibt der Weg ohne Schulnetz (wie FR-11.6). Das Produkt startet AirPlay nicht selbst (Q-28).
+Geändert 2027-01-02: Wann der Klassenbildschirm von selbst erscheint, regelt FR-11.11.
 
 ### FR-11.10 — Beim Wechsel zwischen Apps sieht die Klasse keine Bedienung [MVP]
 
 Wechselt die Lehrkraft am iPad zu einer anderen App oder zurück, sieht die Klasse in der Zeit, in der das System das iPad
 spiegelt, von Frontstage nur das, was der Zweitbildschirm zuletzt zeigte – nie „Heute“, Namen oder das Vorschaubild. Was
 andere Apps und das System zeigen, kann das Produkt nicht verdecken.
+
+### FR-11.11 — Mac: zweiter Bildschirm frei zum Arbeiten [MVP]
+
+Am Mac erscheint der Klassenbildschirm von selbst nur zur Unterrichtszeit: ab 15 Minuten vor einer Unterrichtsstunde bis
+10 Minuten nach ihrem Ende. Ausgefallene Stunden und Stunden ohne Uhrzeit zählen nicht. Sonst bleibt der zweite Bildschirm
+frei, etwa an einer Dockingstation am Schreibtisch. In Einrichten wählt die Lehrkraft je Mac „Nur im Unterricht“ (Vorgabe),
+„Immer“ oder „Nur auf Knopfdruck“. Von Hand zeigt und verbirgt sie ihn jederzeit, auch ohne geöffnete Unterrichtsstunde;
+das gilt, bis die Einstellung von selbst dasselbe ergäbe oder der Bildschirm getrennt wird. Sieht die Klasse gerade
+Material, Tafel oder Sitzplan, endet die Anzeige nicht von selbst. Anlass (Andreas, 2027-01-02): An der Dockingstation
+belegte der Klassenbildschirm den zweiten Monitor auch außerhalb des Unterrichts.
 
 ### FR-12 — Tafel [MVP]
 
@@ -1656,7 +1698,7 @@ Klassenliste, Sitzregeln und Sitzpläne sind kostenlos, das Zeigen auf dem Zweit
 
 Im Bereich „Sitzpläne“ (UI-31) stehen die Klassen des Stundenplans im laufenden Schuljahr als Kacheln (UI-38), auch ohne
 Personen; die Kachel zeigt den Sitzplan der Klasse verkleinert und ohne Namen. Die Seite der Klasse beginnt mit dem
-Sitzplan, darunter stehen die Namen mehrspaltig. Je Klasse legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
+Sitzplan, darunter stehen die Personen als Tabelle (UI-60). Je Klasse legt die Lehrkraft Personen an: Anzeigename (1 bis 40 Zeichen, Platzhalter „Vorname und Anfangsbuchstabe“) und
 wahlweise Geschlecht (`female`, `male`, keine Angabe; einziger Zweck ist der Wunsch „Junge/Mädchen gemischt“). Mehrere
 Namen lassen sich auf einmal einfügen, eine Zeile je Name; leere Zeilen und doppelte Zeilen der Eingabe entfallen.
 Höchstens 35 Personen je Klassenliste. Vor der ersten Namenseingabe erscheint einmal ein Hinweis: Die Namen liegen am
@@ -1677,6 +1719,14 @@ Klassen‘ stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne
 Geändert 2026-12-30 (Rückmeldungen aus TestFlight, UI-38, delegiert): Kacheln statt Zeilen, Sitzplan vor den Namen, Löschen
 einer Person auch im Blatt „Person bearbeiten“. Ursprünglicher Wortlaut (bleibt stehen): „Im Bereich ‚Sitzpläne‘ (UI-31)
 stehen die Klassen des Stundenplans im laufenden Schuljahr, auch ohne Personen.“
+
+Geändert 2027-01-02 (zwei Rückmeldungen aus TestFlight, UI-60, Einzelheiten delegiert): Name und Geschlecht ändert die Lehrkraft
+direkt in der Zeile, neue Personen trägt sie in der leeren Zeile am Ende ein, mit Return eine nach der anderen. Gesichert wird beim
+Verlassen des Felds. Ein leerer Name wird nicht gesichert, der bisherige kommt zurück; ein zu langer bleibt zum Kürzen stehen. Ein
+Name, den es schon gibt, lässt sich nicht neu eintragen; beim Umbenennen ist er erlaubt, und beide Zeilen weisen darauf hin (Q-77).
+Ändert ein anderes Gerät den Namen während der Eingabe, gilt das Getippte; eine dort gelöschte Person entsteht nicht neu. Eine ganze
+Liste kommt über „Mehrere Namen …“ dazu (einfügen oder Datei, FR-22.9). Löschen steht je Zeile unter „…“, mit Rückfrage; das Blatt
+„Person bearbeiten“ entfällt. Ursprünglicher Wortlaut (bleibt stehen): „darunter stehen die Namen mehrspaltig“.
 
 ### FR-22.2 — Raumaufbau aus Reihen und Tischen [MVP]
 
@@ -1768,6 +1818,15 @@ Ergänzt 2026-12-16 (Review-Behebung, delegiert): Löschen und Umbenennen einer 
 „Klassenliste löschen“ beenden die Anzeige auf dem Zweitbildschirm, wenn sie einen betroffenen Namen zeigt; eine
 andere Anzeige bleibt. Scheitert das Löschen einer Klassenliste, meldet die App das.
 
+Geändert 2027-01-02 (UI-60, delegiert): Das Geschlecht steht in der Klassenliste der Klassenseite (Bereich „Sitzpläne“, bis 2026-12-17
+„Einrichten › Klassen“), vorher in einem Blatt je Person, jetzt in jeder Zeile. Solange das Gerät gespiegelt wird, blendet die App
+es dort aus, weil die Klasse dann mitsieht. Sitzregeln stehen weiter nur im Editor; Tagesansicht, Blatt in der Stunde, Ausdruck und
+Zweitbildschirm zeigen beides nie (ADR-0021).
+
+Entschieden 2027-01-02 (Andreas): Das Geschlecht steht nicht dauerhaft in den Zeilen. Der Schalter „Geschlecht zeigen“ über der
+Klassenliste blendet die Spalte ein; beim Öffnen der Seite ist er aus, gemerkt wird er nicht. Verworfen: immer sichtbar (ein Tipp
+weniger, aber jeder Blick über die Schulter liest mit).
+
 ### FR-22.8 — Gruppentische, U-Form, Klassenliste ins nächste Schuljahr mitnehmen [Later]
 
 Geändert 2026-12-15: Gruppentische und U-Form sind mit FR-22.10 geliefert; hier bleibt das Mitnehmen einer Klassenliste
@@ -1836,6 +1895,9 @@ Ergänzt 2026-12-16 (Review-Behebung, delegiert): Zwei Personen aus der Datei ge
 Nachname gleich sind, nicht schon bei gleichem Anzeigenamen. Eine Textdatei, deren erste Zeile „Nachname, Vorname“
 ist (Komma mit Leerzeichen, keine Überschrift) und deren Zeilen höchstens ein solches Komma haben, wird als eine Spalte
 gelesen und zerlegt.
+
+Geändert 2027-01-02 (UI-60): Das Blatt „Namen hinzufügen“ öffnet der Knopf „Mehrere Namen …“ über der Klassenliste; das Plus in der
+Leiste führt in die leere Zeile der Tabelle.
 
 ### FR-23 — Schnellzugriff [MVP]
 
@@ -1917,11 +1979,31 @@ Ausschnitt; an seinem Ende bleibt das Bild stehen. „Ganzes Video“ bleibt imm
 wandern beim Schieben und beim Übernehmen für die Parallelklasse mit, die Videodatei bleibt unverändert. Vom Nutzer: „Man will aber
 nur bestimmte Ausschnitte oder ganze Videos zeigen.“
 
+Geändert 2027-01-02: Die Reihenfolge der Ausschnitte bestimmt die Lehrkraft. Ein neuer reiht sich nach der Zeit ein; hat sie schon selbst
+sortiert, kommt er ans Ende. Von selbst nacheinander laufen sie nicht (UI-46).
+
+### FR-25.2 — Tonausgabe am Video [MVP]
+
+Unter den Tasten steht, wo der Ton des Videos herauskommt, mit dem Namen, den das System nennt. Sieht die Klasse das Bild und bliebe der Ton
+in den Lautsprechern von iPad oder Mac, warnt die Zeile schon vor dem Abspielen; das Abspielen hält sie nie auf. Ein Tipp öffnet die Auswahl
+des Systems (iPad) oder die Toneinstellungen (Mac). Bei anderen Ausgängen, auch der Kopfhörerbuchse und Bluetooth, nennt die App nur den
+Namen: Ob dort die Anlage des Raums hängt, kann sie nicht wissen. Vom Nutzer: „wird der Ton am iPad oder wo abgespielt?! iPad wäre schlecht“.
+
 ### FR-26 — YouTube und Videolinks zeigen [Later]
 
 Ein eingefügter Link steht wie Material an der Stunde. Führt er direkt auf eine Videodatei, gilt FR-25 samt Ausschnitten. YouTube läuft
 im offiziellen Player mit denselben Ausschnitten; Werbung bleibt sichtbar, nichts wird heruntergeladen oder überdeckt. Vor dem ersten
 YouTube-Video fragt die App einmal, weil dabei Daten an Google gehen. Vor dem Bau zu klären: Q-108.
+
+Geändert 2027-01-02: Links an der Stunde und direkte Videolinks sind als FR-26.1 gebaut. Hier bleibt der YouTube-Player offen.
+
+### FR-26.1 — Links an der Stunde, Videolinks und Streams [MVP]
+
+Über „Material hinzufügen“ › „Link einfügen“ hängt die Lehrkraft eine Internetadresse mit optionalem Namen an die Stunde. Links teilen sich
+die Reihenfolge mit den Dateien und wandern beim Schieben, Weiterreichen und Übernehmen mit. Führt die Adresse direkt zu einer Videodatei (MP4,
+M4V, MOV) oder einem Stream (HLS, `.m3u8`), gilt FR-25 samt Ausschnitten; nichts wird heruntergeladen oder behalten. Andere Links, auch
+YouTube, öffnen im Browser, bis FR-26 und FR-27 gebaut sind. Angenommen wird nur `https` (`http` wird umgeschrieben) und keine Adresse mit
+Zugangsdaten. Beim Einfügen ruft die App nichts ab. Live-Übertragungen ohne Ende zeigt sie nicht und sagt das.
 
 ### FR-27 — Websites zeigen [Later]
 
@@ -1969,6 +2051,9 @@ noch Betreiber in der Oberfläche sehen. Unterrichtsdaten, Klassenlisten und Arb
 Ergänzt 2027-01-01 (FR-18.8): Rechnungen und Zahlungserinnerungen verlassen den Dienst nur auf Knopfdruck des Betreibers, per E-Mail an den
 Rechnungsempfänger oder als Download; die verschlüsselte Sicherung geht in einen Ordner, den der Betreiber bestimmt.
 
+**Ergänzt 2027-01-02 (FR-26.1):** Spielt die Lehrkraft ein Video aus dem Internet ab, verbindet sich ihr Gerät direkt mit dessen Anbieter; der sieht
+wie bei jeder Website die IP-Adresse. Das geschieht nur beim Öffnen, nie beim Einfügen oder Bereithalten.
+
 Ergänzt 2027-01-01 (FR-18.9): Zu den Vertragsdaten gehören auch Schulanfragen, die eine Schule selbst über die Website schickt. Sie liegen
 verschlüsselt im Dienst. Daten aus der App sind nicht darunter.
 
@@ -2007,8 +2092,8 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 
 ## Lieferstufen
 
-- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 129). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-3.9, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8, FR-8.1,
+  FR-9, FR-11, FR-11.1 bis FR-11.11, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 134). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2259,7 +2344,7 @@ Mit dem Sitzplan (FR-22) speichert die App erstmals Personendaten Minderjährige
 Sitzregeln, abgeglichen über iCloud bzw. OneDrive (ADR-0021). Umgang gemäß ADR-0021: so wenig wie möglich (kein
 Nachname-Feld, kein Notizfeld, keine Begründung an Regeln), Hinweis vor der ersten Namenseingabe, Löschangebot nach dem
 Schuljahr, Namen nie in Protokollen, Geräteangaben, Widgets oder Rückmeldungen (kein Fensterfoto auf Oberflächen mit
-Namen), Regeln und Geschlecht nur im Editor. Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
+Namen), Regeln nur im Editor, Geschlecht nur in der Klassenliste nach „Geschlecht zeigen“ und dort nie im gespiegelten Bild (FR-22.7). Restrisiko: Die Tagesansicht kann per Bildschirmspiegelung für die Klasse
 sichtbar sein (Q-19; für das Blatt „Sitzplan“ Q-72), und ein Sitzplan auf dem Smartboard kann fotografiert werden; beides
 liegt bei der Lehrkraft. Den Sitzplan zeigt der Zweitbildschirm erst nach Bestätigung im Dialog (ADR-0024). Ob
 eine Schule Namen auf privaten Geräten und am gewählten Datenort zulässt, regelt die Schule, nicht die App (RISK-15).
@@ -2309,6 +2394,9 @@ anzeigen, Zahlen als Hinweis und nicht als Beweis lesen.
 
 Ein Video ist oft hundertmal so groß wie ein Arbeitsblatt. Liegt es noch in der Cloud, reicht das Schulnetz kurz vor der Stunde
 womöglich nicht. Umgang: Bereithalten lädt auch Videos, die Kachel zeigt den Stand, ohne Datei sagt die Anzeige, woran es liegt.
+
+Ergänzt 2027-01-02: Videos aus dem Internet (FR-26.1) lassen sich nicht bereithalten, und Schulnetze sperren manche Anbieter. Umgang: Hinweis beim
+Einfügen, klare Meldung beim Öffnen; wer sicher gehen will, legt die Datei in die Ablage.
 
 ### RISK-25 — Verlorener Schlüssel
 
@@ -2432,7 +2520,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - Q-105: Sollen „Frei“ und Korrekturstapel zwischen den Geräten abgeglichen werden und auch am iPad erscheinen? Bisher liegen beide nur auf dem iPhone. — Empfehlung: erst die Erfahrung der Testerinnen abwarten; dann als neue Modelle nach ADR-0020, mit dem CloudKit-Schritt aus `docs/release/README.md`.
 - ~~Q-106~~: Soll die App mit Zustimmung zusammengefasste Nutzungszahlen an den Rückmeldedienst senden (berührt NFR-2, Q-12)? Vorschlag vom 2026-12-30: `docs/superpowers/specs/2026-12-30-nutzungsdaten-design.md`. Bis zur Antwort von Andreas: nichts wird gemessen oder gesendet. → answered 2026-12-30: ja; das Versprechen darf sich ändern, Dienst und App werden vorbereitet, die Texte prüft Claude (keine Rechtsberatung). FR-18.3, FR-18.4, FR-24, ADR-0029.
 - Q-107: Wann werden die Nutzungsdaten freigeschaltet? — Empfehlung: ab etwa 20 Geräten im Test und erst, wenn die Checkliste in `docs/release/nutzungsdaten-texte.md` abgearbeitet ist; Voraussetzung ist Q-44 (Anbieterangaben). Bis dahin ist die Funktion in jedem ausgelieferten Bau aus.
-- Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte.
+- Q-108: Wie erfüllt die App YouTubes Pflicht, für jedes eingebettete Video den Status „für Kinder“ abzufragen, ohne Google-Schlüssel und ohne eigenen Server (FR-26)? Bis zur Antwort wird FR-26 für YouTube nicht gebaut; Rückfall: YouTube öffnet als Website (FR-27) ohne Ausschnitte. — Geprüft 2027-01-02 (`docs/research/2027-01-02-youtube-regeln.md`): Der Status lässt sich nur über die YouTube Data API abfragen; ohne Google-Schlüssel geht es nicht. Zu entscheiden: eigenes Google-Projekt mit einem auf die App beschränkten Schlüssel oder der Rückfall.
 - ~~Q-109~~: Gilt der Weg aus ADR-0031 (alle Inhalte verschlüsseln, Wiederherstellungscode, Material und lesbares Notizen-PDF ausgenommen)? → answered 2026-12-31: ja, beides (Andreas).
 - Q-110: Wie fängt eine Lehrkraft neu an, wenn Schlüssel und Code verloren sind? Bisher bleibt die App bei der Codeeingabe stehen, auch ein Wechsel des Datenorts ist gesperrt. — Empfehlung: „Daten löschen und neu beginnen“ mit doppelter Bestätigung, erst wenn die Testerinnen es brauchen.
 - Q-111: Sollen vorhandene Notiz-Dateien neben dem Material nach dem Einschalten im Hintergrund verschlüsselt werden? Bisher bleiben sie lesbar, bis jemand in ihnen schreibt (ADR-0032). — Empfehlung: ja, als eigener Durchgang über alle Zuordnungen in der Version nach 0.1.13.
@@ -2561,7 +2649,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-117 (FR-11.9, FR-4.2): Aufbau: Mac mit zweitem Bildschirm per Kabel, Montag 10:12, 9c Englisch läuft. Handlung: die Stundenbühne öffnen, „Material“ wählen, dann „Dunkel“, dann den Bildschirm abziehen. Ergebnis: Der zweite Bildschirm zeigt erst den Klassenbildschirm von 9c, dann das erste Material, dann Schwarz, nie ein Bedienelement; die Stundenbühne zeigt dasselbe im Vorschaubild; nach dem Abziehen meldet sie „Kein Bildschirm verbunden“.
 - AK-118 (FR-11.8): Aufbau: iPad quer, Apple TV per Bildschirmsynchronisierung verbunden, 9c Englisch läuft mit `Vokabeln Unit 3.pdf`. Handlung: in der Regieansicht das Material antippen, mit dem Stift ein Wort unterstreichen, „Fertig“. Ergebnis: Das Material steht links groß in der Regieansicht statt bildschirmfüllend, rechts bleiben Restzeit, Timer und Arbeitsform; der Strich erscheint sofort auch am Apple TV; nach „Fertig“ steht dort wieder das Live-Bild und am Apple TV der Klassenbildschirm. Geändert 2026-12-31 (UI-49): Das Material öffnet bildschirmfüllend; der Strich erscheint sofort am Apple TV; nach „Fertig“ steht die Regieansicht wieder da. Geändert 2026-12-31 (UI-52): Das Material steht im Bild der Regieansicht; „Klasse“ statt „Fertig“ schließt es, und am Apple TV steht wieder der Klassenbildschirm.
 - AK-119 (FR-11.9): Aufbau: Mac, Apple TV per Bildschirmsynchronisierung gespiegelt. Handlung: die Stundenbühne öffnen, „So verbinden“ wählen, den Schritten folgen. Ergebnis: Die Stundenbühne meldet „Bildschirm wird gespiegelt“ statt Bedienung; nach „Als separaten Bildschirm verwenden“ zeigt das Apple TV den Klassenbildschirm von 9c und die Stundenbühne die Bedienung mit Vorschaubild.
-- AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Namen hinzufügen“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
+- AK-120 (FR-22.9): Aufbau: Klasse 8b ohne Personen, eine Excel-Datei mit den Spalten „Nachname“, „Vorname“, „Geburtsdatum“ und drei erfundenen Personen. Handlung: „Mehrere Namen …“, „Aus Datei …“, die Datei wählen, „Übernehmen“, „Hinzufügen“. Ergebnis: Vorgeschlagen sind Vorname und Nachname aus den richtigen Spalten, die Vorschau zeigt „Max M.“ usw.; nach „Übernehmen“ stehen drei Zeilen im Eingabefeld, nach „Hinzufügen“ drei Personen in der Klassenliste, kein Geburtsdatum irgendwo. Dasselbe mit einer CSV- und einer Textdatei.
 - AK-121 (FR-22.10, FR-22.3): Aufbau: Klasse 8b mit 12 Personen, Sitzregel „Max M.“ und „Tom B.“ nicht nebeneinander, Sitzplan mit einer bestehenden Belegung. Handlung: „Einrichten › Klassen“ › 8b › Sitzplan › „Aufbau“ › „Vorlage …“ › „U-Form“ mit Doppeltischen, 3 Tischen hinten und 3 je Seite › „Übernehmen“ (Rückfrage bestätigen); danach „Belegung“ › „Erzeugen“. Ergebnis: Das Blatt zeigte vorher die Zahl der Plätze und die Vorschau; nach der Rückfrage ist die Belegung leer; der Raum zeigt ein U aus zusammenhängenden Tischflächen mit senkrechten Seiten, die Öffnung zur Tafel; Max und Tom sitzen weder am selben Tisch noch übereinander oder nebeneinander an der Seite des U; ein anderer Sitzplan der Klasse mit altem Aufbau ist unverändert. Geändert 2026-12-17 (UI-31): Handlung beginnt im Bereich „Sitzpläne“ statt unter „Einrichten › Klassen“.
 - AK-122 (FR-22.11): Aufbau: wie AK-121 nach „Erzeugen“; ein Drucker oder „Als PDF sichern“ im Druckdialog. Handlung: im Editor „Drucken …“; dann in der Stunde der 8b „Sitzplan“ › „Sicht der Klasse“ › „Drucken …“. Ergebnis: Der Druckdialog des Systems erscheint, die Vorschau ist nicht leer; eine Seite A4 quer, Schwarz auf Weiß, mit Klasse, Plan, Raum, Datum, Tafel, Tischflächen und Anzeigenamen; keine Sitzregeln, kein Geschlecht; aus dem Editor in Lehrersicht, aus dem Blatt in der gezeigten Sicht.
 - AK-123 (FR-22.6): Aufbau: wie AK-90, Zweitbildschirm verbunden. Handlung: im Blatt „Sitzplan“ „Am Smartboard zeigen“, im Dialog „Abbrechen“; noch einmal und „Zeigen“; dann in der Leiste (iPad) bzw. der Bedienung der Stundenbühne (Mac) „Klasse“ und wieder „Sitzplan“; danach den Bildschirm abstecken, während der Dialog offen ist. Ergebnis: Vor jedem Zeigen erscheint der Dialog mit Klasse und Sitzplan und dem Hinweis, dass die Klasse die Namen sieht; nach „Abbrechen“ zeigt der Zweitbildschirm unverändert den Klassenbildschirm; erst „Zeigen“ bringt den Sitzplan; das erneute Wählen fragt wieder; nach dem Abstecken erscheint nichts. Ohne verbundenen Bildschirm gibt es keinen Dialog und keinen Sitzplan. Ergänzt 2026-12-16: Bei gezeigtem Sitzplan die laufende Stunde enden lassen – der Zweitbildschirm zeigt den Klassenbildschirm; in eine Doppelstunde derselben Klasse ohne Pause bleibt der Plan stehen.
@@ -2585,7 +2673,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-145 (FR-20.1): Aufbau: iPhone, iPad und Mac mit demselben Datenort OneDrive, Frontstage überall offen. Handlung: am iPhone „Korrektur“ starten; am Mac „Ändern …“, Beginn 10 Minuten früher, Klasse 8b; am iPad „Stoppen“. Ergebnis: Jede Handlung erscheint innerhalb von 10 Sekunden auf den beiden anderen Geräten; am Ende steht genau ein Eintrag mit dem geänderten Beginn.
 - AK-146 (FR-20.1): Aufbau: wie AK-145, dieselbe Apple-ID, iPad gesperrt mit Widget „Arbeitszeit“. Handlung: am iPhone starten, eine Minute warten, stoppen; danach am iPad im Widget tippen. Ergebnis: Das Widget zieht ohne Öffnen der App nach; war es noch veraltet, ändert der Tipp das Ende vom iPhone nicht.
 - AK-147 (FR-14): Aufbau: iPhone mit Microsoft Authenticator, Frontstage neu installiert, Konto noch nicht verbunden. Handlung: Einrichten › Datenort › OneDrive. Ergebnis: Microsoft fragt genau einmal, kein Fehler, danach steht OneDrive als Datenort.
-- AK-148 (FR-22.1): Aufbau: Klasse 8b mit zwölf erfundenen Namen und zwei Sitzplänen, einer davon aktuell; Klasse 9c ohne Namen. Handlung: „Sitzpläne“ öffnen, 8b wählen, einen Namen antippen; am iPad quer und hochkant, am Mac in schmalem und breitem Fenster. Ergebnis: Die Kachel der 8b zeigt den aktuellen Sitzplan verkleinert und ohne Namen, die der 9c „Noch keine Namen“. Auf der Seite der 8b ist der Sitzplan ohne Scrollen zu sehen, darunter der zweite als Kachel und die Namen in mehreren Spalten; das Blatt der Person bietet „Person löschen“ mit Rückfrage.
+- AK-148 (FR-22.1): Aufbau: Klasse 8b mit zwölf erfundenen Namen und zwei Sitzplänen, einer davon aktuell; Klasse 9c ohne Namen. Handlung: „Sitzpläne“ öffnen, 8b wählen; am iPad quer und hochkant, am Mac in schmalem und breitem Fenster. Ergebnis: Die Kachel der 8b zeigt den aktuellen Sitzplan verkleinert und ohne Namen, die der 9c „Noch keine Namen“. Auf der Seite der 8b ist der Sitzplan ohne Scrollen zu sehen, darunter der zweite als Kachel und die Personen als Tabelle; „…“ in der Zeile bietet „Löschen“ mit Rückfrage. Geändert 2027-01-02: Tabelle statt Namen in Spalten und Blatt der Person (UI-60).
 - AK-149 (FR-15.2): Aufbau: Mac mit Jahresplan der 8b. Handlung: eine Woche öffnen, Thema und mehrzeilige Notizen eintragen, einen Leistungsnachweis anlegen; danach „Einrichten“ öffnen und das Fenster breit ziehen. Ergebnis: Kein Feld und keine Beschriftung ist abgeschnitten; „Einrichten“ zeigt gruppierte Zeilen in einer mittigen Spalte, der Grundton füllt das Fenster.
 - AK-150 (FR-23.4): Aufbau: Mac, Dienstag 8:40, 8b Englisch läuft mit `Vokabeln Unit 4.pdf`; Bereich „Jahresplan“. Handlung: ⌘K, dann ↩. Ergebnis: Die Palette erscheint mit der Schreibmarke im Suchfeld, das Material ist vorgewählt und öffnet sich in „Heute“; nach „Fertig“ steht die Bühne der 8b da.
 - AK-151 (FR-23.4): Aufbau: wie AK-150, keine Erfassung läuft. Handlung: ⌘K, „arbeitszeit“ tippen, mit ↓ eine Tätigkeit wählen, ↩. Ergebnis: Die Uhr läuft mit dieser Tätigkeit, die Palette ist zu. Ein zweites ⌘K bietet „stoppen“ an; Esc schließt ohne Wirkung.
@@ -2657,6 +2745,24 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-231 (FR-3.8): Aufbau: wie AK-230, alles geladen. Handlung: das PDF am Rechner ändern und speichern; am iPad zur App zurückkehren. Ergebnis: Ohne weiteren Tipp lädt die neue Version; nach Flugmodus öffnet sie. Bleibt die App vorne, geschieht das spätestens nach 15 Minuten.
 - AK-232 (FR-3.8): Aufbau: Material in der übernächsten Woche, Zeitraum 7 Tage. Handlung: in Vorbereiten dorthin blättern, „Woche vorladen“. Ergebnis: Der Stand zählt hoch bis „Alles geladen, geprüft um …“; ein Word-Dokument direkt aus OneDrive steht als „Nur mit Internet: 1“ und zählt nicht mit.
 - AK-233 (FR-3.8): Aufbau: eine Datei in OneDrive gelöscht, Zeitraum auf 14 Tage gestellt. Handlung: Einrichten › Ablage ansehen, App beenden und neu öffnen. Ergebnis: Die Datei steht dort mit Namen und „nicht verfügbar“; der Zeitraum ist noch 14 Tage, auf dem zweiten Gerät unverändert.
+- AK-234 (FR-26.1): Aufbau: eine Stunde mit einem Arbeitsblatt. Handlung: je einen Link auf ein MP4, ein YouTube-Video und eine Website einfügen, den zweiten nach vorn ziehen, alles weiterreichen, am zweiten Gerät öffnen. Ergebnis: Reihenfolge, Namen und Ausschnitte stimmen auf beiden Geräten; dieselbe Adresse steht nur einmal an der Stunde; das MP4 öffnet in der Anzeige, die beiden anderen im Browser. Tests: `DataStoreWebLinkTests`, `opensLinks`.
+- AK-235 (FR-26.1): Aufbau: Smartboard verbunden, Link auf ein MP4 und auf einen HLS-Stream. Handlung: öffnen, abspielen, einen Ausschnitt setzen und antippen. Ergebnis: wie AK-162 und AK-164; das Smartboard zeigt nur das Bild, auch beim Stream im richtigen Format.
+- AK-236 (FR-26.1): Handlung: einen Videolink ohne Netz öffnen; eine Adresse, hinter der kein Video liegt; eine Live-Übertragung; „Blatt“, `ftp://example.com` und `https://name:wort@example.com` einfügen. Ergebnis: drei verschiedene Meldungen, jeweils mit „Im Browser öffnen“, und der Browser öffnet nie von selbst; die drei Eingaben lassen sich nicht sichern. Tests: `VideoSourceTests`, `WebLinkTests`.
+- AK-237 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05) und „Messung“ (0:20). Handlung: „Messung“ nach oben, „Fertig“, neu öffnen; einen Ausschnitt ab 0:10 hinzufügen; am zweiten Gerät öffnen. Ergebnis: Die Knöpfe stehen als „Messung“, „Aufbau“, der neue dahinter, auf beiden Geräten gleich. Tests: `storing`, `adding`.
+- AK-238 (FR-25.2): Aufbau: iPad mit Smartboard, Ton auf „iPad“ gestellt. Handlung: MP4 öffnen, in der Zeile unter den Tasten das Apple TV wählen, abspielen. Ergebnis: Die Warnung steht schon vor dem Abspielen; nach der Wahl steht dort der Name des Ausgangs, und der Ton kommt im Raum. Test: `missesRoom`.
+- AK-239 (FR-25.2): Aufbau: Mac mit Beamer. Handlung: den Ton zwischen Mac und Beamer umstellen, das Video stumm schalten, den Beamer trennen. Ergebnis: Die Zeile folgt binnen zwei Sekunden; stumm oder ohne Beamer warnt sie nicht.
+- AK-240 (FR-3.9): Aufbau: Mac, bei Microsoft angemeldet, OneDrive synchronisiert, `Übungen/Brüche 8b.pdf` liegt in OneDrive, kein freigegebener Ordner. Handlung: die Datei aus dem Finder auf die Karte der 8b ziehen; auf einer zweiten Stunde dieselbe Datei aus dem Materialregal; am iPad öffnen. Ergebnis: kein Hinweis auf eine fehlende Freigabe; beide Zuordnungen verhalten sich gleich; am iPad öffnet sie ohne Ordnerfreigabe; in OneDrive ist keine Kopie entstanden. Tests: `PickedOneDriveFileTests`, `finderFileBecomesDirectReference`.
+- AK-241 (FR-3.9): Handlung: eine Datei aus einem freigegebenen Ordner außerhalb von OneDrive ziehen; eine OneDrive-Datei ohne Netz; eine, die OneDrive noch nicht hochgeladen hat; eine aus einer freigegebenen Bibliothek. Ergebnis: wie vor der Änderung – Verweis über die Freigabe oder der Hinweis „in keinem freigegebenen Ordner“; nie ein Verweis auf eine andere Datei. Test: `finderFileFallsBack`.
+- AK-242 (FR-8.1): Aufbau: Di 8b mit Arbeitsblatt (mit Stiftnotiz und Lösung), Link, Thema und Tafelbild; Do 8b leer. Handlung: am Mac die Karte vom Di auf den Do ziehen, im Hinweis „Rückgängig“, noch einmal ziehen, ⌘Z. Ergebnis: Am Do steht alles in gleicher Reihenfolge, Notiz inbegriffen, der Di ist leer; danach jeweils wieder wie zuvor; der Stundenplan ist unverändert. Tests: `DataStorePreparationMoveTests`.
+- AK-243 (FR-8.1): Aufbau: wie AK-242, dazu Mi 9c Mathe mit eigenem Material und Thema, Fr 8b als Ausfall. Handlung: Di auf Mi ziehen, rückgängig; Di auf Fr ziehen. Ergebnis: Di und Mi tauschen vollständig und wieder zurück; am Fr kommt ein Hinweis, und nichts ändert sich.
+- AK-244 (FR-8.1): Handlung: am iPad eine Stunde gedrückt halten, „Vorbereitung verschieben …“, eine Stunde der nächsten Woche wählen; am Mac dasselbe mit VoiceOver über die Aktionen der Karte. Ergebnis: Vorbereitete Stunden sind in der Liste als Tausch gekennzeichnet; die Vorbereitung steht an der gewählten Stunde, VoiceOver sagt es an.
+- AK-250 (FR-22.1): Aufbau: Klasse 9c ohne Personen, Hinweis zum Datenschutz schon bestätigt. Handlung: am iPad und am Mac in die leere Zeile tippen, „Max M.“, Return, „Lena K.“, Return, noch einmal „Max M.“, Return; danach das Feld leeren und es verlassen. Ergebnis: zwei Personen in der Reihenfolge der Eingabe, ohne zwischendurch ein Feld anzutippen; beim dritten Namen sagt die Zeile, dass es ihn schon gibt, und behält ihn zum Ändern. Tests: `enterAppendsOneByOne`, `enterStopsAtLimit`.
+- AK-251 (FR-22.1): Aufbau: Klasse 8b mit 35 erfundenen Namen. Handlung: „Geschlecht zeigen“ einschalten und bei zehn Personen hintereinander das Geschlecht setzen; einen Namen ändern und mit Return, mit einem Tipp in ein anderes Feld und mit „Zurück“ verlassen; einen Namen leeren; einen auf 41 Zeichen verlängern; am iPad in einem halb so breiten Fenster und mit der größten Schrift wiederholen. Ergebnis: ein Tipp je Geschlecht (im schmalen Fenster ein Menü), kein Blatt, kein spürbares Warten; jede Änderung ist gesichert; der geleerte Name kommt mit Hinweis zurück, der zu lange bleibt mit „Noch nicht gesichert“ stehen. Statt der leeren Zeile steht, dass die Liste voll ist. Tests: `StudentNameEntryTests`, `unchangedIsNotWritten`, `failedSaveIsReported`.
+- AK-252 (FR-22.1): Aufbau: dieselbe Klasse auf zwei Geräten offen. Handlung: auf Gerät A einen Namen ändern, ohne das Feld zu verlassen; auf Gerät B dieselbe Person anders nennen und ihr Geschlecht setzen; A verlässt das Feld. Danach auf B eine Person löschen, deren Name auf A gerade geändert wird. Ergebnis: Es gilt der Name von A und das Geschlecht von B; die gelöschte Person kommt nicht wieder. Tests: `remoteChangeKeepsOwnInput`, `editsKeepRemoteChanges`, `editsDoNotReviveRemovedStudent`.
+- AK-253 (FR-22.7): Handlung: die Klassenseite öffnen, „Geschlecht zeigen“ einschalten und das iPad über AirPlay spiegeln, am Mac den Bildschirm synchronisieren; die Spiegelung beenden; die Seite verlassen und wieder öffnen. Ergebnis: Beim Öffnen stehen nur Namen da. Solange gespiegelt wird, fehlt die Spalte „Geschlecht“, und ein Satz unter der Tabelle sagt warum; danach ist sie wieder da.
+- AK-254 (FR-11.11): Aufbau: Mac an der Dockingstation mit zweitem Monitor, Einstellung „Nur im Unterricht“, Montag 9c Englisch 10:00 bis 10:45, danach nichts. Handlung: Frontstage um 9:30 öffnen und bis 11:00 offen lassen. Ergebnis: Bis 9:45 zeigt der zweite Monitor den Schreibtisch, dann den Klassenbildschirm mit „Gleich:“, ab 10:55 wieder den Schreibtisch. An einem freien Tag und bei Ausfall der Stunde bleibt er frei. Tests: `ClassScreenPresenceTests`.
+- AK-255 (FR-11.11): Aufbau: wie AK-254, 14:00 Uhr. Handlung: ⇧⌘K drücken, noch einmal drücken; danach in der Unterrichtszeit ein PDF am zweiten Monitor öffnen und die Stunde um 15 Minuten überziehen, dann „Klassenbildschirm ausblenden“. Ergebnis: Der Klassenbildschirm erscheint und verschwindet; das PDF bleibt nach 10:55 stehen und geht erst mit „Ausblenden“ weg.
+- AK-256 (FR-11.11): Handlung: in Einrichten › „Zweiter Bildschirm“ erst „Immer“, dann „Nur auf Knopfdruck“ wählen, jeweils außerhalb des Unterrichts; Frontstage neu starten. Ergebnis: Bei „Immer“ erscheint der Klassenbildschirm sofort, bei „Nur auf Knopfdruck“ verschwindet er und bleibt auch im Unterricht weg, bis ihn die Lehrkraft zeigt; die Wahl übersteht den Neustart.
 
 ## Changes
 
@@ -2846,6 +2952,12 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - 2027-01-02: Q-44 changed — Datenschutzerklärung von Andreas durchgesehen; Impressum und Suchmaschinen offen
 - 2027-01-02: FR-18.10, AK-221, AK-222, AK-225, AK-226, RISK-31 changed — Befunde einer unabhängigen Sicherheitsprüfung: offene Links, Aussperren durch falsche Codes, beschädigter Inhaber, gleichzeitige Änderungen; erstes Konto als einziger Schritt beim Einrichten
 - 2027-01-02: FR-3.8 new [MVP], AK-230 bis AK-233 new, Glossar Bereithalten, NFR-1 (Abdeckung) changed — Material vorladen mit Zeitraum, Knopf und Abgleich (Idee 4S36REKB, Freigabe von Andreas; Einzelheiten delegiert, Plan 40); Lieferstufen (129, nachgezählt). Verworfen: eigener dauerhafter Speicher (zweite Kopie außerhalb der Ablage), Laden im Hintergrund (kein zugesagter Zeitpunkt), Word und Excel vorladen (öffnen in einer anderen App, dort nur als Kopie)
+- 2027-01-02: FR-26.1 new [MVP], AK-234 bis AK-236 new, FR-26, NFR-2, RISK-24, Q-108 changed, Glossar Link new — Links an der Stunde, Videolinks und Streams (Auftrag von Andreas, Einzelheiten delegiert, Plan 38); Lieferstufen (130 mit FR-3.8, gezählt an den Überschriften). Verworfen: Art des Links speichern, Titel der Seite beim Einfügen abrufen, Videos herunterladen
+- 2027-01-02: FR-25.2 new [MVP], FR-25.1 changed, AK-237 bis AK-239, Glossar Tonausgabe new — Tonausgabe am Video und eigene Reihenfolge der Ausschnitte (Auftrag von Andreas, Einzelheiten delegiert); Lieferstufen (131, gezählt an den Überschriften). Verworfen: Abspielen sperren, solange der Ton am Gerät bliebe (an der Kopfhörerbuchse oder ohne Anlage im Raum falsch); Ausgang selbst umschalten (am iPad lässt das System das nicht zu); Reihenfolge als eigenes Feld (`VideoClip` ist verschachtelt, ADR-0020)
+- 2027-01-02: FR-3.9 new [MVP], FR-3.6 changed, AK-240, AK-241 new — Finder-Dateien aus OneDrive wie aus dem Materialregal (Rückmeldung BPKXSJ9R, Einzelheiten delegiert, Plan 41). Verworfen: Suche nach dem Namen in ganz OneDrive (kann die falsche Datei treffen), bestehende Zuordnungen umstellen
+- 2027-01-02: FR-8.1 new [MVP], AK-242 bis AK-244, Glossar Vorbereitung new — Vorbereitung verschieben oder tauschen (Idee 7HJN6A6Z, Einzelheiten delegiert, Plan 41); Lieferstufen (133, gezählt an den Überschriften). Verworfen: am belegten Ziel zusammenlegen (nicht rückgängig zu machen) oder überschreiben (Verlust)
+- 2027-01-02: FR-22.1, FR-22.7, FR-22.9, RISK-18, AK-120, AK-148 changed, AK-250 bis AK-253 new — Klassenliste als Tabelle: in der Zeile ändern und hinzufügen (zwei Rückmeldungen aus TestFlight, UI-60, Einzelheiten delegiert, Plan 42); Lieferstufen unverändert. Verworfen: `Table` von SwiftUI (rollt für sich, zeigt schmal am iPad nur die erste Spalte), jeden Tastendruck sichern (jedes Mal Klassenliste und Sitzpläne neu lesen), doppelte Namen beim Umbenennen ablehnen (zwei Personen dürfen gleich heißen)
+- 2027-01-02: FR-11.11 new [MVP], FR-11.6, FR-11.9 changed, AK-254 bis AK-256 new — zweiter Bildschirm am Mac bleibt außerhalb des Unterrichts frei, mit Einstellung und Knopf (Auftrag von Andreas, Form delegiert, UI-61); Lieferstufen (134). Verworfen: bei jedem Verbinden fragen (die Frage käme im Klassenraum im falschen Moment und an der Dockingstation jeden Tag), nur eine Einstellung (müsste zweimal am Tag umgestellt werden)
 
 ## Anhang A — Abdeckung
 
@@ -2853,10 +2965,10 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 |---|---|
 | 1 Stundenplan einrichten | FR-1, FR-1.1, FR-1.2, FR-1.3, FR-2, FR-2.1, FR-7, FR-7.1 |
 | 1 Einrichten (Verschlüsselung) | FR-29, FR-29.1 |
-| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.5, FR-8, FR-9 |
+| 2 Vorbereiten | FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-3.9, FR-8, FR-8.1, FR-9 |
 | 3 Tagesansicht | FR-4, FR-4.4, FR-2.2, FR-23, FR-23.1 bis FR-23.4 |
 | 2 Vorbereiten (Thema und Hinweis) | FR-11.1 |
-| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-26 bis FR-28 |
+| 4 Öffnen und präsentieren | FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-6.4 bis FR-6.8, FR-11, FR-11.1 bis FR-11.11, FR-12, FR-12.1 bis FR-12.7, FR-25, FR-25.1, FR-25.2, FR-26, FR-26.1, FR-27, FR-28 |
 | 5 Änderungen in der Ablage | FR-5.1, NFR-1 |
 | 6 Vorplanen | FR-15, FR-15.1 bis FR-15.4 |
 | 2 Vorbereiten (Wochenthema, Leistungsnachweise) | FR-15.5, FR-15.6 |
@@ -2887,6 +2999,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-3.6 | AK-112, AK-113 |
 | FR-3.7 | – (in FR-23.4) |
 | FR-3.8 | AK-230 bis AK-233 |
+| FR-3.9 | AK-240, AK-241 |
 | FR-4 | AK-10 |
 | FR-4.1 | AK-110, AK-113, AK-153 |
 | FR-4.2 | AK-111, AK-117 |
@@ -2918,6 +3031,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-11.8 | AK-116, AK-118, AK-182, AK-186, AK-188, AK-190, AK-191, AK-192, AK-193 |
 | FR-11.9 | AK-117, AK-119 |
 | FR-11.10 | AK-187 |
+| FR-11.11 | AK-254, AK-255, AK-256 |
 | FR-12.5 | AK-37 |
 | FR-12.6 | AK-38 |
 | FR-12.7 | AK-39 |
@@ -2983,13 +3097,13 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-21.3 | AK-87 |
 | FR-21.4 | AK-86 |
 | FR-22 | AK-88 |
-| FR-22.1 | AK-92, AK-148 |
+| FR-22.1 | AK-92, AK-148, AK-250 bis AK-252 |
 | FR-22.2 | AK-92 |
 | FR-22.3 | AK-88, AK-89, AK-121 |
 | FR-22.4 | AK-88, AK-93 |
 | FR-22.5 | AK-90, AK-124 |
 | FR-22.6 | AK-90, AK-123 |
-| FR-22.7 | AK-90, AK-91 |
+| FR-22.7 | AK-90, AK-91, AK-253 |
 | FR-22.8 | kein AK ([Later]) |
 | FR-22.9 | AK-120 |
 | FR-22.10 | AK-121 |
@@ -3002,10 +3116,13 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-24 | AK-160 |
 | FR-24.1 | AK-161 |
 | FR-25 | AK-162, AK-163 |
-| FR-25.1 | AK-164, AK-165 |
+| FR-25.1 | AK-164, AK-165, AK-237 |
+| FR-25.2 | AK-238, AK-239 |
+| FR-26.1 | AK-234, AK-235, AK-236 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |
 | FR-8 | AK-15 |
+| FR-8.1 | AK-242, AK-243, AK-244 |
 | FR-9 | AK-16 |
 | NFR-1 | AK-17, AK-230 |
 | NFR-2 | AK-18 |

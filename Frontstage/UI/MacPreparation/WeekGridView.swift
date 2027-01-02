@@ -5,7 +5,8 @@
   /// Vorbereiten am Mac als Wochenraster (UI-29.3, FR-3.6): die Tage als Spalten, die Stunden als Zeilen. Kopf
   /// „KW n“ mit Datumsspanne, darüber die Leistungsnachweise der Woche, unten „17 von 24 Stunden vorbereitet“ mit
   /// Balken. Ein Klick auf eine Karte öffnet die Stunde (`LessonDetailView`) im Navigationsstapel; Dateien aus dem
-  /// Finder und aus dem Materialregal rechts lassen sich auf eine Karte ziehen (`MaterialDrop`).
+  /// Finder und aus dem Materialregal rechts lassen sich auf eine Karte ziehen (`MaterialDrop`), ebenso eine Karte auf eine
+  /// andere: Dann wandert die Vorbereitung (FR-8.1).
   ///
   /// Die Ansicht rechnet nichts selbst: Zellen, Zählung und Ferienflächen kommen aus `WeekGridModel`, die Woche aus
   /// `PreparationViewModel` (wie am iPad).
@@ -79,6 +80,7 @@
       // Eine offene Stunde gehört zur angezeigten Woche.
       .onChange(of: model.weekStart) { openLesson = nil }
       .preparationNotice($notice)
+      .preparationMoving(model.moves, week: WeekGridModel.assignTargets(in: model.days), notice: $notice)
       .sheet(isPresented: $showSubstitute) {
         SubstituteLessonSheet(model: model)
       }
@@ -396,7 +398,11 @@
         row: row, isOpen: isOpen, isRunning: isRunning, compact: compact,
         tint: SubjectTint.color(at: SubjectTint.index(for: key.subject.normalized, among: grid.subjects)),
         actions: model.actions, onOpen: { openLesson = key },
-        onNotice: { notice = $0 }
+        onNotice: { notice = $0 },
+        onMoveHere: { source in
+          if let problem = model.moves.move(from: source, to: key) { notice = problem }
+        },
+        onMoveAway: model.moves.canMove(row) ? { model.moves.request = PreparationMoveModel.Request(source: key) } : nil
       )
       .contextMenu { lessonMenu(row) }
     }
@@ -419,6 +425,9 @@
           if model.actions.passOnAll(from: key) == nil { notice = .noNextLesson }
           model.reload()
         }
+      }
+      if model.moves.canMove(lesson) {
+        Button("preparation.move", systemImage: "calendar") { model.moves.request = PreparationMoveModel.Request(source: key) }
       }
       Divider()
       Button("preparation.substitute", systemImage: "plus") { showSubstitute = true }
@@ -483,9 +492,15 @@
     let onOpen: () -> Void
     /// Hinweis nach einem gescheiterten Ablegen (z. B. Datei außerhalb der Freigaben).
     let onNotice: (PreparationNotice) -> Void
+    /// Die Vorbereitung dieser Stunde wurde auf die Karte gezogen.
+    let onMoveHere: (LessonKey) -> Void
+    /// Zielauswahl ohne Ziehen, für VoiceOver; `nil` = nichts vorbereitet.
+    let onMoveAway: (() -> Void)?
 
     @Environment(\.themeStyle) private var style
     @State private var isTargeted = false
+    /// Eine Datei aus dem Finder wird gerade in OneDrive gesucht (FR-3.9).
+    @State private var isAssigning = false
 
     private static var radius: CGFloat { 12 }
     private static var stripeWidth: CGFloat { 4 }
@@ -512,19 +527,38 @@
         .opacity(isCancelled ? 0.6 : 1)
         .contentShape(shape)
       }
-      // Swift-Hinweis: `.plain` nimmt dem Knopf den Mac-Standardrahmen; die Fläche zeichnet die Karte selbst.
-      .buttonStyle(.plain)
+      .buttonStyle(DraggableCardButtonStyle())
       // Klasse · Fach als Tooltip: In schmalen Spalten ist die Titelzeile oft abgeschnitten.
       .help(Text(verbatim: title))
       .accessibilityElement(children: .combine)
       // Ausfall und „läuft jetzt“ auch für VoiceOver, nicht nur über Deckkraft und gelben Ring (wie `DayTimelineView`).
       .accessibilityValue(Text(verbatim: accessibilityState))
+      // Der eigene Knopfstil hat keine eingebaute Bedienungshilfe; Merkmal und Auslösen deshalb ausdrücklich.
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { onOpen() }
+      .accessibilityActions {
+        if let onMoveAway { Button("preparation.move", action: onMoveAway) }
+      }
+      .draggable(MaterialDrop.lesson(row.lesson.key)) {
+        Text(verbatim: title)
+          .scaledFont(.listTitle)
+          .foregroundStyle(style.text)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 8)
+          .background(shape.fill(style.selection))
+      }
       // Ablageziel für Dateien aus dem Finder und Material aus dem Regal (`MaterialDrop`, UI-29.3).
       // Swift-Hinweis: Die Aktion läuft synchron; das asynchrone Zuordnen startet in einem eigenen `Task`
       // (wie `MaterialDropTarget`). Neu gelesen wird über `store.revision` in `WeekGridView`.
       .dropDestination(for: MaterialDrop.self, isEnabled: true) { drops, _ in
         let key = row.lesson.key
+        if let source = drops.compactMap(\.lessonKey).first {
+          onMoveHere(source)
+          return
+        }
         Task {
+          isAssigning = true
+          defer { isAssigning = false }
           if let notice = await MaterialDrop.assign(drops, to: key, actions: actions) { onNotice(notice) }
         }
       }
@@ -564,6 +598,10 @@
             .strikethrough(isCancelled)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+          if isAssigning {
+            Spacer(minLength: 0)
+            ProgressView().controlSize(.small)
+          }
         }
         .scaledFont(.listTitle)
         if !compact {
@@ -622,6 +660,23 @@
       } else {
         shape.strokeBorder(style.hairline)
       }
+    }
+  }
+
+  /// Knopf ohne eigenen Rahmen, der sich auch ziehen lässt.
+  ///
+  /// Swift-Hinweis: Am Mac nimmt ein `Button` mit gewöhnlichem Stil den Mausdruck für sich; `.draggable` daran startet dann
+  /// keinen Ziehvorgang. Ein `PrimitiveButtonStyle` entscheidet selbst, wann der Knopf auslöst: hier beim Tippen sowie mit
+  /// Leertaste und Return, wenn die Tastatursteuerung des Systems an ist.
+  private struct DraggableCardButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .onTapGesture { configuration.trigger() }
+        .focusable(interactions: .activate)
+        .onKeyPress(keys: [.space, .return]) { _ in
+          configuration.trigger()
+          return .handled
+        }
     }
   }
 

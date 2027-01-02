@@ -51,6 +51,13 @@ import FrontstageCore
       url.lastPathComponent, MaterialFileKind(fileExtension: url.pathExtension))
   }
 
+  /// Dateien, die als OneDrive-Verweis gefunden werden (FR-3.9).
+  var oneDriveReferences: [URL: MaterialReference] = [:]
+
+  func assignableReference(forPickedFile url: URL) async -> MaterialReference? {
+    oneDriveReferences[url] ?? reference(forPickedFile: url)
+  }
+
   /// Vorschlag für die Lösung (FR-6.3), von Tests gesetzt.
   var solutionSuggestion: MaterialReference?
 
@@ -58,7 +65,7 @@ import FrontstageCore
     solutionSuggestion
   }
 
-  func relink(_ old: MaterialReference, toPickedFile url: URL) -> RelinkResult {
+  func relink(_ old: MaterialReference, toPickedFile url: URL) async -> RelinkResult {
     if let override = relinkResultOverride { return override }
     guard !rejectURLs.contains(url), let new = reference(forPickedFile: url) else {
       return .outsideGrants
