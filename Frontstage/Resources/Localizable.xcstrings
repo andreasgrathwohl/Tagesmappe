@@ -6830,7 +6830,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frontstage erkennt einen zweiten Bildschirm von selbst und zeigt darauf den Klassenbildschirm. Die Klasse sieht nie deine Tagesansicht.\n\n## Per AirPlay\n1. Wische von der rechten oberen Ecke nach unten. Das **Kontrollzentrum** öffnet sich.\n2. Tippe auf **Bildschirmsynchronisierung**.\n3. Wähle das **Apple TV** des Raums.\n\n## Per Kabel\nStecke einen Adapter an, zum Beispiel USB-C auf HDMI. Das geht ohne weiteren Handgriff.\n\n## Was die Klasse sieht\nAm iPad zeigt **Heute** nach dem Verbinden groß das Bild der Klasse. **Tafel** und **Material** öffnen genau dort, und du schreibst direkt hinein. Darunter liegen Timer, Sitzplan und Arbeitsform oder die Stifte. Mit **Dunkel** blendest du das Bild aus, **Heute** führt zu den anderen Bereichen. Wechselst du die App, sieht die Klasse solange eine ruhige Fläche. Die Hilfe **So verbinden** in der App zeigt dieselben Schritte.\n\n> Beim Spiegeln des ganzen Bildschirms würde die Klasse alles sehen. Darum nutzt Frontstage den zweiten Bildschirm getrennt."
+            "value" : "Frontstage erkennt einen zweiten Bildschirm von selbst und zeigt darauf den Klassenbildschirm. Die Klasse sieht nie deine Tagesansicht.\n\n## Per AirPlay\n1. Wische von der rechten oberen Ecke nach unten. Das **Kontrollzentrum** öffnet sich.\n2. Tippe auf **Bildschirmsynchronisierung**.\n3. Wähle das **Apple TV** des Raums.\n\n## Per Kabel\nStecke einen Adapter an, zum Beispiel USB-C auf HDMI. Das geht ohne weiteren Handgriff.\n\n## Am Mac: nur im Unterricht\nAm Mac erscheint der Klassenbildschirm von selbst ab 15 Minuten vor einer Stunde bis 10 Minuten danach. Sonst bleibt der zweite Bildschirm frei zum Arbeiten. Von Hand zeigst du ihn mit ⇧⌘K, auch zum Ausblenden. Unter **Einrichten** › **Zweiter Bildschirm** kannst du **Immer** oder **Nur auf Knopfdruck** wählen.\n\n## Was die Klasse sieht\nAm iPad zeigt **Heute** nach dem Verbinden groß das Bild der Klasse. **Tafel** und **Material** öffnen genau dort, und du schreibst direkt hinein. Darunter liegen Timer, Sitzplan und Arbeitsform oder die Stifte. Mit **Dunkel** blendest du das Bild aus, **Heute** führt zu den anderen Bereichen. Wechselst du die App, sieht die Klasse solange eine ruhige Fläche. Die Hilfe **So verbinden** in der App zeigt dieselben Schritte.\n\n> Beim Spiegeln des ganzen Bildschirms würde die Klasse alles sehen. Darum nutzt Frontstage den zweiten Bildschirm getrennt."
           }
         }
       }
@@ -12301,7 +12301,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn im Bereich **Sitzpläne** an.\n\n## Klassenliste\nTippe in der letzten Zeile einen Namen und drücke Return, dann den nächsten. **Mehrere Namen …** übernimmt eine Liste. Name und Geschlecht änderst du in der Zeile. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen, ohne Stunde **Sitzplan ansehen** bei der Klasse im Bereich **Sitzpläne**. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zu den bezahlten Funktionen. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
+            "value" : "Ein Sitzplan gehört zu einer Klasse und einem Schuljahr. Du legst ihn im Bereich **Sitzpläne** an.\n\n## Klassenliste\nTippe in der letzten Zeile einen Namen und drücke Return, dann den nächsten. **Mehrere Namen …** übernimmt eine Liste. Namen änderst du in der Zeile, das Geschlecht nach **Geschlecht zeigen**. Nimm nur Anzeigenamen wie „Max M.“. Ein Geschlecht brauchst du nur für den Wunsch **Junge/Mädchen gemischt**.\n\n## Aufbau und Belegung\nUnter **Aufbau** schaltest du die Plätze des Raums ein und aus. Unter **Belegung** wählst du zwei Plätze, um sie zu tauschen. Ein Platz mit **Festhalten** bleibt beim nächsten **Erzeugen**, wie er ist.\n\n## Sitzregeln und Wünsche\n**Sitzregeln** wie **Vorne**, **Einzelplatz** oder **Nicht nebeneinander** hält jeder erzeugte Sitzplan ein. **Wünsche** erfüllt **Erzeugen** so gut wie möglich. Passen die Regeln nicht zum Raum, bleibt der Sitzplan unverändert, und ein Hinweis nennt den Grund.\n\n## In der Stunde\nMit **Als aktuellen Sitzplan nutzen** wird er der Sitzplan der Klasse. In der Stunde öffnet **Sitzplan** ihn zum Ansehen, ohne Stunde **Sitzplan ansehen** bei der Klasse im Bereich **Sitzpläne**. **Sicht der Klasse** dreht ihn so, wie die Klasse ihn von ihren Plätzen sieht. **Am Smartboard zeigen** bringt ihn auf den Zweitbildschirm, erst nachdem du im Dialog **Zeigen** bestätigt hast. Weil die Klasse dann die Namen sieht, fragt die App jedes Mal neu. Der gezeigte Sitzplan schließt von selbst, wenn die Stunde endet oder eine andere Klasse beginnt.\n\n> Am Smartboard zeigen gehört zu den bezahlten Funktionen. Die Namen liegen an deinem **Datenort**, siehe den Artikel „Datenschutz“."
           }
         }
       }
@@ -13843,6 +13843,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solange dein Bildschirm gespiegelt wird, ist das Geschlecht ausgeblendet."
+          }
+        }
+      }
+    },
+    "seating.students.showGender" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschlecht zeigen"
           }
         }
       }
@@ -17928,6 +17938,106 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nicht verfügbar"
+          }
+        }
+      }
+    },
+    "secondScreen.standby" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zweiter Bildschirm ist frei"
+          }
+        }
+      }
+    },
+    "secondScreen.hide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenbildschirm ausblenden"
+          }
+        }
+      }
+    },
+    "secondScreen.hide.hint" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der zweite Bildschirm wird frei zum Arbeiten."
+          }
+        }
+      }
+    },
+    "secondScreen.howTo.mac.autoDetect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage erkennt die Verbindung von selbst. Wann der Klassenbildschirm erscheint, legst du unter Einrichten fest."
+          }
+        }
+      }
+    },
+    "secondScreen.timing.title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zweiter Bildschirm"
+          }
+        }
+      }
+    },
+    "secondScreen.timing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassenbildschirm zeigen"
+          }
+        }
+      }
+    },
+    "secondScreen.timing.duringLessons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur im Unterricht"
+          }
+        }
+      }
+    },
+    "secondScreen.timing.always" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer"
+          }
+        }
+      }
+    },
+    "secondScreen.timing.onRequest" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf Knopfdruck"
+          }
+        }
+      }
+    },
+    "secondScreen.timing.footer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Nur im Unterricht“ zeigt den Klassenbildschirm ab 15 Minuten vor einer Stunde bis 10 Minuten danach. Sonst bleibt der zweite Bildschirm frei zum Arbeiten. Von Hand zeigst du ihn mit ⇧⌘K oder im Menü „Darstellung“. Gilt für diesen Mac."
           }
         }
       }

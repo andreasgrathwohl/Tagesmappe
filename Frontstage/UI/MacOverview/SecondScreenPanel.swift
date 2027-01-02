@@ -3,7 +3,8 @@
   import SwiftUI
 
   /// Bedienung des Zweitbildschirms oben in der Glasspalte der Stundenbühne (UI-29.2, FR-11.9). Ohne Bildschirm nur
-  /// die Zeile „Kein Bildschirm verbunden“; mit Bildschirm „Das sieht die Klasse“ mit grünem Punkt, das Vorschaubild im
+  /// die Zeile „Kein Bildschirm verbunden“; bleibt er frei zum Arbeiten, „Zweiter Bildschirm ist frei“ mit
+  /// „Klassenbildschirm zeigen“ (FR-11.11, UI-61); mit Bildschirm „Das sieht die Klasse“ mit grünem Punkt, das Vorschaubild im
   /// Format des Bildschirms, darunter die Knöpfe Klasse, Material, Tafel, Sitzplan (nur solange er gezeigt ist) und
   /// Dunkel aus Symbol und kurzem Wort wie in der Regieansicht (UI-30.2, UI-30.3), zuletzt Timer und Arbeitsform.
   ///
@@ -51,6 +52,8 @@
       Group {
         if secondScreen.isConnected {
           connected
+        } else if secondScreen.isStandby {
+          standby
         } else {
           disconnected
         }
@@ -90,6 +93,20 @@
       }
     }
 
+    // MARK: Bildschirm frei
+
+    /// Ein Bildschirm ist da, gehört aber gerade der Lehrkraft (FR-11.11).
+    private var standby: some View {
+      VStack(alignment: .leading, spacing: 8) {
+        Label("secondScreen.standby", systemImage: "display")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(.secondary)
+        Button("quickAccess.classScreen") { MacExternalDisplayController.shared.setShown(true) }
+          .controlSize(.large)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     // MARK: Mit Bildschirm
 
     private var connected: some View {
@@ -98,6 +115,10 @@
         preview
         modeButtons
         ClassroomControls(compact: false, axis: .vertical)
+        Button("secondScreen.hide") { MacExternalDisplayController.shared.setShown(false) }
+          .buttonStyle(.link)
+          .font(.caption)
+          .help(Text("secondScreen.hide.hint"))
       }
     }
 
