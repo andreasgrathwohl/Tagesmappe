@@ -38,6 +38,7 @@ Stand.
   aktuellen Stand, mit Stift und Sprechernotizen nur für die Lehrkraft; neue Striche speichert sie nach
   einmaliger Zustimmung beim Schließen von selbst als PowerPoint-Freihand in die Präsentation.
   Videos spielt sie ganz oder in vorbereiteten Ausschnitten; das Smartboard zeigt nur das Bild, und die App sagt, wo der Ton herauskommt.
+  Auch Links auf Videos gehen so. YouTube im offiziellen Player ist gebaut, aber noch nicht verteilt und noch nicht am Gerät abgenommen (FR-26).
 - **Schnellzugriff**: am iPad ein Eintrag am Ende der Leiste, am Mac eine Palette über dem Fenster (beides ⌘K) mit der laufenden oder nächsten Stunde, angeheftetem und
   zuletzt geöffnetem Material, den Klassen und einer Suche; alles öffnet in „Heute“. Auf der Stundenbühne steht
   das Material der letzten Stunde der Klasse gleich mit dabei.
@@ -73,7 +74,7 @@ Stand.
   ersten Gebrauch.
 - **Datenschutz**: keine Nutzerdaten auf Servern des Produkts – Stundenplan, Zuordnungen und Material bleiben bei der
   Lehrkraft; nur eine ausdrücklich gesendete Rückmeldung erreicht den Rückmeldedienst, der sie nach zwölf Monaten löscht. Dazu kommen
-  Vertrags-, Lizenz- und Rechnungsdaten von Schulen (NFR-2).
+  Vertrags-, Lizenz- und Rechnungsdaten von Schulen (NFR-2). YouTube-Videos laden erst nach „Erlauben“, dann direkt von Google (FR-26).
 - **Rückmeldedienst und Startseite**: ein Container beim Betreiber nimmt Rückmeldungen an, bietet eine Verwaltungsseite
   und liefert die Startseite mit Impressum und Datenschutz aus, dazu eine Anleitung zur Bedienung unter `/anleitung/`
   und ein Freigabepaket für Schulen unter `/schule/` (`server/`, ADR-0015).

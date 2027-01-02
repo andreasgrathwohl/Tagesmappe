@@ -95,7 +95,7 @@ gilt fort. Offen und im PRD geführt: Q-107 (Zeitpunkt der Freischaltung).
 
 Ergänzt 2026-12-30: ADR-0030 (Ausschnitte an der Zuordnung, Links als eigene Datensatzart, `Amends: ADR-0003`) ist `one-way` und
 **`accepted`**: Entwurf Andreas am 2026-12-30 vorgelegt und von ihm angenommen; die Einzelregeln sind delegiert. Die Freigabe oben gilt
-fort. Offen und im PRD geführt: Q-108 (YouTubes Pflicht „für Kinder“).
+fort. Q-108 (YouTubes Pflicht „für Kinder“) ist seit 2027-01-02 beantwortet.
 
 Ergänzt 2026-12-31: ADR-0031 (sensible Daten vor dem Speichern in der App verschlüsseln, `Amends: ADR-0012, ADR-0020, ADR-0021`) ist
 `one-way` und **`accepted`**: Vorgabe und Entscheidung von Andreas am 2026-12-31 (Wiederherstellungscode und Ausnahmen jeweils „ja“, Q-109).

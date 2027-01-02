@@ -87,8 +87,10 @@ Person (Q-13).
 | Notiz-Datei | der Ordner `<Name>.frontstage-notizen` neben einem Dokument; enthält je Unterrichtsstunde die Stiftnotizen in einer Form, die Frontstage weiter bearbeiten kann | Material | `PenNoteFile` |
 | Notiz-PDF | lesbare Fassung eines Dokuments mit den Stiftnotizen einer Unterrichtsstunde, neben dem Dokument | Material (das Original bleibt unverändert) | `PenNotePDF` |
 | Lösung | eine zweite Datei aus der Ablage (PDF oder Bild), die an einer Zuordnung hängt und die nur die Lehrkraft in der Anzeige neben dem Material sieht – nie der Zweitbildschirm | Material (das sieht die Klasse) | `solution` (Verweis an `MaterialLink`), Spalte `SolutionPane` |
-| Ausschnitt | Teil eines Videos mit Anfang, Ende und optional einem Namen, an einer Zuordnung; die Videodatei bleibt unverändert | Kopie, geschnittenes Video | `VideoClip` (`videoClips` an `MaterialLink`) |
+| Ausschnitt | Teil eines Videos mit Anfang, Ende und optional einem Namen, an einer Zuordnung oder einem Link; das Video bleibt unverändert | Kopie, geschnittenes Video | `VideoClip` (`videoClips` an `MaterialLink` und `WebLink`) |
 | Link | eine Internetadresse, die wie Material an einer Unterrichtsstunde steht, mit optionalem Namen; was dahinter liegt (Video, YouTube, Website), erkennt die App an der Adresse | Verweis auf eine Datei (Zuordnung) | `WebLink`, gespeichert als `WebLinkRecord` |
+| YouTube-Player | der offizielle Player von YouTube, in dem ein YouTube-Link in der App läuft; es gibt je geöffnetem Video einen, am Smartboard oder am Gerät (FR-26) | der eigene Player für Videodateien und Streams; die YouTube-App | `YouTubePlaybackModel`, `YouTubeWebPlayer` |
+| Erlaubnis (YouTube) | die Antwort „Erlauben“ auf die Frage vor dem ersten YouTube-Video; gilt je Gerät und je Fassung der Frage, zurückzunehmen unter „Einrichten“ | Zustimmung (Nutzungsdaten), Zustimmung zum Senden einer Rückmeldung | `YouTubeConsent` |
 | Tonausgabe | wo der Ton eines Videos herauskommt: die Lautsprecher des Geräts oder ein angeschlossener Ausgang wie Apple TV, HDMI oder Bluetooth; gewählt wird sie im System (FR-25.2) | Lautstärke, Ton aus | `AudioOutput` |
 | Folie | eine Folie einer Präsentation (PowerPoint), erkannt an ihrer festen Kennung in der Datei, nicht an der Position | Seite (eines PDFs) | `Slide` (Kennung `slideID`) |
 | Folien-Fassung | das PDF, das OneDrive aus der aktuellen Präsentation erzeugt und das die Anzeige zeigt; nie eine Datei in der Ablage | Notiz-PDF | `PresentationRendition` |
@@ -760,6 +762,8 @@ Zweitbildschirm (FR-22.6) gehört zum Einmalkauf.
 
 Geändert 2026-12-30: Videos mit Ausschnitten (FR-25, FR-25.1), YouTube und Videolinks (FR-26), Websites (FR-27) und „Zeigen“
 (FR-28) gehören zum kostenlosen Kern (Entscheidung von Andreas; für YouTube verlangen es auch dessen Regeln).
+Ergänzt 2027-01-02 (FR-26 gebaut): Auf dem Weg zum YouTube-Video fragt die App den Kauf nirgends ab. Zum Kauf gehört nur der Timer, der am Smartboard
+unter dem Video steht (FR-11.2); ohne Kauf fehlt er, das Video läuft trotzdem.
 
 Geändert 2026-12-12: Eine Fassung aus TestFlight schaltet alles ohne Kauf frei, damit Testende jede Funktion
 prüfen können. Erkannt wird sie an der vom App Store signierten App-Transaktion aus der Sandbox; die Fassung aus
@@ -1081,6 +1085,8 @@ Der Dienst nimmt Nutzungsdaten an, die eine App nach Zustimmung sendet (FR-24), 
 Geräteart und behält keine einzelne Sendung (ADR-0029). Eine wiederholte Sendung zählt einmal. Unbekannte Zählernamen verwirft er und
 zählt den Rest. Summen löscht er nach zwölf Monaten, die Prüfsummen gegen Doppelzählung nach 21 Tagen.
 
+Ergänzt 2027-01-02 (FR-26): YouTube bekommt keinen Zähler. Ob und welche YouTube-Videos jemand zeigt, erfährt der Dienst nie.
+
 ### FR-18.4 — Seite „Nutzung“ [Later]
 
 Die Verwaltungsseite zeigt je Woche, welcher Anteil der sendenden Geräte eine Funktion benutzt hat, mit Veränderung zur Vorwoche und
@@ -1354,6 +1360,9 @@ Seit 2027-01-01 (FR-18.9): Die Datenschutzerklärung beschreibt auch Schulanfrag
 läuft; Kurzfassung und Stand richten sich mit. Gezeigt wird sie dann mit den Abschnitten nach FR-18.9. Auch diese Texte sind vorher zu
 lesen (Q-44): vor der ersten Schule, vor `BACKUP_DIR` und vor dem Einschalten der Anfragen. Zwischenspeicher fragen bei jedem Aufruf nach, ob die Seite
 noch gilt.
+
+Seit 2027-01-02 (FR-26): Die Datenschutzerklärung hat einen eigenen Absatz zu YouTube, mit Links auf YouTubes Nutzungsbedingungen und Googles
+Datenschutzerklärung; der Wortlaut ist freigegeben. Er muss online sein, bevor eine Fassung mit dem Player verteilt wird.
 
 ### FR-19.2 — Anleitung [MVP]
 
@@ -1929,13 +1938,35 @@ in den Lautsprechern von iPad oder Mac, warnt die Zeile schon vor dem Abspielen;
 des Systems (iPad) oder die Toneinstellungen (Mac). Bei anderen Ausgängen, auch der Kopfhörerbuchse und Bluetooth, nennt die App nur den
 Namen: Ob dort die Anlage des Raums hängt, kann sie nicht wissen. Vom Nutzer: „wird der Ton am iPad oder wo abgespielt?! iPad wäre schlecht“.
 
-### FR-26 — YouTube und Videolinks zeigen [Later]
+### FR-26 — YouTube und Videolinks zeigen [MVP]
 
 Ein eingefügter Link steht wie Material an der Stunde. Führt er direkt auf eine Videodatei, gilt FR-25 samt Ausschnitten. YouTube läuft
 im offiziellen Player mit denselben Ausschnitten; Werbung bleibt sichtbar, nichts wird heruntergeladen oder überdeckt. Vor dem ersten
 YouTube-Video fragt die App einmal, weil dabei Daten an Google gehen. Vor dem Bau zu klären: Q-108.
 
 Geändert 2027-01-02: Links an der Stunde und direkte Videolinks sind als FR-26.1 gebaut. Hier bleibt der YouTube-Player offen; Q-108 ist beantwortet, er kann gebaut werden.
+
+Geändert 2027-01-02 (Player gebaut, Plan 43; Einzelheiten delegiert, UI-62, UI-63):
+
+- **Frage:** Vor dem ersten YouTube-Video sagt die App auf dem Gerät, was Google dabei erfährt. Zur Wahl stehen „Erlauben“ und „In YouTube öffnen“. Vor
+  „Erlauben“ geht keine Anfrage an Google. Die Erlaubnis gilt nur für dieses Gerät; „Einrichten“ nimmt sie zurück, auch bei offenem Video.
+- **Prüfung:** Vor jedem Video fragt die App bei Google nach Länge, Freigabe zum Einbetten und dem Status „für Kinder“ (Q-108). Ohne Antwort läuft
+  nichts. Die Antwort bleibt im Arbeitsspeicher, bis die App endet.
+- **Abspielen:** Es beginnt nur auf Tipp. Mit Smartboard steht der Player dort und wird am iPad oder Mac bedient, ohne Smartboard steht er am Gerät.
+  Über ihm liegt nichts von der App; ein laufender Timer steht am Smartboard darunter.
+- **Ausschnitte** wie bei FR-25.1. Der Anfang kann bis zu zwei Sekunden früher liegen. Nennt der Link eine Startzeit (`t=90`), beginnt „Ganzes Video“ dort.
+- **Anhalten:** Sieht niemand den Player mehr (Tafel, Klassenbildschirm, „Dunkel“, Smartboard getrennt oder angesteckt, am iPad auch die App im
+  Hintergrund), hält er an und behält die Stelle.
+- **Geht es nicht,** nennt die App den Grund und bietet „In YouTube öffnen“ an: Einbetten gesperrt, Live-Übertragung, nicht erreichbar (gelöscht, privat,
+  kein Netz oder im Schulnetz gesperrt). Die Klasse sieht davon nichts.
+- **Werbung** kann kommen und bleibt sichtbar. Am Smartboard lässt sie sich nicht überspringen, weil die Schnittstelle dafür keinen Befehl hat.
+- **Ohne Google-Schlüssel** im Bau (eigener Bau, CI) öffnen YouTube-Links weiter im Browser.
+
+Verworfen: zwei Player, für Gerät und Smartboard (doppelte Werbung, laufen auseinander); Bilder vom Player am Gerät (eine Kopie des Inhalts); je Ausschnitt neu laden (kann jedes Mal
+Werbung bringen); die Erlaubnis über iCloud abgleichen (die Daten gehen vom einzelnen Gerät aus).
+
+**Stand 2027-01-02:** Der Player ist gebaut, aber noch nicht verteilt und noch an keinem echten Gerät abgenommen. Auch ein CI-Lauf steht aus: Der App-Teil ist
+noch nie übersetzt worden. Verteilt wird erst nach der Abnahme am Smartboard (`docs/release/pruefliste.md`, Abschnitt 30).
 
 ### FR-26.1 — Links an der Stunde, Videolinks und Streams [MVP]
 
@@ -1944,6 +1975,8 @@ die Reihenfolge mit den Dateien und wandern beim Schieben, Weiterreichen und Üb
 M4V, MOV) oder einem Stream (HLS, `.m3u8`), gilt FR-25 samt Ausschnitten; nichts wird heruntergeladen oder behalten. Andere Links, auch
 YouTube, öffnen im Browser, bis FR-26 und FR-27 gebaut sind. Angenommen wird nur `https` (`http` wird umgeschrieben) und keine Adresse mit
 Zugangsdaten. Beim Einfügen ruft die App nichts ab. Live-Übertragungen ohne Ende zeigt sie nicht und sagt das.
+
+Geändert 2027-01-02 (FR-26): YouTube-Links öffnen in der App statt im Browser. Websites öffnen bis FR-27 weiter im Browser.
 
 ### FR-27 — Websites zeigen [Later]
 
@@ -1994,6 +2027,10 @@ Rechnungsempfänger oder als Download; die verschlüsselte Sicherung geht in ein
 **Ergänzt 2027-01-02 (FR-26.1):** Spielt die Lehrkraft ein Video aus dem Internet ab, verbindet sich ihr Gerät direkt mit dessen Anbieter; der sieht
 wie bei jeder Website die IP-Adresse. Das geschieht nur beim Öffnen, nie beim Einfügen oder Bereithalten.
 
+**Ergänzt 2027-01-02 (FR-26):** YouTube läuft erst nach „Erlauben“. Dann verbindet sich das Gerät direkt mit Google: für die Abfrage zum Video und für den
+Player. Google erfährt die IP-Adresse, das Video und dass es mit Frontstage läuft; Klassen, Namen und Stundenplan gehen nicht mit. Cookies und
+Zwischenspeicher des Players liegen nur im Arbeitsspeicher und enden mit dem Video. Über Server des Produkts läuft nichts davon.
+
 Ergänzt 2027-01-01 (FR-18.9): Zu den Vertragsdaten gehören auch Schulanfragen, die eine Schule selbst über die Website schickt. Sie liegen
 verschlüsselt im Dienst. Daten aus der App sind nicht darunter.
 
@@ -2033,8 +2070,8 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-3.8, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 129). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
-- **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-25.2, FR-26, FR-26.1, FR-29, FR-29.1, FR-18.5 bis FR-18.10 (geprüfte Zahl: 132). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+- **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
 
@@ -2395,6 +2432,26 @@ Ergänzt 2027-01-02: Wer ein Passwort kennt, kann Codes raten. Je Versuch gelten
 Versuchen, ein neues Passwort beendet das Raten. Wer von mindestens drei Anschlüssen rät, kann die Obergrenze füllen und damit eine neue Anmeldung bis zu eine
 Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und beginnen nach einem Neustart neu.
 
+### RISK-32 — YouTube ändert Regeln oder Player
+
+FR-26 hängt an einem fremden Player und an Regeln, die Google allein festlegt. Zum zweiten Bildschirm und zum Steuern von einem anderen Gerät aus sagen sie
+bisher nichts; eine spätere Auslegung könnte das verbieten. Jede Änderung am Player kann das Abspielen von einem Tag auf den anderen stören. Umgang: nur
+dokumentierte Parameter und Befehle, nichts über dem Player, und wenn etwas fehlt, bleibt „In YouTube öffnen“. Wer sicher gehen will, legt das Video als
+Datei in die Ablage. Regeln und Quellen: `docs/research/2027-01-02-youtube-regeln.md`.
+
+### RISK-33 — Werbung vor der Klasse
+
+YouTube kann vor oder in einem Video Werbung zeigen, deren Inhalt weder die App noch die Lehrkraft bestimmt. Am Smartboard lässt sie sich nicht
+überspringen. Umgang: Die App lädt je Video nur einmal, auch bei mehreren Ausschnitten; „Dunkel“ hält Bild und Ton an; die Hilfe nennt es. Wie oft und wie
+lange Werbung kommt, zeigt erst die Abnahme (AK-264). Davon hängt ab, ob es einen Weg braucht, den Player zum Überspringen ans Gerät zu holen.
+
+### RISK-34 — Der Google-Schlüssel lässt sich aus der App lesen
+
+Der Schlüssel für die Abfrage bei Google steckt in jeder ausgelieferten App. Er ist auf die App und auf die YouTube Data API beschränkt, aber die Kennung
+der App ist öffentlich und lässt sich in einer Anfrage nachahmen. Wer das tut, verbraucht die Abfragen des Tages; dann laufen in Frontstage bis zum
+nächsten Tag keine YouTube-Videos. Persönliche Daten sind über ihn nicht zu erreichen. Umgang: Beschränkung am Schlüssel, nie im Repository oder in
+Logs, bei Missbrauch ein neuer Schlüssel mit der nächsten Fassung; die App bietet so lange „In YouTube öffnen“ an.
+
 ## Open Questions
 
 - ~~Q-1~~: Wie heißt das Produkt? „Tagesmappe“ ist Arbeitstitel. → answered 2026-11-13: „Pult“ – das Lehrerpult, an dem alles für die Stunde bereitliegt und von dem aus gesteuert wird, was die Klasse sieht. „Tagesmappe“ bleibt Name des Repositorys. Markenrecherche (DPMA, App Store) steht aus (Q-29). → changed 2026-11-13: „Frontstage“ – was vorne vor der Klasse passiert. „Pult“ verworfen, weil „PULT“ als Software-Marke in Gebrauch ist (RISK-8); dazwischen geprüft und verworfen: Stundenlicht, Klassenlicht, Katheder, Doppelstunde, Stundenbühne, Stundenregie, Klassenregie, Klassenblick, Tafelrand, Taktgeber, Lessonstage, Lectern, Teachdeck (Classcue und Classcast vergeben).
@@ -2471,6 +2528,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - Q-116: Welche Steuerart gilt für den Verkauf an Schulen (Kleinunternehmer nach § 19 UStG oder Regelbesteuerung), und welche Gewerbeanmeldung ist nötig? Die Umsatzgrenzen gelten über alle Tätigkeiten zusammen. — Empfehlung: vor der ersten echten Rechnung mit dem Steuerberater klären und ihm ein Muster zeigen; Vorgabe beim Einrichten ist Kleinunternehmer.
 - Q-117: Braucht es für Bezeichnungen der Zugangscodes und Zugänge zum Schulportal einen Vertrag zur Auftragsverarbeitung, und mit welchem Wortlaut? — Empfehlung: davon ausgehen und ihn prüfen lassen, bevor FR-13.3 gebaut wird; ohne eingetragenes Vertragsdatum keine Einladung ins Schulportal.
 - Q-118: Brauchen Lizenzen Zeiträume, damit eine kürzere oder längere Anschlusslizenz erst zu ihrem Beginn gilt? Bisher hat eine Schule genau eine Lizenz; ein angenommener Auftrag mit späterem Beginn ersetzt Zahl und Ende sofort, die Verwaltung warnt nur davor (FR-18.8). — Empfehlung: ja, vor den Zugangscodes (Schulmodus, Teil C) entscheiden, weil dort die Zahl der Codes durchgesetzt wird; eigene ADR.
+- Q-120: Ändern sich mit dem YouTube-Player (FR-26) die Datenschutzangaben im App Store, und wenn ja, wie? Apple verlangt Angaben auch für Daten, die über eine Webansicht erhoben werden, außer beim freien Surfen, und zählt das Verhalten eingebundener Dritter mit. Welche Datenarten zutreffen und ob Googles Werbung als Tracking gilt, ist nicht eindeutig belegt (`docs/research/2027-01-02-youtube-regeln.md`). Bis zur Antwort bleiben die Angaben, wie sie sind, und keine Fassung mit dem Player geht an die externe Gruppe oder in den Store.
 
 ## Abnahmekriterien
 
@@ -2685,12 +2743,22 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - AK-231 (FR-3.8): Aufbau: wie AK-230, alles geladen. Handlung: das PDF am Rechner ändern und speichern; am iPad zur App zurückkehren. Ergebnis: Ohne weiteren Tipp lädt die neue Version; nach Flugmodus öffnet sie. Bleibt die App vorne, geschieht das spätestens nach 15 Minuten.
 - AK-232 (FR-3.8): Aufbau: Material in der übernächsten Woche, Zeitraum 7 Tage. Handlung: in Vorbereiten dorthin blättern, „Woche vorladen“. Ergebnis: Der Stand zählt hoch bis „Alles geladen, geprüft um …“; ein Word-Dokument direkt aus OneDrive steht als „Nur mit Internet: 1“ und zählt nicht mit.
 - AK-233 (FR-3.8): Aufbau: eine Datei in OneDrive gelöscht, Zeitraum auf 14 Tage gestellt. Handlung: Einrichten › Ablage ansehen, App beenden und neu öffnen. Ergebnis: Die Datei steht dort mit Namen und „nicht verfügbar“; der Zeitraum ist noch 14 Tage, auf dem zweiten Gerät unverändert.
-- AK-234 (FR-26.1): Aufbau: eine Stunde mit einem Arbeitsblatt. Handlung: je einen Link auf ein MP4, ein YouTube-Video und eine Website einfügen, den zweiten nach vorn ziehen, alles weiterreichen, am zweiten Gerät öffnen. Ergebnis: Reihenfolge, Namen und Ausschnitte stimmen auf beiden Geräten; dieselbe Adresse steht nur einmal an der Stunde; das MP4 öffnet in der Anzeige, die beiden anderen im Browser. Tests: `DataStoreWebLinkTests`, `opensLinks`.
+- AK-234 (FR-26.1): Aufbau: eine Stunde mit einem Arbeitsblatt. Handlung: je einen Link auf ein MP4, ein YouTube-Video und eine Website einfügen, den zweiten nach vorn ziehen, alles weiterreichen, am zweiten Gerät öffnen. Ergebnis: Reihenfolge, Namen und Ausschnitte stimmen auf beiden Geräten; dieselbe Adresse steht nur einmal an der Stunde; das MP4 öffnet in der Anzeige, die beiden anderen im Browser. Tests: `DataStoreWebLinkTests`, `opensLinks`. Geändert 2027-01-02 (FR-26): Auch das YouTube-Video öffnet in der Anzeige (AK-257), nur die Website im Browser.
 - AK-235 (FR-26.1): Aufbau: Smartboard verbunden, Link auf ein MP4 und auf einen HLS-Stream. Handlung: öffnen, abspielen, einen Ausschnitt setzen und antippen. Ergebnis: wie AK-162 und AK-164; das Smartboard zeigt nur das Bild, auch beim Stream im richtigen Format.
 - AK-236 (FR-26.1): Handlung: einen Videolink ohne Netz öffnen; eine Adresse, hinter der kein Video liegt; eine Live-Übertragung; „Blatt“, `ftp://example.com` und `https://name:wort@example.com` einfügen. Ergebnis: drei verschiedene Meldungen, jeweils mit „Im Browser öffnen“, und der Browser öffnet nie von selbst; die drei Eingaben lassen sich nicht sichern. Tests: `VideoSourceTests`, `WebLinkTests`.
 - AK-237 (FR-25.1): Aufbau: Video mit den Ausschnitten „Aufbau“ (0:05) und „Messung“ (0:20). Handlung: „Messung“ nach oben, „Fertig“, neu öffnen; einen Ausschnitt ab 0:10 hinzufügen; am zweiten Gerät öffnen. Ergebnis: Die Knöpfe stehen als „Messung“, „Aufbau“, der neue dahinter, auf beiden Geräten gleich. Tests: `storing`, `adding`.
 - AK-238 (FR-25.2): Aufbau: iPad mit Smartboard, Ton auf „iPad“ gestellt. Handlung: MP4 öffnen, in der Zeile unter den Tasten das Apple TV wählen, abspielen. Ergebnis: Die Warnung steht schon vor dem Abspielen; nach der Wahl steht dort der Name des Ausgangs, und der Ton kommt im Raum. Test: `missesRoom`.
 - AK-239 (FR-25.2): Aufbau: Mac mit Beamer. Handlung: den Ton zwischen Mac und Beamer umstellen, das Video stumm schalten, den Beamer trennen. Ergebnis: Die Zeile folgt binnen zwei Sekunden; stumm oder ohne Beamer warnt sie nicht.
+- AK-257 (FR-26): Aufbau: frisch installierte App, YouTube-Link an der Stunde. Handlung: Kachel antippen, „In YouTube öffnen“; zurück, „Erlauben“; bei offenem Video die Erlaubnis in einem zweiten Fenster unter „Einrichten“ zurücknehmen. Ergebnis: Vor „Erlauben“ geht nichts an Google; die Frage steht nur am Gerät; nach dem Zurücknehmen schließt der Player, und die Frage steht wieder da. Ein zweites Gerät fragt selbst. Tests: `YouTubeConsentTests`, `testYouTubeConsent`.
+- AK-258 (FR-26): Aufbau: iPad mit Smartboard, Erlaubnis erteilt. Handlung: YouTube-Link öffnen, „Abspielen“. Ergebnis: Vor dem Tipp läuft nichts; dann spielt das Smartboard mit Ton, ohne Fehler 153; am iPad steht „Das Video läuft am Smartboard“, darunter die Tasten; die Zeile zur Tonausgabe stimmt (FR-25.2). Dasselbe am Mac mit zweitem Bildschirm.
+- AK-259 (FR-26, FR-25.1): Aufbau: YouTube-Video mit den Ausschnitten „Aufbau“ (0:20) und „Messung“ (1:30), Link mit `t=90`. Handlung: „Messung“, noch während er läuft „Aufbau“, das Ende abwarten, dann „Ganzes Video“. Ergebnis: Jeder Ausschnitt beginnt höchstens zwei Sekunden zu früh und bleibt am Ende stehen; „Ganzes Video“ beginnt bei 1:30. Tests: `YouTubeTimelineTests`, `YouTubePlaybackModelTests`.
+- AK-260 (FR-26): Aufbau: YouTube-Video läuft am Smartboard. Handlung: nacheinander „Dunkel“, Tafel, Smartboard trennen, wieder verbinden, „Fertig“, jeweils auch während einer Werbung. Ergebnis: Bild und Ton enden jedes Mal sofort; nach dem Verbinden steht das Video am Smartboard still an derselben Stelle. Tests: `coveredPlayerPausesWithoutDisplay`, `newestHostKeepsPlayer`.
+- AK-261 (FR-26): Aufbau: „Dunkel“ ist gewählt. Handlung: ein YouTube-Video öffnen, je einmal am Mac, am iPad ohne Smartboard und in der Regieansicht. Ergebnis: Am Mac und am iPad ohne Smartboard endet „Dunkel“, und das Video steht still da; in der Regieansicht bleibt es dunkel, bis die Lehrkraft „Material“ wählt. Nirgends bleibt eine schwarze Fläche ohne Ausweg. Tests: `openingLeavesDark`, `unpluggingLeavesDark`.
+- AK-262 (FR-26, FR-11.2): Aufbau: YouTube-Video am Smartboard, mit Kauf. Handlung: Timer starten, ablaufen lassen, schließen. Ergebnis: Die Restzeit steht in einem Streifen unter dem Video; das Bild wird kleiner, und nichts liegt davor. Ohne Kauf läuft das Video ohne Streifen. Tests: `timerBelowYouTube`, `youTubeWithoutUnlock`.
+- AK-263 (FR-26): Handlung: je einen Link auf ein gelöschtes oder privates, ein zum Einbetten gesperrtes und ein Live-Video öffnen; dazu ein gewöhnliches in einem Netz, das YouTube sperrt. Ergebnis: je ein passender Satz mit „In YouTube öffnen“, ohne Antwort spätestens nach gut einer halben Minute (15 Sekunden für die Abfrage, 20 für den Player); das Smartboard zeigt nie YouTubes Fehlerbild. Tests: `YouTubeVideoStatusTests`, `YouTubePlaybackModelTests`.
+- AK-264 (FR-26): Aufbau: Schulnetz, Smartboard, drei Videos mit je zwei Ausschnitten. Handlung: alle Ausschnitte zeigen; danach ein Video ohne Smartboard. Ergebnis: Festgehalten ist, wie oft und wie lange Werbung kam und ob der zweite Ausschnitt neue brachte; am Gerät lässt sie sich überspringen; der Player verlangt keine Anmeldung.
+- AK-265 (FR-26, FR-25.1): Handlung: bei laufendem YouTube-Video „Ausschnitte“ öffnen, Anfang und Ende setzen, am iPad den Namen tippen, „Fertig“. Ergebnis: Das Video hinter dem Blatt hält an; das Blatt spielt nur am Gerät; nimmt die Tastatur den Platz, hält das Video an und die Liste bleibt bedienbar; die Ausschnitte stehen danach auf beiden Geräten.
+- AK-266 (FR-26): Aufbau: Bau ohne Google-Schlüssel. Handlung: YouTube-Link einfügen und öffnen, „Einrichten“ ansehen. Ergebnis: Das Blatt sagt, dass der Link im Browser öffnet, und so ist es; der Abschnitt „YouTube“ fehlt. Test: `opensLinks`.
 
 ## Changes
 
@@ -2883,6 +2951,7 @@ Stunde verhindern; laufende Sitzungen nicht. Die Zähler liegen im Speicher und 
 - 2027-01-02: FR-26.1 new [MVP], AK-234 bis AK-236 new, FR-26, NFR-2, RISK-24, Q-108 changed, Glossar Link new — Links an der Stunde, Videolinks und Streams (Auftrag von Andreas, Einzelheiten delegiert, Plan 38); Lieferstufen (130 mit FR-3.8, gezählt an den Überschriften). Verworfen: Art des Links speichern, Titel der Seite beim Einfügen abrufen, Videos herunterladen
 - 2027-01-02: FR-25.2 new [MVP], FR-25.1 changed, AK-237 bis AK-239, Glossar Tonausgabe new — Tonausgabe am Video und eigene Reihenfolge der Ausschnitte (Auftrag von Andreas, Einzelheiten delegiert); Lieferstufen (131, gezählt an den Überschriften). Verworfen: Abspielen sperren, solange der Ton am Gerät bliebe (an der Kopfhörerbuchse oder ohne Anlage im Raum falsch); Ausgang selbst umschalten (am iPad lässt das System das nicht zu); Reihenfolge als eigenes Feld (`VideoClip` ist verschachtelt, ADR-0020)
 - 2027-01-02: Q-108 answered, FR-26 changed — eigenes Google-Projekt mit beschränktem Schlüssel (Andreas). Verworfen: YouTube dauerhaft nur als Website, weil dort Ausschnitte fehlen
+- 2027-01-02: FR-26 changed [Later] → [MVP], AK-257 bis AK-266, RISK-32 bis RISK-34, Q-120, Glossar YouTube-Player und Erlaubnis (YouTube) new, FR-13, FR-18.3, FR-19.1, FR-26.1, NFR-2, AK-234, Glossar Ausschnitt changed — YouTube-Player gebaut, noch nicht verteilt und nicht abgenommen (Frage und Absatz der Datenschutzerklärung freigegeben, Einzelheiten delegiert, Plan 43); Abdeckung angepasst; Lieferstufen (132, gezählt an den Überschriften; die Liste nannte noch 129). Verworfen: zwei Player, Bilder vom Player am Gerät, Neuladen je Ausschnitt, Erlaubnis über iCloud
 
 ## Anhang A — Abdeckung
 
@@ -3041,6 +3110,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-25 | AK-162, AK-163 |
 | FR-25.1 | AK-164, AK-165, AK-237 |
 | FR-25.2 | AK-238, AK-239 |
+| FR-26 | AK-257 bis AK-266 |
 | FR-26.1 | AK-234, AK-235, AK-236 |
 | FR-7 | AK-14 |
 | FR-7.1 | AK-105, AK-106, AK-107, AK-108, AK-109 |

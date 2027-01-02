@@ -2013,6 +2013,8 @@ wird erst mit „Fertig“, „Abbrechen“ fragt bei Änderungen nach. Es öffn
   während die Klasse das Bild sieht, steht dort mit Warnzeichen „Der Ton bleibt am iPad, nicht am Smartboard.“ Kein Dialog, keine Sperre.
 - **Reihenfolge:** Zeilen im Blatt ziehen oder das Menü mit den Pfeilen („Nach oben“, „Nach unten“) nutzen; es erscheint ab zwei Ausschnitten.
 
+Für YouTube gilt UI-62: Die Tasten stehen auch in der Regieansicht unter dem Bild, und ein Tipp ins Bild hält nicht an.
+
 **Kontext:** Vor der Klasse zählt ein Tipp. Der Systemplayer kennt keine Ausschnitte und zeigte seine Bedienung mit.
 
 **Verworfen, jeweils mit Vorzug:**
@@ -2316,6 +2318,8 @@ zwei Felder, Adresse und Name, und sagt beim Eintippen, was ein Tipp auf die Kac
 Dateien; Symbol und Fußzeile nennen die Art (Film, YouTube, Weltkugel). „Link bearbeiten“ steht im Menü der Kachel. Lässt sich ein Videolink nicht
 abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie von selbst.
 
+**Ergänzt 2027-01-02 (FR-26, delegiert):** Ein Tipp auf einen YouTube-Link öffnet die Anzeige (UI-62, UI-63) statt des Browsers; das Blatt sagt das beim Eintippen.
+
 **Kontext:** Die Lehrkraft denkt in Material, nicht in Datei oder Adresse.
 
 **Verworfen, jeweils mit Vorzug:**
@@ -2326,6 +2330,72 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
 **Konsequenzen mit Kosten:** Ohne Microsoft-Anmeldung braucht das Hinzufügen einer Datei einen Tipp mehr als bisher.
 
 **Revisit if:** FR-27 oder FR-28 gebaut wird.
+
+---
+
+### UI-62 — YouTube: nichts über dem Player, die Tasten stehen darunter
+
+- category: bedienverhalten
+- Constrained by: ADR-0030, FR-26, UI-46, UI-52, UI-56
+
+**Entscheidung:** Delegiert, 2027-01-02. Der Auftraggeber sieht die Form mit den Bildern aus dem CI-Lauf; am Gerät ist sie noch nicht gesehen.
+
+- **UI-62.1 Tasten.** Immer unter dem Bild, auch in der Regieansicht. Es sind dieselben wie bei eigenen Videos (UI-46): Ausschnitte, Regler, Tasten, Ton. Ein
+  Tipp ins Bild gehört YouTube (Werbung, Logo) und hält nicht an. Der Player selbst zeigt keine Regler.
+- **UI-62.2 Ein Player.** Steht er am Smartboard, zeigt das Gerät statt des Bildes eine ruhige schwarze Fläche mit „Das Video läuft am Smartboard“. Die
+  kleinen Vorschauen zeigen dafür nur ein Symbol und „YouTube-Video“.
+- **UI-62.3 Timer.** Am Smartboard ein Streifen unter dem Player, Ziffern rechts, weiß auf Schwarz. Der Player wird dafür kleiner. „Zeit ist um“ steht neben den
+  Ziffern, damit das Bild dabei nicht noch einmal die Größe ändert.
+- **UI-62.4 Etwas anderes gewählt.** Bei Tafel, Klassenbildschirm oder „Dunkel“ steht am Gerät Schwarz an der Stelle des Players, die Tasten sind gesperrt.
+- **UI-62.5 „Dunkel“.** Wer am Mac ein YouTube-Video öffnet, beendet damit „Dunkel“ immer; am iPad in der Anzeige nur ohne Smartboard. In der Regieansicht und mit
+  verbundenem Smartboard am iPad bleibt es dunkel. Wird das Smartboard bei „Dunkel“ getrennt, gilt dieselbe Regel. Das Video steht danach still. Frage,
+  Laden und Fehler sind am Gerät auch bei „Dunkel“ zu sehen.
+- **UI-62.6 Blätter und Menüs.** Öffnet sich am Gerät ein Blatt oder Popover der App über dem Player, hält er vorher an; der Kurz-Tipp der Smartboard-Leiste
+  entfällt dort. Menüs des Systems, die die Lehrkraft selbst öffnet, dürfen kurz darüber liegen: Die App erfährt das Öffnen nicht verlässlich. Bei der Abnahme ansehen.
+- **UI-62.7 Blatt „Ausschnitte“.** Der Player ist dort 200 bis 280 Punkt hoch. Nimmt die Tastatur den Platz, schrumpft die Fläche, das Video hält an, und die Liste
+  bleibt bedienbar.
+- **UI-62.8 Geht nicht.** Ein Satz zum Grund und „In YouTube öffnen“ an der Stelle des Videos. Live-Übertragungen und zum Einbetten gesperrte Videos haben einen
+  eigenen Text, alles andere einen gemeinsamen.
+
+**Kontext:** YouTube verbietet alles, was vor dem Player liegt, und verlangt mindestens 200 × 200 Punkt. Laufen darf er nur, solange ihn jemand sieht.
+
+**Verworfen, jeweils mit Vorzug:**
+- Tasten über dem Bild wie bei eigenen Videos in der Regieansicht: größeres Bild. Aber verboten.
+- Bild vom Player am iPad mitlaufen lassen: die Lehrkraft sähe, was die Klasse sieht. Aber eine Kopie des Inhalts, und ob sie überhaupt ein Bild zeigte, ist nicht dokumentiert.
+- Zwei Player: an beiden Orten ein Bild. Aber doppelte Werbung und doppelter Ton, und sie laufen auseinander.
+- Timer als Karte auf dem Bild wie sonst: das Bild bliebe groß. Aber verboten.
+- Schwarze Fläche über den Player legen oder ihn nur anhalten: er müsste nicht umziehen. Aber das eine verdeckt ihn, das andere zeigt ihn trotz „Dunkel“.
+- „Dunkel“ beim Öffnen immer behalten: vorhersehbar. Aber am Mac bliebe eine schwarze Fläche mit gesperrten Tasten und ohne Ausweg.
+
+**Konsequenzen mit Kosten:** Das Bild in der Regieansicht ist kleiner als bei eigenen Videos. Die Lehrkraft sieht das laufende Video nur am Smartboard. Ohne Smartboard ist bei Tafel,
+Klassenbildschirm oder „Dunkel“ auch das Bild am Gerät schwarz. Am Mac wird ein dunkles Smartboard beim Öffnen wieder hell. Beim Laden erscheint der Player kurz am Gerät,
+bevor er umzieht. Werbung lässt sich am Smartboard nicht überspringen.
+
+**Revisit if:** Werbung am Smartboard stört im Unterricht (dann ein Weg, den Player ans Gerät zu holen), oder YouTube ändert die Regeln.
+
+---
+
+### UI-63 — YouTube: die Frage steht an der Stelle des Videos
+
+- category: bedienverhalten
+- Constrained by: FR-26, UI-45
+
+**Entscheidung:** Delegiert, 2027-01-02; den Wortlaut der Frage hat der Auftraggeber freigegeben. Vor dem ersten YouTube-Video steht die Frage dort, wo das Video erscheinen wird, nur am Gerät:
+Überschrift, zwei Absätze, drei Links, darunter „In YouTube öffnen“ und „Erlauben“, gleich groß und gleich gestaltet, immer ohne Scrollen zu sehen. Nimmt die
+Lehrkraft die Erlaubnis zurück, während ein Video offen ist, steht dort wieder die Frage. Unter „Einrichten“ zeigt ein Abschnitt „YouTube“ den Stand, das
+Zurücknehmen und die Links; erteilen lässt sich die Erlaubnis nur bei der Frage.
+
+**Kontext:** Wer ablehnt, soll das Video trotzdem sehen können. Die Antwort gehört zu dem Moment, in dem sie etwas bewirkt.
+
+**Verworfen, jeweils mit Vorzug:**
+- Eigenes Blatt: fällt mehr auf. Aber ein Fenster mehr über einem Fenster, das ohnehin leer ist.
+- „Erlauben“ hervorheben: weniger Nachdenken. Aber keine freie Wahl (wie UI-45).
+- Vorab unter „Einrichten“ fragen: im Unterricht käme nichts dazwischen. Aber ohne Anlass versteht niemand, worum es geht.
+- Nach dem Zurücknehmen die Anzeige schließen: räumt auf. Aber es sähe nach einem Fehler aus.
+
+**Konsequenzen mit Kosten:** Wer erst vor der Klasse das erste Mal ein YouTube-Video öffnet, muss dort lesen und antworten, auf jedem Gerät einmal.
+
+**Revisit if:** die Frage im Unterricht aufhält, oder ihr Text sich ändert (dann fragt die App neu).
 
 ---
 
@@ -2389,6 +2459,7 @@ abspielen, bietet die Anzeige „Im Browser öffnen“ an und öffnet ihn nie vo
 
 ## Changes
 
+- 2027-01-02: UI-62 new, UI-63 new, UI-46 und UI-56 ergänzt — YouTube-Player mit Tasten darunter, Timer als Streifen, Frage an der Stelle des Videos (FR-26, delegiert; Vorlage mit den Bildern steht aus)
 - 2027-01-02: UI-55 new — Vorladen: Zeile in der Woche, Fuß am Mac, Abschnitt in Einrichten › Ablage (FR-3.8; Auftrag von Andreas, Form delegiert)
 - 2027-01-02: UI-54 new — Angebot für Schulen auf der Startseite: Abschnitt, Karte, Flyer (FR-19.5; Freigabe von Andreas, Ausführung delegiert)
 - 2027-01-01: UI-53 changed — Umsatz des Jahres immer in der Übersicht, Hinweise vor dem Handeln (Endprüfung FR-18.8, delegiert)

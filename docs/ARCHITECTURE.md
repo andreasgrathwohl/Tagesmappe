@@ -75,7 +75,7 @@ flowchart TB
 
 Drei Dinge, die das Bild festhält: Keine Oberfläche spricht ein Fremdsystem direkt an – dazwischen
 liegt immer ein Baustein. Nutzerdaten liegen auf keinem Server des Produkts (NFR-2); nach außen gehen nur
-Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) sowie nur beim Übernehmen der Ferien die OpenHolidays API und nur beim Abspielen eines Videolinks dessen Anbieter (FR-26.1)
+Apple, der Ablage-Anbieter, Microsoft (nach Anmeldung) sowie nur beim Übernehmen der Ferien die OpenHolidays API und nur beim Abspielen eines Videolinks dessen Anbieter (FR-26.1), bei YouTube erst nach „Erlauben“ Google (FR-26)
 (ADR-0023); die Anbindung an Schulmanager ist abgeschaltet (ADR-0016) – dazu eine Rückmeldung, die
 die Lehrkraft ausdrücklich an den Rückmeldedienst des Betreibers sendet (ADR-0015), ersatzweise über ihr
 Mail-Programm (ADR-0014). Ordnerfreigaben und
@@ -1180,6 +1180,32 @@ Gemäß FR-25, FR-25.1, FR-25.2 und ADR-0030.
 
 Am Gerät zu prüfen: Einzelbilder am iPad bei großen Videos, Ton über AirPlay.
 
+### YouTube
+
+Gemäß FR-26, UI-62 und UI-63. Code unter `Frontstage/Video/YouTube/`, Seite, Meldungen und Zeiten im Kern (`Web/YouTube…`).
+
+- **Gleiche Bedienung:** `YouTubePlaybackModel` und `VideoPlaybackModel` erfüllen `VideoPlayback`. Anzeige, Tasten, Blatt „Ausschnitte“ und `SecondScreenState` kennen nur dieses
+  Protokoll. `pausesWhenCovered` unterscheidet: Ein YouTube-Player hält auch ohne Smartboard an, sobald ihn etwas verbirgt.
+- **Erlaubnis vor allem anderen:** `YouTubeAccess.makeModel` ist der einzige Weg zu einem Player und liefert ohne Schlüssel oder ohne Erlaubnis nichts. Die Erlaubnis liegt mit der Fassung
+  der Frage in `UserDefaults`, je Gerät. Ohne Schlüssel in der Info.plist (`FrontstageYouTubeKey`) entscheidet `AppEnvironment.playsVideo`, dass der Link im Browser öffnet.
+- **Abfrage:** `YouTubeLookup` fragt `videos.list` der YouTube Data API direkt vom Gerät: Länge, einbettbar, „für Kinder“. Der Schlüssel steht nur im Kopf der Anfrage, die Bundle-ID
+  daneben, weil er auf sie beschränkt ist. Nur Antworten mit Länge bleiben im Arbeitsspeicher, bis die App endet. Fehlt eine Angabe, läuft das Video nicht.
+- **„Für Kinder“** ändert den Ablauf nicht: Jedes Video läuft über `youtube-nocookie.com` und `WKWebsiteDataStore.nonPersistent()`, also mit der strengsten Einstellung.
+- **Ein Player:** `YouTubeWebPlayer` hält einen `WKWebView` mit einer eigenen Seite und der IFrame-API. Befehle gehen per JavaScript hinein, Meldungen als JSON heraus. Die Basisadresse
+  `https://<Bundle-ID>` setzt den verlangten `Referer`. Links aus dem Player öffnen im Browser.
+- **Umzug:** `YouTubeSurface` zeigt den Player nur an der einen Stelle mit `isPrimary`. `YouTubeHostView` nimmt den `WKWebView` auf, sobald sie im Fenster steht, und hält ihn vorher an. Beim Laden steht er
+  am Gerät, weil WebKit Seiten ohne Fenster anhalten kann; danach zieht er ans Smartboard. Unter 200 × 200 Punkt zeigt die Fläche einen Hinweis statt des Players.
+- **Ausschnitte** sind Sprünge (`seekTo`) in einem einmal geladenen Video. Das Ende überwacht `YouTubeTimeline` an den Zeiten, die alle 100 ms kommen; eine Meldung zählt nach einem Sprung erst nahe am Ziel.
+- **Fristen:** 15 Sekunden für die Abfrage, 20 für den Player. Ein Fehler, auch einer erst beim Abspielen, schließt den Player und gibt das Smartboard frei.
+- **Smartboard:** `SecondScreenRootView` stapelt Player und `PhaseTimerStrip` in einem `VStack`, statt den Timer darüber zu legen. `VideoPlace` sagt `SecondScreenState`, wo das Video offen ist; davon
+  hängt ab, ob „Dunkel“ beim Öffnen und beim Trennen endet.
+
+Bekannte Grenzen: Lädt WebKit die Seite nach einem Absturz neu, gibt es dafür keine Frist. Am Mac hält der Player beim Ausblenden der App (⌘H) nicht von selbst an. Öffnet am Mac ohne zweiten
+Bildschirm ein anderes Fenster Tafel oder Klassenbildschirm, bleibt das Video schwarz, bis es neu geöffnet wird.
+
+Nur gelesen und auf Syntax geprüft, am Gerät und im CI-Lauf zu belegen: das Abspielen ohne Tipp in der Seite, der Umzug zwischen den Fenstern, sofort stiller Ton auch in Werbung und der
+Datenschutzmodus in der App.
+
 ### Klassenbildschirm
 
 - Klasse, Fach und Stundenende kommen aus der berechneten laufenden Unterrichtsstunde (Area daten),
@@ -1191,6 +1217,7 @@ Am Gerät zu prüfen: Einzelbilder am iPad bei großen Videos, Ton über AirPlay
 - Der Timer liegt als eigene Schicht über allen Zuständen außer Dunkel, damit er auch über Material
   und Tafel sichtbar bleibt; am Ende gibt er ein sichtbares und hörbares Signal (FR-11.2). Der Ton
   läuft über die Tonausgabe des Systems und damit bei AirPlay über den Bildschirm im Klassenraum.
+  Ausnahme ist YouTube: Dort steht er als Streifen unter dem Player (FR-26).
 - **Sitzplan** (FR-22.6, gemäß ADR-0021): ein fünfter Inhalt neben Klassenbildschirm, Material, Tafel und Dunkel, nur
   auf ausdrücklichen Tipp und nur mit Kauf (sonst neutrale Fläche). Der Zweitbildschirm bekommt nur `SeatingDisplay`
   gereicht: den Raumaufbau, schon in die Sicht der Klasse gedreht, und Anzeigenamen je Platz – nie Regeln, Geschlecht
@@ -1437,3 +1464,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-02: ablage changed — „Bereithalten“ mit Zeitraum, einem Durchgang, regelmäßigem Abgleich und Stand (FR-3.8, Plan 40)
 - 2027-01-02: daten, anzeige changed — Links als eigene Datensatzart, Schema V8, Videos aus dem Internet (FR-26.1, ADR-0030 E3)
 - 2027-01-02: anzeige changed — Tonausgabe am Video (`AudioOutput`), Reihenfolge der Ausschnitte aus der Liste (FR-25.1, FR-25.2)
+- 2027-01-02: anzeige changed — Abschnitt „YouTube“: ein Player in einem `WKWebView`, Erlaubnis, Abfrage bei Google, Timer-Streifen (FR-26, Plan 43)
