@@ -84,7 +84,7 @@ heruntergeladene Ausfuhr ist Klartext.
 Unter `/admin/schools` verwaltet der Betreiber Schulen, Rechnungsempfänger und Lizenzen (FR-18.5). Zwei Dinge müssen vorher eingerichtet sein:
 
 1. `DATA_KEY` (Abschnitt Verschlüsselung).
-2. Der zweite Faktor unter „Einstellungen“, oder ein eigenes Konto (siehe Verwaltung: Konten).
+2. Ein eigenes Konto (siehe Verwaltung: Konten); der zweite Faktor entsteht dabei mit. Ohne Konto genügt der zweite Faktor unter „Einstellungen“.
 
 Namen, Anschriften, Kontakte und Notizen liegen verschlüsselt. Lesbar sind Kennungen, Zahl der Codes und Datumsangaben.
 
@@ -172,6 +172,14 @@ nicht, und mit einer leeren Datenbank gilt er wieder.
 
 **Einladen:** „Einstellungen → Konten“. Der Link erscheint einmal, gilt 48 Stunden und nur für ein Konto. Der Dienst verschickt ihn nicht; gib ihn nur der Person
 selbst. Ob sie ihn angenommen hat, steht in der Liste.
+
+**Hinweis „Jemand kennt vermutlich dein Passwort“:** Nach dem richtigen Passwort kamen mindestens drei falsche Codes. Warst du das nicht, ändere das Passwort. Damit
+enden auch alle offenen Links, die du erstellt hast. Beim Anmelden gelten je Konto und Absender 5 falsche Codes in zehn Minuten und 10 in einer Stunde, über alle
+Absender 30 in einer Stunde.
+
+**Begrenzung bei Cloudflare:** Zusätzlich eine Regel für `/admin/login` einrichten (Security → WAF → Rate limiting rules), die auch `/admin/login/code`
+umfasst, etwa 20 Anfragen je Minute und IP-Adresse. Sie hält Massen von Anfragen ab, bevor sie die Passwortprüfung belegen. Was der Tarif zulässt, zeigt
+Cloudflare dort.
 
 **Telefon oder Passwort verloren:** Mit einem Wiederherstellungscode anmelden und unter „Mein Konto“ das Telefon wechseln, oder ein Inhaber setzt den Zugang zurück.
 Lege einen zweiten Inhaber an, damit das immer geht.

@@ -40,12 +40,16 @@ Two-way: Die Tabellen kommen nur dazu. Werden sie geleert, gilt wieder das gemei
 - **E2 – Speichern:** Name, E-Mail-Adresse und Geheimnis des Faktors verschlüsselt mit `DATA_KEY`, Passwort als Argon2-Hash, Codes und Links nur als
   Prüfwert. Kein Prüfwert der Adresse: Bei höchstens 50 Konten und Einladungen vergleicht der Dienst die entschlüsselten.
 - **E3 – Sitzung:** Das Cookie nennt Konto und `session_key`; jede Anfrage vergleicht ihn mit der Datenbank. Ein neuer Schlüssel beendet alle
-  Sitzungen der Person, ohne andere zu stören.
+  Sitzungen der Person, ohne andere zu stören. Änderungen am eigenen Konto vergleichen ihn noch einmal in ihrer Transaktion.
 - **E4 – Rollen:** fest im Code, als Abhängigkeit an jeder Adresse. Ein Test verlangt für jede Adresse unter `/admin` eine Einstufung.
 - **E5 – Links:** 32 Byte Zufall, 48 Stunden, einmal. Der Inhaber verschickt sie selbst. Die erste Seite nimmt den Link aus der Adresszeile, das
   Zugriffslog kürzt ihn.
 - **E6 – Verlauf:** `audit_log` bekommt die Kennung der Person, nie den Namen.
 - **E7 – Rückwege:** Befehl am Server für Inhaber; die Rücksicherung sperrt die Mitarbeit und löscht offene Links.
+- **E8 – Codes beim Anmelden:** begrenzt je Konto und Absender, dazu je Konto über alle Absender. Nur je Konto sperrte jeder mit dem Passwort die Person aus; nur je
+  Absender ließe sich von vielen Anschlüssen raten. Zahlen und Ratewahrscheinlichkeit: FR-18.10, RISK-31.
+- **E9 – Neuer Zugang, keine alten Links:** Passwortwechsel, neues Telefon und Zurücksetzen löschen alle Links von und für diese Person. Kosten: Offene Einladungen
+  sind dann neu zu erstellen.
 
 ### Consequences
 
@@ -60,7 +64,7 @@ Two-way: Die Tabellen kommen nur dazu. Werden sie geleert, gilt wieder das gemei
 ### Confirmation
 
 - `tests/test_admins_repository.py`, `test_admin_accounts_login.py`, `test_admin_roles.py`, `test_admin_accounts.py`,
-  `test_admin_accounts_operation.py` (AK-221 bis AK-226).
+  `test_admin_accounts_operation.py`, `test_admin_accounts_hardening.py` (AK-221 bis AK-226).
 - Am echten Dienst: Prüfliste, Abschnitt 24.
 
 ## Pros and Cons of the Options

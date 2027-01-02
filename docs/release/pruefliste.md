@@ -546,6 +546,9 @@ Im echten Dienst, nach dem Ausrollen. Das erste Konto lässt sich nicht zurückn
 - [ ] Container neu starten › die eigene Anmeldung bleibt bestehen
 - [ ] Notfallbefehl einmal ausprobieren (`server/README.md`, „Verwaltung: Konten“) und den Link nutzen; danach gilt nur das neue Telefon (AK-226)
 - [ ] Das Zugriffslog des Containers enthält keinen Einladungslink
+- [ ] In Cloudflare eine Begrenzung für `/admin/login` eingerichtet (`server/README.md`, „Verwaltung: Konten“); danach einmal normal anmelden
+- [ ] Im Mobilfunk mit richtigem Passwort dreimal einen falschen Code eingeben › am angemeldeten Rechner erscheint „Jemand kennt vermutlich dein Passwort“ ›
+      „Das war ich“ (AK-222). Erscheint nach sechs falschen Codes auch im WLAN eine Sperre, stimmt `TRUSTED_PROXIES` nicht
 - [ ] Probekonto löschen
 
 **Bevor jemand außerhalb des bisherigen Kreises ein Konto bekommt:** Datenschutzseite prüfen. Dort steht, dass Rückmeldungen nur „wir, die Entwickler von
