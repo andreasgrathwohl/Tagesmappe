@@ -500,7 +500,7 @@ Im echten Dienst, in dieser Reihenfolge. Ablauf und Aufbewahrung: [Verfahrensbes
 - [ ] Muster aus „Vorschau“ (trägt „Entwurf“, keine Nummer) und die Verfahrensbeschreibung dem Steuerberater gezeigt; Antwort: ________
 - [ ] Empfänger geprüft: Anschrift, Leitweg-ID oder Bestellnummer, Zustimmung zur elektronischen Rechnung. Nach dem Ausstellen ist nichts davon zu ändern.
 
-## 23. Anfragen von Schulen einschalten (AK-214 bis AK-220)
+## 23. Anfragen von Schulen einschalten (AK-214 bis AK-220, AK-227 bis AK-229)
 
 Im echten Dienst, nach dem Ausrollen. Für die Probe nur erfundene Daten (Musterschule, `example.com`).
 
@@ -512,6 +512,10 @@ Schule“ mit der ersten gespeicherten Schule, „Sicherungen“ mit `BACKUP_DIR
 - [ ] `DATA_KEY` im Stack gesetzt und getrennt verwahrt (`server/README.md`, „Verschlüsselung der Rückmeldungen“)
 - [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
 - [ ] Häkchen setzen, **Anfragen einschalten** › `/schule/` zeigt oben den Knopf „Für deine Schule anfragen“, die Startseite den Link, `/datenschutz/` nennt die Anfrage
+- [ ] Startseite, Abschnitt „Für dein ganzes Kollegium.“: Preis, Grenzen und Mindestbetrag stimmen mit Einstellungen › Rechnungen überein (AK-227)
+- [ ] Startseite am Telefon und am Rechner (Safari), eine halbe Minute lesen und dabei scrollen › unten kommt die Karte „Frontstage für dein ganzes
+      Kollegium?“; der Verweis führt zum Abschnitt; nach dem Kreuz kommt sie erst nach dem Neuladen wieder (AK-228)
+- [ ] `werbung/flyer-schulen-a5.pdf` gedruckt, QR-Code gescannt › öffnet `/schule/` (AK-229). Erst jetzt verteilen.
 - [ ] Über die öffentliche Adresse (durch den Tunnel), vom Telefon im Mobilfunk: eine Probeanfrage senden, auch mit Name und
       Anschrift des Rechnungsempfängers (sonst entsteht beim Annehmen keiner) › „Danke“-Seite › sie steht in der Übersicht und unter den Anfragen
 - [ ] Begrenzung je Absender: vom selben Telefon noch drei neue Anfragen senden › die vierte insgesamt wird abgewiesen („Von deinem Anschluss …“);

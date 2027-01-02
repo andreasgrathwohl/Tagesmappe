@@ -1332,6 +1332,27 @@ Ergänzt 2027-01-02 (FR-18.9): Dann steht außerdem oben auf der Seite der Knopf
 Abschnitt „Deine Daten bleiben bei dir.“ mit denselben Worten auf das Formular. Ausgeschaltet fehlt beides, ebenso auf der Startseite, wenn die
 Datenbank nicht antwortet. Die Verwaltung des Betreibers ist auf der Website nicht verlinkt.
 
+### FR-19.5 — Angebot für Schulen auf der Startseite [MVP]
+
+Wer Frontstage nicht kennt, erfährt auf der Startseite, dass es auch für ein ganzes Kollegium gedacht ist, was es kostet und wie eine Schule
+anfragt. Alles hier gilt nur, solange die Anfragen eingeschaltet sind (FR-18.9); sonst bleibt die Startseite, wie sie war. Freigabe von Andreas am
+2027-01-02 („Passt so“), Einzelheiten delegiert.
+
+- **Abschnitt „Für dein ganzes Kollegium.“** nach den Preisen: Die Fassung für Schulen ist in Vorbereitung, Klassenbildschirm, Timer und Tafel
+  sollen für alle dabei sein, eine Rechnung statt vieler Käufe, unverbindliche Anfrage, Knopf zum Formular. Dass die Schule ihre Codes selbst
+  verwaltet (FR-13.3), steht dort nicht, weil es das noch nicht gibt.
+- **Preis** aus der Staffel der Einstellungen, derselben wie über dem Formular: groß der niedrigste, darunter, was die ersten Lehrkräfte kosten, ab
+  der wievielten der niedrigste gilt, und der Mindestbetrag je Rechnung, mit Verweis auf alle Preise. Ist die Staffel nicht lesbar, steht der
+  Abschnitt ohne Preis da; antwortet die Datenbank nicht, fehlt er ganz, und die Seite lädt trotzdem.
+- **Hinweiskarte** am unteren Rand mit Verweis auf den Abschnitt: frühestens nach 30 Sekunden sichtbarer Seite und einer Bildschirmhöhe Scrollen.
+  Sie fehlt, solange der Abschnitt, „Testen“ oder der Fuß im Bild ist. Sie nimmt keinen Fokus, verdeckt keinen Link mit Tastaturfokus,
+  belegt höchstens ein Viertel der Höhe, schließt mit Knopf und Escape und kommt bis zum nächsten Laden nicht wieder. Gespeichert wird dafür
+  nichts, auch nicht im Browser (FR-19.1). Ohne JavaScript erscheint sie nicht.
+- **Flyer für Schulleitungen** (A5) mit QR-Code zu `/schule/`, ohne Preise. Verteilt wird er erst, wenn die Anfragen eingeschaltet sind.
+
+Verworfen: Pop-up über der Seite (unterbricht beim Lesen); fester Preis im Text (wird mit der nächsten Staffel falsch); „ab 4,90 €“ ohne Zusatz
+(gilt erst ab der 61. Lehrkraft); Merken des Schließens im Browser (widerspricht der Datenschutzseite).
+
 ### FR-20 — Arbeitszeit erfassen und auswerten [MVP]
 
 Die Lehrkraft erfasst ihre Arbeitszeit in einem eigenen Bereich „Arbeitszeit“, am Tablet und am Mac, und sieht sie
@@ -1929,7 +1950,7 @@ wenn die Lehrkraft es einschaltet (FR-29); bis dahin ist der Datenordner in OneD
 ## Lieferstufen
 
 - **MVP:** FR-1, FR-1.1, FR-1.3, FR-3, FR-3.1 bis FR-3.6, FR-4, FR-4.1 bis FR-4.4, FR-5, FR-5.1, FR-6, FR-6.1, FR-6.2, FR-6.3, FR-7, FR-8,
-  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.9 (geprüfte Zahl: 126). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
+  FR-9, FR-11, FR-11.1 bis FR-11.10, FR-12, FR-12.1 bis FR-12.7, FR-13, NFR-1 bis NFR-5, FR-1.2, FR-14, FR-14.1, FR-15, FR-15.1 bis FR-15.6, FR-16, FR-16.1, FR-16.2, FR-17, FR-17.1 bis FR-17.5, FR-18, FR-18.1, FR-18.2, FR-19, FR-19.1, FR-20, FR-20.1 bis FR-20.14, FR-6.4 bis FR-6.7, FR-21, FR-21.1 bis FR-21.4, FR-7.1, FR-22, FR-22.1 bis FR-22.7, FR-22.9, FR-22.10, FR-22.11, FR-19.2, FR-19.3, FR-19.4, FR-19.5, FR-23, FR-23.1 bis FR-23.4, FR-25, FR-25.1, FR-29, FR-29.1, FR-18.5 bis FR-18.9 (geprüfte Zahl: 126). FR-2 und FR-5.1 bestätigt (Q-3, Q-4); FR-2 am 2026-11-20 zurückgestellt (ADR-0016).
 - **Later:** FR-2, FR-2.1, FR-2.2, FR-3.7, FR-10, FR-13.1, FR-13.2, FR-6.8, FR-22.8, FR-18.3, FR-18.4, FR-24, FR-24.1 (die letzten vier gebaut, nicht freigeschaltet; Q-107), FR-26, FR-27, FR-28, FR-13.3 bis FR-13.5.
 
 ## Out of Scope
@@ -2552,6 +2573,9 @@ Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
 - AK-218 (FR-18.9, FR-18.6): Aufbau: Eine Anfrage und eine angenommene Schule ohne Bestellung. Handlung: Die Uhr bis 30 Tage vor Ablauf, auf den letzten Tag und darüber hinaus stellen; „Heute Kontakt gehabt“ drücken; Aufträge in den verschiedenen Ständen anlegen; das Löschen der Rückmeldungen scheitern lassen. Ergebnis: Die Anfrage ist am Tag nach Ablauf der sechs Monate gelöscht, auch aus dem WAL und auch dann, wenn ein anderer Schritt des Aufräumens scheitert; die Schule bleibt und steht in „Zu erledigen“; ein Kontakt verschiebt die Frist; nur angenommener Auftrag, Beleg oder Lizenz beendet den Hinweis. Tests: `test_expires_the_day_after_six_months`, `test_contact_postpones_deletion_of_this_request_only`, `test_daily_run_deletes_expired_requests_also_from_the_wal`, `test_purge_command_deletes_expired_requests`, `test_daily_run_deletes_requests_although_another_step_fails`, `test_purge_command_goes_on_after_an_error_and_reports_it`, `test_notice_on_the_border_days`, `test_contact_with_an_accepted_school_moves_the_notice`, `test_only_a_real_order_ends_the_notice`, `test_an_issued_document_counts_as_order`.
 - AK-219 (FR-18.9, FR-18.5): Aufbau: Angenommene Schulen ohne Bestellung mit Rechnungsempfänger. Handlung: Eine Schule löschen, mit und ohne Häkchen; dasselbe mit einem geteilten und mit einem älteren Empfänger. Ergebnis: Das Mitlöschen wird nur angeboten, wenn der Empfänger zu keiner anderen Schule gehört, bei einem älteren ohne Häkchen; ein zurückgebliebener steht in „Zu erledigen“, bis er gelöscht oder zugeordnet ist. Tests: `test_deleting_offers_the_billing_party`, `test_party_stays_without_tick`, `test_shared_party_is_not_offered_and_survives`, `test_older_party_is_offered_without_tick_and_without_origin`, `test_leftover_party_is_a_task_until_it_is_gone`, `test_leftovers_need_the_form_and_never_include_used_parties`.
 - AK-220 (FR-18.9, FR-19.1): Aufbau: Dienst in allen Kombinationen aus Formular an oder aus, gespeicherten Angaben, `DATA_KEY` und `BACKUP_DIR`. Handlung: Die Datenschutzseite aufrufen; die erste Schule anlegen. Ergebnis: Sie zeigt genau die Abschnitte der laufenden Funktionen; `DATA_KEY` ohne gespeicherte Daten ändert nichts, mit der ersten Schule erscheint der Abschnitt zu Bestellungen, und die Seiten davor weisen darauf hin; Angaben aus Anfragen ohne Bestellung halten den Abschnitt auch nach dem Ausschalten; von Hand angelegte Schulen nicht. Tests: `test_sections_follow_what_runs`, `test_data_key_alone_changes_nothing_in_public`, `test_order_section_appears_with_the_first_record`, `test_first_school_points_to_the_privacy_text`, `test_changing_pages_are_not_kept_by_caches`, `test_every_combination_is_true`, `test_privacy_page_covers_requests`, `test_section_stays_while_requests_are_stored`, `test_section_stays_for_accepted_schools_without_order`, `test_schools_entered_by_hand_do_not_show_the_section`.
+- AK-227 (FR-19.5): Aufbau: Dienst mit ausgeschalteten, dann mit eingeschalteten Anfragen; die Staffel ändern; die Datenbank sperren. Handlung: jeweils die Startseite öffnen. Ergebnis: Ausgeschaltet fehlen Abschnitt und Karte, der übrige Inhalt ist gleich; eingeschaltet steht „ab 4,90 € netto je Lehrkraft und Schuljahr“ mit dem Preis der ersten zehn Lehrkräfte, „ab der 61.“ und dem Mindestbetrag; nach der Änderung stimmen Betrag und Grenzen; bei einem einzigen Preis fehlt das „ab“; ohne lesbare Staffel fehlt nur der Preis, ohne Datenbank der ganze Abschnitt. Tests: `test_start_page_links_the_form_only_while_open`, `test_start_page_explains_the_offer_for_schools`, `test_start_page_price_follows_the_settings`, `test_start_page_without_readable_prices`, `test_start_page_works_without_database`, `test_start_page_without_data_key`.
+- AK-228 (FR-19.5): Aufbau: Startseite mit eingeschalteten Anfragen im Browser, 320, 390, 820 und 1440 px breit, hell und dunkel. Handlung: eine Minute warten, ohne zu scrollen; scrollen; zum Abschnitt, zu „Testen“ und zum Fuß gehen; mit der Tabulatortaste durch die Seite gehen; mit Escape und nach dem Neuladen mit dem Knopf schließen; JavaScript abschalten. Ergebnis: Die Karte kommt erst nach 30 Sekunden und einer Bildschirmhöhe, fehlt an den drei Stellen, verdeckt nie das Element mit Fokus, bleibt nach dem Schließen weg; im Browser ist nichts gespeichert, es gibt keinen Aufruf fremder Server und kein Querscrollen; ohne JavaScript ist sie nicht zu sehen. Tests: `test_note_for_schools_waits_for_the_script`, `test_script_stores_and_sends_nothing`; das Verhalten im Browser von Hand (Prüfliste, Abschnitt 23).
+- AK-229 (FR-19.5): Aufbau: `werbung/flyer-schulen-a5.pdf`, auf A5 gedruckt. Handlung: lesen, den QR-Code mit dem Telefon scannen. Ergebnis: Der Code öffnet `/schule/`; auf dem Blatt stehen kein Preis und keine Zulassung, aber dass die Fassung für Schulen in Vorbereitung ist.
 
 ## Changes
 
@@ -2736,6 +2760,7 @@ Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
 - 2027-01-01: FR-18.9 new [MVP], AK-214 bis AK-220, RISK-29, RISK-30 new, FR-18.2, FR-18.5 bis FR-18.7, FR-19.1, FR-19.4, NFR-2, Q-44, Q-82, Glossar Schulanfrage, Nutzerschaft changed — Anfragen von Schulen (Auftrag von Andreas, Einzelregeln delegiert); Nicht-Ziel „keine Selbstregistrierung“ für die Anfrage abgelöst; Lieferstufen (126). Verworfen: Konto für die Schule, automatische Bestätigung per E-Mail, angenommene Schulen ohne Bestellung automatisch löschen
 - 2027-01-01: FR-18.9, FR-18.2, FR-19.1, RISK-29, RISK-30, Q-44, AK-214 bis AK-218, AK-220 changed — Endprüfung: 20 Sendeversuche je Minute und Absender (einer allein konnte das Formular blockieren); Abschnitt zu Bestellungen erst mit gespeicherten Daten statt schon mit `DATA_KEY`; Rücksicherung schaltet das Formular aus; Vorschau ohne `DATA_KEY`; Mails im Postfach; Aufräumen in einzelnen Schritten
 - 2027-01-02: FR-19.4 changed — Knopf auf `/schule/` und Verweis auf der Startseite zur Schulanfrage, solange sie eingeschaltet ist (Andreas: „Ich finde aber keine Navigation auf der Website zur Anfrage“). Verworfen: Verweis auf die Verwaltung (nutzt Besuchern nichts)
+- 2027-01-02: FR-19.5 new [MVP], AK-227 bis AK-229 new — Abschnitt mit Preis, Hinweiskarte und Flyer für Schulen (Freigabe von Andreas, Einzelheiten delegiert); Abdeckung angepasst; Lieferstufen (127). Verworfen: Pop-up, fester Preis im Text, Merken des Schließens im Browser
 
 ## Anhang A — Abdeckung
 
@@ -2758,7 +2783,7 @@ Zusage. Dasselbe gilt für Belege nach Ablauf der Aufbewahrung (FR-18.8).
 
 FR-10 gehört zu keiner Ablaufphase (Ausgabe nach außen, neben dem Ablauf). FR-13 bis FR-13.5 ebenfalls
 nicht (Geschäftsmodell, quer zu allen Phasen), ebenso FR-17 bis FR-17.5 (Hilfe und Rückmeldung, in jeder
-Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.4 (Rückmeldedienst, Verwaltung, Startseite, Anleitung und Freigabepaket liegen außerhalb der App).
+Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bis FR-19.5 (Rückmeldedienst, Verwaltung, Startseite, Anleitung, Freigabepaket und Angebot für Schulen liegen außerhalb der App).
 
 | Anforderung | Abnahmekriterium |
 |---|---|
@@ -2849,6 +2874,7 @@ Phase erreichbar), FR-24, FR-24.1 (Nutzungsdaten, neben dem Ablauf) und FR-18 bi
 | FR-19.2 | AK-125 |
 | FR-19.3 | AK-126 |
 | FR-19.4 | AK-194 |
+| FR-19.5 | AK-227 bis AK-229 |
 | FR-20 | AK-70 |
 | FR-20.1 | AK-70, AK-71, AK-145, AK-146 |
 | FR-20.2 | AK-72 |

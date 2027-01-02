@@ -998,6 +998,12 @@ Reihenfolge und Voraussetzungen: `docs/superpowers/specs/2027-01-01-schulmodus-d
   (`<!-- …:off -->`). `legal.py` wählt beim Ausliefern nach `requests`, `request_data`, `schools` und `backup`; die Verwaltung zeigt als Vorschau alle,
   auch ohne `DATA_KEY`. `DATA_KEY` allein ändert an den Seiten nichts. Beide kommen mit `Cache-Control: no-cache`, damit kein Zwischenspeicher nach einer
   Änderung die alte Fassung zeigt.
+- Angebot für Schulen (FR-19.5): Abschnitt und Hinweiskarte stehen in `index.html` in `<template data-if="requests">`. Beim Ausliefern von `/` wählt erst
+  `render_landing_index` die Fassung für TestFlight, dann `select_sections` die Abschnitte (umgekehrt blieben beide TestFlight-Fassungen stehen), zuletzt
+  ersetzt `fill_school_price` den Platzhalter `{{SCHOOL_PRICE}}`. Den Text dazu baut `school_price` aus der Staffel (`InvoiceRepository.get_pricing`).
+  Gelesen wird je Aufruf über eine eigene Verbindung: Fehlt die Datenbank, entfällt der Abschnitt, scheitert nur die Staffel, entfällt der Preis.
+  Die Karte trägt `hidden`; `site.js` zeigt sie, hängt sie dabei hinter den Abschnitt in Bildmitte (Reihenfolge der Tabulatortaste) und merkt
+  sich nichts über den Aufruf hinaus.
 - Anleitung (FR-19.2): Die Inhalte liegen als HTML-Ausschnitte unter `server/guide/` (eine Datei je Thema, dazu das
   Gerüst `layout.html`). `tools/build_guide.py` setzt sie zusammen (Gerüst, Themenliste, Sprungliste ab drei
   Abschnitten, „Zurück“/„Weiter“) und schreibt `landing/anleitung/<thema>/index.html`. Die gebauten Seiten sind
@@ -1381,3 +1387,4 @@ gehören sie zur Unterrichtsstunde. Das Original wird nie verändert.
 - 2027-01-01: dienst changed — Abschnitt „Rechnungen“ vom Plan zum gebauten Stand (FR-18.8, ADR-0034): Aufträge, Ausstellen, Trigger, Versand, Ausfuhr; eigene verschlüsselte Sicherung mit Rücksicherung; „Schulportal und Schul-App (geplant)“ steht jetzt für sich
 - 2027-01-01: dienst changed — Endprüfung der Rechnungen: Spalte `granted`, Liste der Zahlungen, `fonttools` deklariert, PDF und Sicherung im Image geprüft
 - 2027-01-01: dienst changed — Schulanfragen (FR-18.9): öffentliches Formular, Paket `school_requests/`, Migration 6, bedingte Abschnitte der Datenschutzseite; nach der Endprüfung: Grenze für alle Sendeversuche, Abschnitt zu Bestellungen erst mit gespeicherten Daten, Rücksicherung schaltet das Formular aus, Aufräumen in einzeln abgesicherten Schritten
+- 2027-01-02: dienst changed — Startseite mit Abschnitt, Preis und Hinweiskarte für Schulen (FR-19.5)
