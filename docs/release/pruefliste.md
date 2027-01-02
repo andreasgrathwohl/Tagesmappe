@@ -511,7 +511,7 @@ Schule“ mit der ersten gespeicherten Schule, „Sicherungen“ mit `BACKUP_DIR
       gesetzt oder die Anfragen eingeschaltet werden. Der Verweis steht dort auch ohne `DATA_KEY` und ohne zweiten Faktor.
 - [ ] `DATA_KEY` im Stack gesetzt und getrennt verwahrt (`server/README.md`, „Verschlüsselung der Rückmeldungen“)
 - [ ] Zweiter Faktor eingerichtet, Wiederherstellungscodes gesichert
-- [ ] Häkchen setzen, **Anfragen einschalten** › `/schule/` verweist auf das Formular, `/datenschutz/` nennt die Anfrage
+- [ ] Häkchen setzen, **Anfragen einschalten** › `/schule/` zeigt oben den Knopf „Für deine Schule anfragen“, die Startseite den Link, `/datenschutz/` nennt die Anfrage
 - [ ] Über die öffentliche Adresse (durch den Tunnel), vom Telefon im Mobilfunk: eine Probeanfrage senden, auch mit Name und
       Anschrift des Rechnungsempfängers (sonst entsteht beim Annehmen keiner) › „Danke“-Seite › sie steht in der Übersicht und unter den Anfragen
 - [ ] Begrenzung je Absender: vom selben Telefon noch drei neue Anfragen senden › die vierte insgesamt wird abgewiesen („Von deinem Anschluss …“);

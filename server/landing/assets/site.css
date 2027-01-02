@@ -1797,6 +1797,12 @@ figure {
 
 /* ---------- Seite „Frontstage an deiner Schule“ ---------- */
 
+/* Der Knopf gehört zum Vorspann; der Abstand zu den Unterlagen ist der des Vorspanns */
+.school .actions {
+  max-width: none;
+  margin-bottom: clamp(32px, 5vw, 56px);
+}
+
 .downloads {
   display: grid;
   gap: 8px;
