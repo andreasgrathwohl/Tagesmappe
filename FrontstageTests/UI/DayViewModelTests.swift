@@ -81,8 +81,8 @@ import Testing
     let vm = DayViewModel(environment: environment)
     let materials = try lessonRow(vm, 2).materials
     #expect(vm.openAction(for: materials[0]) == .viewer(materials[0].item))
-    #expect(vm.openAction(for: materials[1]) == .browse(try #require(URL(string: "https://youtu.be/abcdefghijk"))))
-    #expect(vm.openAction(for: materials[2]) == .browse(try #require(URL(string: "https://example.com"))))
+    #expect(vm.openAction(for: materials[1]) == .browse(URL(string: "https://youtu.be/abcdefghijk")!))
+    #expect(vm.openAction(for: materials[2]) == .browse(URL(string: "https://example.com")!))
     #expect(storage.refreshedReferences.isEmpty)
   }
 

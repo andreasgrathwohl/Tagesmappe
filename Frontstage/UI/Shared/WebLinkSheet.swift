@@ -72,7 +72,7 @@ struct WebLinkSheet: View {
   }
 
   private var addressField: some View {
-    TextField("webLink.address", text: $address)
+    TextField("webLink.address", text: $address, prompt: Text(verbatim: "https://example.com"))
       .autocorrectionDisabled()
       #if os(iOS)
         .keyboardType(.URL)
