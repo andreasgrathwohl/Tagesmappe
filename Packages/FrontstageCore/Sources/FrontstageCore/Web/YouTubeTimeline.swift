@@ -31,11 +31,16 @@ public struct YouTubeTimeline: Equatable, Sendable {
 
   /// Nimmt eine gemeldete Zeit an; `true`, wenn das Ende des Bereichs erreicht ist. Reicht der Bereich bis zum Ende
   /// des Videos, meldet das der Player selbst (Zustand `ended`).
+  /// Liefert für jede weitere Meldung am oder hinter dem Ende wieder `true`: Vor dem nächsten Abspielen muss der
+  /// Aufrufer zurückspringen.
   public mutating func report(_ seconds: Double) -> Bool {
     guard seconds.isFinite else { return false }
     if let target = awaitedTarget {
       // Nach einem Sprung kommt noch kurz die alte Stelle.
       guard abs(seconds - target) <= Self.jumpTolerance else { return false }
+      // Bei kurzen Ausschnitten liegt die alte Stelle auch nah am Ziel, aber schon hinter dem Ende. Das darf nur
+      // gelten, wenn der Sprung selbst ans Ende ging oder der Bereich bis zum Ende des Videos reicht.
+      if seconds >= range.end, target < range.end, range.end < duration { return false }
       awaitedTarget = nil
     }
     currentTime = range.clamped(seconds)

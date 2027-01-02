@@ -32,6 +32,48 @@ struct YouTubeTimelineTests {
     #expect(timeline.currentTime == 20)
   }
 
+  @Test("Eine alte Stelle hinter dem Ende beendet einen kurzen Ausschnitt nicht sofort")
+  func staleTimePastShortClip() {
+    var timeline = YouTubeTimeline(duration: 300)
+    timeline.select(VideoRange(start: 11, end: 60))
+    timeline.jump(to: 11)
+    _ = timeline.report(13)
+    timeline.select(VideoRange(start: 10, end: 12))
+    timeline.jump(to: 10)
+    let stale = timeline.report(13)
+    #expect(!stale)
+    #expect(timeline.currentTime == 10)
+    let running = timeline.report(10.2)
+    #expect(!running)
+    #expect(timeline.currentTime == 10.2)
+    let past = timeline.report(12.05)
+    #expect(past)
+  }
+
+  @Test("Ein Sprung ans Ende des Ausschnitts wird bestätigt")
+  func jumpToEnd() {
+    var timeline = YouTubeTimeline(duration: 300)
+    timeline.select(clip)
+    timeline.jump(to: 20)
+    let atEnd = timeline.report(20.05)
+    #expect(atEnd)
+    #expect(timeline.currentTime == 20)
+  }
+
+  @Test("Kurze Sprünge im Ausschnitt zurück und vor", arguments: [28.0, 29, 31, 32])
+  func shortJumps(target: Double) {
+    var timeline = YouTubeTimeline(duration: 300)
+    timeline.select(VideoRange(start: 10, end: 60))
+    timeline.jump(to: 30)
+    _ = timeline.report(30)
+    timeline.jump(to: target)
+    let stale = timeline.report(30)
+    let arrived = timeline.report(target + 0.1)
+    #expect(!stale)
+    #expect(!arrived)
+    #expect(timeline.currentTime == target + 0.1)
+  }
+
   @Test("Das Ende des ganzen Videos meldet der Player selbst")
   func wholeVideo() {
     var timeline = YouTubeTimeline(duration: 300)

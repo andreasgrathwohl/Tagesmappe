@@ -80,9 +80,9 @@ struct YouTubePlayerPageTests {
   func commandsInPage() throws {
     let html = try page()
     for name in ["play", "pause", "seek", "mute", "unmute"] {
-      #expect(html.contains("\(name): function"))
+      let line = try #require(html.split(separator: "\n").first { $0.contains("\(name): function") })
+      #expect(line.contains("{ if (ready) { player."))
     }
-    #expect(html.contains("if (ready)"))
   }
 
   @Test(
