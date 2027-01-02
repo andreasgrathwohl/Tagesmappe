@@ -333,6 +333,8 @@ table.links tbody tr:has(a:focus-visible) { outline: 3px solid var(--accent); ou
 form.stack { max-width: 34rem; }
 .panel form + form, form > * + label, form > p:has(> button) { margin-top: 1.125rem; }
 .login form > label { margin-top: 0; }
+.login form > input + label { margin-top: 1.125rem; }
+.login form > .field-error { margin-bottom: 0.375rem; }
 fieldset { min-width: 0; margin: 0 0 1.75rem; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: 0.875rem; font-size: 1.25rem; font-weight: 700; }
 label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
@@ -381,7 +383,7 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .compare tbody th { color: var(--muted); font-weight: 400; }
 .compare td:last-child { font-weight: 700; }
 .confirm .compare { margin: 0.75rem 0; }
-.confirm .notice, .confirm .error { margin: 1rem 0 0; }
+.confirm .notice, .confirm .error:not(.field-error) { margin: 1rem 0 0; }
 .sums { display: grid; gap: 0.25rem; margin: 0.75rem 0 1rem; }
 .sums > div { display: flex; justify-content: flex-end; gap: 1.5rem; }
 .sums dd { min-width: 7rem; text-align: right; white-space: nowrap; }
@@ -406,6 +408,7 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .qr { display: block; margin: 0.75rem 0; padding: 0.75rem; width: 13rem; height: auto; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-s); }
 /* Ein Klick markiert den ganzen Link */
 .secret-link { padding: 0.75rem 1rem; background: var(--selection); border-radius: var(--radius-s); user-select: all; }
+.copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 input[readonly] { background: var(--selection); }
 .codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.375rem 1.5rem; margin: 1rem 0; padding: 0; list-style: none; font-size: 1.125rem; }
 

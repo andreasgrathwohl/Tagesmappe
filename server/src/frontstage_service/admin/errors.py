@@ -51,7 +51,7 @@ async def admin_http_exception(request: Request, exc: HTTPException) -> Response
     logged_in = is_logged_in(request)
     nav, target, label = next((area for prefix, area in AREAS.items() if path.startswith(prefix)), HOME)
     if isinstance(exc, OwnerRequired):
-        heading = exc.detail
+        heading = exc.detail.rstrip(".")
         message = (
             "Du bist als Mitarbeit angemeldet. Löschen, Einstellungen und Konten sind Inhabern vorbehalten."
             " Geändert wurde nichts."
