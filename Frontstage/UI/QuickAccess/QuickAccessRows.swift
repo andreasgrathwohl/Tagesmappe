@@ -85,7 +85,7 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
     }
     var rows = focus.row.materials.prefix(focusMaterialLimit).map { row in
       let material = QuickAccessMaterial(
-        item: row.item, key: key, subtitle: MaterialTile.fileTypeLabel(row.item.reference))
+        item: row.item, key: key, subtitle: row.item.typeLabel)
       return self.row(material, group: "focus")
     }
     rows.append(
@@ -194,7 +194,7 @@ struct QuickAccessRowGroup: Identifiable, Hashable {
   private static func row(_ material: QuickAccessMaterial, group: String) -> QuickAccessRow {
     QuickAccessRow(
       id: "\(group).\(material.id.uuidString)", title: material.title, subtitle: material.subtitle,
-      systemImage: material.item.reference.fileKind.symbolName,
+      systemImage: material.item.symbolName,
       action: .open(.material(linkID: material.id, key: material.key)), material: material)
   }
 

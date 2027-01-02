@@ -2,7 +2,7 @@ import Foundation
 import FrontstageCore
 import SwiftData
 
-/// Gemeinsamer Zugriff auf die Kennung der achtzehn Datensatz-Klassen.
+/// Gemeinsamer Zugriff auf die Kennung der neunzehn Datensatz-Klassen.
 /// Swift-Hinweis: Ein Protokoll mit `var id` ist nötig, weil `@Model`-Klassen sonst keinen
 /// gemeinsamen Typ für die schreibbare Eigenschaft haben.
 protocol HasRecordID: AnyObject {
@@ -179,7 +179,7 @@ extension ModelContext {
   }
 }
 
-/// Alle achtzehn Arten, in der Reihenfolge des Exports.
+/// Alle neunzehn Arten, in der Reihenfolge des Exports.
 enum SealedRecords {
   /// Berechnet, weil Metatypen von `PersistentModel` nicht sicher `Sendable` sind (wie `ModelContainerFactory.modelTypes`).
   static var types: [any SealedRecord.Type] {
@@ -188,6 +188,7 @@ enum SealedRecords {
       MaterialLinkRecord.self, PenNoteRecord.self, LessonInfoRecord.self, BoardPageRecord.self, SchoolYearRecord.self,
       CoursePlanRecord.self, PlanWeekRecord.self, AssessmentRecord.self, ThemeRecord.self, WorkTimeEntryRecord.self,
       WorkTimeSettingsRecord.self, StudentRecord.self, SeatingRuleRecord.self, SeatingPlanRecord.self,
+      WebLinkRecord.self,
     ]
   }
 }

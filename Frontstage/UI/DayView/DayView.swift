@@ -105,6 +105,7 @@ struct DayView: View {
   @Environment(TimetableSourceCoordinator.self) private var coordinator
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.showSetup) private var showSetup
+  @Environment(\.openURL) private var openURL
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -1194,9 +1195,12 @@ struct DayView: View {
         Task { handle(await environment.storage.openInPowerPoint(reference, anchor: anchor), reference) }
       },
       editClips: { row in
-        clipsTarget = VideoClipsTarget(linkID: row.id, reference: row.item.reference, clips: row.item.videoClips)
+        clipsTarget = VideoClipsTarget(row.item)
       },
-      addMaterial: { key, source in addingTarget = MaterialAddingTarget(key: key, source: source) })
+      addMaterial: { key, source in addingTarget = MaterialAddingTarget(key: key, source: source) },
+      editLink: { row in
+        if let key = row.item.lessonKey { addingTarget = MaterialAddingTarget(key: key, source: .editLink(row.item)) }
+      })
   }
 
   private func beginRelink(_ row: MaterialRow) {
@@ -1224,6 +1228,9 @@ struct DayView: View {
       presentViewer(item.id)
     case .open(let reference):
       start(reference, row: row, anchor: anchor)
+    case .browse(let url):
+      noteOpened(row)
+      openURL(url)
     }
   }
 

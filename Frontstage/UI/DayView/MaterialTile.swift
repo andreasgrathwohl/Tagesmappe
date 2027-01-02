@@ -78,7 +78,7 @@ struct MaterialTile: View {
   /// Symbol, Name und Zustand in einer Zeile.
   private var listRow: some View {
     HStack(spacing: 12) {
-      Image(systemName: row.item.reference.fileKind.symbolName)
+      Image(systemName: row.item.symbolName)
         .foregroundStyle(style.accent)
         .frame(minWidth: 28)
         .accessibilityHidden(true)
@@ -111,7 +111,7 @@ struct MaterialTile: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           // Ohne Vorschaubild sagt das Symbol, was für eine Datei es ist (UI-43); wie bei der Tafel-Kachel.
           if !showsPreview {
-            Image(systemName: row.item.reference.fileKind.symbolName)
+            Image(systemName: row.item.symbolName)
               .accessibilityHidden(true)
           }
           Text(verbatim: row.item.reference.displayName)
@@ -145,6 +145,9 @@ struct MaterialTile: View {
     // Die Präsentation öffnet per Tipp in der Anzeige; PowerPoint bleibt im Menü erreichbar (FR-6.4, UI-20).
     if opensInApp {
       Button("dayView.openInPowerPoint", systemImage: "arrow.up.forward.app") { actions.openInPowerPoint(row, anchor) }
+    }
+    if row.item.webLink != nil {
+      Button("webLink.edit", systemImage: "pencil") { actions.editLink(row) }
     }
     if row.item.reference.fileKind == .video {
       Button("video.clips.edit", systemImage: "scissors") { actions.editClips(row) }
@@ -253,7 +256,7 @@ struct MaterialTile: View {
   private var footerLabel: String {
     if isWaitingForSave { return String(localized: "inkSave.tile.waiting") }
     if opensInApp { return String(localized: "dayView.fileType.presentationInApp") }
-    let type = Self.fileTypeLabel(row.item.reference)
+    let type = row.item.typeLabel
     if !row.item.videoClips.isEmpty { return "\(type) · \(String(localized: "video.withClips"))" }
     guard row.item.solution != nil else { return type }
     return "\(type) · \(String(localized: "solution.withSolution"))"

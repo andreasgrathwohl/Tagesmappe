@@ -11,10 +11,12 @@ import Observation
   enum Phase: Equatable {
     case loading
     case ready
-    /// Die Datei ließ sich nicht öffnen (fehlt, offline).
+    /// Datei oder Adresse ließ sich nicht öffnen (fehlt, offline).
     case unavailable
     /// Die Datei ist da, das System kann sie aber nicht abspielen (Format) oder sie hat kein Bild.
     case notPlayable
+    /// Live-Übertragung ohne Ende (FR-26).
+    case live
     case closed
   }
 
@@ -37,8 +39,10 @@ import Observation
   /// Einzelbilder für alle Anzeigen außer der einen mit `AVPlayerLayer`; `nil` bis zum Laden.
   private(set) var frames: VideoFrameSource?
 
-  @ObservationIgnored private let openFile: @MainActor () async throws -> ScopedFile
-  @ObservationIgnored private var file: ScopedFile?
+  @ObservationIgnored private let openFile: @MainActor () async throws -> any VideoSource
+  @ObservationIgnored private var file: (any VideoSource)?
+  /// Format des Streams steht noch aus.
+  @ObservationIgnored private var needsAspectRatio = false
   @ObservationIgnored private var timeObserver: Any?
   @ObservationIgnored private var notificationTokens: [any NSObjectProtocol] = []
   /// Ziel des letzten Sprungs; bis er fertig ist, gilt diese Zeit statt der des Players.
@@ -48,7 +52,7 @@ import Observation
   /// und hielte gleich wieder an.
   @ObservationIgnored private var playsAfterSeek = false
 
-  init(linkID: UUID, openFile: @escaping @MainActor () async throws -> ScopedFile) {
+  init(linkID: UUID, openFile: @escaping @MainActor () async throws -> any VideoSource) {
     self.linkID = linkID
     self.openFile = openFile
   }
@@ -63,7 +67,7 @@ import Observation
   /// Öffnet die Datei und prüft, ob sie abspielbar ist. Startet nicht von selbst: Die Lehrkraft entscheidet, wann.
   func load() async {
     guard phase == .loading, file == nil else { return }
-    let opened: ScopedFile
+    let opened: any VideoSource
     do {
       opened = try await openFile()
     } catch {
@@ -76,15 +80,18 @@ import Observation
       return
     }
     file = opened
-    let info = await VideoInfo.read(from: opened.url)
-    guard phase == .loading else { return }
-    guard let info else {
+    let info: VideoInfo
+    do throws(VideoLoadFailure) {
+      info = try await VideoInfo.read(from: opened.url)
+    } catch {
+      guard phase == .loading else { return }
       releaseFile()
-      phase = failedPhase
+      phase = failedPhase(error)
       return
     }
+    guard phase == .loading else { return }
     duration = info.duration
-    aspectRatio = info.aspectRatio
+    if let ratio = info.aspectRatio { aspectRatio = ratio } else { needsAspectRatio = true }
     range = VideoRange(start: 0, end: info.duration)
     let item = AVPlayerItem(asset: AVURLAsset(url: opened.url))
     let source = VideoFrameSource(transform: info.transform)
@@ -99,19 +106,38 @@ import Observation
     // „Fertig“ während des Wartens: `close()` hat schon aufgeräumt.
     guard phase == .loading else { return }
     guard isReady else {
+      // Ohne Fehler ist die Wartezeit abgelaufen: bei einer Adresse zu langsam, bei einer Datei nicht abspielbar.
+      let failure =
+        item.status == .unknown && !opened.url.isFileURL ? VideoLoadFailure.unreachable : VideoLoadFailure(item.error)
       frames?.detach()
       frames = nil
       tearDown()
-      phase = failedPhase
+      phase = failedPhase(failure)
       return
     }
     observePlayer(item)
+    readAspectRatio()
     phase = .ready
   }
 
   /// Verschwindet die Anzeige beim Laden, bricht SwiftUI die Aufgabe ab. Das sagt nichts über das Format; „nicht abspielbar“
   /// öffnete sonst eine andere App.
-  private var failedPhase: Phase { Task.isCancelled ? .unavailable : .notPlayable }
+  private func failedPhase(_ failure: VideoLoadFailure) -> Phase {
+    if Task.isCancelled { return .unavailable }
+    switch failure {
+    case .unreachable: return .unavailable
+    case .format: return .notPlayable
+    case .live: return .live
+    }
+  }
+
+  /// Bei einem Stream steht die Bildgröße manchmal erst nach dem ersten Bild fest.
+  private func readAspectRatio() {
+    guard needsAspectRatio, let size = player.currentItem?.presentationSize, size.width > 0, size.height > 0
+    else { return }
+    aspectRatio = Double(size.width / size.height)
+    needsAspectRatio = false
+  }
 
   /// Ein Sprung vor `readyToPlay` lässt AVFoundation mit einer Ausnahme abbrechen, die Swift nicht abfangen kann.
   /// `false` bei einem Fehler oder nach 20 Sekunden.
@@ -278,7 +304,9 @@ import Observation
   }
 
   private func timeChanged(_ seconds: Double) {
-    guard phase == .ready, pendingSeek == nil, seconds.isFinite else { return }
+    guard phase == .ready else { return }
+    readAspectRatio()
+    guard pendingSeek == nil, seconds.isFinite else { return }
     currentTime = range.clamped(seconds)
   }
 
@@ -298,26 +326,36 @@ import Observation
   private static func cmTime(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
 }
 
-/// Was vor dem Abspielen über die Datei bekannt sein muss.
+/// Was vor dem Abspielen über das Video bekannt sein muss.
 struct VideoInfo: Sendable {
   let duration: Double
   /// Drehung aus der Aufnahme (hochkant gefilmt).
   let transform: CGAffineTransform
-  let aspectRatio: Double
+  /// `nil` bei einem Stream: Er nennt sein Format erst beim Abspielen.
+  let aspectRatio: Double?
 
-  /// `nil`, wenn das System die Datei nicht abspielen kann oder sie kein Bild enthält.
-  ///
   /// Swift-Hinweis: `load(…)` liest die Angaben außerhalb des Hauptthreads aus der Datei.
-  nonisolated static func read(from url: URL) async -> VideoInfo? {
+  nonisolated static func read(from url: URL) async throws(VideoLoadFailure) -> VideoInfo {
     let asset = AVURLAsset(url: url)
-    guard let (isPlayable, length) = try? await asset.load(.isPlayable, .duration), isPlayable,
-      length.seconds.isFinite, length.seconds > 0,
-      let track = try? await asset.loadTracks(withMediaType: .video).first,
-      let (size, transform) = try? await track.load(.naturalSize, .preferredTransform)
-    else { return nil }
-    let shown = CGRect(origin: .zero, size: size).applying(transform)
-    let ratio = shown.height > 0 ? shown.width / shown.height : 0
-    return VideoInfo(
-      duration: length.seconds, transform: transform, aspectRatio: ratio > 0 ? Double(ratio) : 16.0 / 9.0)
+    do {
+      let (isPlayable, length) = try await asset.load(.isPlayable, .duration)
+      guard isPlayable else { throw VideoLoadFailure.format }
+      if length.isIndefinite { throw VideoLoadFailure.live }
+      guard length.seconds.isFinite, length.seconds > 0 else { throw VideoLoadFailure.format }
+      guard let track = try await asset.loadTracks(withMediaType: .video).first else {
+        // Streams (HLS) haben hier nie Spuren; bei einer Datei heißt es: nur Ton.
+        guard url.pathExtension.lowercased() == "m3u8" else { throw VideoLoadFailure.format }
+        return VideoInfo(duration: length.seconds, transform: .identity, aspectRatio: nil)
+      }
+      let (size, transform) = try await track.load(.naturalSize, .preferredTransform)
+      let shown = CGRect(origin: .zero, size: size).applying(transform)
+      let ratio = shown.height > 0 ? shown.width / shown.height : 0
+      return VideoInfo(
+        duration: length.seconds, transform: transform, aspectRatio: ratio > 0 ? Double(ratio) : 16.0 / 9.0)
+    } catch let failure as VideoLoadFailure {
+      throw failure
+    } catch {
+      throw VideoLoadFailure(error)
+    }
   }
 }

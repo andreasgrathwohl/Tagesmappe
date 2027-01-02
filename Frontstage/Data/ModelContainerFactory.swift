@@ -14,11 +14,12 @@ enum ModelContainerFactory {
       LessonInfoRecord.self, BoardPageRecord.self, SchoolYearRecord.self, CoursePlanRecord.self,
       PlanWeekRecord.self, AssessmentRecord.self, ThemeRecord.self, WorkTimeEntryRecord.self,
       WorkTimeSettingsRecord.self, StudentRecord.self, SeatingRuleRecord.self, SeatingPlanRecord.self,
+      WebLinkRecord.self,
     ]
   }
 
   /// Schema der aktuellen Version (ADR-0020); berechnet aus demselben Grund wie `modelTypes`.
-  static var schema: Schema { Schema(versionedSchema: FrontstageSchemaV7.self) }
+  static var schema: Schema { Schema(versionedSchema: FrontstageSchemaV8.self) }
 
   /// Liest den Schlüssel `FrontstageCloudKitContainer` aus der Info.plist; leer oder fehlend ergibt `nil`.
   static func cloudKitContainerIdentifier(bundle: Bundle = .main) -> String? {

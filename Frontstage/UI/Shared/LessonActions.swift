@@ -100,6 +100,25 @@ enum AssignError: Error, Equatable {
     return created
   }
 
+  /// Hängt einen Link an die Stunde (FR-26).
+  func addLink(_ link: WebLink, to key: LessonKey) throws(AssignError) {
+    do {
+      _ = try store.addWebLinkItem(link, to: key)
+    } catch {
+      Self.logger.error("Link anlegen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
+      throw .saveFailed
+    }
+  }
+
+  func updateLink(_ link: WebLink, id: UUID) throws(AssignError) {
+    do {
+      try store.updateWebLink(link, id: id)
+    } catch {
+      Self.logger.error("Link ändern gescheitert: \(LogSafeError.describe(error), privacy: .public)")
+      throw .saveFailed
+    }
+  }
+
   /// Neu verknüpfen auf einen in der OneDrive-Auswahl gewählten Verweis (FR-3.5); sonst wie `relink(_:fileURL:)`.
   @discardableResult
   func relink(_ item: MaterialLinkItem, to reference: MaterialReference) throws(AssignError) -> MaterialReference {
@@ -197,7 +216,8 @@ extension LessonActions {
       // Vorher lesen: Nach dem Schieben ist der alte Schlüssel weg.
       let before = try store.materialLinkItem(id: linkID)
       guard let target = try store.moveLinkToNextLesson(id: linkID) else { return nil }
-      if let before, let old = before.lessonKey {
+      // Links haben keine Notiz-Datei, die mitziehen müsste.
+      if let before, before.webLink == nil, let old = before.lessonKey {
         penNotes.linksMoved([PenNoteMove(reference: before.reference, from: old, to: target)])
       }
       return target
@@ -214,7 +234,8 @@ extension LessonActions {
     do {
       let items = try store.materialLinkItems(for: key)
       guard let target = try store.moveAllLinksToNextLesson(from: key) else { return nil }
-      penNotes.linksMoved(items.map { PenNoteMove(reference: $0.reference, from: key, to: target) })
+      penNotes.linksMoved(
+        MaterialLinkItem.files(items).map { PenNoteMove(reference: $0, from: key, to: target) })
       return target
     } catch {
       Self.logger.error("Weiterreichen gescheitert: \(LogSafeError.describe(error), privacy: .public)")
@@ -228,7 +249,7 @@ extension LessonActions {
     do {
       let before = try store.materialLinkItem(id: linkID)
       try store.moveLink(id: linkID, to: key)
-      if let before, let old = before.lessonKey, old != key {
+      if let before, before.webLink == nil, let old = before.lessonKey, old != key {
         penNotes.linksMoved([PenNoteMove(reference: before.reference, from: old, to: key)])
       }
     } catch {

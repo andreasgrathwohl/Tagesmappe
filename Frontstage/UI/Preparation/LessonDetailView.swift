@@ -40,6 +40,8 @@ struct LessonDetailView: View {
   @State private var solutionTarget: SolutionTarget?
   /// Video, dessen Ausschnitte bearbeitet werden (FR-25.1).
   @State private var clipsTarget: VideoClipsTarget?
+  /// Link, der angelegt oder geändert wird (FR-26).
+  @State private var linkTarget: MaterialAddingTarget?
   /// Stunde, deren Tafel gerade offen ist (Teilplan 07).
   @State private var boardTarget: BoardTarget?
   /// Material, dessen Entfernen gerade bestätigt werden soll. Entfernen löscht die Zuordnung samt Lösung und
@@ -76,6 +78,7 @@ struct LessonDetailView: View {
           // An der inneren Ansicht, nicht neben dem Sheet „Kopieren nach“: zwei Präsentationen am selben Knoten
           // stören sich (wie in der Tagesansicht).
           .boardPresentation($boardTarget)
+          .materialAdding(target: $linkTarget, actions: actions) { model.reload() }
       } else {
         ContentUnavailableView("preparation.lessonMissing", systemImage: "questionmark.folder")
       }
@@ -170,9 +173,7 @@ struct LessonDetailView: View {
       Button("lesson.remove", role: .destructive) { remove(item) }
     } message: { item in
       // Swift-Hinweis: Ausdrücklich `LocalizedStringKey`, sonst nähme `Text` den Ausdruck als wörtlichen `String`.
-      Text(
-        item.solution == nil
-          ? LocalizedStringKey("lesson.remove.message") : LocalizedStringKey("lesson.remove.messageWithSolution"))
+      Text(removalMessage(item))
     }
     // Detailspalte: Grund läuft unter die Glasspalte (UI-28.3).
     .themedBackground(extendsUnderSidebar: true)
@@ -261,6 +262,11 @@ struct LessonDetailView: View {
               .foregroundStyle(style.text)
               .accessibilityLabel(Text("solution.withSolution"))
           }
+          if item.webLink != nil {
+            Image(systemName: item.symbolName)
+              .foregroundStyle(style.text)
+              .accessibilityLabel(Text(verbatim: item.typeLabel))
+          }
           if !item.videoClips.isEmpty {
             Image(systemName: "scissors")
               .foregroundStyle(style.text)
@@ -269,9 +275,14 @@ struct LessonDetailView: View {
           Spacer(minLength: 8)
           Menu {
             Button("lesson.moveToNext", systemImage: "arrow.right") { moveToNext(item) }
+            if item.webLink != nil {
+              Button("webLink.edit", systemImage: "pencil") {
+                linkTarget = MaterialAddingTarget(key: key, source: .editLink(item))
+              }
+            }
             if item.reference.fileKind == .video {
               Button("video.clips.edit", systemImage: "scissors") {
-                clipsTarget = VideoClipsTarget(linkID: item.id, reference: item.reference, clips: item.videoClips)
+                clipsTarget = VideoClipsTarget(item)
               }
             }
             if item.reference.fileKind.opensInViewer {
@@ -311,19 +322,18 @@ struct LessonDetailView: View {
           removalTarget = items[index]
         }
       }
-      // Angemeldet: Quelle wählen (UI-25) – „Aus OneDrive“ ohne Ordnerfreigabe (FR-3.5) oder die Dateiauswahl.
-      if environment.storage.isMicrosoftSignedIn, environment.storage.directOneDrive != nil {
-        Menu {
-          Button("oneDrivePicker.fromOneDrive", systemImage: "cloud") { isPickingOneDrive = true }
-          Button("oneDrivePicker.fromFiles", systemImage: "folder") { isImporting = true }
-        } label: {
-          Label("preparation.addMaterial", systemImage: "plus")
+      Menu {
+        MaterialSourceButtons { source in
+          switch source {
+          case .oneDrive: isPickingOneDrive = true
+          case .files: isImporting = true
+          case .link, .editLink: linkTarget = MaterialAddingTarget(key: key, source: source)
+          }
         }
-        .frame(minHeight: DayViewLayout.rowHeight)
-      } else {
-        Button("preparation.addMaterial", systemImage: "plus") { isImporting = true }
-          .frame(minHeight: DayViewLayout.rowHeight)
+      } label: {
+        Label("preparation.addMaterial", systemImage: "plus")
       }
+      .frame(minHeight: DayViewLayout.rowHeight)
     }
   }
 
@@ -349,6 +359,11 @@ struct LessonDetailView: View {
   }
 
   // MARK: Aktionen
+
+  private func removalMessage(_ item: MaterialLinkItem) -> LocalizedStringKey {
+    if item.webLink != nil { return "webLink.remove.message" }
+    return item.solution == nil ? "lesson.remove.message" : "lesson.remove.messageWithSolution"
+  }
 
   /// Entfernt die Zuordnung nach der Rückfrage; die Datei bleibt in der Ablage.
   private func remove(_ item: MaterialLinkItem) {

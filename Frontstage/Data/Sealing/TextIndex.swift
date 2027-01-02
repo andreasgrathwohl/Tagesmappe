@@ -26,6 +26,13 @@ extension MaterialLinkRecord: TextIndexed {
   }
 }
 
+extension WebLinkRecord: TextIndexed {
+  static func indexText(_ content: WebLinkPayload) -> String { content.lessonKeyText }
+  static func descriptor(ids: [UUID]) -> FetchDescriptor<WebLinkRecord> {
+    FetchDescriptor(predicate: #Predicate { ids.contains($0.id) })
+  }
+}
+
 extension LessonInfoRecord: TextIndexed {
   static func indexText(_ content: LessonInfoPayload) -> String { content.lessonKeyText }
   static func descriptor(ids: [UUID]) -> FetchDescriptor<LessonInfoRecord> {

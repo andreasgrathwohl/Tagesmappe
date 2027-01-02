@@ -326,6 +326,10 @@ struct QuickAccessResults: Hashable {
     if material.key == key { return .material(linkID: material.id, key: key) }
     let created: MaterialLinkItem
     do {
+      if let link = material.item.webLink {
+        let added = try environment.store.addWebLinkItem(link, to: key)
+        return .material(linkID: added.id, key: key)
+      }
       created = try environment.store.assignItem(material.item.reference, to: key, at: nil)
       if let solution = material.item.solution, created.solution == nil {
         try environment.store.setSolution(solution, forLinkID: created.id)

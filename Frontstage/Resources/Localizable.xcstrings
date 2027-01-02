@@ -17201,6 +17201,186 @@
           }
         }
       }
+    },
+    "webLink.add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link einfügen"
+          }
+        }
+      }
+    },
+    "webLink.edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link bearbeiten"
+          }
+        }
+      }
+    },
+    "webLink.address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse, zum Beispiel https://example.com"
+          }
+        }
+      }
+    },
+    "webLink.name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name (freiwillig)"
+          }
+        }
+      }
+    },
+    "webLink.saveFailed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Link konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "webLink.hint.empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die Adresse eines Videos oder einer Website ein."
+          }
+        }
+      }
+    },
+    "webLink.hint.invalid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist keine vollständige Internetadresse."
+          }
+        }
+      }
+    },
+    "webLink.hint.video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video spielt Frontstage selbst ab, auch am Smartboard und in Ausschnitten. Dafür brauchst du im Unterricht Internet."
+          }
+        }
+      }
+    },
+    "webLink.hint.browser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Link öffnet sich im Browser."
+          }
+        }
+      }
+    },
+    "webLink.kind.video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video im Internet"
+          }
+        }
+      }
+    },
+    "webLink.kind.youTube" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube"
+          }
+        }
+      }
+    },
+    "webLink.kind.website" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website"
+          }
+        }
+      }
+    },
+    "webLink.remove.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Link verschwindet aus dieser Stunde und lässt sich nicht wiederherstellen."
+          }
+        }
+      }
+    },
+    "webLink.unavailable.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video lässt sich nicht laden. Prüfe die Internetverbindung und die Adresse. Manche Schulnetze sperren Videoseiten."
+          }
+        }
+      }
+    },
+    "webLink.notPlayable.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Adresse führt nicht zu einem Video, das dieses Gerät abspielen kann."
+          }
+        }
+      }
+    },
+    "webLink.live" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Übertragungen zeigt Frontstage nicht"
+          }
+        }
+      }
+    },
+    "webLink.live.message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontstage spielt nur Videos mit festem Anfang und Ende."
+          }
+        }
+      }
+    },
+    "webLink.openInBrowser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Browser öffnen"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

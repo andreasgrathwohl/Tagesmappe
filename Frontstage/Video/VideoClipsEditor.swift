@@ -6,7 +6,16 @@ struct VideoClipsTarget: Identifiable, Equatable {
   let linkID: UUID
   let reference: MaterialReference
   let clips: [VideoClip]
+  /// Adresse statt Datei (FR-26).
+  let webURL: URL?
   var id: UUID { linkID }
+
+  init(_ item: MaterialLinkItem) {
+    linkID = item.id
+    reference = item.reference
+    clips = item.videoClips
+    webURL = item.webLink?.url
+  }
 }
 
 /// Blatt „Ausschnitte“ (FR-25.1, UI-46): Stelle im Video suchen, Anfang und Ende setzen, benennen. Es spielt das Video
@@ -77,9 +86,9 @@ private struct VideoClipsEditor: View {
       ContentUnavailableView {
         Label("viewer.unavailable", systemImage: "film")
       } description: {
-        Text("video.unavailable.message")
+        Text(target.webURL == nil ? LocalizedStringKey("video.unavailable.message") : LocalizedStringKey("webLink.unavailable.message"))
       }
-    case .notPlayable:
+    case .notPlayable, .live:
       ContentUnavailableView {
         Label("video.notPlayable", systemImage: "film")
       } description: {
@@ -227,7 +236,9 @@ private struct VideoClipsEditor: View {
     guard model == nil else { return }
     let storage = storage
     let reference = target.reference
+    let webURL = target.webURL
     let created = VideoPlaybackModel(linkID: target.linkID) {
+      if let webURL { return RemoteVideo(url: webURL) }
       guard let storage else { throw StorageReadError.unresolvable }
       return try await storage.openVideoFile(for: reference)
     }

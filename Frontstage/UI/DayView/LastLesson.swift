@@ -20,7 +20,7 @@ struct LastLesson: Hashable {
         before: key, timetable: timetable, nonTeachingPeriods: periods, changes: changes, maxDays: daysBack),
       let items = try? store.materialLinkItems(for: lesson.key), !items.isEmpty
     else { return nil }
-    storage.refreshAvailability(for: items.map(\.reference))
+    storage.refreshAvailability(for: MaterialLinkItem.files(items))
     return LastLesson(
       lesson: lesson,
       materials: items.map { MaterialRow(item: $0, availability: storage.availability[$0.reference.locationKey]) })

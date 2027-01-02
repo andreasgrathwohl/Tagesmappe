@@ -93,7 +93,8 @@ struct UsageTracking: ViewModifier {
   private func materialDays() -> Set<String> {
     let today = CalendarDay(Date(), calendar: .current)
     let links = (try? dataLocation.store.links(from: today.adding(days: -365), through: today)) ?? []
-    return Set(links.map(\.content.dayText))
+    let webLinks = (try? dataLocation.store.webLinks(from: today.adding(days: -365), through: today)) ?? []
+    return Set(links.map(\.content.dayText)).union(webLinks.map(\.content.dayText))
   }
 
   /// Gelesen aus vorhandenen Daten: Vor der Zustimmung zählt die App nichts eigens dafür.

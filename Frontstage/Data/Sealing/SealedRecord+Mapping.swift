@@ -807,6 +807,49 @@ extension StudentRecord: SealedRecord {
   }
 }
 
+// MARK: - WebLinkRecord
+
+extension WebLinkRecord: SealedRecord {
+  static var syncModel: SyncModel { .webLink }
+
+  static func blankContent(for id: UUID) -> WebLinkPayload {
+    WebLinkPayload(
+      createdAt: Date(timeIntervalSinceReferenceDate: 0), lessonKeyText: "", dayText: "", position: 0, urlText: "", title: "",
+      videoClips: nil, updatedAt: Date(timeIntervalSinceReferenceDate: 0))
+  }
+
+  var plainContent: WebLinkPayload {
+    get {
+      let clips = VideoClips.decode(videoClipsData)
+      return WebLinkPayload(
+        createdAt: createdAt, lessonKeyText: lessonKeyText, dayText: dayText, position: position, urlText: urlText, title: title,
+        videoClips: clips.isEmpty ? nil : clips, updatedAt: updatedAt)
+    }
+    set {
+      lessonKeyText = newValue.lessonKeyText
+      dayText = newValue.dayText
+      position = newValue.position
+      urlText = newValue.urlText
+      title = newValue.title
+      videoClipsData = VideoClips.encode(newValue.videoClips ?? [])
+    }
+  }
+
+  func adoptMetadata(into content: inout WebLinkPayload) {
+    content.createdAt = createdAt
+    content.updatedAt = updatedAt
+  }
+
+  func applyMetadata(of content: WebLinkPayload) {
+    createdAt = content.createdAt
+    updatedAt = content.updatedAt
+  }
+
+  static func payload(_ content: WebLinkPayload, attachments: [String: AttachmentRef]) -> RecordPayload {
+    .webLink(content)
+  }
+}
+
 // MARK: - SeatingRuleRecord
 
 extension SeatingRuleRecord: SealedRecord {
