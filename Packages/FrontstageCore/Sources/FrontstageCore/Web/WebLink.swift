@@ -7,6 +7,9 @@ public enum WebLinkKind: Hashable, Sendable {
   case video
   case youTube
   case website
+
+  /// Lässt sich in der App abspielen.
+  public var isVideo: Bool { self != .website }
 }
 
 /// Internetadresse an einer Unterrichtsstunde (Glossar `WebLink`, FR-26).
@@ -90,9 +93,40 @@ public enum WebAddress {
     default:
       candidate = nil
     }
-    guard let candidate, candidate.count == 11,
-      candidate.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
-    else { return nil }
+    guard let candidate, isYouTubeVideoID(candidate) else { return nil }
     return candidate
+  }
+
+  /// Elf Zeichen aus dem Vorrat von YouTube. Nur so darf eine Kennung in die Seite des Players.
+  static func isYouTubeVideoID(_ text: String) -> Bool {
+    text.count == 11 && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+  }
+
+  /// Startzeit eines YouTube-Links in Sekunden (`t=90`, `t=1m30s`, `start=90`); `nil` ohne brauchbare Angabe.
+  public static func youTubeStart(_ url: URL) -> Double? {
+    guard youTubeVideoID(url) != nil,
+      let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+      let value = (items.first { $0.name == "t" } ?? items.first { $0.name == "start" })?.value
+    else { return nil }
+    return seconds(value)
+  }
+
+  /// „90“, „90s“ oder „1h2m3s“.
+  private static func seconds(_ text: String) -> Double? {
+    var rest = Substring(text)
+    var total = 0
+    // Höchstens sechs Ziffern je Teil, damit die Rechnung nicht überläuft. Vorzeichen sind keine Ziffern.
+    func number(_ digits: Substring) -> Int? {
+      digits.count <= 6 && digits.allSatisfy { $0.isASCII && $0.isNumber } ? Int(digits) : nil
+    }
+    if let plain = number(rest) { return Double(plain) }
+    for (unit, factor) in [("h", 3600), ("m", 60), ("s", 1)] as [(Character, Int)] {
+      guard let end = rest.firstIndex(of: unit) else { continue }
+      guard let value = number(rest[..<end]) else { return nil }
+      total += value * factor
+      rest = rest[rest.index(after: end)...]
+    }
+    // Bleibt etwas übrig oder wurde nichts gelesen, ist die Angabe unbrauchbar.
+    return rest.isEmpty && !text.isEmpty ? Double(total) : nil
   }
 }

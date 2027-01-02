@@ -62,6 +62,33 @@ struct WebLinkTests {
     #expect(WebAddress.youTubeVideoID(try #require(URL(string: input))) == expected)
   }
 
+  @Test(
+    "Startzeit im YouTube-Link",
+    arguments: [
+      ("https://youtu.be/abcdefghijk?t=90", 90),
+      ("https://www.youtube.com/watch?v=abcdefghijk&t=90s", 90),
+      ("https://youtu.be/abcdefghijk?t=1m30s", 90),
+      ("https://youtu.be/abcdefghijk?t=1h2m3s", 3723),
+      ("https://www.youtube.com/embed/abcdefghijk?start=90", 90),
+      ("https://youtu.be/abcdefghijk?t=abc", nil),
+      ("https://youtu.be/abcdefghijk?t=-5", nil),
+      ("https://youtu.be/abcdefghijk?t=30s1m", nil),
+      ("https://youtu.be/abcdefghijk?t=", nil),
+      ("https://youtu.be/abcdefghijk?t=9999999999999999h", nil),
+      ("https://youtu.be/abcdefghijk", nil),
+      ("https://example.com/film?t=90", nil),
+    ] as [(String, Double?)])
+  func youTubeStarts(input: String, expected: Double?) throws {
+    #expect(WebAddress.youTubeStart(try #require(URL(string: input))) == expected)
+  }
+
+  @Test("Videodatei und YouTube sind Videos, eine Website nicht")
+  func videoKinds() {
+    #expect(WebLinkKind.video.isVideo)
+    #expect(WebLinkKind.youTube.isVideo)
+    #expect(!WebLinkKind.website.isVideo)
+  }
+
   @Test("Ohne Titel steht der Dateiname oder die Website da")
   func displayNames() throws {
     func name(_ text: String, _ title: String = "") throws -> String {
